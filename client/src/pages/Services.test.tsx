@@ -185,8 +185,12 @@ describe("ordering a service", () => {
 
   it("after the order: when we answer, what happens next, and that nothing was paid", () => {
     state.group = "real-estate"; state.isSuccess = true;
+    const moved: Element[] = [], before = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function () { moved.push(this); };
     const { container } = render(<Services />);
+    Element.prototype.scrollIntoView = before;
     const done = container.querySelector('[data-order="sent"]') as HTMLElement;
+    expect(moved).toContain(done); // on a phone the answer is brought back into view
     expect(done.textContent).toContain("خلال يوم عمل واحد");
     expect(done.querySelectorAll("ol li")).toHaveLength(3);
     expect(done.textContent).toContain("لم تدفع شيئاً");

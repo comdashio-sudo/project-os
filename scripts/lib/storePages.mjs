@@ -126,6 +126,8 @@ export const DRAWN_PAGES = [
   ...["automation", "data", "dashboards", "ai", "planning", "cost", "real-estate"].map(group => ({ path: `/services/${group}`, page: "src/pages/Services.tsx", file: `store-pages/_services-${group}.html` })),
   // a service with a worked sample has a page of its own (shared/storeServices.ts SAMPLE_PATHS)
   { path: "/services/documents-to-excel", page: "src/pages/ServiceDocuments.tsx", file: "store-pages/_services-documents-to-excel.html" },
+  { path: "/services/sales-dashboard", page: "src/pages/ServiceDashboard.tsx", file: "store-pages/_services-sales-dashboard.html" },
+  { path: "/services/invoice-reminders", page: "src/pages/ServiceAutomation.tsx", file: "store-pages/_services-invoice-reminders.html" },
 ];
 
 /** What the browser-only code of the pages reads while they are drawn at build time: an empty storage, no stored language, no motion preference. */

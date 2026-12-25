@@ -16,13 +16,14 @@ vi.mock("wouter", () => ({ Link: ({ href, children, ...rest }: { href: string; c
 afterEach(() => { cleanup(); state.language = "ar"; });
 
 describe("the free VAT invoice-check template page (owner, 2026-12-23)", () => {
-  it("downloads the template straight from the site, with no sign-up, and leads on to Zero Data Entry and the TikTok contact", () => {
+  it("downloads the template straight from the site, with no sign-up, and leads on to Zero Data Entry and the store's order form", () => {
     const { container } = render(<FreeVatTemplate />);
     const download = container.querySelector('[data-cta="download-vat-template"]') as HTMLAnchorElement;
     expect(download.getAttribute("href")).toBe("/store/samples/dashio-vat-invoice-check.xlsx");
     expect(download.hasAttribute("download")).toBe(true);
     expect(container.querySelector('[data-cta="to-zde"]')?.getAttribute("href")).toBe("/products/zero-data-entry");
-    expect(container.querySelector('[data-cta="contact-tiktok"]')?.getAttribute("href")).toBe("https://www.tiktok.com/@dashio.sa");
+    expect(container.querySelector('[data-cta="to-order"]')?.getAttribute("href")).toBe("/services/documents-to-excel#order");
+    expect(container.textContent).not.toContain("TikTok");
     expect(container.querySelectorAll("[data-checks] li").length).toBe(4);
     expect(container.textContent).not.toMatch(/تسجيل الدخول|sign in/i);
   });
@@ -45,9 +46,9 @@ describe("the free VAT invoice-check template page (owner, 2026-12-23)", () => {
     expect(container.textContent).toContain("Download the template (Excel)");
   });
 
-  it("ships the exact file the marketing team made (v3, passed the quality thread's 25 cases on 2026-12-24), a workbook with no macros and no link out", () => {
+  it("ships the exact file: v3's formulas as they passed the quality thread's 25 cases (2026-12-24), plain example names and stored results (2026-12-25), a workbook with no macros and no link out", () => {
     const file = readFileSync(path.join(process.cwd(), "client/public", FREE_VAT_TEMPLATE_FILE));
-    expect(createHash("sha256").update(file).digest("hex").startsWith("6debabfa")).toBe(true);
+    expect(createHash("sha256").update(file).digest("hex").startsWith("59b53f97")).toBe(true);
     expect(file.subarray(0, 2).toString()).toBe("PK"); // an .xlsx is a zip
     expect(file.includes(Buffer.from("vbaProject"))).toBe(false);
     expect(file.includes(Buffer.from("externalLink"))).toBe(false);

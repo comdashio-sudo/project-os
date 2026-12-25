@@ -1,13 +1,18 @@
 {
   // owner, 2026-12-23: a closed page (<html data-own="closed">) runs only with its lock (../kit/own-lock.js); without it the tool stays shut, not open
   if (document.documentElement.getAttribute('data-own') === 'closed' && typeof DashioOwnLock !== 'function') throw new Error('DASHIO own-data lock missing');
+  const CLOSED = document.documentElement.getAttribute('data-own') === 'closed';
+  // the page's words are written for the closed tool; open, the buyer types, and these two lines say so
+  const OPEN = { lead: ['اكتب سعر منتجك وتكاليفه. يحسب Profit Lens ربحك الصافي من كل طلب ومن كل شهر، ويكشف أين تتسرب أموالك، ويرتّب لك أكثر التغييرات ربحاً.', 'Enter your price and costs. Profit Lens works out your net profit per order and per month, shows where your money leaks, and ranks the changes that pay most.'], stepNote: ['', ''] };
   const EN = {
     h1: 'You sell a lot… but how much do you <em>actually keep</em>?',
-    lead: 'Enter your price and costs. Profit Lens works out your net profit per order and per month, shows where your money leaks, and ranks the changes that pay most.',
-    inTitle: 'Product details', gSale: 'Sale', price: 'Selling price to customer', product: 'What the product costs you', orders: 'Orders per month', ord: 'orders', sar: 'SAR',
+    lead: 'Change the price and the costs with − and +, and see the effect at once. Profit Lens works out your net profit per order and per month, shows where your money leaks, and ranks the changes that pay most.',
+    stepNote: 'Example figures, changed with the two buttons beside each box. Typing your own opens once the tool passes its accuracy check.',
+    avgNote: 'The amounts are an average over all orders. A returned product goes back to your stock, so its cost shows here lower than in the box.',
+    liveL: 'You keep per order', inTitle: 'Product details', gSale: 'Sale', price: 'Selling price to customer', product: 'What the product costs you', orders: 'Orders per month', ord: 'orders', sar: 'SAR',
     vatReg: 'My business is VAT-registered (15%)', gFees: 'Fees and commissions', commission: 'Platform commission', payment: 'Payment gateway fee', platform: 'Sales platform and payment method', payFixed: 'Fixed fee per transaction', sarEx: 'SAR before VAT',
     gOrder: 'Costs per order', shipping: 'Shipping you pay', packaging: 'Packaging', ads: 'Ads per order', gRet: 'Returns', returns: 'Return rate', retLoss: 'Extra loss per return',
-    feeNote: 'Platform rates are before VAT, and 15% is added on top. Enter other amounts including VAT where it applies. The current prices and costs are an example.',
+    feeNote: 'Platform rates are before VAT, and 15% is added on top. Other amounts include VAT where it applies. The current prices and costs are an example.',
     outTitle: 'Your net profit per order', monthL: 'Your profit per month:', gLabel: 'margin', whereTitle: 'Where the selling price goes',
     diagTitle: 'Profit Lens diagnosis', now: 'Your profit per month now', after: 'After the three steps', diff: 'Difference per year',
     kBreak: 'Lowest price without a loss', kTarget: 'Price for a margin of', kAds: 'Most you can pay for ads per order',
@@ -72,7 +77,7 @@
   const sample = { price: '100', product: '44', orders: '300', commission: '0', payment: '2.2', payFixed: '1', shipping: '20', packaging: '3', ads: '17', returns: '5', retLoss: '10', target: '20' };
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let lang = 'ar', copyText = '', shown = 0, anim = 0;
-  const loc = () => (lang === 'ar' ? 'ar-SA' : 'en-US');
+  const loc = () => (lang === 'ar' ? 'ar-SA-u-nu-latn' : 'en-US'); // the same 0-9 digits as the boxes beside them
   const fmt = (x) => window.DashioEngine.r2(x).toLocaleString(loc(), { maximumFractionDigits: 2 });
   const fmt0 = (x) => Math.round(x).toLocaleString(loc());
   const pct = (x) => ((Math.round(x * 1000) / 10) || 0).toLocaleString(loc()) + '%';
@@ -114,9 +119,11 @@
   }
 
   function render() {
+    paintSteppers();
     const E = window.DashioEngine, X = S[lang], m = model(), r = E.compute(m), P = m.price || 0, orders = num('orders');
     countTo($('profit'), r.profit);
     $('profit').classList.toggle('neg', r.profit < 0);
+    $('live').textContent = P > 0 ? X.sar(fmt(r.profit)) : '—'; $('live').classList.toggle('neg', r.profit < 0);
     $('profitSub').textContent = X.of(pct(r.margin));
     $('monthly').textContent = X.sar(fmt0(r.profit * orders));
     const mg = Math.max(0, Math.min(1, r.margin)), C = 2 * Math.PI * 48;
@@ -132,6 +139,8 @@
     const max = Math.max(P, 1), ul = $('bars');
     ul.innerHTML = rows.map((x) => '<li class="' + x.cls + '"><span></span><span class="t"><i style="width:' + (Math.max(0, x.v) / max * 100).toFixed(1) + '%"></i></span><span class="v"></span></li>').join('');
     [...ul.children].forEach((li, i) => { li.children[0].textContent = rows[i].k; li.children[2].textContent = fmt(rows[i].v); });
+
+    $('avgNote').hidden = !(m.returnsRate > 0);
 
     const be = E.priceFor(m, 0), L = levers(m), ranked = E.rankLevers(m, L).slice(0, 3);
     const lkName = leak ? X[leak.key] : '', lkShare = leak ? pct(leak.share) : '';
@@ -170,12 +179,39 @@
       .concat(lines, [tx('after') + ': ' + X.sar(fmt0(planned * orders)), tx('kBreak') + ': ' + (be === null ? X.none : X.sar(fmt(be)))]).join('\n');
   }
 
+  // while the tool is closed to typed figures (../kit/own-lock.js locks the boxes) the example answers to − and + beside each one
+  // id: [step, least, most]; the box stays the one place the figure lives, so everything that reads it works as before
+  const STEPS = { price: [5, 5, 5000], product: [1, 0, 5000], orders: [10, 0, 100000], commission: [0.5, 0, 50], payment: [0.1, 0, 10], payFixed: [0.5, 0, 50], shipping: [1, 0, 500], packaging: [0.5, 0, 500], ads: [1, 0, 1000], returns: [1, 0, 90], retLoss: [1, 0, 1000], target: [1, 0, 60] };
+  const steppers = [];
+  function addSteppers() {
+    Object.keys(STEPS).forEach((id) => {
+      const input = $(id), s = STEPS[id], label = input.closest('label');
+      if (label) label.htmlFor = id; // two buttons sit in the label now: it still names the box
+      const make = (sign, dir) => {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'stp'; b.textContent = sign;
+        b.addEventListener('click', () => { input.value = String(Math.min(s[2], Math.max(s[1], Math.round((num(id) + dir * s[0]) * 100) / 100))); input.dispatchEvent(new Event('input', { bubbles: true })); });
+        return b;
+      };
+      const less = make('−', -1), more = make('+', 1);
+      input.before(less); input.after(more);
+      steppers.push({ id, less, more, name: () => (label ? label.firstElementChild.textContent : tx('kTarget')) });
+    });
+  }
+  function paintSteppers() {
+    steppers.forEach((x) => {
+      const v = num(x.id), s = STEPS[x.id], n = x.name();
+      x.less.disabled = v <= s[1]; x.more.disabled = v >= s[2];
+      x.less.setAttribute('aria-label', (lang === 'ar' ? 'أنقص: ' : 'Less: ') + n); x.more.setAttribute('aria-label', (lang === 'ar' ? 'زد: ' : 'More: ') + n);
+    });
+  }
+
   function setLang(l) {
     lang = l;
     document.documentElement.lang = l; document.documentElement.dir = l === 'ar' ? 'rtl' : 'ltr';
     document.querySelectorAll('[data-t]').forEach((el) => {
       if (el.dataset.ar === undefined) el.dataset.ar = el.innerHTML;
-      const v = l === 'ar' ? el.dataset.ar : (EN[el.dataset.t] || el.dataset.ar);
+      const open = CLOSED ? undefined : OPEN[el.dataset.t];
+      const v = open ? open[l === 'ar' ? 0 : 1] : l === 'ar' ? el.dataset.ar : (EN[el.dataset.t] || el.dataset.ar);
       if (el.dataset.t === 'h1') el.innerHTML = v; else el.textContent = v.replace(/<[^>]+>/g, '');
     });
     $('lang').textContent = l === 'ar' ? 'English' : 'العربية';
@@ -226,6 +262,7 @@
   });
   $('srcs').innerHTML = PD.sources.map(() => '<a></a>').join(' · ');
   [...$('srcs').children].forEach((a, i) => { a.href = PD.sources[i].url; a.textContent = PD.sources[i].name; a.target = '_blank'; a.rel = 'noopener'; });
+  if (CLOSED) addSteppers();
   let saved = 'ar'; try { saved = localStorage.getItem('pl-lang') || 'ar'; } catch (e) {}
   setLang(saved === 'en' ? 'en' : 'ar');
 }

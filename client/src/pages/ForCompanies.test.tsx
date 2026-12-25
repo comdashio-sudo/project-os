@@ -17,12 +17,18 @@ beforeEach(() => localStorage.clear());
 afterEach(() => { cleanup(); state.quote.mockClear(); state.intent.mockClear(); state.language = "ar"; });
 
 describe("the companies page (owner's order 2026-12-23)", () => {
-  it("shows both platforms with their modules, writes only the approved TASLEEM Money prices, and marks the rest on request", () => {
+  it("shows both platforms with their modules, writes TASLEEM's prices as its own pricing page publishes them, and Money as under test", () => {
     const { container } = render(<ForCompanies />);
     expect(container.querySelector('[data-platform="DASHIO"]')).toBeTruthy();
     const tasleem = container.querySelector('[data-pricing="TASLEEM"]')?.textContent ?? "";
-    expect(tasleem).toContain("99 ريالاً شهرياً");
-    expect(tasleem).toContain("45 ريالاً");
+    // the plans as published on app.tasleemsa.com/pricing (read 2026-12-25): the list price, the founders' price beside it, and the set-up fee; never «بعرض سعر»
+    for (const price of ["4,000 ريال شهرياً، وللمؤسسين 2,000", "6,000 ريال شهرياً، وللمؤسسين 3,000", "9,000 ريال شهرياً، وللمؤسسين 4,500", "10,000 ريال، وللمستخلصات 15,000"]) expect(tasleem).toContain(price);
+    expect(tasleem).not.toContain("بعرض سعر");
+    const card = container.querySelector('[data-platform="TASLEEM"]')?.textContent ?? "";
+    expect(card).toContain("قبل ضريبة القيمة المضافة 15%");
+    expect(card).toContain("31 ديسمبر 2026");
+    expect(tasleem).toContain("Money، قيد الاختبار ولا يُباع بعد99 ريالاً شهرياً للمشروع، أو 45 ريالاً للمستخلص");
+    expect(card).not.toContain("معمول بهما");
     expect(container.querySelector('[data-pricing="DASHIO"]')?.textContent).toContain("بعرض سعر");
   });
 
