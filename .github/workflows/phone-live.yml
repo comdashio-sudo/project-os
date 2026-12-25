@@ -8,7 +8,7 @@ permissions:
 jobs:
   walk:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 40
     env:
       PLAYWRIGHT_VERSION: 1.56.1
     steps:
@@ -26,7 +26,13 @@ jobs:
           BASE_URL: https://dashio.tasleemsa.com
           OUT_DIR: ${{ runner.temp }}/shots
           SCENES: qa/liveScenes.mjs
-          PATHS: "/services/website-test,/services/app-repair"
+          PATHS: "/,/products,/policies,/for-companies,/dashio,/services/ai,/products/executive,/products/project,/products/pmo,/products/tsl-daily,/products/tsl-docs,/products/tsl-control,/products/tsl-itp,/products/tsl-valuations,/products/tsl-closeout,/products/tsl-money,/products/zero-data-entry,/products/profit-lens,/products/instant-dashboard,/products/menu-profit,/products/collections,/products/autopilot,/products/booking-agent,/products/interview-simulator"
+      - name: Read every page
+        if: always()
+        run: PLAYWRIGHT_MODULE_DIR="$RUNNER_TEMP/playwright/node_modules/" node qa/storeTruth.mjs
+        env:
+          BASE_URL: https://dashio.tasleemsa.com
+          OUT_DIR: ${{ runner.temp }}/shots
       - name: Push the pictures
         if: always()
         run: |
