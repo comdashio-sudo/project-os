@@ -10,13 +10,17 @@
   btn.setAttribute('style', 'display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid #2ED3C6;color:#2ED3C6;text-decoration:none;font-weight:600');
   row.insertBefore(btn, row.children[1] || null);
   var paid = false, closed = document.documentElement.getAttribute('data-own') === 'closed';
-  var tell = { ar: 'أخبرني حين تُفتح لأرقامي', en: 'Tell me when it opens to my figures' };
-  var words = { ar: ['ملف Excel الكامل (النسخة الكاملة)', 'نزّل ملف Excel'], en: ['Full Excel file (full version)', 'Download the Excel file'] };
-  function lang() { return document.documentElement.lang === 'en' ? 'en' : 'ar'; }
+  // not on sale yet (shared/storeCatalog.ts SALE_HELD, coordinator 2026-12-25): the page works on typed figures, free; the full version's button leads to the form
+  var held = true;
+  var tell = { ar: 'أخبرني حين تُفتح لأرقامي', en: 'Tell me when it opens to my figures', ur: 'جب یہ میرے اعداد کے لیے کھلے تو مجھے بتائیں' };
+  var soon = { ar: 'ملف Excel الكامل: أخبرني حين يُفتح البيع', en: 'Full Excel file: tell me when sale opens', ur: 'مکمل Excel فائل: فروخت شروع ہونے پر مجھے بتائیں' };
+  var words = { ar: ['ملف Excel الكامل (النسخة الكاملة)', 'نزّل ملف Excel'], en: ['Full Excel file (full version)', 'Download the Excel file'], ur: ['مکمل Excel فائل (مکمل ورژن)', 'Excel فائل ڈاؤن لوڈ کریں'] };
+  var file = { ar: 'ProfitLens-DASHIO.xlsx', en: 'ProfitLens-DASHIO-en.xlsx', ur: 'ProfitLens-DASHIO-ur.xlsx' };
+  function lang() { var l = document.documentElement.lang; return l === 'en' || l === 'ur' ? l : 'ar'; }
   function paint() {
-    btn.textContent = closed && !paid ? tell[lang()] : words[lang()][paid ? 1 : 0];
-    if (paid) { btn.href = 'ProfitLens-DASHIO.xlsx'; btn.setAttribute('download', 'ProfitLens-DASHIO.xlsx'); }
-    else { btn.href = '/products/profit-lens#' + (closed ? 'lead' : 'buy'); btn.removeAttribute('download'); }
+    btn.textContent = paid ? words[lang()][1] : closed ? tell[lang()] : held ? soon[lang()] : words[lang()][0];
+    if (paid) { btn.href = file[lang()]; btn.setAttribute('download', file[lang()]); }
+    else { btn.href = '/products/profit-lens#' + (closed || held ? 'lead' : 'buy'); btn.removeAttribute('download'); }
   }
   new MutationObserver(paint).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
   paint();

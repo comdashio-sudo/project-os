@@ -48,4 +48,12 @@ export const SERVICE_PAGE_SEO: Readonly<Record<string, SeoEntry>> = {
     { ar: "أتمتة مهمة متكررة في Google Sheets | DASHIO", en: "Automate a repeated job in Google Sheets | DASHIO", ur: "Google Sheets میں دہرائے جانے والے کام کی آٹومیشن | DASHIO" },
     { ar: "شاهد سكربتاً يذكّر العملاء بالفواتير المتأخرة كل صباح: اختر يوماً واقرأ ما أُرسل وما تركه لصاحبه، ثم اطلب أتمتة مهمتك بسعر مكتوب قبل البدء.", en: "See a script remind customers of late invoices every morning: pick a day, read what was sent and what it left to the owner, then order yours at a written price.", ur: "دیکھیں کہ اسکرپٹ ہر صبح لیٹ انوائس کی یاد دہانی کیسے کرتا ہے: دن چنیں، دیکھیں کیا بھیجا اور کیا مالک پر چھوڑا، پھر لکھی قیمت پر اپنا کام منگوائیں۔" },
   ),
+  "/services/website-test": e(
+    { ar: "اختبار موقع أو تطبيق قبل أن يغادر المشتري | DASHIO", en: "Website and app testing, as a buyer sees it | DASHIO", ur: "ویب سائٹ اور ایپ کی جانچ، خریدار کی نظر سے | DASHIO" },
+    { ar: "شاهد خمسة عيوب وجدناها في متجرنا، قبل الإصلاح وبعده، وافتح نموذجاً من التقرير: صورة كل عيب، وخطوات إعادته، وما يكلفك، وإصلاحه المقترح.", en: "See five faults we found in our own store, before and after the fix, and open a sample report: each fault's picture, the steps to repeat it and the fix.", ur: "ہمارے اپنے اسٹور کی پانچ خرابیاں مرمت سے پہلے اور بعد دیکھیں، اور رپورٹ کا نمونہ کھولیں: ہر خرابی کی تصویر، دہرانے کے مراحل اور حل۔" },
+  ),
+  "/services/app-repair": e(
+    { ar: "إصلاح تطبيق بُني بالذكاء الاصطناعي ونشره | DASHIO", en: "AI-built app repaired and published | DASHIO", ur: "AI سے بنی ایپ کی مرمت اور اشاعت | DASHIO" },
+    { ar: "تطبيقك توقف بعد النشر أو مع أول موظف؟ شاهد أربع شكاوى قبل الإصلاح وبعده. نصلحه، وننشره على استضافتك، وننقل بياناتك ونطابقها.", en: "Your app stopped once published, or with the first employee? See four complaints before and after. We fix it, publish it on your hosting and move your data.", ur: "ایپ شائع ہوتے ہی یا پہلے ملازم کے ساتھ رک گئی؟ چار شکایات مرمت سے پہلے اور بعد دیکھیں۔ ہم ٹھیک کرتے، آپ کی ہوسٹنگ پر شائع کرتے اور ڈیٹا منتقل کرتے ہیں۔" },
+  ),
 };

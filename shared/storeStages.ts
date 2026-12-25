@@ -74,7 +74,7 @@ export const STAGES: Readonly<Record<string, StageSpec>> = {
     paper: { title: w("منتج في متجر مثال", "A product in a sample store"), meta: MADE_UP, lines: [{ label: w("سعر البيع", "Selling price"), value: "100" }, { label: w("تكلفة المنتج", "Product cost"), value: "44" }, { label: w("الشحن والتغليف", "Shipping and packaging"), value: "23" }, { label: w("الإعلان لكل طلب", "Ads per order"), value: "17" }] },
     title: w("ما يبقى لك من الطلب", "What you keep per order"), status: [w("يطرح التكاليف", "Taking off the costs"), w("يحسب الرسوم والمرتجعات", "Working out fees and returns"), w("نتيجة المثال", "The example's result")],
     rows: [{ label: w("قبل رسوم الدفع والمرتجعات", "Before payment fees and returns"), value: "16" }, { label: w("بعد رسوم الدفع", "After payment fees"), value: "12.32", tone: "warn" }, { label: w("بعد مرتجعات 5%", "After 5% returns"), value: "9.15", tone: "bad" }],
-    verdict: { tone: "warn", text: w("من كل 100 يبقى لك 9.15، أي 2,745 في الشهر من 300 طلب.", "Of every 100 you keep 9.15, which is 2,745 a month from 300 orders.") },
+    verdict: { tone: "warn", text: w("من كل 100 يبقى لك 9.15، أي 2,744 في الشهر من 300 طلب.", "Of every 100 you keep 9.15, which is 2,744 a month from 300 orders.") },
   },
   // the figures of each tool's own ready example (client/public/tools/<slug>/engine.js sample()), held to it by shared/storeTryouts.test.ts
   SHIFT_PLANNER: {
@@ -196,12 +196,13 @@ export const STAGES: Readonly<Record<string, StageSpec>> = {
     rows: [{ label: w("التعادل: سيارة يومياً", "Break-even: cars a day"), value: "37", tone: "ok" }, { label: w("شهر استرداد رأس المال", "Payback month"), value: "29", tone: "warn" }, { label: w("أدنى رصيد، في الشهر 5", "Lowest cash, in month 5"), value: "−14,622", tone: "bad" }],
     verdict: { tone: "warn", text: w("ممكن لكن هامشه ضيّق: الاحتياطي لا يكفي أصعب شهر.", "Possible, but tight: the reserve does not cover the hardest month.") },
   },
+  // the figures of the open try-out's own example (client/public/tools/collections/example.js), held to it by shared/collectionsPlan.test.ts
   COLLECTIONS: {
-    kind: "ledger", look: "aging", label: w("مثال متحرك: ترتيب المتأخرات حسب العمر وتجهيز التذكير", "Moving example: what is overdue sorted by age, with the reminder ready"),
-    paper: { title: w("كشف الفواتير المفتوحة", "Open invoices list"), meta: MADE_UP, lines: [{ label: w("عميل أ — فاتورة 114", "Customer A — inv. 114"), value: "48,000" }, { label: w("عميل ب — مستخلص 6", "Customer B — claim 6"), value: "120,500" }, { label: w("عميل ج — فاتورة 131", "Customer C — inv. 131"), value: "9,800" }] },
-    title: w("أعمار المتأخرات", "Overdue by age"), status: [w("يقرأ الفواتير", "Reading the invoices"), w("يرتّب حسب العمر", "Sorting by age"), w("التذكير جاهز", "Reminder ready")],
-    rows: [{ label: w("عميل ب — متأخر 94 يوماً", "Customer B — 94 days late"), value: "120,500", tone: "bad" }, { label: w("عميل أ — متأخر 41 يوماً", "Customer A — 41 days late"), value: "48,000", tone: "warn" }, { label: w("عميل ج — متأخر 12 يوماً", "Customer C — 12 days late"), value: "9,800" }],
-    verdict: { tone: "ok", text: w("رسالة التذكير لعميل ب جاهزة، وأنت من يرسلها.", "Customer B's reminder is ready, and you send it yourself.") },
+    kind: "ledger", look: "aging", label: w("مثال متحرك: كشف ذمم يتحول إلى قائمة اليوم ورسائلها", "Moving example: a receivables sheet becomes today's list, with its messages"),
+    paper: { title: w("كشف الذمم", "The receivables sheet"), meta: MADE_UP, lines: [{ label: w("إجمالي ما لم يُسدَّد", "Unpaid in all"), value: "158,062.50" }, { label: w("05/11/2026: مايو أم نوفمبر؟", "05/11/2026: May or November?"), value: "?" }, { label: w("من يُذكَّر اليوم؟", "Who gets a reminder today?"), value: "?" }] },
+    title: w("قائمة اليوم", "Today's list"), status: [w("يسأل عما لا يتضح", "Asking what isn't clear"), w("تؤكد ما قرأه", "You confirm what it read"), w("الرسائل جاهزة", "Messages ready")],
+    rows: [{ label: w("مثال الأفق: متأخر 52 يوماً", "Example Horizon: 52 days late"), value: "57,160", tone: "warn" }, { label: w("مثال القمة: متأخر 146 يوماً", "Example Summit: 146 days late"), value: "30,000", tone: "bad" }, { label: w("مثال النخبة: وعد ولم يسدد", "Example Elite: promised, not paid"), value: "10,125", tone: "bad" }],
+    verdict: { tone: "ok", text: w("4 رسائل جاهزة اليوم، وأنت من يرسلها.", "4 messages are ready today, and you send them yourself.") },
   },
   AUTOPILOT: {
     kind: "flow", label: w("مثال متحرك: مرفق بريد يُحفظ ويُرتّب في جدول", "Moving example: a mail attachment filed and laid out in a sheet"),

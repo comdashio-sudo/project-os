@@ -34,10 +34,11 @@ vi.mock("@/lib/trpc", () => ({ trpc: { productTrials: { access: { useQuery: () =
 } } }));
 vi.mock("wouter", () => ({ Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a>, useLocation: () => ["/products", vi.fn()], useParams: () => ({ code: state.code }) }));
 
-// every priced tool is closed to the buyer's own data today (OWN_FILE_CLOSED), so nothing on its page is for sale: the seven items are the page each tool opens
+// every priced tool is closed to the buyer's own data today (OWN_FILE_CLOSED) or held from sale (SALE_HELD), so nothing on its page is for sale: the seven items are the page each tool opens
 // with, checked with the switch open, and the page as it stands today is checked below
 const gate = vi.hoisted(() => ({ open: true }));
-vi.mock("@shared/storeCatalog", async original => { const real = await original<typeof import("@shared/storeCatalog")>(); return { ...real, ownFileOpen: (id: string) => gate.open || real.ownFileOpen(id) }; });
+vi.mock("@shared/storeCatalog", async original => { const real = await original<typeof import("@shared/storeCatalog")>(); const held = () => (gate.open ? [] : real.SALE_HELD);
+  return { ...real, ownFileOpen: (id: string) => gate.open || real.ownFileOpen(id), get SALE_HELD() { return held(); }, saleOpen: (id: string) => (gate.open || real.ownFileOpen(id)) && !held().includes(id) }; });
 
 const offers = buildOffers();
 const onSale = offers.filter(forSale);

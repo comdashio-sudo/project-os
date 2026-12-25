@@ -110,7 +110,7 @@ describe("the store, arranged by what the customer needs (owner's P0, 2026-12-22
     expect(ids(container)).toEqual(["CV_STUDIO", "LIFE_BUDGET", "WEDDING_PLANNER", "TRAVEL_PLANNER", "INTERVIEW_SIMULATOR", "ENGLISH_COACH"]);
   });
 
-  it("the store as it is (owner, 2026-12-24 «علي بكل المنتجات اللذي رشحها تكون بالمتجر»): his thirty products under six sections, each with its honest state; nothing untested outside the list is named", () => {
+  it("the store as it is (owner, 2026-12-24 «علي بكل المنتجات اللذي رشحها تكون بالمتجر»): his thirty products and the collections agent under six sections, each with its honest state; nothing untested outside the list is named", () => {
     state.listAll = false;
     for (const language of ["ar", "en", "ur"] as const) {
       state.language = language;
@@ -118,11 +118,11 @@ describe("the store, arranged by what the customer needs (owner's P0, 2026-12-22
       expect(ids(container), language).toEqual(["ZERO_DATA_ENTRY", "INSTANT_DASHBOARD", "PROFIT_LENS"]);
       const lines = Array.from(container.querySelectorAll('[data-section="catalog"] [data-catalog-item]'));
       const listed = lines.map(line => line.getAttribute("data-catalog-item"));
-      expect(listed, language).toHaveLength(30);
-      expect(new Set(listed).size, language).toBe(30);
+      expect(listed, language).toHaveLength(31);
+      expect(new Set(listed).size, language).toBe(31);
       expect([...listed].sort(), language).toEqual([...STORE_LISTED].sort());
       expect(Array.from(container.querySelectorAll("[data-catalog]")).map(group => [group.getAttribute("data-catalog"), group.querySelectorAll("li").length]), language)
-        .toEqual([["automation", 4], ["business", 4], ["agents", 6], ["careers", 6], ["education", 6], ["engineering", 4]]);
+        .toEqual([["automation", 4], ["business", 5], ["agents", 6], ["careers", 6], ["education", 6], ["engineering", 4]]);
       // every line opens the product's own page and says its state in words: nothing closed to the buyer's own data reads «ready»
       for (const line of lines) {
         const id = line.getAttribute("data-catalog-item")!;
@@ -132,10 +132,10 @@ describe("the store, arranged by what the customer needs (owner's P0, 2026-12-22
         expect(line.textContent, id).not.toMatch(/\d\s*(ر\.?\s?س|SAR|ريال)/); // no price on the list of what is not for sale yet
       }
       const state_ = (id: string) => container.querySelector(`[data-catalog-item="${id}"]`)?.getAttribute("data-state");
-      expect([state_("SHIFT_PLANNER"), state_("SUPPORT_AGENT"), state_("TSL-MONEY"), state_("PMO")], language).toEqual(["trial", "choices", "testing", "trial"]); // PMO: not covered by the quality check yet (2026-12-25)
+      expect([state_("SHIFT_PLANNER"), state_("SUPPORT_AGENT"), state_("TSL-MONEY"), state_("PMO"), state_("COLLECTIONS")], language).toEqual(["trial", "choices", "testing", "trial", "trial"]); // COLLECTIONS: open for its week, not sold yet; PMO: not covered by the quality check yet (2026-12-25)
       expect(container.querySelector('[data-section="coming-later"]'), language).toBeNull();
       for (const need of Array.from(container.querySelectorAll("[data-need]"))) expect(Number((need.querySelector("[data-count]")?.textContent ?? "").replace(/\D/g, "")), language).toBeGreaterThan(0);
-      for (const hidden of ["COLLECTIONS", "CASHFLOW_SIMULATOR", "AUTOPILOT", "TSL-VALUATIONS"]) expect(container.querySelector(`[data-catalog-item="${hidden}"], article[data-product="${hidden}"]`), `${language} ${hidden}`).toBeNull();
+      for (const hidden of ["CASHFLOW_SIMULATOR", "AUTOPILOT", "TSL-VALUATIONS"]) expect(container.querySelector(`[data-catalog-item="${hidden}"], article[data-product="${hidden}"]`), `${language} ${hidden}`).toBeNull();
       // the contact route for a custom tool, under the list
       expect(container.querySelector('[data-section="custom-tool"] [data-lead-form="CUSTOM_TOOL"]'), language).toBeTruthy();
       // no promise of a result on the buyer's own data before paying, in any language
@@ -205,9 +205,12 @@ describe("the store, arranged by what the customer needs (owner's P0, 2026-12-22
     expect(found.textContent).toContain("يزيد 20 ريال");
     expect(window_.querySelector('[data-pane="zde"] [data-scene="zero-data-entry"]')).toBeTruthy();
     // NEGATIVE: closed to the buyer's own file (OWN_FILE_CLOSED), so no price, no «جرّبه», only the example and «tell me when it opens»
-    expect(window_.textContent).not.toMatch(/ريال شهرياً|مرة واحدة|جرّبه/);
+    expect(window_.textContent).not.toMatch(/ريال شهرياً|مرة واحدة/);
+    for (const key of ["zde", "dash"]) expect(window_.querySelector(`[data-pane="${key}"]`)?.textContent).not.toMatch(/جرّبه/);
     expect(window_.querySelector('[data-cta="window-try-zde"]')).toBeNull();
-    for (const key of ["zde", "dash", "lens"]) expect(window_.querySelector(`[data-cta="window-notify-${key}"]`)?.getAttribute("href")).toBe("#store-lead");
+    for (const key of ["zde", "dash"]) expect(window_.querySelector(`[data-cta="window-notify-${key}"]`)?.getAttribute("href")).toBe("#store-lead");
+    // Profit Lens passed its 50 hidden cases (coordinator, 2026-12-25): a free try on the buyer's own figures, from its page, still with no price here
+    expect(window_.querySelector('[data-cta="window-try-lens"]')?.getAttribute("href")).toBe("/products/profit-lens");
     // nothing that waits on the app: the window's links are plain links, its tabs plain labels
     expect(window_.querySelectorAll("button:not([data-scene] button)").length).toBe(0);
     expect(container.querySelector(".sl-mbar")?.hasAttribute("data-shown")).toBe(false);

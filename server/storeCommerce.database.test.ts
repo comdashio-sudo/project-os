@@ -9,7 +9,7 @@ import { appRouter } from "./routers";
 import { sendStoreCampaign, testCheckout } from "./storeCommerce";
 import { isTestDatabaseUrl } from "./testing/testDatabase";
 // every tool counts as open here; the closed-tool gate has its own test (server/storeSaleGate.database.test.ts)
-vi.mock("@shared/storeCatalog", async importOriginal => ({ ...(await importOriginal<typeof import("@shared/storeCatalog")>()), ownFileOpen: () => true }));
+vi.mock("@shared/storeCatalog", async importOriginal => ({ ...(await importOriginal<typeof import("@shared/storeCatalog")>()), ownFileOpen: () => true, saleOpen: () => true }));
 
 // D126-STORE (owner, 2026-12-21: «تعديل الاسعار ب اعتباري صاحب المتجر», «او عمل عروض», «وبعدد اشخاص محددين», invitations to past buyers): prices, offers and
 // campaigns through the real router on a real database, under the application's restricted role. Synthetic people (*.example.test), made-up phone numbers,

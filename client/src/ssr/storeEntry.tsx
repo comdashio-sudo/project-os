@@ -17,11 +17,14 @@ import ForCompanies from "@/pages/ForCompanies";
 import ServiceAutomation from "@/pages/ServiceAutomation";
 import ServiceDashboard from "@/pages/ServiceDashboard";
 import ServiceDocuments from "@/pages/ServiceDocuments";
+import ServiceAppRepair from "@/pages/ServiceAppRepair";
+import ServiceSiteTest from "@/pages/ServiceSiteTest";
 import Services from "@/pages/Services";
 import StorePolicies from "@/pages/StorePolicies";
 import { PlatformLanding } from "@/pages/Home";
 import { buildOffers, offerPath } from "@/components/store/offers";
-import { OFF_SALE_SKUS, ownFileOpen, storeListed } from "@shared/storeCatalog";
+import { OFF_SALE_SKUS, ownFileOpen, saleOpen, storeListed } from "@shared/storeCatalog";
+import { heldTrial } from "@shared/storeHeldTrial";
 import { offerSeo, STORE_PAGE_SEO, type OfferState, type SeoEntry } from "@shared/storeSeo";
 import { SAMPLE_PAGE_PATHS, SERVICE_GROUPS, SERVICES_PATH, serviceById, serviceGroupPath, servicePath } from "@shared/storeServices";
 import { SERVICE_PAGE_SEO } from "@shared/storeServiceSeo";
@@ -62,7 +65,7 @@ export function renderStorePage(path: string, seed: StoreSeed | null = null): st
       <QueryClientProvider client={queryClient}>
         <LanguageProvider>
           <Router ssrPath={path}>
-            <Switch><Route path="/products" component={Products} /><Route path="/products/:code" component={ProductDetail} /><Route path="/for-companies" component={ForCompanies} /><Route path="/dashio" component={PlatformLanding} /><Route path="/policies" component={StorePolicies} /><Route path="/services" component={Services} /><Route path="/services/documents-to-excel" component={ServiceDocuments} /><Route path="/services/sales-dashboard" component={ServiceDashboard} /><Route path="/services/invoice-reminders" component={ServiceAutomation} /><Route path="/services/:group" component={Services} /></Switch>
+            <Switch><Route path="/products" component={Products} /><Route path="/products/:code" component={ProductDetail} /><Route path="/for-companies" component={ForCompanies} /><Route path="/dashio" component={PlatformLanding} /><Route path="/policies" component={StorePolicies} /><Route path="/services" component={Services} /><Route path="/services/documents-to-excel" component={ServiceDocuments} /><Route path="/services/sales-dashboard" component={ServiceDashboard} /><Route path="/services/invoice-reminders" component={ServiceAutomation} /><Route path="/services/website-test" component={ServiceSiteTest} /><Route path="/services/app-repair" component={ServiceAppRepair} /><Route path="/services/:group" component={Services} /></Switch>
           </Router>
         </LanguageProvider>
       </QueryClientProvider>
@@ -80,6 +83,7 @@ const offerState = (offer: ReturnType<typeof buildOffers>[number]): OfferState =
   if (offer.pitch.readiness === "preview") return "preview";
   if (!storeListed(offer.id) || (offer.item?.platform === "TASLEEM" && offer.item.status !== "ready")) return "testing";
   if (offer.item?.kind === "tool" && !ownFileOpen(offer.id)) return "sample_only";
+  if (offer.item?.kind === "tool" && heldTrial(offer.id)) return "trial_only"; // tried for a week, not sold yet: no price is announced to a search engine
   return "open";
 };
 
@@ -99,7 +103,7 @@ export function storeSeoPages(storefront: { items?: readonly SeedPrice[] } | nul
     seen.add(path);
     const state = offerState(offer);
     const name = offer.name ?? offer.item?.name ?? offer.pitch.outcome;
-    const prices = state === "open" ? offer.pitch.priceSkus.map(sku => priced.get(sku)).filter((row): row is SeedPrice => !!row && (row.tools ?? []).every(ownFileOpen)) : [];
+    const prices = state === "open" ? offer.pitch.priceSkus.map(sku => priced.get(sku)).filter((row): row is SeedPrice => !!row && (row.tools ?? []).every(saleOpen)) : [];
     pages.push({ path, slug: path.slice("/products/".length), seo: offerSeo({ id: offer.id, name, outcome: offer.pitch.outcome, state }), kind: "product", state, prices, image: null });
   }
   return pages;
