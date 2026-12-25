@@ -45,8 +45,7 @@
 .db-line polyline{fill:none;stroke:#0E8F84;stroke-width:2.5;stroke-linejoin:round;vector-effect:non-scaling-stroke}
 .db-dot{position:absolute;width:0;height:0}
 .db-dot::before{content:"";position:absolute;width:11px;height:11px;inset-inline-start:-7.5px;top:-7.5px;border-radius:50%;background:#0E8F84;border:2px solid #fff}
-.db-dot b{position:absolute;bottom:12px;inset-inline-start:0;translate:-50% 0;font-size:14px;color:#0B1A2E;white-space:nowrap}
-[dir=rtl] .db-dot b{translate:50% 0}
+.db-dot b{position:absolute;bottom:12px;left:0;translate:-50% 0;font-size:14px;color:#0B1A2E;white-space:nowrap}
 .db-table{width:100%;margin-top:20px;border-collapse:collapse;font-size:15px}
 .db-table th,.db-raw th{padding:9px 10px;background:#102440;color:#fff;font-size:14px;text-align:start;white-space:nowrap}
 .db-table td,.db-raw td{padding:10px;border-bottom:1px solid #DCE3EB;font-variant-numeric:tabular-nums;text-align:start}
@@ -57,5 +56,5 @@
 .db-raw table{width:100%;border-collapse:collapse;font-size:15px}
 .db-raw td{white-space:nowrap}
 @media (min-width:900px){.db-tiles{grid-template-columns:repeat(4,minmax(0,1fr))}.db-charts{grid-template-columns:repeat(2,minmax(0,1fr));gap:34px}}
-@media (max-width:899px){.db-axis span:not([data-end]){visibility:hidden}}
+@media (max-width:899px){.db-axis{justify-content:space-between}.db-axis span{flex:none}.db-axis span:not([data-end]){display:none}}
 @media (max-width:480px){.db-branches{width:100%}.db-branches button{flex:1 1 40%;padding-inline:8px}.db-month{width:100%;justify-content:space-between}.db-table{font-size:14px}.db-table th,.db-table td{padding-inline:6px}}
