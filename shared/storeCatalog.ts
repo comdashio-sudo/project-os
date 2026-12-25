@@ -159,14 +159,14 @@ export const OWN_FILE_CLOSED: readonly string[] = [
   "SHOP_STOCK", "REPORT_FACTORY", "SMART_COMPARE", "CASHFLOW_SIMULATOR", "INVEST", "AUTOPILOT",
   // COLLECTIONS left this list on 2026-12-25: its new reader passed the quality thread's hidden files; it is tried for a week and not sold yet (storeHeldTrial.ts)
   // the newer try-outs: closed from their first day, each opened by its own quality card
-  ...TRYOUTS.map(item => item.id),
+  ...TRYOUTS.filter(item => !item.open).map(item => item.id),
 ];
 export const ownFileOpen = (toolId: string) => !OWN_FILE_CLOSED.includes(toolId);
 /** Tools open to the buyer's own figures that are not on sale yet (coordinator, 2026-12-25: «No sale yet: a free try, the price shown as it is»): the page
  *  works on what the buyer types, free; the product page shows the price as the opening price, with no payment panel and the form to leave a number. */
 // COLLECTIONS: open for its one-week trial on the buyer's own file (#994), not sold until card payment through Moyasar works (coordinator, 2026-12-25)
 // INSTANT_DASHBOARD: 7.9 passed 278 files, open to try, not sold yet (#1012). ZDE_XML: Zero Data Entry's e-invoice month checker (ZATCA XML), open after quality passed freeze 365906ac, not sold yet (coordinator, 2026-12-25)
-export const SALE_HELD: readonly string[] = ["PROFIT_LENS", "COLLECTIONS", "MENU_PROFIT", "INSTANT_DASHBOARD", "ZDE_XML"];
+export const SALE_HELD: readonly string[] = ["PROFIT_LENS", "COLLECTIONS", "MENU_PROFIT", "INSTANT_DASHBOARD", "ZDE_XML", ...TRYOUTS.filter(item => item.open).map(item => item.id)];
 /** A product page whose try is another gate's than the product's own: Zero Data Entry's page offers its e-invoice checker (ZDE_XML, open), while the
  *  reader of PDF and Word files stays closed under ZERO_DATA_ENTRY until its own quality card passes. */
 /** What Zero Data Entry's page says of its free try: what it takes, what it doesn't check, where the files go (server/zatcaTry.ts) */
@@ -192,6 +192,14 @@ export const SALE_HELD_LINE: Readonly<Record<"ar" | "en" | "ur", string>> = {
   en: "Try the tool now on your own figures, free. Sale has not opened yet, and the price shown is the opening price. Leave your number and we will tell you when it opens.",
   ur: "ٹول ابھی اپنے اعداد پر مفت آزمائیں۔ فروخت ابھی شروع نہیں ہوئی، اور دکھائی گئی قیمت افتتاحی قیمت ہے۔ اپنا نمبر چھوڑیں، فروخت شروع ہونے پر ہم آپ کو بتائیں گے۔",
 };
+/** The same line for a try-out that is open to use and has no price yet (Tryout.open): it never speaks of a price that is not on the page. */
+export const TRYOUT_OPEN_LINE: Readonly<Record<"ar" | "en" | "ur", string>> = {
+  ar: "جرّب الأداة الآن مجاناً. البيع لم يُفتح بعد، ونعلن السعر حين يُفتح. اترك رقمك ونخبرك.",
+  en: "Try the tool now, free. Sale has not opened yet, and we announce the price when it does. Leave your number and we will tell you.",
+  ur: "ٹول ابھی مفت آزمائیں۔ فروخت ابھی شروع نہیں ہوئی، اور قیمت اسی وقت بتائیں گے۔ اپنا نمبر چھوڑیں، ہم آپ کو بتا دیں گے۔",
+};
+/** True for a try-out that is open to use, free, with no price and no sale. */
+export const tryoutOpen = (toolId: string) => TRYOUTS.some(item => item.id === toolId && Boolean(item.open));
 /** When each tool was closed to buyers' own files on the live site, and opened again (shared/ownFilePause.ts): the days of a try-out or of paid access
  *  running at the closing stand still for that time. A period is added when a release closes a tool and ends (`to`) when a release opens it again; it is
  *  never removed, so a window that spanned it keeps the days it was owed. `from` is the time the release that closed the tool went live. */
