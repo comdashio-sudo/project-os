@@ -15,3 +15,10 @@ describe("a product page never scrolls sideways on a phone", () => {
     expect(css.match(/grid-template-columns:1fr/g) ?? []).toEqual([]);
   });
 });
+
+// Live check, 2026-12-25: at 1440x900 the collections page's start button began at 910 px, because the words were centred on a scene 1,185 px tall.
+describe("the one action stands on a laptop's first screen", () => {
+  it("beside a tall scene the words are centred on its first 640 px, on a wide screen alone", () => {
+    expect(css).toContain("@media (min-width:1101px){.pd-page .pd-hero-text{align-self:start;align-content:center;min-height:min(100%,640px)}}");
+  });
+});
