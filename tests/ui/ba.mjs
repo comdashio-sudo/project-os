@@ -12,7 +12,7 @@ for (const [when, base] of [["before", "https://dashio.tasleemsa.com"], ["after"
     await page.goto(`${base}/services/${p}`, { waitUntil: "domcontentloaded" }); await page.waitForLoadState("networkidle").catch(() => {}); await page.evaluate(() => document.fonts.ready); await page.waitForTimeout(500);
     await page.screenshot({ path: path.join(OUT, `ba-${p}-${when}.png`) });
     out[`${p} ${when}`] = await page.evaluate(() => { const el = [...document.querySelectorAll(".sv-page *")].find(e => !e.children.length && /\d.*ريال/.test(e.textContent) && !e.closest("[data-sample]") && e.getClientRects().length); return el ? [Math.round(el.getBoundingClientRect().top + scrollY), el.textContent.trim()] : null; });
-    if (p === "documents-to-excel") { for (const [sel, n] of [["#prices .sv-item", "card"], [".sv-how", "how"], ["#order", "order"]]) await page.locator(sel).first().screenshot({ path: path.join(OUT, `ba-doc-${n}-${when}.png`) }); }
+    if (p === "documents-to-excel") { await page.addStyleTag({ content: ".sl-top,.sl-mbar{position:static!important}" }); for (const [sel, n] of [["#prices .sv-buy", "card"], [".sv-how", "how"], ["#order", "order"]]) await page.locator(sel).first().screenshot({ path: path.join(OUT, `ba-doc-${n}-${when}.png`) }); }
   } catch (e) { out[`${p} ${when}`] = String(e).slice(0, 200); } }
 }
 writeFileSync(path.join(OUT, "ba.json"), JSON.stringify(out, null, 1)); await browser.close();

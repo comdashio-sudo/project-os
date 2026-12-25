@@ -99,6 +99,8 @@ html:has(.sv-page) [role=listbox]{--popover:#102440;--popover-foreground:#fff;--
 .sv-done-reply{margin:0;font-size:18px;font-weight:700;line-height:1.7;color:var(--sv)}
 .sv-done h3{margin:8px 0 0;font:700 17px var(--sl-display)}
 .sv-next{margin:0;padding-inline-start:22px;display:grid;gap:8px;list-style:decimal;color:var(--sl-soft);line-height:1.8}
+/* the total with its halalas stays on one line inside a card on a phone */
+@media (max-width:480px){.sv-item .sv-buy{padding:12px}.sv-item .sv-speed-pick label>span{padding-inline:9px}.sv-item .sv-speed-pick label b{font-size:16.5px;white-space:nowrap}}
 @media (max-width:760px){.sv-hero .sl-h1{font-size:28px}.sv-page .sl-foot{padding-bottom:130px}}
 
 /* ── the drawn samples */
