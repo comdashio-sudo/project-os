@@ -113,31 +113,59 @@ describe("customers of one name, month after month", () => {
   });
 });
 
-// A generated family: two or three customers of one name who are open, paid in full, or only on record, over four months, with codes left out here and there.
+// Two customers of one name whose invoices carry one number, and a next file with no codes at all: the number proves nothing, so each line is asked about.
+describe("one invoice number with two customers of one name", () => {
+  const answers = { rows: {}, same: {}, order: {}, swap: {}, who: 1, num: 2, date: { col: 3, kind: "due" }, owe: { col: 4, minus: [] }, cur: "SAR", apart: { 0: "split" }, parts: "all" };
+  const HEAD = "Code,Customer,Invoice,Due Date,Balance", lines = [["K1", "INV-50", "2026-11-01", 1000], ["K2", "INV-50", "2026-11-05", 300]] as const;
+  const file = (coded: boolean, l: readonly (readonly [string, string, string, number])[] = lines) => R.read(R.delimited([HEAD, ...l.map(x => [coded ? x[0] : "", "Sample Maha", x[1], x[2], x[3]].join())].join("\n")), answers, SECOND);
+  const start = (l?: any) => { const r = file(true, l), p = place1(r); return { items: p.items, events: [], imports: [{}], people: p.people, split: p.split, flat: p.flat } as any; };
+  const open = (led: any) => Object.fromEntries(P.today(led, SECOND).customers.filter((c: any) => c.open > 0).map((c: any) => [c.mark, c.open]));
+
+  it("asks about each line with its number and amount, and nobody owes the same money twice", () => {
+    let led = start(); const r = file(false), alias: any = {}, seen: any[] = []; let p: any;
+    for (let k = 0; k < 9; k++) { p = P.place(led, r.items, r.settled, R.close, { alias }, r.split, r.flat); const q = p.asks[0]; if (!q) break; seen.push([q.lines.map((i: any) => [i.num, i.v]), q.was.map((o: any, n: number) => [o.mark, q.has[n].map((i: any) => i.v)])]); alias[q.id] = q.was.find((o: any) => o.mark === (q.lines[0].v === 1000 ? "K1" : "K2")).key; }
+    const offered = [["K1", [1000]], ["K2", [300]]]; expect(seen).toEqual([[[["INV-50", 1000]], offered], [[["INV-50", 300]], offered]]);
+    const d = P.compare(led, p.items, SECOND, p.settled); expect([d.gone, d.added, d.less, d.more].map(l => l.length)).toEqual([0, 0, 0, 0]);
+    led = P.take(led, p.items, SECOND, { alias, people: p.people, split: p.split, flat: p.flat }); expect(open(led)).toEqual({ K1: 1000, K2: 300 });
+    expect(P.place(led, r.items, r.settled, R.close, { alias: led.alias }, r.split, r.flat).asks).toHaveLength(2); // an answer about one file's line says nothing of the next file's
+  });
+  it("the number on record with one of them is not enough either: another day or amount is asked about, the very same line is not", () => {
+    const led = start([lines[0], ["K2", "INV-51", "2026-11-05", 300]]), asks = (l: any) => { const r = file(false, l); return P.place(led, r.items, r.settled, R.close, {}, r.split, r.flat).asks.length; };
+    expect(asks([lines[0]])).toBe(0); expect(asks([["", "INV-50", "2026-11-01", 400]])).toBe(1); expect(asks([["", "INV-50", "2026-12-01", 1000]])).toBe(1); expect(asks([lines[0], ["", "INV-50", "2026-12-01", 1000]])).toBe(2);
+  });
+  it("the guard looks at the outcome alone: money missing from one and standing under the other is stopped, however it got there", () => {
+    const led = start(), r = file(false), p = P.place(led, r.items, r.settled, R.close, {}, r.split, r.flat), k2 = p.items[0], key = led.items[1].key, to = (rows: string[]) => P.identify(p.items.map((i: any, n: number) => ({ ...i, key: rows[n] })));
+    const looks = (items: any[], more = {}) => P.guard(led, { items, settled: [], people: P.people(led), told: {}, vague: {}, ...more }).map((t: any) => t.row);
+    expect(k2.num).toBe("INV-50"); expect(looks(to([key, key]))).toEqual([p.items[0].row]); // the failed file: both lines under K2
+    expect(looks(to([led.items[0].key, key]))).toEqual([]); expect(looks(to([led.items[0].key, key]), { vague: { [p.items[0].row]: 1 } })).toEqual([p.items[0].row]); // right, but the number has two owners and nobody was asked
+  });
+});
+
+// A generated family: two or three customers of one name who are open, paid in full, or only on record, over four months. Their invoices often carry one number, one amount or one day, and a file lacks no code, one, some or all of them.
 it("no line without a code is ever placed silently while its name has two owners, and every total is the truth", () => {
   let s = 7; const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }, int = (a: number, b: number) => a + Math.floor(rnd() * (b - a + 1)), yes = (p: number) => rnd() < p;
   let met = 0, byRecord = 0, asked = 0;
   for (let t = 0; t < 250; t++) {
-    let led: any = { items: [], events: [], imports: [] }, seen: any = { apart: { 0: "split" } }, n = 0; const open: any[] = [], key: Record<string, string> = {}, onRecord = new Set<string>(), people = ["C1", "C2", ...(yes(0.5) ? ["C3"] : [])];
+    let led: any = { items: [], events: [], imports: [] }, seen: any = { apart: { 0: "split" } }, n = 0; const open: any[] = [], made: any[] = [], fresh = (p: string, lo: number, hi: number, day: string): any => { for (let k = 0; ; k++) { const o = made.length && k < 20 ? made[int(0, made.length - 1)] : null, x = { p, num: o && yes(0.6) ? o.num : `INV-${++n}`, v: o && yes(0.4) ? o.v : int(5000, 90000) / 100, due: o && yes(0.4) ? o.due : P.addDays(day, int(lo, hi)) }; if (made.some(y => y.num === x.num && (y.p === p || (y.v === x.v && y.due === x.due)))) continue; made.push(x); return { ...x }; } }, key: Record<string, string> = {}, onRecord = new Set<string>(), people = ["C1", "C2", ...(yes(0.5) ? ["C3"] : [])];
     for (let m = 0; m < 4; m++) {
       const day = P.addDays("2026-09-30", m * 30), rows: any[] = [];
       for (let i = open.length; i--;) if (yes(0.5)) { const x = open.splice(i, 1)[0]; if (yes(0.6)) rows.push({ ...x, st: "Paid" }); }
-      for (const p of people) { if (yes(m ? 0.4 : 0.6)) open.push({ p, num: `INV-${++n}`, v: int(5000, 90000) / 100, due: P.addDays(day, int(-60, 20)) }); if (yes(0.25)) rows.push({ p, num: `INV-${++n}`, v: int(5000, 90000) / 100, due: P.addDays(day, -20), st: "Paid" }); }
+      for (const p of people) { if (yes(m ? 0.4 : 0.6)) open.push(fresh(p, -60, 20, day)); if (yes(0.25)) rows.push({ ...fresh(p, -20, -20, day), st: "Paid" }); }
       rows.push(...open.map(x => ({ ...x, st: "Open" }))); if (!open.length) continue;
-      const start = !led.imports.length; if (start) for (const p of people) if (!rows.some(r => r.p === p)) rows.push({ p, num: `INV-${++n}`, v: 100, due: day, st: "Paid" });
-      rows.forEach(r => { r.bare = (!start || rows.filter(o => o.p === r.p && !o.bare).length > 1) && yes(0.35); });
+      const start = !led.imports.length; if (start) for (const p of people) if (!rows.some(r => r.p === p)) rows.push({ ...fresh(p, 0, 0, day), st: "Paid" });
+      const some = [0, 0.35, 0.35, 1][int(0, 3)], one = yes(0.2) ? int(0, rows.length - 1) : -1; rows.forEach((r, i) => { r.bare = (!start || rows.filter(o => o.p === r.p && !o.bare).length > 1) && (one >= 0 ? one === i : yes(some)); });
       const grid = R.delimited(["Cust Code,Customer,Invoice No,Due Date,Balance,Status", ...rows.map(r => [r.bare ? "" : r.p, "Sample Noor", r.num, r.due, r.v, r.st].join())].join("\n"));
-      const a: any = { rows: {}, same: {}, order: { 3: "ymd" }, swap: {}, who: 1, num: 2, date: { col: 3, kind: "due" }, owe: { col: 4, minus: -1 }, status: 5, words: ["open", "paid"], closed: ["paid"], cur: "SAR", rest: [], ...seen, record: Object.values(P.people(led)).map((p: any) => ({ who: p.who, tags: p.tags })) };
+      const a: any = { rows: {}, same: {}, order: { 3: "ymd" }, swap: {}, who: 1, num: 2, date: { col: 3, kind: "due" }, owe: { col: 4, minus: -1 }, status: 5, words: ["open", "paid"], closed: ["paid"], cur: "SAR", rest: [], parts: "all", dup: "all", ...seen, record: Object.values(P.people(led)).map((p: any) => ({ who: p.who, tags: p.tags })) };
       const told = new Set<number>(); let r: any;
       for (let k = 0; k < 40; k++) { r = R.read(grid, a, day); if (r.ready) break; expect(r.questions).toEqual([]); const p = r.problems[0]; expect(p.code).toBe("whose"); const v = p.values.find((x: any) => x.text === rows[p.row - 1].p); expect(v, `${rows[p.row - 1].p} is offered`).toBeTruthy(); a.rows[p.row] = { whose: { 0: v.key } }; told.add(p.row); }
       const alias: any = { ...led.alias }, no: any = {}; let p: any;
-      for (let k = 0; k < 20; k++) { p = P.place(led, r.items, r.settled, R.close, { alias, no }, r.split, r.flat); const q = p.asks[0]; if (!q) break; const mine = p.items.filter((i: any) => i.key === q.now.key), who = rows[mine[0].row - 1].p, to = q.was.find((o: any) => o.mark === who || o.key === key[who]); expect(to, `${who} is offered`).toBeTruthy(); mine.forEach((i: any) => told.add(i.row)); alias[q.id] = to.key; }
-      rows.forEach((x, i) => { if (!x.bare || x.st === "Paid") return; const owners = new Set([...onRecord, ...rows.filter(o => !o.bare).map(o => o.p)]); if (owners.size < 2) return; met++; const known = Object.values(P.people(led)).some((o: any) => `SAR|n:${x.num.toLowerCase()}` in o.nums); if (told.has(i + 1)) asked++; else { expect(known, `month ${m}, ${x.num}: placed without a question`).toBe(true); byRecord++; } });
+      for (let k = 0; k < 40; k++) { p = P.place(led, r.items, r.settled, R.close, { alias, no }, r.split, r.flat); const q = p.asks[0]; if (!q) break; const mine = q.lines, who = rows[mine[0].row - 1].p, to = q.was.find((o: any) => o.mark === who || o.key === key[who]); expect(to, `${who} is offered`).toBeTruthy(); expect(new Set(mine.map((i: any) => rows[i.row - 1].p)).size).toBe(1); mine.forEach((i: any) => told.add(i.row)); alias[q.id] = to.key; }
+      rows.forEach((x, i) => { if (!x.bare || x.st === "Paid") return; const owners = new Set([...onRecord, ...rows.filter(o => !o.bare).map(o => o.p)]); if (owners.size < 2) return; met++; const has = Object.values(P.people(led)).filter((o: any) => `SAR|n:${x.num.toLowerCase()}` in o.nums), known = has.length === 1 && led.items.some((o: any) => o.num === x.num && o.v === x.v && o.due === x.due); if (told.has(i + 1)) asked++; else { expect(known, `month ${m}, ${x.num}: placed without a question`).toBe(true); byRecord++; } });
       rows.forEach(x => { if (!x.bare) onRecord.add(x.p); }); for (const i of p.items) { const who = rows[i.row - 1].p; expect(key[who] ?? i.key).toBe(i.key); key[who] = i.key; }
       const d = P.compare(led, p.items, day, p.settled); led = P.take(led, p.items, day, { settled: p.settled, alias, people: p.people, split: p.split, flat: p.flat, gone: Object.fromEntries(d.gone.map((o: any) => [o.id, o.state === "paid" ? "drop" : "paid"])) });
       const want: Record<string, number> = {}; open.forEach(x => { want[key[x.p]] = Math.round(((want[key[x.p]] ?? 0) + x.v) * 100) / 100; });
       expect(Object.fromEntries(P.today(led, day).customers.filter((c: any) => c.open > 0).map((c: any) => [c.key, c.open]))).toEqual(want);
     }
   }
-  expect(met).toBeGreaterThan(150); expect(asked).toBeGreaterThan(100); expect(asked + byRecord).toBe(met);
+  expect(met).toBeGreaterThan(300); expect(asked).toBeGreaterThan(200); expect(byRecord).toBeGreaterThan(20); expect(asked + byRecord).toBe(met);
 });

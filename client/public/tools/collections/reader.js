@@ -340,7 +340,7 @@
     var noted = noteCols.length ? live.filter(function (x) { return x.v !== null && x.v > 0 && notesOf(x.r); }).map(function (x) { return x.r; }) : []; group('notes', noted, noted.length ? { text: notesOf(noted[0]) } : {});
     var twice = {}, dups = [];
     var settled = []; rows.forEach(function (x) {
-      if (x.sum) return; var bads = [], shut = function (why) { aside.push({ row: x.r, why: why, v: x.v }); if (x.who) settled.push({ row: x.r, who: x.who, loose: gaps(x.r).ask !== undefined, key: gaps(x.r).ask !== undefined ? keyOf(x.who) : keyFor(x), tags: tagsOf(x.r), num: show(at(x.r, num)), cur: x.cur, due: D.kind === 'due' ? dated(at(x.r, D.col), x.r).v || null : null, off: status >= 0 && /cancel|void|write|ملغ|الغ|معدوم/.test(fold(show(at(x.r, status)))) }); }, say = function (code, more) { bads.push(Object.assign({ row: x.r, code: code }, more || {})); };
+      if (x.sum) return; var bads = [], shut = function (why) { aside.push({ row: x.r, why: why, v: x.v }); if (x.who) settled.push({ row: x.r, who: x.who, loose: gaps(x.r).ask !== undefined, key: gaps(x.r).ask !== undefined ? keyOf(x.who) : keyFor(x), tags: tagsOf(x.r), num: show(at(x.r, num)), cur: x.cur, v: x.v || undefined, due: D.kind === 'due' ? dated(at(x.r, D.col), x.r).v || null : null, off: status >= 0 && /cancel|void|write|ملغ|الغ|معدوم/.test(fold(show(at(x.r, status)))) }); }, say = function (code, more) { bads.push(Object.assign({ row: x.r, code: code }, more || {})); };
       if (isClosed(x)) { shut('closed'); return; } if (x.kind === 'skip') { aside.push({ row: x.r, why: 'type', v: x.v }); return; }
       if (paidFor(x.r) === 'skip') { shut('paidon'); return; }
       if (x.bad && x.bad.bad !== 'wait') say(x.bad.bad, { text: show(at(x.r, x.bad.col)), v: x.bad.v, other: x.bad.other, field: fieldOf(x.bad.col), col: x.bad.col }); else if (!x.bad && x.v === null) say('nofigure', { text: '' });
@@ -350,7 +350,7 @@
       if (!x.bad && x.v < 0 && less.length && x.raw > 0 && x.kind !== 'credit' && !okd(x.r, 'over')) say('over', { v: x.v });
       if (partly(x) && !okd(x.r, 'partly') && fixOf(x.r).owed === undefined) say('partly', { text: show(at(x.r, status)), v: x.v });
       if (x.v !== null && x.v < 0 && x.kind !== 'credit' && neg(x.r) === 'skip') { aside.push({ row: x.r, why: 'credit', v: x.v }); return; }
-      if (typed(x.r).who) x.who = typed(x.r).who; if (!x.who && !(x.above && fill(x.r) === undefined)) say('noname', {}); if (gaps(x.r).ask !== undefined) say('whose', { col: gaps(x.r).ask, values: gaps(x.r).values });
+      if (typed(x.r).who) x.who = typed(x.r).who; if (!x.who && !(x.above && fill(x.r) === undefined)) say('noname', {}); if (gaps(x.r).ask !== undefined) say('whose', { col: gaps(x.r).ask, values: gaps(x.r).values, num: show(at(x.r, num)), v: x.v });
       if (mid && x.v > 0 && sizes.length >= 5 && x.v < mid / 300 && !okd(x.r, 'tiny')) say('tiny', { v: x.v });
       var credit = x.v !== null && x.v < 0, d = fixOf(x.r).due ? { v: fixOf(x.r).due } : D.kind === 'late' ? lateDue(x.r) : dated(at(x.r, D.col), x.r), due = d.v || null, from = D.kind === 'issued' && !fixOf(x.r).due ? due : null;
       if (d.bad && d.bad !== 'wait' && !(credit && d.bad === 'nodate')) say(d.bad, { text: show(at(x.r, D.col)), options: d.options || other(x) });
