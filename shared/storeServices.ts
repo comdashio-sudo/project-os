@@ -77,7 +77,7 @@ export const servicePath = (service: Pick<StoreService, "id" | "group">) => `${s
 export const aiServicePath = (service: Pick<AiService, "id">) => `${serviceGroupPath("ai")}#${serviceAnchor(service.id)}`;
 /** The services with a page of their own: a worked sample the buyer can try and open (input beside output). */
 export const SAMPLE_PATHS: Readonly<Record<string, string>> = { DOCS_TO_EXCEL_100: "/services/documents-to-excel", DOCS_TO_EXCEL: "/services/documents-to-excel" };
-export const SAMPLE_PAGE_PATHS: readonly string[] = [...new Set(Object.values(SAMPLE_PATHS))];
+export const SAMPLE_PAGE_PATHS: readonly string[] = Array.from(new Set(Object.values(SAMPLE_PATHS)));
 /** The five services the store leads with, chosen by the owner (2026-12-25): documents, whose sample is finished, then automation,
  *  dashboards, site testing and repair of AI-built apps. A priced one
  *  names the services its lowest price is read from; the other two are on quote until he approves a price. */
