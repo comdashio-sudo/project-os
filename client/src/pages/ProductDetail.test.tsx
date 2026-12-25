@@ -299,4 +299,31 @@ describe("product page (V4.0 §02)", () => {
       cleanup();
     }
   });
+  // coordinator, 2026-12-25: Life Budget 25c opens for a free try with its Excel file; no price, no sale
+  it("Life Budget is tried free with its file, says by the title what it covers, and speaks of no price that is not there", () => {
+    for (const language of ["ar", "en", "ur"] as const) {
+      state.language = language;
+      state.code = "life-budget";
+      const { container } = render(<ProductDetail />);
+      expect(container.querySelector("h1 + [data-covers]")?.textContent, language).toContain({ ar: "اثنا عشر شهراً بالريال", en: "Twelve months in riyals", ur: "بارہ مہینے ریال میں" }[language]);
+      expect(container.querySelector('[data-cta="try-tool"]')?.textContent, language).toBe({ ar: "جرّبه الآن مجاناً", en: "Try it now, free", ur: "ابھی مفت آزمائیں" }[language]);
+      expect(container.querySelector('[data-own-file="held"] [data-lead-form="LIFE_BUDGET"]'), language).toBeTruthy();
+      expect(container.querySelector("[data-readiness]")?.getAttribute("data-readiness"), language).toBe("open");
+      expect(container.querySelector('[data-cta="subscribe"], #buy, [data-payment], [data-cta="have-code"]'), language).toBeNull();
+      expect(container.textContent, language).not.toMatch(/السعر المعروض|the price shown|دکھائی گئی قیمت|حين تُفتح الأداة|when the tool opens/i);
+      cleanup();
+    }
+  });
+  it("the Booking Agent and the Shift Planner are tried free, say what they cover, and show no price and no way to pay", () => {
+    for (const [slug, id, covers] of [["booking-agent", "BOOKING_AGENT", { ar: "دفتر مواعيد لمحل واحد", en: "A diary for one place", ur: "ایک جگہ کے لیے" }], ["shift-planner", "SHIFT_PLANNER", { ar: "أسبوع واحد في كل مرة", en: "One week at a time", ur: "ایک وقت میں ایک ہفتہ" }]] as const) for (const language of ["ar", "en", "ur"] as const) {
+      state.language = language;
+      state.code = slug;
+      const { container } = render(<ProductDetail />);
+      expect(container.querySelector("h1 + [data-covers]")?.textContent, `${slug} ${language}`).toContain(covers[language]);
+      expect(container.querySelector('[data-cta="try-tool"]')?.textContent, `${slug} ${language}`).toBe({ ar: "جرّبه الآن مجاناً", en: "Try it now, free", ur: "ابھی مفت آزمائیں" }[language]);
+      expect(container.querySelector(`[data-own-file="held"] [data-lead-form="${id}"]`), `${slug} ${language}`).toBeTruthy();
+      expect(container.querySelector('[data-cta="subscribe"], #buy, [data-payment], [data-cta="have-code"]'), `${slug} ${language}`).toBeNull();
+      cleanup();
+    }
+  });
 });

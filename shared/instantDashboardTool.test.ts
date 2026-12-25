@@ -1,4 +1,4 @@
-// Instant Dashboard in the store (coordinator, 2026-12-25): version 7.8 passed 278 files with no wrong total, so the page takes the visitor's own sales file; it is
+// Instant Dashboard in the store (coordinator, 2026-12-25): version 7.9 passed 278 files and six months in a row with no wrong total, so the page takes the visitor's own sales file; it is
 // not sold yet (SALE_HELD), and the names screen says what the tool cannot see.
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
@@ -33,5 +33,22 @@ describe("Instant Dashboard in the store", () => {
     expect(words.en.nLimit).toContain("counted as a sale unless you untick it");
     expect(words.ur.nLimit).toMatch(/فروخت/);
     expect(read("app.js")).toContain("esc(T('nLimit'))");
+  });
+  it("shows six months of its own example on a button, counted on the page and never typed, and says where the months are kept, how they are deleted and what is lost", () => {
+    const context: Record<string, unknown> = {};
+    context.window = context;
+    runInNewContext(read("words.js"), context, { filename: "words.js" });
+    type Words = { trySix: string; sixSum: (taps: number, first: number) => string; whFileS: string; whKeptS: string; whDelS: string; whLoseS: string };
+    const words = context.DASH_WORDS as Record<"ar" | "en" | "ur", Words>;
+    expect(words.ar.trySix).toBe("انظر كيف يصير الشهر الثاني");
+    for (const lang of ["ar", "en", "ur"] as const) {
+      expect(words[lang].sixSum(10, 6)).toMatch(/10.*6/);
+      for (const key of ["whFileS", "whKeptS", "whDelS", "whLoseS"] as const) expect(words[lang][key].length).toBeGreaterThan(60);
+    }
+    const page = read("index.html");
+    expect(page).toContain('id="trySix"');
+    expect(page).toContain('id="whereBody"');
+    // the taps are a sum over the months the page has just read
+    expect(read("app.js")).toContain("T('sixSum', l.reduce((t, x) => t + x.taps, 0), l[0].taps)");
   });
 });

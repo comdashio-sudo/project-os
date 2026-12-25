@@ -68,7 +68,7 @@ export default function TryTool() {
               <SourceNotice query={access} isArabic={language === "ar"} title={item.name[lang]} />
               {state ? (
                 <Card as="section" className="flex flex-col gap-3 p-4" data-trial-state={state}>
-                  <p className="text-sm font-semibold" role="status">{freeUntil ? t.freeOpen : trying && state === "trial_available" ? W.ready[lang] : trying && (state === "trial_expired" || state === "trial_limit_reached") ? W.ended[lang] : state === "trial_available" && week ? t.trialAvailableWeek : t[state]}</p>
+                  <p className="text-sm font-semibold" role="status">{freeUntil ? t.freeOpen : trying && state === "trial_available" ? W.ready[lang] : trying && state === "trial_expired" ? W.ended[lang] : trying && state === "trial_limit_reached" ? W.used[lang] : state === "trial_available" && week ? t.trialAvailableWeek : t[state]}</p>
                   {/* owner, 2026-12-23 («لا يُجدَّد تلقائياً»): a paid month shows its end; after it, «the period ended, renew», and the checkout below takes the renewal */}
                   {state === "paid" || access.data?.subscriptionEnded ? <StoreInvoices /> : null}
                   {state === "paid" && access.data?.paidUntil ? <p className="text-sm" data-paid-until>{t.paidUntil}: {formatRiyadhDateTime(new Date(access.data.paidUntil), language)}</p> : null}

@@ -1807,6 +1807,12 @@ export const projectErrorMessages = {
     en: "The files are over 25 MB at once. Split the month into two batches.",
     ur: "فائلیں ایک بار میں 25 MB سے بڑی ہیں۔ مہینے کو دو حصوں میں تقسیم کریں۔",
   },
+  // server/zatcaMonth.ts: the PDF reader could not load, so no file of the month is judged rather than a PDF called «no XML»
+  PROJECT_OS_XML_MONTH_PDF_UNAVAILABLE: {
+    ar: "تعذّر فتح ملفات PDF والصور الآن، فلم نفحص الشهر ولم نحكم على أي فاتورة. أعد المحاولة بعد قليل، أو ارفع ملفات XML وحدها.",
+    en: "PDF files and photos can't be opened right now, so the month was not checked and no invoice was judged. Try again shortly, or upload the XML files alone.",
+    ur: "PDF فائلیں اور تصاویر ابھی نہیں کھل سکتیں، اس لیے مہینہ نہیں جانچا گیا اور کسی انوائس پر فیصلہ نہیں ہوا۔ تھوڑی دیر بعد دوبارہ کوشش کریں، یا صرف XML فائلیں اپ لوڈ کریں۔",
+  },
   // coordinator, 2026-12-25: a tool open to try on the buyer's own data but not on sale yet (shared/storeCatalog.ts SALE_HELD)
   PROJECT_OS_SALE_HELD: {
     ar: "البيع لم يُفتح بعد لهذه الأداة. جرّبها الآن مجاناً، واترك رقمك ونخبرك حين يُفتح.",

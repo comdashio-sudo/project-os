@@ -153,7 +153,7 @@ export const SALE_NAMES: Readonly<Record<string, { ar: string; en: string }>> = 
 export const OWN_FILE_CLOSED: readonly string[] = [
   // the store's first page (dashio/quality/beat-ai.md, section 6)
   // Profit Lens is open to typed figures: its frozen version 2026-12-24a passed 50 hidden cases with no wrong figure (coordinator, 2026-12-25); it is not sold yet (SALE_HELD)
-  // Instant Dashboard is open to the visitor's own sales file: its frozen version 7.8 (a50d9f98) passed 278 files with no wrong total (coordinator, 2026-12-25); it is not sold yet (SALE_HELD)
+  // Instant Dashboard is open to the visitor's own sales file: its frozen version 7.9 (07829bf2) passed 278 files and six months in a row with no wrong total (coordinator, 2026-12-25); it is not sold yet (SALE_HELD)
   "ZERO_DATA_ENTRY", "QUOTE_BUILDER",
   // every other tool that computes numbers from what the buyer types or uploads
   // Menu Profit's dish part is open to typed figures: its frozen version 2026-12-24f passed 83 of 83 menus and the page check (coordinator, 2026-12-25);
@@ -167,7 +167,7 @@ export const ownFileOpen = (toolId: string) => !OWN_FILE_CLOSED.includes(toolId)
 /** Tools open to the buyer's own figures that are not on sale yet (coordinator, 2026-12-25: «No sale yet: a free try, the price shown as it is»): the page
  *  works on what the buyer types, free; the product page shows the price as the opening price, with no payment panel and the form to leave a number. */
 // COLLECTIONS: open for its one-week trial on the buyer's own file (#994), not sold until card payment through Moyasar works (coordinator, 2026-12-25)
-// INSTANT_DASHBOARD: 7.8 passed 278 files, open to try, not sold yet (#1012). ZDE_XML: Zero Data Entry's e-invoice month checker (ZATCA XML), open after quality passed freeze 365906ac, not sold yet (coordinator, 2026-12-25)
+// INSTANT_DASHBOARD: 7.9 passed 278 files, open to try, not sold yet (#1012). ZDE_XML: Zero Data Entry's e-invoice month checker (ZATCA XML), open after quality passed freeze 365906ac, not sold yet (coordinator, 2026-12-25)
 export const SALE_HELD: readonly string[] = ["PROFIT_LENS", "COLLECTIONS", "MENU_PROFIT", "INSTANT_DASHBOARD", "ZDE_XML", ...TRYOUTS.filter(item => item.open).map(item => item.id)];
 /** A product page whose try is another gate's than the product's own: Zero Data Entry's page offers its e-invoice checker (ZDE_XML, open), while the
  *  reader of PDF and Word files stays closed under ZERO_DATA_ENTRY until its own quality card passes. */
