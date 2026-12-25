@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { TrpcContext } from "./_core/context";
 import { appRouter } from "./routers";
-import { OWN_FILE_CLOSED, ownFileOpen } from "../shared/storeCatalog";
+import { OWN_FILE_CLOSED, ownFileOpen, saleOpen } from "../shared/storeCatalog";
 import { sampleInvestInput } from "../shared/investFeasibility";
 
 // Owner, 2026-12-23 («لا يوجد قبول لاي خطأ»): a tool in OWN_FILE_CLOSED reads no buyer's own file or figures on the server either, so the closed page cannot
@@ -13,8 +13,10 @@ const file = { fileName: "report.docx", fileBase64: Buffer.from("PK not a real f
 const closedError = { message: "PROJECT_OS_OWN_FILE_CLOSED" };
 
 describe("a tool closed to the buyer's own data refuses it on the server", () => {
-  it("the setting holds the eleven tools the quality gate lists", () => {
-    for (const id of ["ZERO_DATA_ENTRY", "PROFIT_LENS", "QUOTE_BUILDER", "INSTANT_DASHBOARD", "MENU_PROFIT", "SHOP_STOCK", "REPORT_FACTORY", "SMART_COMPARE", "CASHFLOW_SIMULATOR", "INVEST", "COLLECTIONS"]) expect(OWN_FILE_CLOSED).toContain(id);
+  it("the setting holds the ten tools the quality gate lists, and Profit Lens, which passed it, is open but not sold", () => {
+    expect(ownFileOpen("PROFIT_LENS")).toBe(true);
+    expect(saleOpen("PROFIT_LENS")).toBe(false);
+    for (const id of ["ZERO_DATA_ENTRY", "QUOTE_BUILDER", "INSTANT_DASHBOARD", "MENU_PROFIT", "SHOP_STOCK", "REPORT_FACTORY", "SMART_COMPARE", "CASHFLOW_SIMULATOR", "INVEST", "COLLECTIONS"]) expect(OWN_FILE_CLOSED).toContain(id);
   });
   it("NEGATIVE: the store owner is refused as well when his code cannot be looked up (no database here): the tool stays closed, never open by accident", async () => {
     const owner = appRouter.createCaller({ user: { id: 1, openId: "own-file-closed", name: "t", email: "t@example.test", loginMethod: "test", role: "admin", createdAt: new Date(), updatedAt: new Date() } } as unknown as TrpcContext);

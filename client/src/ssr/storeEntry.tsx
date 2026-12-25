@@ -19,7 +19,7 @@ import Services from "@/pages/Services";
 import StorePolicies from "@/pages/StorePolicies";
 import { PlatformLanding } from "@/pages/Home";
 import { buildOffers, offerPath } from "@/components/store/offers";
-import { OFF_SALE_SKUS, ownFileOpen, storeListed } from "@shared/storeCatalog";
+import { OFF_SALE_SKUS, ownFileOpen, saleOpen, storeListed } from "@shared/storeCatalog";
 import { offerSeo, STORE_PAGE_SEO, type OfferState, type SeoEntry } from "@shared/storeSeo";
 import { SAMPLE_PAGE_PATHS, SERVICE_GROUPS, SERVICES_PATH, serviceById, serviceGroupPath, servicePath } from "@shared/storeServices";
 import { SERVICE_PAGE_SEO } from "@shared/storeServiceSeo";
@@ -97,7 +97,7 @@ export function storeSeoPages(storefront: { items?: readonly SeedPrice[] } | nul
     seen.add(path);
     const state = offerState(offer);
     const name = offer.name ?? offer.item?.name ?? offer.pitch.outcome;
-    const prices = state === "open" ? offer.pitch.priceSkus.map(sku => priced.get(sku)).filter((row): row is SeedPrice => !!row && (row.tools ?? []).every(ownFileOpen)) : [];
+    const prices = state === "open" ? offer.pitch.priceSkus.map(sku => priced.get(sku)).filter((row): row is SeedPrice => !!row && (row.tools ?? []).every(saleOpen)) : [];
     pages.push({ path, slug: path.slice("/products/".length), seo: offerSeo({ id: offer.id, name, outcome: offer.pitch.outcome, state }), kind: "product", state, prices, image: null });
   }
   return pages;
