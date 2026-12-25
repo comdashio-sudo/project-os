@@ -8,6 +8,7 @@
  *   none:  nothing structured: each file named with why, and a message the buyer can send the supplier asking for the XML or PDF/A-3.
  * The result's first line is the counts; the workbook has live formulas, the differences first, then the invoices, then what was not checked.
  */
+import "./pdfjsNode"; // first: pdf.js needs a DOMMatrix when it loads, and the bundled server has no canvas package to take one from
 import ExcelJS from "exceljs";
 import jsQR from "jsqr";
 import { PNG } from "pngjs";
@@ -373,7 +374,14 @@ export async function monthBook(report: MonthReport): Promise<Buffer> {
 }
 
 /** The whole month: files in, the report and the workbook out. */
+/** True once pdf.js has loaded in this process. When it can't, a PDF or a photo is never called «no XML» or «not read»: the whole month is refused. */
+let pdfReady: Promise<boolean> | null = null;
+export const pdfReaderLoads = () => (pdfReady ??= import("pdfjs-dist/legacy/build/pdf.mjs").then(() => true, () => { pdfReady = null; return false; }));
+export class PdfReaderUnavailable extends Error { constructor() { super("PROJECT_OS_XML_MONTH_PDF_UNAVAILABLE"); } }
+const needsPdf = (bytes: Buffer) => bytes.subarray(0, 5).toString("latin1") === "%PDF-" || (bytes[0] === 0xff && bytes[1] === 0xd8);
+
 export async function checkMonth(inputs: Array<{ name: string; bytes: Buffer }>) {
+  if (inputs.some(x => needsPdf(x.bytes)) && !(await pdfReaderLoads())) throw new PdfReaderUnavailable();
   const files: Filed[] = [];
   for (const x of inputs) {
     const f = await fileOf(x.bytes, x.name);

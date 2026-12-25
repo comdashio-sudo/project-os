@@ -31,6 +31,9 @@ export const SCENE_FILES: Record<string, string> = {
 const ready = new Map<string, ComponentType>();
 const loading = new Map<string, Promise<ComponentType | null>>();
 
+/** The offers that have a working scene. */
+export const SCENE_IDS: readonly string[] = Object.keys(LOADERS);
+
 /** Whether this offer's page has a working scene. */
 export const hasScene = (id: string | undefined): boolean => !!id && id in LOADERS;
 
