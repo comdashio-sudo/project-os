@@ -14,8 +14,10 @@ const file = { fileName: "report.docx", fileBase64: Buffer.from("PK not a real f
 const closedError = { message: "PROJECT_OS_OWN_FILE_CLOSED" };
 
 describe("a tool closed to the buyer's own data refuses it on the server", () => {
-  it("the setting holds the tools the quality gate lists", () => {
-    for (const id of ["ZERO_DATA_ENTRY", "PROFIT_LENS", "QUOTE_BUILDER", "INSTANT_DASHBOARD", "MENU_PROFIT", "SHOP_STOCK", "REPORT_FACTORY", "SMART_COMPARE", "CASHFLOW_SIMULATOR", "INVEST"]) expect(OWN_FILE_CLOSED).toContain(id);
+  it("the setting holds the tools the quality gate lists; Profit Lens and the collections agent passed it and are open but not sold", () => {
+    expect(ownFileOpen("PROFIT_LENS")).toBe(true);
+    expect(saleOpen("PROFIT_LENS")).toBe(false);
+    for (const id of ["ZERO_DATA_ENTRY", "QUOTE_BUILDER", "INSTANT_DASHBOARD", "MENU_PROFIT", "SHOP_STOCK", "REPORT_FACTORY", "SMART_COMPARE", "CASHFLOW_SIMULATOR", "INVEST"]) expect(OWN_FILE_CLOSED).toContain(id);
     // the collections agent opened on 2026-12-25, after its new reader passed the hidden files; it is tried for a week and not sold yet
     expect(ownFileOpen("COLLECTIONS")).toBe(true); expect(heldTrial("COLLECTIONS")).toBe(true); expect(saleOpen("COLLECTIONS")).toBe(false);
   });

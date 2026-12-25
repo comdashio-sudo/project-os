@@ -22,8 +22,8 @@ const ALL_TOOLS = [
 type Key = (typeof ALL_TOOLS)[number]["key"];
 // only what the store lists (STORE_LISTED); the window never says how many products the store has
 const TOOLS = ALL_TOOLS.filter(tool => storeListed(tool.id));
-/** Every tool in the window is closed to the buyer's own file: the opening then speaks only of examples. */
-export const WINDOW_CLOSED = TOOLS.every(tool => !ownFileOpen(tool.id));
+/** A tool in the window is still closed to the buyer's own file: the opening then speaks of examples. */
+export const WINDOW_CLOSED = TOOLS.some(tool => !ownFileOpen(tool.id)); // the opening says «on examples» while any of the three is still closed
 
 const WORDS = {
   ar: {

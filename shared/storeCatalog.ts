@@ -150,7 +150,8 @@ export const SALE_NAMES: Readonly<Record<string, { ar: string; en: string }>> = 
  *  (<html data-own="closed">, locked by tools/kit/kit.js or own-lock.js) and the build opens only the ones out of this list (scripts/build-vercel.mjs). */
 export const OWN_FILE_CLOSED: readonly string[] = [
   // the store's first page (dashio/quality/beat-ai.md, section 6)
-  "ZERO_DATA_ENTRY", "PROFIT_LENS", "QUOTE_BUILDER", "INSTANT_DASHBOARD",
+  // Profit Lens is open to typed figures: its frozen version 2026-12-24a passed 50 hidden cases with no wrong figure (coordinator, 2026-12-25); it is not sold yet (SALE_HELD)
+  "ZERO_DATA_ENTRY", "QUOTE_BUILDER", "INSTANT_DASHBOARD",
   // every other tool that computes numbers from what the buyer types or uploads
   "MENU_PROFIT", "SHOP_STOCK", "REPORT_FACTORY", "SMART_COMPARE", "CASHFLOW_SIMULATOR", "INVEST", "AUTOPILOT",
   // COLLECTIONS left this list on 2026-12-25: its new reader passed the quality thread's hidden files; it is tried for a week and not sold yet (storeHeldTrial.ts)
@@ -164,6 +165,12 @@ export const ownFileOpen = (toolId: string) => !OWN_FILE_CLOSED.includes(toolId)
 export const SALE_HELD: readonly string[] = ["PROFIT_LENS", "COLLECTIONS"];
 /** True when a tool may be offered for sale: open to the buyer's own data and not held. */
 export const saleOpen = (toolId: string) => ownFileOpen(toolId) && !SALE_HELD.includes(toolId);
+/** What the product page of a held tool says above the form (SALE_HELD). */
+export const SALE_HELD_LINE: Readonly<Record<"ar" | "en" | "ur", string>> = {
+  ar: "جرّب الأداة الآن على أرقامك، مجاناً. البيع لم يُفتح بعد، والسعر المعروض هو سعر الافتتاح. اترك رقمك ونخبرك حين يُفتح.",
+  en: "Try the tool now on your own figures, free. Sale has not opened yet, and the price shown is the opening price. Leave your number and we will tell you when it opens.",
+  ur: "ٹول ابھی اپنے اعداد پر مفت آزمائیں۔ فروخت ابھی شروع نہیں ہوئی، اور دکھائی گئی قیمت افتتاحی قیمت ہے۔ اپنا نمبر چھوڑیں، فروخت شروع ہونے پر ہم آپ کو بتائیں گے۔",
+};
 /** When each tool was closed to buyers' own files on the live site, and opened again (shared/ownFilePause.ts): the days of a try-out or of paid access
  *  running at the closing stand still for that time. A period is added when a release closes a tool and ends (`to`) when a release opens it again; it is
  *  never removed, so a window that spanned it keeps the days it was owed. `from` is the time the release that closed the tool went live. */
@@ -172,7 +179,7 @@ export const saleOpen = (toolId: string) => ownFileOpen(toolId) && !SALE_HELD.in
 const CLOSED_BY_972 = "2026-12-24T06:36:41Z";
 export const OWN_FILE_CLOSED_PERIODS: Readonly<Record<string, readonly ClosedPeriod[]>> = {
   ZERO_DATA_ENTRY: [{ from: CLOSED_BY_972 }],
-  PROFIT_LENS: [{ from: CLOSED_BY_972 }],
+  PROFIT_LENS: [{ from: CLOSED_BY_972, to: "2026-12-25T16:00:00Z" }], // `to`: the release that opens it to typed figures (#999), with #994
   QUOTE_BUILDER: [{ from: CLOSED_BY_972 }],
   INSTANT_DASHBOARD: [{ from: CLOSED_BY_972 }],
   MENU_PROFIT: [{ from: CLOSED_BY_972 }],

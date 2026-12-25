@@ -5,7 +5,7 @@ import { runInNewContext } from "node:vm";
 import { describe, expect, it } from "vitest";
 import { buildCashflow } from "./investCashflow";
 import { sampleInvestInput } from "./investFeasibility";
-import { OWN_FILE_CLOSED, STORE_LISTED, toolStaticPath } from "./storeCatalog";
+import { OWN_FILE_CLOSED, saleOpen, ownFileOpen, STORE_LISTED, toolStaticPath } from "./storeCatalog";
 import { STORE_PITCHES } from "./storeMarketing";
 import { STAGES } from "./storeStages";
 import { TRYOUT_PAGES, withPageWords } from "./storeTryoutPages";
@@ -522,10 +522,14 @@ describe("Profit Lens' picture", () => {
     expect(figures("PROFIT_LENS")).toEqual(steps.map(String));
     expect(STAGES.PROFIT_LENS.verdict.text.en).toContain(`keep ${steps[2]}, which is ${whole(steps[2] * box("orders"))} a month from ${box("orders")} orders`);
   });
-  it("while it is closed, its example answers to two buttons and leads to the form, never to a purchase section the page does not have", () => {
+  // coordinator, 2026-12-25: the frozen version 2026-12-24a passed its 50 hidden cases, so the page takes typed figures; it is not sold yet (SALE_HELD)
+  it("is open to typed figures, read by the kit's shared reader, and its full version leads to the form, never to a purchase section", () => {
     const app = readFileSync("client/public/tools/profit-lens/app.js", "utf8"), bridge = readFileSync("client/public/tools/profit-lens/store-bridge.js", "utf8");
-    expect(app).toContain("if (CLOSED) addSteppers();");
-    expect(bridge).toContain("(closed ? 'lead' : 'buy')");
-    expect(page).not.toMatch(/اكتب سعر منتجك/);
+    expect(ownFileOpen("PROFIT_LENS")).toBe(true);
+    expect(saleOpen("PROFIT_LENS")).toBe(false);
+    expect(app).toContain("DKR.readTyped(raw");
+    expect(page).toMatch(/<script src="kit\.js"><\/script>/);
+    expect(bridge).toContain("var held = true;");
+    expect(bridge).toContain("(closed || held ? 'lead' : 'buy')");
   });
 });
