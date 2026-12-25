@@ -19,7 +19,7 @@ describe("a dashboard from your data, on its own page (owner, 2026-12-25)", () =
     const top = container.querySelector("[data-price-top]") as HTMLElement;
     expect(top.dataset.priceTop).toBe("EXCEL_DASHBOARD");
     expect(top.textContent).toContain("964.85");
-    expect(top.querySelector(".sv-top-note")?.textContent).toMatch(/لوحة Power BI من صفحة واحدة.*642\.85/);
+    expect(container.querySelector("[data-order-how]")?.textContent).toMatch(/لوحة Power BI من صفحة واحدة.*642\.85/);
   });
 
   it("opens on the branch whose sales hide a problem, with the figures of the Excel file", () => {
