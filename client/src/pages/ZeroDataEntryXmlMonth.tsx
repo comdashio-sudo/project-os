@@ -15,7 +15,7 @@ import "./zeroDataEntryXml.css";
 type View = {
   countsLine: { ar: string; en: string }; notCoveredLine: { ar: string; en: string };
   counts: { exact: number; qr: number; none: number; pictures: number; broken: number };
-  faults: Finding[]; questions: Finding[];
+  faults: Finding[]; questions: Finding[]; notices?: Finding[];
   qr: Array<{ name: string; seller: string; vatNumber: string; time: string; total: string; vat: string; ask?: string; message: string }>;
   none: Array<{ name: string; reason: string; picture: boolean; why: string; message: string }>;
   workbook: { fileName: string; base64: string };
@@ -124,7 +124,7 @@ export default function ZeroDataEntryXmlMonth({ promiseLang = "ar" }: { promiseL
   const touched = useMemo(() => new Set(view ? [...view.faults, ...view.questions].flatMap(f => f.files) : []), [view]);
   const fine = view ? view.counts.exact - touched.size : 0;
   const vat = rows.reduce((n, r) => n + r.vat, 0);
-  const missing = view ? [...view.qr.map(f => ({ name: f.name, state: "رمز QR فقط", why: `${f.ask ? `${f.ask}. ` : ""}في الرمز: الإجمالي ${money(f.total)} والضريبة ${money(f.vat)}. قارنهما بالمطبوع على الفاتورة: لم نفحص البنود ولا الحساب.`, message: f.message })), ...view.none.map(f => ({ name: f.name, state: f.picture ? "صورة، لم نقرأ رمزها" : UNCHECKED_XML.has(f.reason) ? "لم نفحص أرقامه" : "لا بيانات", why: f.why, message: f.message }))] : [];
+  const missing = view ? [...view.qr.map(f => ({ name: f.name, state: "رمز QR فقط", why: `${f.ask ? `${f.ask}. ` : ""}في الرمز: الإجمالي ${money(f.total)} والضريبة ${money(f.vat)}. قارنهما بالمطبوع على الفاتورة: لم نفحص البنود ولا الحساب.`, message: f.message })), ...view.none.map(f => ({ name: f.name, state: f.picture ? "صورة، لم نقرأ رمزها" : UNCHECKED_XML.has(f.reason) ? "لم نفحص أرقامه" : "لا بيانات", why: f.why, message: f.message, pdfNoXml: f.reason === "NO_DATA" && /\.pdf$/i.test(f.name) }))] : [];
 
   return (
     <main className="zx" dir="rtl" lang="ar">
@@ -136,6 +136,14 @@ export default function ZeroDataEntryXmlMonth({ promiseLang = "ar" }: { promiseL
       {!view && (
         <section className="zx-start">
           <p className="zx-takes" data-takes>يأخذ ملفات XML للفاتورة الإلكترونية، أو PDF/A-3 فيه ملف XML، وإيصالات برمز QR‏. لا يتحقق من صحة التوقيع الرقمي ولا من ترتيب العناصر، ولا يقرأ ملفات PDF العادية أو الصور. تُرسل الملفات إلى خادمنا وتُقرأ في الذاكرة ولا تُحفظ.</p>
+          <details className="zx-where" data-where-xml>
+            <summary>من أين أحصل على ملفات XML؟</summary>
+            <ul>
+              <li><b>من ملف PDF الذي وصلك:</b> الهيئة تطلب أن تُرسل الفاتورة الضريبية بصيغة XML أو PDF/A-3 في داخله ملف XML (الدليل التفصيلي للفوترة الإلكترونية، 4.1.2 و6.6). ارفع الـPDF كما هو: إن كان فيه XML أخرجناه وفحصناه، وإن لم يكن قلنا لك.</li>
+              <li><b>من المورد:</b> إن وصلتك صورة أو PDF ليس فيه XML، فاطلب منه الملف. نكتب لك الرسالة له مع النتيجة.</li>
+              <li><b>إيصال الشراء المبسط:</b> يصل مطبوعاً أو PDF برمز QR، فنقرأ رمزه فقط.</li>
+            </ul>
+          </details>
           <div className="zx-drop" data-cta="zx-own">
             <FileDropzone multiple accept={[".xml", ".pdf", ".png", ".jpg", ".jpeg"]} maxBytes={MAX_BYTES} items={[]} disabled={busy} onFiles={files => void pick(files)}
               hint={own.isPending ? "نفحص ملفاتك…" : `ملفات XML أو PDF/A-3 أو صور إيصالات QR، حتى ${MAX_FILES} ملف و25 ميغابايت في المرة`} />
@@ -195,6 +203,14 @@ export default function ZeroDataEntryXmlMonth({ promiseLang = "ar" }: { promiseL
             </section>
           )}
 
+          {(view.notices?.length ?? 0) > 0 && (
+            <section className="zx-block" data-notices>
+              <h2>{view.notices!.length === 1 ? "ملاحظة للسؤال" : `${view.notices!.length} ملاحظات للسؤال`}</h2>
+              <p className="zx-small">قد تكون صحيحة. ليست أخطاء، ولا تدخل في الفواتير المردودة ولا في فرق الضريبة.</p>
+              <ul className="zx-notes">{view.notices!.map((n, i) => <li key={`${n.code}-${i}`} data-notice={n.code}>{n.invoice ? <b>{n.invoice} · </b> : null}{n.ar}</li>)}</ul>
+            </section>
+          )}
+
           {missing.length > 0 && (
             <section className="zx-block" data-missing>
               <h2>هل عندك ملفات XML لهذه؟</h2>
@@ -203,7 +219,8 @@ export default function ZeroDataEntryXmlMonth({ promiseLang = "ar" }: { promiseL
                 {missing.map(m => (
                   <details key={m.name} className="zx-row" data-missing-file={m.name}>
                     <summary><span className="zx-row-main"><b className="zx-fname"><FileName name={m.name} /></b></span><span className="zx-state">{m.state}</span></summary>
-                    <div className="zx-open"><p className="zx-why">{m.why}</p><blockquote className="zx-msg">{m.message}</blockquote><Copy id={m.name} text={m.message} /></div>
+                    <div className="zx-open"><p className="zx-why">{m.why}</p><blockquote className="zx-msg">{m.message}</blockquote><Copy id={m.name} text={m.message} />
+                      {"pdfNoXml" in m && m.pdfNoXml ? <p className="zx-small" data-docs-service>بحثنا داخل هذا الملف ولم نجد فيه ملف XML. إن لم يرسله المورد، فخدمتنا <a href="/services/documents-to-excel">تحويل المستندات إلى Excel</a> تنقل أرقامه إلى جدول.</p> : null}</div>
                   </details>
                 ))}
               </div>
