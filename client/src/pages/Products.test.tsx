@@ -110,7 +110,7 @@ describe("the store, arranged by what the customer needs (owner's P0, 2026-12-22
     expect(ids(container)).toEqual(["CV_STUDIO", "LIFE_BUDGET", "WEDDING_PLANNER", "TRAVEL_PLANNER", "INTERVIEW_SIMULATOR", "ENGLISH_COACH"]);
   });
 
-  it("the store as it is (owner, 2026-12-24 «علي بكل المنتجات اللذي رشحها تكون بالمتجر»): his thirty products and the collections agent under six sections, each with its honest state; nothing untested outside the list is named", () => {
+  it("the store as it is (owner, 2026-12-24 «علي بكل المنتجات اللذي رشحها تكون بالمتجر»): his thirty products, the collections agent and the Deck Builder under six sections, each with its honest state; nothing untested outside the list is named", () => {
     state.listAll = false;
     for (const language of ["ar", "en", "ur"] as const) {
       state.language = language;
@@ -118,11 +118,11 @@ describe("the store, arranged by what the customer needs (owner's P0, 2026-12-22
       expect(ids(container), language).toEqual(["ZERO_DATA_ENTRY", "INSTANT_DASHBOARD", "PROFIT_LENS"]);
       const lines = Array.from(container.querySelectorAll('[data-section="catalog"] [data-catalog-item]'));
       const listed = lines.map(line => line.getAttribute("data-catalog-item"));
-      expect(listed, language).toHaveLength(31);
-      expect(new Set(listed).size, language).toBe(31);
+      expect(listed, language).toHaveLength(32);
+      expect(new Set(listed).size, language).toBe(32);
       expect([...listed].sort(), language).toEqual([...STORE_LISTED].sort());
       expect(Array.from(container.querySelectorAll("[data-catalog]")).map(group => [group.getAttribute("data-catalog"), group.querySelectorAll("li").length]), language)
-        .toEqual([["automation", 4], ["business", 5], ["agents", 6], ["careers", 6], ["education", 6], ["engineering", 4]]);
+        .toEqual([["automation", 5], ["business", 5], ["agents", 6], ["careers", 6], ["education", 6], ["engineering", 4]]);
       // every line opens the product's own page and says its state in words: nothing closed to the buyer's own data reads «ready»
       for (const line of lines) {
         const id = line.getAttribute("data-catalog-item")!;

@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-langs="ar en ur" class="dk-boot" data-own="closed">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deck Builder · DASHIO</title>
+<meta name="claude:search" content="DASHIO Deck Builder: turn rough notes or an outline in Arabic or English into a clean, editable PowerPoint (.pptx) for business decks: project status reports, proposals and pitches, company profiles, training and internal briefings. Rule-based structuring in the browser: agenda, section dividers, KPI cards and bar charts from numbers, timelines from dates, right-to-left Arabic. Navy and turquoise.">
+<link rel="preload" href="../kit/fonts/plex-ar-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../kit/fonts/plex-ar-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="kit.css">
+<style>
+[hidden]{display:none!important}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;color:var(--tq);font-weight:600;font-size:14px;margin-bottom:10px}
+.eyebrow::before{content:"";width:22px;height:2px;background:var(--tq);border-radius:2px}
+.hero h1 em{font-style:normal;color:var(--tq)}
+.db-top{display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.38fr);gap:18px;align-items:start}
+.db-low{display:grid;grid-template-columns:minmax(0,1.38fr) minmax(0,.92fr);gap:18px;align-items:start;margin-top:18px}
+@media(max-width:1000px){.db-top,.db-low{grid-template-columns:minmax(0,1fr)}.db-prev{order:-1}}
+.db-in .lbl{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px;color:var(--mut);margin:14px 0 6px}
+.db-in .lbl:first-child{margin-top:0}
+.db-in .lbl .grow{margin-inline-start:auto}
+.seg.full{display:flex;width:100%}
+.seg.full button{flex:1 1 auto;min-height:44px}
+.seg.full{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-radius:16px}.seg.full button{border-radius:12px;padding:0 8px}
+textarea#notes{min-height:300px;font-size:15px;line-height:1.7;unicode-bidi:plaintext}
+.samples{display:flex;flex-wrap:wrap;gap:6px}
+.samples button{min-height:44px;font-size:13px;padding:0 12px}
+.themes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.themes button{display:block;padding:6px;border-radius:var(--r-m);min-height:44px;height:auto;white-space:normal;text-align:start;background:var(--bg)}
+.themes button[aria-pressed=true]{border-color:var(--tq);box-shadow:0 0 0 2px var(--tq) inset}
+.themes .mini{border-radius:6px;overflow:hidden;pointer-events:none}
+.themes .tn{display:flex;align-items:center;flex-wrap:wrap;gap:2px 6px;font-size:13px;padding:6px 2px 2px}
+.themes .tn small{margin-inline-start:auto;color:var(--warn);font-size:11px;font-weight:600}
+.logo-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.logo-row img{height:44px;max-width:120px;object-fit:contain;background:#fff;border-radius:8px;padding:4px}
+.db-prev .card-h .count{margin-inline-start:auto;font-size:14px;color:var(--mut);font-weight:600}
+.stage{position:relative;border-radius:12px;overflow:hidden;box-shadow:0 20px 60px -30px #000;background:#06101e;aspect-ratio:16/9}
+.stage .slide{border-radius:12px}
+.nav{display:flex;gap:8px;align-items:center;margin-top:12px}
+.nav .kind{margin-inline-start:auto;font-size:13px;color:var(--mut)}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:14px;padding:0;list-style:none;max-height:420px;overflow:auto}
+.thumbs button{all:unset;cursor:pointer;display:block;width:100%;box-sizing:border-box;border-radius:8px;position:relative;outline-offset:2px}
+.thumbs button:focus-visible{outline:3px solid var(--tq)}
+.thumbs button[aria-current=true] .tw{box-shadow:0 0 0 2px var(--tq)}
+.thumbs .tw{border-radius:8px;overflow:hidden;aspect-ratio:16/9;background:#06101e}
+.thumbs .tw .slide{pointer-events:none}
+.thumbs .meta{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--mut);padding:4px 2px 0}
+.thumbs .meta{min-height:20px}
+.thumbs .lk{position:absolute;bottom:30px;inset-inline-end:6px;background:rgba(11,26,46,.88);color:var(--warn);font-weight:600;font-size:10.5px;line-height:1;padding:3px 7px;border-radius:999px;border:1px solid rgba(255,200,87,.35)}
+.thumbs li.locked .tw{opacity:.6}
+@media(min-width:1001px){.db-prev{position:sticky;top:12px}}
+.fixes{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+.fixes b{font-size:14px;color:var(--ink2);font-weight:600}
+.fixes button{min-height:44px;font-size:14px}
+.dl .kpis{margin-bottom:14px;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.dl .kpi{padding:12px 10px 10px;min-width:0}
+.dl .kpi span,.dl .kpi i{overflow-wrap:anywhere}
+.dl .stackb{display:grid;gap:10px}
+.dl .stackb button{width:100%;white-space:normal;min-height:52px;line-height:1.3;padding:8px 16px}
+.dl ul.what{margin:12px 0 0;padding-inline-start:18px;color:var(--ink2);font-size:14px}
+.dl ul.what li{margin:4px 0}
+.honest{font-size:13px;color:var(--mut);margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+#ai .dk-ins p{white-space:pre-line}
+.how{margin-top:26px}
+.assets{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+.assets .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.assets .limits{font-size:13px;color:var(--mut);margin:6px 0 0}
+.pics{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:8px}
+.pics li{display:grid;grid-template-columns:64px minmax(0,1fr) auto auto;gap:8px;align-items:center}
+.pics img{width:64px;height:44px;object-fit:cover;border-radius:6px}
+.pics input,.pics select{min-height:44px;font-size:16px;width:100%}
+.datafile{font-size:14px;color:var(--ink2);margin-top:8px}
+/* the kit marks a focused field by its 1 px border only: add a 2 px ring, and give the brand link a full 44 px target */
+.field:focus-within{box-shadow:0 0 0 2px var(--tq)}
+.dk-brand{min-height:44px}
+/* «what we read from your file»: the buyer checks every figure and its cell before any becomes a headline */
+#rd{border:0;padding:0;border-radius:18px;background:var(--card,#102440);color:var(--ink,#fff);width:min(760px,calc(100vw - 20px));max-height:calc(100vh - 24px);box-shadow:0 30px 90px -20px #000}
+#rd::backdrop{background:rgba(3,10,20,.72)}
+#rd .rd-in{padding:18px 18px 0;overflow:auto;max-height:calc(100vh - 120px)}
+#rd h2{margin:0 0 6px;font-size:20px}
+#rd .rd-sub{margin:0 0 12px;color:var(--mut);font-size:14px;line-height:1.6}
+#rd h3{font-size:15px;margin:16px 0 8px;color:var(--ink2)}
+.rd-sum{margin:0 0 4px;font-weight:700;font-size:15px}
+.tpl-msg{margin:8px 0 0;padding:10px 14px;border:1px solid var(--line);border-radius:12px;font-size:14px;line-height:1.7}.tpl-msg p{margin:0 0 8px}.tpl-msg.bad{border-color:var(--warn)}.tpl-msg.ok{border-color:var(--tq)}
+.rd-fold{margin:14px 0 0;border:1px solid var(--line);border-radius:12px;padding:0 12px}
+.rd-fold>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;font-size:14px;color:var(--ink2)}
+.rd-fold[open]{padding-bottom:12px}
+.ur-note{margin:0 0 12px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;font-size:14px;line-height:1.7}
+.ur-note span{display:block}.ur-note [dir=ltr]{text-align:left}.ur-note [dir=rtl]{text-align:right}
+.rd-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.rd-list li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 12px;align-items:center;background:var(--bg,#0B1A2E);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.rd-list .lab{font-weight:600;font-size:14px}
+.rd-list .src{grid-column:1/-1;font-size:12px;color:var(--mut)}
+.rd-list .why{grid-column:1/-1;font-size:13px;color:var(--warn);line-height:1.5}
+.rd-list .val{font-size:15px;font-weight:700;unicode-bidi:isolate}
+.rd-list input,.rd-list select{min-height:44px;font-size:16px;width:100%;box-sizing:border-box}
+.rd-list .fix{grid-column:1/-1;display:grid;grid-template-columns:auto minmax(0,220px);justify-content:start;gap:4px 10px;align-items:center;margin-top:4px}
+.rd-list .fix label{font-size:13px;color:var(--mut)}
+.rd-list .fix .field{margin:0}
+.rd-st{font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;white-space:nowrap;justify-self:end}
+.rd-st.ok{background:rgba(46,211,198,.16);color:var(--tq)}
+.rd-st.flag{background:rgba(251,191,36,.16);color:var(--warn)}
+.rd-st.unknown{background:rgba(148,163,184,.18);color:var(--mut)}
+.rd-st.warn{background:rgba(251,191,36,.16);color:var(--warn)}
+.rd-sub2{margin:0 0 10px;color:var(--mut);font-size:14px;line-height:1.6}
+.rd-pqall{font:inherit;font-size:14px;font-weight:600;padding:8px 14px;margin:4px 0;border-radius:10px;border:1px solid rgba(46,211,198,.6);background:transparent;color:inherit;cursor:pointer}.rd-pqall:hover{background:rgba(46,211,198,.12)}
+.rd-warn{margin:10px 0 6px;padding:10px 12px;border-radius:10px;background:rgba(251,191,36,.12);color:var(--warn);font-size:14px;line-height:1.6}
+.rd-acc{display:flex;gap:8px;align-items:center;font-size:14px;min-height:44px}
+.rd-acc input{width:22px;height:22px;min-height:0}
+.rd-dec{display:grid;gap:8px;margin:6px 0 10px}.rd-q{margin:0 0 4px;padding:8px 12px;border-inline-start:3px solid var(--accent,#2ED3C6);font-size:14px}.rd-q p{margin:6px 0;display:grid;gap:2px}.rd-q small{font-size:12px;opacity:.75}.rd-keep{display:flex;gap:8px;align-items:center;font-size:13px;min-height:36px}.rd-keep input{width:20px;height:20px;min-height:0}
+.rd-opt{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border:1px solid rgba(127,140,160,.45);border-radius:12px;cursor:pointer;min-height:48px}.rd-opt:has(input:checked){border-color:var(--accent,#2ED3C6);box-shadow:0 0 0 1px var(--accent,#2ED3C6)}
+.rd-opt input{width:22px;height:22px;min-height:0;margin-top:2px;flex:none}.rd-opt span{display:grid;gap:2px}.rd-opt em{font-style:normal;font-size:12px;color:var(--accent,#2ED3C6)}.rd-opt small{font-size:13px;opacity:.85}
+.rd-notes{margin:0;padding-inline-start:18px;font-size:13px;color:var(--mut)}
+.rd-act{position:sticky;bottom:0;display:flex;gap:10px;flex-wrap:wrap;padding:12px 18px;background:var(--card,#102440);border-top:1px solid var(--line)}
+.rd-act button{min-height:48px}
+.rd-act .primary{flex:1 1 220px}
+@media(max-width:560px){.rd-list li{grid-template-columns:minmax(0,1fr) auto}.rd-list .lab{grid-row:1}.rd-list .rd-st{grid-row:1;grid-column:2}.rd-list .val{grid-column:1/-1;grid-row:2}.rd-list .fix{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header id="dk-top"></header>
+<main class="wrap">
+  <p class="ur-note" id="urNote" hidden><span lang="ur" dir="rtl">یہ ٹول صرف عربی اور انگریزی میں ہے، اردو میں نہیں۔ زبان اوپر والے مینو سے بدلیں۔</span><span lang="en" dir="ltr">This tool is in Arabic and English only, not Urdu. Change the language from the menu at the top.</span></p>
+  <section class="hero">
+    <span class="eyebrow" data-t="eyebrow"></span>
+    <h1><span data-t="h1a"></span> <em data-t="h1b"></em></h1>
+    <p class="lead" data-t="lead"></p>
+    <ul class="chips"><li data-t="c1"></li><li data-t="c2"></li><li data-t="c3"></li><li data-t="c4"></li></ul>
+  </section>
+
+  <div class="db-top">
+    <section class="card db-in" aria-labelledby="inTitle">
+      <h2 class="card-h"><span id="inTitle" data-t="inTitle"></span><span data-sample class="grow" id="sampleBadge"></span></h2>
+      <div class="lbl" id="typeLbl" data-t="type"></div>
+      <div class="seg full" role="group" aria-labelledby="typeLbl" id="types">
+        <button type="button" data-type="status" data-t="tStatus"></button>
+        <button type="button" data-type="proposal" data-t="tProposal"></button>
+        <button type="button" data-type="profile" data-t="tProfile"></button>
+        <button type="button" data-type="briefing" data-t="tBriefing"></button>
+      </div>
+      <label class="lbl" for="notes"><span data-t="notes"></span><span class="grow sub" id="chars"></span></label>
+      <textarea id="notes" class="plain" dir="auto" spellcheck="false" data-t-ph="notesPh"></textarea>
+      <p class="note" data-t="notesHint"></p>
+      <div class="lbl" id="sampLbl" data-t="samples"></div>
+      <div class="samples" role="group" aria-labelledby="sampLbl">
+        <button type="button" data-sample-load="status" data-t="sStatus"></button>
+        <button type="button" data-sample-load="proposal" data-t="sProposal"></button>
+        <button type="button" data-sample-load="profile" data-t="sProfile"></button>
+        <button type="button" data-sample-load="briefing" data-t="sBriefing"></button>
+        <button type="button" id="clear" class="ghost" data-t="clear"></button>
+      </div>
+      <div class="grid2" style="margin-top:14px">
+        <label><span data-t="company"></span><div class="field"><input id="company" autocomplete="organization"></div></label>
+        <label><span data-t="date"></span><div class="field"><input id="date" data-t-ph="datePh"></div></label>
+      </div>
+      <div class="grid2" style="margin-top:12px">
+        <label><span data-t="deckLang"></span><div class="field"><select id="deckLang"><option value="auto" data-t="lAuto"></option><option value="ar" data-t="lAr"></option><option value="en" data-t="lEn"></option></select></div></label>
+        <div><span class="lbl" style="margin:0 0 4px" data-t="logo"></span>
+          <div class="logo-row"><button type="button" id="logoBtn" data-t="logoBtn"></button><img id="logoImg" alt="" hidden><button type="button" class="ghost sm" id="logoDel" hidden data-t="logoDel"></button>
+            <input type="file" id="logoFile" accept="image/png,image/jpeg" class="sr" tabindex="-1" aria-hidden="true"></div></div>
+      </div>
+      <div class="assets">
+        <div class="lbl" style="margin-top:0" data-t="picsT"></div>
+        <div class="row"><button type="button" id="picBtn" data-t="picBtn"></button><input type="file" id="picFile" accept="image/png,image/jpeg" multiple class="sr" tabindex="-1" aria-hidden="true"></div>
+        <p class="limits" data-t="picLim"></p>
+        <ul class="pics" id="pics"></ul>
+        <div class="lbl" data-t="dataT"></div>
+        <div class="row"><button type="button" id="dataBtn" data-t="dataBtn"></button><button type="button" class="ghost sm" id="dataSample" data-t="dataSample"></button><button type="button" class="ghost sm" id="dataFaulty" data-t="dataFaulty"></button><button type="button" class="ghost sm" id="dataDel" hidden data-t="logoDel"></button><input type="file" id="dataFile" accept=".xlsx,.xls,.csv,text/csv" class="sr" tabindex="-1" aria-hidden="true"></div>
+        <p class="limits" data-t="dataLim"></p>
+        <div class="row"><a class="btn ghost sm" id="tplArBtn" href="templates/dashio-deck-template-ar.xlsx" download data-t="tplAr"></a><a class="btn ghost sm" id="tplEnBtn" href="templates/dashio-deck-template-en.xlsx" download data-t="tplEn"></a></div>
+        <p class="limits" data-t="tplLim"></p>
+        <p class="datafile" id="dataName" aria-live="polite"></p>
+        <div class="tpl-msg" id="tplMsg" hidden aria-live="polite"><p id="tplMsgT"></p><button type="button" class="sm" id="tplPreBtn" hidden data-t="tplPre"></button></div>
+        <div class="row" id="rdRow" hidden><button type="button" class="sm" id="rdOpen" data-t="rdOpen"></button><span class="limits" id="rdState"></span></div>
+        <div class="row"><button type="button" class="ghost sm" id="prevBtn" data-t="prevBtn"></button><button type="button" class="ghost sm" id="prevDel" hidden data-t="logoDel"></button><input type="file" id="prevFile" accept=".xlsx,.xls,.csv,text/csv" class="sr" tabindex="-1" aria-hidden="true"></div>
+        <p class="limits" data-t="prevLim"></p>
+        <p class="datafile" id="prevName" aria-live="polite"></p>
+        <p class="limits" data-t="privacy"></p>
+      </div>
+      <div class="lbl" id="themeLbl" data-t="theme"></div>
+      <div class="themes" role="group" aria-labelledby="themeLbl" id="themes"></div>
+    </section>
+
+    <section class="card db-prev" aria-labelledby="pvTitle">
+      <h2 class="card-h"><span id="pvTitle" data-t="preview"></span><span class="count" id="count" aria-live="polite"></span></h2>
+      <div class="stage" id="stage" role="img"></div>
+      <div class="nav"><button type="button" class="sm" id="prev" data-t="prev"></button><button type="button" class="sm" id="next" data-t="next"></button><span class="kind" id="kind"></span></div>
+      <ul class="thumbs" id="thumbs" aria-label="slides"></ul>
+    </section>
+  </div>
+
+  <div class="db-low">
+    <div>
+      <section id="ai"></section>
+      <div class="fixes" id="fixes" hidden><b data-t="fixesT"></b></div>
+    </div>
+    <section class="card dl" aria-labelledby="dlTitle">
+      <h2 class="card-h" id="dlTitle" data-t="dlTitle"></h2>
+      <div class="kpis" id="kpis"></div>
+      <div class="stackb">
+        <button type="button" class="primary" id="dlTrial"></button>
+        <button type="button" class="lock" id="dlFull" data-t="dlFull"></button>
+      </div>
+      <ul class="what"><li data-t="w1"></li><li data-t="w2"></li><li data-t="w3"></li></ul>
+      <p class="honest" data-t="honest"></p>
+    </section>
+  </div>
+
+  <section class="how">
+    <h2 class="section" data-t="howT" style="font-size:22px;margin-bottom:12px"></h2>
+    <ol><li><b data-t="h1t"></b><span data-t="h1d"></span></li><li><b data-t="h2t"></b><span data-t="h2d"></span></li><li><b data-t="h3t"></b><span data-t="h3d"></span></li></ol>
+  </section>
+</main>
+<dialog id="rd" aria-labelledby="rdT">
+  <form method="dialog" id="rdForm">
+    <div class="rd-in">
+      <h2 id="rdT" data-t="rdT"></h2>
+      <p class="rd-sub" data-t="rdSub"></p>
+      <div id="rdBody"></div>
+    </div>
+    <div class="rd-act"><button type="button" class="primary" id="rdOk" data-t="rdOk"></button><button type="button" class="ghost" id="rdClose" data-t="rdClose"></button></div>
+  </form>
+</dialog>
+<footer id="dk-foot"></footer>
+<script src="../kit/own-lock.js"></script>
+<script src="kit.js"></script>
+<script src="../kit/vendor/xlsx.full.min.js"></script>
+<script src="vendor/jszip.min.js"></script>
+<script src="control.js"></script>
+<script src="template.js"></script>
+<script src="engine.js"></script>
+<script src="pptx.js"></script>
+<script src="app.js"></script>
+<script src="store-bridge.js"></script>
+</body>
+</html>

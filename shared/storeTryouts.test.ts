@@ -5,7 +5,7 @@ import { runInNewContext } from "node:vm";
 import { describe, expect, it } from "vitest";
 import { buildCashflow } from "./investCashflow";
 import { sampleInvestInput } from "./investFeasibility";
-import { OWN_FILE_CLOSED, saleOpen, ownFileOpen, STORE_LISTED, toolStaticPath } from "./storeCatalog";
+import { OWN_FILE_CLOSED, SALE_HELD, TRYOUTS_OPEN, saleOpen, ownFileOpen, STORE_LISTED, toolStaticPath } from "./storeCatalog";
 import { STORE_PITCHES } from "./storeMarketing";
 import { STAGES } from "./storeStages";
 import { TRYOUT_PAGES, withPageWords } from "./storeTryoutPages";
@@ -22,13 +22,15 @@ const figures = (id: string) => STAGES[id].rows!.map(row => row.value);
 const whole = (value: number) => `${value < 0 ? "−" : ""}${Math.abs(Math.round(value)).toLocaleString("en-US")}`;
 
 describe("the try-outs in the store", () => {
-  it.each(TRYOUTS.map(item => [item.id] as const))("%s: a page, a card, its words in both languages, closed and with no price", id => {
+  it.each(TRYOUTS.map(item => [item.id] as const))("%s: a page, a card, its words in both languages, closed (or opened by its quality card and held from sale) and with no price", id => {
     const item = TRYOUTS.find(entry => entry.id === id)!;
     const page = `client/public/tools/${slugOf(id)}/index.html`, html = existsSync(page) ? readFileSync(page, "utf8") : "";
     expect(html, page).toContain('data-own="closed"');
     expect(html).not.toMatch(/<script(?![^>]*\bsrc=)/); // the site's policy runs no inline script
     expect(toolStaticPath(id)).toContain(slugOf(id));
-    expect(([...OWN_FILE_CLOSED] as string[]).includes(id)).toBe(true);
+    // committed closed; one whose quality card passed (TRYOUTS_OPEN) is opened by the build and held from sale, so it is never sold on its own say-so
+    expect(([...OWN_FILE_CLOSED] as string[]).includes(id)).toBe(!TRYOUTS_OPEN.includes(id));
+    if (TRYOUTS_OPEN.includes(id)) { expect(([...SALE_HELD] as string[]).includes(id)).toBe(true); expect(saleOpen(id)).toBe(false); }
     expect(([...STORE_LISTED] as string[]).includes(id)).toBe(true);
     const pitch = STORE_PITCHES.find(item => item.id === id)!;
     expect(pitch.priceSkus ?? []).toEqual([]);

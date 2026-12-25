@@ -148,6 +148,9 @@ export const SALE_NAMES: Readonly<Record<string, { ar: string; en: string }>> = 
  *  form. ONE setting per tool: take its id out of this list to open it again; nothing else changes. The server refuses the closed tool's reading of a
  *  file (server/zeroDataEntry.ts), the store's pages promise no result on the buyer's file, and each browser-only tool's page is committed closed
  *  (<html data-own="closed">, locked by tools/kit/kit.js or own-lock.js) and the build opens only the ones out of this list (scripts/build-vercel.mjs). */
+/** The try-outs whose own quality card passed: open to the buyer's own file. DECK_BUILDER: its frozen version v1m (824d2c15) passed quality's hidden files
+ *  with no wrong figure; free try, not sold yet (SALE_HELD) (coordinator, 2026-12-25). */
+export const TRYOUTS_OPEN: readonly string[] = ["DECK_BUILDER"];
 export const OWN_FILE_CLOSED: readonly string[] = [
   // the store's first page (dashio/quality/beat-ai.md, section 6)
   // Profit Lens is open to typed figures: its frozen version 2026-12-24a passed 50 hidden cases with no wrong figure (coordinator, 2026-12-25); it is not sold yet (SALE_HELD)
@@ -159,14 +162,15 @@ export const OWN_FILE_CLOSED: readonly string[] = [
   "SHOP_STOCK", "REPORT_FACTORY", "SMART_COMPARE", "CASHFLOW_SIMULATOR", "INVEST", "AUTOPILOT",
   // COLLECTIONS left this list on 2026-12-25: its new reader passed the quality thread's hidden files; it is tried for a week and not sold yet (storeHeldTrial.ts)
   // the newer try-outs: closed from their first day, each opened by its own quality card
-  ...TRYOUTS.map(item => item.id),
+  ...TRYOUTS.map(item => item.id).filter(id => !TRYOUTS_OPEN.includes(id)),
 ];
 export const ownFileOpen = (toolId: string) => !OWN_FILE_CLOSED.includes(toolId);
 /** Tools open to the buyer's own figures that are not on sale yet (coordinator, 2026-12-25: «No sale yet: a free try, the price shown as it is»): the page
  *  works on what the buyer types, free; the product page shows the price as the opening price, with no payment panel and the form to leave a number. */
 // COLLECTIONS: open for its one-week trial on the buyer's own file (#994), not sold until card payment through Moyasar works (coordinator, 2026-12-25)
 // INSTANT_DASHBOARD: 7.8 passed 278 files, open to try, not sold yet (#1012). ZDE_XML: Zero Data Entry's e-invoice month checker (ZATCA XML), open after quality passed freeze 365906ac, not sold yet (coordinator, 2026-12-25)
-export const SALE_HELD: readonly string[] = ["PROFIT_LENS", "COLLECTIONS", "MENU_PROFIT", "INSTANT_DASHBOARD", "ZDE_XML"];
+// DECK_BUILDER: free try on the buyer's own template file, the first 5 slides to download; no price row, not sold (coordinator, 2026-12-25)
+export const SALE_HELD: readonly string[] = ["PROFIT_LENS", "COLLECTIONS", "MENU_PROFIT", "INSTANT_DASHBOARD", "ZDE_XML", "DECK_BUILDER"];
 /** A product page whose try is another gate's than the product's own: Zero Data Entry's page offers its e-invoice checker (ZDE_XML, open), while the
  *  reader of PDF and Word files stays closed under ZERO_DATA_ENTRY until its own quality card passes. */
 /** What Zero Data Entry's page says of its free try: what it takes, what it doesn't check, where the files go (server/zatcaTry.ts) */

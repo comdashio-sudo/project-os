@@ -1,6 +1,19 @@
 // The Urdu of the product pages' own words (shared/storeTryoutPages.ts), keyed by their exact English like the rest of the store's dictionary
 // (storeMarketingUr.ts spreads this file in), so it arrives only for an Urdu reader. A text missing here fails shared/storeMarketingUr.test.ts.
 export const TRYOUT_PAGES_UR: Record<string, string> = {
+  // Deck Builder (2026-12-25)
+  "The monthly status report takes a day of copying into PowerPoint, and a figure that disagrees between two sheets reaches management unnoticed.": "ماہانہ صورتِ حال کی رپورٹ PowerPoint میں نقل کرنے میں ایک دن لیتی ہے، اور دو شیٹوں میں مختلف ایک عدد کسی کی نظر میں آئے بغیر انتظامیہ تک پہنچ جاتا ہے۔",
+  "Download the Excel template, fill it with your project's data, then upload it. The tool reads that template only, names the cell with a problem, asks what your file leaves unclear, then builds a deck with the decision asked for, cash, risks and next steps. The file is read and the deck built inside your browser.": "Excel ٹیمپلیٹ ڈاؤن لوڈ کریں، اسے اپنے پروجیکٹ کے ڈیٹا سے بھریں، پھر اپ لوڈ کریں۔ ٹول صرف یہی ٹیمپلیٹ پڑھتا ہے، مسئلے والے خانے کی نشاندہی کرتا ہے، جو بات آپ کی فائل سے واضح نہ ہو وہ پوچھتا ہے، پھر مطلوبہ فیصلے، نقدی، خطرات اور اگلے اقدامات کے ساتھ پریزنٹیشن بناتا ہے۔ فائل آپ کے براؤزر کے اندر پڑھی جاتی ہے اور پریزنٹیشن وہیں بنتی ہے۔",
+  "For project managers, PMOs and planning engineers, and anyone who presents a monthly status report.": "پروجیکٹ مینیجرز، PMO اور پلاننگ انجینئرز کے لیے، اور ہر اس شخص کے لیے جو ماہانہ صورتِ حال کی رپورٹ پیش کرتا ہے۔",
+  "Download the template or try the example": "ٹیمپلیٹ ڈاؤن لوڈ کریں یا مثال آزمائیں",
+  "Upload your file and confirm what the tool read": "اپنی فائل اپ لوڈ کریں اور ٹول کی پڑھی ہوئی بات کی تصدیق کریں",
+  "Download the first 5 slides free": "پہلی 5 سلائیڈیں مفت ڈاؤن لوڈ کریں",
+  "Is my file uploaded to a server?": "کیا میری فائل کسی سرور پر اپ لوڈ ہوتی ہے؟",
+  "No. The file is read and the deck built inside your browser, and your file is not sent anywhere.": "نہیں۔ فائل آپ کے براؤزر کے اندر پڑھی جاتی ہے اور پریزنٹیشن وہیں بنتی ہے، اور آپ کی فائل کہیں نہیں بھیجی جاتی۔",
+  "Does it read any Excel file?": "کیا یہ کوئی بھی Excel فائل پڑھتا ہے؟",
+  "No. It reads our template only. Any other file is refused with the reason, and no figure is guessed from it.": "نہیں۔ یہ صرف ہمارا ٹیمپلیٹ پڑھتا ہے۔ کوئی اور فائل وجہ کے ساتھ رد کر دی جاتی ہے، اور اس سے کوئی عدد اندازے سے نہیں لیا جاتا۔",
+  "What does the free try give me?": "مفت آزمائش مجھے کیا دیتی ہے؟",
+  "The whole deck on screen, and the first 5 slides to download, watermarked. Sale is not open yet.": "پوری پریزنٹیشن اسکرین پر، اور پہلی 5 سلائیڈیں ڈاؤن لوڈ کے لیے، واٹر مارک کے ساتھ۔ فروخت ابھی نہیں کھلی۔",
   "The same question reaches you twenty times, and someone promises a return your rules do not allow.": "ایک ہی سوال آپ کو بیس بار آتا ہے، اور کوئی ایسی واپسی کا وعدہ کر دیتا ہے جس کی آپ کے اصول اجازت نہیں دیتے۔",
   "It reads the order's state and your rules, then answers, starts the return or declines with the reason. Under each answer is the rule it used. A faulty item, a large amount or an unusual question goes to your staff with a summary ready.": "یہ آرڈر کی حالت اور آپ کے اصول پڑھتا ہے، پھر جواب دیتا ہے، واپسی شروع کرتا ہے یا وجہ بتا کر معذرت کرتا ہے۔ ہر جواب کے نیچے وہ اصول لکھا ہوتا ہے جس پر وہ بنا۔ خراب چیز، بڑی رقم یا غیر معمولی سوال تیار خلاصے کے ساتھ آپ کے عملے کو جاتا ہے۔",
   "Ask as a customer": "گاہک بن کر پوچھیں",
