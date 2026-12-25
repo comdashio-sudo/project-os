@@ -6,6 +6,9 @@ import { SAMPLE_PATHS, STORE_SERVICES } from "./storeServices";
 const onDisk = (path: string) => `client/public${path}`;
 describe("the delivery samples on the services' cards", () => {
   const all = Object.entries(DELIVERIES);
+  it("leave no service without a sample of what it delivers (owner, 2026-12-25)", () => {
+    for (const service of STORE_SERVICES) expect(Boolean(DELIVERIES[service.id]) !== Boolean(SAMPLE_PATHS[service.id]), service.id).toBe(true);
+  });
   it("belong to services the store sells, and to none that has a sample page of its own", () => {
     for (const [id] of all) { expect(STORE_SERVICES.some(service => service.id === id), id).toBe(true); expect(SAMPLE_PATHS[id], id).toBeUndefined(); }
   });
