@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
-const css = readFileSync(path.resolve(import.meta.dirname, "../index.css"), "utf8");
+const css = readFileSync(path.resolve(import.meta.dirname, "../index.css"), "utf8") + readFileSync(path.resolve(import.meta.dirname, "../workspace.css"), "utf8"); // the board theme moved to workspace.css with the product frame (2026-12-24)
 const block = css.match(/\[data-board-theme="dark"\][^{]*\{([^}]*)\}/)?.[1] ?? "";
 const hex = (value: string) => { const h = value.replace("#", ""); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16) / 255); };
 const lin = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);

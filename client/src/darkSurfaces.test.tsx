@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 // Owner's order 15-12: in dark mode a hard-coded white surface takes the card colour, so theme text on it stays readable; pictures and drawing areas keep white.
 describe("dark mode: no white card under light text", () => {
-  const css = readFileSync(new URL("./index.css", import.meta.url), "utf8");
+  const css = readFileSync(new URL("./index.css", import.meta.url), "utf8") + readFileSync(new URL("./workspace.css", import.meta.url), "utf8"); // the dark mode moved to workspace.css with the product frame (2026-12-24)
   it("maps .bg-white to the card colour in dark mode, outside the utility layers", () => {
     const rule = /\.dark \.bg-white:not\(img\):not\(canvas\):not\(\[data-keep-white\]\) \{ background-color: var\(--card\); \}/;
     expect(css).toMatch(rule);

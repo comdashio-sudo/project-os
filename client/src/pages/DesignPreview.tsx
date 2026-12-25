@@ -1,3 +1,4 @@
+import "@/workspace.css"; // these previews draw the dark mode outside the product frame
 import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowUpRight, Inbox } from "lucide-react";
 import { Link } from "wouter";
