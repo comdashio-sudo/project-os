@@ -69,6 +69,7 @@ for (const { label: v, viewport } of SIZES) {
   await page.locator('[data-cta="try-tool"]').first().click();
   check(`${v}: «try» opens Menu Profit in the browser`, await waitFor(async () => /\/tools\/menu-profit\//.test(page.url()) && await page.locator("#tab-sales").isVisible()), page.url());
   check(`${v}: the tool is open to the visitor's own figures`, OPEN && (await page.locator("html[data-own=closed]").count()) === 0);
+  check(`${v}: the dish-by-channel table keeps its own heading, and the month keeps its own`, (await page.locator('h2.card-h [data-t="mTitle"]').innerText()) === "ربح الطبق الواحد في كل قناة" && (await page.locator('[data-t="moTitle"]').textContent()) === "الشهر من فتراته");
 
   // 2b. the answer stays at the foot of the screen and moves with a figure; the price sits under the figures (critic, 2026-12-25)
   const stick = page.locator("#stickA");

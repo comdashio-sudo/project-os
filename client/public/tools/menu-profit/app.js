@@ -247,7 +247,7 @@ const X6 = {
     sZero: (n) => n === 1 ? 'طبق واحد من المنيو ليس في القائمة: كميته صفر.' : n + ' أطباق من المنيو ليست في القائمة: كميتها صفر.',
     sApplyM: 'طبّق كمبيعات هذا الشهر', sApplyW: 'احفظها كأسبوع يبدأ في', sDone: 'طُبّقت الكميات. يمكنك التراجع.', sWait: 'أجب عن الأسطر التي تحتاجك أولاً.',
     sPeriod: 'فترة الكميات تختارها بجانب خانة المبيعات في الوصفة (طبق/شهر أو طبق/أسبوع).',
-    mTitle: 'الشهر من أسابيعه', mLead: 'كل أسبوع محفوظ يُحسب بأسعار الموردين يوم بدايته، ويُعدّ في الشهر الذي يبدأ فيه.', mPick: 'الشهر',
+    moTitle: 'الشهر من أسابيعه', moLead: 'كل أسبوع محفوظ يُحسب بأسعار الموردين يوم بدايته، ويُعدّ في الشهر الذي يبدأ فيه.', mPick: 'الشهر',
     mWeek: (a, b) => a + ' إلى ' + b, mTotal: 'ربح الشهر من أسابيعه', mDays: (d, m) => 'الأسابيع تغطي ' + d + ' يوماً من ' + m + '.', mGap: (a, b) => 'لا أسبوع محفوظ بين ' + a + ' و' + b + '.',
     mNone: 'لا أسابيع محفوظة بعد. الصق مبيعات أسبوع واحفظها.', mExact: (v) => 'بالضبط ' + v, mDel: 'احذف الأسبوع', mPrices: (list) => list ? 'بسعر يوم بدايته: ' + list : 'بأسعار اليوم',
     vLead: 'ما تستطيع تغييره، مرتباً بالريال على مبيعاتك المكتوبة الآن. الأرقام لا تعد بربح: حين يرتفع السعر قد تقل الطلبات. ولا تُجمع: رفع السعر وإيقاف الطبق جوابان للخسارة نفسها، وارتفاع سعر المكوّن داخل أكثر من طبق.',
@@ -264,7 +264,7 @@ const X6 = {
     sZero: (n) => n === 1 ? 'One dish of the menu is not on the list: its quantity is zero.' : n + ' dishes of the menu are not on the list: their quantity is zero.',
     sApplyM: 'Use as this month’s sales', sApplyW: 'Save as the week starting', sDone: 'Quantities applied. You can undo.', sWait: 'Answer the lines that need you first.',
     sPeriod: 'You choose the period beside the sales box in the recipe (per month or per week).',
-    mTitle: 'The month from its weeks', mLead: 'Each saved week is priced with the supplier prices of its first day, and counts in the month it starts in.', mPick: 'Month',
+    moTitle: 'The month from its weeks', moLead: 'Each saved week is priced with the supplier prices of its first day, and counts in the month it starts in.', mPick: 'Month',
     mWeek: (a, b) => a + ' to ' + b, mTotal: 'Month’s profit from its weeks', mDays: (d, m) => 'The weeks cover ' + d + ' days of ' + m + '.', mGap: (a, b) => 'No saved week between ' + a + ' and ' + b + '.',
     mNone: 'No saved weeks yet. Paste a week’s sales and save it.', mExact: (v) => 'exactly ' + v, mDel: 'Delete the week', mPrices: (list) => list ? 'at its first day’s price: ' + list : 'with today’s prices',
     vLead: 'What you can change, ranked in riyals on the sales you have typed now. The figures promise nothing: when a price rises, orders can fall. They do not add up: raising a price and stopping a dish are two answers to the same loss, and an ingredient’s rise sits inside several dishes.',
@@ -281,7 +281,7 @@ const X6 = {
     sZero: (n) => n + ' ڈشیں فہرست میں نہیں: ان کی مقدار صفر۔',
     sApplyM: 'اس مہینے کی فروخت کے طور پر لگائیں', sApplyW: 'ہفتے کے طور پر محفوظ کریں جو شروع ہوتا ہے', sDone: 'مقداریں لگ گئیں۔ واپس کر سکتے ہیں۔', sWait: 'پہلے ان سطروں کا جواب دیں جنہیں آپ کی ضرورت ہے۔',
     sPeriod: 'مدت آپ ترکیب میں فروخت کے خانے کے ساتھ چنتے ہیں (ماہانہ یا ہفتہ وار)۔',
-    mTitle: 'ہفتوں سے مہینہ', mLead: 'ہر محفوظ ہفتہ اپنے پہلے دن کی سپلائر قیمتوں پر گنا جاتا ہے، اور اسی مہینے میں جس میں شروع ہو۔', mPick: 'مہینہ',
+    moTitle: 'ہفتوں سے مہینہ', moLead: 'ہر محفوظ ہفتہ اپنے پہلے دن کی سپلائر قیمتوں پر گنا جاتا ہے، اور اسی مہینے میں جس میں شروع ہو۔', mPick: 'مہینہ',
     mWeek: (a, b) => a + ' سے ' + b, mTotal: 'ہفتوں سے مہینے کا منافع', mDays: (d, m) => 'ہفتے ' + m + ' میں سے ' + d + ' دن کا احاطہ کرتے ہیں۔', mGap: (a, b) => a + ' اور ' + b + ' کے درمیان کوئی ہفتہ محفوظ نہیں۔',
     mNone: 'ابھی کوئی ہفتہ محفوظ نہیں۔ ایک ہفتے کی فروخت پیسٹ کر کے محفوظ کریں۔', mExact: (v) => 'ٹھیک ' + v, mDel: 'ہفتہ حذف کریں', mPrices: (list) => list ? 'پہلے دن کی قیمت پر: ' + list : 'آج کی قیمتوں پر',
     vLead: 'جو آپ بدل سکتے ہیں، ابھی لکھی فروخت پر ریال کے حساب سے ترتیب میں۔ یہ اعداد منافع کا وعدہ نہیں: قیمت بڑھے تو آرڈر کم ہو سکتے ہیں۔ اور انہیں جوڑا نہیں جاتا: قیمت بڑھانا اور ڈش روکنا ایک ہی نقصان کے دو جواب ہیں، اور جزو کی قیمت کئی ڈشوں میں ہے۔',
@@ -298,7 +298,7 @@ const X7 = {
   ar: { sDates: 'تاريخ القائمة، لتُحفظ في الشهر', sFrom: 'من', sTo: 'إلى', bSaveP: 'احفظ الفترة', sApplyOnly: 'طبّق على الوصفة فقط، بلا تاريخ',
     sOverlap: (list) => 'هذه الأيام محفوظة من قبل: ' + list + '. غيّر التاريخين أو احذف تلك الفترة من الشهر.', sBadRange: 'تاريخ النهاية قبل البداية.',
     sKept: (n, per) => 'حُفظت الفترة (' + dayW.ar(n) + '). كميات الوصفة بقيت كما هي لأنها كميات ' + per + '.', sDoneP: (n) => 'حُفظت الفترة (' + dayW.ar(n) + ') وطُبّقت كمياتها على الوصفة. يمكنك التراجع.', perM: 'شهر', perW: 'أسبوع',
-    mTitle: 'الشهر من فتراته', mLead: 'كل فترة محفوظة تُحسب بأسعار الموردين يوم بدايتها، وتُعدّ في الشهر الذي تبدأ فيه. لا تُحفظ فترتان على اليوم نفسه.',
+    moTitle: 'الشهر من فتراته', moLead: 'كل فترة محفوظة تُحسب بأسعار الموردين يوم بدايتها، وتُعدّ في الشهر الذي تبدأ فيه. لا تُحفظ فترتان على اليوم نفسه.',
     mWeek: (a, b, n) => a + ' إلى ' + b + ' (' + dayW.ar(n) + ')', mTotal: 'ربح الشهر من فتراته', mDays: (d, m) => 'الفترات تغطي ' + dayW.ar(d) + ' من ' + m + '.', mGap: (a, b) => 'لا فترة محفوظة بين ' + a + ' و' + b + '.',
     mNone: 'لا فترات محفوظة بعد. الصق مبيعات فترة واكتب تاريخيها.', mDel: 'احذف الفترة',
     mInside: (g, a, b, d) => 'تغيّر سعر ' + g + ' من ' + a + ' إلى ' + b + ' في ' + d + ' داخل هذه الفترة، وحُسبت كلها بسعر ' + a + '. لتحسب كل جزء بسعره، احذفها واحفظ قائمة كل جزء وحدها: إلى ما قبل ' + d + '، ومن ' + d + '.',
@@ -316,7 +316,7 @@ const X7 = {
   en: { sDates: 'Dates of the list, to keep it in the month', sFrom: 'From', sTo: 'To', bSaveP: 'Save the period', sApplyOnly: 'Use in the recipe only, with no dates',
     sOverlap: (list) => 'These days are already saved: ' + list + '. Change the dates or delete that period from the month.', sBadRange: 'The end is before the start.',
     sKept: (n, per) => 'Period saved (' + dayW.en(n) + '). The recipe’s quantities stay as they are, since they are per ' + per + '.', sDoneP: (n) => 'Period saved (' + dayW.en(n) + ') and its quantities used in the recipe. You can undo.', perM: 'month', perW: 'week',
-    mTitle: 'The month from its periods', mLead: 'Each saved period is priced with the supplier prices of its first day, and counts in the month it starts in. No two periods are saved on the same day.',
+    moTitle: 'The month from its periods', moLead: 'Each saved period is priced with the supplier prices of its first day, and counts in the month it starts in. No two periods are saved on the same day.',
     mWeek: (a, b, n) => a + ' to ' + b + ' (' + dayW.en(n) + ')', mTotal: 'Month’s profit from its periods', mDays: (d, m) => 'The periods cover ' + dayW.en(d) + ' of ' + m + '.', mGap: (a, b) => 'No saved period between ' + a + ' and ' + b + '.',
     mNone: 'No saved periods yet. Paste a period’s sales and type its dates.', mDel: 'Delete the period',
     mInside: (g, a, b, d) => g + ' went from ' + a + ' to ' + b + ' on ' + d + ', inside this period; all of it is priced at ' + a + '. To price each part at its own price, delete it and save each part’s list on its own: up to the day before ' + d + ', and from ' + d + '.',
@@ -334,7 +334,7 @@ const X7 = {
   ur: { sDates: 'فہرست کی تاریخیں، تاکہ مہینے میں محفوظ ہو', sFrom: 'سے', sTo: 'تک', bSaveP: 'مدت محفوظ کریں', sApplyOnly: 'صرف ترکیب میں لگائیں، بغیر تاریخ',
     sOverlap: (list) => 'یہ دن پہلے سے محفوظ ہیں: ' + list + '۔ تاریخیں بدلیں یا وہ مدت مہینے سے حذف کریں۔', sBadRange: 'اختتام کی تاریخ آغاز سے پہلے ہے۔',
     sKept: (n, per) => 'مدت محفوظ ہو گئی (' + dayW.ur(n) + ')۔ ترکیب کی مقداریں ویسی ہی رہیں کیونکہ وہ فی ' + per + ' ہیں۔', sDoneP: (n) => 'مدت محفوظ ہو گئی (' + dayW.ur(n) + ') اور اس کی مقداریں ترکیب میں لگ گئیں۔ واپس کر سکتے ہیں۔', perM: 'مہینہ', perW: 'ہفتہ',
-    mTitle: 'مدتوں سے مہینہ', mLead: 'ہر محفوظ مدت اپنے پہلے دن کی سپلائر قیمتوں پر گنی جاتی ہے، اور اسی مہینے میں جس میں شروع ہو۔ ایک ہی دن پر دو مدتیں محفوظ نہیں ہوتیں۔',
+    moTitle: 'مدتوں سے مہینہ', moLead: 'ہر محفوظ مدت اپنے پہلے دن کی سپلائر قیمتوں پر گنی جاتی ہے، اور اسی مہینے میں جس میں شروع ہو۔ ایک ہی دن پر دو مدتیں محفوظ نہیں ہوتیں۔',
     mWeek: (a, b, n) => a + ' سے ' + b + ' (' + dayW.ur(n) + ')', mTotal: 'مدتوں سے مہینے کا منافع', mDays: (d, m) => 'مدتیں ' + m + ' میں سے ' + dayW.ur(d) + ' کا احاطہ کرتی ہیں۔', mGap: (a, b) => a + ' اور ' + b + ' کے درمیان کوئی مدت محفوظ نہیں۔',
     mNone: 'ابھی کوئی مدت محفوظ نہیں۔ ایک مدت کی فروخت پیسٹ کریں اور تاریخیں لکھیں۔', mDel: 'مدت حذف کریں',
     mInside: (g, a, b, d) => g + ' کی قیمت ' + d + ' کو ' + a + ' سے ' + b + ' ہوئی، اسی مدت کے اندر؛ پوری مدت ' + a + ' پر گنی گئی۔ ہر حصہ اپنی قیمت پر گننے کے لیے اسے حذف کریں اور ہر حصے کی فہرست الگ محفوظ کریں: ' + d + ' سے پہلے تک، اور ' + d + ' سے۔',
@@ -367,7 +367,7 @@ let imp = { text: '', picks: {}, confirmed: null, res: null };
 let saveTimer; function persist() { if (closed) return; clearTimeout(saveTimer); saveTimer = setTimeout(() => DK.save('draft', { v: 2, S: S, sel: sel }), 300); }
 
 /* ---------- helpers ---------- */
-const NOT_PERIOD = new Set(['bookLead', 'bookNew', 'bookNewDone', 'mTitle', 'mLead', 'mPick', 'mTotal', 'mDays', 'mGap', 'mNone', 'mWeek', 'sPeriod', 'bLogged', 'bChg', 'bFrom', 'sKept', 'sDoneP', 'mInside', 'mSpill', 'mDays', 'sDates', 'sOverlap', 'fNote', 'fSaved', 'fLoaded']); // the price book's «last month» is a real month
+const NOT_PERIOD = new Set(['bookLead', 'bookNew', 'bookNewDone', 'moTitle', 'moLead', 'mPick', 'mTotal', 'mDays', 'mGap', 'mNone', 'mWeek', 'sPeriod', 'bLogged', 'bChg', 'bFrom', 'sKept', 'sDoneP', 'mInside', 'mSpill', 'mDays', 'sDates', 'sOverlap', 'fNote', 'fSaved', 'fLoaded']); // the price book's «last month» is a real month
 const $ = DK.$, esc = DK.esc, L = () => DK.lang, T = (k, ...a) => { const t = DK.t(k, ...a); return S && S.period === 'week' && !NOT_PERIOD.has(k) ? E.weekly(L(), t) : t; };
 const nm = (x) => E.name(x, L());
 const M = (n, d) => E.money(L(), n, d);
