@@ -28,8 +28,26 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
-      - run: pnpm exec vitest run shared client/src/pages/Services.test.tsx client/src/pages/ServiceDocuments.test.tsx client/src/pages/ServiceDashboard.test.tsx client/src/pages/ServiceAutomation.test.tsx client/src/pages/Products.test.tsx client/src/pages/ProductDetail.test.tsx client/src/components/store server/storeLeads.test.ts server/testing/storePages.test.ts server/testing/storeSeoHead.test.ts --reporter=dot
       - run: pnpm build && pnpm perf:budget
+  units:
+    name: Whole unit suite
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec vitest run --shard=${{ matrix.shard }}/4 --reporter=dot
   shots:
     name: The store at 360 and 1440 px
     runs-on: ubuntu-24.04
