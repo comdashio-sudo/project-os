@@ -23,7 +23,7 @@ for (const lang of ["ar", "en", "ur"]) {
   const list = lang === "ar" ? todo : [...done];
   for (let i = 0; i < list.length; i++) { const p = list[i]; if (lang === "ar") { if (done.has(p)) continue; done.add(p); }
     const errors = [], listen = e => errors.push(String(e).slice(0, 160)); page.on("pageerror", listen);
-    try { const r = await go(page, p), d = await page.evaluate(read); writeFileSync(`${OUT}/txt/${lang}/${name(p)}.txt`, `${d.title}\n${d.words}\n=====HIDDEN TOO=====\n${d.all}`);
+    try { const r = await go(page, p), d = await page.evaluate(read); writeFileSync(`${OUT}/txt/${lang}/${name(p)}.txt`, `${d.title}\n${d.words}`.replace(/\+?\d[\d ()-]{8,}\d/g, "[number]"));
       out.pages[`${lang} ${p}`] = { status: r.status(), wide: d.wide, cut: d.cut, errors };
       if (lang === "ar") { ids[p] = d.ids; for (const [h, t] of d.links) { if (!links.has(h)) links.set(h, [p, t]); const u = new URL(h); if (u.origin === BASE && page_.test(u.pathname) && !done.has(u.pathname)) todo.push(u.pathname); } }
     } catch (e) { out.pages[`${lang} ${p}`] = { failed: String(e).slice(0, 200) }; }
@@ -38,7 +38,6 @@ for (const lang of ["ar", "en", "ur"]) {
     if (u.origin === BASE) { if (u.hash.length > 1) { const id = decodeURIComponent(u.hash.slice(1)); if (!(ids[u.pathname] ?? []).includes(id)) { try { await go(page, u.pathname + u.search + u.hash); const there = await page.evaluate(i => ({ found: !!document.getElementById(i), y: Math.round(scrollY) }), id); if (!there.found) out.hashes.push({ h: u.pathname + u.hash, from, text, ...there }); } catch { out.hashes.push({ h: u.pathname + u.hash, from, text, failed: true }); } } }
       else { const r = await c.request.get(h, { timeout: 15000 }).catch(() => null); if (!r || r.status() >= 400) out.links.push({ h, from, text, status: r?.status() ?? null }); } }
     else if (/tasleemsa\.com$/.test(u.hostname)) { const r = await c.request.get(h, { timeout: 15000 }).catch(() => null); if (!r || r.status() >= 400) out.links.push({ h, from, text, status: r?.status() ?? null }); } }
-  for (const h of ["https://app.tasleemsa.com/pricing"]) { try { await page.goto(h, { waitUntil: "networkidle", timeout: 30000 }).catch(() => undefined); out.outside[h] = (await page.evaluate(() => document.body.innerText)).slice(0, 6000); } catch (e) { out.outside[h] = String(e).slice(0, 200); } }
   // every button in the page's own body, pressed once: a press that changes nothing at all is a dead button
   for (const p of done) { try { await go(page, p); const n = await page.locator("main button:visible").count();
       for (let i = 0; i < Math.min(n, 45); i++) { const b = page.locator("main button:visible").nth(i); if (!(await b.count()) || await b.isDisabled()) continue; const label = (await b.innerText().catch(() => "")).replace(/\s+/g, " ").slice(0, 50) || await b.getAttribute("aria-label"); const pressed = await b.evaluate(e => e.getAttribute("aria-pressed") === "true" || e.getAttribute("aria-checked") === "true" || e.getAttribute("aria-selected") === "true");
