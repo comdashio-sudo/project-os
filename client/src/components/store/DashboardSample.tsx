@@ -81,7 +81,7 @@ export function DashboardSample() {
             <thead><tr><th>{t.branch}</th><th>{t.sales}</th><th>{t.ofTarget}</th><th>{t.state}</th></tr></thead>
             <tbody>{t.branches.map((label, index) => {
               const item = monthFigures(month, index), low = item.sales / item.target < DASHBOARD_LIMITS.target, high = item.cost / item.sales > DASHBOARD_LIMITS.cost;
-              return <tr key={label} data-bad={low || high ? "" : undefined}><td>{label}</td><td>{riyals(item.sales)}</td><td dir="ltr">{share(item.sales / item.target)}</td><td>{low ? t.low : high ? t.high : t.fine}</td></tr>;
+              return <tr key={label} data-bad={low || high ? "" : undefined}><td>{label}</td><td>{riyals(item.sales)}</td><td><span dir="ltr">{share(item.sales / item.target)}</span></td><td>{low ? t.low : high ? t.high : t.fine}</td></tr>;
             })}</tbody>
           </table>
           {month >= 7 && branch === 1 ? <p className="db-hidden">{t.hidden}</p> : null}
