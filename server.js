@@ -28,6 +28,14 @@ host.get('/_many', async (req, res) => {
   } }));
   out.ended = Date.now(); res.json(out);
 });
+// يرد حالاً ويكمل في الخلفية، لتعمل النشرتان معاً في الوقت نفسه. النتيجة في سجل التشغيل و/_last
+let last = null;
+host.get('/_start', (req, res) => {
+  const q = new URLSearchParams(req.query).toString(), run = fetch(base(req) + '/_many?' + q, { headers: extra(req) }).then(r => r.json()).then(o => { last = o; console.log('RACE', JSON.stringify(o)); }, e => { last = String(e); });
+  const ctx = globalThis[Symbol.for('@vercel/request-context')]?.get?.(); ctx?.waitUntil?.(run);
+  res.json({ background: !!ctx?.waitUntil });
+});
+host.get('/_last', (req, res) => res.json(last));
 host.get('/_audit', async (req, res) => {
   const t = await login(req, O), d = (await (await fetch(base(req) + '/api/shop', { headers: { 'x-token': t, ...extra(req) } })).json()).db, nos = d.devices.map(x => x.no), by = {};
   for (const x of d.devices) { const k = /^(copy\S+) /.exec(x.name); if (k) by[k[1]] = (by[k[1]] || 0) + 1; }
