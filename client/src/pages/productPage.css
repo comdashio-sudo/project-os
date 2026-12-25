@@ -120,18 +120,18 @@
 .pd-hero:is([data-family=agents],[data-family=careers],[data-family=education])::after{filter:grayscale(1) brightness(1.2)}
 .pd-hero[data-family]>.sl-wrap{z-index:1}
 @media (max-width:1100px){.pd-hero[data-family]::after{top:8px;transform:none;inset-inline-end:-6%;width:min(520px,92%);opacity:.3;-webkit-mask-image:linear-gradient(to bottom,#000 25%,transparent 72%);mask-image:linear-gradient(to bottom,#000 25%,transparent 72%)}}
-/* on a phone the offer's picture comes right after its title and price, before the buttons: the visitor meets the product at work on the first screen
-   (the coordinator's review of the 390 px pictures, 2026-12-23: it sat below both buttons and three ticks) */
+/* on a phone the price and the one action come first, side by side where they fit, then the picture of the product at work, before the ticks (site check
+   2026-12-25: with the picture first, no button was on the first screen of a phone; coordinator's review of 2026-12-23: the picture stays above the ticks) */
 @media (max-width:1100px){
   .pd-page .pd-hero>.sl-wrap{display:flex;flex-direction:column;align-items:stretch;gap:0}
   .pd-hero-text{display:contents}
   .pd-hero-text>.sl-kicker{order:1}.pd-hero-text>.sl-h1{order:2}.pd-hero-text>.sl-lead{order:3}.pd-hero-text>.pd-price{order:4}
   /* 34px: the stage's first sheet is tilted, and with less its corner covered the price's second line on a phone */
-  .pd-hero>.sl-wrap>:not(.pd-hero-text){order:5;margin-block:34px 4px}
-  .pd-hero-text>.sl-ctas{order:6}.pd-hero-text>.pd-facts{order:7}.pd-hero-text>.sl-fine{order:8}
+  .pd-hero>.sl-wrap>:not(.pd-hero-text){order:6;margin-block:34px 4px}
+  .pd-hero-text>.sl-ctas{order:5;margin-top:18px}.pd-hero-text>.sl-ctas .sl-btn{flex:1 1 auto}.pd-hero-text>.pd-facts{order:7}.pd-hero-text>.sl-fine{order:8}
   /* the picture comes after the words in the page's source, and a slow line can paint before it arrives: until then what stands below it waits unseen,
-     so the buttons do not jump down when it does (live measure of 2026-12-24: 0.145 on the risk simulator) */
-  .pd-hero[data-stage] .pd-hero-text:last-child>:is(.sl-ctas,.pd-facts,.sl-fine){visibility:hidden}
+     so the ticks do not jump down when it does (live measure of 2026-12-24: 0.145 on the risk simulator) */
+  .pd-hero[data-stage] .pd-hero-text:last-child>:is(.pd-facts,.sl-fine){visibility:hidden}
 }
 /* a try-out panel with no clock (the tool is closed to the buyer's own file) takes the whole row; from 720px its line and its form sit side by side
    (coordinator, 2026-12-24: at 768 the form sat in a narrow column with two thirds of the row empty) */

@@ -38,6 +38,14 @@ label{display:block;font-size:14px;color:var(--mut)}
 .in select option{background:var(--card);color:var(--ink)}
 label.full{margin-bottom:12px}
 .in span{padding:0 12px;color:var(--mut);font-size:13px;white-space:nowrap}
+.stp{flex:none;width:44px;min-height:44px;padding:0;border:0;border-radius:var(--r-s);font-size:22px;line-height:1;color:var(--tq)}
+.stp:disabled{opacity:.35;cursor:default}
+[data-own=closed] .fields{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
+[data-own=closed] .in input{padding-inline:4px;text-align:center}
+#stepNote{margin:-6px 0 14px}
+/* on a phone the result card is below the whole form, so the figure itself stays in sight while the boxes change */
+.live{display:none}
+@media(max-width:880px){.live{display:flex;justify-content:space-between;align-items:center;gap:12px;position:sticky;top:8px;z-index:2;margin:0 0 14px;padding:8px 14px;border-radius:var(--r-m);background:var(--deep);border:1px solid var(--tq);font-size:14px}.live b{font-size:22px;color:var(--tq);font-variant-numeric:tabular-nums}.live b.neg{color:var(--bad)}}
 .tog{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--ink);margin:0 0 16px;min-height:44px;cursor:pointer}
 .tog input{width:22px;height:22px;accent-color:var(--tq);flex:none}
 .note{color:var(--mut);font-size:13px;margin:6px 0 0}
@@ -109,12 +117,14 @@ footer{border-top:1px solid var(--line);padding:18px 0 28px;color:var(--mut);fon
 
   <section class="hero">
     <h1 data-t="h1">تبيع كثيراً… فكم <em>يبقى لك</em> فعلاً؟</h1>
-    <p class="lead" data-t="lead">اكتب سعر منتجك وتكاليفه. يحسب Profit Lens ربحك الصافي من كل طلب ومن كل شهر، ويكشف أين تتسرب أموالك، ويرتّب لك أكثر التغييرات ربحاً.</p>
+    <p class="lead" data-t="lead">غيّر سعر المنتج وتكاليفه بزرّي − و+، وشاهد الأثر فوراً. يحسب Profit Lens ربحك الصافي من كل طلب ومن كل شهر، ويكشف أين تتسرب أموالك، ويرتّب لك أكثر التغييرات ربحاً.</p>
   </section>
 
   <div class="grid">
     <form class="card" id="f" autocomplete="off">
       <h2 data-t="inTitle">بيانات المنتج</h2>
+      <p class="note" id="stepNote" data-t="stepNote">أرقام مثال، تغيّرها بالزرّين بجانب كل خانة. كتابة أرقامك تُفتح بعد أن تجتاز الأداة فحص الدقة.</p>
+      <p class="live" aria-hidden="true"><span data-t="liveL">يبقى لك من الطلب</span><b id="live"></b></p>
       <fieldset>
         <legend data-t="gSale">البيع</legend>
         <div class="fields">
@@ -149,7 +159,7 @@ footer{border-top:1px solid var(--line);padding:18px 0 28px;color:var(--mut);fon
         </div>
       </fieldset>
       <p class="note" id="platNote"></p>
-      <p class="note" data-t="feeNote">نسب المنصات قبل الضريبة وتُضاف عليها 15%. بقية المبالغ اكتبها شاملة الضريبة إن وُجدت. الأسعار والتكاليف الحالية مثال.</p>
+      <p class="note" data-t="feeNote">نسب المنصات قبل الضريبة وتُضاف عليها 15%. بقية المبالغ شاملة الضريبة إن وُجدت. الأسعار والتكاليف الحالية مثال.</p>
     </form>
 
     <section class="card res" aria-live="polite">
@@ -166,6 +176,7 @@ footer{border-top:1px solid var(--line);padding:18px 0 28px;color:var(--mut);fon
       <div>
         <h2 data-t="whereTitle">أين يذهب سعر البيع</h2>
         <ul class="bars" id="bars"></ul>
+        <p class="note" id="avgNote" data-t="avgNote">المبالغ متوسط على كل الطلبات. المنتج المرتجع يعود إلى مخزونك، لذلك تظهر تكلفته هنا أقل مما في الخانة.</p>
       </div>
     </section>
   </div>

@@ -504,3 +504,28 @@ describe("the open try-out of the investment simulator", () => {
     expect(html).toContain('data-own="closed"'); expect(html).not.toMatch(/<script(?![^>]*\bsrc=)/); expect(toolStaticPath("INVEST")).toBe("/tools/invest/index.html");
   });
 });
+
+type Money = { profit: number };
+type Lens = { compute: (order: Record<string, unknown>) => Money };
+describe("Profit Lens' picture", () => {
+  const context: Record<string, unknown> = {}; runInNewContext(readFileSync("client/public/tools/profit-lens/engine.js", "utf8"), context);
+  const E = context.DashioEngine as Lens, page = readFileSync("client/public/tools/profit-lens/index.html", "utf8");
+  const box = (id: string) => Number(page.match(new RegExp(`id="${id}"[^>]*value="([^"]+)"`))![1]);
+  const fixed = (key: string, value: number, more = {}) => ({ key, kind: "fixed", value, vatable: true, ...more });
+  const order = (fees: boolean, returns: boolean) => ({
+    price: box("price"), vatRate: 0.15, vatRegistered: false, returnsRate: returns ? box("returns") / 100 : 0, returnLoss: box("retLoss"),
+    costs: [fixed("product", box("product"), { isProduct: true }), fixed("shipping", box("shipping")), fixed("packaging", box("packaging")), fixed("ads", box("ads")),
+      ...(fees ? [{ key: "payment", kind: "percent", value: box("payment") / 100, base: "gross", vatable: true }, fixed("payFixed", box("payFixed") * 1.15)] : [])],
+  });
+  it("shows the figures the open example works out from the boxes it opens with", () => {
+    const steps = [order(false, false), order(true, false), order(true, true)].map(input => E.compute(input).profit);
+    expect(figures("PROFIT_LENS")).toEqual(steps.map(String));
+    expect(STAGES.PROFIT_LENS.verdict.text.en).toContain(`keep ${steps[2]}, which is ${whole(steps[2] * box("orders"))} a month from ${box("orders")} orders`);
+  });
+  it("while it is closed, its example answers to two buttons and leads to the form, never to a purchase section the page does not have", () => {
+    const app = readFileSync("client/public/tools/profit-lens/app.js", "utf8"), bridge = readFileSync("client/public/tools/profit-lens/store-bridge.js", "utf8");
+    expect(app).toContain("if (CLOSED) addSteppers();");
+    expect(bridge).toContain("(closed ? 'lead' : 'buy')");
+    expect(page).not.toMatch(/اكتب سعر منتجك/);
+  });
+});
