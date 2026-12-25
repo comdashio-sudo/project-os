@@ -26,7 +26,7 @@ describe("one repeated job, automated, on its own page (owner, 2026-12-25)", () 
     const { container } = render(<ServiceAutomation />);
     fireEvent.click(container.querySelectorAll(".dx-tabs button")[1]);
     expect(container.querySelectorAll(".rm-mails li")).toHaveLength(0);
-    expect(container.querySelector(".rm-none")?.textContent).toContain("لم تخرج رسالة");
+    expect(container.querySelector(".rm-none")?.textContent).toContain("لم تُرسل رسالة");
     const before = container.querySelector(".db-month b")?.textContent;
     fireEvent.click(container.querySelectorAll(".db-month button")[1]);
     expect(container.querySelector(".db-month b")?.textContent).not.toBe(before);
