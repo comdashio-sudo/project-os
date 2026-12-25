@@ -165,6 +165,9 @@ describe("a drawn store page stays still while the app takes over (live 2026-12-
     const both = withAssets(pageAssets(withScene, "src/pages/ProductDetail.tsx"), pageAssets(withScene, "_ZeroDataEntryScene-JJJJJJJJ.js"));
     expect(both.scripts).toEqual(["assets/ProductDetail-HHHHHHHH.js", "assets/LiveStage-DDDDDDDD.js", "assets/offers-FFFFFFFF.js", "assets/ZeroDataEntryScene-JJJJJJJJ.js"]);
     expect(both.styles).toEqual(["assets/ProductDetail-IIIIIIII.css", "assets/LiveStage-GGGGGGGG.css", "assets/ZeroDataEntryScene-KKKKKKKK.css"]);
+    // a drawn page whose own file another page imports (the services page, imported by the documents page) is found the same way
+    const sharedPage = { ...manifest, "_Services-NNNNNNNN.js": { file: "assets/Services-NNNNNNNN.js", isDynamicEntry: true, imports: ["index.html"], css: ["assets/Services-OOOOOOOO.css"] } };
+    expect(pageAssets(sharedPage, "src/pages/Services.tsx")).toEqual({ scripts: ["assets/Services-NNNNNNNN.js"], styles: ["assets/Services-OOOOOOOO.css"] });
     // and the build asks for it on each offer page
     expect(build).toContain("sceneFileFor(`/products/${slug}`)");
   });
