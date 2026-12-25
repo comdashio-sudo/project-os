@@ -51,7 +51,10 @@ function local(dir) {
 const s = process.env.BLOB_STORE_ID || process.env.BLOB_READ_WRITE_TOKEN ? cloud() : local(process.env.DATA_DIR || __dirname);
 exports.read = () => s.read();
 // change(db) يعدّل السجل أو يرمي خطأ. لا يصل الرد إلى الكاونتر إلا بعد أن يُحفظ التعديل فعلاً.
-exports.change = async (day, change) => {
+// والطلبات التي تصل إلى الخادم نفسه تنتظر دورها، فلا تتصادم إلا مع نسخة أخرى من الخادم.
+let turn = Promise.resolve();
+exports.change = (day, change) => { const mine = turn.then(() => save(day, change)); turn = mine.catch(() => {}); return mine; };
+async function save(day, change) {
   for (let i = 0; i < 12; i++) {
     const { db, tag } = await s.read(), before = JSON.stringify(db), result = change(db);
     try {
@@ -64,4 +67,4 @@ exports.change = async (day, change) => {
     }
   }
   throw new Error('busy');
-};
+}
