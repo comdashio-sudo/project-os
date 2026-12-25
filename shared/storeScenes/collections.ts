@@ -176,7 +176,7 @@ export const COLLECTIONS_SCENE = {
         "key": "ufuq",
         "stage": "firm",
         "oldest": 31,
-        "amount": 82000,
+        "amount": 57160,
         "last": {
           "date": "2026-12-17",
           "stage": "polite",
@@ -190,8 +190,8 @@ export const COLLECTIONS_SCENE = {
         }
       },
       "draft": {
-        "ar": "السلام عليكم مؤسسة الأفق للمقاولات،\nلم يصلنا بعد سداد المبالغ التالية رغم تذكيرنا السابق:\n• الفاتورة INV-1041: 42,900.00 ريال، مستحقة منذ 2026-11-22 (31 يوماً)\n• الفاتورة INV-1058: 14,260.00 ريال، مستحقة منذ 2026-12-11 (12 يوماً)\n• الفاتورة INV-1080: 24,840.00 ريال، تستحق في 2027-01-10\nالإجمالي: 82,000.00 ريال\nنرجو السداد أو تحديد موعد مؤكد للسداد قبل 2026-12-28، وإن كان هناك ما يمنع السداد فأخبرونا لنحلّه معاً.\nمع التقدير، مؤسسة المثال للمقاولات",
-        "en": "Hello Al Ufuq Contracting Est.,\nWe have not yet received payment for the following, despite our earlier reminder:\n• Invoice INV-1041: 42,900.00 SAR, due 2026-11-22 (31 days ago)\n• Invoice INV-1058: 14,260.00 SAR, due 2026-12-11 (12 days ago)\n• Invoice INV-1080: 24,840.00 SAR, due on 2027-01-10\nTotal: 82,000.00 SAR\nPlease pay or confirm a payment date by 2026-12-28. If something is holding the payment, tell us and we will sort it out together.\nKind regards, Example Contracting Est."
+        "ar": "السلام عليكم مؤسسة الأفق للمقاولات،\nلم يصلنا بعد سداد المبالغ التالية رغم تذكيرنا السابق:\n• الفاتورة INV-1041: 42,900.00 ريال، مستحقة منذ 2026-11-22 (31 يوماً)\n• الفاتورة INV-1058: 14,260.00 ريال، مستحقة منذ 2026-12-11 (12 يوماً)\nالإجمالي: 57,160.00 ريال\nنرجو السداد أو تحديد موعد مؤكد للسداد قبل 2026-12-28، وإن كان هناك ما يمنع السداد فأخبرونا لنحلّه معاً.\nمع التقدير، مؤسسة المثال للمقاولات",
+        "en": "Hello Al Ufuq Contracting Est.,\nWe have not yet received payment for the following, despite our earlier reminder:\n• Invoice INV-1041: 42,900.00 SAR, due 2026-11-22 (31 days ago)\n• Invoice INV-1058: 14,260.00 SAR, due 2026-12-11 (12 days ago)\nTotal: 57,160.00 SAR\nPlease pay or confirm a payment date by 2026-12-28. If something is holding the payment, tell us and we will sort it out together.\nKind regards, Example Contracting Est."
       }
     },
     {
@@ -301,7 +301,7 @@ export const COLLECTIONS_SCENE = {
         "key": "ufuq",
         "stage": "firm",
         "oldest": 38,
-        "amount": 82000,
+        "amount": 57160,
         "last": {
           "date": "2026-12-17",
           "stage": "polite",
@@ -315,8 +315,8 @@ export const COLLECTIONS_SCENE = {
         }
       },
       "draft": {
-        "ar": "السلام عليكم مؤسسة الأفق للمقاولات،\nلم يصلنا بعد سداد المبالغ التالية رغم تذكيرنا السابق:\n• الفاتورة INV-1041: 42,900.00 ريال، مستحقة منذ 2026-11-22 (38 يوماً)\n• الفاتورة INV-1058: 14,260.00 ريال، مستحقة منذ 2026-12-11 (19 يوماً)\n• الفاتورة INV-1080: 24,840.00 ريال، تستحق في 2027-01-10\nالإجمالي: 82,000.00 ريال\nنرجو السداد أو تحديد موعد مؤكد للسداد قبل 2027-01-04، وإن كان هناك ما يمنع السداد فأخبرونا لنحلّه معاً.\nمع التقدير، مؤسسة المثال للمقاولات",
-        "en": "Hello Al Ufuq Contracting Est.,\nWe have not yet received payment for the following, despite our earlier reminder:\n• Invoice INV-1041: 42,900.00 SAR, due 2026-11-22 (38 days ago)\n• Invoice INV-1058: 14,260.00 SAR, due 2026-12-11 (19 days ago)\n• Invoice INV-1080: 24,840.00 SAR, due on 2027-01-10\nTotal: 82,000.00 SAR\nPlease pay or confirm a payment date by 2027-01-04. If something is holding the payment, tell us and we will sort it out together.\nKind regards, Example Contracting Est."
+        "ar": "السلام عليكم مؤسسة الأفق للمقاولات،\nلم يصلنا بعد سداد المبالغ التالية رغم تذكيرنا السابق:\n• الفاتورة INV-1041: 42,900.00 ريال، مستحقة منذ 2026-11-22 (38 يوماً)\n• الفاتورة INV-1058: 14,260.00 ريال، مستحقة منذ 2026-12-11 (19 يوماً)\nالإجمالي: 57,160.00 ريال\nنرجو السداد أو تحديد موعد مؤكد للسداد قبل 2027-01-04، وإن كان هناك ما يمنع السداد فأخبرونا لنحلّه معاً.\nمع التقدير، مؤسسة المثال للمقاولات",
+        "en": "Hello Al Ufuq Contracting Est.,\nWe have not yet received payment for the following, despite our earlier reminder:\n• Invoice INV-1041: 42,900.00 SAR, due 2026-11-22 (38 days ago)\n• Invoice INV-1058: 14,260.00 SAR, due 2026-12-11 (19 days ago)\nTotal: 57,160.00 SAR\nPlease pay or confirm a payment date by 2027-01-04. If something is holding the payment, tell us and we will sort it out together.\nKind regards, Example Contracting Est."
       }
     },
     {
@@ -426,7 +426,7 @@ export const COLLECTIONS_SCENE = {
         "key": "ufuq",
         "stage": "firm",
         "oldest": 45,
-        "amount": 82000,
+        "amount": 57160,
         "last": {
           "date": "2026-12-17",
           "stage": "polite",
@@ -440,8 +440,8 @@ export const COLLECTIONS_SCENE = {
         }
       },
       "draft": {
-        "ar": "السلام عليكم مؤسسة الأفق للمقاولات،\nلم يصلنا بعد سداد المبالغ التالية رغم تذكيرنا السابق:\n• الفاتورة INV-1041: 42,900.00 ريال، مستحقة منذ 2026-11-22 (45 يوماً)\n• الفاتورة INV-1058: 14,260.00 ريال، مستحقة منذ 2026-12-11 (26 يوماً)\n• الفاتورة INV-1080: 24,840.00 ريال، تستحق في 2027-01-10\nالإجمالي: 82,000.00 ريال\nنرجو السداد أو تحديد موعد مؤكد للسداد قبل 2027-01-11، وإن كان هناك ما يمنع السداد فأخبرونا لنحلّه معاً.\nمع التقدير، مؤسسة المثال للمقاولات",
-        "en": "Hello Al Ufuq Contracting Est.,\nWe have not yet received payment for the following, despite our earlier reminder:\n• Invoice INV-1041: 42,900.00 SAR, due 2026-11-22 (45 days ago)\n• Invoice INV-1058: 14,260.00 SAR, due 2026-12-11 (26 days ago)\n• Invoice INV-1080: 24,840.00 SAR, due on 2027-01-10\nTotal: 82,000.00 SAR\nPlease pay or confirm a payment date by 2027-01-11. If something is holding the payment, tell us and we will sort it out together.\nKind regards, Example Contracting Est."
+        "ar": "السلام عليكم مؤسسة الأفق للمقاولات،\nلم يصلنا بعد سداد المبالغ التالية رغم تذكيرنا السابق:\n• الفاتورة INV-1041: 42,900.00 ريال، مستحقة منذ 2026-11-22 (45 يوماً)\n• الفاتورة INV-1058: 14,260.00 ريال، مستحقة منذ 2026-12-11 (26 يوماً)\nالإجمالي: 57,160.00 ريال\nنرجو السداد أو تحديد موعد مؤكد للسداد قبل 2027-01-11، وإن كان هناك ما يمنع السداد فأخبرونا لنحلّه معاً.\nمع التقدير، مؤسسة المثال للمقاولات",
+        "en": "Hello Al Ufuq Contracting Est.,\nWe have not yet received payment for the following, despite our earlier reminder:\n• Invoice INV-1041: 42,900.00 SAR, due 2026-11-22 (45 days ago)\n• Invoice INV-1058: 14,260.00 SAR, due 2026-12-11 (26 days ago)\nTotal: 57,160.00 SAR\nPlease pay or confirm a payment date by 2027-01-11. If something is holding the payment, tell us and we will sort it out together.\nKind regards, Example Contracting Est."
       }
     }
   ]
