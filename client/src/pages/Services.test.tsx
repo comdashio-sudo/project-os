@@ -32,7 +32,20 @@ describe("the price stands right under the title of every page a service is orde
     const total = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2 }).format((lowest.halalas * 1.15) / 100);
     expect(top.querySelector('[data-speed="normal"] b')?.textContent).toContain(total);
     expect(top.querySelectorAll(".sv-speeds em")).toHaveLength(2);
-    expect(top.textContent).toMatch(/من وصول دفعك وملفاتك.*واتساب/);
+    expect(top.textContent).toMatch(/من وصول دفعك وملفاتك/);
+    expect(container.querySelector("[data-order-how]")?.textContent).toContain("واتساب");
+  });
+});
+
+describe("the AI group's first screen (critic's page scores, 26 Dec 2026)", () => {
+  it("gives the lowest price that can be ordered today, says the rest is on quote, and leads the open services to their worked samples", () => {
+    state.group = "ai";
+    const { container } = render(<Services />);
+    const top = container.querySelector("[data-price-top]") as HTMLElement;
+    expect(top.dataset.priceTop).toBe("DOCS_TO_EXCEL_100");
+    expect(top.textContent).toMatch(/المتاح اليوم.*228\.85.*بعرض سعر/);
+    expect(Array.from(container.querySelectorAll('[data-state="open"] [data-cta="worked-sample"]')).map(link => link.getAttribute("href"))).toEqual(["/services/invoice-reminders", "/services/documents-to-excel"]);
+    expect(container.querySelector('[data-service-item="AI_APPS"] .sv-buy')?.textContent).toContain("عدد الشاشات");
   });
 });
 

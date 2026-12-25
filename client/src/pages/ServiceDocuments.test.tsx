@@ -60,7 +60,8 @@ describe("documents to Excel, on its own page (owner, 2026-12-25)", () => {
     const top = container.querySelector(".sl-h1")?.nextElementSibling as HTMLElement;
     expect(top.dataset.priceTop).toBe("DOCS_TO_EXCEL_100");
     expect(Array.from(top.querySelectorAll(".sv-speeds b")).map(price => price.textContent)).toEqual([expect.stringContaining("228.85"), expect.stringContaining("320.85")]);
-    for (const part of ["حتى 100 صف", "199", "279", "يوما عمل", "يوم عمل واحد", "من وصول دفعك وملفاتك", "واتساب"]) expect(top.textContent, part).toContain(part);
+    for (const part of ["حتى 100 صف", "199", "279", "يوما عمل", "يوم عمل واحد", "من وصول دفعك وملفاتك"]) expect(top.textContent, part).toContain(part);
+    expect(container.querySelector("[data-order-how]")?.textContent).toContain("ترسل ملفاتك على واتساب");
     expect(container.textContent).not.toMatch(/اليوم أو غد/);
     expect(container.querySelector(".sl-steps")?.textContent).toContain("ترسل ملفاتك في محادثة واتساب");
   });
