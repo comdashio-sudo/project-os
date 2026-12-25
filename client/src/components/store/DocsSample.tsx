@@ -42,7 +42,7 @@ export function DocsSample() {
         <div className="dx-paper">
           <b>{t.scan(page.page)}</b>
           <div className="dx-scan">
-            <img src={src} alt={t.scan(page.page)} width={900} height={994} decoding="async" />
+            <img src={src} alt={t.scan(page.page)} width={900} height={994} decoding="async" fetchPriority="high" />
             {box.length ? <svg viewBox={`0 0 ${W} ${H}`} aria-hidden="true"><polygon points={box.map(point => point.join(",")).join(" ")} /></svg> : null}
           </div>
         </div>

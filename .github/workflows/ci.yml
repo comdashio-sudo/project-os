@@ -59,9 +59,17 @@ jobs:
       # On a pull request the unit tests were run locally before the push; they run here once main has the change. The production build itself, with the
       # store's drawn pages, runs on every pull request (about 2 minutes): two releases on 2026-12-24/25 died on what only that build sees (the start-up
       # stylesheet over its budget, a page Vite keyed under another name), after the pull request had passed
-      - if: github.event_name == 'pull_request'
+      # ... only when the pull request changes what the build reads (the app, the shared code, the build's scripts, the packages); a pull request of docs
+      # or workflows alone skips it
+      - name: Does this pull request change what the production build reads?
+        id: site
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch --no-tags --depth=1 origin "${{ github.base_ref }}"
+          if git diff --name-only FETCH_HEAD HEAD | grep -qE '^(client/|shared/|scripts/|server/|package\.json$|pnpm-lock\.yaml$|vite\.config\.ts$|tsconfig)'; then echo "changed=true" >> "$GITHUB_OUTPUT"; else echo "changed=false" >> "$GITHUB_OUTPUT"; fi
+      - if: github.event_name == 'pull_request' && steps.site.outputs.changed == 'true'
         run: pnpm build:vercel > /dev/null
-      - if: github.event_name == 'pull_request'
+      - if: github.event_name == 'pull_request' && steps.site.outputs.changed == 'true'
         run: pnpm perf:budget
       - if: github.event_name != 'pull_request'
         run: pnpm build
