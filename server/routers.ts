@@ -726,6 +726,9 @@ export const appRouter = router({
     access: protectedProcedure.query(({ ctx }) => zeroDataEntryAccess({ userId: ctx.user.id })),
     preview: ownFile("ZERO_DATA_ENTRY").input(zeroDataEntryFileInput).mutation(({ ctx, input }) => previewZeroDataEntry({ userId: ctx.user.id, ...input })),
     export: ownFile("ZERO_DATA_ENTRY").input(zeroDataEntryFileInput.extend({ language: z.enum(["ar", "en", "ur"]).optional(), template: z.literal("money").optional() })).mutation(({ ctx, input }) => exportZeroDataEntry({ userId: ctx.user.id, ...input })),
+    // the e-invoice month checker (server/zatcaTry.ts): the buyer's own ZATCA XML files, read in memory, nothing kept; a free try, not on sale
+    xmlSampleMonth: protectedProcedure.mutation(async () => (await import("./zatcaSample")).sampleMonth()),
+    xmlMonth: ownFile("ZDE_XML").input(z.object({ files: z.array(zeroDataEntryFileInput).min(1).max(200) }).strict()).mutation(async ({ ctx, input }) => (await import("./zatcaTry")).xmlMonthOf({ userId: ctx.user.id, ...input })),
   }),
   // D127-COLLECT: the Collections Agent: invoices and claims read in memory and planned, nothing written, nothing sent; export only once paid
   collections: router({

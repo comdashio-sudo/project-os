@@ -48,7 +48,7 @@ describe("the trial screen of a tool (D126)", () => {
     expect(container.querySelector("[data-countdown]")?.textContent).toMatch(/2[45]:\d\d/);
     expect(screen.getByText("التصدير: مقفل")).toBeTruthy();
     expect(screen.getByText("المعاينة: مفتوح")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "افتح الأداة وارفع ملفك" }).getAttribute("href")).toBe("/zero-data-entry/try");
+    expect(screen.getByRole("link", { name: "افتح الأداة وارفع ملفك" }).getAttribute("href")).toBe("/zero-data-entry/xml"); // the tool's screen is now the e-invoice month checker (coordinator, 2026-12-25)
   });
 
   it("says plainly when the trial is over and that nothing was charged", () => {
