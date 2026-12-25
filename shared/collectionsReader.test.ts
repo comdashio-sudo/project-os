@@ -134,8 +134,45 @@ describe("collections reader: whatever the sheet holds is used, proven or named 
   it("asks about one customer written joined, with a branch, in the other alphabet or under two numbers", () => {
     for (const [a, b] of [["Al Waha Trading", "Alwaha Trading Co."], ["الواحة للتجارة", "مؤسسة الواحه"], ["مؤسسة الواحة", "Al Waha Trading"], ["Horizon Contracting", "Horizon Contracting Jeddah"], ["Falcon Printing", "Falcon Prinitng"]]) expect(R.close(a, b)).toBe(true);
     for (const [a, b] of [["Alpha", "Bravo Ltd"], ["شركة النور", "مؤسسة الأفق"], ["Crown Steel", "Delta Works"], ["Phase 1", "Phase 2"]]) expect(R.close(a, b)).toBe(false);
-    const g = sheet(col("Customer", "Alpha", "Alpha"), num.slice(0, 3), col("Due date", "2026-11-04", "2026-11-04"), amt.slice(0, 3), col("Customer ID", "C-1", "C-2")); expect(ids(read(g))).toEqual(["same"]);
-    const id = read(g).questions[0].pairs[0].id; expect(new Set(read(g, { ...owe, same: { [id]: false } }).items.map((i: any) => i.key)).size).toBe(2);
+    const g = sheet(col("Customer", "Alpha", "Alpha"), num.slice(0, 3), col("Due date", "2026-11-04", "2026-11-04"), amt.slice(0, 3), col("Customer ID", "C-1", "C-2")); expect(ids(read(g))).toEqual(["apart"]);
+    expect(new Set(read(g, { ...owe, apart: { 4: "split" } }).items.map((i: any) => i.key)).size).toBe(2);
+  });
+});
+
+describe("collections reader: one name can be two customers", () => {
+  const D = "2026-11-01", asked = (o: any) => o.questions.filter((q: any) => q.id === "apart").map((q: any) => [q.cols, q.names.map((n: any) => [n.who, ...n.by[0].values.map((v: any) => v.text)])]);
+  // Al Waha is two customers: a on lines 1 and 6, b on line 2. Bravo has two lines, Crown one.
+  const file = (heads: string[], ...cols: string[][]) => [["Customer", "Invoice", "Due date", "Amount", ...heads].join("\t"), ...["Al Waha", "Al Waha", "Bravo", "Bravo", "Crown", "Al Waha"].map((who, r) => [who, `INV-${r + 1}`, D, String((r + 1) * 100), ...cols.map(c => c[r])].join("\t"))].join("\n");
+  const kinds: Record<string, string[]> = { "Cust Code": ["C1", "C3", "C2", "C2", "C4", "C1"], Qqq: ["x1", "x9", "x2", "x2", "x4", "x1"], Branch: ["Riyadh", "Jeddah", "Riyadh", "Riyadh", "Jeddah", "Riyadh"], "المدينة": ["الرياض", "جدة", "الرياض", "الرياض", "جدة", "الرياض"], "WhatsApp": ["0500000001", "0500000002", "0500000003", "+966 50 000 0003", "0500000004", "050 000 0001"], "VAT Reg": ["300000000000011", "300000000000022", "300000000000033", "300000000000033", "300000000000044", "300000000000011"], Email: ["a@x.example.test", "b@x.example.test", "c@x.example.test", "c@x.example.test", "d@x.example.test", "a@x.example.test"], "Ref ID": ["K1", "K3", "K2", "K2", "K4", "K1"], "Parent group": ["North", "South", "East", "East", "West", "North"] };
+  it("asks whenever a column tells the lines of one name apart, whatever the column is called, and shows that name's own values", () => {
+    for (const [head, v] of Object.entries(kinds)) {
+      const g = file([head], v), o = read(g); expect(o.ready).toBe(false); expect(asked(o)).toEqual([[[4], [["Al Waha", v[0], v[1]]]]]);
+      const split = read(g, { ...owe, apart: { 4: "split" } }), sums: any = {}; split.items.forEach((i: any) => (sums[i.key] = (sums[i.key] || 0) + i.v)); expect(split.ready).toBe(true); expect(Object.values(sums)).toEqual([700, 200, 700, 500]); expect(split.items.map((i: any) => i.mark)).toEqual([v[0], v[1], undefined, undefined, undefined, v[0]]); // the two are shown apart by it
+      const one = read(g, { ...owe, apart: { 4: "same" }, rest: [4] }); expect(one.ready).toBe(true); expect(new Set(one.items.map((i: any) => i.key)).size).toBe(3);
+    }
+  });
+  it("asks once when several columns draw the same line, and pair by pair when the person says it differs", () => {
+    const g = file(["Cust Code", "VAT Reg", "City"], kinds["Cust Code"], kinds["VAT Reg"], kinds.Branch); expect(asked(read(g)).map((q: any) => q[0])).toEqual([[4, 5, 6]]);
+    const o = read(g, { ...owe, apart: { 4: "each", 5: "same", 6: "same" }, rest: [6] }); expect(o.questions.map((q: any) => [q.id, q.pairs[0].a, q.pairs[0].b])).toEqual([["same", "Al Waha (C1)", "Al Waha (C3)"]]);
+  });
+  it("a harmless column that differs for the same name never hides the one that means another customer", () => {
+    const g = file(["Desk", "Cust Code"], ["d1", "d2", "d3", "d3", "d4", "d1"], kinds["Cust Code"]); expect(asked(read(g))[0][0]).toEqual([5, 4]); // one question, both columns shown
+    expect(asked(read(g, { ...owe, apart: { 4: "same" } }))[0][0]).toEqual([5]);
+  });
+  it("does not take «party» or «buyer» for the customer beside another column of names", () => {
+    const t = (h: string) => ids(read(`${h}\tInvoice\tDue date\tAmount\tContact\nNorth\t1\t2026-11-01\t100\tAlpha\nSouth\t2\t2026-11-01\t100\tBravo Ltd`));
+    expect(t("Buyer name")).toEqual(["who"]); expect(t("Party ref")).toEqual(["who"]); expect(t("Customer")).toEqual(["rest"]);
+  });
+  it("a line of a split name with the telling value empty is asked about, never given to either", () => {
+    const g = file(["Cust Code"], ["C1", "C3", "C2", "C2", "C4", ""]), o = read(g, { ...owe, apart: { 4: "split" } }); expect(o.problems.map((p: any) => [p.row, p.code])).toEqual([[6, "whose"]]);
+    expect(read(g, { ...owe, apart: { 4: "split" }, rows: { 6: { whose: { 4: "c3" } } } }).items.filter((i: any) => i.key === "alwaha#c3").map((i: any) => i.v)).toEqual([200, 600]);
+  });
+  it("a project or a salesman that changes from invoice to invoice stays inside the one question about unused columns, with the name's values shown", () => {
+    const o = read(file(["Project"], ["T1", "T2", "T3", "T4", "T5", "T1"])); expect(o.questions.map((q: any) => q.id)).toEqual(["rest"]); expect(o.questions[0].cols[0].splits[0]).toMatchObject({ who: "Al Waha", values: [{ text: "T1", rows: [1, 6] }, { text: "T2", rows: [2] }] });
+    const known = { ...owe, rest: [4], restWho: { 4: ["alwaha"] } }; expect(ids(read(file(["Project"], ["T1", "T2", "T3", "T4", "T5", "T1"]), known))).toEqual(["rest"]); // agreed for one name in an earlier file; now it differs with Bravo too
+  });
+  it("takes a customer's number neither for the invoice's nor for money", () => {
+    const text = "Customer\tRef ID\tDue date\tAmount\tUnified no\nAlpha\tK1\t2026-11-01\t100\t7001112223\nBravo Ltd\tK2\t2026-11-01\t200\t7001112224", c = R.columns(R.delimited(text), 0); expect(c.money).toEqual([3]); expect(ids(read(text))).toContain("num");
   });
 });
 

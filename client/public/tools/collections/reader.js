@@ -6,7 +6,7 @@
    sheet's own sums, or named to the person before any figure shows (the question «rest»); and what can differ from line to line is never settled by one answer
    for the whole sheet alone: 'each' asks it line by line.
    ans  = {head, who, num, owe: {col, minus: col | [col], plus: [col]}, date: {col, kind: 'due' | 'issued' | 'late', terms: days | 'col' | 'who' | 'each', asof}, termsCol, termWords: {text: days}, termsBy: {customer: days}, type, types: {text: 'owe' | 'credit' | 'skip'},
-     rest: [col], status, closed: [text], hold: [text], phone, email, cur, curCol, style, order, swap, fill, neg, dup, paidon, duevs, notes, parts, totals: [row], same: {'a|b': bool}, rows: {row: {skip} | {field: value} | {pick: {question: answer}} | {ok: [code]}}} */
+     rest: [col], restWho: {col: [customer]}, apart: {col: 'same' | 'split' | 'each'}, status, closed: [text], hold: [text], phone, email, cur, curCol, style, order, swap, fill, neg, dup, paidon, duevs, notes, parts, totals: [row], same: {'a|b': bool}, rows: {row: {skip} | {field: value} | {pick: {question: answer}} | {ok: [code]}}} */
 (function (root) {
   'use strict';
   var AR = '٠١٢٣٤٥٦٧٨٩', FA = '۰۱۲۳۴۵۶۷۸۹';
@@ -70,7 +70,7 @@
   var WORDS = {
     who: ['customer name', 'client name', 'customer', 'client', 'debtor', 'bill to', 'buyer', 'account name', 'party', 'company', 'اسم العميل', 'العميل', 'عميل', 'الزبون', 'المدين', 'اسم الجهه', 'الجهه', 'الشركه', 'المشتري', 'اسم الحساب'],
     num: ['invoice number', 'invoice no', 'invoice', 'inv no', 'inv', 'bill no', 'claim no', 'claim', 'document number', 'invoice num', 'num', 'number', 'no', 'رقم', 'document no', 'doc no', 'reference', 'ref', 'رقم الفاتوره', 'الفاتوره', 'رقم المستخلص', 'المستخلص', 'رقم المستند', 'المرجع', 'رقم المطالبه'],
-    code: ['customer id', 'customer no', 'customer number', 'customer code', 'client id', 'client no', 'client code', 'account code', 'account no', 'account number', 'vat no', 'vat number', 'tax no', 'tax number', 'tax id', 'trn', 'cr no', 'cr number', 'معرف العميل', 'رقم العميل', 'كود العميل', 'رمز العميل', 'رقم الحساب', 'الرقم الضريبي', 'الرقم الضريبي للعميل', 'السجل التجاري', 'رقم السجل'],
+    code: ['customer id', 'customer no', 'customer number', 'customer code', 'client id', 'client no', 'client code', 'account code', 'account no', 'account number', 'vat no', 'vat number', 'tax no', 'tax number', 'tax id', 'trn', 'tin', 'vat reg', 'vat registration', 'vat id', 'tax reg', 'tax registration', 'cr no', 'cr number', 'معرف العميل', 'رقم العميل', 'كود العميل', 'رمز العميل', 'رقم الحساب', 'الرقم الضريبي', 'الرقم الضريبي للعميل', 'السجل التجاري', 'رقم السجل'],
     terms: ['payment terms', 'credit terms', 'terms', 'credit days', 'payment days', 'terms days', 'days to pay', 'net days', 'credit period', 'payment period', 'مده السداد', 'مده الدفع', 'ايام السداد', 'مهله السداد', 'المهله', 'شروط الدفع', 'شروط السداد', 'فتره الائتمان', 'مده الائتمان', 'ايام الائتمان', 'فتره السداد', 'الاجل', 'اجل السداد'],
     late: ['days overdue', 'overdue days', 'days late', 'days past due', 'past due days', 'past due', 'age', 'age days', 'aging', 'ageing', 'days outstanding', 'arrears', 'ايام التاخير', 'مده التاخير', 'ايام التاخر', 'التاخير', 'التاخر', 'تقادم الدين', 'عمر الدين', 'عمر الفاتوره'],
     type: ['transaction type', 'document type', 'doc type', 'invoice type', 'type', 'نوع المستند', 'نوع الحركه', 'نوع العمليه', 'نوع الفاتوره', 'النوع', 'نوع'],
@@ -84,9 +84,10 @@
     email: ['email address', 'e mail', 'email', 'البريد الالكتروني', 'البريد', 'الايميل', 'ايميل'], cur: ['currency', 'curr', 'ccy', 'العمله', 'عمله'],
     money: ['invoice total', 'invoice amount', 'invoice value', 'invoice balance', 'قيمه الفاتوره', 'مبلغ الفاتوره', 'اجمالي الفاتوره', 'قيمه المستخلص', 'صافي المستخلص', 'balance due', 'outstanding', 'open balance', 'balance', 'open amount', 'amount outstanding', 'remaining', 'amount due', 'debit', 'مدين', 'amount', 'total', 'value', 'net', 'المتبقي', 'الرصيد', 'الباقي', 'المستحق', 'المبلغ', 'القيمه', 'قيمه', 'الاجمالي', 'اجمالي', 'الصافي', 'قبل الضريبه', 'الضريبه', 'vat']
   };
+  var ALONE = { no: 1, num: 1, number: 1, 'رقم': 1 }; // «No.» by itself is the line's number; «Unified no» is something else's
   function role(name) { // the role whose longest word the heading holds
     var f = ' ' + fold(name) + ' ', best = null, len = 0; if (f.length < 3) return null;
-    Object.keys(WORDS).forEach(function (r) { WORDS[r].forEach(function (w) { if (f.indexOf(' ' + w + ' ') >= 0 && w.length > len) { best = r; len = w.length; } }); }); return best;
+    Object.keys(WORDS).forEach(function (r) { WORDS[r].forEach(function (w) { if (f.indexOf(' ' + w + ' ') >= 0 && w.length > len && !(ALONE[w] && f !== ' ' + w + ' ')) { best = r; len = w.length; } }); }); return best;
   }
   var full = function (c) { return c && c.k !== '' && !(c.k === 's' && !west(c.v).trim()); };
   var BUCKET = /^((current|not due|not yet due|غير مستحق|غير مستحقه|لم يحل)|(from |over |above |more than |من |اكثر من |فوق )?\d{1,3}( ?(to |الي |حتي )?\d{1,3})?( ?(days?|months?|يوم|يوما|ايام|شهر|اشهر|plus|فاكثر))?|older|اقدم)$/;
@@ -97,14 +98,20 @@
     for (var i = 0; i < width; i++) {
       var h = head >= 0 && grid[head] ? grid[head][i] : null, c = { i: i, name: full(h) ? west(h.w || h.v).trim() : '', n: 0, money: 0, dates: 0, text: 0, zero: 0, show: [] };
       for (var r = head + 1; r < grid.length; r++) { var x = grid[r] && grid[r][i]; if (!full(x)) continue; c.n++; if (c.show.length < 2) c.show.push(west(x.w || x.v).trim()); if (x.k === 'd') c.dates++; else if (x.k === 'n') { c.money++; } else if (x.k === 's') { if (dates(x.v)) c.dates++; else if (money(x.v)) c.money++; else c.text++; } }
-      c.role = BUCKET.test(fold(c.name)) ? 'ages' : role(c.name); if (c.n) list.push(c);
+      c.role = BUCKET.test(fold(c.name)) ? 'ages' : role(c.name); if (c.role === 'who' && / (ref|reference|code|id|no|number|nr|group|type|class|category|كود|رمز|رقم|معرف|مجموعه|تصنيف|فئه) /.test(' ' + fold(c.name) + ' ')) c.role = null; if (c.n) list.push(c);
     }
     var counts = function (c) { var k = 0; for (var r = head + 1; r < grid.length; r++) { var x = grid[r] && grid[r][c.i]; if (full(x) && +west(x.w || x.v) !== ++k) return false; } return true; }; // 1, 2, 3: a line count, not an invoice number
+    var seenIn = function (c) { var l = []; for (var r = head + 1; r < grid.length; r++) { var x = grid[r] && grid[r][c.i]; if (full(x)) l.push(west(x.k === 'n' ? x.v : x.v || x.w).trim()); } return l; };
+    list.forEach(function (c) { // what a column holds outranks its heading: long figures of one length are somebody's number, never money; a «reference» that keeps repeating is not an invoice's
+      var l = seenIn(c), one = {}; l.forEach(function (v) { one[fold(v)] = 1; }); c.ident = l.length > 0 && l.filter(function (v) { return /^\d{9,16}$/.test(v) && v.length === l[0].length; }).length >= l.length * 0.8; if (c.ident && /^(money|less|paid)$/.test(c.role || '')) c.role = null;
+      if (c.role === 'num' && l.length > 3 && Object.keys(one).length < l.length * 0.6) c.role = null; c.weak = c.role === 'num' && /(^| )(ref|reference|id|المرجع|مرجع)( |$)/.test(fold(c.name)) && !/inv|bill|doc|فاتور|مستند/.test(fold(c.name));
+    });
     list.forEach(function (c) { if (c.role === 'num' && /^(no|num|number|رقم|م)$/.test(fold(c.name)) && counts(c)) c.role = null; if (c.role === 'cur' && c.money >= c.n * 0.5) c.role = 'money'; });
+    if (list.some(function (c) { return c.role === 'num' && !c.weak; })) list.forEach(function (c) { if (c.weak) c.role = null; });
     var first = function (r, ok) { return list.filter(function (c) { return c.role === r && (!ok || ok(c)); }).map(function (c) { return c.i; }); };
     var most = function (k) { return function (c) { return c[k] >= c.n * 0.5; }; };
     var phoneLike = function (c) { return /^(phone|num|terms|late|code|other|paidon|type)$/.test(c.role || '') || /vat no|vat number|tax no|cr no|\bid\b|الرقم الضريبي|السجل|هويه|^م$|^#$|^no$|^sn$|^رقم$|مسلسل/.test(fold(c.name)); };
-    return { list: list, who: first('who', most('text')), num: first('num'), due: first('due', most('dates')), issued: first('issued', most('dates')), anyDate: list.filter(most('dates')).map(function (c) { return c.i; }), paid: first('paid', most('money')), status: first('status', most('text')).concat(first('paid', most('text'))), phone: first('phone'), email: first('email'), cur: first('cur'), code: first('code'), terms: first('terms'), late: first('late'), type: first('type', most('text')), paidon: first('paidon'), less: first('less', most('money')), ages: first('ages', most('money')), money: list.filter(function (c) { return c.money >= c.n * 0.5 && !phoneLike(c); }).map(function (c) { return c.i; }), text: list.filter(most('text')).map(function (c) { return c.i; }) };
+    return { list: list, who: first('who', most('text')), num: first('num'), due: first('due', most('dates')), issued: first('issued', most('dates')), anyDate: list.filter(most('dates')).map(function (c) { return c.i; }), paid: first('paid', most('money')), status: first('status', most('text')).concat(first('paid', most('text'))), phone: first('phone'), email: first('email'), cur: first('cur'), code: first('code'), terms: first('terms'), late: first('late'), type: first('type', most('text')), paidon: first('paidon'), less: first('less', most('money')), ages: first('ages', most('money')), money: list.filter(function (c) { return c.money >= c.n * 0.5 && !c.ident && !phoneLike(c); }).map(function (c) { return c.i; }), text: list.filter(most('text')).map(function (c) { return c.i; }) };
   }
 
   var PARTLY = /part|partial|جزئي|جزء/, BALANCE = /balance|outstanding|remaining|due|left|open|متبقي|رصيد|باقي|مستحق/, CREDITED = /credit|return|refund|payment|receipt|دائن|مرتجع|استرداد|سداد|دفعه|قبض|تحصيل/, HELD = /disput|hold|legal|نزاع|خلاف|اعتراض|معلق|قضيه|محكمه/;
@@ -117,6 +124,9 @@
     m = /^(?:\d{1,2} \d{1,2} )?(?:net|n|اجل|خلال|صافي|بعد)? ?(\d{1,3}) ?(?:d|day|days|يوم|يوما|ايام)?(?: net)?$/.exec(west(f)); return m && +m[1] <= 400 ? +m[1] : null;
   }
 
+  /** Headings that say something about the customer, and headings that say something about the one invoice. */
+  var OWNED = / (code|id|ids|branch|city|region|area|location|address|contact|vat|tax|cr|mobile|phone|email|كود|رمز|معرف|هويه|الهويه|فرع|الفرع|المدينه|مدينه|المنطقه|منطقه|العنوان|عنوان|جهه الاتصال|الضريبي|السجل) /;
+  var DEAL = / (project|description|desc|item|items|service|services|product|details|text|note|notes|remark|remarks|comment|comments|po|p o|order|contract|quotation|delivery|salesman|salesperson|sales rep|rep|owner|collector|المشروع|مشروع|البيان|بيان|الوصف|وصف|الخدمه|المنتج|الصنف|تفاصيل|التفاصيل|ملاحظات|ملاحظه|الملاحظات|امر الشراء|العقد|المندوب|مندوب|البائع|مسؤول المتابعه|التفقيط) /;
   var TOTAL = /^(ال)?(اجمالي|مجموع)( (الكلي|العام|كلي|عام))?$|^(grand |sub ?)?totals?$/;
   var TOTALISH = /^((ال)?(اجمالي|مجموع)|(grand |sub ?)?totals?)( |$)|^(الرصيد|رصيد) (المرحل|مرحل|الختامي|ختامي|الافتتاحي|افتتاحي)$|^((opening|closing) balance|(balance|carried|brought) (b f|c f|forward))$/;
   var CLOSED = /^(paid|fully paid|paid in full|settled|closed|cancelled|canceled|void|yes|نعم|مدفوع|مدفوعه|مسدد|مسدده|مسدد بالكامل|تم السداد|تم الدفع|مغلق|مغلقه|ملغي|ملغاه|ملغيه)$/;
@@ -138,9 +148,9 @@
       return others.some(function (x) { return [-1].concat(others).some(function (y) { if (x === y) return false; var steps = 0; return rr.every(function (r, k) { var add = cents1(r, x) - (y < 0 ? 0 : cents1(r, y)), fresh = Math.abs(cents1(r, b) - add) <= 10; if (!k) return true; var on = Math.abs(cents1(r, b) - cents1(rr[k - 1], b) - add) <= 10; if (on && !fresh) steps++; return on || (fresh && name(r) !== name(rr[k - 1])); }) && steps >= 2; }); });
     });
     // 1. which column is which. One clear heading is proposed and read back; anything else is asked.
-    var who = has('who') ? ans.who : C.who.length === 1 ? C.who[0] : null, num = has('num') ? ans.num : C.num.length ? C.num[0] : -1;
-    if (C.num.length > 1 && !has('num')) ask('num', { cols: C.num });
-    if (who === null) ask('who', { cols: (C.who.length ? C.who : C.text).slice(0, 8) });
+    var sole = C.who.length === 1 ? nameCol(C.who[0]) : null, rivals = sole && !/customer|client|debtor|bill to|عميل|زبون|مدين/.test(fold(sole.name)) ? C.text.filter(function (i) { var c = nameCol(i), h = ' ' + fold(c.name) + ' '; return i !== sole.i && !c.role && !DEAL.test(h); }) : [], who = has('who') ? ans.who : sole && !rivals.length ? sole.i : null, num = has('num') ? ans.num : C.num.length ? C.num[0] : -1;
+    if ((C.num.length > 1 || (C.num.length === 1 && nameCol(C.num[0]).weak)) && !has('num')) ask('num', { cols: C.num }); // a «reference» alone may be the customer's
+    if (who === null) ask('who', { cols: (C.who.length ? C.who.concat(rivals) : C.text).slice(0, 12) }); // «party» or «company» beside another column of names is not taken for granted
     if (!has('owe') || running.indexOf(ans.owe.col) >= 0) ask('owe', { cols: C.money.filter(function (i) { return i !== num && C.ages.indexOf(i) < 0 && running.indexOf(i) < 0; }), paid: C.paid.concat(C.less), running: running });
     var D = ans.date || null; if (!D && C.due.length === 1) D = { col: C.due[0], kind: 'due' };
     if (!D) ask('date', { cols: C.due.concat(C.issued, C.anyDate).filter(function (x, i, l) { return l.indexOf(x) === i && C.paidon.indexOf(x) < 0; }), due: C.due, late: C.late });
@@ -246,9 +256,23 @@
     // 6. each line
     var sizes = rows.filter(function (x) { return !x.sum && x.v > 0; }).map(function (x) { return x.v; }).sort(function (a, b) { return a - b; }), mid = sizes[Math.floor(sizes.length / 2)] || 0, isClosed = function (x) { return status >= 0 && has('closed') && (ans.closed || []).indexOf(fold(show(at(x.r, status)))) >= 0; }, live = rows.filter(function (x) { return !x.sum && !isClosed(x) && x.kind !== 'skip'; }), under = live.filter(function (x) { return x.v !== null && x.v < 0 && x.kind !== 'credit'; });
     var neg = group('neg', under.map(function (x) { return x.r; }), { sum: back(under.reduce(function (a, x) { return a + cents(x.v); }, 0)) });
-    // one customer under two customer numbers is asked about, not joined because the names match
-    var codes = {}; rows.forEach(function (x) { var c = C.code.length ? keyOf(show(at(x.r, C.code[0]))) : ''; if (c && x.who && !x.sum) (codes[keyOf(x.who)] = codes[keyOf(x.who)] || {})[c] = 1; });
-    var keyFor = function (x) { var k = keyOf(x.who), c = C.code.length ? keyOf(show(at(x.r, C.code[0]))) : ''; return codes[k] && Object.keys(codes[k]).length > 1 && c ? k + '#' + c : k; };
+    // one name can be two customers. Any column that tells the lines of one name apart (a code, a branch, a mobile, a tax number, a city, whatever its heading) is shown
+    // with that name's own values: asked by itself (the question «apart») when the column behaves like a customer's detail, and otherwise inside the question «rest»
+    var mean = [who, num, status, type, curCol, D.col, termsCol].concat(moneyCols, C.due, C.issued, C.terms, C.late, C.paidon, C.paid, C.less, C.ages), idOf = function (r, i) { var t = show(at(r, i)); return (C.phone.indexOf(i) >= 0 && phoneOf(t)) || keyOf(t); }, apart = ans.apart || {}, splits = {}, forks = {};
+    var people = live.filter(function (x) { return x.who && x.v !== 0 && !isClosed(x); }), traits = C.list.filter(function (c) { return mean.indexOf(c.i) < 0 && c.role !== 'money' && !(C.anyDate.indexOf(c.i) >= 0); }).map(function (c) {
+      var by = {}, owner = {}, shared = false, rowsOf = 0, n = {}; people.forEach(function (x) { var v = idOf(x.r, c.i), k = keyOf(x.who); if (!v) return; rowsOf++; n[v] = 1; (by[k] = by[k] || { who: x.who, n: 0, v: {} }).n++; (by[k].v[v] = by[k].v[v] || { key: v, text: show(at(x.r, c.i)), rows: [] }).rows.push(x.r); if (owner[v] === undefined) owner[v] = k; else if (owner[v] !== k) shared = true; });
+      var names = Object.keys(by), two = names.filter(function (k) { return Object.keys(by[k].v).length > 1; }), one = names.filter(function (k) { return by[k].n > 1 && Object.keys(by[k].v).length === 1; }).length, h = fold(c.name), known = /^(code|phone|email)$/.test(c.role || '') || OWNED.test(' ' + h + ' '), distinct = Object.keys(n).length;
+      two.forEach(function (k) { (splits[c.i] = splits[c.i] || []).push({ key: k, who: by[k].who, values: Object.keys(by[k].v).map(function (v) { return by[k].v[v]; }) }); });
+      return { i: c.i, two: two, by: by, known: known, like: two.length > 0 && !DEAL.test(' ' + h + ' ') && (known || one >= two.length || (!shared && distinct < rowsOf)) };
+    }).filter(function (t) { return t.two.length; }).sort(function (a, b) { return (b.known ? 1 : 0) - (a.known ? 1 : 0) || a.i - b.i; });
+    var fresh = traits.filter(function (t) { return t.like && !has2(apart, t.i); }), both = {}; traits.forEach(function (t) { t.two.forEach(function (k) { if (t.like || has2(apart, t.i)) (forks[k] = forks[k] || []).push(t.i); }); });
+    if (fresh.length) { // one question for all such columns, since two columns can differ for the same name and only the person knows which of them means another customer
+      fresh.forEach(function (t) { splits[t.i].forEach(function (n) { (both[n.key] = both[n.key] || { key: n.key, who: n.who, by: [] }).by.push({ col: t.i, values: n.values }); }); });
+      ask('apart', { cols: fresh.map(function (t) { return t.i; }), names: Object.keys(both).map(function (k) { return both[k]; }) });
+    }
+    var told = function (k, c) { var cut = cutBy(k), of = {}; return cut.length > 0 && people.every(function (x) { if (keyOf(x.who) !== k) return true; var g = cut.map(function (i) { return valOf(x.r, i); }).join('#'), v = idOf(x.r, c); if (!v) return true; if (of[g] === undefined) of[g] = v; return of[g] === v; }); }; // already told apart by a chosen column
+    var cutBy = function (k) { return (forks[k] || []).filter(function (i) { return apart[i] === 'split' || apart[i] === 'each'; }); }, valOf = function (r, i) { var w = fixOf(r).whose; return w && has2(w, i) ? w[i] : idOf(r, i); };
+    var keyFor = function (x) { var k = keyOf(x.who); return cutBy(k).reduce(function (t, i) { return t + '#' + valOf(x.r, i); }, k); };
     // payment days, line by line where the sheet or the person says so
     var termWords = {}, noDays = {}, lineOf = function (x) { return !x.sum && x.v !== 0 && !isClosed(x) && x.kind !== 'skip' && !(x.v < 0); };
     function days(x) {
@@ -268,7 +292,7 @@
     var partly = function (x) { return status >= 0 && x.v > 0 && !less.length && !wordy && PARTLY.test(fold(show(at(x.r, status)))) && !BALANCE.test(fold((nameCol(ans.owe.col) || {}).name || '')); };
 
     // every other column: proven by the sheet's own sums, or named to the person before any figure is shown
-    var used = [who, num, D.col, status, type, phone, email, curCol, termsCol >= 0 && terms === 'col' ? termsCol : -1].concat(moneyCols, C.code), waits = rows.some(function (x) { return x.bad && x.bad.bad === 'wait'; }), proven = {};
+    var used = [who, num, D.col, status, type, phone, email, curCol, termsCol >= 0 && terms === 'col' ? termsCol : -1].concat(moneyCols, C.code, Object.keys(apart).filter(function (i) { return apart[i] === 'split' || apart[i] === 'each'; }).map(Number)), waits = rows.some(function (x) { return x.bad && x.bad.bad === 'wait'; }), proven = {};
     var spare = C.list.filter(function (c) { return used.indexOf(c.i) < 0; }), val = function (r, i) { var c = at(r, i); if (!c) return 0; var m = amount(c, r, 'none'); return m.bad || m.v === null ? NaN : cents(m.v); }, lines = rows.filter(function (x) { return !x.sum && !x.bad && x.v !== null && fixOf(x.r).owed === undefined && x.kind !== 'credit'; });
     var same = function (f, g) { var some = false; return lines.length > 0 && lines.every(function (x) { var a = f(x), b = g(x); if (a || b) some = true; return Math.abs(a - b) <= 10; }) && some; }, net = function (x) { return cents(x.v); }, colV = function (i) { return function (x) { return val(x.r, i); }; }, isLess = function (i) { return C.paid.indexOf(i) >= 0 || C.less.indexOf(i) >= 0; };
     var ages = C.ages.filter(function (i) { return used.indexOf(i) < 0; }); if (ages.length > 1 && same(net, function (x) { return ages.reduce(function (t, i) { return t + val(x.r, i); }, 0); })) ages.forEach(function (i) { proven[i] = 'ages'; });
@@ -286,8 +310,9 @@
     var serial = function (c) { return rows.filter(function (x) { return at(x.r, c.i); }).every(function (x, k) { return +west(show(at(x.r, c.i))) === k + 1; }); };
     running.forEach(function (i) { proven[i] = 'running'; });
     spare.forEach(function (c) { if (c.role !== 'less' && c.role !== 'paid' && c.n && serial(c)) proven[c.i] = 'count'; if (C.money.indexOf(c.i) >= 0 && !proven[c.i] && lines.length && lines.every(function (x) { return val(x.r, c.i) === 0; })) proven[c.i] = 'zero'; });
-    out.spare = spare.map(function (c) { return { i: c.i, name: c.name, show: c.show, why: proven[c.i] || 'named', money: C.money.indexOf(c.i) >= 0, date: C.anyDate.indexOf(c.i) >= 0, days: c.role === 'terms', late: C.late.indexOf(c.i) >= 0 ? out.odd || [] : null }; });
-    var unsaid = out.spare.filter(function (c) { return c.why === 'named' && (ans.rest || []).indexOf(c.i) < 0; }); if (unsaid.length && !waits) { ask('rest', { cols: unsaid }); Q.unshift(Q.pop()); }
+    out.spare = spare.map(function (c) { return { i: c.i, name: c.name, show: c.show, why: proven[c.i] || 'named', money: C.money.indexOf(c.i) >= 0, date: C.anyDate.indexOf(c.i) >= 0, days: c.role === 'terms', late: C.late.indexOf(c.i) >= 0 ? out.odd || [] : null, splits: mean.indexOf(c.i) < 0 ? (splits[c.i] || []).filter(function (n) { return !told(n.key, c.i); }) : [], text: C.text.indexOf(c.i) >= 0 }; });
+    // a column agreed for the last file that now tells one name's lines apart is named again
+    var asking = Q.filter(function (q) { return q.id === 'apart'; }), unsaid = out.spare.filter(function (c) { return c.why === 'named' && !asking.some(function (q) { return q.cols.indexOf(c.i) >= 0; }) && ((ans.rest || []).indexOf(c.i) < 0 || (ans.restWho && c.splits.some(function (n) { return (ans.restWho[c.i] || []).indexOf(n.key) < 0; }))); }); if (unsaid.length && !waits) { ask('rest', { cols: unsaid }); Q.unshift(Q.pop()); } asking.reverse().forEach(function (q) { Q.splice(Q.indexOf(q), 1); Q.unshift(q); });
     var noteCols = spare.filter(function (c) { return C.text.indexOf(c.i) >= 0 && !proven[c.i]; }).map(function (c) { return c.i; }).concat(wordy ? [status] : []), notesOf = function (r) { return noteCols.map(function (i) { return show(at(r, i)); }).filter(function (t) { return SIGNAL.test(fold(t)); }).join(' · '); };
     var noted = noteCols.length ? live.filter(function (x) { return x.v !== null && x.v > 0 && notesOf(x.r); }).map(function (x) { return x.r; }) : []; group('notes', noted, noted.length ? { text: notesOf(noted[0]) } : {});
     var twice = {}, dups = [];
@@ -302,7 +327,7 @@
       if (!x.bad && x.v < 0 && less.length && x.raw > 0 && x.kind !== 'credit' && !okd(x.r, 'over')) say('over', { v: x.v });
       if (partly(x) && !okd(x.r, 'partly') && fixOf(x.r).owed === undefined) say('partly', { text: show(at(x.r, status)), v: x.v });
       if (x.v !== null && x.v < 0 && x.kind !== 'credit' && neg(x.r) === 'skip') { aside.push({ row: x.r, why: 'credit', v: x.v }); return; }
-      if (fixOf(x.r).who) x.who = fixOf(x.r).who; if (!x.who && !(x.above && fill(x.r) === undefined)) say('noname', {});
+      if (fixOf(x.r).who) x.who = fixOf(x.r).who; if (!x.who && !(x.above && fill(x.r) === undefined)) say('noname', {}); cutBy(keyOf(x.who)).every(function (i) { return !valOf(x.r, i); }) && cutBy(keyOf(x.who)).slice(0, 1).forEach(function (i) { say('whose', { col: i, values: (splits[i].filter(function (n) { return n.key === keyOf(x.who); })[0] || { values: [] }).values }); });
       if (mid && x.v > 0 && sizes.length >= 5 && x.v < mid / 300 && !okd(x.r, 'tiny')) say('tiny', { v: x.v });
       var credit = x.v !== null && x.v < 0, d = fixOf(x.r).due ? { v: fixOf(x.r).due } : D.kind === 'late' ? lateDue(x.r) : dated(at(x.r, D.col), x.r), due = d.v || null, from = D.kind === 'issued' && !fixOf(x.r).due ? due : null;
       if (d.bad && d.bad !== 'wait' && !(credit && d.bad === 'nodate')) say(d.bad, { text: show(at(x.r, D.col)), options: d.options || other(x) });
@@ -321,13 +346,20 @@
 
     P.push.apply(P, each.filter(function (e) { return !fixOf(e.row).skip && !aside.some(function (a) { return a.row === e.row; }); }).map(function (e) { var x = rows.filter(function (y) { return y.r === e.row; })[0]; return Object.assign(e, { who: x.who || x.above, above: x.above, num: show(at(e.row, num)), v: x.v, text: e.code === 'notes' ? notesOf(e.row) : show(at(e.row, paidon)), of: (dups.filter(function (d) { return d.row === e.row; })[0] || {}).of, date: versus[e.row], due: D.kind === 'due' ? dated(at(e.row, D.col), e.row).v : null }); }));
     // 7. two spellings that may be one customer: asked, never joined by itself
-    var names = {}; items.forEach(function (i) { var n = names[i.key] = names[i.key] || { key: i.key, who: i.who, n: 0, ids: {} }; n.n++; C.code.forEach(function (c) { var v = keyOf(show(at(i.row, c))); if (v) n.ids[c + ':' + v] = show(at(i.row, c)); }); }); var ks = Object.keys(names), pairs = [];
-    var ids = {}; ks.forEach(function (k) { Object.keys(names[k].ids).forEach(function (v) { ids[v] = (ids[v] || 0) + 1; }); });
-    var alike = function (a, b) { return a.key.split('#')[0] === b.key.split('#')[0] || close(a.who, b.who) || Object.keys(a.ids).some(function (v) { return b.ids[v] && !(ks.length > 2 && ids[v] === ks.length); }); }, called = function (n) { var c = n.key.split('#')[1]; return n.who + (c ? ' (' + n.ids[Object.keys(n.ids).filter(function (v) { return v.split(':')[1] === c; })[0]] + ')' : ''); };
-    for (var i = 0; i < ks.length && ks.length <= 400; i++) for (var j = i + 1; j < ks.length; j++) if (alike(names[ks[i]], names[ks[j]])) { var id = [ks[i], ks[j]].sort().join('|'); if (ans.same[id] === undefined) pairs.push({ id: id, a: called(names[ks[i]]), b: called(names[ks[j]]) }); }
+    var names = {}, marks = C.list.filter(function (c) { return C.code.concat(C.phone, C.email).indexOf(c.i) >= 0 || (mean.indexOf(c.i) < 0 && !DEAL.test(' ' + fold(c.name) + ' ') && c.role !== 'money' && C.anyDate.indexOf(c.i) < 0); }).map(function (c) { return c.i; }), holders = {};
+    items.forEach(function (i) { var n = names[i.key] = names[i.key] || { key: i.key, who: i.who, row: i.row, ids: {}, mark: cutBy(keyOf(i.who)).filter(function (c) { return apart[c] === 'split' || apart[c] === 'each'; }).map(function (c) { var v = valOf(i.row, c), s = splits[c].filter(function (n) { return n.key === keyOf(i.who); })[0], w = s && s.values.filter(function (y) { return y.key === v; })[0]; return w ? w.text : ''; }).filter(Boolean).join('، ') }; marks.forEach(function (c) { var v = valOf(i.row, c); if (v) { (n.ids[c] = n.ids[c] || {})[v] = show(at(i.row, c)) || v; ((holders[c] = holders[c] || {})[v] = holders[c][v] || {})[i.key] = 1; } }); }); var ks = Object.keys(names), pairs = [];
+    var held = function (c, v) { return Object.keys(holders[c][v]).length; }, telling = {}; marks.forEach(function (c) { var vs = Object.keys(holders[c] || {}); telling[c] = vs.length > 1 && ks.every(function (k) { return !names[k].ids[c] || Object.keys(names[k].ids[c]).length === 1; }) && vs.length >= ks.filter(function (k) { return names[k].ids[c]; }).length - 1 && vs.every(function (v) { return /\d/.test(v); }); }); // a code of the customer's, by how it behaves
+    var alike = function (a, b) {
+      if (a.key.split('#')[0] === b.key.split('#')[0]) { var A = a.key.split('#'), B = b.key.split('#'); return !cutBy(A[0]).some(function (i, n) { return apart[i] === 'split' && A[n + 1] && B[n + 1] && A[n + 1] !== B[n + 1]; }); } // a detail left empty settles nothing: asked
+      return close(a.who, b.who) || marks.some(function (c) { return (C.code.indexOf(c) >= 0 || C.phone.indexOf(c) >= 0 || C.email.indexOf(c) >= 0 || telling[c]) && a.ids[c] && b.ids[c] && Object.keys(a.ids[c]).some(function (v) { return b.ids[c][v] && held(c, v) === 2 && ks.length > 2 || (b.ids[c][v] && C.code.indexOf(c) >= 0 && !(ks.length > 2 && held(c, v) === ks.length)); }); });
+    };
+    var tell = function (a, b) { // the detail in which the two differ is said beside each name
+      var c = marks.filter(function (c) { return a.ids[c] && b.ids[c] && (C.code.indexOf(c) >= 0 || (forks[a.key.split('#')[0]] || []).indexOf(c) >= 0 || telling[c]) && !Object.keys(a.ids[c]).some(function (v) { return b.ids[c][v]; }); })[0], text = function (n) { return c === undefined ? n.who : n.who + ' (' + Object.keys(n.ids[c]).slice(0, 3).map(function (v) { return n.ids[c][v]; }).join('، ') + ')'; }; return { a: text(a), b: text(b) };
+    };
+    for (var i = 0; i < ks.length && ks.length <= 400; i++) for (var j = i + 1; j < ks.length; j++) if (alike(names[ks[i]], names[ks[j]])) { var id = [ks[i], ks[j]].sort().join('|'); if (ans.same[id] === undefined) pairs.push(Object.assign({ id: id, rows: [names[ks[i]].row, names[ks[j]].row] }, tell(names[ks[i]], names[ks[j]]))); }
     if (pairs.length) ask('same', { pairs: pairs.slice(0, 30), more: Math.max(0, pairs.length - 30) });
     var to = {}; Object.keys(ans.same).forEach(function (id) { if (!ans.same[id]) return; var p = id.split('|'), a = rootOf(to, p[0]), b = rootOf(to, p[1]); if (a !== b) to[b] = a; });
-    items.forEach(function (i) { var k = rootOf(to, i.key); if (k !== i.key && names[k]) i.who = names[k].who; i.key = k; });
+    items.forEach(function (i) { var k = rootOf(to, i.key); if (k !== i.key && names[k]) i.who = names[k].who; i.key = k; }); var twins = {}; items.forEach(function (i) { var n = keyOf(i.who); (twins[n] = twins[n] || {})[i.key] = 1; }); items.forEach(function (i) { if (names[i.key].mark && Object.keys(twins[keyOf(i.who)]).length > 1) i.mark = names[i.key].mark; });
 
     // 8. what was read, to be confirmed: a sum for each currency, never added together
     var by = {}; items.forEach(function (i) { var s = by[i.cur] = by[i.cur] || { cur: i.cur, n: 0, c: 0, credits: 0, who: {} }; s.n++; s.c += cents(i.v); if (i.credit) s.credits += cents(i.v); s.who[i.key] = 1; });
