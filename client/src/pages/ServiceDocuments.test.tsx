@@ -1,0 +1,58 @@
+// @vitest-environment jsdom
+import React from "react";
+import { cleanup, fireEvent, render } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+const state = vi.hoisted(() => ({ language: "ar" as "ar" | "en" | "ur" }));
+vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: state.language, isArabic: state.language === "ar" }) }));
+vi.mock("@/components/LanguageToggle", () => ({ LanguageToggle: () => <button type="button">Language</button> }));
+vi.mock("wouter", () => ({ Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a>, useParams: () => ({}), useLocation: () => ["/services/documents-to-excel", vi.fn()] }));
+vi.mock("@/lib/trpc", () => ({ trpc: { storeCommerce: { storefront: { useQuery: () => ({ data: { items: [] }, isError: false }) }, lead: { useMutation: () => ({ mutate: vi.fn(), isPending: false, isSuccess: false, error: null }) } } } }));
+import ServiceDocuments from "./ServiceDocuments";
+
+afterEach(() => { cleanup(); state.language = "ar"; });
+const said = (box: HTMLElement) => box.querySelector(".dx-close p")?.textContent ?? "";
+
+describe("documents to Excel, on its own page (owner, 2026-12-25)", () => {
+  it("opens on the price under the stamp: nothing is written in its cell, the row is framed on the paper and we say what we ask", () => {
+    const { container } = render(<ServiceDocuments />);
+    expect(container.querySelectorAll("h1")).toHaveLength(1);
+    expect(container.querySelectorAll(".dx-out tbody tr")).toHaveLength(9);
+    expect(container.querySelectorAll(".dx-out tr[data-ask]")).toHaveLength(3);
+    expect(container.querySelector(".dx-out tr[data-on]")?.textContent).toContain("سؤال");
+    expect(said(container)).toContain("87.00");
+    expect(container.querySelector(".dx-scan polygon")?.getAttribute("points")?.split(" ")).toHaveLength(4);
+  });
+
+  it("a pressed row shows its own place; the missing quantity and the copied note each say what we did", () => {
+    const { container } = render(<ServiceDocuments />);
+    const before = container.querySelector("polygon")?.getAttribute("points");
+    fireEvent.click(container.querySelectorAll(".dx-out tbody button")[0]);
+    expect(container.querySelector("polygon")?.getAttribute("points")).not.toBe(before);
+    expect(said(container)).toContain("السطر مطابق");
+    const tabs = container.querySelectorAll(".dx-tabs button");
+    fireEvent.click(tabs[1]);
+    expect(said(container)).toContain("الكمية غير مكتوبة"); expect(said(container)).toContain("15");
+    fireEvent.click(tabs[2]);
+    expect(container.querySelector(".dx-out table")).toBeNull();
+    expect(container.querySelector(".dx-copy")?.textContent).toContain("نسخة من الصفحة 3");
+  });
+
+  it("holds the approved price at both speeds, the order form filled, both files, and no word of an offer the owner has not approved", () => {
+    const { container } = render(<ServiceDocuments />);
+    const text = container.textContent ?? "";
+    for (const part of ["559", "669"]) expect(container.querySelector(".sv-buy")?.textContent).toContain(part);
+    expect(container.querySelector('[data-order="form"] .sv-chosen')?.textContent).toContain("559");
+    expect(container.querySelector('[data-cta="open-sample"]')?.getAttribute("href")).toBe("/store/samples/documents-to-excel.xlsx");
+    expect(container.querySelector('[data-cta="open-scans"]')?.getAttribute("href")).toBe("/store/samples/documents-scans.pdf");
+    expect(text).not.toMatch(/\b199\b|100%|نضمن|تحويل بنكي/);
+    expect(text).toContain("خط اليد");
+  });
+
+  it("no Arabic on the English page but the names copied from the paper", () => {
+    state.language = "en";
+    const { container } = render(<ServiceDocuments />);
+    container.querySelectorAll('[lang="ar"]').forEach(node => node.remove());
+    expect(container.querySelector("main")?.textContent).not.toMatch(/[\u0600-\u06FF]/);
+  });
+});

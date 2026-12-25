@@ -1,0 +1,70 @@
+import { DocsSample } from "@/components/store/DocsSample";
+import { useDropFirstPaint } from "@/components/store/firstPaint";
+import { StoreTitle } from "@/components/store/LiveStage";
+import { usePageSeo } from "@/components/store/pageSeo";
+import { PoliciesLink } from "@/components/store/PoliciesLink";
+import { ServiceOrderForm } from "@/components/store/ServiceOrderForm";
+import { ServiceGroups } from "@/components/store/ServicesSection";
+import { serviceWords } from "@/components/store/serviceWords";
+import { useLanguage } from "@/contexts/LanguageContext";
+import { pickLanguage } from "@/lib/language";
+import { DOCS_SAMPLE } from "@shared/storeDocsSample";
+import { SAMPLE_PATHS, SERVICES_PATH, serviceById, type ServiceSpeed } from "@shared/storeServices";
+import React, { useEffect, useState } from "react";
+import { Link } from "wouter";
+import { Frame, HowAndTerms, ServiceItem, useAnchor, usePageWords } from "./Services";
+import "@/components/store/docsSample.css";
+
+// «تحويل المستندات إلى Excel» on a page of its own (owner, 2026-12-25: «جهّز لكل خدمة ومنتج نموذجاً حقيقياً، وتجربة واضحة، وصفحة احترافية»): the visitor tries a real run,
+// opens the scans and the file it became, then orders. The price and days are the approved ones; the 199 SAR entry offer is not here until he approves it.
+
+const ID = "DOCS_TO_EXCEL", PATH = SAMPLE_PATHS[ID];
+
+export default function ServiceDocuments() {
+  const { language } = useLanguage();
+  const page = usePageWords(), words = serviceWords(language), service = serviceById(ID)!;
+  const t = pickLanguage(language, {
+    ar: { title: "أوراقك الممسوحة تصير جدول Excel مطابقاً لمصدره", lead: "فواتير أو سندات أو كشوف: ننقلها صفاً صفاً، ونطابق كل مجموع مع المطبوع في الورقة. وما لا يُقرأ نسألك عنه ولا نخمّنه.", open: "افتح ملف Excel الناتج", scans: "الأوراق الأصلية (PDF)",
+      file: "ما في الملف الذي تستلمه", sheets: [["الجدول", "كل صف كما كُتب في ورقته، ومعه رقم صفحته لترجع إليها."], ["يحتاج قرارك", "الناقص وغير المقروء والمكرر وما لا يطابق حسابه، ومع كل واحد سؤال واضح."], ["مطابقة السندات", "مجموع ما نقلناه مقابل المطبوع في كل ورقة، والفرق بينهما."]],
+      facts: [`${DOCS_SAMPLE.rows}`, "صف من سندات ممسوحة", `${DOCS_SAMPLE.cells}`, "خانة طابقناها، بلا خطأ", `${DOCS_SAMPLE.questions}`, "أسئلة بدل خمسة تخمينات"], honest: "هذا المثال نموذج واحد مطبوع. جودة أوراقك هي التي تحدد عدد الأسئلة، وخط اليد نسعّره بعد أن نرى عينة منه.", price: "السعر والمدة", back: "البيانات والمستندات" },
+    en: { title: "Your scanned papers become an Excel table matched to its source", lead: "Invoices, delivery notes or statements: we copy them row by row and match every total to the one printed on the paper. What cannot be read, we ask you about instead of guessing.", open: "Open the finished Excel file", scans: "The original papers (PDF)",
+      file: "What is in the file you receive", sheets: [["The table", "Every row as its paper says it, with its page number so you can go back to it."], ["Needs your decision", "What is missing, unreadable, repeated or does not add up, each with a clear question."], ["Matching", "The total we copied against the one printed on each paper, and the difference."]],
+      facts: [`${DOCS_SAMPLE.rows}`, "rows from scanned notes", `${DOCS_SAMPLE.cells}`, "cells matched, none wrong", `${DOCS_SAMPLE.questions}`, "questions instead of five guesses"], honest: "This example is one printed form. The quality of your papers decides how many questions there are, and handwriting is priced after we see a sample of it.", price: "Price and time", back: "Data and documents" },
+    ur: { title: "آپ کے اسکین شدہ کاغذ ماخذ سے ملا ہوا Excel جدول بنتے ہیں", lead: "انوائس، رسیدیں یا گوشوارے: ہم قطار بہ قطار لکھتے ہیں اور ہر مجموعہ کاغذ پر چھپے مجموعے سے ملاتے ہیں۔ جو پڑھا نہ جائے، ہم اندازہ نہیں لگاتے، آپ سے پوچھتے ہیں۔", open: "تیار Excel فائل کھولیں", scans: "اصل کاغذات (PDF)",
+      file: "آپ کو ملنے والی فائل میں کیا ہے", sheets: [["جدول", "ہر قطار جیسے کاغذ پر لکھی ہے، صفحہ نمبر کے ساتھ۔"], ["آپ کا فیصلہ درکار", "جو غائب، ناقابلِ مطالعہ، دہرایا ہوا یا حساب سے مختلف ہو، ہر ایک کے ساتھ واضح سوال۔"], ["مطابقت", "ہمارا لکھا مجموعہ اور ہر کاغذ پر چھپا مجموعہ، اور ان کا فرق۔"]],
+      facts: [`${DOCS_SAMPLE.rows}`, "قطاریں اسکین شدہ رسیدوں سے", `${DOCS_SAMPLE.cells}`, "خانے ملائے، کوئی غلطی نہیں", `${DOCS_SAMPLE.questions}`, "سوال، پانچ اندازوں کی جگہ"], honest: "یہ مثال ایک ہی چھپے ہوئے فارم کی ہے۔ سوالوں کی تعداد آپ کے کاغذات کے معیار پر ہے، اور ہاتھ کی لکھائی کی قیمت نمونہ دیکھ کر بتاتے ہیں۔", price: "قیمت اور مدت", back: "ڈیٹا اور دستاویزات" },
+  });
+  const [chosen, setChosen] = useState<string | null>(ID);
+  const [speed, setSpeed] = useState<ServiceSpeed>("normal");
+  useDropFirstPaint();
+  useAnchor(PATH);
+  useEffect(() => { const before = document.title; document.title = `${t.title} | DASHIO`; return () => { document.title = before; }; }, [t.title]);
+  usePageSeo(language, PATH);
+  return (
+    <Frame id="data">
+      <section className="sv-hero" data-section="service-hero"><div className="sl-wrap dx-hero">
+        <div>
+          <nav className="sv-crumbs"><Link href="/products" data-cta="back-to-store">{page.store}</Link><Link href={SERVICES_PATH} data-cta="all-services">{page.all}</Link><Link href={`${SERVICES_PATH}/data`} data-cta="group">{t.back}</Link></nav>
+          <StoreTitle className="sl-h1">{t.title}</StoreTitle>
+          <p className="sl-lead">{t.lead}</p>
+          <div className="sl-ctas"><a href="#order" className="sl-btn sl-btn-main" data-cta="order-service">{page.orderThis}</a><a href="/store/samples/documents-to-excel.xlsx" download className="sl-btn sl-btn-ghost" data-cta="open-sample">{t.open}</a></div>
+        </div>
+        <DocsSample />
+      </div></section>
+      <section className="sl-sec" data-section="sample-file"><div className="sl-wrap">
+        <dl className="dx-facts">{[0, 2, 4].map(index => <div key={index}><dt>{t.facts[index + 1]}</dt><dd>{t.facts[index]}</dd></div>)}</dl>
+        <h2 className="sl-h2">{t.file}</h2>
+        <ol className="dx-sheets">{t.sheets.map(([name, line]) => <li key={name}><b>{name}</b><span>{line}</span></li>)}</ol>
+        <p className="dx-honest">{t.honest} <a href="/store/samples/documents-scans.pdf" download data-cta="open-scans">{t.scans}</a></p>
+      </div></section>
+      <section id="prices" className="sl-sec" style={{ paddingTop: 0 }} data-section="service-list"><div className="sl-wrap">
+        <h2 className="sl-h2">{t.price}</h2>
+        <div className="sv-list"><ServiceItem service={service} worked={false} speed={speed} onSpeed={setSpeed} onOrder={() => setChosen(ID)} /></div>
+      </div></section>
+      <HowAndTerms />
+      <div className="sl-wrap"><section id="order" className="sv-order" data-section="order"><ServiceOrderForm service={chosen} onService={setChosen} speed={speed} onSpeed={setSpeed} /></section></div>
+      <section className="sl-sec" data-section="other-services"><div className="sl-wrap"><h2 className="sl-h2" style={{ marginBottom: 22 }}>{words.all}</h2><ServiceGroups except="data" /></div></section>
+      <footer className="sl-foot"><div className="sl-wrap">{page.foot} <PoliciesLink /></div></footer>
+    </Frame>
+  );
+}

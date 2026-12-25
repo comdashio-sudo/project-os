@@ -3,7 +3,7 @@ import React from "react";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { AI_SERVICES, aiServicePath, SERVICE_GROUPS, STORE_SERVICES, serviceAnchor, servicePath, servicesOf } from "@shared/storeServices";
+import { AI_SERVICES, aiServicePath, LEAD_SERVICES, SERVICE_GROUPS, STORE_SERVICES, serviceAnchor, servicePath, servicesOf } from "@shared/storeServices";
 
 const state = vi.hoisted(() => ({ language: "ar" as "ar" | "en" | "ur", group: undefined as string | undefined, items: [] as unknown[], mutate: vi.fn(), isSuccess: false, error: null as null | { message: string } }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: state.language, isArabic: state.language === "ar" }) }));
@@ -22,7 +22,7 @@ afterEach(() => { cleanup(); state.language = "ar"; state.group = undefined; sta
 describe("the services on the store's front (owner, 2026-12-24 «جهّز قسم الخدمات»)", () => {
   it("shows the seven groups with every service, its two speeds side by side with the price before and with VAT and the days, and the way to its own place", () => {
     const { container } = render(<ServicesSection />);
-    expect(Array.from(container.querySelectorAll("[data-service-group]")).map(card => card.getAttribute("data-service-group"))).toEqual(SERVICE_GROUPS.map(group => group.id));
+    expect(Array.from(container.querySelectorAll("article[data-service-group]")).map(card => card.getAttribute("data-service-group"))).toEqual(SERVICE_GROUPS.map(group => group.id));
     const rows = Array.from(container.querySelectorAll("a[data-service]"));
     expect(rows.map(row => row.getAttribute("href"))).toEqual(SERVICE_GROUPS.flatMap(group => servicesOf(group.id).map(servicePath)));
     const check = container.querySelector('a[data-service="SCHEDULE_CHECK"]')?.textContent ?? "";
@@ -34,6 +34,19 @@ describe("the services on the store's front (owner, 2026-12-24 «جهّز قسم
     expect(ai.map(row => row.getAttribute("href"))).toEqual(AI_SERVICES.map(aiServicePath));
     for (const row of ai) { expect(row.textContent).toMatch(/متاحة|بعرض سعر|قيد التطوير/); expect(row.textContent).not.toMatch(/ريال/); }
     expect(container.querySelector('[data-cta="order-service"]')?.getAttribute("href")).toBe("/services#order");
+  });
+
+  it("leads with the owner's five, in his order, before the groups; a priced one shows its lowest price and a quoted one no price (2026-12-25)", () => {
+    for (const page of [<ServicesSection key="front" />, <Services key="page" />]) {
+      const { container } = render(page);
+      const five = Array.from(container.querySelectorAll("a[data-lead]"));
+      expect(five.map(link => link.getAttribute("data-lead"))).toEqual(["automation", "documents", "dashboards", "site-test", "app-repair"]);
+      expect(five.map(link => link.getAttribute("href"))).toEqual(LEAD_SERVICES.map(lead => lead.path));
+      ["419", "559", "559"].forEach((price, index) => expect(five[index].textContent, String(index)).toContain(price));
+      for (const link of five.slice(3)) { expect(link.textContent).toContain("بعرض سعر"); expect(link.textContent).not.toMatch(/ريال|\d/); }
+      expect(five[4].compareDocumentPosition(container.querySelector("article[data-service-group]")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      cleanup();
+    }
   });
 
   it("follows the price the owner sets in the store for a service that has a price row", () => {

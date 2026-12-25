@@ -3,7 +3,7 @@ import { DRAWN_PAGES } from "../scripts/lib/storePages.mjs";
 import { SEO_LANGUAGES } from "./storeSeo";
 import { SERVICE_PAGE_SEO } from "./storeServiceSeo";
 import { AI_PAGES, GROUP_PAGES, SERVICE_PAGES } from "./storeServicePages";
-import { AI_SERVICES, SERVICE_GROUPS, SERVICES_PATH, STORE_SERVICES, serviceAnchor, serviceById, serviceGroupPath, serviceHalalas, servicePath, servicesOf, speedDays, speedHalalas, urgentHalalas, workingDays } from "./storeServices";
+import { AI_SERVICES, aiServicePath, LEAD_SERVICES, SAMPLE_PATHS, SERVICE_GROUPS, SERVICES_PATH, STORE_SERVICES, serviceAnchor, serviceById, serviceGroupPath, serviceHalalas, servicePath, servicesOf, speedDays, speedHalalas, urgentHalalas, workingDays } from "./storeServices";
 
 // the owner's approved table (2026-12-21 «اعتمد الأسعار» and «559 موافق», 2026-12-22 «اعتمدها كلها»): riyals before VAT and working days. A change here is his word.
 const APPROVED: Record<string, [number, number]> = {
@@ -78,8 +78,19 @@ describe("the done-for-you services (owner, 2026-12-24)", () => {
     expect(SERVICE_PAGES.APPSHEET_APP.condition?.en).toMatch(/AppSheet/);
   });
 
+  it("the five it leads with point to real places, their prices to priced services, and general groups come before the engineering ones (owner, 2026-12-25)", () => {
+    const places = [...Object.values(SAMPLE_PATHS), ...SERVICE_GROUPS.map(item => serviceGroupPath(item.id)), ...STORE_SERVICES.map(servicePath), ...AI_SERVICES.map(aiServicePath)];
+    for (const lead of LEAD_SERVICES) {
+      expect(places, lead.id).toContain(lead.path);
+      expect(lead.path.startsWith(serviceGroupPath(lead.group)) || lead.from?.some(id => SAMPLE_PATHS[id] === lead.path), lead.id).toBe(true);
+      for (const id of lead.from ?? []) expect(serviceById(id)?.group, id).toBe(lead.group);
+      if (!lead.from) expect(AI_SERVICES.find(item => aiServicePath(item) === lead.path)?.state, lead.id).toBe("quote");
+    }
+    expect(SERVICE_GROUPS.map(item => item.id)).toEqual(["automation", "data", "dashboards", "ai", "planning", "cost", "real-estate"]);
+  });
+
   it("NEGATIVE: no person, account, bank detail, rating or client count in any word, and no digits other than 0-9", () => {
-    const all = words([SERVICE_GROUPS, STORE_SERVICES.map(item => item.name), AI_SERVICES.map(item => item.name), GROUP_PAGES, SERVICE_PAGES, AI_PAGES]).join("\n");
+    const all = words([SERVICE_GROUPS, LEAD_SERVICES.map(item => [item.name, item.line]), STORE_SERVICES.map(item => item.name), AI_SERVICES.map(item => item.name), GROUP_PAGES, SERVICE_PAGES, AI_PAGES]).join("\n");
     expect(all).not.toMatch(/linkedin|@|https?:|\bSA\d{2}|IBAN|آيبان|\+?966|05\d{8}/i);
     expect(all).not.toMatch(/عميل راضٍ|تقييم \d|happy clients|\d+ clients|we guarantee|نضمن/i);
     expect(all).not.toMatch(/[٠-٩۰-۹]/);
@@ -93,11 +104,11 @@ describe("the done-for-you services (owner, 2026-12-24)", () => {
     for (const anchor of [...anchors, ...SERVICE_GROUPS.map(item => item.id)]) expect(anchor).toMatch(/^[a-z0-9-]+$/);
     for (const taken of ["order", "prices", "services"]) expect(anchors).not.toContain(taken);
     expect(servicePath({ id: "P6_SMALL", group: "planning" })).toBe("/services/planning#p6-small");
-    expect(DRAWN_PAGES.map((page: { path: string }) => page.path).filter((path: string) => path.startsWith(SERVICES_PATH))).toEqual([SERVICES_PATH, ...SERVICE_GROUPS.map(item => serviceGroupPath(item.id))]);
+    expect(DRAWN_PAGES.map((page: { path: string }) => page.path).filter((path: string) => path.startsWith(SERVICES_PATH))).toEqual([SERVICES_PATH, ...SERVICE_GROUPS.map(item => serviceGroupPath(item.id)), ...Object.values(SAMPLE_PATHS)]);
   });
 
   it("each of the eight pages has search words of a length a result shows, with no price in them (prices may change)", () => {
-    expect(Object.keys(SERVICE_PAGE_SEO)).toEqual([SERVICES_PATH, ...SERVICE_GROUPS.map(item => serviceGroupPath(item.id))]);
+    expect(Object.keys(SERVICE_PAGE_SEO).sort()).toEqual([SERVICES_PATH, ...SERVICE_GROUPS.map(item => serviceGroupPath(item.id)), ...Object.values(SAMPLE_PATHS)].sort());
     for (const entry of Object.values(SERVICE_PAGE_SEO)) for (const language of SEO_LANGUAGES) {
       expect(entry.title[language].length, entry.title[language]).toBeLessThanOrEqual(70);
       expect(entry.description[language].length, entry.description[language]).toBeGreaterThan(50);
