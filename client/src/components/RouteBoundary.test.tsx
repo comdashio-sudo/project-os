@@ -70,6 +70,8 @@ describe("every signed-in page goes through the boundary", () => {
     const publicPages = new Set(["Home", "Root", "PlatformLanding", "Login", "NotFound", "AcceptInvitation", "Products", "ProductDetail", "Unsubscribe", "FreeVatTemplate", "ForCompanies", "StorePolicies", "Services", "ServiceDocuments"]); // ServiceDocuments (#993, 2026-12-25): the documents-to-Excel service page, a sample in the browser and the same public order form as Services, no tenant read. Services (2026-12-25): the public page of the done-for-you services, storefront prices and the contact form only, no tenant read. Products and ProductDetail: the public catalogue (GPT-D95, V4.0 §02), catalogue data only, no tenant read. Unsubscribe (D126): the one-click link in an invitation mail must work signed out; it only withdraws the consent its token names. FreeVatTemplate (2026-12-23): a free Excel template to download, static content only. StorePolicies: the store's public policies and the seller's published details, no person's data.
     expect(routed.length).toBeGreaterThan(15);
     // a tool closed to the buyer's own data (OWN_FILE_CLOSED) sends its page, before any sign-in, to the tool's public page; when open it is the withAuth page
+    // the sample pages of two more services (2026-12-25), as ServiceDocuments: made-up data and the public order form only, no tenant read
+    for (const page of ["ServiceDashboard", "ServiceAutomation"]) publicPages.add(page);
     const unprotected = routed.filter(name => !publicPages.has(name) && !new RegExp(`const ${name} = (closedOr\\("[A-Z_]+", "[a-z-]+", |closedBySlug\\()?withAuth\\(`).test(app));
     expect(unprotected).toEqual([]);
   });

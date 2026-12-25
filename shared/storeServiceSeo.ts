@@ -40,4 +40,12 @@ export const SERVICE_PAGE_SEO: Readonly<Record<string, SeoEntry>> = {
     { ar: "تحويل فواتير وسندات ممسوحة إلى Excel | DASHIO", en: "Scanned invoices and notes to Excel | DASHIO", ur: "اسکین شدہ انوائس اور رسیدیں Excel میں | DASHIO" },
     { ar: "شاهد سندات ممسوحة صارت جدول Excel مطابقاً لمصدره، وجرّب المثال بنفسك، وافتح الملف الذي يستلمه المشتري. وما لا يُقرأ نسألك عنه ولا نخمّنه.", en: "See scanned delivery notes become an Excel table matched to its source, try the example yourself and open the buyer's file. What cannot be read, we ask about.", ur: "دیکھیں کہ اسکین شدہ رسیدیں ماخذ سے ملا ہوا Excel جدول کیسے بنیں، مثال خود آزمائیں اور خریدار کی فائل کھولیں۔ جو پڑھا نہ جائے، ہم پوچھتے ہیں۔" },
   ),
+  "/services/sales-dashboard": e(
+    { ar: "لوحة مبيعات وبيانات في Excel أو Power BI | DASHIO", en: "Sales and data dashboards, Excel or Power BI | DASHIO", ur: "فروخت اور ڈیٹا ڈیش بورڈ، Excel یا Power BI | DASHIO" },
+    { ar: "جرّب لوحة مبيعات حقيقية: اختر الفرع والشهر وشاهد الأرقام والرسوم تتغيّر، وافتح ملف Excel نفسه. ثم اطلب لوحة لبياناتك بسعر مكتوب.", en: "Try a real sales dashboard: choose the branch and month, watch the figures and charts change, and open the Excel file itself. Then order one for your data.", ur: "اصل سیلز ڈیش بورڈ آزمائیں: شاخ اور مہینہ چنیں، اعداد اور چارٹ بدلتے دیکھیں، اور وہی Excel فائل کھولیں۔ پھر اپنے ڈیٹا کے لیے لکھی قیمت پر منگوائیں۔" },
+  ),
+  "/services/invoice-reminders": e(
+    { ar: "أتمتة مهمة متكررة في Google Sheets | DASHIO", en: "Automate a repeated job in Google Sheets | DASHIO", ur: "Google Sheets میں دہرائے جانے والے کام کی آٹومیشن | DASHIO" },
+    { ar: "شاهد سكربتاً يذكّر العملاء بالفواتير المتأخرة كل صباح: اختر يوماً واقرأ ما أُرسل وما تركه لصاحبه، ثم اطلب أتمتة مهمتك بسعر مكتوب قبل البدء.", en: "See a script remind customers of late invoices every morning: pick a day, read what was sent and what it left to the owner, then order yours at a written price.", ur: "دیکھیں کہ اسکرپٹ ہر صبح لیٹ انوائس کی یاد دہانی کیسے کرتا ہے: دن چنیں، دیکھیں کیا بھیجا اور کیا مالک پر چھوڑا، پھر لکھی قیمت پر اپنا کام منگوائیں۔" },
+  ),
 };
