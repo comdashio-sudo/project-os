@@ -51,6 +51,9 @@ describe("the days of a try-out stand still while its tool is closed", () => {
       expect(periods.some(period => !period.to && Number.isFinite(Date.parse(period.from))), `${code} has an open closed period`).toBe(true);
     }
   });
+  it("NEGATIVE: a tool open to buyers' own files has no closed period left running, or its trial weeks would never end", () => {
+    for (const code of TOOL_CODES.filter(id => !OWN_FILE_CLOSED.includes(id))) expect((OWN_FILE_CLOSED_PERIODS[code] ?? []).filter(period => !period.to), code).toEqual([]);
+  });
   it("NEGATIVE (coordinator, 2026-12-24): a try-out that ended before the real closing gets no extra days, however long the tools stay closed", () => {
     const trialEndForTest = (start: string, end: string, now: string) => effectiveEnd(new Date(start), new Date(end), OWN_FILE_CLOSED_PERIODS.ZERO_DATA_ENTRY ?? [], new Date(now).getTime()).toISOString();
     const closing = OWN_FILE_CLOSED_PERIODS.ZERO_DATA_ENTRY![0]!.from;

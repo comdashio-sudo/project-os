@@ -20,6 +20,11 @@ describe("the closed-tool gate", () => {
     expect(saleBlocked(["ZERO_DATA_ENTRY"], { VERCEL_ENV: "production", STORE_TEST_SELL_CLOSED_TOOLS: "1" } as NodeJS.ProcessEnv, { open })).toBe(true);
     expect(saleBlocked(["ZERO_DATA_ENTRY"], staging, { open, manual: true })).toBe(true);
   });
+  it("NEGATIVE: a tool open for its trial week only is not sold by any route, alone or in a bundle, and the buyer reads why", () => {
+    expect(SALE_HELD).toContain("COLLECTIONS"); expect(ownFileOpen("COLLECTIONS")).toBe(true);
+    for (const tool of SALE_HELD) for (const manual of [false, true]) expect(saleBlocked([tool], { VERCEL_ENV: "production" } as NodeJS.ProcessEnv, { manual }), tool).toBe(true);
+    expect(saleRefusal(["COLLECTIONS"], {} as NodeJS.ProcessEnv)).toBe("PROJECT_OS_SALE_HELD"); expect(saleRefusal(["COLLECTIONS", "ZERO_DATA_ENTRY"], {} as NodeJS.ProcessEnv)).toBe("PROJECT_OS_OWN_FILE_CLOSED");
+  });
   it("uses the store's own list: every tool on OWN_FILE_CLOSED is refused", () => {
     for (const tool of OWN_FILE_CLOSED) expect(saleBlocked([tool], {} as NodeJS.ProcessEnv)).toBe(true);
   });

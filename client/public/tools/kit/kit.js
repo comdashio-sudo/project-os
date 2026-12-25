@@ -266,12 +266,12 @@
   DK.gate = function (featureKey) {
     if (DK.entitled()) return true;
     var m = document.getElementById('dk-modal'); if (!m) return false;
-    var shut = document.documentElement.getAttribute('data-own') === 'closed'; // closed to the buyer's own data: nothing to buy today
+    var shut = document.documentElement.getAttribute('data-own') === 'closed' || Boolean(product.notSold); // closed to the buyer's own data, or open for a trial only: nothing to buy today
     var feats = (product.full && product.full[DK.lang]) || [];
     m.querySelector('h2').textContent = t('gateTitle');
-    m.querySelector('[data-lead]').textContent = (featureKey ? t(featureKey) + ' · ' : '') + t(shut ? 'gateLeadOpen' : 'gateLead');
+    m.querySelector('[data-lead]').textContent = (featureKey ? t(featureKey) + ' · ' : '') + (product.notSold ? product.notSold.lead[DK.lang] : t(shut ? 'gateLeadOpen' : 'gateLead'));
     m.querySelector('ul').innerHTML = feats.map(function (f) { return '<li>' + DK.esc(f) + '</li>'; }).join('');
-    m.querySelector('.pay').textContent = t(shut ? 'gatePayOpen' : 'gatePay');
+    m.querySelector('.pay').textContent = product.notSold ? product.notSold.pay[DK.lang] : t(shut ? 'gatePayOpen' : 'gatePay');
     var go = m.querySelector('[data-go]'); go.textContent = t(shut ? 'gateGoOpen' : 'gateGo'); go.href = IN_STORE ? STORE_URL + '/' + encodeURIComponent(product.slug) + (shut ? '#lead' : '#buy') : STORE_URL + '?interest=' + encodeURIComponent(product.slug);
     if (IN_STORE) go.removeAttribute('target');
     m.querySelector('[data-stay]').textContent = t('gateStay');

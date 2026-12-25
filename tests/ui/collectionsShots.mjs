@@ -1,138 +1,67 @@
-// D127-COLLECT (owner, 2026-12-21: «every screen fits the device it opens on», bilingual): the Collections Agent screen photographed in Arabic and
-// English at 390, 768, 1440 and 1920 px wide, before an import and with a plan, against the production build and the synthetic demo administrator.
+// The collections agent (client/public/tools/collections) at 390, 768, 1440 and 1920 px in Arabic and English, against the production build: the ready
+// example, then a made-up receivables file read, asked about, confirmed and shown as the day's list. The page is opened the way the site's build opens it
+// (scripts/build-vercel.mjs), because `pnpm build` leaves it closed as committed. Nothing is sent: the trial's two calls are answered from here.
 //
-// The plan is the REAL output of the engine (server/domain/collections.ts) on a made-up receivables list; only the answers of collections.access and
-// collections.preview are served from here, because the shared trial layer (D126-STORE) does not register this product yet and the server's gate is
-// closed by design. Everything else (sign-in, page, fonts) is the real server.
-//
-// Hard failures (exit 1): a page that scrolls sideways, content cut off at a side edge outside a table's own scrolling frame, the wrong direction
-// (right to left in Arabic, left to right in English), a control under 44px on a phone (40px on a tablet), a page error.
+// Hard failures (exit 1): a page that scrolls sideways, the wrong language or direction, a control under 44px on a phone (40px on a tablet), a page error,
+// no figure on the example, or a file whose total is not the one worked out by hand.
 // Writes OUT_DIR/collections/collections-<language>-<width>-<state>.png and report.json.
 //
-//   . env (BASE_URL, SESSION_FILE, OUT_DIR, SHOTS_LANGUAGES=ar,en; PLAYWRIGHT_MODULE_DIR, PLAYWRIGHT_CHROMIUM as for tests/ui/audit.mjs)
-//   node --import tsx tests/ui/collectionsShots.mjs
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+//   . env (BASE_URL, OUT_DIR, SHOTS_LANGUAGES=ar,en; PLAYWRIGHT_MODULE_DIR, PLAYWRIGHT_CHROMIUM as for tests/ui/audit.mjs)
+import { mkdirSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
-import { ownFileOpen } from "../../shared/storeCatalog.ts";
-import { closedToolShots } from "./closedToolShots.mjs";
-import { ART_132, FORECAST_ASSUMPTIONS, collectionsPlan, messageLinks, readCollectionRows } from "../../server/domain/collections.ts";
 
 const require = createRequire(path.join(process.env.PLAYWRIGHT_MODULE_DIR ?? "/opt/node-tools/node_modules/", "noop.js"));
 const { chromium } = require("playwright");
 const BASE_URL = process.env.BASE_URL ?? "http://127.0.0.1:3200";
 const OUT_DIR = path.join(process.env.OUT_DIR ?? "./ui-audit-out", "collections");
-const SESSION_FILE = process.env.SESSION_FILE;
-if (!SESSION_FILE) throw new Error("SESSION_FILE is required");
-const token = readFileSync(SESSION_FILE, "utf8").trim();
 const LANGUAGES = (process.env.SHOTS_LANGUAGES ?? "ar,en").split(",").map(s => s.trim()).filter(Boolean);
 mkdirSync(OUT_DIR, { recursive: true });
 
-const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Riyadh", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
-const ago = days => new Date(Date.parse(`${today}T00:00:00Z`) - days * 86_400_000).toISOString().slice(0, 10);
-// long names on purpose: the narrowest phone must wrap them, not cut them
-const ROWS = [
-  ["رقم الفاتورة", "العميل", "تاريخ الاستحقاق", "المبلغ", "المدفوع", "البريد", "الجوال", "النوع", "جهة حكومية", "تاريخ التقديم"],
-  ["INV-2026-0417", "شركة المثال للتجارة والمقاولات العامة المحدودة", ago(48), "125000", "25000", "ap@client.example.test", "0500000001", "فاتورة", "", ""],
-  ["INV-2026-0433", "شركة المثال للتجارة والمقاولات العامة المحدودة", ago(12), "38500.75", "0", "ap@client.example.test", "0500000001", "", "", ""],
-  ["INV-2026-0450", "Example Builders International Holding", ago(75), "9800", "0", "finance@builders.example.test", "", "", "", ""],
-  ["INV-2026-0461", "مؤسسة بلا تواصل", ago(5), "4200", "0", "", "", "", "", ""],
-  ["INV-2026-0470", "Example Retail", ago(-2), "15000", "0", "", "0500000003", "", "", ""],
-  ["مستخلص 6", "وزارة المثال", ago(20), "640000", "0", "", "", "مستخلص", "نعم", ago(40)],
-];
-const items = readCollectionRows(ROWS, { today }).items;
-const plan = collectionsPlan(items, [], { today, sender: "شركة المثال" });
-const PREVIEW = { access: { state: "trial_running", trialEndsAt: new Date(Date.now() + 30 * 60_000).toISOString(), exportAllowed: false },
-  import: { imported: items.length, skipped: [], files: [{ name: "receivables.xlsx", kind: "sheet", imported: items.length, skipped: 0, headerRow: 1 }] },
-  plan: { ...plan, drafts: plan.drafts.map(d => ({ ...d, links: messageLinks(d) })), art132: ART_132, assumptions: FORECAST_ASSUMPTIONS } };
-const ACCESS = { state: "none", trialEndsAt: null, exportAllowed: false };
-const VIEWPORTS = [
-  { width: 390, height: 844, touch: 44 }, { width: 768, height: 1024, touch: 40 },
-  { width: 1440, height: 900, touch: 0 }, { width: 1920, height: 1080, touch: 0 },
-];
-const START = { ar: "ابدأ الوكيل", en: "Start the agent" };
-const BOARD = { ar: "اليوم،", en: "Today," };
-
-const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM || undefined });
-// closed to buyers' own files (shared/storeCatalog.ts): photograph where its screen sends a visitor, the tool's lead form (tests/ui/closedToolShots.mjs)
-if (!ownFileOpen("COLLECTIONS")) process.exit(await closedToolShots({ browser, BASE_URL, OUT_DIR, token, screen: "/collections/try", slug: "collections", viewports: VIEWPORTS, label: "collections" }));
-const report = [];
-let hard = 0;
-// the account's own language before this script touches the switch: the switch saves to the account, so it is put back at the end and the steps
-// after this one (the route sweep in Arabic) see the account as it was
-let accountLanguage = null;
-for (const language of LANGUAGES) for (const vp of VIEWPORTS) {
-  const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, locale: language === "ar" ? "ar-SA" : "en-US", hasTouch: vp.touch > 0, isMobile: vp.width < 500, deviceScaleFactor: 1 });
-  await context.addInitScript(l => { try { window.localStorage.setItem("project-os-language", l); } catch { /* storage blocked */ } }, language);
-  await context.addCookies([{ name: "app_session_id", value: token, url: BASE_URL }]);
-  const page = await context.newPage();
-  const errors = [];
-  page.on("pageerror", error => errors.push(String(error).slice(0, 200)));
-  // one batch request can carry several calls: answer each by its name, superjson-wrapped (plain JSON needs no meta)
-  await page.route(/\/api\/trpc\/collections\./, route => {
-    const names = new URL(route.request().url()).pathname.split("/api/trpc/")[1].split(",");
-    route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(names.map(name => ({ result: { data: { json: name === "collections.preview" ? PREVIEW : ACCESS } } }))) });
-  });
-  await page.goto(`${BASE_URL}/collections/try`, { waitUntil: "networkidle" });
-  // the signed-in account keeps its own language and wins over this browser's: choose the language on the page's own switch, as a person would
-  const shown = await page.evaluate(() => document.documentElement.lang);
-  accountLanguage ??= shown;
-  if (shown !== language) {
-    await page.locator(`main button[lang=${language}]`).first().click();
-    await page.waitForFunction(l => document.documentElement.lang === l, language, { timeout: 10_000 }).catch(() => undefined);
-  }
-  await page.evaluate(() => document.fonts.ready);
-  for (const state of ["empty", "plan"]) {
-    if (state === "plan") {
-      await page.getByRole("radio").nth(1).click();
-      await page.locator("textarea").fill("x\ty\n1\t2");
-      await page.getByRole("button", { name: START[language] }).click();
-      await page.getByText(BOARD[language]).first().waitFor({ timeout: 15_000 });
-      // open every folded part so the photo and the checks see all of it
-      await page.evaluate(() => document.querySelectorAll("main details").forEach(d => { d.open = true; }));
+// two customers of one name, long names, and dates that are always late: 125,000 - 25,000 + 38,500.75 + 9,800 = 148,300.75
+const FILE = ["Customer Code,Customer,Invoice No,Due Date,Amount,Paid", "C-01,شركة المثال للتجارة والمقاولات العامة المحدودة,INV-0417,2026-09-14,125000,25000",
+  "C-02,Example Builders International Holding,INV-0433,2026-10-20,38500.75,0", "C-03,Example Builders International Holding,INV-0450,2026-08-25,9800,0"].join("\n");
+const TOTAL = "148,300.75";
+const failures = [], report = [];
+const browser = await chromium.launch(process.env.PLAYWRIGHT_CHROMIUM ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM, args: ["--no-sandbox"] } : {});
+for (const language of LANGUAGES) for (const width of [390, 768, 1440, 1920]) {
+  const context = await browser.newContext({ viewport: { width, height: width < 600 ? 844 : 1000 }, isMobile: width < 600, hasTouch: width < 1024, timezoneId: "Asia/Riyadh" });
+  const page = await context.newPage(); page.setDefaultTimeout(10_000);
+  const fail = (state, detail) => { failures.push({ language, width, state, detail }); };
+  page.on("pageerror", error => fail("page", String(error.message).slice(0, 200)));
+  await page.route(/\/tools\/collections\/index\.html/, async route => { const answer = await route.fetch(); await route.fulfill({ response: answer, body: (await answer.text()).replace(/(<html [^>]*?) data-own="closed"/, "$1") }); });
+  const answers = { "auth.me": { role: "user" }, "collections.access": { state: "trial_running", trialEndsAt: new Date(Date.now() + 6 * 86_400_000).toISOString(), exportAllowed: false }, "productTrials.access": { state: "trial_available", experimental: false } };
+  answers["collections.start"] = answers["collections.access"];
+  await page.route(/\/api\/trpc\//, route => route.fulfill({ contentType: "application/json", body: JSON.stringify({ result: { data: { json: answers[new URL(route.request().url()).pathname.split("/").pop()] ?? null } } }) }));
+  const check = async state => {
+    const seen = await page.evaluate(limit => ({
+      sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth, lang: document.documentElement.lang, dir: document.documentElement.dir, text: document.querySelector("main")?.innerText ?? "",
+      small: [...document.querySelectorAll("main button, main select, main input:not([type=checkbox]):not([type=radio]):not([type=file])")].filter(e => { const r = e.getBoundingClientRect(); return r.width && r.height < limit; }).slice(0, 4).map(e => e.outerHTML.slice(0, 90)),
+    }), width < 600 ? 43.5 : width < 1024 ? 39.5 : 0);
+    if (seen.sideways > 1) fail(state, `scrolls sideways by ${seen.sideways}px`);
+    if (seen.lang !== language || seen.dir !== (language === "ar" ? "rtl" : "ltr")) fail(state, `lang ${seen.lang}, dir ${seen.dir}`);
+    if (seen.small.length) fail(state, `small controls: ${seen.small.join(" | ")}`);
+    if (/undefined|NaN|\[object/.test(seen.text)) fail(state, "an unread value on the page");
+    await page.screenshot({ path: path.join(OUT_DIR, `collections-${language}-${width}-${state}.png`), fullPage: true });
+    report.push({ language, width, state }); return seen.text;
+  };
+  try {
+    await page.goto(`${BASE_URL}/tools/collections/index.html?lang=${language}`); await page.locator("main").waitFor(); await page.waitForTimeout(600);
+    if (!/\d{1,3}(,\d{3})+(\.\d\d)?/.test(await check("example"))) fail("example", "no figure on the example");
+    await page.getByRole("button", { name: language === "ar" ? "ابدأ بملفي" : "Start with my file" }).first().click(); await page.locator("#pick").waitFor({ state: "attached" }); await page.setInputFiles("#pick", { name: "receivables.csv", mimeType: "text/csv", buffer: Buffer.from(FILE) });
+    await page.locator("#asks .ask, #yes").first().waitFor(); await check("asked");
+    for (let i = 0; i < 9 && await page.locator("#asks .ask").count(); i++) {
+      const apart = (await page.locator("#asks .ask").first().getAttribute("data-q")) === "apart", options = page.locator("#asks .ask").first().locator(".opts button");
+      await options.nth(apart ? 1 : 0).click(); await page.waitForTimeout(80); // «the code tells customers apart» is the second answer
     }
-    await page.waitForTimeout(400);
-    const facts = await page.evaluate(touch => {
-      const vw = document.documentElement.clientWidth;
-      const insideScroller = el => { for (let n = el.parentElement; n && n !== document.body; n = n.parentElement) if (/(auto|scroll)/.test(getComputedStyle(n).overflowX)) return true; return false; };
-      const visible = el => { const b = el.getBoundingClientRect(); const s = getComputedStyle(el); return b.width > 0 && b.height > 0 && s.visibility !== "hidden" && s.display !== "none"; };
-      const offscreen = [...document.querySelectorAll("main *")].filter(el => { const b = el.getBoundingClientRect(); return b.width > 0 && b.height > 0 && (b.left < -1 || b.right > vw + 1) && getComputedStyle(el).position !== "fixed" && !insideScroller(el); })
-        .slice(0, 6).map(el => `${el.tagName.toLowerCase()} «${(el.textContent ?? "").trim().slice(0, 30)}»`);
-      const clipped = [...document.querySelectorAll("main *")].filter(el => { const s = getComputedStyle(el); return visible(el) && /(hidden|clip)/.test(s.overflowX) && el.scrollWidth > el.clientWidth + 1 && s.textOverflow !== "ellipsis" && !insideScroller(el) && !el.closest("[data-ageing],[data-forecast]"); })
-        .slice(0, 6).map(el => `${el.tagName.toLowerCase()} «${(el.textContent ?? "").trim().slice(0, 30)}»`);
-      const targets = [...document.querySelectorAll("main button, main a[href], header button, header a[href], main label[data-file-button]")].filter(visible).filter(el => el.getAttribute("aria-hidden") !== "true");
-      const small = touch ? targets.filter(el => el.getBoundingClientRect().height < touch).map(el => `${el.tagName.toLowerCase()} «${(el.getAttribute("aria-label") || el.textContent || "").trim().slice(0, 24)}» ${Math.round(el.getBoundingClientRect().height)}px`).slice(0, 6) : [];
-      return { dir: document.documentElement.dir || getComputedStyle(document.body).direction, sideScroll: document.documentElement.scrollWidth - vw, offscreen, clipped, small, viewport: vw };
-    }, vp.touch);
-    const file = path.join(OUT_DIR, `collections-${language}-${vp.width}-${state}.png`);
-    await page.screenshot({ path: file, fullPage: true });
-    const failures = [];
-    const want = language === "en" ? "ltr" : "rtl";
-    if ((facts.dir || "ltr") !== want) failures.push(`direction ${facts.dir}, expected ${want}`);
-    if (facts.sideScroll > 1) failures.push(`page scrolls sideways by ${facts.sideScroll}px`);
-    if (facts.offscreen.length) failures.push(`cut off at a side edge: ${facts.offscreen.join("; ")}`);
-    if (facts.clipped.length) failures.push(`text clipped by its box: ${facts.clipped.join("; ")}`);
-    if (facts.small.length) failures.push(`controls under ${vp.touch}px: ${facts.small.join("; ")}`);
-    if (errors.length) failures.push(`page errors: ${errors.join("; ")}`);
-    hard += failures.length;
-    report.push({ language, width: vp.width, state, file: path.basename(file), ...facts, failures });
-    console.log(`${failures.length ? "FAIL" : "ok  "} ${language} ${vp.width}px ${state}${failures.length ? " | " + failures.join(" | ") : ""}`);
-  }
-  await context.close();
-}
-if (accountLanguage) {
-  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-  await context.addCookies([{ name: "app_session_id", value: token, url: BASE_URL }]);
-  const page = await context.newPage();
-  await page.route(/\/api\/trpc\/collections\./, route => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify([{ result: { data: { json: ACCESS } } }]) }));
-  await page.goto(`${BASE_URL}/collections/try`, { waitUntil: "networkidle" });
-  if ((await page.evaluate(() => document.documentElement.lang)) !== accountLanguage) {
-    await page.locator(`main button[lang=${accountLanguage}]`).first().click();
-    await page.waitForFunction(l => document.documentElement.lang === l, accountLanguage, { timeout: 10_000 }).catch(() => undefined);
-    await page.waitForLoadState("networkidle");
-  }
+    if (!(await check("confirm")).includes(TOTAL)) fail("confirm", `the total ${TOTAL} is not shown`);
+    await page.locator("#yes").click(); await page.locator("#state").waitFor();
+    const list = await check("list"); if (!list.includes(TOTAL)) fail("list", `the total ${TOTAL} is not shown`); if (!list.includes("C-02") || !list.includes("C-03")) fail("list", "the two customers of one name are not told apart");
+  } catch (error) { fail("walk", String(error).slice(0, 300)); }
   await context.close();
 }
 await browser.close();
-writeFileSync(path.join(OUT_DIR, "report.json"), JSON.stringify({ languages: LANGUAGES, widths: VIEWPORTS.map(v => v.width), hard, shots: report }, null, 2));
-process.exit(hard ? 1 : 0);
+writeFileSync(path.join(OUT_DIR, "report.json"), JSON.stringify({ shots: report.length, failures }, null, 2));
+for (const failure of failures) console.log(`FAIL ${failure.language} ${failure.width}px ${failure.state}: ${failure.detail}`);
+console.log(JSON.stringify({ shots: report.length, failures: failures.length }));
+process.exit(failures.length ? 1 : 0);

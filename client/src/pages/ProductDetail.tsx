@@ -17,6 +17,7 @@ import { ZeroDataEntryExample } from "./ZeroDataEntryExample";
 import { ZeroDataEntryScope } from "@/components/store/ZeroDataEntryScope";
 import { ContactToBuy } from "@/components/store/ContactToBuy";
 import { LeadForm } from "@/components/store/LeadForm";
+import { HELD_TRIAL_WORDS, heldTrial } from "@shared/storeHeldTrial";
 import { STORE_CONTACT } from "@/components/store/contact";
 import { trpc } from "@/lib/trpc";
 import { storeMoney, unitLabel, withVat } from "@/components/store/money";
@@ -71,6 +72,9 @@ export default function ProductDetail() {
   const inBrowser = Boolean(tool && toolStaticPath(tool.id));
   // owner, 2026-12-23: a tool in OWN_FILE_CLOSED takes no buyer's own file or figures yet; its page shows the ready example and the form, and promises no result on the buyer's file
   const closed = Boolean(tool && !ownFileOpen(tool.id));
+  // open to the buyer's own file for its trial week, and not sold yet (shared/storeHeldTrial.ts): the week and the ready example, no payment panel, and a number to be told
+  const trying = Boolean(tool && heldTrial(tool.id));
+  const W = HELD_TRIAL_WORDS;
   const offers = useMemo(() => buildOffers(), []);
   // every offer has its page here: a DASHIO package or tool, a TASLEEM product, a done-for-you service, or what is coming
   const offer: Offer | null = product ? offers.find(candidate => candidate.id === product.code) ?? null : tool ? offers.find(candidate => candidate.id === tool.id) ?? null : offerFromSlug(slug);
@@ -134,6 +138,7 @@ export default function ProductDetail() {
   const secondary = !offer || !pitch ? null : product
     ? <button type="button" className={SECONDARY} data-cta="custom-service" onClick={toAccount}>{t.service}</button>
     : tool && closed && inBrowser ? <a className={SECONDARY} href="#lead" data-cta="own-file-lead">{t.leaveNumber}</a>
+    : tool && trying ? <a className={SECONDARY} href={tool.examplePath ?? "#lead"} data-cta="see-example">{t.tryExample}</a>
     : tool && !closed && pitch.readiness !== "preview" ? <a className={SECONDARY} href="#buy" data-cta="subscribe">{t.payNow}</a>
     : service ? <Link href={servicePath(service)} className={SECONDARY} data-cta="service-page">{t.scope}</Link> : null;
   const ctas = primary ? <div className="sl-ctas">{primary}{secondary}</div> : null;
@@ -142,12 +147,13 @@ export default function ProductDetail() {
   const f = u.facts;
   const facts: string[] = !offer || !pitch ? [] : offer.kind === "soon" ? [f.building, f.notSold]
     : tool && closed ? (inBrowser ? [f.example, f.inBrowser, f.closedSoon] : [f.exampleOnly, f.noCard, f.closedSoon])
+    : tool && trying ? [W.week[lang], f.noCard, W.device[lang]]
     : tool ? (WEEK_TRIAL_TOOLS.includes(tool.id) ? [f.week, f.noCard, tool.id === "ZERO_DATA_ENTRY" ? f.bilingual : f.export] : inBrowser ? [f.example, f.inBrowser, f.fullAfter] : pitch.readiness === "live" ? [f.minutes, f.noCard, f.export] : [f.preview, f.noCard, f.export])
     : product ? [f.companyTrial, f.onQuote, f.activated]
     : offer.brand === "TASLEEM" ? pitch.preview === "money-screens" ? [f.onTasleem, f.notSold, f.synthetic] : [f.onTasleem, f.tasleemSub]
     : offer.kind === "service" ? [f.expert, f.scope, f.approved] : [];
   const faq: { q: string; a: string }[] = !offer || !pitch ? [] : pitch.faq?.length ? pitch.faq.map(item => ({ q: say(item.q, lang), a: say(item.a, lang) }))
-    : (offer.kind === "soon" ? u.faqSoon : closed ? u.faqClosed : inBrowser ? u.faqBrowser.map(([q, a], index) => [q, index === 2 ? u.faqTool[2][1] : a] as [string, string]) : tool ? u.faqTool : product ? u.faqPackage : offer.brand === "TASLEEM" ? u.faqTasleem : u.faqService).map(([q, a], index) => ({ q, a: tool && index === 2 && !closed && !(payMode.isError || payMode.data?.mode === "contact") ? t.payLine : a }));
+    : (offer.kind === "soon" ? u.faqSoon : closed ? u.faqClosed : inBrowser ? u.faqBrowser.map(([q, a], index) => [q, index === 2 ? u.faqTool[2][1] : a] as [string, string]) : tool ? u.faqTool : product ? u.faqPackage : offer.brand === "TASLEEM" ? u.faqTasleem : u.faqService).map(([q, a], index) => ({ q, a: trying && index === 1 ? W.faq.export[lang] : trying && index === 2 ? W.faq.pay[lang] : tool && index === 2 && !closed && !(payMode.isError || payMode.data?.mode === "contact") ? t.payLine : a }));
   const roles = pitch ? STORE_ROLES.filter(role => pitch.roles.includes(role.id)) : [];
   const sectors = pitch ? STORE_SECTORS.filter(sector => pitch.sectors.includes(sector.id)) : [];
   const steps = !pitch ? [] : page ? page.steps[lang] : pitch.how.map(step => say(step, lang));
@@ -225,12 +231,12 @@ export default function ProductDetail() {
               {tool ? (
                 <section className={`sl-panel pd-trial${inBrowser || closed ? " pd-trial-solo" : ""}`} aria-label={t.trialTitle} data-section="trial">
                   {inBrowser || closed ? null : <TrialClock caption={WEEK_TRIAL_TOOLS.includes(tool.id) ? u.trialClock : u.trialMinutes} {...(WEEK_TRIAL_TOOLS.includes(tool.id) ? { daysLeft: 7 } : { minutesLeft: 30 })} />}
-                  <div><h2 className="sl-h2 pd-h2">{t.trialTitle}</h2>{closed ? <OwnFileClosed tool={tool.id} example={false} framed={false} /> : <><p className="sl-h2-line">{inBrowser ? t.trialLineBrowser : WEEK_TRIAL_TOOLS.includes(tool.id) ? t.trialLineWeek : t.trialLine}</p>{primary ? <div className="sl-ctas">{primary}</div> : null}</>}</div>
+                  <div><h2 className="sl-h2 pd-h2">{t.trialTitle}</h2>{closed ? <OwnFileClosed tool={tool.id} example={false} framed={false} /> : <><p className="sl-h2-line">{trying ? W.rules[lang] : inBrowser ? t.trialLineBrowser : WEEK_TRIAL_TOOLS.includes(tool.id) ? t.trialLineWeek : t.trialLine}</p>{primary ? <div className="sl-ctas">{primary}</div> : null}</>}</div>
                 </section>
               ) : offer.kind === "service" ? <BeforeOrder action={primary} /> : null}
               {/* the price, and how buying works today, said plainly */}
               {tool && pitch?.readiness === "preview" ? <section className="sl-buy" aria-label={t.price} data-price="soon"><div><h2 className="sl-h2">{t.price}</h2><p style={{ marginTop: 10 }}>{t.soonSale}</p></div></section>
-                : tool ? <ToolPrice tool={tool.id} language={language} title={closed ? t.priceOpen : t.price} pending={closed ? t.pendingOpen : t.pending} failed={t.priceError} vat={t.vat} lang={lang} />
+                : tool ? <ToolPrice tool={tool.id} language={language} title={closed || trying ? t.priceOpen : t.price} pending={closed || trying ? t.pendingOpen : t.pending} failed={t.priceError} vat={t.vat} lang={lang} />
                 : product ? (
                   <section className="sl-buy" aria-label={t.price} data-price="quote">
                     <div><h2 className="sl-h2">{t.price}</h2><p style={{ marginTop: 10 }}>{t.quote}</p><h3 style={{ marginTop: 18, fontWeight: 700 }}>{t.buying}</h3><p style={{ marginTop: 4 }}>{t.buyingLine}</p></div>
@@ -242,13 +248,14 @@ export default function ProductDetail() {
                     <div className="sl-ctas" style={{ marginTop: 0, flexDirection: "column" }}><a className={SECONDARY} href={tasleemPricing(lang)} rel="noopener" data-cta="tasleem-pricing">{t.tasleemPriceLink}</a></div>
                   </section>
                 ) : offer.kind === "service" ? <ToolPrice sku={offer.id} language={language} title={t.price} pending={t.pending} failed={t.priceError} vat={t.vat} lang={lang} /> : null}
+              {tool && trying ? <section className="sl-panel" id="lead" data-sale="not-open" aria-label={W.title[lang]}><h2 className="sl-h2 pd-h2">{W.title[lang]}</h2><p className="sl-h2-line">{W.line[lang]}</p><LeadForm product={tool.id} compact heading="h3" closed bare /></section> : null}
               {/* a tool closed to the buyer's own file (OWN_FILE_CLOSED) is not sold: no payment panel, only its example and the contact form above; the server refuses too */}
-              {offer.brand === "DASHIO" && ((offer.kind === "tool" && pitch?.readiness !== "preview" && !closed)) ? panel(t.payNow, offer.kind === "tool" && (payMode.isError || payMode.data?.mode === "contact") ? <div className="mt-3"><ContactToBuy product={offer.id} /></div> : <><p className="sl-h2-line" data-payment={PAYMENT.online ? "online" : "on_request"}>{t.payLine}</p>{PAYMENT.online ? null : <><div className="mt-3"><LeadForm product={offer.id} heading="h3" /></div><div className="sl-ctas"><button type="button" className={SECONDARY} data-cta="request-subscription" onClick={toAccount}>{t.requestSub}</button></div></>}<ToolRefundNote /></>, { id: "buy" }) : null}
+              {offer.brand === "DASHIO" && ((offer.kind === "tool" && pitch?.readiness !== "preview" && !closed && !trying)) ? panel(t.payNow, offer.kind === "tool" && (payMode.isError || payMode.data?.mode === "contact") ? <div className="mt-3"><ContactToBuy product={offer.id} /></div> : <><p className="sl-h2-line" data-payment={PAYMENT.online ? "online" : "on_request"}>{t.payLine}</p>{PAYMENT.online ? null : <><div className="mt-3"><LeadForm product={offer.id} heading="h3" /></div><div className="sl-ctas"><button type="button" className={SECONDARY} data-cta="request-subscription" onClick={toAccount}>{t.requestSub}</button></div></>}<ToolRefundNote /></>, { id: "buy" }) : null}
               {offer.kind === "service" ? panel(t.howPay, <><p className="sl-h2-line" data-payment="after-agreement">{u.faqService[2][1]}</p><div className="sl-ctas">{primary}</div><ServiceRefundNote /></>, { id: "buy" }) : null}
               {/* the owner's free-access codes (/redeem) open DASHIO tools only, never one closed to buyers' own files */}
               {offer.brand === "DASHIO" && offer.kind === "tool" && pitch?.readiness !== "preview" && !closed ? <p className="sl-fine"><Link href="/redeem" data-cta="have-code" className="inline-flex min-h-11 items-center underline">{t.haveCode}</Link></p> : null}
               {/* owner's order V6 (2026-12-23): what happens after paying, on every offer for sale; never on a tool closed to the buyer's own data, which nobody can buy today */}
-              {forSale(offer) && !closed ? <AfterPayment offer={offer} /> : null}
+              {forSale(offer) && !closed && !trying ? <AfterPayment offer={offer} /> : null}
               {offer.brand === "DASHIO" && (offer.kind === "tool" || offer.kind === "service") ? null : <section className="sl-panel" id="lead" data-section="lead"><LeadForm product={offer.id} /></section>}
               {product ? <p className="sl-fine">{t.serviceLine}</p> : null}
               {product ? panel(t.upgrade, <><p className="sl-h2-line">{t.upgradeLine}</p><ul className="sl-facts" style={{ marginTop: 16 }}>{PRODUCTS.filter(other => other.code !== product.code).map(other => <li key={other.code}><Link href={productPath(other.code)} data-cta="upgrade">{other.name[lang]}</Link></li>)}</ul></>) : null}
