@@ -414,12 +414,37 @@ jobs:
           DATABASE_URL: postgres://postgres:ci-throwaway-postgres@127.0.0.1:5432/project_os_integration_test # secret-scan:allow container-local throw-away value
           SERVER_DATABASE_URL: postgres://project_os_app:project-os-local-test-only@127.0.0.1:5432/project_os_integration_test # secret-scan:allow the local-only password setup-integration-test-db.mjs
           OUT_DIR: ${{ runner.temp }}/collections-journey-out
+      - name: Menu Profit buyer journey (store page, a dated period, the month, the first move; 390 px and 1440 px)
+        # The first product of the purchase test (owner, 2026-12-25): the page shows the held sale and the tool at work; the visitor pastes a sales list, saves
+        # 22 to 31 December, the month counts 10 days, the same days cannot be saved twice, and «ماذا أغيّر» opens on its first move. Nothing reaches the server.
+        if: always()
+        run: |
+          set -o pipefail
+          secret="$(openssl rand -hex 32)"
+          echo "::add-mask::$secret"
+          JWT_SECRET="$secret" node --import tsx scripts/e2e-menu-profit-journey.mjs | tee "$RUNNER_TEMP/menu-profit-journey.out"
+          {
+            echo "## Menu Profit buyer journey"
+            grep -E '^(ok|FAIL) ' "$RUNNER_TEMP/menu-profit-journey.out" | sed -e 's/^ok   /- ✅ /' -e 's/^FAIL /- ❌ /'
+            tail -n 1 "$RUNNER_TEMP/menu-profit-journey.out"
+          } >> "$GITHUB_STEP_SUMMARY"
+        env:
+          SERVER_DATABASE_URL: postgres://project_os_app:project-os-local-test-only@127.0.0.1:5432/project_os_integration_test # secret-scan:allow the local-only password setup-integration-test-db.mjs gives the role
+          OUT_DIR: ${{ runner.temp }}/menu-profit-journey-out
       - name: Upload the Zero Data Entry journey screenshots (kept 14 days)
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: zde-journey-screenshots
           path: ${{ runner.temp }}/zde-journey-out
+          retention-days: 14
+      - name: Upload the Menu Profit journey screenshots (kept 14 days)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: menu-profit-journey-screenshots
+          path: ${{ runner.temp }}/menu-profit-journey-out
+          if-no-files-found: warn
           retention-days: 14
       - name: Upload the journey screenshots (kept 14 days)
         if: always()
