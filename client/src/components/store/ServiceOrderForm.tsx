@@ -10,6 +10,7 @@ import { storeMoney, withVat } from "./money";
 import { useServiceRows } from "./ServicesSection";
 import { serviceWords } from "./serviceWords";
 import { SpeedChoice } from "./SpeedChoice";
+import { useFirstMissing } from "./useFirstMissing";
 
 // Owner, 2026-12-24 («جهّز قسم الخدمات»): the short order for a done-for-you service. It goes where the store's other requests go (storeCommerce.lead: an
 // e-mail to the owner at once, server/storeLeads.ts), with the service's code. No file and no payment here: the scope is agreed in writing first, then the
@@ -35,15 +36,7 @@ export function ServiceOrderForm({ service, onService, speed, onSpeed }: { servi
   // the answer is shorter than the form, so on a phone the page would stay below it and the buyer would not see that the request arrived (seen live 2026-12-25)
   const answer = useRef<HTMLDivElement>(null);
   useEffect(() => { if (lead.isSuccess) answer.current?.scrollIntoView?.({ block: "start" }); }, [lead.isSuccess]);
-  // the button stands under the form, so on a phone the words beside a missing field are above the screen and the press looks dead (seen live 2026-12-25):
-  // every refused press brings the first missing field to the middle of the screen and puts the cursor in it. `errors` is a new object on each press.
-  const fields = useRef<HTMLFormElement>(null);
-  useEffect(() => {
-    const missing = fields.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
-    if (!missing) return;
-    missing.scrollIntoView?.({ block: "center" });
-    missing.focus({ preventScroll: true });
-  }, [errors]);
+  const fields = useFirstMissing(errors);
   const priced = serviceById(service), ai = priced ? null : aiServiceById(service);
   const chosen = priced ?? ai, soon = ai?.state === "soon";
   const submit = (event: React.FormEvent) => {

@@ -5,6 +5,7 @@ import { pickLanguage } from "@/lib/language";
 import { trpc } from "@/lib/trpc";
 import { STORE_CONTACT } from "@/components/store/contact";
 import { StoreTitle } from "@/components/store/LiveStage";
+import { useFirstMissing } from "@/components/store/useFirstMissing";
 import React, { useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import "./Products.store.css";
@@ -39,6 +40,7 @@ export default function ForCompanies() {
   const [fields, setFields] = useState({ company: "", name: "", role: "", phone: "", email: "", projects: "", need: "", website: "" });
   // the keys of the errors, not their words, so a language switch changes them too (language check 2026-12-23)
   const [errors, setErrors] = useState<Partial<Record<"company" | "name" | "phone" | "email" | "projects", "errCompany" | "errName" | "errPhone" | "errEmail" | "errProjects">>>({});
+  const form = useFirstMissing(errors);
   const started = useRef(false);
   const done = useRef(false);
   const lang = language === "en" || language === "ur" ? language : "ar";
@@ -127,7 +129,7 @@ export default function ForCompanies() {
               <h2 className="sl-lead-title">{t.formTitle}</h2>
               <p className="sl-lead-line">{t.formLine}</p>
               {quote.isSuccess ? <p role="status" className="sl-lead-done" data-quote="sent">{t.done}</p> : (
-                <form noValidate onSubmit={submit} className="co-form">
+                <form ref={form} noValidate onSubmit={submit} className="co-form">
                   <Segmented label={t.platformLabel} value={platform} onValueChange={value => { started.current = true; setPlatform(value as Platform); }} options={[{ value: "DASHIO", label: t.dashio }, { value: "TASLEEM", label: t.tasleem }, { value: "BOTH", label: t.both }]} />
                   <Segmented label={t.kindLabel} value={kind} onValueChange={value => { started.current = true; setKind(value as "quote" | "demo"); }} options={[{ value: "quote", label: t.kindQuote }, { value: "demo", label: t.kindDemo }]} />
                   <div className="co-two">

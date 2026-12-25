@@ -4,7 +4,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const state = vi.hoisted(() => ({ language: "ar" as "ar" | "en", mutate: vi.fn(), isSuccess: false, error: null as null | { message: string } }));
+const state = vi.hoisted(() => ({ language: "ar" as "ar" | "en" | "ur", mutate: vi.fn(), isSuccess: false, error: null as null | { message: string } }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: state.language, isArabic: state.language === "ar" }) }));
 vi.mock("wouter", () => ({ useLocation: () => ["/products/zero-data-entry", vi.fn()] }));
 vi.mock("@/lib/trpc", () => ({ trpc: { storeCommerce: { lead: { useMutation: () => ({ mutate: state.mutate, isPending: false, isSuccess: state.isSuccess, error: state.error }) } } } }));
@@ -35,6 +35,24 @@ describe("the request-contact form (coordinator's order 2026-12-23)", () => {
     expect(state.mutate).not.toHaveBeenCalled();
     expect(screen.getByText("اكتب اسمك (حرفان على الأقل).")).toBeTruthy();
     expect(screen.getByText("اكتب رقم جوال صحيحاً مع رمز الدولة، مثل \u2066+966 5x xxx xxxx\u2069 أو \u2066+44 7xxx xxxxxx\u2069.")).toBeTruthy();
+  });
+
+  it.each([
+    ["ar", "أرسل طلب التواصل", /^الاسم/, /^رقم الجوال/, ["اكتب اسمك (حرفان على الأقل).", "اكتب رقم جوال صحيحاً"]],
+    ["en", "Send the request", /^Name/, /^Mobile/, ["Enter your name (at least two letters).", "Enter a valid mobile number"]],
+    ["ur", "درخواست بھیجیں", /^نام/, /^موبائل/, ["اپنا نام لکھیں (کم از کم دو حروف)۔", "درست موبائل نمبر لکھیں"]],
+  ] as const)("a refused press takes the visitor to the first missing field, with its words beside it (%s)", async (language, send, name, phone, words) => {
+    state.language = language;
+    const seen: Element[] = [], before = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function (this: Element) { seen.push(this); };
+    const user = userEvent.setup();
+    render(<LeadForm product="ZERO_DATA_ENTRY" />);
+    expect(seen).toEqual([]); // opening the page moves nothing
+    const at = async (label: RegExp, says: string) => { await user.click(screen.getByRole("button", { name: send })); const field = screen.getByLabelText(label); expect(document.activeElement).toBe(field); expect(seen.at(-1)).toBe(field); expect((field.getAttribute("aria-describedby") ?? "").split(" ").map(id => document.getElementById(id)?.textContent).join(" ")).toContain(says); };
+    await at(name, words[0]);
+    await user.type(screen.getByLabelText(name), "Sam"); await at(phone, words[1]);
+    expect(state.mutate).not.toHaveBeenCalled();
+    Element.prototype.scrollIntoView = before;
   });
 
   it("sends the name, the number, the product and the page, with the hidden field empty", async () => {
