@@ -113,6 +113,34 @@ for (const { label: v, viewport } of SIZES) {
   await context.close();
 }
 
+// ---- Profit Lens and the held form (critic, 2026-12-25): the answer at the foot of the screen from the first second, moving with the price; the price under
+// the result from the store's list; no «preview» line at the foot; and the price beside «the price shown» on the product page's form, for both held tools
+{
+  const listedOf = async sku => (await (await fetch(`${BASE_URL}/api/trpc/storeCommerce.storefront`)).json())?.result?.data?.json?.items?.find(item => item.sku === sku);
+  const riyals = h => (h % 100 === 0 ? String(h / 100) : (h / 100).toFixed(2));
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: "ar-SA", timezoneId: "Asia/Riyadh" });
+  const page = await context.newPage(); page.setDefaultTimeout(20_000);
+  await page.route(/\/tools\/profit-lens\/(index\.html)?(\?.*)?$/, async route => { const answer = await route.fetch(); await route.fulfill({ response: answer, body: (await answer.text()).replace(/(<html [^>]*?) data-own="closed"/, "$1") }); });
+  const errors = []; page.on("pageerror", error => errors.push(String(error.message).slice(0, 160)));
+  await page.goto(`${BASE_URL}/tools/profit-lens/index.html`);
+  const stick = page.locator("#stickV");
+  check("Profit Lens 390: what is left per order is at the foot of the screen from the first second, from the example", await waitFor(async () => /\d/.test(await stick.innerText()) && await stick.isVisible()), await stick.innerText().catch(() => ""));
+  const before = await stick.innerText();
+  await page.locator("#price").fill("150"); await page.locator("#price").dispatchEvent("input");
+  check("Profit Lens 390: changing the price from 100 to 150 changes it, with no scrolling", await waitFor(async () => (await stick.innerText()) !== before), [before, await stick.innerText().catch(() => "")]);
+  const lens = await listedOf("PROFIT_LENS");
+  check("Profit Lens 390: under the result, the full version's price from the store's list, with VAT, and that the sale is not open yet", Boolean(lens) && await waitFor(async () => { const t = await page.locator("#plPrice").innerText(); return t.includes(riyals(lens.amountHalalas)) && t.includes(riyals(lens.amountHalalas + lens.vatHalalas)) && /لم يُفتح/.test(t); }), lens);
+  check("Profit Lens 390: the foot no longer calls it a preview, and keeps the tax disclaimer", !/نموذج تجريبي/.test(await page.locator("footer").innerText()) && /ليست استشارة ضريبية/.test(await page.locator("footer").innerText()));
+  check("Profit Lens 390: no page error", errors.length === 0, errors);
+  for (const [slug, sku] of [["profit-lens", "PROFIT_LENS"], ["menu-profit", "MENU_PROFIT"]]) {
+    await page.goto(`${BASE_URL}/products/${slug}#lead`);
+    const listed = await listedOf(sku), held = page.locator('[data-own-file="held"] [data-held-price]');
+    check(`${slug} page 390: the held form shows the price beside «the price shown»`, Boolean(listed) && await waitFor(async () => (await held.innerText()).replace(/[^\d.]/g, " ").split(/\s+/).includes(riyals(listed.amountHalalas))), await held.innerText().catch(() => ""));
+  }
+  await page.screenshot({ path: path.join(OUT_DIR, "5-held-form-price.png"), fullPage: false });
+  await context.close();
+}
+
 // ---- the three purchase lines: unlocked by the server's answer, on reload and on a second device, and closed again after a refund
 if (process.env.DATABASE_URL) {
   if (new URL(process.env.DATABASE_URL).pathname !== "/project_os_integration_test") { console.error("Refusing to run: DATABASE_URL must name project_os_integration_test."); process.exit(2); }
