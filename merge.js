@@ -22,5 +22,8 @@ if (require.main === module) {
   const before = totals([a, b]), after = totals([r.db]);
   if (JSON.stringify(before) !== JSON.stringify(after)) throw new Error('المجاميع لا تطابق. لم نكتب شيئاً');
   fs.writeFileSync(process.argv[4], JSON.stringify(r.db));
+  // أجهزة ما زالت في المحل وتغيّر رقمها: ورقة تُطبع لإعادة ترقيمها
+  const relabel = r.db.devices.filter(d => d.was && d.status < 3).map(d => `${d.was} صار ${d.no}  ${d.model}  ${d.name}`);
+  fs.writeFileSync(process.argv[4].replace(/\.json$/, '') + '-أرقام-للتغيير.txt', `الرقم القديم ثم الجديد (${relabel.length} جهاز)\n${relabel.join('\n')}\n`);
   console.log(`الأجهزة ${after.devices}، المدفوع ${after.paid / 100} ريال، أيام الدخل ${Object.keys(after.days).length}: مطابقة قبل الجمع وبعده.\nأرقام تغيّرت لأنها مكررة: ${r.renumbered}. أجهزة ربما سُجّلت مرتين، للمراجعة: ${r.twice.map(x => x.join(' و')).join('، ') || 'لا شيء'}`);
 }

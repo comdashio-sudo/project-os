@@ -509,9 +509,16 @@ function payDlg(no, deliver) {
     if (ok) { closeDlg(); toast(deliver ? "تم تسجيل الدفعة وتسليم الجهاز" : "تم تسجيل الدفعة"); }
   });
 }
-async function setStatus(no, s, force) {
+/* إيصال قديم أخذه زبونان بالرقم نفسه: نتأكد من صاحب الجهاز قبل التسليم */
+const twinOf = d => db.devices.find(x => x !== d && (d.was ? x.no === d.was : x.was === d.no));
+async function setStatus(no, s, force, sure) {
   const d = find(no);
   if (!d) return;
+  const twin = s === 3 && !force && !sure && twinOf(d);
+  if (twin) {
+    ask("تأكد من صاحب الجهاز", `رقم الإيصال ${num(d.was || d.no)} موجود عند زبونين. هذا الجهاز: <strong>${esc(d.model)}</strong> لـ <strong>${esc(d.name)}</strong>، جواله ${num(d.phone)}.<br>الثاني: ${esc(twin.model)} لـ ${esc(twin.name)}، جواله ${num(twin.phone)}.`, "نعم، هو صاحب الجهاز", () => setStatus(no, 3, false, true));
+    return;
+  }
   if (s === 3 && !force && leftOf(d) > 0) { payDlg(no, true); return; }
   const ok = await op("status", { no, status: s });
   if (!ok) return;
