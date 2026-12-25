@@ -104,3 +104,8 @@
 .zx [data-dropzone] { background: var(--zx-deep); border-color: var(--zx-line); color: #fff; }
 .zx [data-dropzone] p { color: var(--zx-soft); }
 .zx [data-dropzone] svg { color: var(--zx-teal); }
+/* the offer page's picture of the try-out month borrows the screen's look, not its page frame (coordinator, 2026-12-25: a 780px empty block at 360) */
+.zx.zx-scene { min-height: 0; padding: 0; background: transparent; margin: 0; }
+/* the start screen: room between the explanation and the upload box, and the box's button as the page's main act */
+.zx .zx-start .zx-takes { margin-block-end: 24px; }
+.zx [data-dropzone] button { width: 100%; max-width: 420px; min-height: 52px; border: 0; border-radius: 12px; background: var(--zx-teal); color: var(--zx-teal-ink); font-weight: 700; font-size: 1.05rem; }
