@@ -3,7 +3,7 @@ import React from "react";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { AI_SERVICES, aiServicePath, SERVICE_GROUPS, STORE_SERVICES, serviceAnchor, servicePath, servicesOf } from "@shared/storeServices";
+import { AI_SERVICES, aiServicePath, LEAD_SERVICES, SERVICE_GROUPS, STORE_SERVICES, serviceAnchor, servicePath, servicesOf } from "@shared/storeServices";
 
 const state = vi.hoisted(() => ({ language: "ar" as "ar" | "en" | "ur", group: undefined as string | undefined, items: [] as unknown[], mutate: vi.fn(), isSuccess: false, error: null as null | { message: string } }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: state.language, isArabic: state.language === "ar" }) }));
@@ -22,7 +22,7 @@ afterEach(() => { cleanup(); state.language = "ar"; state.group = undefined; sta
 describe("the services on the store's front (owner, 2026-12-24 «جهّز قسم الخدمات»)", () => {
   it("shows the seven groups with every service, its two speeds side by side with the price before and with VAT and the days, and the way to its own place", () => {
     const { container } = render(<ServicesSection />);
-    expect(Array.from(container.querySelectorAll("[data-service-group]")).map(card => card.getAttribute("data-service-group"))).toEqual(SERVICE_GROUPS.map(group => group.id));
+    expect(Array.from(container.querySelectorAll("article[data-service-group]")).map(card => card.getAttribute("data-service-group"))).toEqual(SERVICE_GROUPS.map(group => group.id));
     const rows = Array.from(container.querySelectorAll("a[data-service]"));
     expect(rows.map(row => row.getAttribute("href"))).toEqual(SERVICE_GROUPS.flatMap(group => servicesOf(group.id).map(servicePath)));
     const check = container.querySelector('a[data-service="SCHEDULE_CHECK"]')?.textContent ?? "";
@@ -34,6 +34,19 @@ describe("the services on the store's front (owner, 2026-12-24 «جهّز قسم
     expect(ai.map(row => row.getAttribute("href"))).toEqual(AI_SERVICES.map(aiServicePath));
     for (const row of ai) { expect(row.textContent).toMatch(/متاحة|بعرض سعر|قيد التطوير/); expect(row.textContent).not.toMatch(/ريال/); }
     expect(container.querySelector('[data-cta="order-service"]')?.getAttribute("href")).toBe("/services#order");
+  });
+
+  it("leads with the owner's five, documents first, before the groups; a priced one shows its lowest price and a quoted one no price (2026-12-25)", () => {
+    for (const page of [<ServicesSection key="front" />, <Services key="page" />]) {
+      const { container } = render(page);
+      const five = Array.from(container.querySelectorAll("a[data-lead]"));
+      expect(five.map(link => link.getAttribute("data-lead"))).toEqual(["documents", "automation", "dashboards", "site-test", "app-repair"]);
+      expect(five.map(link => link.getAttribute("href"))).toEqual(LEAD_SERVICES.map(lead => lead.path));
+      ["199", "419", "559"].forEach((price, index) => expect(five[index].textContent, String(index)).toContain(price));
+      for (const link of five.slice(3)) { expect(link.textContent).toContain("بعرض سعر"); expect(link.textContent).not.toMatch(/ريال|\d/); }
+      expect(five[4].compareDocumentPosition(container.querySelector("article[data-service-group]")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      cleanup();
+    }
   });
 
   it("follows the price the owner sets in the store for a service that has a price row", () => {
@@ -80,7 +93,7 @@ describe("a group's page", () => {
     const { container } = render(<Services />);
     expect(container.querySelectorAll("[data-condition]")).toHaveLength(2);
     expect(container.querySelector('input[type="file"], [data-cta="pay"], [data-payment]')).toBeNull();
-    expect(container.textContent).toContain("إلكتروني عبر ميسر");
+    expect(container.textContent).toContain("بتحويل بنكي، بعد أن نتفق كتابةً على النطاق والموعد");
     expect(container.textContent).toContain("ولا يلزمك بشيء");
     expect(container.textContent).not.toMatch(/IBAN|آيبان|linkedin/i);
   });
@@ -163,6 +176,13 @@ describe("ordering a service", () => {
     expect(container.querySelector('[data-order="form"] .sv-chosen')?.textContent).toContain("دراسة جدوى");
   });
 
+  it("a link that names a service opens the form with it chosen", () => {
+    state.group = "planning"; window.location.hash = "#order-p6-small";
+    const { container } = render(<Services />);
+    window.location.hash = "";
+    expect(container.querySelector('[data-order="form"] .sv-chosen')?.textContent).toContain("300 نشاط");
+  });
+
   it("after the order: when we answer, what happens next, and that nothing was paid", () => {
     state.group = "real-estate"; state.isSuccess = true;
     const { container } = render(<Services />);
@@ -173,8 +193,8 @@ describe("ordering a service", () => {
     expect(done.querySelector("form")).toBeNull();
   });
 
-  it("NEGATIVE: no services page, form or thank-you names a bank transfer, a card brand or a date for payment, in any language (owner, 2026-12-25: Moyasar, not bank transfer)", () => {
-    const paid = { ar: "ميسر", en: "Moyasar", ur: "Moyasar" };
+  it("NEGATIVE: no services page, form or thank-you shows an account number, a card brand or a date for payment; all say to agree in writing before a transfer (owner, 2026-12-25 «نعم، للخدمات فقط»)", () => {
+    const paid = { ar: ["بتحويل بنكي", "كتابةً"], en: ["bank transfer", "in writing"], ur: ["بینک ٹرانسفر", "تحریری"] };
     for (const language of ["ar", "en", "ur"] as const) {
       state.language = language;
       for (const isSuccess of [false, true]) {
@@ -182,9 +202,10 @@ describe("ordering a service", () => {
         for (const group of [undefined, ...SERVICE_GROUPS.map(item => item.id)]) {
           state.group = group;
           const { container } = render(<><ServicesSection /><Services /></>);
-          const text = container.textContent ?? "";
-          expect(text, `${language} ${group}`).toContain(paid[language]);
-          expect(text, `${language} ${group}`).not.toMatch(/تحويل بنكي|التحويل البنكي|بالتحويل|حوالة|bank transfer|wire transfer|بینک ٹرانسفر|بینک منتقلی|\bIBAN\b|آيبان|visa|mastercard|\bmada\b|apple pay/i);
+          // each text by itself, so figures drawn side by side do not read as one long number
+          const text = Array.from(container.querySelectorAll("*")).flatMap(node => Array.from(node.childNodes).filter(child => child.nodeType === Node.TEXT_NODE).map(child => child.textContent ?? "")).join("\n");
+          for (const part of paid[language]) expect(text, `${language} ${group}`).toContain(part);
+          expect(text, `${language} ${group}`).not.toMatch(/\bIBAN\b|آيبان|\bSA\d{2}|\d{10,}|visa|mastercard|\bmada\b|apple pay/i);
           cleanup();
         }
       }
