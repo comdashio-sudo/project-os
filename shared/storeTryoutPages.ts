@@ -66,9 +66,9 @@ export const TRYOUT_PAGES: Readonly<Record<string, TryoutPage>> = {
   },
   CV_STUDIO: {
     problem: w("ترسل السيرة نفسها لكل وظيفة، فلا يرى صاحب العمل ما يبحث عنه في الثواني الأولى.", "You send the same CV to every job, so the employer does not see what they look for in the first seconds."),
-    solution: w("يقارن سيرتك بمطالب الوظيفة، ويقدّم السطور التي تهمها، ويفرّق بين مهارة أثبتّها بعمل ومهارة ذكرتها فقط، ويقول ما ينقصك دون أن يكتبه عنك. ثم يفحص الفجوات والأرقام والطول.", "It compares your CV with the job's needs, moves up the lines that matter to it, tells a skill you proved from one you only listed, and says what is missing without writing it for you. Then it checks gaps, figures and length."),
+    solution: w("يقارن سيرتك بمطالب الوظيفة، ويقدّم السطور التي تهمها، ويسألك أمام كل مطلب: هل يثبته هذا السطر؟ ولا يُعد مثبتاً قبل أن تقول نعم، ويقول ما ينقصك دون أن يكتبه عنك. ثم يفحص الفجوات والأرقام والطول.", "It compares your CV with the job's needs, moves up the lines that matter to it, asks beside each need whether your line proves it and counts nothing before you say yes, and says what is missing without writing it for you. Then it checks gaps, figures and length."),
     audience: w("للباحثين عن عمل، ولمن يغيّر مجاله أو يتقدم لأكثر من وظيفة.", "For job seekers, and for anyone changing field or applying to more than one job."),
-    how: [w("اختر الوظيفة", "Pick the job"), w("شاهد ما تثبته سيرتك وما ينقصها", "See what your CV proves and what it lacks"), w("اختر الشكل واللغة", "Choose the look and the language")],
+    how: [w("اختر الوظيفة", "Pick the job"), w("أجب: هل يثبت سطرك المطلب؟", "Answer: does your line prove the need?"), w("اختر الشكل واللغة", "Choose the look and the language")],
     faq: [{ q: w("هل يضمن تجاوز أنظمة الفرز؟", "Does it guarantee passing screening systems?"), a: w("لا أحد يضمن ذلك. نفحص الوضوح والمطابقة بقواعد مكتوبة، ولا نعد بقبول.", "Nobody can guarantee that. We check clarity and match by written rules and promise no acceptance.") }],
   },
   BOOKING_AGENT: {

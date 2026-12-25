@@ -319,27 +319,38 @@ type Pair = [string, string];
 type Point = { id: string; t: Pair; hit?: boolean };
 type Cv = { jobs: { id: string; from: number; to: number | null; points: Point[] }[]; skills: { id: string; t: Pair }[]; summary: Pair; studies: { id: string; what: Pair; at: Pair; year: number | null }[] };
 type Aim = { id?: string; wants: { id: string; text: Pair; must: boolean }[] };
-type CvTool = { sample: () => { cv: Cv; jobs: Aim[]; now: number }; match: (cv: Cv, job: Aim, picks?: Record<string, string>, now?: number) => { shown: string[]; said: string[]; missing: string[]; must: string[]; score: number; rows: { kind: string; line: { id: string; t: Pair } | null; short: boolean }[] }; wants: (ad: string) => Aim["wants"]; tidy: (line: string, k: 0 | 1) => string | null; holes: (cv: unknown, k: 0 | 1) => { at: string }[]; figures: (s: string) => number[]; fit: (cv: Cv, job: Aim) => Cv; gaps: (cv: Cv, now: number) => { months: number }[]; months: (cv: Cv, now: number) => number };
+type CvTool = { sample: () => { cv: Cv; jobs: Aim[]; now: number; picks: Record<string, string> }; match: (cv: Cv, job: Aim, picks?: Record<string, string>, now?: number) => { shown: string[]; said: string[]; missing: string[]; must: string[]; score: number; rows: { kind: string; line: { id: string; t: Pair } | null; short: boolean; warn: { id: string; word: string }[][] }[] }; wants: (ad: string) => Aim["wants"]; tidy: (line: string, k: 0 | 1) => string | null; holes: (cv: unknown, k: 0 | 1) => { at: string }[]; figures: (s: string) => number[]; fit: (cv: Cv, job: Aim) => Cv; gaps: (cv: Cv, now: number) => { months: number }[]; months: (cv: Cv, now: number) => number };
 
 describe("CV studio", () => {
-  const E = engine<CvTool>("cv-studio", "CvEngine"), { cv, jobs, now } = E.sample();
+  const E = engine<CvTool>("cv-studio", "CvEngine"), { cv, jobs, now, picks } = E.sample();
   it("ordering for a job adds nothing and drops nothing, and what the job asks for comes first", () => {
     const words = (item: Cv) => item.jobs.map(job => job.points.map(point => point.t.join()).sort());
     for (const job of jobs) { const fit = E.fit(cv, job); expect(words(fit)).toEqual(words(cv)); expect(fit.skills.map(skill => skill.id).sort()).toEqual(cv.skills.map(skill => skill.id).sort()); for (const work of fit.jobs) { const hits = work.points.map(point => !!point.hit); expect(hits).toEqual([...hits].sort((a, b) => Number(b) - Number(a))); } }
   });
-  it("tells proved from only listed from missing, as the store's picture shows", () => {
-    const result = E.match(cv, jobs.find(job => job.id === "analyst")!); expect(figures("CV_STUDIO")).toEqual([result.shown, result.said, result.missing].map(list => String(list.length))); expect(result.must).toEqual(["forecast"]);
+  it("tells what the person confirmed from only listed from missing, as the store's picture shows", () => {
+    const result = E.match(cv, jobs.find(job => job.id === "analyst")!, picks); expect(figures("CV_STUDIO")).toEqual([result.shown, result.said, result.missing].map(list => String(list.length))); expect(result.must).toEqual(["forecast"]);
   });
   it("answers a pasted advert with the person's own lines, and never counts too few years or another degree as proof", () => {
     const ad = E.wants("المتطلبات:\n- بكالوريوس محاسبة\n- خبرة 5 سنوات في إعداد الإقرارات الضريبية\n- خبرة 15 سنة في الإقفال الشهري\n- ماجستير في المالية\nيفضل: Power BI"); expect(ad.map(want => want.must)).toEqual([true, true, true, true, false]);
-    const { rows, must } = E.match(cv, { wants: ad }, {}, now); expect(rows.map(row => [row.kind, row.line?.id ?? null])).toEqual([["shown", "e1"], ["ask", "p2"], ["said", "p1"], ["missing", null], ["said", "s4"]]); expect(rows[2].short).toBe(true); expect(must).toEqual(["w3"]);
+    const { rows, must } = E.match(cv, { wants: ad }, {}, now); expect(rows.map(row => [row.kind, row.line?.id ?? null])).toEqual([["ask", "e1"], ["ask", "p2"], ["said", "p1"], ["missing", null], ["said", "s4"]]); expect(rows[2].short).toBe(true); expect(must).toEqual(["w3"]);
   });
-  it("calls a need proved only when it is certain, and asks the person about the rest", () => {
-    const says = (line: string, need: string) => { const own = { ...cv, summary: ["", ""] as Pair, studies: [], skills: [], jobs: [{ id: "j", title: ["", ""] as Pair, from: now - 24, to: null, points: [{ id: "p", t: [line, ""] as Pair }] }] }; return (["", "p"] as const).map(pick => E.match(own, { wants: E.wants(need) }, pick ? { [need]: pick } : {}, now).rows[0].kind); };
-    expect(says("أدرت فريقاً من 3 محاسبين", "قيادة فريق")).toEqual(["shown", "shown"]);
-    // help is not the work, Odoo is not SAP, a course is not experience, drawings are not accounts: each is a question, and the person's own yes settles it
-    for (const [line, need] of [["ساعدت في إعداد القوائم المالية", "إعداد القوائم المالية"], ["سجلت الفواتير في نظام Odoo", "خبرة في نظام SAP"], ["حضرت تدريباً على Power BI", "Power BI"], ["أشرفت على تنفيذ 3 مبانٍ", "قيادة فريق"], ["Built the shop pages in React", "Node.js"]]) expect(says(line, need)).toEqual(["ask", "shown"]);
+  const alone = (line: string, need: string, pick = "") => { const own = { ...cv, summary: ["", ""] as Pair, studies: [], skills: [], jobs: [{ id: "j", title: ["", ""] as Pair, from: now - 24, to: null, points: [{ id: "p", t: (/[\u0621-\u064A]/.test(line) ? [line, ""] : ["", line]) as Pair }] }] }; return E.match(own, { wants: E.wants(need) }, pick ? { [need]: pick } : {}, now).rows[0]; };
+  // quality, 2026-12-25: twelve of forty needs were «proved» by lines that said the opposite; the need's words in a line are now never proof alone
+  it("no need is proved before the person says yes, however plainly the line says it", () => {
+    for (const [line, need] of [["أدرت فريقاً من 3 محاسبين", "قيادة فريق"], ["Built 7 Power BI dashboards", "Power BI"], ["ساعدت في إعداد القوائم المالية", "إعداد القوائم المالية"], ["سجلت الفواتير في نظام Odoo", "خبرة في نظام SAP"], ["Built the shop pages in React", "Node.js"]]) {
+      expect(alone(line, need).kind, line).toBe("ask"); expect(alone(line, need, "p").kind, line).toBe("shown"); expect(alone(line, need, "not:p").kind, line).toBe("missing"); expect(alone(line, need, "none").kind, line).toBe("missing");
+    }
+    for (const job of jobs) expect(E.match(cv, job, {}, now).shown).toEqual([]);
+    expect(E.match(cv, { wants: E.wants("خبرة 5 سنوات") }, {}, now).rows[0]).toMatchObject({ kind: "ask", line: null }); expect(E.match(cv, { wants: E.wants("خبرة 5 سنوات") }, { "خبرة 5 سنوات": "dates" }, now).rows[0].kind).toBe("shown"); expect(E.match(cv, { wants: E.wants("خبرة 25 سنة") }, { "خبرة 25 سنة": "dates" }, now).rows[0].kind).toBe("missing");
     expect(E.match(cv, { wants: E.wants("بكالوريوس هندسة") }, {}, now).rows[0].kind).toBe("missing");
+  });
+  it("shows beside the question the very word that may turn the line against the need", () => {
+    const traps = [["شهادة PMP انتهت في 2022", "شهادة PMP", "expired", "انتهت"], ["PMP certificate lapsed in 2022", "PMP certificate", "expired", "lapsed"], ["بانتظار نتيجة اختبار PMP", "شهادة PMP", "pending", "بانتظار"], ["Transferable iqama is pending", "Transferable iqama", "pending", "pending"], ["لم نصل إلى أهداف المبيعات", "تحقيق أهداف المبيعات", "missed", "لم نصل"], ["Sales were 20% below target", "Sales targets", "missed", "below target"], ["نفذ فريق آخر ضبط التكاليف", "ضبط التكاليف", "others", "فريق آخر"], ["Payroll was run by another team", "Payroll", "others", ""], ["ساعدت في إعداد الميزانيات", "إعداد الميزانيات", "part", "ساعدت"], ["Taking an AutoCAD course", "AutoCAD", "learn", "course"], ["صورت المخططات الإنشائية للمكتب", "المخططات الإنشائية", "paper", "صورت"], ["Received Primavera P6 schedules", "Primavera P6", "paper", "Received"], ["Not available for night shifts", "Night shifts", "not", "Not"], ["الفرنسية: ضعيف", "اللغة الفرنسية", "level", "ضعيف"], ["Managed a budget of 300,000 riyals", "Managing a budget of 5 million riyals", "less", "300000"]];
+    for (const [line, need, id, word] of traps) { const row = alone(line, need), flags = row.warn.flat(); expect(row.kind, line).toBe("ask"); expect(flags.map(flag => flag.id), line).toContain(id); if (word) expect(flags.map(flag => flag.word), line).toContain(word); }
+    // a line that says it plainly has no warning; a word the need itself speaks of is no warning either
+    for (const [line, need] of [["Filed the VAT returns every quarter with no fines", "VAT returns"], ["استلمت 60 شحنة بضائع أسبوعياً وفحصتها", "استلام البضائع"], ["قدت فريقاً من 8 فنيين", "قيادة فريق من 5 أشخاص"], ["Kept the project cost 3% under budget", "Cost control"]]) expect(alone(line, need).warn.flat(), line).toEqual([]);
+    // such a line is never moved up in the file by itself
+    const own = { ...cv, jobs: [{ ...cv.jobs[0], points: [{ id: "a", t: ["", "Wrote the weekly plan"] as Pair }, { id: "b", t: ["", "Missed the sales targets"] as Pair }] }] }; expect(E.fit(own, { wants: E.wants("Sales targets") }).jobs[0].points.map(point => point.id)).toEqual(["a", "b"]);
   });
   it("offers a stronger opening only when nothing else changes, and never makes a smaller part bigger", () => {
     expect(E.tidy("قمت بإعداد كشوف الرواتب لـ 40 موظفاً ومتابعة العملاء", 0)).toBe("أعددت كشوف الرواتب لـ 40 موظفاً وتابعت العملاء"); expect(E.tidy("Responsible for managing 3 branches", 1)).toBe("Managed 3 branches");

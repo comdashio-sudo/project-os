@@ -136,7 +136,7 @@ export const STAGES: Readonly<Record<string, StageSpec>> = {
     kind: "ledger", look: "figures", label: w("مثال متحرك: سيرة تُقارن بوظيفة", "Moving example: a CV compared with a job"),
     paper: { title: w("سيرة محاسب", "An accountant's CV"), meta: MADE_UP, lines: [{ label: w("وظائف سابقة", "Past jobs"), value: "3" }, { label: w("إنجازات مكتوبة", "Achievements written"), value: "7" }, { label: w("هل تناسب «محلل مالي»؟", "Does it suit “financial analyst”?"), value: "?" }] },
     title: w("السيرة أمام الوظيفة", "The CV against the job"), status: [w("يقرأ المطالب", "Reading the needs"), w("يرتّب السطور", "Ordering the lines"), w("النتيجة جاهزة", "The result is ready")],
-    rows: [{ label: w("مطالب تثبتها السيرة", "Needs the CV proves"), value: "2", tone: "ok" }, { label: w("مذكورة بلا دليل", "Listed with no proof"), value: "2", tone: "warn" }, { label: w("ليست في السيرة", "Not in the CV"), value: "1", tone: "bad" }],
+    rows: [{ label: w("مطالب أكّد أن سيرته تثبتها", "Needs they confirmed their CV proves"), value: "2", tone: "ok" }, { label: w("مذكورة بلا دليل", "Listed with no proof"), value: "2", tone: "warn" }, { label: w("ليست في السيرة", "Not in the CV"), value: "1", tone: "bad" }],
     verdict: { tone: "warn", text: w("ينقصها مطلب أساسي واحد: لا نكتبه عنك، بل نخبرك به.", "One main need is missing: we do not write it for you, we tell you.") },
   },
   EXAM_BUILDER: {

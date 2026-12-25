@@ -187,7 +187,7 @@ export const TRYOUTS_UR: Record<string, string> = {
   "Reading the needs": "ضرورتیں پڑھی جا رہی ہیں",
   "Ordering the lines": "سطریں ترتیب دی جا رہی ہیں",
   "The result is ready": "نتیجہ سامنے ہے",
-  "Needs the CV proves": "ضرورتیں جو سی وی ثابت کرتی ہے",
+  "Needs they confirmed their CV proves": "ضرورتیں جن کی انہوں نے سی وی سے تصدیق کی",
   "Listed with no proof": "درج ہے مگر ثبوت نہیں",
   "Not in the CV": "سی وی میں نہیں",
   "One main need is missing: we do not write it for you, we tell you.": "ایک اہم ضرورت غائب ہے: ہم اسے آپ کی طرف سے نہیں لکھتے، آپ کو بتاتے ہیں۔",
