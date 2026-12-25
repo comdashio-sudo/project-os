@@ -3,3 +3,6 @@
 .ac-date{color-scheme:dark}
 .ac-code{letter-spacing:.05em}
 @media (min-width:640px){.ac-fit{width:fit-content}}
+/* a tool's whole name on a phone: the choice takes a second line instead of ending in dots */
+[data-page="store-access-codes"] [data-slot="select-trigger"]{height:auto}
+[data-page="store-access-codes"] [data-slot="select-value"],[data-page="store-access-codes"] [data-slot="select-value"] *{white-space:normal;overflow:visible;-webkit-line-clamp:unset}
