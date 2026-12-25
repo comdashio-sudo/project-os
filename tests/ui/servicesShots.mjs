@@ -62,6 +62,8 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
     if (errors.length) fail(at(name), errors.join(" | "));
     report.push({ where: at(name), title: facts.title, height: facts.height });
   };
+  // the price is read before the first scroll (critic's walk, 26 Dec 2026: it stood four screens down)
+  const priceFirst = async name => { const end = await page.locator(".sv-top .sv-speeds").evaluate(box => box.getBoundingClientRect().bottom + window.scrollY); if (end > page.viewportSize().height) fail(at(name), `the price ends at ${Math.round(end)}, below the first screen`); };
   const still = () => page.addStyleTag({ content: ".sl-top,.sl-mbar{position:static!important}.sl-mbar{display:none!important}" });
 
   await open("/products"); await look("store");
@@ -79,7 +81,7 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
   await page.locator("img").evaluateAll(images => images.forEach(image => { image.loading = "eager"; })); await settle();
   await page.screenshot({ path: file("03-all"), fullPage: true });
   for (const [index, group] of GROUPS.entries()) {
-    await open(`/services/${group}`); await look(group);
+    await open(`/services/${group}`); await look(group); if (group !== "ai") await priceFirst(group);
     await page.screenshot({ path: file(`${10 + index}-${group}`) });
     await still();
     await page.locator("img").evaluateAll(images => images.forEach(image => { image.loading = "eager"; })); await settle();
@@ -93,7 +95,7 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
     }
   }
   // the worked dashboard: a month pressed on its chart, a branch far below its target, and the rows it came from
-  await open("/services/sales-dashboard"); await look("dashboard"); await still();
+  await open("/services/sales-dashboard"); await look("dashboard"); await priceFirst("dashboard"); await still();
   await page.screenshot({ path: file("50-dashboard-full"), fullPage: true });
   await page.locator("[data-sample=dashboard]").screenshot({ path: file("51-dashboard") });
   await page.locator(".db-branches button").nth(3).click(); await page.locator(".db-bars button").nth(9).click(); await settle(); await look("dashboard-branch");
@@ -102,7 +104,7 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
   await page.locator("[data-sample=dashboard] .dx-tabs button").first().click(); await settle(); await look("dashboard-rows");
   await page.locator("[data-sample=dashboard]").screenshot({ path: file("53-dashboard-rows") });
   // the worked reminders: a morning of three, then one with nothing new
-  await open("/services/invoice-reminders"); await look("reminders"); await still();
+  await open("/services/invoice-reminders"); await look("reminders"); await priceFirst("reminders"); await still();
   await page.screenshot({ path: file("60-reminders-full"), fullPage: true });
   await page.locator("[data-sample=reminders]").screenshot({ path: file("61-reminders") });
   if (await page.locator(".rm-mails li").count() !== 3) fail(at("reminders"), "the first morning does not show its three messages");
@@ -115,7 +117,7 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
   if (!/1,119/.test(await page.locator("[data-order=form] .sv-chosen").innerText())) fail(at("old-page"), "the form does not hold the service");
   await page.screenshot({ path: file("36-old-page-order") });
   // the worked sample of documents to Excel: a row pressed is framed on its paper and enlarged under it; the other two problems; both files open
-  await open("/services/documents-to-excel"); await look("documents"); await still();
+  await open("/services/documents-to-excel"); await look("documents"); await priceFirst("documents"); await still();
   await page.screenshot({ path: file("40-documents-full"), fullPage: true });
   for (const [tab, name] of [[0, "stamp"], [1, "missing"], [2, "copy"]]) {
     await page.locator(".dx-tabs button").nth(tab).click(); await settle(); await look(`documents-${name}`);

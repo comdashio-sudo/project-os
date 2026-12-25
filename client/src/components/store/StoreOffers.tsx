@@ -6,7 +6,8 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage, type Language } from "@/lib/language";
 import { trpc } from "@/lib/trpc";
 import type { CatalogLanguage } from "@shared/productCatalog";
-import { forBuyers, ownFileOpen, saleOpen, toolStaticPath, WEEK_TRIAL_TOOLS } from "@shared/storeCatalog";
+import { FREE_TRY_WORDS } from "./freeTryWords";
+import { forBuyers, ownFileOpen, saleOpen, toolStaticPath, tryoutOpen, WEEK_TRIAL_TOOLS } from "@shared/storeCatalog";
 import { STORE_NEEDS, say, type StoreNeed } from "@shared/storeMarketing";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
@@ -127,7 +128,7 @@ export function OfferActions({ offer, language, actions, primaryClass, secondary
   let primary: React.ReactNode = null;
   // owner, 2026-12-23: a tool closed to the buyer's own file (OWN_FILE_CLOSED) leads to its ready example, never to a trial on the buyer's file
   if (offer.kind === "tool" && !ownFileOpen(offer.id) && !toolStaticPath(offer.id)) primary = <Link href={offerPath(offer, lang)} className={primaryClass} data-cta="see-example">{t.seeExample}</Link>;
-  else if (offer.kind === "tool") primary = <button type="button" className={primaryClass} data-cta="try-tool" onClick={() => actions.tryTool(offer.id)}>{toolStaticPath(offer.id) ? (ownFileOpen(offer.id) ? t.tryOwn : t.tryExample) : offer.pitch.readiness === "live" ? (WEEK_TRIAL_TOOLS.includes(offer.id) ? t.tryWeek : t.tryNow) : t.seePreview}</button>;
+  else if (offer.kind === "tool") primary = <button type="button" className={primaryClass} data-cta="try-tool" onClick={() => actions.tryTool(offer.id)}>{toolStaticPath(offer.id) ? (tryoutOpen(offer.id) ? FREE_TRY_WORDS.button[lang] : ownFileOpen(offer.id) ? t.tryOwn : t.tryExample) : offer.pitch.readiness === "live" ? (WEEK_TRIAL_TOOLS.includes(offer.id) ? t.tryWeek : t.tryNow) : t.seePreview}</button>;
   else if (offer.kind === "package") primary = <button type="button" className={primaryClass} data-cta="choose-product" onClick={() => actions.choosePackage(offer.id)}>{t.startCompany}</button>;
   else if (offer.kind === "product") {
     const href = tasleemStart(offer, lang);

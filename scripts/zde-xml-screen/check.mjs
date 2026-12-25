@@ -1,0 +1,82 @@
+// The e-invoice month screen on a real screen (phone 360 × 780, desktop 1440 × 900), with the try-out month (coordinator 2026-12-24, round 2):
+// - before the tap, a small finished example of the result; one tap opens the month;
+// - first, three figures (invoices fine, to send back, questions) and the VAT at stake; the coverage sentence small, with «ما الذي لم نفحصه»;
+// - one folded line per invoice to send back, with invoice, supplier, cause and riyals, largest first; a halala or two in «فروق تقريب» at the end;
+// - opening a line shows what the invoice says and what it should be, the differences that follow folded, and the supplier message to copy;
+// - the whole result, nothing opened, fits in three phone screens;
+// - believable names: no planted-fault file names; thousands separators;
+// - the workbook's note, and nothing that says ready for a VAT return or accepted by ZATCA; the promise in three languages; no sideways scroll, no errors.
+//   PLAYWRIGHT=/opt/node-tools/node_modules/playwright/index.js CHROMIUM=/tmp/chromium node scripts/zde-xml-screen/check.mjs <out dir>
+const pw = await import(process.env.PLAYWRIGHT ?? "playwright"); const { chromium } = pw.chromium ? pw : pw.default;
+import http from "node:http"; import fs from "node:fs"; import path from "node:path";
+const dist = "/tmp/zde-xml-screen-dist"; const out = path.resolve(process.argv[2] ?? "/tmp/zde-xml-screen-shots"); fs.mkdirSync(out, { recursive: true });
+const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css" };
+const server = http.createServer((req, res) => { const p = path.join(dist, decodeURIComponent(new URL(req.url, "http://x").pathname)); const f = fs.existsSync(p) && fs.statSync(p).isFile() ? p : path.join(dist, "index.html"); res.writeHead(200, { "content-type": types[path.extname(f)] ?? "application/octet-stream" }); fs.createReadStream(f).pipe(res); }).listen(0);
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ["--no-sandbox"] });
+let failures = 0; const fail = (...a) => { failures++; console.log("FAIL", ...a); };
+const num = s => Number(String(s).replace(/[^\d.]/g, ""));
+for (const width of [360, 1440]) {
+  const H = width < 600 ? 780 : 900;
+  const ctx = await browser.newContext({ viewport: { width, height: H }, deviceScaleFactor: width < 600 ? 2 : 1, reducedMotion: "reduce", locale: "ar-SA", hasTouch: width < 600 });
+  const page = await ctx.newPage(); const errs = [];
+  page.on("console", m => { if (m.type() === "error") errs.push(m.text()); }); page.on("pageerror", e => errs.push(String(e)));
+  await page.goto(`http://localhost:${server.address().port}/`);
+  if (!(await page.isVisible("[data-example]"))) fail("no example before the tap", width);
+  await page.screenshot({ path: path.join(out, `start-ar-${width}.png`) });
+  await page.click("[data-cta=zx-sample]");
+  await page.waitForSelector("[data-counts]", { timeout: 15000 });
+  const look = await page.evaluate(() => {
+    const t = s => document.querySelector(s)?.textContent ?? "";
+    const rows = [...document.querySelectorAll("[data-faults] > .zx-list > .zx-row")].map(r => ({ inv: r.getAttribute("data-invoice"), seller: r.querySelector("bdi")?.textContent, cause: r.querySelector(".zx-cause")?.textContent, amount: r.querySelector(".zx-amount")?.firstChild?.textContent, label: r.querySelector(".zx-amount small")?.textContent }));
+    return {
+      firstAfterHead: document.querySelector(".zx-head")?.nextElementSibling?.hasAttribute("data-counts"),
+      figs: [...document.querySelectorAll("[data-figures] > div")].map(d => [d.getAttribute("data-fig"), d.querySelector("b")?.textContent]),
+      stake: t("[data-stake]"), rows, rounding: document.querySelectorAll("[data-rounding] .zx-row").length,
+      text: document.body.innerText, height: document.documentElement.scrollHeight, wide: document.documentElement.scrollWidth > innerWidth + 1,
+      names: [...document.querySelectorAll("[data-missing-file] .zx-fname")].map(e => e.textContent),
+      book: t("[data-workbook] .zx-small"), missing: [...document.querySelectorAll("[data-missing-file]")].map(e => [e.getAttribute("data-missing-file"), e.querySelector(".zx-state")?.textContent]),
+    };
+  });
+  console.log(width, JSON.stringify({ ...look, text: undefined }));
+  if (!look.firstAfterHead) fail("the figures are not first", width);
+  if (look.figs.map(f => f[0]).join() !== "fine,back,ask" || look.figs.some(f => !/^\d+$/.test(f[1] ?? ""))) fail("three figures", look.figs);
+  if (!/\d,\d{3}\.\d\d/.test(look.stake)) fail("VAT at stake without thousands separator", look.stake);
+  if (!look.rows.length || look.rows.some(r => !r.inv || !r.seller || !r.cause || r.amount === undefined)) fail("a line without invoice, supplier, cause or riyals", width);
+  const amounts = look.rows.map(r => num(r.amount)); if (amounts.join() !== [...amounts].sort((a, b) => b - a).join()) fail("lines not largest first", amounts);
+  if (!look.rounding) fail("no rounding group", width);
+  if (Number(look.figs.find(f => f[0] === "back")?.[1]) !== look.rows.length) fail("the send-back tile doesn't match the list", look.figs, look.rows.length);
+  if (look.names.some(n => /\.(png|jpe?g|pdf|xml)$/i.test(n ?? ""))) fail("a file name shown with its extension in an Arabic line", look.names);
+  if (/فاتورة سليمة/.test(look.text)) fail("«فاتورة سليمة» says more than was checked", width);
+  if (look.rows.some(r => Number(String(r.amount).replace(/[^\d.]/g, "")) > 2 && !/شامل الضريبة/.test(r.label ?? ""))) fail("a riyal figure without what it covers", width);
+  if (/fault-|Sample |Example /.test(look.text)) fail("made-up test names on the page", width);
+  if (/جاهزة للإقرار|جاهز للإقرار|تقبله الهيئة|مقبولة لدى الهيئة|فُحصت بالكامل/.test(look.text)) fail("the page claims more than was checked", width);
+  if (!look.book.includes("فُحصت فقط") || !look.book.includes("ليست مبالغ جاهزة لإقرار")) fail("workbook note", look.book);
+  if (!look.missing.some(m => m[1] === "صورة، لم نقرأ رمزها")) fail("the unread picture is not named as such", width);
+  if (width < 600 && look.height > 3 * H) fail("the result needs more than three phone screens", look.height, 3 * H);
+  if (look.wide) fail("sideways scroll", width);
+  await page.screenshot({ path: path.join(out, `month-ar-${width}.png`) });
+  await page.screenshot({ path: path.join(out, `month-ar-${width}-full.png`), fullPage: true });
+  // the largest line opened: what it says and should be, the follow-on differences folded, the message to copy
+  const first = page.locator("[data-faults] > .zx-list > .zx-row").first();
+  await first.locator("summary").first().click();
+  const opened = await first.evaluate(r => ({ nums: r.querySelectorAll(".zx-open > .zx-diff .zx-nums").length, follows: r.querySelector("[data-follows]")?.getAttribute("data-follows"), followsOpen: r.querySelector("[data-follows]")?.hasAttribute("open"), msg: r.querySelector(".zx-msg")?.textContent ?? "", copy: Boolean(r.querySelector("[data-copy]")) }));
+  console.log(width, "opened", JSON.stringify(opened));
+  if (!opened.nums || !opened.follows || opened.followsOpen || !opened.copy || !/\d,\d{3}\.\d\d/.test(opened.msg)) fail("opened line", JSON.stringify(opened));
+  await first.screenshot({ path: path.join(out, `line-open-ar-${width}.png`) });
+  await first.locator("[data-copy]").click();
+  const said = await page.waitForFunction(() => document.querySelector("[data-faults] .zx-row [data-copy]")?.textContent === "نُسخت الرسالة", null, { timeout: 3000 }).then(() => true, () => false);
+  if (!said) fail("copy press did not say copied", width);
+  await first.locator("[data-follows] > summary").click();
+  await first.screenshot({ path: path.join(out, `line-follows-ar-${width}.png`) });
+  if (errs.length) fail("console", width, errs.join(" | "));
+  for (const lang of ["ar", "en", "ur"]) {
+    await page.goto(`http://localhost:${server.address().port}/?promise=${lang}`);
+    const p = await page.textContent(`[data-promise=${lang}]`);
+    if (!p || !/99/.test(p)) fail("promise without its price", lang, width);
+    await page.locator(".zx-head").screenshot({ path: path.join(out, `promise-${lang}-${width}.png`) });
+  }
+  await ctx.close();
+}
+await browser.close(); server.close();
+console.log(failures ? `${failures} failure(s)` : "all checks passed", out);
+process.exit(failures ? 1 : 0);

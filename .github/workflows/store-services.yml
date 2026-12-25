@@ -110,6 +110,11 @@ jobs:
         env:
           BASE_URL: http://127.0.0.1:3200
           OUT_DIR: ${{ runner.temp }}/ui-screenshots
+      - name: Before and after at 390 px
+        run: node tests/ui/ba.mjs || true
+        env:
+          BASE_URL: http://127.0.0.1:3200
+          OUT_DIR: ${{ runner.temp }}/ui-screenshots
       - name: Push the pictures to qa/store-services-images (one commit, the branch replaced each run)
         if: always()
         run: |

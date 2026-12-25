@@ -48,8 +48,8 @@ function SessionEndedNotice() {
   );
 }
 
-/** The store's own signed-in pages: a tool's try-out (/try/…, /zero-data-entry/try, /collections/try), the free-code page (/redeem) and the card payment page (/pay/…). */
-export const isStoreRoute = (path: string) => /^\/(?:try\/|redeem\/?$|pay\/|zero-data-entry\/try|collections\/try)/.test(path);
+/** The store's own signed-in pages: a tool's try-out (/try/…, /zero-data-entry/try, /zero-data-entry/xml, /collections/try), the free-code page (/redeem) and the card payment page (/pay/…). */
+export const isStoreRoute = (path: string) => /^\/(?:try\/|redeem\/?$|pay\/|zero-data-entry\/(?:try|xml)|collections\/try)/.test(path);
 
 export default function RequireAuth({ children }: { children: React.ReactNode }) {
   const { loading, user } = useAuth();
