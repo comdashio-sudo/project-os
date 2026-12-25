@@ -92,8 +92,8 @@ const PASTED = ["رقم الفاتورة\tالعميل\tتاريخ الاستح�
   `INV-102\tمؤسسة النموذج التجارية\t${due(20)}\t12500\t0\tfinance@client-b.example.test\t0500000102`,
   `INV-103\tمكتب العينة الهندسي\t${due(-10)}\t6000\t0\tpay@client-c.example.test\t0500000103`].join("\n");
 
-// ---- the agent while it is closed to buyers' own files: the store does not list it (as the catalogue says), its page says it is being tested and asks for a
-// number, every way into the try-out ends at that form before any sign-in, and the server reads no invoice
+// ---- the agent while it is closed to buyers' own files: the store lists it or not (as the catalogue says), its page asks for a number and opens the ready
+// example in the browser, every way into the try-out on a buyer's own file ends at that form before any sign-in, and the server reads no invoice
 const closedJourney = async (size, me) => {
   const v = size.label;
   const visitor = await open(null, size.viewport);
@@ -107,9 +107,12 @@ const closedJourney = async (size, me) => {
   const closedPanel = visitor.page.locator('[data-own-file="closed"]');
   check(`${v}: the agent's page says it is closed to the buyer's own file, with the form to leave a number`, await waitFor(() => closedPanel.isVisible()) && (await closedPanel.locator("form").count()) === 1);
   if (!LISTED) check(`${v}: the agent's page says it is being tested and is not in the store yet`, await visitor.page.locator('[data-section="testing"]').isVisible());
-  check(`${v}: the page's button leads to that form, not to a sign-in or a payment`, (await visitor.page.locator('[data-cta="own-file-lead"]').first().getAttribute("href")) === "#lead" && (await visitor.page.locator('[data-cta="try-tool"], [data-cta="subscribe"], [data-cta="product-trial"]').count()) === 0);
+  check(`${v}: the page's button leads to that form, not to a sign-in or a payment`, (await visitor.page.locator('[data-cta="own-file-lead"]').first().getAttribute("href")) === "#lead" && (await visitor.page.locator('[data-cta="subscribe"], [data-cta="product-trial"]').count()) === 0);
   check(`${v}: the agent's page fits the screen`, (await overflow(visitor.page)) <= 1, await overflow(visitor.page));
   await shot(visitor.page, `${v}-1-agent-page`);
+  await visitor.page.goto(`${BASE_URL}/tools/collections/index.html`);
+  check(`${v}: the ready example shows today's list with a message, says it is made-up, and takes no file`, await waitFor(async () => /اليوم/.test(await visitor.page.locator("#state").innerText())) && (await visitor.page.locator(".own-file-closed").isVisible()) && (await visitor.page.locator('input[type="file"]').count()) === 0);
+  await shot(visitor.page, `${v}-2-example`);
   for (const way of ["/try/collections", "/collections/try"]) {
     await visitor.page.goto(`${BASE_URL}${way}`);
     check(`${v}: a visitor opening ${way} lands on the agent's form, before any sign-in`, await waitFor(async () => /\/products\/collections#lead$/.test(visitor.page.url())), visitor.page.url());

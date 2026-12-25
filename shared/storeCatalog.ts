@@ -62,8 +62,8 @@ export const DASHIO_TOOLS: readonly StoreItem[] = [
     "ready", "/invest", "/tools/invest/index.html"),
   tool("COLLECTIONS", ["money"],
     { ar: "وكيل التحصيل", en: "The collections agent", ur: "وصولی ایجنٹ" },
-    { ar: "ارفع فواتيرك أو مستخلصاتك فيرتّب المتأخرات حسب العمر ويجهّز رسائل التذكير لكل عميل، وأنت من يرسلها.", en: "Upload your invoices or progress claims: it sorts what is overdue by age and prepares each customer's reminder, which you send yourself.", ur: "اپنی رسیدیں یا بل اپ لوڈ کریں: یہ واجب الادا رقم کو عمر کے لحاظ سے ترتیب دے کر ہر گاہک کی یاد دہانی تیار کرتا ہے، جو آپ خود بھیجتے ہیں۔" },
-    "ready", "/collections/try"),
+    { ar: "من كشف الذمم إلى قائمة كل يوم: من تذكّر، وبكم، والرسالة جاهزة، وأنت من يرسلها. ويسألك عما لا يتضح في ملفك بدل أن يخمّن.", en: "From your receivables sheet to one list each day: who to remind, for how much, and the message ready for you to send. It asks about what isn't clear in your file instead of guessing.", ur: "آپ کی واجب الادا رقوم کی شیٹ سے ہر دن کی ایک فہرست: کس کو یاد دہانی کرنی ہے، کتنی رقم کی، اور پیغام تیار، جو آپ خود بھیجتے ہیں۔ فائل میں جو واضح نہ ہو وہ اندازے کے بجائے پوچھتا ہے۔" },
+    "ready", "/collections/try", "/tools/collections/index.html"),
   // The eight ready solutions (owner 2026-12-23, drizzle/0086). Built and tested in /mnt/project-files/ready-solutions; their Urdu is in shared/storeMarketingUr.ts.
   ...([
     ["PROFIT_LENS", ["money"], "Profit Lens — الربح الحقيقي للمتجر", "Profit Lens — your store's true profit", "كم يبقى لك فعلاً من كل طلب بعد عمولة المنصة والشحن والإعلان والمرتجعات والضريبة، وما الذي يرفع ربحك أكثر.", "What you really keep from each order after the platform fee, shipping, ads, returns and VAT, and what lifts your profit most."],
@@ -191,6 +191,7 @@ export const OWN_FILE_CLOSED_LINE: Readonly<Record<"ar" | "en" | "ur", string>> 
 export const STORE_LISTED: readonly string[] = [
   "ZERO_DATA_ENTRY", "INSTANT_DASHBOARD", "SMART_COMPARE", "REPORT_FACTORY", // 1 business and management tools
   "PROFIT_LENS", "MENU_PROFIT", "SHOP_STOCK", "QUOTE_BUILDER", // 2 trade and business owners
+  "COLLECTIONS", // 2 as well: a product of the store before the list; its new try-out reads a sheet and asks before any figure shows (2026-12-25)
   ...TRYOUTS.map(item => item.id), // 3 to 5, as each one's try-out is finished
   "INVEST", // 5 (the list's Investment Risk Simulator)
   "TSL-DOCS", "TSL-CONTROL", "PMO", "TSL-MONEY", // 6 the specialist platforms

@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import "../client/public/tools/collections/plan.js";
+import "../client/public/tools/collections/reader.js";
+import "../client/public/tools/collections/example.js";
 import { collectionsPlan } from "../server/domain/collections";
+import { STAGES } from "./storeStages";
 
 // The day's work in the browser is the server engine's: same stages, same next dates, same totals. Made-up names only.
 const P = (globalThis as any).CollectPlan;
@@ -54,5 +57,14 @@ describe("collections plan: letters and the next file", () => {
   it("a payment recorded here that the next file doesn't show is asked about, not lost", () => {
     const l = ledger([item("Alpha", "1", 100, "2026-11-01")]); l.events.push({ type: "paid", id: l.items[0].id, amount: 40, date: day } as never);
     const d = P.compare(l, P.identify([item("Alpha", "1", 100, "2026-11-01")]), day); expect(d.kept).toMatchObject([{ paid: 40, file: 100 }]);
+  });
+  it("the store's picture shows the very figures of the ready example", () => {
+    const R = (globalThis as any).CollectReader, X = (globalThis as any).CollectExample;
+    for (const lang of ["ar", "en"] as const) {
+      const items = P.identify(R.read(X.grid(lang, false), X.answers(R, lang), X.day).items), T = P.today({ items, events: X.events(items, P), imports: [] }, X.day), S = STAGES.COLLECTIONS;
+      const rows = T.remind.slice(0, 3); expect(S.rows!.map(row => row.value)).toEqual(rows.map((c: any) => c.asked.toLocaleString("en-US")));
+      rows.forEach((c: any, i: number) => { expect(c.who).toContain(S.rows![i].label[lang].split(":")[0]); if (i < 2) expect(S.rows![i].label[lang]).toContain(String(c.oldest)); }); expect(rows[2].why).toBe("broken");
+      expect(S.paper!.lines[0].value).toBe(P.money(T.totals[0].open, "SAR", "en").replace("SAR ", "")); expect(S.verdict!.text[lang]).toContain(String(T.remind.length));
+    }
   });
 });

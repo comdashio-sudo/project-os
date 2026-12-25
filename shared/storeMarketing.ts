@@ -226,9 +226,9 @@ export const STORE_PITCHES: readonly StorePitch[] = [
     id: "COLLECTIONS", needs: ["business"], roles: ["finance", "owner"], sectors: ["contracting", "consulting", "real_estate"], readiness: "live",
     outcome: { ar: "اعرف من يدين لك ومتى، ورسالة التذكير جاهزة", en: "Know who owes you and since when, with the reminder ready" },
     problem: { ar: "فواتير ومستخلصات متأخرة لا يتابعها أحد حتى يضيق النقد.", en: "Overdue invoices and claims nobody chases until cash gets tight." },
-    solution: { ar: "ارفع فواتيرك أو مستخلصاتك فيرتّب المتأخرات حسب العمر ويجهّز رسالة التذكير لكل عميل، وأنت من يرسلها.", en: "Upload your invoices or claims: it sorts what is overdue by age and prepares each customer's reminder, which you send yourself." },
-    outputs: [{ ar: "أعمار المتأخرات لكل عميل", en: "The age of what each customer owes" }, { ar: "رسالة تذكير جاهزة لكل عميل", en: "A ready reminder for each customer" }],
-    how: [{ ar: "ارفع ملف الفواتير", en: "Upload the invoices file" }, { ar: "راجع الأعمار والأولويات", en: "Review the ages and priorities" }, { ar: "أرسل التذكير بنفسك", en: "Send the reminder yourself" }],
+    solution: { ar: "أعطه كشف الذمم كما هو. يسألك عما لا يتضح ولا يخمّن، وتؤكد أنت ما قرأه، ثم يقول لك كل يوم من تذكّر وبكم، والرسالة جاهزة، وأنت من يرسلها.", en: "Give it your receivables sheet as it is. It asks about what isn't clear instead of guessing, you confirm what it read, and then every day it tells you who to remind and for how much, with the message ready for you to send." },
+    outputs: [{ ar: "قائمة اليوم: من تذكّر، وبكم، وبأي نبرة", en: "Today's list: who to remind, for how much, in what tone" }, { ar: "رسالة جاهزة لكل عميل بالعربي أو الإنجليزي", en: "A ready message for each customer, in Arabic or English" }, { ar: "ما تغيّر بين ملف وآخر: من سدد، ومن زاد دينه", en: "What changed from one file to the next: who paid, who owes more" }],
+    how: [{ ar: "أعطه ملف Excel أو CSV", en: "Give it an Excel or CSV file" }, { ar: "أجب عن أسئلته بلمسة، وأكّد ما قرأه", en: "Answer its questions with a tap, and confirm what it read" }, { ar: "افتح الرسالة في واتسابك أو بريدك وأرسلها", en: "Open the message in your WhatsApp or email and send it" }],
     priceSkus: ["COLLECTIONS"],
   },
   // The eight ready solutions (owner 2026-12-23, drizzle/0086): they open in the browser on made-up data; a purchase unlocks the full version.
