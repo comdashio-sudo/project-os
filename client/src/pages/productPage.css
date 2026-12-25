@@ -134,6 +134,8 @@
      carries its own margin:0 */
   .pd-hero>.sl-wrap>:not(.pd-hero-text){order:6;margin-block-end:4px}
   .pd-hero-text>.sl-ctas{order:5;margin-block:18px 30px}.pd-hero-text>.pd-price:not(:has(+.sl-ctas)){margin-block-end:34px}.pd-hero-text>.sl-ctas .sl-btn{flex:1 1 auto}.pd-hero-text>.pd-facts{order:7}.pd-hero-text>.sl-fine{order:8}
+  /* the e-invoice checker's line of what it takes and where the files go stays under its button on a phone, before the picture (coordinator, 2026-12-25) */
+  .pd-hero-text>.sl-fine[data-try-line]{order:5;margin-block:-14px 26px}
   /* the picture comes after the words in the page's source, and a slow line can paint before it arrives: until then what stands below it waits unseen,
      so the ticks do not jump down when it does (live measure of 2026-12-24: 0.145 on the risk simulator) */
   .pd-hero[data-stage] .pd-hero-text:last-child>:is(.pd-facts,.sl-fine){visibility:hidden}
@@ -142,3 +144,6 @@
    (coordinator, 2026-12-24: at 768 the form sat in a narrow column with two thirds of the row empty) */
 .pd-trial.pd-trial-solo{grid-template-columns:minmax(0,1fr)}
 @media (min-width:720px){.pd-trial-solo [data-own-file="closed"]{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:clamp(20px,3vw,40px);align-items:start}}
+
+/* a link to the form or to the price stops below the sticky header, never under it (live check, 2026-12-25) */
+.store-live :is(#lead,#buy){scroll-margin-top:136px}

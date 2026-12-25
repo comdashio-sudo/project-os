@@ -1,11 +1,12 @@
 // The browser try-outs of the owner's list of thirty (shared/storeTryouts.ts): each is a real page on made-up data, closed to buyers' own data, with no price,
 // and the picture on its store page shows the very figures its own example gives.
+import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import { describe, expect, it } from "vitest";
 import { buildCashflow } from "./investCashflow";
 import { sampleInvestInput } from "./investFeasibility";
-import { OWN_FILE_CLOSED, saleOpen, ownFileOpen, STORE_LISTED, toolStaticPath } from "./storeCatalog";
+import { OWN_FILE_CLOSED, SALE_HELD, saleOpen, ownFileOpen, STORE_LISTED, toolStaticPath } from "./storeCatalog";
 import { STORE_PITCHES } from "./storeMarketing";
 import { STAGES } from "./storeStages";
 import { TRYOUT_PAGES, withPageWords } from "./storeTryoutPages";
@@ -22,13 +23,14 @@ const figures = (id: string) => STAGES[id].rows!.map(row => row.value);
 const whole = (value: number) => `${value < 0 ? "−" : ""}${Math.abs(Math.round(value)).toLocaleString("en-US")}`;
 
 describe("the try-outs in the store", () => {
-  it.each(TRYOUTS.map(item => [item.id] as const))("%s: a page, a card, its words in both languages, closed and with no price", id => {
+  it.each(TRYOUTS.map(item => [item.id] as const))("%s: a page, a card, its words in both languages, closed (or open and held from sale) and with no price", id => {
     const item = TRYOUTS.find(entry => entry.id === id)!;
     const page = `client/public/tools/${slugOf(id)}/index.html`, html = existsSync(page) ? readFileSync(page, "utf8") : "";
     expect(html, page).toContain('data-own="closed"');
     expect(html).not.toMatch(/<script(?![^>]*\bsrc=)/); // the site's policy runs no inline script
     expect(toolStaticPath(id)).toContain(slugOf(id));
-    expect(([...OWN_FILE_CLOSED] as string[]).includes(id)).toBe(true);
+    // the page is committed closed; the build opens only one whose version passed (Tryout.open), and that one is never sold
+    expect(([...OWN_FILE_CLOSED] as string[]).includes(id)).toBe(!item.open); expect(SALE_HELD.includes(id)).toBe(Boolean(item.open)); expect(saleOpen(id)).toBe(false);
     expect(([...STORE_LISTED] as string[]).includes(id)).toBe(true);
     const pitch = STORE_PITCHES.find(item => item.id === id)!;
     expect(pitch.priceSkus ?? []).toEqual([]);
@@ -48,6 +50,17 @@ describe("the try-outs in the store", () => {
       const states = buildOffers().filter(offer => offer.pitch.needs.includes(need) && shownInStore(offer)).map(stateOf);
       expect(states.lastIndexOf("trial"), need).toBeLessThan(states.indexOf("choices"));
     }
+  });
+  // coordinator, 2026-12-25: the frozen version 2026-12-25c (quality: 3,156 figures, none wrong) opens for a free try; sale is refused by the server (SALE_HELD)
+  it("opens only Life Budget, in the version that was checked, with nothing sent from its page and no claim over an AI", () => {
+    expect(TRYOUTS.filter(item => item.open).map(item => item.id)).toEqual(["LIFE_BUDGET"]);
+    const dir = "client/public/tools/life-budget", text = (file: string) => readFileSync(`${dir}/${file}`, "utf8"), sha = (file: string) => createHash("sha256").update(readFileSync(`${dir}/${file}`)).digest("hex").slice(0, 12);
+    expect([sha("engine.js"), sha("sheet.js")]).toEqual(["fb2cc6120a04", "55e04ea74d08"]); // the arithmetic and the Excel writer that were checked
+    for (const file of ["app.js", "engine.js", "sheet.js"]) expect(text(file), file).not.toMatch(/fetch\(|XMLHttpRequest|sendBeacon|WebSocket|new Image/);
+    expect(readFileSync("client/public/tools/kit/tryout.css", "utf8")).toContain("[data-free] #dk-buy{display:none}"); // no «full version» button where nothing is held back or on sale
+    const pitch = withPageWords(STORE_PITCHES.find(item => item.id === "LIFE_BUDGET")!);
+    expect(text("app.js") + JSON.stringify(pitch)).not.toMatch(/الذكاء الاصطناعي|AI chat|ChatGPT/);
+    expect(pitch.covers!.ar).toContain("اثنا عشر شهراً"); expect(JSON.stringify(pitch.faq)).toContain("flat rate");
   });
   it("keeps the page's words out of the store's first load", () => {
     expect(Object.keys(TRYOUT_PAGES).sort()).toEqual(TRYOUTS.map(item => item.id).sort());
@@ -113,8 +126,8 @@ describe("property simulator", () => {
 
 type Line = { id: string; amount: number };
 type Budget = { start: number; savings: number; income: number; fixed: Line[]; spend: Line[]; once: (Line & { month: number })[]; debts: { id: string; balance: number; rate: number; pay: number }[] };
-type Year = { months: { month: number; net: number; balance: number }[]; low: { month: number; balance: number }; left: number; end: number };
-type Life = { sample: () => Budget; run: (b: Budget) => Year; change: (b: Budget, on: string[]) => Budget; need: (b: Budget, floor: number) => number; payoff: (b: Budget, extra: number, how: string) => { months: number | null; interest: number | null } };
+type Year = { months: { month: number; net: number; balance: number }[]; low: { month: number; balance: number }; left: number; end: number; most: number };
+type Life = { roll: (b: Budget, months: number) => Budget; amount: (text: string) => number | null; sample: () => Budget; run: (b: Budget) => Year; change: (b: Budget, on: string[]) => Budget; need: (b: Budget, floor: number) => number; payoff: (b: Budget, extra: number, how: string) => { months: number | null; interest: number | null } };
 
 describe("life budget", () => {
   const E = engine<Life>("life-budget", "BudgetEngine"), family = E.sample();
@@ -129,6 +142,15 @@ describe("life budget", () => {
     expect(after(more)).toBeGreaterThan(-0.01); expect(after(more - 1)).toBeLessThan(0);
     expect(E.payoff({ ...family, debts: [{ id: "x", balance: 10000, rate: 0.24, pay: 150 }] }, 0, "as_is").months).toBeNull();
     const dear = E.payoff(family, 300, "avalanche"), small = E.payoff(family, 300, "snowball"); expect(dear.interest!).toBeLessThanOrEqual(small.interest!);
+  });
+  it("the most to spend is exact with the months' timing counted, and next month starts from where this one ended", () => {
+    const living = (amount: number) => E.run({ ...family, spend: [{ id: "x", amount }] }).low.balance, most = E.run(family).most;
+    expect(living(Math.floor(most * 100) / 100)).toBeGreaterThanOrEqual(0); expect(living(most + 0.02)).toBeLessThan(0);
+    const year = E.run(family), later = E.run(E.roll(family, 5)); expect(later.months.slice(0, 7).map(month => month.balance)).toEqual(year.months.slice(5).map(month => month.balance));
+  });
+  it("reads an amount one way or not at all", () => {
+    expect(["2,500", "٢٬٥٠٠", "2.500", "2500.50", "1.250,75", "٣٠٠ ريال"].map(E.amount)).toEqual([2500, 2500, 2500, 2500.5, 1250.75, 300]);
+    expect(["5k", "1.2.3", "1,23,456", "-5", "", "0,500"].map(E.amount)).toEqual([null, null, null, null, null, null]);
   });
   it("the store's picture shows its figures", () => {
     expect(figures("LIFE_BUDGET")).toEqual([[], ["trip"], ["trip", "eat"]].map(on => whole(E.run(E.change(family, on)).low.balance)));
@@ -520,7 +542,8 @@ describe("Profit Lens' picture", () => {
   it("shows the figures the open example works out from the boxes it opens with", () => {
     const steps = [order(false, false), order(true, false), order(true, true)].map(input => E.compute(input).profit);
     expect(figures("PROFIT_LENS")).toEqual(steps.map(String));
-    expect(STAGES.PROFIT_LENS.verdict.text.en).toContain(`keep ${steps[2]}, which is ${whole(steps[2] * box("orders"))} a month from ${box("orders")} orders`);
+    // the month is the unrounded profit per order times the orders, as the tool works it out (live check 2026-12-25: the picture said 2,745, the tool 2,744)
+    expect(STAGES.PROFIT_LENS.verdict.text.en).toContain(`keep ${steps[2]}, which is ${whole(E.compute(order(true, true)).profitRaw * box("orders"))} a month from ${box("orders")} orders`);
   });
   // coordinator, 2026-12-25: the frozen version 2026-12-24a passed its 50 hidden cases, so the page takes typed figures; it is not sold yet (SALE_HELD)
   it("is open to typed figures, read by the kit's shared reader, and its full version leads to the form, never to a purchase section", () => {

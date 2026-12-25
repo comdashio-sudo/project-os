@@ -5,7 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import Products from "./Products";
 import { CHOSEN_PRODUCT_KEY } from "@shared/productCatalog";
-import { STORE_LISTED, ownFileOpen } from "@shared/storeCatalog";
+import { SALE_HELD, STORE_LISTED, ownFileOpen } from "@shared/storeCatalog";
 
 const state = vi.hoisted(() => ({ listAll: true, pricesPending: false, authenticated: false, language: "ar" as "ar" | "en" | "ur", navigate: vi.fn(), startLogin: vi.fn() }));
 // the store lists STORE_LISTED (the owner's thirty, 2026-12-24). The tests of the whole catalogue's behaviour (sections, TASLEEM, packages, services) run with
@@ -55,7 +55,7 @@ describe("the store, arranged by what the customer needs (owner's P0, 2026-12-22
     // the opening (owner's pick «نافذة حية», 2026-12-24): «متجر» in the one title, who it is for, one button to the window, never a trial on the buyer's data
     expect(container.querySelectorAll("h1")).toHaveLength(1);
     expect(container.querySelector('[data-section="hero"] h1')?.textContent).toBe("متجر داشيو: موظفون رقميون ينجزون شغلك");
-    expect(container.querySelector('[data-section="hero"] .sl-lead')?.textContent).toMatch(/^لأصحاب المحلات ومحاسبيهم: أدوات تراها تعمل الآن على أمثلة/);
+    expect(container.querySelector('[data-section="hero"] .sl-lead')?.textContent).toMatch(/^لأصحاب المحلات ومحاسبيهم: تعطيه ملفاً أو بضعة أرقام فيسلّمك نتيجة جاهزة/); // all three window tools open to the visitor's own data (#1012, #1014)
     expect(container.querySelector('[data-cta="hero-window"]')?.getAttribute("href")).toBe("#store-window");
     expect(container.querySelector('[data-cta="hero-trial"]')).toBeNull();
     expect(container.querySelector('[data-section="trial"] [data-cta="hero-free-template"]')?.getAttribute("href")).toBe("/free/vat-invoice-check");
@@ -64,7 +64,7 @@ describe("the store, arranged by what the customer needs (owner's P0, 2026-12-22
     // no headline speaks only to construction sites
     expect(container.querySelector("h1")?.textContent).not.toMatch(/موقعك|الموقع/);
     const zero = container.querySelector('article[data-product="ZERO_DATA_ENTRY"]') as HTMLElement;
-    expect(zero.querySelector("h3")?.textContent).toBe("فواتيرك وتقاريرك جدولٌ مراجَع في دقيقة، بلا كتابة يدوية");
+    expect(zero.querySelector("h3")?.textContent).toBe("فواتير الشهر الإلكترونية مفحوصة بقواعد الهيئة، فاتورةً فاتورة");
     expect(zero.querySelector('[data-brand="DASHIO"]')).toBeTruthy();
     expect(container.querySelector('article[data-product="TSL-DAILY"] [data-brand="TASLEEM"]')).toBeTruthy();
     // what can be tried today comes first, best sellers leading; nothing that is coming has a card
@@ -129,10 +129,11 @@ describe("the store, arranged by what the customer needs (owner's P0, 2026-12-22
         expect(line.getAttribute("href"), id).toMatch(/^\/products\/[a-z0-9-]+$/);
         expect(line.querySelector("[data-readiness]")?.textContent?.trim().length, id).toBeGreaterThan(0);
         if (!ownFileOpen(id)) expect(["trial", "choices"], id).toContain(line.getAttribute("data-state"));
+        if (SALE_HELD.includes(id)) expect(line.getAttribute("data-state"), id).toBe("open"); // passed its check: never said to be unchecked
         expect(line.textContent, id).not.toMatch(/\d\s*(ر\.?\s?س|SAR|ريال)/); // no price on the list of what is not for sale yet
       }
       const state_ = (id: string) => container.querySelector(`[data-catalog-item="${id}"]`)?.getAttribute("data-state");
-      expect([state_("SHIFT_PLANNER"), state_("SUPPORT_AGENT"), state_("TSL-MONEY"), state_("PMO"), state_("COLLECTIONS")], language).toEqual(["trial", "choices", "testing", "trial", "trial"]); // COLLECTIONS: open for its week, not sold yet; PMO: not covered by the quality check yet (2026-12-25)
+      expect([state_("SHIFT_PLANNER"), state_("SUPPORT_AGENT"), state_("TSL-MONEY"), state_("PMO"), state_("COLLECTIONS")], language).toEqual(["trial", "choices", "testing", "trial", "open"]); // COLLECTIONS: passed its check, open for its week, not sold yet; PMO: not covered by the quality check yet (2026-12-25)
       expect(container.querySelector('[data-section="coming-later"]'), language).toBeNull();
       for (const need of Array.from(container.querySelectorAll("[data-need]"))) expect(Number((need.querySelector("[data-count]")?.textContent ?? "").replace(/\D/g, "")), language).toBeGreaterThan(0);
       for (const hidden of ["CASHFLOW_SIMULATOR", "AUTOPILOT", "TSL-VALUATIONS"]) expect(container.querySelector(`[data-catalog-item="${hidden}"], article[data-product="${hidden}"]`), `${language} ${hidden}`).toBeNull();
@@ -197,18 +198,17 @@ describe("the store, arranged by what the customer needs (owner's P0, 2026-12-22
     // one tab per listed tool, as radio buttons with no script, the first one chosen in the drawing and in the app alike
     expect(Array.from(window_.querySelectorAll("input[type=radio]")).map(input => [input.id, (input as HTMLInputElement).checked])).toEqual([["sw-zde", true], ["sw-dash", false], ["sw-lens", false]]);
     expect(Array.from(window_.querySelectorAll("label[for]")).map(label => label.getAttribute("for"))).toEqual(["sw-zde", "sw-dash", "sw-lens"]);
-    // the caught mistake, from the reader's own output on the made-up invoice (shared/storeScenes/zeroDataEntry.ts)
-    const found = window_.querySelector('[data-pane="zde"] [data-found]') as HTMLElement;
-    expect(found.textContent).toContain("1,200");
-    expect(found.textContent).toContain("1,380");
-    expect(found.textContent).toContain("1,400");
-    expect(found.textContent).toContain("يزيد 20 ريال");
-    expect(window_.querySelector('[data-pane="zde"] [data-scene="zero-data-entry"]')).toBeTruthy();
-    // NEGATIVE: closed to the buyer's own file (OWN_FILE_CLOSED), so no price, no «جرّبه», only the example and «tell me when it opens»
+    // Zero Data Entry's tab offers the e-invoice month checker (coordinator, 2026-12-25): the try-out month's own result, a free try from its page, and
+    // nothing of the reader's caught-invoice example, which promised reading PDFs
+    expect(window_.querySelector('[data-pane="zde"] [data-found]')).toBeNull();
+    expect(window_.querySelector('[data-pane="zde"] [data-scene="zero-data-entry-xml"]')).toBeTruthy();
+    expect(window_.querySelector('[data-pane="zde"]')?.textContent).toContain("ارفع ملفات XML لفواتير الشهر");
+    expect(window_.querySelector('[data-cta="window-try-zde"]')?.getAttribute("href")).toBe("/products/zero-data-entry");
+    // NEGATIVE: no price in the window
     expect(window_.textContent).not.toMatch(/ريال شهرياً|مرة واحدة/);
-    for (const key of ["zde", "dash"]) expect(window_.querySelector(`[data-pane="${key}"]`)?.textContent).not.toMatch(/جرّبه/);
-    expect(window_.querySelector('[data-cta="window-try-zde"]')).toBeNull();
-    for (const key of ["zde", "dash"]) expect(window_.querySelector(`[data-cta="window-notify-${key}"]`)?.getAttribute("href")).toBe("#store-lead");
+    // Instant Dashboard 7.8 passed 278 files with no wrong total (coordinator, 2026-12-25): a free try on the visitor's own sales file, from its page
+    expect(window_.querySelector('[data-cta="window-try-dash"]')?.getAttribute("href")).toBe("/products/instant-dashboard");
+    expect(window_.querySelector('[data-cta="window-notify-dash"]')).toBeNull();
     // Profit Lens passed its 50 hidden cases (coordinator, 2026-12-25): a free try on the buyer's own figures, from its page, still with no price here
     expect(window_.querySelector('[data-cta="window-try-lens"]')?.getAttribute("href")).toBe("/products/profit-lens");
     // nothing that waits on the app: the window's links are plain links, its tabs plain labels
@@ -225,7 +225,7 @@ describe("the store, arranged by what the customer needs (owner's P0, 2026-12-22
     state.language = "en";
     const { container } = render(<Products />);
     const window_ = container.querySelector('[data-section="window"]') as HTMLElement;
-    expect(window_.textContent).toContain("SAR 20 too much");
+    expect(window_.textContent).toContain("11,256.48");
     for (const buy of Array.from(window_.querySelectorAll(".sw-buy"))) expect(buy.textContent).not.toMatch(/[\u0600-\u06FF]/);
     // the hero's two lines, as approved, in the reader's language and never the Arabic ones
     const proof = Array.from(container.querySelectorAll(".sw-proof li"), li => li.textContent);

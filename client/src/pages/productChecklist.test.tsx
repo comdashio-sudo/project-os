@@ -5,7 +5,7 @@ import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import ProductDetail from "./ProductDetail";
 import { buildOffers, forSale } from "@/components/store/offers";
-import { ownFileOpen, toolSlug } from "@shared/storeCatalog";
+import { ownFileOpen, PAGE_GATE, toolSlug } from "@shared/storeCatalog";
 import { ALL_SCENES } from "@/components/store/scenes/allScenes";
 import { registerScenes } from "@/components/store/scenes/registry";
 // these tests read the page at once, as the drawing at build time does: every scene is at hand (the browser loads them one at a time, registry.test.ts)
@@ -109,7 +109,7 @@ describe("every product page for sale carries the owner's seven items (order V6,
 
   it("a tool closed to the buyer's own data suggests no payment today: no after-payment block, no order button, and the price is the one it opens with", () => {
     gate.open = false;
-    const closed = onSale.filter(offer => offer.kind === "tool" && !ownFileOpen(offer.id));
+    const closed = onSale.filter(offer => offer.kind === "tool" && !ownFileOpen(PAGE_GATE[offer.id]?.gate ?? offer.id)); // a page that offers another gate's tool goes by that gate (Zero Data Entry's XML checker)
     expect(closed.length).toBeGreaterThanOrEqual(3);
     const opening = { ar: "السعر عند الفتح", en: "Price when it opens", ur: "کھلنے پر قیمت" } as const;
     // the example's own subject may be a payment (a quote's payment terms, a cash-flow plan): the words that ask this buyer to pay are what may not appear

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import React from "react";
-import { ZDE_PRIVACY } from "@shared/zeroDataEntryPrivacy";
+import { XML_TRY_LINE } from "@shared/storeCatalog";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -76,7 +76,7 @@ describe("product page (V4.0 §02)", () => {
     expect((container.querySelector('a[data-cta="ask-tasleem"]') as HTMLAnchorElement).getAttribute("href")).toBe("https://app.tasleemsa.com/en/contact");
     expect(container.querySelector('[data-preview="money-screens"] img')?.getAttribute("alt")).toContain("synthetic data");
     // its two approved prices, the same as on /for-companies, and one state everywhere on the page: under test, not on sale yet (site check, 2026-12-25)
-    expect(container.querySelector("[data-money-price]")?.textContent).toBe("TASLEEM Money is under test and not on sale yet. Its price when it opens: SAR 99 a month per project, or SAR 45 per valuation. TASLEEM's plan prices are on its site.");
+    expect(container.querySelector("[data-money-price]")?.textContent).toBe("TASLEEM Money is under test and not on sale yet. Its price when it opens: SAR 99 a month per project, or SAR 45 per valuation, before VAT (113.85 or 51.75 with VAT). TASLEEM's plan prices are on its site.");
     expect(container.querySelector("[data-readiness]")?.textContent).toBe("Under test");
     expect(container.querySelector('[data-price-line="tasleem"]')?.textContent).toContain("Not on sale yet");
     expect(container.querySelector('[data-section="hero-facts"]')?.textContent).not.toContain("Part of a TASLEEM subscription");
@@ -131,21 +131,21 @@ describe("product page (V4.0 §02)", () => {
     expect(container.querySelector("[data-limits]")?.textContent).toContain("محاكاة");
   });
 
-  it("Zero Data Entry's page carries its landing copy: a search title and summary, who it is for, and the first questions", () => {
+  it("Zero Data Entry's page offers the e-invoice month checker (coordinator 2026-12-25): what it takes, what it doesn't check, where the files go, and no promise of reading PDFs or photos", () => {
     state.code = "zero-data-entry";
     const { container } = render(<ProductDetail />);
-    expect(document.title).toBe("تحويل الفواتير والتقارير من PDF وWord إلى جدول Excel مراجَع | موظف المستندات من داشيو");
-    expect(document.querySelector('meta[name="description"]')?.getAttribute("content")).toContain("ارفع فاتورة أو تقريراً بصيغة PDF أو Word");
-    expect(container.querySelector('[data-section="audience"]')?.textContent).toContain("أي نشاط تجاري"); // owner 2026-12-22: ZDE for every business, not contracting only
-    // what it reads and its limits are said once, in the page's own scope section, not again here
-    expect(container.querySelector('[data-section="reads"]')).toBeNull();
+    expect(document.title).toBe("فحص فواتير الشهر الإلكترونية (XML) بقواعد هيئة الزكاة والضريبة والجمارك | داشيو");
+    expect(document.querySelector('meta[name="description"]')?.getAttribute("content")).toContain("ارفع ملفات XML لفواتير الشهر");
+    expect(container.querySelector('[data-section="audience"]')?.textContent).toContain("فواتير إلكترونية");
+    // the free try line, near the start: what it takes, what it doesn't check, and that the files go to the server and are not kept
+    expect(container.textContent).toContain(XML_TRY_LINE.ar);
     const faq = container.querySelector('[data-section="faq"]') as HTMLElement;
     expect(faq.querySelectorAll("dt").length).toBe(3);
-    expect(faq.textContent).toContain("هل هو للمقاولات فقط؟");
-    expect(faq.textContent).toContain(`لا. ${ZDE_PRIVACY.ar}`);
-    // the page a visitor can read today says what the try screen says, word for word (privacy fix, 2026-12-24)
-    expect(container.querySelector('section[aria-label="ما يُسلَّم اليوم بالضبط"]')?.textContent).toContain(ZDE_PRIVACY.ar);
-    expect(container.textContent).not.toContain("يُحذف بعد العرض");
+    expect(faq.textContent).toContain("هل يقرأ ملفات PDF أو صور الفواتير؟");
+    expect(faq.textContent).toContain("تُقرأ في الذاكرة أثناء الطلب ولا تُحفظ");
+    // the reader of PDF, Word and photos has not passed: the page promises none of it, and no week's trial clock
+    expect(container.textContent).not.toMatch(/من PDF وWord|Word · PDF|يقرأ الفاتورة/);
+    expect(container.querySelector('[data-scene="zero-data-entry-xml"]')).toBeTruthy();
     // the page claims nothing that is not built: no instant payment, no automatic activation
     expect(container.textContent).not.toMatch(/دفع فوري|تفعيل تلقائي/);
   });
@@ -190,9 +190,8 @@ describe("product page (V4.0 §02)", () => {
     state.code = "zero-data-entry";
     state.language = "en";
     view = render(<ProductDetail />);
-    const zde = view.container.querySelector('[data-own-file="closed"]') as HTMLElement;
-    expect(zde.textContent).toContain("Your days are paused and don't run down.");
-    expect(zde.textContent).not.toContain("saved studies");
+    // Zero Data Entry's page offers the e-invoice month checker, which is open (gate ZDE_XML): no closed panel there
+    expect(view.container.querySelector('[data-own-file="closed"]')).toBeNull();
     view.unmount();
   });
 
@@ -251,14 +250,50 @@ describe("product page (V4.0 §02)", () => {
   it("a ready solution that opens in the browser opens on its example: no 30-minute clock, no trial on the buyer's file while it is closed, and the form to leave a number", () => {
     for (const language of ["ar", "en", "ur"] as const) {
       state.language = language;
-      state.code = "menu-profit";
+      state.code = "shop-stock"; // still closed (Menu Profit's dish part opened on 2026-12-25: the test below)
       const { container } = render(<ProductDetail />);
       const text = container.textContent ?? "";
       expect(text, language).not.toMatch(/30 دقيقة|30 minutes|30-minute|30 منٹ/);
       expect(container.querySelector('[data-section="trial"]')?.textContent, language).toMatch(language === "ar" ? /نراجع دقة الأداة/ : language === "en" ? /checking the tool's accuracy/ : /درستگی مزید فائلوں/);
-      expect(container.querySelector('[data-section="trial"] [data-lead-form="MENU_PROFIT"]'), language).toBeTruthy();
+      expect(container.querySelector('[data-section="trial"] [data-lead-form="SHOP_STOCK"]'), language).toBeTruthy();
       expect(container.querySelector('[data-section="hero-facts"]')?.textContent, language).not.toMatch(/على ملفك 30|30 دقيقة على/);
       expect(container.querySelector('[data-cta="try-tool"]')?.textContent, language).toBe({ ar: "جرّبه الآن على مثال جاهز", en: "Try it now on a ready example", ur: "ابھی تیار مثال پر آزمائیں" }[language]);
+      cleanup();
+    }
+  });
+  // coordinator, 2026-12-25: Menu Profit's dish part (2026-12-24f, 83 of 83 menus) takes the owner's typed figures, free, and is not sold yet (SALE_HELD)
+  it("Menu Profit is tried free on the owner's own figures and not sold: the price as the opening price, the form to leave a number, no payment panel", () => {
+    for (const language of ["ar", "en", "ur"] as const) {
+      state.language = language;
+      state.code = "menu-profit";
+      const { container } = render(<ProductDetail />);
+      expect(container.querySelector('[data-section="trial"] [data-own-file="closed"]'), language).toBeNull();
+      expect(container.querySelector('[data-own-file="held"] [data-lead-form="MENU_PROFIT"]'), language).toBeTruthy();
+      expect(container.querySelector('[data-cta="sale-held-lead"]')?.getAttribute("href"), language).toBe("#lead");
+      expect(container.querySelector('[data-cta="subscribe"], #buy, [data-payment], [data-cta="have-code"]'), language).toBeNull();
+      expect(container.querySelectorAll("[data-lead-form]"), language).toHaveLength(1);
+      // live check 2026-12-25 on Profit Lens: a held tool's FAQ said «we arrange your subscription with you»; while sale is held it says there is nothing to pay
+      expect(container.textContent, language).not.toMatch(/ونرتّب اشتراكك|we arrange your subscription|سبسکرپشن طے کر دیں/);
+      // live check 2026-12-25: the button and the facts said «on a ready example» beside «try it now on your own figures», and the form «when the tool opens»
+      expect(container.querySelector('[data-readiness]')?.getAttribute("data-readiness"), language).toBe("open");
+      expect(container.querySelector('[data-cta="try-tool"]')?.textContent, language).toBe({ ar: "جرّبه الآن على أرقامك", en: "Try it now on your own figures", ur: "ابھی اپنے اعداد پر آزمائیں" }[language]);
+      expect(container.querySelector('[data-section="hero-facts"]')?.textContent, language).toContain({ ar: "لا يُباع بعد", en: "Not on sale yet", ur: "ابھی فروخت نہیں" }[language]);
+      expect(container.textContent, language).not.toMatch(/بعد الشراء|after you buy|خریداری کے بعد|حين تُفتح الأداة|when the tool opens/i);
+      cleanup();
+    }
+  });
+  // coordinator, 2026-12-25: Life Budget 25c opens for a free try with its Excel file; no price, no sale
+  it("Life Budget is tried free with its file, says by the title what it covers, and speaks of no price that is not there", () => {
+    for (const language of ["ar", "en", "ur"] as const) {
+      state.language = language;
+      state.code = "life-budget";
+      const { container } = render(<ProductDetail />);
+      expect(container.querySelector("h1 + [data-covers]")?.textContent, language).toContain({ ar: "اثنا عشر شهراً بالريال", en: "Twelve months in riyals", ur: "بارہ مہینے ریال میں" }[language]);
+      expect(container.querySelector('[data-cta="try-tool"]')?.textContent, language).toBe({ ar: "جرّبه الآن مجاناً", en: "Try it now, free", ur: "ابھی مفت آزمائیں" }[language]);
+      expect(container.querySelector('[data-own-file="held"] [data-lead-form="LIFE_BUDGET"]'), language).toBeTruthy();
+      expect(container.querySelector("[data-readiness]")?.getAttribute("data-readiness"), language).toBe("open");
+      expect(container.querySelector('[data-cta="subscribe"], #buy, [data-payment], [data-cta="have-code"]'), language).toBeNull();
+      expect(container.textContent, language).not.toMatch(/السعر المعروض|the price shown|دکھائی گئی قیمت|حين تُفتح الأداة|when the tool opens/i);
       cleanup();
     }
   });

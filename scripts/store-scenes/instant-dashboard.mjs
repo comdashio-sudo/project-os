@@ -7,16 +7,25 @@
 //   node scripts/store-scenes/instant-dashboard.mjs            write the file
 //   node scripts/store-scenes/instant-dashboard.mjs --print    print it
 import { readFileSync, writeFileSync } from "node:fs";
-import { runInNewContext } from "node:vm";
+import { runInThisContext } from "node:vm";
 
 const INDIC = /[٠-٩۰-۹]/;
 
 export function instantDashboardScene(root = ".") {
-  const context = {};
-  context.window = context;
-  for (const file of ["client/public/tools/kit/kit.js", "client/public/tools/instant-dashboard/engine.js"]) runInNewContext(readFileSync(`${root}/${file}`, "utf8"), context, { filename: file });
-  const E = context.InstantDashEngine;
-  const DK = context.DK;
+  // the page's own scripts, each asking for the ones before it as it does under Node
+  const loaded = {};
+  const load = name => {
+    if (name.startsWith("xlsx")) return {}; // opens Excel files; the sample is already rows
+    if (loaded[name]) return loaded[name].exports;
+    const module = (loaded[name] = { exports: {} });
+    const file = `${root}/client/public/tools/instant-dashboard/${name}.js`;
+    runInThisContext(`(function (module, exports, require) {${readFileSync(file, "utf8")}\n})`, { filename: file })(module, module.exports, path => load(path.replace(/^.*\/|\.js$/g, "")));
+    return module.exports;
+  };
+  const DK = load("kit");
+  const R = load("read");
+  const U = load("understand");
+  const E = load("engine");
   const r2 = x => Math.round(x * 100) / 100;
   // shown to the halala: each part rounded, and the largest part takes the rounding left over, so the parts add up to the total exactly
   const fit = (list, total) => {
@@ -27,17 +36,32 @@ export function instantDashboardScene(root = ".") {
     return out;
   };
   const dashboard = (aoa, lang) => {
-    const prep = E.prepare(aoa, { limit: 0, lang });
-    return { prep, o: E.analyze(E.build(prep, prep.mapping), { lang, filters: {} }) };
+    const u = U.understand([R.fromRows(aoa)], {}, { lang, today: new Date(2026, 11, 25), review: false });
+    if (!u.ready) throw new Error(`instant-dashboard (${lang}): the sample now needs an answer before its total`);
+    return { u, o: E.analyze(u.model, { lang }) };
+  };
+  // what the reader did with each line of the messy file: counted by the tool where it says so (its notes), else read off the cells of the sales it kept
+  const reportOf = (messy, u) => {
+    const note = kind => (u.notes.find(n => n.kind === kind) ?? { n: 0 }).n;
+    const headerRow = u.notes.find(n => n.kind === "title").row;
+    const lines = u.recs.map(rec => messy[rec.src.row - 1]);
+    const cells = messy.filter(row => row.some(cell => cell !== null && cell !== undefined && String(cell).trim() !== ""));
+    return {
+      headerRow, totalRows: cells.length, dataRows: u.recs.length, titleRows: note("title"), skippedHeaders: note("headers"), skippedTotals: note("totals"),
+      serialDates: lines.filter(row => typeof row[u.mapping.date] === "number").length, textDates: lines.filter(row => typeof row[u.mapping.date] === "string").length,
+      indicDigits: lines.reduce((n, row) => n + row.filter(cell => INDIC.test(String(cell ?? ""))).length, 0),
+      textNumbers: lines.filter(row => typeof row[u.mapping.amount] === "string").length, filledAmounts: note("filledQP"),
+    };
   };
   const one = lang => {
     const messy = E.messy(lang);
     const clean = E.sample(lang);
-    const { prep, o } = dashboard(messy, lang);
+    const { u, o } = dashboard(messy, lang);
+    const prep = { mapping: u.mapping, report: reportOf(messy, u) };
     const plain = dashboard(clean, lang).o;
     // the tool's promise: the messy file and the clean one give the same dashboard (every figure the scene shows; the messy file blanks a few customer
     // names, so the customer ranking is the one part that may differ, and the scene does not show it)
-    const shownOf = x => [x.kpi.total, x.kpi.orders, x.monthly, x.tops.branch.list, x.tops.product.list, x.growth.g, x.growth.cur, x.growth.prev, x.growthLabel, x.best, x.outRows[0], x.partial];
+    const shownOf = x => [x.kpi.total, x.kpi.orders, x.monthly, x.tops.branch.list, x.tops.product.list, x.growth.g, x.growth.cur, x.growth.prev, x.growthLabel, x.best, x.partial];
     const same = JSON.stringify(shownOf(o)) === JSON.stringify(shownOf(plain));
     if (!same) throw new Error(`instant-dashboard (${lang}): the messy sample no longer gives the clean sample's dashboard`);
     const head = messy[prep.report.headerRow - 1];
@@ -66,14 +90,18 @@ export function instantDashboardScene(root = ".") {
     const grand = messy[lastLine - 1];
     const title = String(messy[0][0]);
     const total = r2(o.kpi.total);
-    const months = fit(o.monthly.map(m => ({ ym: m.ym, label: m.label, value: m.value, partial: m.partial })), total);
+    const months = fit(o.monthly.map(m => ({ ym: m.ym, label: m.label.replace(/20(\d\d)$/, lang === "en" ? "'$1" : "$1"), value: m.value, partial: m.partial })), total);
     const ranked = role => fit(o.tops[role].list.map(x => ({ key: x.key, value: x.value })), total).map(x => ({ ...x, share: Math.round((x.value / total) * 100) }));
     const g = o.growth;
     if (!g || g.kind !== "yoy") throw new Error(`instant-dashboard (${lang}): the growth is no longer the same months a year earlier`);
     const complete = o.monthly.filter(m => !m.partial).map(m => m.ym);
     const curMonths = complete.slice(-g.k);
     const prevMonths = curMonths.map(ym => E.nextYm(ym, -12));
-    const big = o.outRows[0];
+    // the largest sale of the file, against its middle sale
+    const amounts = u.recs.map(rec => rec.amt).sort((a, b) => a - b);
+    const middle = amounts[Math.floor(amounts.length / 2)];
+    const top = u.recs.reduce((a, b) => (b.amt > a.amt ? b : a));
+    const big = top.amt / middle > 5 ? { date: iso(top.d), what: top.dims[u.mapping.customer], amt: top.amt, times: top.amt / middle } : null;
     return {
       place: title.split(" — ").pop(), title, source: String(messy[1][0]),
       head: { date: head[col.date], branch: head[col.branch], product: head[col.product], amount: head[col.amount] },

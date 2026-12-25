@@ -46,7 +46,7 @@ if (document.documentElement.getAttribute('data-own') === 'closed' && typeof Das
   const AVG = { ar: (p) => 'متوسط الطلب الواحد بعد احتساب المرتجعات (' + p + ')', en: (p) => 'The average order, after returns (' + p + ')', ur: (p) => 'واپسیوں کے بعد ایک آرڈر کا اوسط (' + p + ')' };
   const S = {
     ar: {
-      vat: 'الضريبة', product: 'تكلفة المنتج', shipping: 'الشحن', packaging: 'التغليف', commission: 'عمولة المنصة', payment: 'بوابة الدفع', payFixed: 'رسوم الدفع الثابتة', ads: 'الإعلان', returns: 'المرتجعات', profit: 'ربحك',
+      vat: 'الضريبة', product: 'تكلفة المنتج', shipping: 'الشحن', packaging: 'التغليف', commission: 'عمولة المنصة', payment: 'بوابة الدفع', payFixed: 'رسوم الدفع الثابتة', ads: 'الإعلان', returns: 'المرتجعات', profit: 'ربحك', exVat: ' قبل الضريبة', incVat: ' مع ضريبتها', rnd: (h) => h === 1 ? 'فرق هللة من التقريب: كل بند مقرّب إلى الهللة.' : h === 2 ? 'فرق هللتين من التقريب: كل بند مقرّب إلى الهللة.' : 'فرق ' + h + ' هللات من التقريب: كل بند مقرّب إلى الهللة.',
       sar: (x, sg) => (sg ? '\u2066' + sg + x + '\u2069' : x) + '\u00A0ر.س', of: (m) => 'ر.س · ' + m + ' من سعر البيع',
       bad: { nan: 'اكتب رقماً فقط، مثل 189', neg: 'لا يمكن أن يكون سالباً', pct: 'يجب أن تكون بين 0 و100%', ret: 'يجب أن تكون بين 0 و100%', tgt: 'يجب أن يكون أقل من 100%', pctMoney: 'هذه الخانة مبلغ بالريال وليست نسبة' },
       tgtName: 'الهامش المستهدف',
@@ -59,9 +59,10 @@ if (document.documentElement.getAttribute('data-own') === 'closed' && typeof Das
       checkWait: 'لم نحسب بعد: ', checkWho: (names) => 'ننتظر اختيارك في: ' + names + '.',
       own: 'متجري الخاص',
       last: (x) => 'آخر مرة: ' + x + ' للطلب (محفوظ على هذا الجهاز فقط).',
-      badge: { err: 'راجع الأرقام المدخلة', ask: 'بانتظار اختيارك', none: 'بانتظار سعر البيع', bad: 'تخسر مع كل طلب', warn: 'ربح ضعيف', fair: 'ربح مقبول', ok: 'ربح صحي' },
+      badge: { err: 'راجع الأرقام المدخلة', ask: 'بانتظار اختيارك', none: 'بانتظار سعر البيع', bad: 'تخسر مع كل طلب', even: 'لا ربح ولا خسارة', warn: 'ربح ضعيف', fair: 'ربح مقبول', ok: 'ربح صحي' },
       say: {
         loss: (lk, sh, be) => 'كل طلب يخسّرك مالاً. أكبر تسرّب هو ' + lk + ' ويأخذ ' + sh + ' من سعر البيع. أقل سعر بلا خسارة هو ' + be + '. هذه خطوات تستطيع تنفيذها، مرتبة من الأكثر ربحاً:',
+        even: (lk, sh) => 'الطلب يغطي تكاليفه بالضبط: لا ربح ولا خسارة. أكبر تكلفة تتحكم بها هي ' + lk + ' بنسبة ' + sh + ' من السعر. هذه خطوات ترفع ربحك، مرتبة من الأكثر ربحاً:',
         thin: (lk, sh) => 'ربحك يتآكل قبل أن يصل إليك. ' + lk + ' وحده يأخذ ' + sh + ' من سعر البيع. هذه خطوات تستطيع تنفيذها، مرتبة من الأكثر ربحاً:',
         ok: (lk, sh) => 'وضعك جيد، وأكبر تكلفة تتحكم بها هي ' + lk + ' بنسبة ' + sh + ' من السعر. هذه خطوات ترفع ربحك أكثر، مرتبة من الأكثر ربحاً:',
         none: 'لا توجد خطوة صغيرة ترفع ربحك هنا. راجع الأرقام المدخلة.',
@@ -79,6 +80,7 @@ if (document.documentElement.getAttribute('data-own') === 'closed' && typeof Das
       },
       floor: (n, d) => 'رفع السعر قد يقلّل الطلبات. يبقى أربح من الآن ما دامت طلباتك ' + n + ' في الشهر أو أكثر (انخفاض حتى ' + d + ').',
       always: 'أنت تخسر في كل طلب الآن، فالسعر الأعلى يقلّل خسارتك حتى لو قلّت الطلبات.',
+      alwaysEven: 'الطلب الآن لا يربح ولا يخسر، فالسعر الأعلى يرفع ربحك حتى لو قلّت الطلبات.',
       tierMove: (to, r) => ' عند ' + to + ' تنتقل العمولة إلى ' + r + '، وهذا محسوب في المكسب.',
       arrow: ' ← ',
       gainM: (x) => 'في الطلب · ' + x + ' في الشهر',
@@ -104,7 +106,7 @@ if (document.documentElement.getAttribute('data-own') === 'closed' && typeof Das
       pHead: ['المنصة', 'العمولة', 'رسوم الدفع', 'رسوم ثابتة', 'الحد الأدنى', 'الشريحة', 'المصدر', 'تاريخ التحقق'], tierCell: (r, up) => r + ' حتى ' + up, manual: 'تكتب نسبك بنفسك'
     },
     en: {
-      vat: 'VAT', product: 'Product cost', shipping: 'Shipping', packaging: 'Packaging', commission: 'Platform commission', payment: 'Payment gateway', payFixed: 'Fixed payment fee', ads: 'Ads', returns: 'Returns', profit: 'Your profit',
+      vat: 'VAT', product: 'Product cost', shipping: 'Shipping', packaging: 'Packaging', commission: 'Platform commission', payment: 'Payment gateway', payFixed: 'Fixed payment fee', ads: 'Ads', returns: 'Returns', profit: 'Your profit', exVat: ' before VAT', incVat: ' incl. its VAT', rnd: (h) => (h === 1 ? '1 halala' : h + ' halalas') + ' off from rounding: each line is rounded to the halala.',
       sar: (x, sg) => (sg || '') + 'SAR\u00A0' + x, of: (m) => 'SAR · ' + m + ' of the selling price',
       bad: { nan: 'write a number only, such as 189', neg: 'cannot be negative', pct: 'must be between 0 and 100%', ret: 'must be between 0 and 100%', tgt: 'must be below 100%', pctMoney: 'this box takes an amount in SAR, not a percent' },
       tgtName: 'Target margin',
@@ -117,9 +119,10 @@ if (document.documentElement.getAttribute('data-own') === 'closed' && typeof Das
       checkWait: 'Nothing worked out yet: ', checkWho: (names) => 'waiting for your choice in: ' + names + '.',
       own: 'My own store',
       last: (x) => 'Last time: ' + x + ' per order (stored only on this device).',
-      badge: { err: 'Check your entries', ask: 'Waiting for your choice', none: 'Waiting for the selling price', bad: 'Losing on every order', warn: 'Thin profit', fair: 'Fair profit', ok: 'Healthy profit' },
+      badge: { err: 'Check your entries', ask: 'Waiting for your choice', none: 'Waiting for the selling price', bad: 'Losing on every order', even: 'Breaking even', warn: 'Thin profit', fair: 'Fair profit', ok: 'Healthy profit' },
       say: {
         loss: (lk, sh, be) => 'Every order costs you money. Your biggest leak is ' + lk + ', taking ' + sh + ' of the price. The lowest price without a loss is ' + be + '. Steps you can take, best first:',
+        even: (lk, sh) => 'Each order exactly covers its costs: no profit, no loss. The biggest cost you control is ' + lk + ', at ' + sh + ' of the price. Steps that raise your profit, best first:',
         thin: (lk, sh) => 'Your profit is eaten before it reaches you. ' + lk + ' alone takes ' + sh + ' of the price. Steps you can take, best first:',
         ok: (lk, sh) => 'You are in good shape. Your biggest controllable cost is ' + lk + ' at ' + sh + ' of the price. Steps that raise your profit more, best first:',
         none: 'No small step raises your profit here. Check the numbers you entered.',
@@ -137,6 +140,7 @@ if (document.documentElement.getAttribute('data-own') === 'closed' && typeof Das
       },
       floor: (n, d) => 'A higher price can mean fewer orders. It still beats today as long as you sell at least ' + n + ' orders a month (a drop of up to ' + d + ').',
       always: 'You lose on every order now, so a higher price cuts your loss even if orders fall.',
+      alwaysEven: 'Each order breaks even now, so a higher price adds profit even if orders fall.',
       tierMove: (to, r) => ' At ' + to + ' the commission moves to ' + r + '; the gain already counts it.',
       arrow: ' → ',
       gainM: (x) => 'per order · ' + x + ' per month',
@@ -162,7 +166,7 @@ if (document.documentElement.getAttribute('data-own') === 'closed' && typeof Das
       pHead: ['Platform', 'Commission', 'Payment fee', 'Fixed fee', 'Minimum', 'Tier', 'Source', 'Checked'], tierCell: (r, up) => r + ' up to ' + up, manual: 'You enter your rates'
     },
     ur: {
-      vat: 'VAT', product: 'پروڈکٹ کی لاگت', shipping: 'شپنگ', packaging: 'پیکنگ', commission: 'پلیٹ فارم کمیشن', payment: 'پیمنٹ گیٹ وے', payFixed: 'ادائیگی کی مقررہ فیس', ads: 'اشتہارات', returns: 'واپسیاں', profit: 'آپ کا منافع',
+      vat: 'VAT', product: 'پروڈکٹ کی لاگت', shipping: 'شپنگ', packaging: 'پیکنگ', commission: 'پلیٹ فارم کمیشن', payment: 'پیمنٹ گیٹ وے', payFixed: 'ادائیگی کی مقررہ فیس', ads: 'اشتہارات', returns: 'واپسیاں', profit: 'آپ کا منافع', exVat: ' (VAT سے پہلے)', incVat: ' (VAT سمیت)', rnd: (h) => 'راؤنڈنگ سے ' + h + ' ہللہ کا فرق: ہر مد ہللہ تک راؤنڈ کی گئی ہے۔',
       sar: (x, sg) => '\u2066' + (sg || '') + 'SAR\u00A0' + x + '\u2069', of: (m) => 'SAR · فروخت کی قیمت کا ' + m,
       bad: { nan: 'صرف عدد لکھیں، جیسے 189', neg: 'منفی نہیں ہو سکتا', pct: '0 اور 100% کے درمیان ہونا چاہیے', ret: '0 اور 100% کے درمیان ہونا چاہیے', tgt: '100% سے کم ہونا چاہیے', pctMoney: 'اس خانے میں SAR کی رقم لکھیں، فیصد نہیں' },
       tgtName: 'مارجن کا ہدف',
@@ -175,9 +179,10 @@ if (document.documentElement.getAttribute('data-own') === 'closed' && typeof Das
       checkWait: 'ابھی حساب نہیں ہوا: ', checkWho: (names) => 'ان خانوں میں آپ کے انتخاب کا انتظار ہے: ' + names + '۔',
       own: 'میرا اپنا اسٹور',
       last: (x) => 'پچھلی بار: فی آرڈر ' + x + ' (صرف اسی ڈیوائس پر محفوظ)۔',
-      badge: { err: 'درج کیے گئے اعداد دیکھیں', ask: 'آپ کے انتخاب کا انتظار', none: 'فروخت کی قیمت کا انتظار', bad: 'ہر آرڈر پر نقصان', warn: 'کمزور منافع', fair: 'مناسب منافع', ok: 'صحت مند منافع' },
+      badge: { err: 'درج کیے گئے اعداد دیکھیں', ask: 'آپ کے انتخاب کا انتظار', none: 'فروخت کی قیمت کا انتظار', bad: 'ہر آرڈر پر نقصان', even: 'نہ منافع نہ نقصان', warn: 'کمزور منافع', fair: 'مناسب منافع', ok: 'صحت مند منافع' },
       say: {
         loss: (lk, sh, be) => 'ہر آرڈر آپ کو نقصان دے رہا ہے۔ سب سے بڑا رساؤ ' + lk + ' ہے، جو فروخت کی قیمت کا ' + sh + ' لے جاتا ہے۔ نقصان کے بغیر کم از کم قیمت ' + be + ' ہے۔ یہ قدم آپ اٹھا سکتے ہیں، سب سے زیادہ فائدے والا پہلے:',
+        even: (lk, sh) => 'ہر آرڈر اپنی لاگت بالکل پوری کرتا ہے: نہ منافع نہ نقصان۔ آپ کے اختیار میں سب سے بڑی لاگت ' + lk + ' ہے، قیمت کا ' + sh + '۔ منافع بڑھانے کے قدم، سب سے زیادہ فائدے والا پہلے:',
         thin: (lk, sh) => 'آپ کا منافع آپ تک پہنچنے سے پہلے ہی کم ہو جاتا ہے۔ اکیلا ' + lk + ' قیمت کا ' + sh + ' لے جاتا ہے۔ یہ قدم آپ اٹھا سکتے ہیں، سب سے زیادہ فائدے والا پہلے:',
         ok: (lk, sh) => 'آپ کی حالت اچھی ہے۔ آپ کے اختیار میں سب سے بڑی لاگت ' + lk + ' ہے، جو قیمت کا ' + sh + ' ہے۔ منافع مزید بڑھانے والے قدم، سب سے زیادہ فائدے والا پہلے:',
         none: 'یہاں کوئی چھوٹا قدم منافع نہیں بڑھاتا۔ درج کیے گئے اعداد دوبارہ دیکھیں۔',
@@ -195,6 +200,7 @@ if (document.documentElement.getAttribute('data-own') === 'closed' && typeof Das
       },
       floor: (n, d) => 'زیادہ قیمت سے آرڈر کم ہو سکتے ہیں۔ جب تک ماہانہ کم از کم ' + n + ' آرڈر رہیں (' + d + ' تک کمی)، یہ آج سے بہتر ہے۔',
       always: 'ابھی آپ کو ہر آرڈر پر نقصان ہے، اس لیے زیادہ قیمت آرڈر کم ہونے پر بھی نقصان گھٹاتی ہے۔',
+      alwaysEven: 'ابھی ہر آرڈر پر نہ منافع ہے نہ نقصان، اس لیے زیادہ قیمت آرڈر کم ہونے پر بھی منافع بڑھاتی ہے۔',
       tierMove: (to, r) => ' ' + to + ' پر کمیشن ' + r + ' ہو جاتا ہے؛ فائدے میں یہ شامل ہے۔',
       arrow: ' ← ',
       gainM: (x) => 'فی آرڈر · ' + x + ' ماہانہ',
@@ -244,7 +250,7 @@ if (document.documentElement.getAttribute('data-own') === 'closed' && typeof Das
   const plain = (x) => x.toLocaleString('en-US', { useGrouping: false, maximumFractionDigits: 6 });
   const grouped = (x) => x.toLocaleString('en-US', { maximumFractionDigits: 6 });
   // money in the language's one form: "1,250 ر.س" in Arabic, "SAR 1,250" in English and Urdu; plus = show a + on gains
-  const money = (x, dec0, plus) => { const r = dec0 ? riyals(x) : halalas(x) / 100, a = dec0 ? Math.abs(r).toLocaleString('en-US') : fmtR(Math.abs(r)); return S[lang].sar(a, r < 0 ? '-' : plus && r > 0 ? '+' : ''); };
+  const money = (x, dec0, plus) => { if (dec0 && riyals(x) === 0 && halalas(x) !== 0) dec0 = false; const r = dec0 ? riyals(x) : halalas(x) / 100, a = dec0 ? Math.abs(r).toLocaleString('en-US') : fmtR(Math.abs(r)); return S[lang].sar(a, r < 0 ? '-' : plus && r > 0 ? '+' : ''); };
   const tx = (k) => { const el = document.querySelector('[data-t=' + k + ']'); return el ? el.textContent.replace(/[:：]\s*$/, '') : ''; };
   const pname = (p) => p[lang] || p.en;
 
@@ -337,7 +343,7 @@ if (document.documentElement.getAttribute('data-own') === 'closed' && typeof Das
     if (blocked) {
       $('profit').textContent = '—'; shown = 0; $('profit').classList.remove('neg'); $('profitSub').textContent = ''; $('gv').textContent = '—';
       DASH.forEach((i) => { $(i).textContent = '—'; }); $('kAdsWhy').textContent = ''; $('kBreakWhy').textContent = ''; $('arc').setAttribute('stroke-dasharray', '0 302');
-      $('acts').innerHTML = ''; $('bars').innerHTML = ''; $('avgNote').hidden = true; $('warns').hidden = true; $('warns').innerHTML = '';
+      $('acts').innerHTML = ''; $('bars').innerHTML = ''; $('avgNote').hidden = true; $('rndNote').hidden = true; $('warns').hidden = true; $('warns').innerHTML = '';
       $('badge').textContent = X.badge[lvl]; $('badge').className = 'badge ' + (lvl === 'none' ? 'warn' : 'bad');
       const say = bad.length ? badText : asks.length ? X.waitPick : X.say.empty;
       $('say').textContent = say;
@@ -355,25 +361,33 @@ if (document.documentElement.getAttribute('data-own') === 'closed' && typeof Das
     $('arc').setAttribute('stroke-dasharray', (mg * C).toFixed(1) + ' ' + C.toFixed(1));
     $('arc').style.stroke = R.margin < 0 ? 'var(--bad)' : R.margin < 0.1 ? 'var(--warn)' : 'var(--tq)';
     $('gv').textContent = pct(R.margin);
-    const lv = R.perOrder < 0 ? 'bad' : R.margin < 0.1 ? 'warn' : R.margin < 0.2 ? 'fair' : 'ok';
-    $('badge').textContent = X.badge[lv]; $('badge').className = 'badge ' + (lv === 'fair' ? 'ok' : lv);
+    const even = halalas(R.perOrder) === 0, lv = halalas(R.perOrder) < 0 ? 'bad' : even ? 'even' : R.margin < 0.1 ? 'warn' : R.margin < 0.2 ? 'fair' : 'ok';
+    $('badge').textContent = X.badge[lv]; $('badge').className = 'badge ' + (lv === 'fair' ? 'ok' : lv === 'even' ? 'warn' : lv);
 
     // Biggest leak: the largest cost the seller controls (not VAT, not the product). Returns count at what they really cost.
     const rrate = Math.min(Math.max(I.ret / 100, 0), 1);
     let leak = null;
     r.breakdown.forEach((b) => { if (b.key === 'vat' || b.key === 'product') return; const a = b.key === 'returns' ? rrate * r.returnCost : b.amount; if (!leak || a > leak.amount) leak = { key: b.key, amount: a, share: P > 0 ? a / P : 0 }; });
     if (leak && leak.amount <= 0.004) leak = null;
-    const rows = r.breakdown.filter((b) => b.amount > 0.004).map((b) => ({ k: X[b.key] || b.key, v: b.amount, cls: leak && b.key === leak.key ? 'lk' : '' }));
+    // A registered seller's costs are shown net of the VAT they reclaim, and an unregistered seller's fees with VAT added on top of the rate typed
+    // before VAT: each line says so, so the bars add up for a reader with a calculator (coordinator, 2026-12-25).
+    const EXV = ['product', 'shipping', 'packaging', 'commission', 'payment', 'payFixed', 'ads'], INV = ['commission', 'payment', 'payFixed'];
+    const sfx = (key) => I.reg ? (EXV.includes(key) ? X.exVat : '') : (INV.includes(key) ? X.incVat : '');
+    const rows = r.breakdown.filter((b) => b.amount > 0.004).map((b) => ({ k: (X[b.key] || b.key) + sfx(b.key), v: b.amount, cls: leak && b.key === leak.key ? 'lk' : '' }));
     rows.push({ k: X.profit, v: R.perOrder, cls: 'p' });
     const max = Math.max(P, 1), ul = $('bars');
     ul.innerHTML = rows.map((x) => '<li class="' + x.cls + '"><span></span><span class="t"><i style="width:' + (Math.max(0, x.v) / max * 100).toFixed(1) + '%"></i></span><span class="v"></span></li>').join('');
     [...ul.children].forEach((li, i) => { li.children[0].textContent = rows[i].k; li.children[2].textContent = fmt(rows[i].v); });
     $('avgNote').hidden = !(rrate > 0); $('avgNote').textContent = rrate > 0 ? AVG[lang](pct(rrate)) : '';
+    // each bar is rounded to the halala, so together they can miss the price by a halala or two: say so, only when they do (coordinator, 2026-12-25)
+    const hh = (x) => Math.round(+x * 100 + (x >= 0 ? 1e-7 : -1e-7)), gap = Math.abs(hh(P) - rows.reduce((s, x) => s + hh(x.v), 0));
+    $('rndNote').hidden = !gap; $('rndNote').textContent = gap ? X.rnd(gap) : ''; $('rndNote').dataset.rnd = String(gap);
 
     const be = R.breakEven, lkName = leak ? X[leak.key] : '', lkShare = leak ? pct(leak.share) : '';
     let say;
     if (!R.levers.length) say = X.say.none;
     else if (!leak) say = X.say.clean;
+    else if (even) say = X.say.even(lkName, lkShare);
     else if (R.perOrder < 0) say = X.say.loss(lkName, lkShare, be === null ? X.none : money(be));
     else if (R.margin < 0.1) say = X.say.thin(lkName, lkShare);
     else say = X.say.ok(lkName, lkShare);
@@ -405,7 +419,7 @@ if (document.documentElement.getAttribute('data-own') === 'closed' && typeof Das
       let why = T[1];
       if (s.key === 'price') {
         const n = s.ordersFloor !== null ? Math.ceil(s.ordersFloor - 1e-9) : null;
-        why = s.alwaysHelps ? X.always : n !== null && orders > 0 ? X.floor(grouped(n), pct(1 - n / orders)) : '';
+        why = s.alwaysHelps ? (halalas(R.perOrder) === 0 ? X.alwaysEven : X.always) : n !== null && orders > 0 ? X.floor(grouped(n), pct(1 - n / orders)) : '';
         if (s.newStructure.rate !== R.structure.rate) why += X.tierMove(money(s.to), pctN(s.newStructure.rate * 100));
       }
       el.children[0].textContent = X.step + ' ' + (i + 1);
