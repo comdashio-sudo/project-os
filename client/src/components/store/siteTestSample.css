@@ -10,4 +10,13 @@
 .st-says dd{margin:2px 0 0;line-height:1.85;font-size:16.5px}
 .st-shot .dx-tabs{justify-content:center}
 .st-shot img{display:block;width:min(330px,100%);height:auto;margin-inline:auto;border-radius:26px;border:6px solid #22344C;background:var(--sl-night)}
+.st-name{display:none}
+/* on a phone the five faults are five numbers in a row and the picture comes right under what it shows, so a press is answered on the same screen */
+@media (max-width:899px){
+  .st-grid{display:flex;flex-direction:column;gap:0}.st-words,.st-says{display:contents}
+  .st-faults{order:1;grid-template-columns:repeat(5,minmax(0,1fr))}.st-faults button{justify-content:center;padding:6px}
+  .st-faults span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .st-name{display:block;order:2;margin:14px 0 0;font:800 20px/1.5 var(--sl-display)}
+  .st-says>div{order:3;margin-top:8px}.st-says>div:first-child dt{display:none}.st-shot{order:4;margin:16px 0 8px}.st-says>div:nth-child(n+2){order:5;margin-top:12px}
+}
 @media (min-width:900px){.st-grid{grid-template-columns:minmax(0,1fr) 340px;gap:44px;align-items:start}.st-faults{gap:10px}}

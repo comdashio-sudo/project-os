@@ -21,6 +21,7 @@ export function SiteTestSample() {
         <div className="st-words">
           <p className="dx-pick">{t.pick}</p>
           <ol className="st-faults">{SITE_FAULTS.map((item, index) => <li key={item.id}><button type="button" aria-pressed={index === open} onClick={() => { setOpen(index); setFixed(false); }}><i>{index + 1}</i><span>{item.name[language]}</span></button></li>)}</ol>
+          <p className="st-name" aria-hidden="true">{fault.name[language]}</p>
           <dl className="st-says" aria-live="polite"><div><dt>{t.saw}</dt><dd>{fault.saw[language]}</dd></div><div><dt>{t.cost}</dt><dd>{fault.cost[language]}</dd></div><div data-fix=""><dt>{t.fix}</dt><dd>{fault.fix[language]}</dd></div></dl>
         </div>
         <div className="st-shot">
