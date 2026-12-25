@@ -607,8 +607,26 @@
   function closeModal() { var m = document.getElementById('dk-modal'); if (m && !m.hidden) { m.hidden = true; if (lastFocus && lastFocus.focus) lastFocus.focus(); } }
 
   /* ---------- browser: files ---------- */
+  // SheetJS (../kit/vendor/xlsx.full.min.js, 860 KB) is asked for only when a file is read or written, or once the page has been idle for a few
+  // seconds, never before the page is drawn: loaded with the page it was most of what a weak phone downloaded first (critic 2026-12-25: 3.1 s
+  // against 2.5). The same loader as the shared kit's (tools/kit/kit.js).
+  var kitSrc = root.document && root.document.currentScript ? root.document.currentScript.src : '';
+  var xlsxLoading = null;
+  DK.needXlsx = function () {
+    if (root.XLSX) return Promise.resolve(root.XLSX);
+    if (!xlsxLoading) xlsxLoading = new Promise(function (resolve, reject) {
+      var s = root.document.createElement('script');
+      s.src = kitSrc ? new URL('../kit/vendor/xlsx.full.min.js', kitSrc).href : '../kit/vendor/xlsx.full.min.js';
+      s.onload = function () { root.XLSX ? resolve(root.XLSX) : reject(new Error('xlsx')); };
+      s.onerror = function () { xlsxLoading = null; reject(new Error('xlsx')); };
+      root.document.head.appendChild(s);
+    });
+    return xlsxLoading;
+  };
+  if (root.document && root.addEventListener) root.addEventListener('load', function () { setTimeout(function () { (root.requestIdleCallback || function (f) { f(); })(function () { DK.needXlsx().catch(function () {}); }); }, 3000); });
   /** Reads an Excel or CSV file into {name, sheets:[{name, rows}]} using SheetJS (vendor/xlsx.full.min.js). */
   DK.readFile = function (file) {
+    if (file && file.size <= 15 * 1024 * 1024 && !root.XLSX && root.document) return DK.needXlsx().then(function () { return DK.readFile(file); }, function () { throw new Error(t('fileBad')); });
     return new Promise(function (resolve, reject) {
       if (!file) return reject(new Error('none'));
       if (file.size > 15 * 1024 * 1024) return reject(new Error(t('fileBig')));
@@ -639,6 +657,7 @@
   };
   /** Full version only: saves sheets as an .xlsx file. sheets: [{name, rows: array of arrays}] */
   DK.exportXlsx = function (filename, sheets) {
+    if (!root.XLSX) { DK.needXlsx().then(function () { DK.exportXlsx(filename, sheets); }, function () { DK.toast(t('fileBad')); }); return; }
     var wb = root.XLSX.utils.book_new();
     sheets.forEach(function (s) { var ws = root.XLSX.utils.aoa_to_sheet(s.rows); if (DK.rtl()) ws['!views'] = [{ RTL: true }]; root.XLSX.utils.book_append_sheet(wb, ws, String(s.name).slice(0, 31)); });
     if (DK.rtl()) wb.Workbook = { Views: [{ RTL: true }] };
@@ -865,6 +884,13 @@
         if (state === 'paid') { root.DASHIO_ENTITLEMENT = root.DASHIO_ENTITLEMENT || {}; root.DASHIO_ENTITLEMENT[p.slug] = true; document.dispatchEvent(new CustomEvent('dk:entitled')); }
       }).catch(function () { });
     } catch (e) { }
+  }
+
+  // the page is shown once every script has written it (DOMContentLoaded comes after the last one ran); see html.dk-boot in kit.css. Drawn
+  // before, the top bar, the notes and the cards arrived one after another and the page jumped by 1.35 on a computer (critic 2026-12-25)
+  if (typeof document !== 'undefined' && document.documentElement && document.documentElement.classList) {
+    var shown = function () { document.documentElement.classList.remove('dk-boot'); };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', shown); else shown();
   }
 
   root.DK = DK;

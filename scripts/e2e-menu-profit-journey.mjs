@@ -159,6 +159,19 @@ if (process.env.DATABASE_URL) {
   await pool.query("DELETE FROM users WHERE id = $1", [user.id]).catch(() => { /* a session row may hold it; the test database is thrown away */ });
   await pool.end();
 } else console.log("DATABASE_URL not set: the three purchase lines were not walked");
+
+// 4. the page opens still on a computer, and the Excel library waits until it is needed (critic 2026-12-25: CLS 1.35 at 1440, 3.1 s on a weak phone)
+{
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: "ar-SA" });
+  const page = await context.newPage();
+  await page.addInitScript(() => { window.__cls = 0; new PerformanceObserver(list => { for (const entry of list.getEntries()) if (!entry.hadRecentInput) window.__cls += entry.value; }).observe({ type: "layout-shift", buffered: true }); });
+  await page.goto(`${BASE_URL}/tools/menu-profit/`, { waitUntil: "load" });
+  await page.waitForTimeout(2500);
+  const cls = await page.evaluate(() => window.__cls);
+  check("1440: the tool opens without jumping (layout shift under 0.1)", cls < 0.1, cls);
+  check("1440: the Excel library is not part of the page's first load", await page.evaluate(() => !performance.getEntriesByType("resource").some(entry => /xlsx\.full\.min\.js/.test(entry.name) && entry.startTime < performance.timing.loadEventStart - performance.timing.navigationStart)));
+  await context.close();
+}
 await browser.close();
 const failed = checks.filter(c => !c.ok).length;
 console.log(`${checks.length - failed} of ${checks.length} checks passed`);
