@@ -180,7 +180,10 @@ async function identityOf(userId: number) {
 }
 
 /** Whoever tried Collections while its try-out lasted 30 minutes (before drizzle/0087, 2026-12-24) has the week its page promises, counted from their first
- *  result. Worked out here from the stored start, so no row changes and drizzle/0087's rule for the stored length stands. */
+ *  result: the owner approved one free week for this tool, so nobody is told a week is over after half an hour (coordinator, 2026-12-25). This replaces
+ *  the line in drizzle/0087's own notes that such a person gets no week (an applied migration's file is never edited: drizzle/MANIFEST.json). It is worked
+ *  out here from the stored first result, which no use moves and nobody can write twice, so it is one week, once; no row changes, and 0087's rule for the
+ *  stored length stands. */
 const WEEK_FROM_FIRST_RESULT: readonly ToolCode[] = ["COLLECTIONS"];
 
 /** A try-out's end as the person lives it: the stored end, plus the time its tool was closed to buyers' own files inside the window. Paid access has no
