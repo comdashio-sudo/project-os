@@ -11,7 +11,9 @@ import { TRPCError } from "@trpc/server";
 import { getDb } from "./_core/database";
 import { MOYASAR_INTENT_MINUTES, vatOf } from "./storeCommerce";
 import { moyasarStoreConfig, servicesByTransfer } from "./storeMoyasar";
-import { storeInvoiceSeller } from "./storeInvoices";
+import { issueServiceTransferInvoice, sendStoreReceipt, storeInvoiceSeller } from "./storeInvoices";
+import { mailerFromEnv } from "./emailNotifications";
+import { storeBaseUrl } from "./storeMoyasar";
 
 const refuse = (code: "BAD_REQUEST" | "FORBIDDEN" | "CONFLICT" | "NOT_FOUND", message: string) => new TRPCError({ code, message });
 type Clock = () => Date;
@@ -199,24 +201,35 @@ export async function transferAccountForAdmin(adminId: number, env: NodeJS.Proce
   assertEnabled(env);
   const db = await database();
   await assertAdmin(db, adminId);
-  if (!servicesByTransfer(env)) return { transfer: false as const, account: null };
+  if (!servicesByTransfer(env)) return { transfer: false as const, account: null, sellerName: null };
   const row = await transferAccountRow(db);
-  return { transfer: true as const, account: row ? { holder: row.holder, bank: row.bank, ibanLast4: row.iban.slice(-4), updatedAt: new Date(row.updated_at).toISOString() } : null };
+  // the seller the invoice names, so the screen can say plainly when the account belongs to someone else (a personal account)
+  return { transfer: true as const, sellerName: storeInvoiceSeller(env)?.name ?? null, account: row ? { holder: row.holder, bank: row.bank, ibanLast4: row.iban.slice(-4), updatedAt: new Date(row.updated_at).toISOString() } : null };
 }
 
 /** The owner records that a buyer's transfer arrived in his account (his bank statement's reference). The order turns paid. Refused once Moyasar is live. */
-export async function recordServiceTransfer(adminId: number, input: { orderId: string; bankRef: string }, env: NodeJS.ProcessEnv = process.env, clock: Clock = serverClock) {
+export async function recordServiceTransfer(adminId: number, input: { orderId: string; bankRef: string }, env: NodeJS.ProcessEnv = process.env, clock: Clock = serverClock,
+  deps: { sendReceipt?: () => Promise<unknown> } = {}) {
   assertEnabled(env);
   if (!servicesByTransfer(env)) throw refuse("FORBIDDEN", "PROJECT_OS_SERVICE_TRANSFER_OFF");
   const db = await database();
   await assertAdmin(db, adminId);
   const ref = input.bankRef.trim();
   if (ref.length < 3 || ref.length > 60) throw refuse("BAD_REQUEST", "PROJECT_OS_SERVICE_TRANSFER_REF_REQUIRED");
-  await db.transaction(async tx => {
-    const done = rowsOf<{ id: string }>(await tx.execute(sql`UPDATE store_service_orders SET status = 'paid', paid_by = 'transfer', transfer_ref = ${ref},
-      paid_at = ${clock().toISOString()}::timestamptz, updated_at = now() WHERE id = ${input.orderId} AND status = 'awaiting_payment' RETURNING id`));
-    if (!done.length) throw refuse("CONFLICT", "PROJECT_OS_SERVICE_ORDER_NOT_PAYABLE");
+  // no sale without its tax invoice, so no transfer is recorded while the invoice cannot name its seller (the owner's settings)
+  const seller = storeInvoiceSeller(env);
+  if (!seller) throw refuse("FORBIDDEN", "PROJECT_OS_STORE_SELLER_NOT_SET");
+  const now = clock();
+  const invoice = await db.transaction(async tx => {
+    const [order] = rowsOf<{ id: string; user_id: number; sku: string; net_halalas: number; vat_halalas: number; total_halalas: number }>(await tx.execute(sql`UPDATE store_service_orders
+      SET status = 'paid', paid_by = 'transfer', transfer_ref = ${ref}, paid_at = ${now.toISOString()}::timestamptz, updated_at = now()
+      WHERE id = ${input.orderId} AND status = 'awaiting_payment' RETURNING id, user_id, sku, net_halalas, vat_halalas, total_halalas`));
+    if (!order) throw refuse("CONFLICT", "PROJECT_OS_SERVICE_ORDER_NOT_PAYABLE");
     await log(tx, adminId, input.orderId, "update", { status: "paid", paidBy: "transfer" });
+    // the simplified tax invoice in the same transaction as the payment's record, as for a card sale
+    return issueServiceTransferInvoice(tx, order, seller, now);
   });
-  return { recorded: true };
+  // the buyer's receipt mail with the invoice, after the record has committed (best-effort, never undoes it)
+  await (deps.sendReceipt ?? (() => sendStoreReceipt({ orderId: input.orderId }, { mailer: mailerFromEnv(), baseUrl: storeBaseUrl() || null })))();
+  return { recorded: true, invoiceNumber: invoice.number };
 }

@@ -203,9 +203,19 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("a service or
     const logged = await one<{ after: unknown }>(sql`SELECT after FROM store_admin_log WHERE entity = 'transfer_account' AND actor_user_id = ${ids.admin} ORDER BY created_at DESC LIMIT 1`);
     expect(JSON.stringify(logged?.after)).not.toContain("0001");
     expect(await code(store("buyer").serviceTransferRecord({ id: fixed.orderId, bankRef: "BANKREF1" }))).toBe("PROJECT_OS_STORE_ADMIN_REQUIRED");
+    // no transfer is recorded while the invoice cannot name its seller
+    const sellerName = process.env.STORE_SELLER_NAME;
+    delete process.env.STORE_SELLER_NAME;
+    expect(await code(store("admin").serviceTransferRecord({ id: fixed.orderId, bankRef: "BANKREF1" }))).toBe("PROJECT_OS_STORE_SELLER_NOT_SET");
+    process.env.STORE_SELLER_NAME = sellerName;
+    expect((await store("admin").transferAccount()).sellerName).toBe("بائع اختبار");
     expect(await code(store("admin").serviceTransferRecord({ id: fixed.orderId, bankRef: "BANKREF1" }))).toBe("no error");
     const paid = await one<{ status: string; paid_by: string; transfer_ref: string }>(sql`SELECT status, paid_by, transfer_ref FROM store_service_orders WHERE id = ${fixed.orderId}`);
     expect(paid).toEqual({ status: "paid", paid_by: "transfer", transfer_ref: "BANKREF1" });
+    // its simplified tax invoice, issued with the record (no sale without one): the order's amount and service, the seller as set
+    const invoice = (((await (await getDb())!.execute(sql`SELECT kind, item_en, total_halalas, seller_name, intent_id FROM store_invoices WHERE service_order_id = ${fixed.orderId}`)) as unknown as { rows: Record<string, unknown>[] }).rows);
+    expect(invoice).toEqual([{ kind: "invoice", item_en: "Priced service", total_halalas: 48185, seller_name: "بائع اختبار", intent_id: null }]);
+    expect((await store("buyer").myInvoices()).some(row => row.totalHalalas === 48185 && row.item.en === "Priced service")).toBe(true);
     // a paid order shows no account any more, and cannot be paid again by card or transfer
     expect((await store("buyer").serviceOrder({ id: fixed.orderId })).transfer).toBeNull();
     expect(await code(store("buyer").serviceOrderPay({ id: fixed.orderId, consent: false }))).toBe("PROJECT_OS_SERVICE_ORDER_NOT_PAYABLE");
@@ -220,7 +230,7 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("a service or
       const seen = await store("buyer").serviceOrder({ id: fixed.orderId });
       expect(seen.transfer).toBeNull();
       expect(JSON.stringify(seen)).not.toMatch(/SA\d{22}|Account Holder Name/);
-      expect(await store("admin").transferAccount()).toEqual({ transfer: false, account: null });
+      expect(await store("admin").transferAccount()).toEqual({ transfer: false, account: null, sellerName: null });
       expect(await code(store("admin").transferAccountSet({ holder: "Someone", bank: "Bank", iban: IBAN }))).toBe("PROJECT_OS_SERVICE_TRANSFER_OFF");
       expect(await code(store("admin").serviceTransferRecord({ id: fixed.orderId, bankRef: "BANKREF3" }))).toBe("PROJECT_OS_SERVICE_TRANSFER_OFF");
       expect((await store("buyer").seller()).servicesByTransfer).toBe(false);

@@ -63,7 +63,7 @@ export function readZatcaQr(base64: string): string[] {
 
 type Executor = { execute: (query: ReturnType<typeof sql>) => Promise<unknown> };
 const rowsOf = <T>(result: unknown): T[] => ((result as { rows?: T[] }).rows ?? (result as T[]));
-export type StoreInvoiceRow = { id: string; number: number; kind: "invoice" | "credit_note"; intent_id: string; user_id: number; original_invoice_id: string | null; issued_at: string | Date;
+export type StoreInvoiceRow = { id: string; number: number; kind: "invoice" | "credit_note"; intent_id: string | null; service_order_id?: string | null; user_id: number; original_invoice_id: string | null; issued_at: string | Date;
   seller_name: string; seller_vat: string; seller_address: string; item_ar: string; item_en: string; net_halalas: number; vat_halalas: number; total_halalas: number; qr: string };
 
 /** The next number of the store's one counter (invoices and notes together), taken under a row lock in the caller's transaction: no gap, no repeat. */
@@ -84,6 +84,23 @@ export async function issueStoreInvoice(tx: Executor, intent: { id: string; user
   const [row] = rowsOf<StoreInvoiceRow>(await tx.execute(sql`INSERT INTO store_invoices (id, number, kind, intent_id, user_id, issued_at, seller_name, seller_vat, seller_address, item_ar, item_en, net_halalas, vat_halalas, total_halalas, qr)
     VALUES (${randomUUID()}, ${number}, 'invoice', ${intent.id}, ${intent.user_id}, ${now.toISOString()}::timestamptz, ${seller.name}, ${seller.vat}, ${seller.address},
       ${(item?.name_ar ?? intent.sku).slice(0, 200)}, ${(item?.name_en ?? intent.sku).slice(0, 200)}, ${intent.net_halalas}, ${intent.vat_halalas}, ${intent.total_halalas}, ${qr}) RETURNING *`));
+  return row!;
+}
+
+/**
+ * The invoice of a done-for-you service paid by bank transfer (owner, 2026-12-25: transfer for services only, until Moyasar is live), issued once inside the
+ * transaction in which the owner records that the transfer arrived: the order's own amounts and service, the seller as set now, the next number.
+ */
+export async function issueServiceTransferInvoice(tx: Executor, order: { id: string; user_id: number; net_halalas: number; vat_halalas: number; total_halalas: number; sku: string },
+  seller: InvoiceSeller, now: Date): Promise<StoreInvoiceRow> {
+  const [existing] = rowsOf<StoreInvoiceRow>(await tx.execute(sql`SELECT * FROM store_invoices WHERE service_order_id = ${order.id} AND kind = 'invoice'`));
+  if (existing) return existing;
+  const [item] = rowsOf<{ name_ar: string; name_en: string }>(await tx.execute(sql`SELECT name_ar, name_en FROM store_prices WHERE sku = ${order.sku}`));
+  const number = await nextNumber(tx);
+  const qr = zatcaQr({ seller: seller.name, vat: seller.vat, issuedAt: now, totalHalalas: order.total_halalas, vatHalalas: order.vat_halalas });
+  const [row] = rowsOf<StoreInvoiceRow>(await tx.execute(sql`INSERT INTO store_invoices (id, number, kind, service_order_id, user_id, issued_at, seller_name, seller_vat, seller_address, item_ar, item_en, net_halalas, vat_halalas, total_halalas, qr)
+    VALUES (${randomUUID()}, ${number}, 'invoice', ${order.id}, ${order.user_id}, ${now.toISOString()}::timestamptz, ${seller.name}, ${seller.vat}, ${seller.address},
+      ${(item?.name_ar ?? order.sku).slice(0, 200)}, ${(item?.name_en ?? order.sku).slice(0, 200)}, ${order.net_halalas}, ${order.vat_halalas}, ${order.total_halalas}, ${qr}) RETURNING *`));
   return row!;
 }
 
@@ -190,17 +207,20 @@ export async function renderStoreInvoicePdf(row: StoreInvoiceRow & { original_nu
  * best-effort, after the payment's transaction has committed: a mail that fails never undoes the sale, and the invoice stays in the buyer's account. Uses the
  * platform's mail settings (EMAIL_NOTIFICATIONS_ENABLED and the SMTP_* values); with them unset nothing is sent. The address is never logged.
  */
-export async function sendStoreReceipt(intentId: string, deps: { mailer: import("./_core/auth/mailer").Mailer | null; baseUrl: string | null }): Promise<"sent" | "no_mailer" | "no_invoice" | "failed"> {
+export async function sendStoreReceipt(source: string | { orderId: string }, deps: { mailer: import("./_core/auth/mailer").Mailer | null; baseUrl: string | null }): Promise<"sent" | "no_mailer" | "no_invoice" | "failed"> {
   if (!deps.mailer || !deps.baseUrl) return "no_mailer";
+  // a card payment (its intent's id) or a service paid by bank transfer (its order)
+  const intentId = typeof source === "string" ? source : null, orderId = typeof source === "string" ? null : source.orderId;
   try {
     const db = await database();
-    const [row] = rowsOf<StoreInvoiceRow & { email: string | null }>(await db.execute(sql`SELECT i.*, u.email FROM store_invoices i JOIN users u ON u.id = i.user_id
-      WHERE i.intent_id = ${intentId} AND i.kind = 'invoice'`));
+    const [row] = rowsOf<StoreInvoiceRow & { email: string | null }>(await db.execute(intentId ? sql`SELECT i.*, u.email FROM store_invoices i JOIN users u ON u.id = i.user_id
+      WHERE i.intent_id = ${intentId} AND i.kind = 'invoice'` : sql`SELECT i.*, u.email FROM store_invoices i JOIN users u ON u.id = i.user_id
+      WHERE i.service_order_id = ${orderId} AND i.kind = 'invoice'`));
     if (!row?.email) return "no_invoice";
-    const link = `${deps.baseUrl.replace(/\/$/, "")}/pay/${encodeURIComponent(intentId)}`;
+    const link = `${deps.baseUrl.replace(/\/$/, "")}${intentId ? `/pay/${encodeURIComponent(intentId)}` : `/pay/order/${encodeURIComponent(orderId!)}`}`;
     // a done-for-you service: the receipt also says when work starts and the delivery date agreed in writing (server/storeServiceOrders.ts)
-    const [order] = rowsOf<{ deliver_by: string | Date }>(await db.execute(sql`SELECT o.deliver_by FROM store_payment_intents i JOIN store_service_orders o ON o.id = i.service_order_id
-      WHERE i.id = ${intentId}`));
+    const [order] = rowsOf<{ deliver_by: string | Date }>(await db.execute(intentId ? sql`SELECT o.deliver_by FROM store_payment_intents i JOIN store_service_orders o ON o.id = i.service_order_id
+      WHERE i.id = ${intentId}` : sql`SELECT deliver_by FROM store_service_orders WHERE id = ${orderId}`));
     const deliverBy = order ? (typeof order.deliver_by === "string" ? order.deliver_by.slice(0, 10) : order.deliver_by.toISOString().slice(0, 10)) : null;
     const serviceAr = deliverBy ? `نبدأ العمل بعد استلام ملفاتك، وموعد التسليم المتفق عليه ${deliverBy}.` : null;
     const serviceEn = deliverBy ? `We start once we have your files; the agreed delivery date is ${deliverBy}.` : null;
@@ -216,7 +236,7 @@ export async function sendStoreReceipt(intentId: string, deps: { mailer: import(
   } catch (error) {
     // only the intent and the error's stage: never the address
     const { logError } = await import("./_core/logger");
-    logError("store.receipt.not_sent", error, { intent: intentId });
+    logError("store.receipt.not_sent", error, { intent: intentId ?? "-", order: orderId ?? "-" });
     return "failed";
   }
 }

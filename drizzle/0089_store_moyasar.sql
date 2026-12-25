@@ -10,7 +10,8 @@
 --     Moyasar's dashboard ends the access (every access check reads status = 'paid').
 --   · product_tool_purchases gains first_used_at (nullable): when the buyer first used what they paid for, written once by the server. The store's refund
 --     rule reads it (7 days only if unused); an empty value counts as unused.
---   · store_invoices: the simplified tax invoice of each card sale and the credit note of a full refund, append-only, numbered by one counter (STORE_INVOICE).
+--   · store_invoices: the simplified tax invoice of each card sale (or of a service paid by bank transfer, when the owner records it) and the credit note of a
+--     full refund, append-only, numbered by one counter (STORE_INVOICE).
 --   · store_service_orders: one done-for-you service the owner agreed with a buyer in writing (owner, 2026-12-25 00:18: services paid online through Moyasar
 --     only, no bank transfer). The owner fixes it on the server: the buyer's account, the service, its speed, the scope, the delivery date and the amount (the
 --     store's price for the speed, or his quote for a service without one). The buyer pays exactly that amount through the same intent and webhook; the order
@@ -124,7 +125,8 @@ CREATE TABLE IF NOT EXISTS "store_invoices" (
 	"id" varchar(36) PRIMARY KEY NOT NULL,
 	"number" integer NOT NULL,
 	"kind" varchar(12) NOT NULL,
-	"intent_id" varchar(36) NOT NULL,
+	"intent_id" varchar(36),
+	"service_order_id" varchar(36),
 	"user_id" integer NOT NULL,
 	"original_invoice_id" varchar(36),
 	"issued_at" timestamp with time zone NOT NULL,
@@ -141,6 +143,10 @@ CREATE TABLE IF NOT EXISTS "store_invoices" (
 	CONSTRAINT "store_invoices_number_unique" UNIQUE ("number"),
 	CONSTRAINT "store_invoices_intent_kind_unique" UNIQUE ("intent_id", "kind"),
 	CONSTRAINT "store_invoices_intent_fk" FOREIGN KEY ("intent_id") REFERENCES "store_payment_intents"("id"),
+	CONSTRAINT "store_invoices_order_kind_unique" UNIQUE ("service_order_id", "kind"),
+	CONSTRAINT "store_invoices_order_fk" FOREIGN KEY ("service_order_id") REFERENCES "store_service_orders"("id"),
+	-- a card sale's invoice belongs to its payment; a service paid by bank transfer has no card payment, so its invoice belongs to the order (exactly one)
+	CONSTRAINT "store_invoices_source_check" CHECK (("intent_id" IS NULL) <> ("service_order_id" IS NULL)),
 	CONSTRAINT "store_invoices_user_fk" FOREIGN KEY ("user_id") REFERENCES "users"("id"),
 	CONSTRAINT "store_invoices_original_fk" FOREIGN KEY ("original_invoice_id") REFERENCES "store_invoices"("id"),
 	CONSTRAINT "store_invoices_kind_check" CHECK (("kind" = 'invoice' AND "original_invoice_id" IS NULL) OR ("kind" = 'credit_note' AND "original_invoice_id" IS NOT NULL)),
