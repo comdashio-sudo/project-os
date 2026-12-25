@@ -5,7 +5,7 @@ import { usePageSeo } from "@/components/store/pageSeo";
 import { PoliciesLink } from "@/components/store/PoliciesLink";
 import { ReminderSample } from "@/components/store/ReminderSample";
 import { ServiceOrderForm } from "@/components/store/ServiceOrderForm";
-import { ServicePriceTop } from "@/components/store/ServicePriceTop";
+import { OrderHow, ServicePriceTop } from "@/components/store/ServicePriceTop";
 import { ServiceGroups } from "@/components/store/ServicesSection";
 import { serviceWords } from "@/components/store/serviceWords";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -53,6 +53,7 @@ export default function ServiceAutomation() {
           <ServicePriceTop services={SIZES} own />
           <p className="sl-lead">{t.lead}</p>
           <div className="sl-ctas"><a href="#order" className="sl-btn sl-btn-main" data-cta="order-service">{page.orderThis}</a><a href="/store/samples/invoice-register.xlsx" download className="sl-btn sl-btn-ghost" data-cta="open-sample">{t.open}</a></div>
+          <OrderHow />
         </div>
         <ReminderSample />
       </div></section>

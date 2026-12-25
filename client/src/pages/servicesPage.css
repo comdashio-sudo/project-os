@@ -14,7 +14,8 @@
 .sv-top-name{margin:0 0 8px;color:var(--sl-soft);font-size:15px;line-height:1.7}.sv-top-name b{color:#fff}
 .sv-top .sv-speeds>span{padding:10px 12px;background:var(--sl-night)}
 .sv-top .sv-speeds b{font-size:clamp(20px,1.8vw,25px)}
-.sv-top-note{margin:10px 0 0;color:var(--sl-soft);font-size:14.5px;line-height:1.75}
+.sv-top-quote{color:var(--sl-soft);font-size:16px;line-height:1.75}.sv-top-quote b{color:#fff}
+.sv-top-note{max-width:560px;margin:10px 0 0;color:var(--sl-soft);font-size:14.5px;line-height:1.75}
 @media (min-width:1000px){.sv-hero>.sl-wrap{grid-template-columns:minmax(0,1fr) minmax(0,1.08fr)}}
 .sv-page[data-group=planning] .sv-hero{background:#0F2F52 linear-gradient(180deg,transparent 40%,#0B2341)}
 .sv-page[data-group=dashboards] .sv-hero{background:linear-gradient(100deg,#0B1A2E 30%,#0F4A55)}
@@ -100,7 +101,7 @@ html:has(.sv-page) [role=listbox]{--popover:#102440;--popover-foreground:#fff;--
 .sv-done h3{margin:8px 0 0;font:700 17px var(--sl-display)}
 .sv-next{margin:0;padding-inline-start:22px;display:grid;gap:8px;list-style:decimal;color:var(--sl-soft);line-height:1.8}
 /* the total with its halalas stays on one line inside a card on a phone */
-@media (max-width:480px){.sv-item .sv-buy{padding:12px}.sv-item .sv-speed-pick label>span{padding-inline:9px}.sv-item .sv-speed-pick label b{font-size:16.5px;white-space:nowrap}}
+@media (max-width:480px){.sv-item{padding-inline:14px}.sv-item .sv-buy{padding:12px}.sv-item .sv-speed-pick label>span{padding-inline:7px}.sv-item .sv-speed-pick label b{font-size:16px;white-space:nowrap}.sv-hero .sl-lead{margin-top:10px}.sv-hero .sl-ctas{margin-top:16px}}
 @media (max-width:760px){.sv-hero .sl-h1{font-size:28px}.sv-page .sl-foot{padding-bottom:130px}}
 
 /* ── the drawn samples */

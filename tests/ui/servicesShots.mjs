@@ -62,8 +62,11 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
     if (errors.length) fail(at(name), errors.join(" | "));
     report.push({ where: at(name), title: facts.title, height: facts.height });
   };
-  // the price is read before the first scroll (critic's walk, 26 Dec 2026: it stood four screens down)
-  const priceFirst = async name => { const end = await page.locator(".sv-top .sv-speeds").evaluate(box => box.getBoundingClientRect().bottom + window.scrollY); if (end > page.viewportSize().height) fail(at(name), `the price ends at ${Math.round(end)}, below the first screen`); };
+  // the price, the days and the order button are read before the first scroll (critic's walk, 26 Dec 2026: it stood four screens down)
+  const priceFirst = async name => {
+    const ends = await page.evaluate(() => [".sv-top", ".sv-hero .sl-ctas .sl-btn-main"].map(which => Math.round((document.querySelector(which)?.getBoundingClientRect().bottom ?? 9999) + window.scrollY)));
+    if (Math.max(...ends) > page.viewportSize().height) fail(at(name), `the price and the order button end at ${ends.join(" and ")}, below the first screen of ${page.viewportSize().height}`);
+  };
   const still = () => page.addStyleTag({ content: ".sl-top,.sl-mbar{position:static!important}.sl-mbar{display:none!important}" });
 
   await open("/products"); await look("store");
@@ -81,7 +84,7 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
   await page.locator("img").evaluateAll(images => images.forEach(image => { image.loading = "eager"; })); await settle();
   await page.screenshot({ path: file("03-all"), fullPage: true });
   for (const [index, group] of GROUPS.entries()) {
-    await open(`/services/${group}`); await look(group); if (group !== "ai") await priceFirst(group);
+    await open(`/services/${group}`); await look(group); await priceFirst(group);
     await page.screenshot({ path: file(`${10 + index}-${group}`) });
     await still();
     await page.locator("img").evaluateAll(images => images.forEach(image => { image.loading = "eager"; })); await settle();
@@ -110,6 +113,8 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
   if (await page.locator(".rm-mails li").count() !== 3) fail(at("reminders"), "the first morning does not show its three messages");
   await page.locator("[data-sample=reminders] .dx-tabs button").nth(1).click(); await settle(); await look("reminders-quiet");
   await page.locator("[data-sample=reminders]").screenshot({ path: file("62-reminders-quiet") });
+  // the two services on quote: what decides their price and the order button on the first screen
+  for (const [index, name] of ["website-test", "app-repair"].entries()) { await open(`/services/${name}`); await look(name); await priceFirst(name); await page.screenshot({ path: file(`${70 + index}-${name}`) }); }
   // a service's older page: open, and one press from the form with the service chosen
   await open("/products/p6-small"); await look("old-page"); await page.screenshot({ path: file("35-old-page") });
   if (await page.locator('[data-section="testing"]').count()) fail(at("old-page"), "a service reads as a tool under test");

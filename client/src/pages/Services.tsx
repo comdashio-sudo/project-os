@@ -7,7 +7,7 @@ import { PoliciesLink } from "@/components/store/PoliciesLink";
 import { beforeAndWithVat, storeMoney } from "@/components/store/money";
 import { DeliverySample } from "@/components/store/DeliverySample";
 import { ServiceOrderForm } from "@/components/store/ServiceOrderForm";
-import { ServicePriceTop } from "@/components/store/ServicePriceTop";
+import { AI_TODAY, OrderHow, ServicePriceTop } from "@/components/store/ServicePriceTop";
 import { ServiceSample } from "@/components/store/ServiceSample";
 import { ServiceWays } from "@/components/store/ServiceWays";
 import { LeadServices, ServiceFacts, ServiceGroups, StateBadge, useServiceRows } from "@/components/store/ServicesSection";
@@ -93,7 +93,7 @@ export function AiItem({ service, onOrder, worked = true }: { service: AiService
         {service.by ? <><p className="sv-through">{t.through}</p><ul className="sv-by">{service.by.map(id => serviceById(id)!).map(item => <li key={item.id}><Link href={servicePath(item)} data-service={item.id}><span className="sv-name">{item.name[language]}</span><span>{language === "ur" ? `${storeMoney(serviceHalalas(item, rows), language)} ${words.from}` : `${words.from} ${storeMoney(serviceHalalas(item, rows), language)}`} <small>{beforeAndWithVat(serviceHalalas(item, rows), language)}</small></span></Link></li>)}</ul></> : null}
       </div>
       {service.state === "open" ? null : <div className="sv-buy">
-        {service.state === "quote" ? <span>{t.quoteLine}</span> : null}
+        {service.state === "quote" ? <span>{page.decides ? <><b>{page.decides[language]}</b> </> : null}{t.quoteLine}</span> : null}
         <a href="#order" className={`sl-btn ${service.state === "quote" ? "sl-btn-main" : "sl-btn-ghost"}`} data-cta={service.state === "quote" ? "quote-this" : "tell-me"} onClick={onOrder}>{service.state === "quote" ? t.quoteThis : t.tellMe}</a>
       </div>}
     </article>
@@ -112,6 +112,9 @@ export function useAnchor(key: string) {
     first.current = false;
   }, [key]);
 }
+
+/** The service whose sample the buyer can try and open comes first on its group's page: the strongest proof before the drawings (critic's page scores, 26 Dec 2026). */
+const provenFirst = (services: readonly StoreService[]) => [...services].sort((a, b) => Number(Boolean(SAMPLE_PATHS[b.id])) - Number(Boolean(SAMPLE_PATHS[a.id])));
 
 /** How an order goes and its terms: the same words on every services page. */
 export function HowAndTerms() {
@@ -158,17 +161,18 @@ export default function Services() {
           <div>
             {crumbs}
             <StoreTitle className="sl-h1">{GROUP_PAGES[group.id].headline[language]}</StoreTitle>
-            {group.id === "ai" ? null : <ServicePriceTop services={servicesOf(group.id)} />}
+            <ServicePriceTop services={group.id === "ai" ? AI_TODAY : servicesOf(group.id)} ai={group.id === "ai"} />
             <p className="sl-lead">{GROUP_PAGES[group.id].lead[language]}</p>
-            <p className="sv-hero-count">{group.title[language]}{language === "en" ? ": " : "، "}{words.count(group.id === "ai" ? AI_SERVICES.length : servicesOf(group.id).length)}</p>
             <div className="sl-ctas">{order}<a href="#prices" className="sl-btn sl-btn-ghost" data-cta="see-prices">{group.id === "ai" ? t.seeAi : t.see}</a></div>
+            <OrderHow />
+            <p className="sv-hero-count">{group.title[language]}{language === "en" ? ": " : "، "}{words.count(group.id === "ai" ? AI_SERVICES.length : servicesOf(group.id).length)}</p>
           </div>
           <ServiceSample group={group.id} />
         </div></section>
         <section id="prices" className="sl-sec" data-section="service-list" aria-labelledby="prices-title"><div className="sl-wrap">
           <h2 id="prices-title" className="sl-h2">{group.id === "ai" ? t.aiList : t.list}</h2>
           <div className="sv-list">{group.id === "ai" ? AI_SERVICES.map(service => <AiItem key={service.id} service={service} onOrder={() => setChosen(service.id)} />)
-            : servicesOf(group.id).map(service => <ServiceItem key={service.id} service={service} speed={speed} onSpeed={setSpeed} onOrder={() => setChosen(service.id)} />)}</div>
+            : provenFirst(servicesOf(group.id)).map(service => <ServiceItem key={service.id} service={service} speed={speed} onSpeed={setSpeed} onOrder={() => setChosen(service.id)} />)}</div>
         </div></section>
       </> : (
         <section className="sl-sec" style={{ paddingTop: 20 }} data-section="service-groups"><div className="sl-wrap">
