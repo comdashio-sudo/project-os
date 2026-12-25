@@ -3,7 +3,7 @@
 // (390 px) and on a computer (1440 px), each with its own synthetic person:
 //
 //   the agent's page → «try» → the sign-in page wears the store (navy, the agent's name) → signed in: the mobile number alone opens the try-out
-//   → the agent's screen: pasted invoices → a ranked board and a reminder text, nothing sent to anyone → the week ends → new runs and sending lock, the subscribe panel shows
+//   → the agent's screen: pasted invoices → a ranked board and a reminder text, nothing sent to anyone → the week ends → new runs and sending lock, a number can be left for the day subscriptions open
 //   → the same number on a second e-mail gets no second try-out → a person whose number was still waiting for review before this change is not stuck.
 //
 // The week is ended by moving the trial's start and end a week and a minute into the past in the database, with its fixed-start trigger lifted for that one update (a browser
@@ -77,6 +77,8 @@ const open = async (who, viewport) => {
   const context = await browser.newContext({ viewport, isMobile: viewport.width < 600, hasTouch: viewport.width < 600, locale: "ar-SA", timezoneId: "Asia/Riyadh" });
   if (who) await context.addCookies([{ name: "app_session_id", value: people[who].token, url: BASE_URL }]);
   const page = await context.newPage(); page.setDefaultTimeout(20_000);
+  // `pnpm build` leaves every tool page closed as committed; the site's build (scripts/build-vercel.mjs) opens the ones the catalogue opens, and so does this
+  if (ownFileOpen("COLLECTIONS")) await page.route(/\/tools\/collections\/(index\.html)?(\?.*)?$/, async route => { const answer = await route.fetch(); await route.fulfill({ response: answer, body: (await answer.text()).replace(/(<html [^>]*?) data-own="closed"/, "$1") }); });
   const errors = []; page.on("pageerror", error => errors.push(String(error.message).slice(0, 160)));
   return { context, page, errors };
 };
@@ -92,8 +94,8 @@ const PASTED = ["رقم الفاتورة\tالعميل\tتاريخ الاستح�
   `INV-102\tمؤسسة النموذج التجارية\t${due(20)}\t12500\t0\tfinance@client-b.example.test\t0500000102`,
   `INV-103\tمكتب العينة الهندسي\t${due(-10)}\t6000\t0\tpay@client-c.example.test\t0500000103`].join("\n");
 
-// ---- the agent while it is closed to buyers' own files: the store does not list it (as the catalogue says), its page says it is being tested and asks for a
-// number, every way into the try-out ends at that form before any sign-in, and the server reads no invoice
+// ---- the agent while it is closed to buyers' own files: the store lists it or not (as the catalogue says), its page asks for a number and opens the ready
+// example in the browser, every way into the try-out on a buyer's own file ends at that form before any sign-in, and the server reads no invoice
 const closedJourney = async (size, me) => {
   const v = size.label;
   const visitor = await open(null, size.viewport);
@@ -107,9 +109,12 @@ const closedJourney = async (size, me) => {
   const closedPanel = visitor.page.locator('[data-own-file="closed"]');
   check(`${v}: the agent's page says it is closed to the buyer's own file, with the form to leave a number`, await waitFor(() => closedPanel.isVisible()) && (await closedPanel.locator("form").count()) === 1);
   if (!LISTED) check(`${v}: the agent's page says it is being tested and is not in the store yet`, await visitor.page.locator('[data-section="testing"]').isVisible());
-  check(`${v}: the page's button leads to that form, not to a sign-in or a payment`, (await visitor.page.locator('[data-cta="own-file-lead"]').first().getAttribute("href")) === "#lead" && (await visitor.page.locator('[data-cta="try-tool"], [data-cta="subscribe"], [data-cta="product-trial"]').count()) === 0);
+  check(`${v}: the page's button leads to that form, not to a sign-in or a payment`, (await visitor.page.locator('[data-cta="own-file-lead"]').first().getAttribute("href")) === "#lead" && (await visitor.page.locator('[data-cta="subscribe"], [data-cta="product-trial"]').count()) === 0);
   check(`${v}: the agent's page fits the screen`, (await overflow(visitor.page)) <= 1, await overflow(visitor.page));
   await shot(visitor.page, `${v}-1-agent-page`);
+  await visitor.page.goto(`${BASE_URL}/tools/collections/index.html`);
+  check(`${v}: the ready example shows today's list with a message, says it is made-up, and takes no file`, await waitFor(async () => /اليوم/.test(await visitor.page.locator("#state").innerText())) && (await visitor.page.locator(".own-file-closed").isVisible()) && (await visitor.page.locator('input[type="file"]').count()) === 0);
+  await shot(visitor.page, `${v}-2-example`);
   for (const way of ["/try/collections", "/collections/try"]) {
     await visitor.page.goto(`${BASE_URL}${way}`);
     check(`${v}: a visitor opening ${way} lands on the agent's form, before any sign-in`, await waitFor(async () => /\/products\/collections#lead$/.test(visitor.page.url())), visitor.page.url());
@@ -183,45 +188,49 @@ for (const size of SIZES) {
   check(`${v}: the number alone opens the try-out, with no review`, await waitFor(async () => (await state(a.page)) === "trial_available"));
   await shot(a.page, `${v}-2-try-out-open`);
 
-  // 4. the agent: pasted invoices → a ranked board and a reminder text; nothing is sent to anyone
+  // 4. the agent in the browser: the sheet stays on the device, what it can't know is asked, no figure shows before «yes», and «yes» starts the week
   await a.page.goto(`${BASE_URL}/collections/try`);
-  check(`${v}: the agent's screen wears the store's navy`, await waitFor(async () => isDark(await a.page.locator('main[data-page="collections-try"]').evaluate(el => getComputedStyle(el).backgroundColor))));
-  check(`${v}: before the first result the screen says the week starts then`, await waitFor(async () => /أسبوع|week/i.test(await a.page.locator("[data-trial-state]").innerText())));
-  await a.page.getByText("لصق من Google Sheets").first().click();
-  await a.page.locator("textarea").first().fill(PASTED);
+  check(`${v}: the agent's address hands over to the agent in the browser`, await waitFor(async () => new URL(a.page.url()).pathname === "/tools/collections/index.html"), a.page.url());
+  await a.page.getByRole("button", { name: "ابدأ بملفي" }).click();
   const outboundBefore = (serverLog.match(/resend|sendMail|whatsapp/gi) ?? []).length;
-  await a.page.locator("[data-start]").click();
-  check(`${v}: the three invoices are read`, await waitFor(async () => /3|٣/.test((await a.page.locator("[data-imported]").innerText().catch(() => "")))));
-  const reminders = a.page.locator("[data-reminder]");
-  check(`${v}: the board ranks who to remind today, the oldest debt first`, await waitFor(async () => (await reminders.count()) >= 1)
-    && /شركة المثال للمقاولات/.test(await reminders.first().innerText()), await a.page.locator("[data-board]").innerText().catch(() => null));
-  await reminders.first().locator("summary").click();
-  const draft = await reminders.first().locator("pre").innerText().catch(() => "");
-  check(`${v}: a reminder text is ready for the person to send themselves`, draft.length > 40 && /INV-101/.test(draft), draft.slice(0, 160));
+  await a.page.setInputFiles("#pick", { name: "receivables.tsv", mimeType: "text/tab-separated-values", buffer: Buffer.from(PASTED, "utf8") });
+  check(`${v}: it asks which figure is owed before showing any`, await waitFor(async () => (await a.page.locator('#asks [data-q="owe"]').count()) === 1) && (await a.page.locator("#confirm").count()) === 0);
+  for (let k = 0; k < 12 && (await a.page.locator("#asks .ask").count()); k++) { await a.page.locator("#asks .opts button").first().click(); await a.page.waitForTimeout(100); }
+  check(`${v}: it reads the sheet back in words and waits for a yes`, await waitFor(async () => /شركة المثال للمقاولات/.test(await a.page.locator("#confirm").innerText())));
+  check(`${v}: reading the sheet started nothing`, (await call(me, "collections.access")).data?.state === "none");
+  await a.page.locator("#yes").click();
+  check(`${v}: three invoices are on the list`, await waitFor(async () => (await a.page.locator("#all .job").count()) === 3));
+  await a.page.evaluate(() => { document.querySelector("#jobs button")?.click(); });
+  const draft = await a.page.locator(".letter pre").first().innerText().catch(() => "");
+  check(`${v}: a reminder text is ready for the person to send themselves`, new Date().getUTCDay() >= 5 || (draft.length > 40 && /INV-101/.test(draft)), draft.slice(0, 160)); // no reminders on a Friday or a Saturday
   check(`${v}: nothing was sent to the debtors by the server`, (serverLog.match(/resend|sendMail|whatsapp/gi) ?? []).length === outboundBefore);
   const row = await one("SELECT first_result_at, expires_at FROM product_trials WHERE started_by_user_id = $1 AND product_code = 'COLLECTIONS'", [people[me].id]);
   check(`${v}: the first result started one week on the server's clock`, row && new Date(row.expires_at).getTime() - new Date(row.first_result_at).getTime() === 7 * 86_400_000, row);
-  check(`${v}: the screen counts the time left`, await waitFor(async () => (await state(a.page)) === "trial_running"));
+  check(`${v}: the screen counts the time left`, await waitFor(async () => /باقٍ من تجربتك/.test(await a.page.locator("#days").innerText())));
   const clipped = await a.page.evaluate(() => [...document.querySelectorAll("main p, main h1, main h2")].filter(el => { const r = el.getBoundingClientRect(); return r.width > 0 && (r.left < -1 || r.right > window.innerWidth + 1); }).map(el => ({ text: el.textContent.slice(0, 40), left: Math.round(el.getBoundingClientRect().left), right: Math.round(el.getBoundingClientRect().right), ws: getComputedStyle(el).whiteSpace })));
   check(`${v}: no line of the agent's screen runs off the screen`, clipped.length === 0, clipped);
   check(`${v}: the agent's screen fits the screen`, (await overflow(a.page)) <= 1, await overflow(a.page));
   await shot(a.page, `${v}-3-board`);
 
   // 5. the week ends: new runs and sending lock, what was read stays with the way to subscribe, and the server refuses a new plan
+  // sixty days back, so that the week is over before the days the tool was closed: a week that met them gets that time back (OWN_FILE_CLOSED_PERIODS)
   // the trial's start and end are fixed by a trigger in production; the test lifts it for this one row, as the database owner, and puts it straight back
   const db = await pool.connect();
   try {
     await db.query("BEGIN"); await db.query("ALTER TABLE product_trials DISABLE TRIGGER product_trials_start_is_fixed");
-    await db.query("UPDATE product_trials SET first_result_at = first_result_at - interval '7 days 1 minute', expires_at = expires_at - interval '7 days 1 minute' WHERE started_by_user_id = $1 AND product_code = 'COLLECTIONS'", [people[me].id]);
+    await db.query("UPDATE product_trials SET first_result_at = first_result_at - interval '60 days', expires_at = expires_at - interval '60 days' WHERE started_by_user_id = $1 AND product_code = 'COLLECTIONS'", [people[me].id]);
     await db.query("ALTER TABLE product_trials ENABLE TRIGGER product_trials_start_is_fixed"); await db.query("COMMIT");
   } finally { db.release(); }
   await a.page.reload();
-  check(`${v}: after the week the screen says the try-out ended, with nothing charged`, await waitFor(async () => (await state(a.page)) === "trial_ended"));
-  check(`${v}: and the start button is locked`, await a.page.locator("[data-start]").isDisabled());
-  check(`${v}: the end is not a dead end: the subscribe panel for Collections shows`, await waitFor(async () => (await a.page.locator('[data-trial-end] [data-checkout="COLLECTIONS"]').count()) === 1));
-  check(`${v}: and no reminder link can be opened after the end`, (await a.page.locator('a[href^="mailto:"], a[href*="wa.me"]').count()) === 0);
-  const late = await call(me, "collections.preview", { sheet: null, pasted: PASTED, documents: [], events: [], sender: "" }, "POST");
-  check(`${v}: the server refuses a plan after the week`, Boolean(late.error), late);
+  check(`${v}: after the week the screen says the try-out ended, with nothing charged`, await waitFor(async () => (await a.page.locator('#door[data-state="trial_ended"]').count()) === 1) && /لم يُخصم/.test(await a.page.locator("#door").innerText()));
+  check(`${v}: and no reminder can be opened after the end`, (await a.page.locator("#jobs, .letter").count()) === 0);
+  // not sold yet (shared/storeHeldTrial.ts): the way on is to leave a number, on the agent's page and on its try-out page, and no checkout shows anywhere
+  await a.page.locator("#door a.btn").click();
+  check(`${v}: the end is not a dead end: a number can be left to be told when subscriptions open`, await waitFor(async () => (await a.page.locator('[data-sale="not-open"] form').count()) === 1) && (await a.page.locator('[data-checkout], [data-cta="subscribe"]').count()) === 0);
+  await a.page.goto(`${BASE_URL}/try/collections`);
+  check(`${v}: the try-out page says the week ended and offers no payment`, await waitFor(async () => (await state(a.page)) === "trial_expired" && (await a.page.locator('[data-sale="not-open"]').count()) === 1) && (await a.page.locator('[data-checkout]').count()) === 0);
+  const late = await call(me, "collections.start", { lines: 3 }, "POST");
+  check(`${v}: the server refuses a new file after the week`, Boolean(late.error), late);
   await shot(a.page, `${v}-4-ended`);
   check(`${v}: no page error on the way`, a.errors.length === 0, a.errors);
   await a.context.close();

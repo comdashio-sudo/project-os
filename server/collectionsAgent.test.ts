@@ -1,7 +1,7 @@
 // D127-COLLECT: the Collections Agent's server side, against a product layer in memory plugged into its own seam. Every name and figure is made up.
 import { afterEach, describe, expect, it } from "vitest";
 import ExcelJS from "exceljs";
-import { collectionsAccess, exportCollections, previewCollections, riyadhDay, useCollectionsAccessProvider, COLLECTIONS_MAX_DEBTORS, COLLECTIONS_PRODUCT } from "./collectionsAgent";
+import { collectionsAccess, exportCollections, previewCollections, riyadhDay, startCollections, useCollectionsAccessProvider, COLLECTIONS_MAX_DEBTORS, COLLECTIONS_PRODUCT } from "./collectionsAgent";
 import type { ProductAccess, ProductAccessProvider } from "./zeroDataEntry";
 import { buildLabelledDocx, INVOICE_EN } from "./testing/constructionDocumentFixture";
 
@@ -126,6 +126,20 @@ describe("collections.preview (D127)", () => {
     await expect(previewCollections({ userId: 12, sheet: { fileName: "a.xlsx", fileBase64: "" }, now: at(0) })).rejects.toThrow("PROJECT_OS_COLLECTIONS_FILE_EMPTY");
     await expect(previewCollections({ userId: 12, sheet: { fileName: "a.xlsx", fileBase64: Buffer.alloc(3 * 1024 * 1024 + 1, 1).toString("base64") }, now: at(0) })).rejects.toThrow("PROJECT_OS_COLLECTIONS_FILE_TOO_LARGE");
     await expect(previewCollections({ userId: 12, sheet: { fileName: "a.xlsx", fileBase64: Buffer.from("not a workbook").toString("base64") }, now: at(0) })).rejects.toThrow("PROJECT_OS_COLLECTIONS_SHEET_UNREADABLE");
+  });
+});
+
+describe("collections.start: the browser agent's week (2026-12-25)", () => {
+  it("starts once, at the first confirmed sheet, answers a running week as it is, and is refused after the end", async () => {
+    const m = memoryLayer();
+    expect(await startCollections({ userId: 21, lines: 9, now: at(0) })).toEqual({ state: "trial_running", trialEndsAt: at(30).toISOString(), exportAllowed: false });
+    expect((await startCollections({ userId: 21, lines: 4, now: at(10) })).trialEndsAt).toBe(at(30).toISOString());
+    expect(m.calls.filter(c => c.startsWith("start"))).toHaveLength(1); // a second file uses none of the try-out's results
+    await expect(startCollections({ userId: 21, lines: 4, now: at(31) })).rejects.toThrow("PROJECT_OS_COLLECTIONS_TRIAL_ENDED");
+    m.paid.add(21); expect(await startCollections({ userId: 21, lines: 4, now: at(40) })).toMatchObject({ state: "paid", exportAllowed: true });
+  });
+  it("a sheet with nothing in it starts nothing", async () => {
+    const m = memoryLayer(); await expect(startCollections({ userId: 22, lines: 0, now: at(0) })).rejects.toThrow("PROJECT_OS_COLLECTIONS_NOTHING_TO_READ"); expect(m.calls.filter(c => c.startsWith("start"))).toHaveLength(0);
   });
 });
 

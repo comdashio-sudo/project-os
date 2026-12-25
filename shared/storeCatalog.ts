@@ -62,8 +62,8 @@ export const DASHIO_TOOLS: readonly StoreItem[] = [
     "ready", "/invest", "/tools/invest/index.html"),
   tool("COLLECTIONS", ["money"],
     { ar: "وكيل التحصيل", en: "The collections agent", ur: "وصولی ایجنٹ" },
-    { ar: "ارفع فواتيرك أو مستخلصاتك فيرتّب المتأخرات حسب العمر ويجهّز رسائل التذكير لكل عميل، وأنت من يرسلها.", en: "Upload your invoices or progress claims: it sorts what is overdue by age and prepares each customer's reminder, which you send yourself.", ur: "اپنی رسیدیں یا بل اپ لوڈ کریں: یہ واجب الادا رقم کو عمر کے لحاظ سے ترتیب دے کر ہر گاہک کی یاد دہانی تیار کرتا ہے، جو آپ خود بھیجتے ہیں۔" },
-    "ready", "/collections/try"),
+    { ar: "من كشف الذمم إلى قائمة كل يوم: من تذكّر، وبكم، والرسالة جاهزة، وأنت من يرسلها. ويسألك عما لا يتضح في ملفك بدل أن يخمّن.", en: "From your receivables sheet to one list each day: who to remind, for how much, and the message ready for you to send. It asks about what isn't clear in your file instead of guessing.", ur: "آپ کی واجب الادا رقوم کی شیٹ سے ہر دن کی ایک فہرست: کس کو یاد دہانی کرنی ہے، کتنی رقم کی، اور پیغام تیار، جو آپ خود بھیجتے ہیں۔ فائل میں جو واضح نہ ہو وہ اندازے کے بجائے پوچھتا ہے۔" },
+    "ready", "/collections/try", "/tools/collections/index.html"),
   // The eight ready solutions (owner 2026-12-23, drizzle/0086). Built and tested in /mnt/project-files/ready-solutions; their Urdu is in shared/storeMarketingUr.ts.
   ...([
     ["PROFIT_LENS", ["money"], "Profit Lens — الربح الحقيقي للمتجر", "Profit Lens — your store's true profit", "كم يبقى لك فعلاً من كل طلب بعد عمولة المنصة والشحن والإعلان والمرتجعات والضريبة، وما الذي يرفع ربحك أكثر.", "What you really keep from each order after the platform fee, shipping, ads, returns and VAT, and what lifts your profit most."],
@@ -155,14 +155,16 @@ export const OWN_FILE_CLOSED: readonly string[] = [
   // every other tool that computes numbers from what the buyer types or uploads
   // Menu Profit's dish part is open to typed figures: its frozen version 2026-12-24f passed 83 of 83 menus and the page check (coordinator, 2026-12-25);
   // the monthly part (reading the month's sales files) is not on this page, and it is not sold yet (SALE_HELD)
-  "SHOP_STOCK", "REPORT_FACTORY", "SMART_COMPARE", "CASHFLOW_SIMULATOR", "INVEST", "COLLECTIONS", "AUTOPILOT",
+  "SHOP_STOCK", "REPORT_FACTORY", "SMART_COMPARE", "CASHFLOW_SIMULATOR", "INVEST", "AUTOPILOT",
+  // COLLECTIONS left this list on 2026-12-25: its new reader passed the quality thread's hidden files; it is tried for a week and not sold yet (storeHeldTrial.ts)
   // the newer try-outs: closed from their first day, each opened by its own quality card
   ...TRYOUTS.map(item => item.id),
 ];
 export const ownFileOpen = (toolId: string) => !OWN_FILE_CLOSED.includes(toolId);
 /** Tools open to the buyer's own figures that are not on sale yet (coordinator, 2026-12-25: «No sale yet: a free try, the price shown as it is»): the page
  *  works on what the buyer types, free; the product page shows the price as the opening price, with no payment panel and the form to leave a number. */
-export const SALE_HELD: readonly string[] = ["PROFIT_LENS", "MENU_PROFIT"];
+// COLLECTIONS: open for its one-week trial on the buyer's own file (#994), not sold until card payment through Moyasar works (coordinator, 2026-12-25)
+export const SALE_HELD: readonly string[] = ["PROFIT_LENS", "COLLECTIONS", "MENU_PROFIT"];
 /** True when a tool may be offered for sale: open to the buyer's own data and not held. */
 export const saleOpen = (toolId: string) => ownFileOpen(toolId) && !SALE_HELD.includes(toolId);
 /** What the product page of a held tool says above the form (SALE_HELD). */
@@ -179,16 +181,16 @@ export const SALE_HELD_LINE: Readonly<Record<"ar" | "en" | "ur", string>> = {
 const CLOSED_BY_972 = "2026-12-24T06:36:41Z";
 export const OWN_FILE_CLOSED_PERIODS: Readonly<Record<string, readonly ClosedPeriod[]>> = {
   ZERO_DATA_ENTRY: [{ from: CLOSED_BY_972 }],
-  PROFIT_LENS: [{ from: CLOSED_BY_972 }],
+  PROFIT_LENS: [{ from: CLOSED_BY_972, to: "2026-12-25T16:00:00Z" }], // `to`: the release that opens it to typed figures (#999), with #994
   QUOTE_BUILDER: [{ from: CLOSED_BY_972 }],
   INSTANT_DASHBOARD: [{ from: CLOSED_BY_972 }],
-  MENU_PROFIT: [{ from: CLOSED_BY_972, to: "2026-12-25T16:00:00Z" }], // `to`: the release that opens it, with #994 and #999, taken a little late like them
+  MENU_PROFIT: [{ from: CLOSED_BY_972, to: "2026-12-25T21:00:00Z" }], // `to`: the release after #999 that opens it (#1003), an estimate taken late; set to the real release time
   SHOP_STOCK: [{ from: CLOSED_BY_972 }],
   REPORT_FACTORY: [{ from: CLOSED_BY_972 }],
   SMART_COMPARE: [{ from: CLOSED_BY_972 }],
   CASHFLOW_SIMULATOR: [{ from: CLOSED_BY_972 }],
   INVEST: [{ from: CLOSED_BY_972 }],
-  COLLECTIONS: [{ from: CLOSED_BY_972 }],
+  COLLECTIONS: [{ from: CLOSED_BY_972, to: "2026-12-25T16:00:00Z" }], // `to`: the release that opens it (#994), taken a little late, so nobody loses an hour
   AUTOPILOT: [{ from: CLOSED_BY_972 }],
 };
 /** What every screen and file of a closed tool says when the store owner opens it on his own account by his own code (server/storeAccessCodes.ts ownerPreviewOpen). */
@@ -205,6 +207,7 @@ export const OWN_FILE_CLOSED_LINE: Readonly<Record<"ar" | "en" | "ur", string>> 
 export const STORE_LISTED: readonly string[] = [
   "ZERO_DATA_ENTRY", "INSTANT_DASHBOARD", "SMART_COMPARE", "REPORT_FACTORY", // 1 business and management tools
   "PROFIT_LENS", "MENU_PROFIT", "SHOP_STOCK", "QUOTE_BUILDER", // 2 trade and business owners
+  "COLLECTIONS", // 2 as well: a product of the store before the list; its new try-out reads a sheet and asks before any figure shows (2026-12-25)
   ...TRYOUTS.map(item => item.id), // 3 to 5, as each one's try-out is finished
   "INVEST", // 5 (the list's Investment Risk Simulator)
   "TSL-DOCS", "TSL-CONTROL", "PMO", "TSL-MONEY", // 6 the specialist platforms

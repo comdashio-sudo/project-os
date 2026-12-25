@@ -27,7 +27,8 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("Collections 
   const ids = {} as Record<Name, number>;
   const caller = (name: Name) => appRouter.createCaller({ user: { id: ids[name], openId: `cols-${name}-${stamp}`, name, email: `cols-${name}-${stamp}@example.test`, loginMethod: "test", role: name === "admin" ? "admin" : "user" } } as unknown as TrpcContext);
   const code = (promise: Promise<unknown>) => promise.then(() => "no error", (error: { message?: string }) => error.message ?? "error");
-  const clock = { now: Date.UTC(2026, 11, 22, 8, 0, 0) };
+  // after the tool opened again: a week that ran while it was closed gets that time back (server/ownFileClosed), which has its own tests
+  const clock = { now: Date.UTC(2027, 0, 12, 8, 0, 0) };
   const realNow = Date.now;
   let sheet = { fileName: "ar.xlsx", fileBase64: "" };
 
@@ -74,6 +75,8 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("Collections 
     expect(first.access).toEqual({ state: "trial_running", trialEndsAt: new Date(start + 7 * 86_400_000).toISOString(), exportAllowed: false });
     clock.now += 10 * 60_000;
     expect((await caller("first").collections.preview({ sheet })).access.trialEndsAt).toBe(first.access.trialEndsAt);
+    // the browser agent's own call (2026-12-25): a running week is answered as it is, never started again
+    expect(await caller("first").collections.start({ lines: 3 })).toEqual(first.access);
     // its own trial: the other tools' trials are untouched
     expect((await caller("first").productTrials.access({ product: "ZERO_DATA_ENTRY" })).state).toBe("trial_available");
     expect(await code(caller("first").collections.export({ sheet }))).toBe("PROJECT_OS_COLLECTIONS_EXPORT_NEEDS_PAYMENT");
@@ -82,12 +85,14 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("Collections 
   it("a second account of the same person gets no second trial", whileOwnFileClosed("COLLECTIONS", async () => {
     await caller("second").productTrials.registerIdentity({ phone: "+966 55 000 0301" });
     expect(await code(caller("second").collections.preview({ sheet }))).toBe("PROJECT_OS_TRIAL_ALREADY_USED");
+    expect(await code(caller("second").collections.start({ lines: 3 }))).toBe("PROJECT_OS_TRIAL_ALREADY_USED");
   }));
 
   it("ends on the server's clock with no charge, and opens export only after a recorded purchase", whileOwnFileClosed("COLLECTIONS", async () => {
     clock.now += 7 * 86_400_000 - 10 * 60_000 + 1; // the week from the first import, ten minutes of it spent above
     expect(await caller("first").collections.access()).toMatchObject({ state: "trial_ended", exportAllowed: false });
     expect(await code(caller("first").collections.preview({ sheet }))).toBe("PROJECT_OS_COLLECTIONS_TRIAL_ENDED");
+    expect(await code(caller("first").collections.start({ lines: 3 }))).toBe("PROJECT_OS_COLLECTIONS_TRIAL_ENDED");
     const db = await getDb();
     const before = await db!.execute(sql`SELECT COUNT(*)::int AS n FROM product_tool_purchases WHERE user_id = ${ids.first}`);
     expect((before as unknown as { rows: { n: number }[] }).rows[0].n).toBe(0);

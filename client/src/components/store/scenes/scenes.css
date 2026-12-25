@@ -1,6 +1,8 @@
 /* The offer pages' working scenes (owner 2026-12-23, «اريد ابداع… وليس شيئاً عادياً»). Lazy store stylesheet: not in the first page's CSS budget. */
 .sc-menu{position:relative;display:grid;grid-template-columns:minmax(0,1fr);min-width:0;gap:14px;padding:clamp(16px,2.4vw,24px);border-radius:22px;background:var(--sl-deep,#102440);border:1px solid var(--sl-line,#1E3352);box-shadow:0 30px 60px -30px rgba(0,0,0,.7);color:#fff}
 .sc-head{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:8px 12px}.sc-head>div{min-width:0;flex:1 1 12em}
+/* on a phone the count always sits under the name, whatever font has arrived (live 2026-12-25, 360 px: it moved up beside the name when the store font came, and the scene below rose 39 px) */
+@media (max-width:560px){.sc-head>div{flex-basis:100%}}
 .sc-head b{display:block;font:700 17px var(--sl-display,inherit)}
 .sc-head span{font-size:13px;color:var(--sl-soft,#C9D5E5)}
 .sc-chip{flex:none;padding:5px 10px;border-radius:999px;border:1px solid var(--sl-line,#1E3352);font-size:12.5px;color:var(--sl-soft,#C9D5E5)}

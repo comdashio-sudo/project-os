@@ -20,11 +20,14 @@ describe("the shared store catalogue (D121 / D126)", () => {
       const migration = readFileSync(new URL("../drizzle/0086_store_ready_solutions.sql", import.meta.url), "utf8");
       expect(migration).toContain(`('${code}', `);
     }
-    for (const code of ["ZERO_DATA_ENTRY", "AUTOPILOT", "COLLECTIONS"]) expect(toolStaticPath(code)).toBeNull();
+    for (const code of ["ZERO_DATA_ENTRY", "AUTOPILOT"]) expect(toolStaticPath(code)).toBeNull();
     // closed to the buyer's own study, the investment simulator opens its ready example in the browser (owner's list, 2026-12-24)
     expect(ownFileOpen("INVEST")).toBe(false);
     expect(toolStaticPath("INVEST")).toBe("/tools/invest/index.html");
     expect(existsSync(new URL("../client/public/tools/invest/index.html", import.meta.url))).toBe(true);
+    // the collections agent the same way (2026-12-25); once it is open, «try it» goes to the account's step and from there to the same page (CollectionsTry.test.tsx)
+    expect(toolStaticPath("COLLECTIONS")).toBe(ownFileOpen("COLLECTIONS") ? null : "/tools/collections/index.html");
+    const page = readFileSync(new URL("../client/public/tools/collections/index.html", import.meta.url), "utf8"); expect(page).toContain('data-own="closed"'); expect(page).not.toMatch(/<script(?![^>]*\bsrc=)/);
   });
   it("ships no inline script in a ready solution: the site's CSP is script-src 'self'", () => {
     for (const code of READY_SOLUTION_CODES) {

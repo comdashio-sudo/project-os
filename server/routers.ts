@@ -1,5 +1,5 @@
 import { exportZeroDataEntry, previewZeroDataEntry, zeroDataEntryAccess } from "./zeroDataEntry";
-import { collectionsAccess, exportCollections, previewCollections } from "./collectionsAgent";
+import { collectionsAccess, exportCollections, previewCollections, startCollections } from "./collectionsAgent";
 import { registerProductAccessProviders } from "./productAccessProviders";
 // D126-STORE: Zero Data Entry reads its trial and purchase state from the shared layer (server/productTrials.ts)
 registerProductAccessProviders();
@@ -730,6 +730,7 @@ export const appRouter = router({
   // D127-COLLECT: the Collections Agent: invoices and claims read in memory and planned, nothing written, nothing sent; export only once paid
   collections: router({
     access: protectedProcedure.query(({ ctx }) => collectionsAccess({ userId: ctx.user.id })),
+    start: ownFile("COLLECTIONS").input(z.object({ lines: z.number().int().min(1).max(20000) }).strict()).mutation(({ ctx, input }) => startCollections({ userId: ctx.user.id, ...input })),
     preview: ownFile("COLLECTIONS").input(collectionsInput).mutation(({ ctx, input }) => previewCollections({ userId: ctx.user.id, ...input })),
     export: ownFile("COLLECTIONS").input(collectionsInput.extend({ language: z.enum(["ar", "en", "ur"]).optional() })).mutation(({ ctx, input }) => exportCollections({ userId: ctx.user.id, ...input })),
   }),
