@@ -206,7 +206,7 @@ describe("the store, arranged by what the customer needs (owner's P0, 2026-12-22
     expect(window_.querySelector('[data-cta="window-try-zde"]')?.getAttribute("href")).toBe("/products/zero-data-entry");
     // NEGATIVE: no price in the window
     expect(window_.textContent).not.toMatch(/ريال شهرياً|مرة واحدة/);
-    // Instant Dashboard 7.8 passed 278 files with no wrong total (coordinator, 2026-12-25): a free try on the visitor's own sales file, from its page
+    // Instant Dashboard 7.9 passed 278 files with no wrong total (coordinator, 2026-12-25): a free try on the visitor's own sales file, from its page
     expect(window_.querySelector('[data-cta="window-try-dash"]')?.getAttribute("href")).toBe("/products/instant-dashboard");
     expect(window_.querySelector('[data-cta="window-notify-dash"]')).toBeNull();
     // Profit Lens passed its 50 hidden cases (coordinator, 2026-12-25): a free try on the buyer's own figures, from its page, still with no price here
