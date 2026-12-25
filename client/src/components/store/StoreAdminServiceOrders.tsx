@@ -40,6 +40,8 @@ export function StoreAdminServiceOrders({ prices }: { prices: { sku: string; uni
   if (orders.error?.message === "PROJECT_OS_SERVICE_PAYMENTS_OFF") return null;
   const quoted = services.find(price => price.sku === form.sku)?.amountHalalas === null;
   const origin = typeof window === "undefined" ? "" : window.location.origin;
+  // the buyer's own payment page for this order, the address the owner sends him
+  const payLink = (id: string) => `${origin}/pay/order/${id}`;
   const error = (e: { message?: string } | null) => (e ? <p role="alert" className="text-sm text-destructive">{getLocalizedProjectError(e as never, language)}</p> : null);
   return (
     <section className="flex flex-col gap-4" aria-label={t.title} data-section="admin-service-orders">
@@ -80,7 +82,7 @@ export function StoreAdminServiceOrders({ prices }: { prices: { sku: string; uni
           {(orders.data ?? []).map(order => (
             <li key={order.id} className="flex flex-col gap-1 rounded-lg border p-3 text-sm" data-service-order-row={order.status}>
               <div className="flex flex-wrap items-center gap-2"><strong>{order.name[lang]}</strong><Badge tone={order.status === "paid" ? "success" : "neutral"}>{t[order.status as "paid"] ?? order.status}</Badge><span>{storeMoney(order.totalHalalas, language)}</span><span>{t.deliver}: {order.deliverBy}</span></div>
-              <span dir="ltr" className="text-muted-foreground">{order.buyerEmail} · {origin}/pay/order/{order.id}</span>
+              <span dir="ltr" className="text-muted-foreground">{order.buyerEmail} · {payLink(order.id)}</span>
               {order.status === "awaiting_payment" ? (
                 <div className="flex flex-wrap items-end gap-2">
                   {account.data?.transfer ? (<>

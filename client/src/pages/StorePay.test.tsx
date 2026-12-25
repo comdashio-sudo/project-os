@@ -41,11 +41,11 @@ describe("the card payment page (owner's P0 order 2026-12-22)", () => {
     Object.defineProperty(window, "location", { configurable: true, value: { ...window.location, search: "?id=pay_123", assign } });
     state.data = { ...base, tools: ["ZERO_DATA_ENTRY", "AUTOPILOT"], status: "paid", form: null };
     const { container } = render(<StorePay />);
-    expect(container.querySelector('[data-cta="open-bought-tool"]')?.getAttribute("href")).toBe("/zero-data-entry/try");
+    expect(container.querySelector('[data-cta="open-bought-tool"]')?.getAttribute("href")).toBe("/zero-data-entry/xml") // the ZDE screen the store now opens (#1014);
     // this sale's tax invoice, downloadable from the moment of payment (owner's order 2026-12-23)
     expect(container.querySelector("[data-store-invoices]")?.getAttribute("data-store-invoices")).toBe("0b7a3c58-2f2e-4c55-9d7b-3c8f6b2a1e01");
     vi.advanceTimersByTime(1600);
-    expect(assign).toHaveBeenCalledWith("/zero-data-entry/try");
+    expect(assign).toHaveBeenCalledWith("/zero-data-entry/xml");
     cleanup();
     state.data = { ...base, sku: "PROFIT_LENS", tools: ["PROFIT_LENS"], status: "pending", form: null };
     expect(render(<StorePay />).container.querySelector('[data-cta="open-bought-tool"]')).toBeNull();
