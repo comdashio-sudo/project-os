@@ -273,6 +273,8 @@ describe("product page (V4.0 §02)", () => {
       expect(container.querySelector('[data-cta="sale-held-lead"]')?.getAttribute("href"), language).toBe("#lead");
       expect(container.querySelector('[data-cta="subscribe"], #buy, [data-payment], [data-cta="have-code"]'), language).toBeNull();
       expect(container.querySelectorAll("[data-lead-form]"), language).toHaveLength(1);
+      // live check 2026-12-25 on Profit Lens: a held tool's FAQ said «we arrange your subscription with you»; while sale is held it says there is nothing to pay
+      expect(container.textContent, language).not.toMatch(/ونرتّب اشتراكك|we arrange your subscription|سبسکرپشن طے کر دیں/);
       cleanup();
     }
   });

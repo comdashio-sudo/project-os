@@ -157,7 +157,7 @@ export default function ProductDetail() {
     : offer.brand === "TASLEEM" ? pitch.preview === "money-screens" ? [f.onTasleem, f.notSold, f.synthetic] : [f.onTasleem, f.tasleemSub]
     : offer.kind === "service" ? [f.expert, f.scope, f.approved] : [];
   const faq: { q: string; a: string }[] = !offer || !pitch ? [] : pitch.faq?.length ? pitch.faq.map(item => ({ q: say(item.q, lang), a: say(item.a, lang) }))
-    : (offer.kind === "soon" ? u.faqSoon : closed ? u.faqClosed : inBrowser ? u.faqBrowser.map(([q, a], index) => [q, index === 2 ? u.faqTool[2][1] : a] as [string, string]) : tool ? u.faqTool : product ? u.faqPackage : offer.brand === "TASLEEM" ? u.faqTasleem : u.faqService).map(([q, a], index) => ({ q, a: trying && index === 1 ? W.faq.export[lang] : trying && index === 2 ? W.faq.pay[lang] : tool && index === 2 && !closed && !(payMode.isError || payMode.data?.mode === "contact") ? t.payLine : a }));
+    : (offer.kind === "soon" ? u.faqSoon : closed ? u.faqClosed : inBrowser ? u.faqBrowser.map(([q, a], index) => [q, index === 2 ? u.faqTool[2][1] : a] as [string, string]) : tool ? u.faqTool : product ? u.faqPackage : offer.brand === "TASLEEM" ? u.faqTasleem : u.faqService).map(([q, a], index) => ({ q, a: trying && index === 1 ? W.faq.export[lang] : (trying || held) && index === 2 ? W.faq.pay[lang] : tool && index === 2 && !closed && !(payMode.isError || payMode.data?.mode === "contact") ? t.payLine : a }));
   const roles = pitch ? STORE_ROLES.filter(role => pitch.roles.includes(role.id)) : [];
   const sectors = pitch ? STORE_SECTORS.filter(sector => pitch.sectors.includes(sector.id)) : [];
   const steps = !pitch ? [] : page ? page.steps[lang] : pitch.how.map(step => say(step, lang));

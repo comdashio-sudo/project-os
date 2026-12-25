@@ -30,7 +30,7 @@ const D = {
     addDish: (n, m) => 'أضف طبقاً (' + n + ' من ' + m + ')', phIng: 'مثال: لحم مفروم', phDish: 'مثال: برجر كلاسيك',
     foodCost: 'تكلفة الطعام للطبق', fcPct: 'من سعر الصالة', driver: 'أكبر بند في التكلفة', unitErr: 'وحدة الاستخدام لا تتوافق مع وحدة العبوة (وزن، حجم، أو حبة)، فالتكلفة محسوبة صفراً.',
     side: 'الطبق نفسه في كل قناة', sideSub: 'نفس الوصفة، وربح مختلف حسب القناة', perDish: 'ربح الطبق', margin: (m) => 'هامش ' + m, loses: 'يخسر', breakeven: (p) => 'سعر التعادل على هذه القناة ' + p,
-    sold: (q) => q + ' طبق/شهر', monthP: 'ربحه الشهري', priceOn: 'السعر', cutVat: 'الضريبة', cutFood: 'الطعام', cutPack: 'التغليف', cutLab: 'العمالة', cutComm: 'العمولة والرسوم', cutPromo: 'خصومات تتحملها', cutPay: 'رسوم الدفع', cutDel: 'التوصيل', cutProfit: 'ربحك', priceMark: 'الخط الأبيض = سعر البيع',
+    sold: (q) => q + ' طبق/شهر', monthP: 'ربحه الشهري', priceOn: 'السعر', cutVat: 'الضريبة', cutFood: 'الطعام', cutPack: 'التغليف', cutLab: 'العمالة', cutComm: 'العمولة والرسوم', cutPromo: 'خصومات تتحملها', cutPay: 'رسوم الدفع', cutDel: 'التوصيل', cutVatL: 'ضريبة القيمة المضافة', exVat: ' قبل الضريبة', incVat: ' مع ضريبتها', cutProfit: 'ربحك', priceMark: 'الخط الأبيض = سعر البيع',
     units: { kg: 'كغ', g: 'غ', l: 'لتر', ml: 'مل', pc: 'حبة' },
     chNote: 'نسب مثال، اكتب نسبة عقدك', chLead: 'أرقام العمولات والرسوم الحالية مثال توضيحي فقط، وليست نسب أي تطبيق حقيقي. سمِّ القناة باسم تطبيقك واكتب العمولة والرسوم والخصومات من عقدك.',
     vat: 'منشأتي مسجلة في ضريبة القيمة المضافة (15%)', chName: 'اسم القناة', commission: 'العمولة %', fixedFee: 'رسم ثابت لكل طلب', promo: 'خصومات تتحملها %', payment: 'رسوم الدفع %',
@@ -77,7 +77,7 @@ const D = {
     addDish: (n, m) => 'Add a dish (' + n + ' of ' + m + ')', phIng: 'e.g. ground beef', phDish: 'e.g. classic burger',
     foodCost: 'Food cost per dish', fcPct: 'of the hall price', driver: 'Biggest cost item', unitErr: 'The unit used does not match the pack unit (weight, volume or piece), so it counts as zero.',
     side: 'The same dish on every channel', sideSub: 'Same recipe, different profit per channel', perDish: 'Profit per dish', margin: (m) => 'margin ' + m, loses: 'Loses money', breakeven: (p) => 'Break-even price on this channel ' + p,
-    sold: (q) => q + ' a month', monthP: 'Monthly profit', priceOn: 'Price', cutVat: 'VAT', cutFood: 'Food', cutPack: 'Packaging', cutLab: 'Labour', cutComm: 'Commission & fees', cutPromo: 'Discounts you fund', cutPay: 'Payment fees', cutDel: 'Delivery', cutProfit: 'Your profit', priceMark: 'White line = selling price',
+    sold: (q) => q + ' a month', monthP: 'Monthly profit', priceOn: 'Price', cutVat: 'VAT', cutFood: 'Food', cutPack: 'Packaging', cutLab: 'Labour', cutComm: 'Commission & fees', cutPromo: 'Discounts you fund', cutPay: 'Payment fees', cutDel: 'Delivery', cutVatL: 'VAT', exVat: ' before VAT', incVat: ' incl. its VAT', cutProfit: 'Your profit', priceMark: 'White line = selling price',
     units: { kg: 'kg', g: 'g', l: 'L', ml: 'ml', pc: 'pc' },
     chNote: 'Example rates, type your contract’s', chLead: 'The commissions and fees shown are an illustration only, not the rates of any real app. Rename each channel to your app and type the commission, fees and discounts from your contract.',
     vat: 'My business is VAT-registered (15%)', chName: 'Channel name', commission: 'Commission %', fixedFee: 'Fixed fee per order', promo: 'Discounts you fund %', payment: 'Payment fee %',
@@ -124,7 +124,7 @@ const D = {
     addDish: (n, m) => 'ڈش شامل کریں (' + m + ' میں سے ' + n + ')', phIng: 'مثلاً: بیف قیمہ', phDish: 'مثلاً: کلاسک برگر',
     foodCost: 'فی ڈش فوڈ کاسٹ', fcPct: 'ہال کی قیمت کا', driver: 'لاگت کی سب سے بڑی مد', unitErr: 'استعمال کی اکائی پیک کی اکائی (وزن، حجم یا عدد) سے میل نہیں کھاتی، اس لیے لاگت صفر گنی گئی ہے۔',
     side: 'ایک ہی ڈش ہر چینل پر', sideSub: 'ترکیب وہی، چینل کے حساب سے منافع مختلف', perDish: 'فی ڈش منافع', margin: (m) => 'مارجن ' + m, loses: 'نقصان', breakeven: (p) => 'اس چینل پر بریک ایون قیمت ' + p,
-    sold: (q) => q + ' ماہانہ', monthP: 'ماہانہ منافع', priceOn: 'قیمت', cutVat: 'VAT', cutFood: 'کھانا', cutPack: 'پیکنگ', cutLab: 'مزدوری', cutComm: 'کمیشن اور فیس', cutPromo: 'آپ کے دیے ڈسکاؤنٹ', cutPay: 'ادائیگی کی فیس', cutDel: 'ڈیلیوری', cutProfit: 'آپ کا منافع', priceMark: 'سفید لکیر = فروخت کی قیمت',
+    sold: (q) => q + ' ماہانہ', monthP: 'ماہانہ منافع', priceOn: 'قیمت', cutVat: 'VAT', cutFood: 'کھانا', cutPack: 'پیکنگ', cutLab: 'مزدوری', cutComm: 'کمیشن اور فیس', cutPromo: 'آپ کے دیے ڈسکاؤنٹ', cutPay: 'ادائیگی کی فیس', cutDel: 'ڈیلیوری', cutVatL: 'VAT', exVat: ' (VAT سے پہلے)', incVat: ' (VAT سمیت)', cutProfit: 'آپ کا منافع', priceMark: 'سفید لکیر = فروخت کی قیمت',
     units: { kg: 'کلو', g: 'گرام', l: 'لیٹر', ml: 'ملی لیٹر', pc: 'عدد' },
     chNote: 'مثالی شرحیں، اپنے معاہدے کی شرح لکھیں', chLead: 'دکھائے گئے کمیشن اور فیس صرف مثال ہیں، کسی حقیقی ایپ کی شرحیں نہیں۔ ہر چینل کا نام اپنی ایپ کے نام پر رکھیں اور کمیشن، فیس اور ڈسکاؤنٹ اپنے معاہدے سے لکھیں۔',
     vat: 'میرا کاروبار VAT میں رجسٹرڈ ہے (15%)', chName: 'چینل کا نام', commission: 'کمیشن %', fixedFee: 'فی آرڈر مقررہ فیس', promo: 'آپ کے دیے ڈسکاؤنٹ %', payment: 'ادائیگی کی فیس %',
@@ -260,6 +260,10 @@ const pc = (x, d) => E.pct(x, d);
 const val = (v) => v === null || v === undefined ? '' : String(v);
 const ET = () => E.TXT[L()] || E.TXT.ar;
 const CLS_COLOR = { star: '#2ED3C6', workhorse: '#7FB2FF', puzzle: '#FFC857', dead: '#FF7A7A' };
+// Lines the engine shows net of VAT when the restaurant is VAT-registered (the input VAT is reclaimed), and the fee lines it shows with VAT added
+// on top when it is not (a rate typed before VAT). The card names each, so the printed lines add up to the profit for a reader with a calculator.
+const EXVAT = ['food', 'packaging', 'commission', 'payment'], INCVAT = ['commission', 'payment'];
+const cutName = (key, label) => T(label) + (N.vatRegistered ? (EXVAT.includes(key) ? T('exVat') : '') : (INCVAT.includes(key) ? T('incVat') : ''));
 const CUTS = [['vat', 'cutVat', '#28507A'], ['food', 'cutFood', '#7FB2FF'], ['packaging', 'cutPack', '#9DB3C8'], ['labour', 'cutLab', '#4E7BA6'], ['commission', 'cutComm', '#FF9F7A'], ['promo', 'cutPromo', '#FFC857'], ['payment', 'cutPay', '#B8E986'], ['delivery', 'cutDel', '#5AE0A8']];
 const ICON_X = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
 function chById(id) { return S.channels.find((c) => c.id === id); }
@@ -426,18 +430,18 @@ function drawSide() {
     if (c.off) return '<div class="chc"><div class="t"><b>' + esc(nm(ch.name)) + '</b><span class="pill mut">' + esc(T('notSold')) + '</span></div></div>';
     const neg = E.halala(c.profit) <= -0.01, costs = CUTS.map((k) => [k, Math.max(c.parts[k[0]] || 0, 0) + (k[0] === 'commission' ? Math.max(c.parts.appFee || 0, 0) : 0) + (k[0] === 'packaging' ? Math.max(c.parts.bag || 0, 0) : 0)]);
     const sumCost = costs.reduce((s, k) => s + k[1], 0), scale = Math.max(c.price, sumCost, 0.01);
-    const segs = costs.map((k) => k[1] > 0 ? '<i style="width:' + (k[1] / scale * 100).toFixed(2) + '%;background:' + k[0][2] + '" title="' + esc(T(k[0][1])) + '"></i>' : '').join('') + (c.profit > 0 ? '<i style="width:' + (c.profit / scale * 100).toFixed(2) + '%;background:#2ED3C6"></i>' : '');
+    const segs = costs.map((k) => k[1] > 0 ? '<i style="width:' + (k[1] / scale * 100).toFixed(2) + '%;background:' + k[0][2] + '" title="' + esc(k[0][0] === 'vat' ? T('cutVatL') : cutName(k[0][0], k[0][1])) + '"></i>' : '').join('') + (c.profit > 0 ? '<i style="width:' + (c.profit / scale * 100).toFixed(2) + '%;background:#2ED3C6"></i>' : '');
     const mark = '<span class="pm" style="inset-inline-start:calc(' + (c.price / scale * 100).toFixed(2) + '% - 1px)"></span>';
-    const big3 = costs.filter((k) => k[0][0] !== 'vat' && k[1] > 0.004).sort((a, b) => b[1] - a[1]).slice(0, 3);
-    const be = neg ? E.breakEven(N, n, ch, x.cost.food) : null;
+        const be = neg ? E.breakEven(N, n, ch, x.cost.food) : null;
     return '<div class="chc' + (neg ? ' neg' : '') + '"><div class="t"><b>' + esc(nm(ch.name)) + '</b>' + (neg ? '<span class="pill bad">' + esc(T('loses')) + '</span>' : '<span class="pill mut">' + esc(T('kind_' + ch.kind)) + '</span>') + '</div>' +
       '<div class="pr"><strong>' + esc(M(c.profit)) + '</strong><span>' + esc(T('perDish')) + ' · ' + esc(T('margin', pc(c.margin))) + '</span></div>' +
       '<div class="stk" role="img" aria-label="' + esc(T('priceMark')) + '">' + segs + mark + '</div>' +
-      '<dl><dt>' + esc(T('priceOn')) + '</dt><dd>' + esc(M(c.price)) + '</dd>' + big3.map((k) => '<dt>' + esc(T(k[0][1])) + '</dt><dd>−' + esc(M(k[1])) + '</dd>').join('') +
+      '<dl><dt>' + esc(T('priceOn')) + '</dt><dd>' + esc(M(c.price)) + '</dd>' + costs.filter((k) => k[1] > 0.004).map((k) => '<dt>' + esc(k[0][0] === 'vat' ? T('cutVatL') : cutName(k[0][0], k[0][1])) + '</dt><dd>−' + esc(M(k[1])) + '</dd>').join('') +
+      '<dt class="sum">' + esc(T('cutProfit')) + '</dt><dd class="sum"><b>' + esc(M(c.profit)) + '</b></dd>' +
       '<dt>' + esc(T('monthP')) + '</dt><dd><b>' + esc(M(c.monthly, 0)) + '</b> · ' + esc(T('sold', E.fmt(E.clean12(c.qty), Number.isInteger(E.clean12(c.qty)) ? 0 : 1))) + '</dd></dl>' +
       (be !== null && neg ? '<div class="fix">' + esc(T('breakeven', M(be))) + '</div>' : '') + '</div>';
   }).join('');
-  $('#chLeg').innerHTML = CUTS.map((k) => '<li><i style="background:' + k[2] + '"></i>' + esc(T(k[1])) + '</li>').join('') + '<li><i style="background:#2ED3C6"></i>' + esc(T('cutProfit')) + '</li><li><i style="background:#fff;width:3px"></i>' + esc(T('priceMark')) + '</li>';
+  $('#chLeg').innerHTML = CUTS.filter((k) => k[0] !== 'vat' || N.vatRegistered).map((k) => '<li><i style="background:' + k[2] + '"></i>' + esc(k[0] === 'vat' ? T('cutVatL') : cutName(k[0], k[1])) + '</li>').join('') + '<li><i style="background:#2ED3C6"></i>' + esc(T('cutProfit')) + '</li><li><i style="background:#fff;width:3px"></i>' + esc(T('priceMark')) + '</li>';
 }
 
 /* ---------- channels tab ---------- */

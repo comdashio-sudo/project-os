@@ -46,7 +46,7 @@ if (document.documentElement.getAttribute('data-own') === 'closed' && typeof Das
   const AVG = { ar: (p) => 'متوسط الطلب الواحد بعد احتساب المرتجعات (' + p + ')', en: (p) => 'The average order, after returns (' + p + ')', ur: (p) => 'واپسیوں کے بعد ایک آرڈر کا اوسط (' + p + ')' };
   const S = {
     ar: {
-      vat: 'الضريبة', product: 'تكلفة المنتج', shipping: 'الشحن', packaging: 'التغليف', commission: 'عمولة المنصة', payment: 'بوابة الدفع', payFixed: 'رسوم الدفع الثابتة', ads: 'الإعلان', returns: 'المرتجعات', profit: 'ربحك',
+      vat: 'الضريبة', product: 'تكلفة المنتج', shipping: 'الشحن', packaging: 'التغليف', commission: 'عمولة المنصة', payment: 'بوابة الدفع', payFixed: 'رسوم الدفع الثابتة', ads: 'الإعلان', returns: 'المرتجعات', profit: 'ربحك', exVat: ' قبل الضريبة', incVat: ' مع ضريبتها',
       sar: (x, sg) => (sg ? '\u2066' + sg + x + '\u2069' : x) + '\u00A0ر.س', of: (m) => 'ر.س · ' + m + ' من سعر البيع',
       bad: { nan: 'اكتب رقماً فقط، مثل 189', neg: 'لا يمكن أن يكون سالباً', pct: 'يجب أن تكون بين 0 و100%', ret: 'يجب أن تكون بين 0 و100%', tgt: 'يجب أن يكون أقل من 100%', pctMoney: 'هذه الخانة مبلغ بالريال وليست نسبة' },
       tgtName: 'الهامش المستهدف',
@@ -104,7 +104,7 @@ if (document.documentElement.getAttribute('data-own') === 'closed' && typeof Das
       pHead: ['المنصة', 'العمولة', 'رسوم الدفع', 'رسوم ثابتة', 'الحد الأدنى', 'الشريحة', 'المصدر', 'تاريخ التحقق'], tierCell: (r, up) => r + ' حتى ' + up, manual: 'تكتب نسبك بنفسك'
     },
     en: {
-      vat: 'VAT', product: 'Product cost', shipping: 'Shipping', packaging: 'Packaging', commission: 'Platform commission', payment: 'Payment gateway', payFixed: 'Fixed payment fee', ads: 'Ads', returns: 'Returns', profit: 'Your profit',
+      vat: 'VAT', product: 'Product cost', shipping: 'Shipping', packaging: 'Packaging', commission: 'Platform commission', payment: 'Payment gateway', payFixed: 'Fixed payment fee', ads: 'Ads', returns: 'Returns', profit: 'Your profit', exVat: ' before VAT', incVat: ' incl. its VAT',
       sar: (x, sg) => (sg || '') + 'SAR\u00A0' + x, of: (m) => 'SAR · ' + m + ' of the selling price',
       bad: { nan: 'write a number only, such as 189', neg: 'cannot be negative', pct: 'must be between 0 and 100%', ret: 'must be between 0 and 100%', tgt: 'must be below 100%', pctMoney: 'this box takes an amount in SAR, not a percent' },
       tgtName: 'Target margin',
@@ -162,7 +162,7 @@ if (document.documentElement.getAttribute('data-own') === 'closed' && typeof Das
       pHead: ['Platform', 'Commission', 'Payment fee', 'Fixed fee', 'Minimum', 'Tier', 'Source', 'Checked'], tierCell: (r, up) => r + ' up to ' + up, manual: 'You enter your rates'
     },
     ur: {
-      vat: 'VAT', product: 'پروڈکٹ کی لاگت', shipping: 'شپنگ', packaging: 'پیکنگ', commission: 'پلیٹ فارم کمیشن', payment: 'پیمنٹ گیٹ وے', payFixed: 'ادائیگی کی مقررہ فیس', ads: 'اشتہارات', returns: 'واپسیاں', profit: 'آپ کا منافع',
+      vat: 'VAT', product: 'پروڈکٹ کی لاگت', shipping: 'شپنگ', packaging: 'پیکنگ', commission: 'پلیٹ فارم کمیشن', payment: 'پیمنٹ گیٹ وے', payFixed: 'ادائیگی کی مقررہ فیس', ads: 'اشتہارات', returns: 'واپسیاں', profit: 'آپ کا منافع', exVat: ' (VAT سے پہلے)', incVat: ' (VAT سمیت)',
       sar: (x, sg) => '\u2066' + (sg || '') + 'SAR\u00A0' + x + '\u2069', of: (m) => 'SAR · فروخت کی قیمت کا ' + m,
       bad: { nan: 'صرف عدد لکھیں، جیسے 189', neg: 'منفی نہیں ہو سکتا', pct: '0 اور 100% کے درمیان ہونا چاہیے', ret: '0 اور 100% کے درمیان ہونا چاہیے', tgt: '100% سے کم ہونا چاہیے', pctMoney: 'اس خانے میں SAR کی رقم لکھیں، فیصد نہیں' },
       tgtName: 'مارجن کا ہدف',
@@ -363,7 +363,11 @@ if (document.documentElement.getAttribute('data-own') === 'closed' && typeof Das
     let leak = null;
     r.breakdown.forEach((b) => { if (b.key === 'vat' || b.key === 'product') return; const a = b.key === 'returns' ? rrate * r.returnCost : b.amount; if (!leak || a > leak.amount) leak = { key: b.key, amount: a, share: P > 0 ? a / P : 0 }; });
     if (leak && leak.amount <= 0.004) leak = null;
-    const rows = r.breakdown.filter((b) => b.amount > 0.004).map((b) => ({ k: X[b.key] || b.key, v: b.amount, cls: leak && b.key === leak.key ? 'lk' : '' }));
+    // A registered seller's costs are shown net of the VAT they reclaim, and an unregistered seller's fees with VAT added on top of the rate typed
+    // before VAT: each line says so, so the bars add up for a reader with a calculator (coordinator, 2026-12-25).
+    const EXV = ['product', 'shipping', 'packaging', 'commission', 'payment', 'payFixed', 'ads'], INV = ['commission', 'payment', 'payFixed'];
+    const sfx = (key) => I.reg ? (EXV.includes(key) ? X.exVat : '') : (INV.includes(key) ? X.incVat : '');
+    const rows = r.breakdown.filter((b) => b.amount > 0.004).map((b) => ({ k: (X[b.key] || b.key) + sfx(b.key), v: b.amount, cls: leak && b.key === leak.key ? 'lk' : '' }));
     rows.push({ k: X.profit, v: R.perOrder, cls: 'p' });
     const max = Math.max(P, 1), ul = $('bars');
     ul.innerHTML = rows.map((x) => '<li class="' + x.cls + '"><span></span><span class="t"><i style="width:' + (Math.max(0, x.v) / max * 100).toFixed(1) + '%"></i></span><span class="v"></span></li>').join('');
