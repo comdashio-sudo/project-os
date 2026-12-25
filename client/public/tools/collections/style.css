@@ -53,3 +53,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;c
 .curs{margin-top:8px;border-radius:18px}
 .sender{display:grid;gap:6px;margin-top:14px;font-size:14px;color:var(--ink2);max-width:420px}
 .job[data-later] .tag{color:var(--ink2);border-color:var(--line2)}
+.opts button{white-space:normal;overflow-wrap:anywhere}.ask h3,.ask p{overflow-wrap:anywhere}
+.words{margin-top:12px}.ask .fix .sub{flex-basis:100%}
+.words li{align-items:center;gap:6px 12px}.words li>span{font-weight:600;overflow-wrap:anywhere}.words li small{overflow-wrap:anywhere}.words .seg{flex-wrap:wrap}.words .opts{flex-basis:100%;margin-top:6px}
+.mini li small.warnt{color:var(--warn)}.words li>button{min-height:44px}

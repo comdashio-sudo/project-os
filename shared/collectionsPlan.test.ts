@@ -58,6 +58,11 @@ describe("collections plan: letters and the next file", () => {
     const l = ledger([item("Alpha", "1", 100, "2026-11-01")]); l.events.push({ type: "paid", id: l.items[0].id, amount: 40, date: day } as never);
     const d = P.compare(l, P.identify([item("Alpha", "1", 100, "2026-11-01")]), day); expect(d.kept).toMatchObject([{ paid: 40, file: 100 }]);
   });
+  it("a line the file says is on hold is counted and never reminded, until the file stops saying so", () => {
+    const on = { ...item("Alpha", "1", 100, "2026-11-01"), hold: true }, l = P.hold(ledger([on as never]), day), c = P.customers(l, day)[0];
+    expect([c.open, c.stage, c.wait]).toEqual([100, null, "disputed"]); expect(P.hold(l, day).events).toHaveLength(1);
+    expect(P.customers(P.hold({ ...l, items: l.items.map((i: any) => ({ ...i, hold: false })) }, day), day)[0].stage).toBe("firm");
+  });
   it("the store's picture shows the very figures of the ready example", () => {
     const R = (globalThis as any).CollectReader, X = (globalThis as any).CollectExample;
     for (const lang of ["ar", "en"] as const) {
