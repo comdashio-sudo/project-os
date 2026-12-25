@@ -63,6 +63,12 @@ const FROZEN: Record<string, string> = {
   "kit.js": "10a43e32d2737eae16075ec6e40398132a844d5954ea32c5843f3132ae08e181",
 };
 describe("deck builder: the store serves the version quality passed", () => {
+  it("sends nothing from its page: the one request is its own empty template, and pictures are read on the device", () => {
+    for (const file of ["engine.js", "control.js", "template.js", "pptx.js", "store-bridge.js"]) expect(readFileSync(`${dir}/${file}`, "utf8"), file).not.toMatch(/fetch\(|XMLHttpRequest|sendBeacon|WebSocket/);
+    const app = readFileSync(`${dir}/app.js`, "utf8");
+    expect(app.match(/fetch\([^)]*/g)).toEqual(["fetch('templates/dashio-deck-template-' + lang + '.xlsx'"]);
+    expect(app).not.toMatch(/XMLHttpRequest|sendBeacon|WebSocket/);
+  });
   it.each(Object.keys(FROZEN))("%s is the frozen v1m file", file => {
     expect(createHash("sha256").update(readFileSync(`${dir}/${file}`)).digest("hex")).toBe(FROZEN[file]);
   });

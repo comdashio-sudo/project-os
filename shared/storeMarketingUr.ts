@@ -90,7 +90,7 @@ export const UR: Record<string, string> = {
   "Before payment fees and returns": "ادائیگی کی فیس اور واپسیوں سے پہلے",
   "After payment fees": "ادائیگی کی فیس کے بعد",
   "After 5% returns": "5% واپسیوں کے بعد",
-  "Of every 100 you keep 9.15, which is 2,744 a month from 300 orders.": "ہر 100 میں سے آپ کے پاس 9.15 بچتے ہیں، یعنی 300 آرڈرز سے مہینے میں 2,744۔",
+  "Of every 100 you keep 9.15, which is about 2,744 a month from 300 orders.": "ہر 100 میں سے آپ کے پاس 9.15 بچتے ہیں، یعنی 300 آرڈرز سے مہینے میں تقریباً 2,744۔",
   "The example's result": "مثال کا نتیجہ",
   "What you get": "آپ کو کیا ملتا ہے",
 

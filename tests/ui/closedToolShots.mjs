@@ -5,7 +5,9 @@
 import { writeFileSync } from "node:fs";
 import path from "node:path";
 
-export async function closedToolShots({ browser, BASE_URL, OUT_DIR, token, screen, slug, viewports, label }) {
+// `panel`: "held" where the page offers another, open part of the tool, not on sale, so its form sits in the held panel (Zero Data Entry's e-invoice
+// checker, #1014, while its reader of PDF and Word files stays closed)
+export async function closedToolShots({ browser, BASE_URL, OUT_DIR, token, screen, slug, viewports, label, panel = "closed" }) {
   const report = [];
   let hard = 0;
   for (const vp of viewports) {
@@ -16,7 +18,7 @@ export async function closedToolShots({ browser, BASE_URL, OUT_DIR, token, scree
     page.on("pageerror", error => errors.push(String(error).slice(0, 200)));
     await page.goto(`${BASE_URL}${screen}`, { waitUntil: "networkidle" });
     const landed = await page.waitForURL(new RegExp(`/products/${slug}#lead$`), { timeout: 15_000 }).then(() => true, () => false);
-    const form = await page.locator('[data-own-file="closed"] form').count();
+    const form = await page.locator(`[data-own-file="${panel}"] form`).count();
     const fields = await page.locator('input[type="file"], textarea').count();
     const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     const problems = [

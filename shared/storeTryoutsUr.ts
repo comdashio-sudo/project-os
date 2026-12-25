@@ -58,7 +58,7 @@ export const TRYOUTS_UR: Record<string, string> = {
   "Your salary over a full year: the month your balance breaks, and the smallest change that stops it": "پورے سال پر آپ کی تنخواہ: وہ مہینہ جب بیلنس ٹوٹتا ہے، اور سب سے چھوٹی تبدیلی جو اسے روکے",
   "Your balance month by month": "آپ کا بیلنس مہینہ بہ مہینہ",
   "What is safe to spend a day": "روزانہ کتنا خرچ محفوظ ہے",
-  "When your debts are gone": "آپ کے قرض کب ختم ہوں گے",
+  "An Excel file of live formulas to carry on with each month": "زندہ فارمولوں والی Excel فائل جس پر ہر مہینے آگے بڑھیں",
   "How many guests your budget can take, when to start each task, and who sits with whom": "آپ کا بجٹ کتنے مہمان سنبھال سکتا ہے، ہر کام کب شروع ہو، اور کون کس کے ساتھ بیٹھے",
   "The most guests the budget can take": "بجٹ میں زیادہ سے زیادہ مہمان",
   "The last week for each task": "ہر کام کا آخری ہفتہ",
