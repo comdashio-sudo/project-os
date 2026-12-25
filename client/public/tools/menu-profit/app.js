@@ -329,7 +329,7 @@ function drawKpis() {
   }
   const lossM = A.losses.reduce((s, l) => s + l.monthly, 0), t = O.top, noLoss = DK.allClear([{ label: 'menu', read: ready() }], T('kNoLoss'));
   const k = [
-    { f: 'kMonth', c: A.total.monthly < 0 ? 'bad' : 'good', l: T('kMonth'), v: M(A.total.monthly, 0), s: T('kMonthSub') },
+    { f: 'kMonth', c: E.halala(A.total.monthly) <= -0.01 ? 'bad' : 'good', l: T('kMonth'), v: M(A.total.monthly, 0), s: T('kMonthSub') },
     { f: 'kLoss', c: A.losses.length ? 'bad' : 'good', l: T('kLoss'), v: M(-lossM, 0), s: A.losses.length ? T('kLossSub', A.losses.length) : noLoss.text },
     { f: 'kFc', c: fcTone(A.fcAvg) === 'bad' ? 'warn' : '', l: T('kFc'), v: pc(A.fcAvg), s: R.ready.targets ? T('kFcSub', pc(N.targetFc / 100)) : T('kTopNone') },
     { f: 'kTop', c: 'good', l: T('kTop'), v: R.ready.targets && t.gain > 0.5 ? E.plus(L(), M(t.gain, 0)) : '—', s: R.ready.targets ? T('kTopSub', M(t.after, 0)) : T('kTopNone') }

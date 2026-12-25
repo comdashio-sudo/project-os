@@ -59,9 +59,10 @@ if (document.documentElement.getAttribute('data-own') === 'closed' && typeof Das
       checkWait: 'لم نحسب بعد: ', checkWho: (names) => 'ننتظر اختيارك في: ' + names + '.',
       own: 'متجري الخاص',
       last: (x) => 'آخر مرة: ' + x + ' للطلب (محفوظ على هذا الجهاز فقط).',
-      badge: { err: 'راجع الأرقام المدخلة', ask: 'بانتظار اختيارك', none: 'بانتظار سعر البيع', bad: 'تخسر مع كل طلب', warn: 'ربح ضعيف', fair: 'ربح مقبول', ok: 'ربح صحي' },
+      badge: { err: 'راجع الأرقام المدخلة', ask: 'بانتظار اختيارك', none: 'بانتظار سعر البيع', bad: 'تخسر مع كل طلب', even: 'لا ربح ولا خسارة', warn: 'ربح ضعيف', fair: 'ربح مقبول', ok: 'ربح صحي' },
       say: {
         loss: (lk, sh, be) => 'كل طلب يخسّرك مالاً. أكبر تسرّب هو ' + lk + ' ويأخذ ' + sh + ' من سعر البيع. أقل سعر بلا خسارة هو ' + be + '. هذه خطوات تستطيع تنفيذها، مرتبة من الأكثر ربحاً:',
+        even: (lk, sh) => 'الطلب يغطي تكاليفه بالضبط: لا ربح ولا خسارة. أكبر تكلفة تتحكم بها هي ' + lk + ' بنسبة ' + sh + ' من السعر. هذه خطوات ترفع ربحك، مرتبة من الأكثر ربحاً:',
         thin: (lk, sh) => 'ربحك يتآكل قبل أن يصل إليك. ' + lk + ' وحده يأخذ ' + sh + ' من سعر البيع. هذه خطوات تستطيع تنفيذها، مرتبة من الأكثر ربحاً:',
         ok: (lk, sh) => 'وضعك جيد، وأكبر تكلفة تتحكم بها هي ' + lk + ' بنسبة ' + sh + ' من السعر. هذه خطوات ترفع ربحك أكثر، مرتبة من الأكثر ربحاً:',
         none: 'لا توجد خطوة صغيرة ترفع ربحك هنا. راجع الأرقام المدخلة.',
@@ -79,6 +80,7 @@ if (document.documentElement.getAttribute('data-own') === 'closed' && typeof Das
       },
       floor: (n, d) => 'رفع السعر قد يقلّل الطلبات. يبقى أربح من الآن ما دامت طلباتك ' + n + ' في الشهر أو أكثر (انخفاض حتى ' + d + ').',
       always: 'أنت تخسر في كل طلب الآن، فالسعر الأعلى يقلّل خسارتك حتى لو قلّت الطلبات.',
+      alwaysEven: 'الطلب الآن لا يربح ولا يخسر، فالسعر الأعلى يرفع ربحك حتى لو قلّت الطلبات.',
       tierMove: (to, r) => ' عند ' + to + ' تنتقل العمولة إلى ' + r + '، وهذا محسوب في المكسب.',
       arrow: ' ← ',
       gainM: (x) => 'في الطلب · ' + x + ' في الشهر',
@@ -117,9 +119,10 @@ if (document.documentElement.getAttribute('data-own') === 'closed' && typeof Das
       checkWait: 'Nothing worked out yet: ', checkWho: (names) => 'waiting for your choice in: ' + names + '.',
       own: 'My own store',
       last: (x) => 'Last time: ' + x + ' per order (stored only on this device).',
-      badge: { err: 'Check your entries', ask: 'Waiting for your choice', none: 'Waiting for the selling price', bad: 'Losing on every order', warn: 'Thin profit', fair: 'Fair profit', ok: 'Healthy profit' },
+      badge: { err: 'Check your entries', ask: 'Waiting for your choice', none: 'Waiting for the selling price', bad: 'Losing on every order', even: 'Breaking even', warn: 'Thin profit', fair: 'Fair profit', ok: 'Healthy profit' },
       say: {
         loss: (lk, sh, be) => 'Every order costs you money. Your biggest leak is ' + lk + ', taking ' + sh + ' of the price. The lowest price without a loss is ' + be + '. Steps you can take, best first:',
+        even: (lk, sh) => 'Each order exactly covers its costs: no profit, no loss. The biggest cost you control is ' + lk + ', at ' + sh + ' of the price. Steps that raise your profit, best first:',
         thin: (lk, sh) => 'Your profit is eaten before it reaches you. ' + lk + ' alone takes ' + sh + ' of the price. Steps you can take, best first:',
         ok: (lk, sh) => 'You are in good shape. Your biggest controllable cost is ' + lk + ' at ' + sh + ' of the price. Steps that raise your profit more, best first:',
         none: 'No small step raises your profit here. Check the numbers you entered.',
@@ -137,6 +140,7 @@ if (document.documentElement.getAttribute('data-own') === 'closed' && typeof Das
       },
       floor: (n, d) => 'A higher price can mean fewer orders. It still beats today as long as you sell at least ' + n + ' orders a month (a drop of up to ' + d + ').',
       always: 'You lose on every order now, so a higher price cuts your loss even if orders fall.',
+      alwaysEven: 'Each order breaks even now, so a higher price adds profit even if orders fall.',
       tierMove: (to, r) => ' At ' + to + ' the commission moves to ' + r + '; the gain already counts it.',
       arrow: ' → ',
       gainM: (x) => 'per order · ' + x + ' per month',
@@ -175,9 +179,10 @@ if (document.documentElement.getAttribute('data-own') === 'closed' && typeof Das
       checkWait: 'ابھی حساب نہیں ہوا: ', checkWho: (names) => 'ان خانوں میں آپ کے انتخاب کا انتظار ہے: ' + names + '۔',
       own: 'میرا اپنا اسٹور',
       last: (x) => 'پچھلی بار: فی آرڈر ' + x + ' (صرف اسی ڈیوائس پر محفوظ)۔',
-      badge: { err: 'درج کیے گئے اعداد دیکھیں', ask: 'آپ کے انتخاب کا انتظار', none: 'فروخت کی قیمت کا انتظار', bad: 'ہر آرڈر پر نقصان', warn: 'کمزور منافع', fair: 'مناسب منافع', ok: 'صحت مند منافع' },
+      badge: { err: 'درج کیے گئے اعداد دیکھیں', ask: 'آپ کے انتخاب کا انتظار', none: 'فروخت کی قیمت کا انتظار', bad: 'ہر آرڈر پر نقصان', even: 'نہ منافع نہ نقصان', warn: 'کمزور منافع', fair: 'مناسب منافع', ok: 'صحت مند منافع' },
       say: {
         loss: (lk, sh, be) => 'ہر آرڈر آپ کو نقصان دے رہا ہے۔ سب سے بڑا رساؤ ' + lk + ' ہے، جو فروخت کی قیمت کا ' + sh + ' لے جاتا ہے۔ نقصان کے بغیر کم از کم قیمت ' + be + ' ہے۔ یہ قدم آپ اٹھا سکتے ہیں، سب سے زیادہ فائدے والا پہلے:',
+        even: (lk, sh) => 'ہر آرڈر اپنی لاگت بالکل پوری کرتا ہے: نہ منافع نہ نقصان۔ آپ کے اختیار میں سب سے بڑی لاگت ' + lk + ' ہے، قیمت کا ' + sh + '۔ منافع بڑھانے کے قدم، سب سے زیادہ فائدے والا پہلے:',
         thin: (lk, sh) => 'آپ کا منافع آپ تک پہنچنے سے پہلے ہی کم ہو جاتا ہے۔ اکیلا ' + lk + ' قیمت کا ' + sh + ' لے جاتا ہے۔ یہ قدم آپ اٹھا سکتے ہیں، سب سے زیادہ فائدے والا پہلے:',
         ok: (lk, sh) => 'آپ کی حالت اچھی ہے۔ آپ کے اختیار میں سب سے بڑی لاگت ' + lk + ' ہے، جو قیمت کا ' + sh + ' ہے۔ منافع مزید بڑھانے والے قدم، سب سے زیادہ فائدے والا پہلے:',
         none: 'یہاں کوئی چھوٹا قدم منافع نہیں بڑھاتا۔ درج کیے گئے اعداد دوبارہ دیکھیں۔',
@@ -195,6 +200,7 @@ if (document.documentElement.getAttribute('data-own') === 'closed' && typeof Das
       },
       floor: (n, d) => 'زیادہ قیمت سے آرڈر کم ہو سکتے ہیں۔ جب تک ماہانہ کم از کم ' + n + ' آرڈر رہیں (' + d + ' تک کمی)، یہ آج سے بہتر ہے۔',
       always: 'ابھی آپ کو ہر آرڈر پر نقصان ہے، اس لیے زیادہ قیمت آرڈر کم ہونے پر بھی نقصان گھٹاتی ہے۔',
+      alwaysEven: 'ابھی ہر آرڈر پر نہ منافع ہے نہ نقصان، اس لیے زیادہ قیمت آرڈر کم ہونے پر بھی منافع بڑھاتی ہے۔',
       tierMove: (to, r) => ' ' + to + ' پر کمیشن ' + r + ' ہو جاتا ہے؛ فائدے میں یہ شامل ہے۔',
       arrow: ' ← ',
       gainM: (x) => 'فی آرڈر · ' + x + ' ماہانہ',
@@ -244,7 +250,7 @@ if (document.documentElement.getAttribute('data-own') === 'closed' && typeof Das
   const plain = (x) => x.toLocaleString('en-US', { useGrouping: false, maximumFractionDigits: 6 });
   const grouped = (x) => x.toLocaleString('en-US', { maximumFractionDigits: 6 });
   // money in the language's one form: "1,250 ر.س" in Arabic, "SAR 1,250" in English and Urdu; plus = show a + on gains
-  const money = (x, dec0, plus) => { const r = dec0 ? riyals(x) : halalas(x) / 100, a = dec0 ? Math.abs(r).toLocaleString('en-US') : fmtR(Math.abs(r)); return S[lang].sar(a, r < 0 ? '-' : plus && r > 0 ? '+' : ''); };
+  const money = (x, dec0, plus) => { if (dec0 && riyals(x) === 0 && halalas(x) !== 0) dec0 = false; const r = dec0 ? riyals(x) : halalas(x) / 100, a = dec0 ? Math.abs(r).toLocaleString('en-US') : fmtR(Math.abs(r)); return S[lang].sar(a, r < 0 ? '-' : plus && r > 0 ? '+' : ''); };
   const tx = (k) => { const el = document.querySelector('[data-t=' + k + ']'); return el ? el.textContent.replace(/[:：]\s*$/, '') : ''; };
   const pname = (p) => p[lang] || p.en;
 
@@ -355,8 +361,8 @@ if (document.documentElement.getAttribute('data-own') === 'closed' && typeof Das
     $('arc').setAttribute('stroke-dasharray', (mg * C).toFixed(1) + ' ' + C.toFixed(1));
     $('arc').style.stroke = R.margin < 0 ? 'var(--bad)' : R.margin < 0.1 ? 'var(--warn)' : 'var(--tq)';
     $('gv').textContent = pct(R.margin);
-    const lv = R.perOrder < 0 ? 'bad' : R.margin < 0.1 ? 'warn' : R.margin < 0.2 ? 'fair' : 'ok';
-    $('badge').textContent = X.badge[lv]; $('badge').className = 'badge ' + (lv === 'fair' ? 'ok' : lv);
+    const even = halalas(R.perOrder) === 0, lv = halalas(R.perOrder) < 0 ? 'bad' : even ? 'even' : R.margin < 0.1 ? 'warn' : R.margin < 0.2 ? 'fair' : 'ok';
+    $('badge').textContent = X.badge[lv]; $('badge').className = 'badge ' + (lv === 'fair' ? 'ok' : lv === 'even' ? 'warn' : lv);
 
     // Biggest leak: the largest cost the seller controls (not VAT, not the product). Returns count at what they really cost.
     const rrate = Math.min(Math.max(I.ret / 100, 0), 1);
@@ -381,6 +387,7 @@ if (document.documentElement.getAttribute('data-own') === 'closed' && typeof Das
     let say;
     if (!R.levers.length) say = X.say.none;
     else if (!leak) say = X.say.clean;
+    else if (even) say = X.say.even(lkName, lkShare);
     else if (R.perOrder < 0) say = X.say.loss(lkName, lkShare, be === null ? X.none : money(be));
     else if (R.margin < 0.1) say = X.say.thin(lkName, lkShare);
     else say = X.say.ok(lkName, lkShare);
@@ -412,7 +419,7 @@ if (document.documentElement.getAttribute('data-own') === 'closed' && typeof Das
       let why = T[1];
       if (s.key === 'price') {
         const n = s.ordersFloor !== null ? Math.ceil(s.ordersFloor - 1e-9) : null;
-        why = s.alwaysHelps ? X.always : n !== null && orders > 0 ? X.floor(grouped(n), pct(1 - n / orders)) : '';
+        why = s.alwaysHelps ? (halalas(R.perOrder) === 0 ? X.alwaysEven : X.always) : n !== null && orders > 0 ? X.floor(grouped(n), pct(1 - n / orders)) : '';
         if (s.newStructure.rate !== R.structure.rate) why += X.tierMove(money(s.to), pctN(s.newStructure.rate * 100));
       }
       el.children[0].textContent = X.step + ' ' + (i + 1);

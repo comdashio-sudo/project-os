@@ -423,6 +423,8 @@
   /** Money as shown: rounded only here (to the halala, or to the riyal with dec 0). */
   function money(lang, n, dec) {
     if (n === null || n === undefined || !isFinite(n)) return '—';
+    // a whole-riyal figure under half a riyal that is not zero shows its halalas, so a small loss or gain never reads as 0 (quality, 2026-12-25: «يخسر 0»)
+    if (dec === 0 && Math.round(clean12(Math.abs(n))) === 0 && halala(n) !== 0) dec = undefined;
     var v = dec === 0 ? (n < 0 ? -1 : 1) * Math.round(clean12(Math.abs(n))) : halala(n), d = dec !== undefined ? dec : (Number.isInteger(v) ? 0 : 2), neg = v < 0, s = fmt(Math.abs(v), d);
     if (lang === 'ur') return iso((neg ? '−' : '') + 'SAR\u00A0' + s);
     return lang === 'en' ? (neg ? '−' : '') + 'SAR\u00A0' + s : (neg ? '\u2066−' + s + '\u2069' : s) + '\u00A0ر.س'; // no-break space keeps the currency with its number; the isolate keeps the minus left of the number in RTL
