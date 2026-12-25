@@ -8,10 +8,7 @@ import { CHOSEN_PRODUCT_KEY, PRODUCTS, PRODUCT_PAGES, modulesOf, productCodeFrom
 import { forBuyers, ownFileOpen, STORE_LISTED, storeListed, toolFromSlug, toolSlug, toolStaticPath, WEEK_TRIAL_TOOLS } from "@shared/storeCatalog";
 import { StoreAccountButton } from "@/components/store/StoreAccountButton";
 import { OwnFileClosed } from "@/components/store/OwnFileClosed";
-<<<<<<< HEAD
-=======
 import { serviceById, servicePath } from "@shared/storeServices";
->>>>>>> fix/store-first-screen-still
 import { withPageWords } from "@shared/storeTryoutPages";
 import { PAYMENT, STORE_ROLES, STORE_SECTORS, say } from "@shared/storeMarketing";
 import { priceName } from "@shared/storeUrdu";
@@ -186,11 +183,7 @@ export default function ProductDetail() {
                 </div>
               </section>
             ) : null}
-<<<<<<< HEAD
-            <section className="sl-hero pd-hero" data-section="offer-hero" data-product={offer.id} data-family={familyOf(offer.id)}><div className="sl-wrap">
-=======
             <section className="sl-hero pd-hero" data-section="offer-hero" data-product={offer.id} data-family={familyOf(offer.id)} data-stage={WORKING_SCENES[offer.id] || hasStage(offer.id) ? "" : undefined}><div className="sl-wrap">
->>>>>>> fix/store-first-screen-still
               <div className="pd-hero-text">
                 <div className="sl-kicker"><ProductGlyph id={offer.id} size="lg" /><BrandMark brand={offer.brand} language={language} /><ReadinessBadge offer={offer} language={language} /></div>
                 <StoreTitle className="sl-h1">{say(pitch.outcome, lang)}</StoreTitle>

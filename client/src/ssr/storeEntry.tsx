@@ -20,11 +20,8 @@ import { PlatformLanding } from "@/pages/Home";
 import { buildOffers, offerPath } from "@/components/store/offers";
 import { OFF_SALE_SKUS, ownFileOpen, storeListed } from "@shared/storeCatalog";
 import { offerSeo, STORE_PAGE_SEO, type OfferState, type SeoEntry } from "@shared/storeSeo";
-<<<<<<< HEAD
-=======
 import { SERVICE_GROUPS, SERVICES_PATH, serviceById, serviceGroupPath, servicePath } from "@shared/storeServices";
 import { SERVICE_PAGE_SEO } from "@shared/storeServiceSeo";
->>>>>>> fix/store-first-screen-still
 import { UR } from "@shared/storeMarketingUr";
 import { setStoreUrdu } from "@shared/storeUrdu";
 // the drawing is made at build time, so it holds the whole Urdu dictionary (the browser's first load does not: shared/storeUrdu.ts)

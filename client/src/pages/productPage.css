@@ -126,17 +126,12 @@
   .pd-page .pd-hero>.sl-wrap{display:flex;flex-direction:column;align-items:stretch;gap:0}
   .pd-hero-text{display:contents}
   .pd-hero-text>.sl-kicker{order:1}.pd-hero-text>.sl-h1{order:2}.pd-hero-text>.sl-lead{order:3}.pd-hero-text>.pd-price{order:4}
-<<<<<<< HEAD
-  .pd-hero>.sl-wrap>:not(.pd-hero-text){order:5;margin-block:20px 4px}
-  .pd-hero-text>.sl-ctas{order:6}.pd-hero-text>.pd-facts{order:7}.pd-hero-text>.sl-fine{order:8}
-=======
   /* 34px: the stage's first sheet is tilted, and with less its corner covered the price's second line on a phone */
   .pd-hero>.sl-wrap>:not(.pd-hero-text){order:5;margin-block:34px 4px}
   .pd-hero-text>.sl-ctas{order:6}.pd-hero-text>.pd-facts{order:7}.pd-hero-text>.sl-fine{order:8}
   /* the picture comes after the words in the page's source, and a slow line can paint before it arrives: until then what stands below it waits unseen,
      so the buttons do not jump down when it does (live measure of 2026-12-24: 0.145 on the risk simulator) */
   .pd-hero[data-stage] .pd-hero-text:last-child>:is(.sl-ctas,.pd-facts,.sl-fine){visibility:hidden}
->>>>>>> fix/store-first-screen-still
 }
 /* a try-out panel with no clock (the tool is closed to the buyer's own file) takes the whole row; from 720px its line and its form sit side by side
    (coordinator, 2026-12-24: at 768 the form sat in a narrow column with two thirds of the row empty) */

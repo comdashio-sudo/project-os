@@ -144,8 +144,6 @@ describe("rows and messages wait faint, not hidden", () => {
     expect(css).toContain(".sl-ledger .sl-row[data-in]{opacity:1}");
   });
 });
-<<<<<<< HEAD
-=======
 
 // Live measure of 2026-12-24: the store's title jumped (0.279 on a computer) because two rules of equal weight in two stylesheets gave it two sizes, and
 // the risk simulator's buttons jumped (0.145 on a phone) because the page was painted before its picture arrived.
@@ -164,4 +162,3 @@ describe("the first screen stays still while the page arrives", () => {
     expect(page).toContain('data-stage={WORKING_SCENES[offer.id] || hasStage(offer.id) ? "" : undefined}');
   });
 });
->>>>>>> fix/store-first-screen-still
