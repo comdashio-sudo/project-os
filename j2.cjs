@@ -31,11 +31,12 @@ const only = require("fs").readFileSync(".part","utf8").trim();
     await p.goto(L.BASE + "/", { waitUntil: "networkidle" }); let t = Date.now(); await p.locator('a[href="#services"]:visible').first().tap(); await p.waitForTimeout(800); await p.locator('a[href="/services/documents-to-excel"]:visible').first().tap(); await p.waitForURL(/documents-to-excel/); await settle(p);
     put("B-service-where", { price: await yOf(p, "199"), send: await yOf(p, "ترسل|ارفع|أرسل ملف"), seller: await yOf(p, "السجل التجاري|الرقم الضريبي|مؤسسة|شركة") });
     await p.locator('a[href="#order"]:visible').first().tap(); await p.waitForTimeout(1200); await view(p, "B-3-order");
-    const f = p.locator("form").filter({ has: p.locator("textarea") }).last(); await f.locator('input[type=text]').first().fill("أحمد"); await f.locator("input[type=tel]").first().fill("0500000000"); await f.locator("textarea").first().fill("تجربة شكل النموذج، لا تُرسل"); await p.waitForTimeout(300);
-    await view(p, "B-4-filled"); await f.locator("button[type=submit]").scrollIntoViewIfNeeded(); await p.waitForTimeout(300); await view(p, "B-5-ready"); put("B-send-enabled", { on: await f.locator("button[type=submit]").isEnabled() });
-    // the service list as a buyer opens it
-    await f.locator("button").first().tap().catch(() => {}); await p.waitForTimeout(600); await view(p, "B-6-list");
+    const tel = p.locator("input[type=tel]").last(); await tel.fill("0500000000"); await p.locator("input[type=text]:visible").last().fill("أحمد"); await p.locator("textarea:visible").last().fill("تجربة شكل النموذج، لا تُرسل"); await p.waitForTimeout(300); await view(p, "B-4-filled");
+    const send = p.locator("button[type=submit]:visible").last(); await send.scrollIntoViewIfNeeded(); await p.waitForTimeout(300); await view(p, "B-5-ready"); put("B-send", { on: await send.isEnabled(), txt: await send.innerText() });
+    await p.locator("button:visible").filter({ hasText: /حتى 100 صف/ }).last().tap(); await p.waitForTimeout(600); await view(p, "B-6-list");
+    const dev = p.locator("[role=option]:visible,li:visible,button:visible").filter({ hasText: /روبوت خدمة/ }).last(); if (await dev.count()) { await dev.tap().catch(() => {}); await p.waitForTimeout(500); await view(p, "B-6-dev-chosen"); }
   });
+  await run("B-ai-dev", async p => { await p.goto(L.BASE + "/services/ai", { waitUntil: "networkidle" }); await p.locator("a:visible").filter({ hasText: "أخبرني حين تُفتح" }).nth(2).tap(); await p.waitForTimeout(1200); await view(p, "B-8-dev-form"); });
   await run("B-ai", async p => { await p.goto(L.BASE + "/services/ai#ai-support", { waitUntil: "networkidle" }); await p.waitForTimeout(800); await view(p, "B-7-ai", true); });
   L.save("log.json", log);
   // C: every page, three languages, two widths
