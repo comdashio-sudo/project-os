@@ -33,7 +33,7 @@ describe("Instant Dashboard at work on its offer page", () => {
     expect(kpis).toContain("أعلى بـ3.4%");
     expect(kpis).toContain("سبتمبر – نوفمبر 2026");
     expect(kpis).toContain("أعلى شهر");
-    expect(kpis).toContain("منها فاتورة واحدة بـ18,360 ريال من «فندق الواحة»");
+    expect(kpis).toContain("منها فاتورة واحدة بـ18,360 ريال من «فندق المثال»");
     // the chart: one bar a month, the growth's months marked, the running month marked as not complete
     const bars = Array.from(container.querySelectorAll(".sc-id-cols i"));
     expect(bars).toHaveLength(S.months.length);
