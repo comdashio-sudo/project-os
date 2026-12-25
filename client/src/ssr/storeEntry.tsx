@@ -17,6 +17,7 @@ import ForCompanies from "@/pages/ForCompanies";
 import ServiceAutomation from "@/pages/ServiceAutomation";
 import ServiceDashboard from "@/pages/ServiceDashboard";
 import ServiceDocuments from "@/pages/ServiceDocuments";
+import ServiceSiteTest from "@/pages/ServiceSiteTest";
 import Services from "@/pages/Services";
 import StorePolicies from "@/pages/StorePolicies";
 import { PlatformLanding } from "@/pages/Home";
@@ -62,7 +63,7 @@ export function renderStorePage(path: string, seed: StoreSeed | null = null): st
       <QueryClientProvider client={queryClient}>
         <LanguageProvider>
           <Router ssrPath={path}>
-            <Switch><Route path="/products" component={Products} /><Route path="/products/:code" component={ProductDetail} /><Route path="/for-companies" component={ForCompanies} /><Route path="/dashio" component={PlatformLanding} /><Route path="/policies" component={StorePolicies} /><Route path="/services" component={Services} /><Route path="/services/documents-to-excel" component={ServiceDocuments} /><Route path="/services/sales-dashboard" component={ServiceDashboard} /><Route path="/services/invoice-reminders" component={ServiceAutomation} /><Route path="/services/:group" component={Services} /></Switch>
+            <Switch><Route path="/products" component={Products} /><Route path="/products/:code" component={ProductDetail} /><Route path="/for-companies" component={ForCompanies} /><Route path="/dashio" component={PlatformLanding} /><Route path="/policies" component={StorePolicies} /><Route path="/services" component={Services} /><Route path="/services/documents-to-excel" component={ServiceDocuments} /><Route path="/services/sales-dashboard" component={ServiceDashboard} /><Route path="/services/invoice-reminders" component={ServiceAutomation} /><Route path="/services/website-test" component={ServiceSiteTest} /><Route path="/services/:group" component={Services} /></Switch>
           </Router>
         </LanguageProvider>
       </QueryClientProvider>

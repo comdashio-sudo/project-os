@@ -71,7 +71,7 @@ describe("every signed-in page goes through the boundary", () => {
     expect(routed.length).toBeGreaterThan(15);
     // a tool closed to the buyer's own data (OWN_FILE_CLOSED) sends its page, before any sign-in, to the tool's public page; when open it is the withAuth page
     // the sample pages of two more services (2026-12-25), as ServiceDocuments: made-up data and the public order form only, no tenant read
-    for (const page of ["ServiceDashboard", "ServiceAutomation"]) publicPages.add(page);
+    for (const page of ["ServiceDashboard", "ServiceAutomation", "ServiceSiteTest"]) publicPages.add(page);
     const unprotected = routed.filter(name => !publicPages.has(name) && !new RegExp(`const ${name} = (closedOr\\("[A-Z_]+", "[a-z-]+", |closedBySlug\\()?withAuth\\(`).test(app));
     expect(unprotected).toEqual([]);
   });

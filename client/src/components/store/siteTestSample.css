@@ -1,0 +1,13 @@
+/* The worked sample of «your website or app tested» (SiteTestSample.tsx, pages/ServiceSiteTest.tsx): the faults on one side, the marked phone picture on the other. */
+.st-grid{display:grid;gap:22px;grid-template-columns:minmax(0,1fr)}
+.st-faults{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.st-faults button{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:8px 14px;border-radius:12px;border:1.5px solid var(--sl-line);background:var(--sl-night);color:#fff;font-family:inherit;font-weight:700;font-size:16px;line-height:1.5;text-align:start;cursor:pointer}
+.st-faults button[aria-pressed=true]{border-color:var(--sv);background:var(--sl-deep)}
+.st-faults i{display:grid;place-items:center;flex:none;width:28px;height:28px;border-radius:50%;background:var(--sl-deep);color:var(--sv);font-style:normal;font-weight:800;font-size:15px}
+.st-faults button[aria-pressed=true] i{background:var(--sv);color:#10240A}
+.st-says{display:grid;gap:14px;margin:18px 0 0}
+.st-says dt{color:var(--sv);font-weight:700;font-size:15px}
+.st-says dd{margin:2px 0 0;line-height:1.85;font-size:16.5px}
+.st-shot .dx-tabs{justify-content:center}
+.st-shot img{display:block;width:min(330px,100%);height:auto;margin-inline:auto;border-radius:26px;border:6px solid #22344C;background:var(--sl-night)}
+@media (min-width:900px){.st-grid{grid-template-columns:minmax(0,1fr) 340px;gap:44px;align-items:start}.st-faults{gap:10px}}
