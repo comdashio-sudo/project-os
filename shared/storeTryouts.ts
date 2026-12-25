@@ -17,6 +17,8 @@ export type Tryout = {
   outputs: readonly Words[];
   /** its real job needs a language model that is not approved yet: until then it works with choices written beforehand, and its card says so */
   choices?: true;
+  /** its frozen version passed the quality thread's hidden check: open to use, free, with no price and refused by the server for sale (SALE_HELD) */
+  open?: true;
 };
 
 const w = (ar: string, en: string): Words => ({ ar, en });
@@ -78,10 +80,11 @@ export const TRYOUTS: readonly Tryout[] = [
     outputs: [w("شرح في سطر بعد كل إجابة", "One line of why after each answer"), w("مستواك في خمس مهارات", "Your level in five skills"), w("مراجعة في وقتها", "Review at the right time")],
   },
   {
-    id: "LIFE_BUDGET", need: "careers", roles: [], sectors: [],
+    // frozen version 2026-12-25c: 3,156 figures, balances and follow-ups worked out again by the quality thread, none wrong (coordinator, 2026-12-25)
+    id: "LIFE_BUDGET", need: "careers", roles: [], sectors: [], open: true,
     name: { ar: "Life Budget — ميزانية حياتك", en: "Life Budget" },
     outcome: w("راتبك على سنة كاملة: في أي شهر ينكسر رصيدك، وأصغر تغيير يمنعه", "Your salary over a full year: the month your balance breaks, and the smallest change that stops it"),
-    outputs: [w("رصيدك شهراً بشهر", "Your balance month by month"), w("كم تصرف يومياً بأمان", "What is safe to spend a day"), w("متى تنتهي ديونك", "When your debts are gone")],
+    outputs: [w("رصيدك شهراً بشهر", "Your balance month by month"), w("كم تصرف يومياً بأمان", "What is safe to spend a day"), w("ملف Excel بمعادلات تكمل عليه كل شهر", "An Excel file of live formulas to carry on with each month")],
   },
   {
     id: "WEDDING_PLANNER", need: "careers", roles: [], sectors: [],

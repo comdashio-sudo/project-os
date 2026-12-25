@@ -2,7 +2,7 @@
 import type { StorePitch, Words } from "./storeMarketing";
 
 const w = (ar: string, en: string): Words => ({ ar, en });
-export type TryoutPage = { problem: Words; solution: Words; how: readonly Words[]; audience?: Words; faq?: readonly { q: Words; a: Words }[] };
+export type TryoutPage = { problem: Words; solution: Words; how: readonly Words[]; audience?: Words; faq?: readonly { q: Words; a: Words }[]; /** what the tool covers today, said by the title */ covers?: Words };
 
 export const TRYOUT_PAGES: Readonly<Record<string, TryoutPage>> = {
   SUPPORT_AGENT: {
@@ -97,11 +97,12 @@ export const TRYOUT_PAGES: Readonly<Record<string, TryoutPage>> = {
     faq: [{ q: w("هل يطبّق نظام العمل السعودي؟", "Does it apply Saudi labour law?"), a: w("يطبّق الحدود التي تضعها أنت: الساعات القصوى والراحة بين ورديتين والإجازات. مطابقتها للنظام تبقى مسؤوليتك.", "It applies the limits you set: maximum hours, rest between shifts and days off. Matching them to the law stays with you.") }],
   },
   LIFE_BUDGET: {
+    covers: w("اثنا عشر شهراً بالريال، من بنودك أنت، ومعها ملف Excel للسنة كلها.", "Twelve months in riyals, from your own lines, with an Excel file of the whole year."),
     problem: w("ينتهي الشهر بخير فتظن أن الراتب يكفي، ثم يأتي العيد والتأمين والسفر والمدارس في أشهر متقاربة.", "The month ends well and you think the salary is enough, then Eid, insurance, travel and school land within a few months."),
     solution: w("يمشي على سنتك شهراً بشهر ويضع كل مصروف كبير في شهره، فيريك الشهر الذي ينكسر فيه الرصيد، وكم توفّر من الآن، وما الذي يصلحه لو غيّرته، ومتى تنتهي ديونك بكل طريقة سداد.", "It walks your year month by month with each big cost in its own month, so you see the month your balance breaks, what to set aside from now, which change fixes it, and when your debts end under each way of paying."),
     audience: w("لكل من يعيش على راتب شهري: فرد أو أسرة عليها أقساط ومصاريف موسمية.", "Anyone living on a monthly salary: a person or a family with instalments and seasonal costs."),
     how: [w("انظر أين يذهب الراتب", "See where the salary goes"), w("المس الشهر الأحمر لترى سببه", "Tap the red month to see why"), w("جرّب تغييراً حتى تبقى السنة فوق الصفر", "Try a change until the year stays above zero")],
-    faq: [{ q: w("هل تُحفظ أرقامي؟", "Are my figures kept?"), a: w("لا. الحساب يجري داخل متصفحك ولا يُرسل منه شيء.", "No. It is worked out inside your browser and nothing is sent.") }, { q: w("هل هي نصيحة مالية؟", "Is it financial advice?"), a: w("لا. هي حساب لأرقامك أنت، والقرار لك.", "No. It is arithmetic on your own figures, and the decision is yours.") }],
+    faq: [{ q: w("هل تُحفظ أرقامي؟", "Are my figures kept?"), a: w("على جهازك وحده، لتجدها حين تعود. الحساب يجري داخل متصفحك ولا تصل أرقامك إلينا.", "On your own device only, so you find them when you come back. It is worked out inside your browser and your figures never reach us.") }, { q: w("هل تطابق ديوني كشف البنك؟", "Will my debts match the bank's statement?"), a: w("إن كانت الفائدة على الباقي من الدين فنعم تقريباً. وإن كان قرضك بفائدة ثابتة على أصل المبلغ فسيختلف الرقم، والأداة والملف يذكران ذلك بجانب القروض.", "Closely, when interest is on what is still owed. If your loan charges a flat rate on the original amount the figure will differ, and the tool and the file say so beside the loans.") }, { q: w("هل هي نصيحة مالية؟", "Is it financial advice?"), a: w("لا. هي حساب لأرقامك أنت، والقرار لك.", "No. It is arithmetic on your own figures, and the decision is yours.") }],
   },
   PROPERTY_SIMULATOR: {
     problem: w("يبدو الإيجار أكبر من القسط، ثم تأتي أشهر فارغة وصيانة ورسوم، فتدفع من جيبك كل شهر.", "The rent looks bigger than the instalment, then come empty months, upkeep and fees, and you pay out of your pocket every month."),
