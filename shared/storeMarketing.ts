@@ -85,6 +85,8 @@ export type StorePitch = {
   seo?: { title: Words; description: Words };
   audience?: Words;
   faq?: readonly { q: Words; a: Words }[];
+  /** What the tool covers today and nothing more, said by the page's title (shared/storeTryoutPages.ts). */
+  covers?: Words;
 };
 
 const ALL_SECTORS: StoreSector[] = ["small_business", "retail", "restaurants", "contracting", "real_estate", "consulting", "project_owner"];

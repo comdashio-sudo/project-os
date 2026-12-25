@@ -27,7 +27,8 @@
   /** Whole riyals with the sign kept on the figure's own side in Arabic. */
   window.TRYOUT.money = function (n) { var r = Math.round(n), t = DK.fmt(Math.abs(r), 0); if (r < 0) t = '\u2066\u2212' + t + '\u2069'; return DK.lang === 'en' ? 'SAR ' + t : t + ' ر.س'; };
   window.TRYOUT.el = function (tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
-  if (!closed) return;
+  // open for a free try with its files (Tryout.open): nothing is held back and nothing is on sale, so there is no «full version» to ask for (tryout.css)
+  if (!closed) { document.documentElement.setAttribute('data-free', ''); return; }
   // before the tool's own handler: a locked button (export, print, save) asks for a number, it never opens a purchase sheet for something not on sale
   document.addEventListener('click', function (event) {
     var button = event.target.closest && event.target.closest('.lock, [data-full]');

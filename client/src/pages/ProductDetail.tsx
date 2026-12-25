@@ -5,7 +5,7 @@ import { startLogin } from "@/const";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
 import { CHOSEN_PRODUCT_KEY, PRODUCTS, PRODUCT_PAGES, modulesOf, productCodeFromSlug, productPath, type CatalogLanguage } from "@shared/productCatalog";
-import { forBuyers, ownFileOpen, SALE_HELD, STORE_LISTED, storeListed, toolFromSlug, toolSlug, toolStaticPath, WEEK_TRIAL_TOOLS } from "@shared/storeCatalog";
+import { forBuyers, ownFileOpen, SALE_HELD, STORE_LISTED, storeListed, toolFromSlug, toolSlug, toolStaticPath, tryoutOpen, WEEK_TRIAL_TOOLS } from "@shared/storeCatalog";
 import { StoreAccountButton } from "@/components/store/StoreAccountButton";
 import { OwnFileClosed } from "@/components/store/OwnFileClosed";
 import { serviceById, serviceOrderPath, servicePath } from "@shared/storeServices";
@@ -17,6 +17,7 @@ import { ZeroDataEntryExample } from "./ZeroDataEntryExample";
 import { ZeroDataEntryScope } from "@/components/store/ZeroDataEntryScope";
 import { ContactToBuy } from "@/components/store/ContactToBuy";
 import { LeadForm } from "@/components/store/LeadForm";
+import { FREE_TRY_WORDS } from "@/components/store/freeTryWords";
 import { HELD_TRIAL_WORDS, heldTrial } from "@shared/storeHeldTrial";
 import { STORE_CONTACT } from "@/components/store/contact";
 import { trpc } from "@/lib/trpc";
@@ -77,6 +78,8 @@ export default function ProductDetail() {
   const held = Boolean(tool && !closed && SALE_HELD.includes(tool.id) && !heldTrial(tool.id));
   // open to the buyer's own file for its trial week, and not sold yet (shared/storeHeldTrial.ts): the week and the ready example, no payment panel, and a number to be told
   const trying = Boolean(tool && heldTrial(tool.id));
+  // one of the newer try-outs, open and free with its files, with no price yet (Tryout.open)
+  const free = Boolean(tool && tryoutOpen(tool.id));
   const W = HELD_TRIAL_WORDS;
   const offers = useMemo(() => buildOffers(), []);
   // every offer has its page here: a DASHIO package or tool, a TASLEEM product, a done-for-you service, or what is coming
@@ -136,7 +139,7 @@ export default function ProductDetail() {
   const primary = !offer || !pitch ? null : product
     ? <button type="button" className={PRIMARY} data-cta="product-trial" onClick={() => { keep(product.code); toAccount(); }}>{t.start}</button>
     : tool && closed && !inBrowser ? <a className={PRIMARY} href="#lead" data-cta="own-file-lead">{t.leaveNumber}</a>
-    : tool ? <button type="button" className={PRIMARY} data-cta="try-tool" onClick={() => actions.tryTool(tool.id)}>{inBrowser ? (held ? t.tryOwn : t.tryExample) : pitch.readiness === "live" ? (WEEK_TRIAL_TOOLS.includes(tool.id) ? t.tryWeek : t.tryNow) : t.seePreview}</button>
+    : tool ? <button type="button" className={PRIMARY} data-cta="try-tool" onClick={() => actions.tryTool(tool.id)}>{inBrowser ? (free ? FREE_TRY_WORDS.button[lang] : held ? t.tryOwn : t.tryExample) : pitch.readiness === "live" ? (WEEK_TRIAL_TOOLS.includes(tool.id) ? t.tryWeek : t.tryNow) : t.seePreview}</button>
     : offer.kind !== "soon" ? <OfferActions offer={offer} language={language} actions={actions} primaryClass={PRIMARY} secondaryClass={SECONDARY} bare /> : null;
   const secondary = !offer || !pitch ? null : product
     ? <button type="button" className={SECONDARY} data-cta="custom-service" onClick={toAccount}>{t.service}</button>
@@ -152,7 +155,7 @@ export default function ProductDetail() {
   const facts: string[] = !offer || !pitch ? [] : offer.kind === "soon" ? [f.building, f.notSold]
     : tool && closed ? (inBrowser ? [f.example, f.inBrowser, f.closedSoon] : [f.exampleOnly, f.noCard, f.closedSoon])
     : tool && trying ? [W.week[lang], f.noCard, W.device[lang]]
-    : tool ? (WEEK_TRIAL_TOOLS.includes(tool.id) ? [f.week, f.noCard, tool.id === "ZERO_DATA_ENTRY" ? f.bilingual : f.export] : inBrowser ? (held ? [f.ownFigures, f.inBrowser, f.notSold] : [f.example, f.inBrowser, f.fullAfter]) : pitch.readiness === "live" ? [f.minutes, f.noCard, f.export] : [f.preview, f.noCard, f.export])
+    : tool ? (WEEK_TRIAL_TOOLS.includes(tool.id) ? [f.week, f.noCard, tool.id === "ZERO_DATA_ENTRY" ? f.bilingual : f.export] : inBrowser ? (held ? [free ? FREE_TRY_WORDS.fact[lang] : f.ownFigures, f.inBrowser, f.notSold] : [f.example, f.inBrowser, f.fullAfter]) : pitch.readiness === "live" ? [f.minutes, f.noCard, f.export] : [f.preview, f.noCard, f.export])
     : product ? [f.companyTrial, f.onQuote, f.activated]
     : offer.brand === "TASLEEM" ? pitch.preview === "money-screens" ? [f.onTasleem, f.notSold, f.synthetic] : [f.onTasleem, f.tasleemSub]
     : offer.kind === "service" ? [f.expert, f.scope, f.approved] : [];
@@ -185,6 +188,7 @@ export default function ProductDetail() {
               <div className="pd-hero-text">
                 <div className="sl-kicker"><ProductGlyph id={offer.id} size="lg" /><BrandMark brand={offer.brand} language={language} /><ReadinessBadge offer={offer} language={language} /></div>
                 <StoreTitle className="sl-h1">{say(pitch.outcome, lang)}</StoreTitle>
+                {pitch.covers ? <p className="sl-lead" data-covers>{say(pitch.covers, lang)}</p> : null}
                 <p className="sl-lead" data-name>{name}{product ? ` · ${t.buyer}: ${product.buyer[lang]}` : ""}</p>
                 <div className="pd-price"><OfferPrice offer={offer} rows={rows} language={language} prices={prices.isError ? "failed" : prices.isPending ? "loading" : "ready"} /></div>
                 {ctas}
@@ -235,7 +239,7 @@ export default function ProductDetail() {
               {tool ? (
                 <section className={`sl-panel pd-trial${inBrowser || closed ? " pd-trial-solo" : ""}`} aria-label={t.trialTitle} data-section="trial">
                   {inBrowser || closed ? null : <TrialClock caption={WEEK_TRIAL_TOOLS.includes(tool.id) ? u.trialClock : u.trialMinutes} {...(WEEK_TRIAL_TOOLS.includes(tool.id) ? { daysLeft: 7 } : { minutesLeft: 30 })} />}
-                  <div><h2 className="sl-h2 pd-h2">{t.trialTitle}</h2>{closed ? <OwnFileClosed tool={tool.id} example={false} framed={false} /> : <><p className="sl-h2-line">{trying ? W.rules[lang] : held && inBrowser ? t.trialLineHeld : inBrowser ? t.trialLineBrowser : WEEK_TRIAL_TOOLS.includes(tool.id) ? t.trialLineWeek : t.trialLine}</p>{primary ? <div className="sl-ctas">{primary}</div> : null}</>}</div>
+                  <div><h2 className="sl-h2 pd-h2">{t.trialTitle}</h2>{closed ? <OwnFileClosed tool={tool.id} example={false} framed={false} /> : <><p className="sl-h2-line">{trying ? W.rules[lang] : free ? FREE_TRY_WORDS.line[lang] : held && inBrowser ? t.trialLineHeld : inBrowser ? t.trialLineBrowser : WEEK_TRIAL_TOOLS.includes(tool.id) ? t.trialLineWeek : t.trialLine}</p>{primary ? <div className="sl-ctas">{primary}</div> : null}</>}</div>
                 </section>
               ) : offer.kind === "service" ? <BeforeOrder action={primary} /> : null}
               {/* the price, and how buying works today, said plainly */}
