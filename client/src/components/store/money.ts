@@ -10,3 +10,14 @@ export const unitLabel = (unit: StoreUnit, language: Language) => pickLanguage(l
   en: { month: "per month", once: "one time", file: "per file", study: "per study", service: "service" },
   ur: { month: "ماہانہ", once: "ایک بار", file: "فی فائل", study: "فی مطالعہ", service: "سروس" },
 })[unit];
+/** The 15% VAT on an amount, rounded to the nearest halala as the server's vatOf (server/storeCommerce.ts) rounds it. */
+export const storeVat = (halalas: number) => Math.round((halalas * 15) / 100);
+/** The total with VAT, said beside every price (the owner's approved /policies: every price shown before and with VAT). Pass the VAT when the server gave it. */
+export const withVat = (halalas: number, language: Language, vat = storeVat(halalas)) => pickLanguage(language, {
+  ar: (money: string) => `و${money} شامل الضريبة`,
+  en: (money: string) => `${money} with VAT`,
+  ur: (money: string) => `${money} ٹیکس سمیت`,
+})(storeMoney(halalas + vat, language));
+/** The words that stand beside a price before VAT: that it is before it, then the total with it («قبل الضريبة، و228.85 ريالاً شامل الضريبة»). */
+export const beforeAndWithVat = (halalas: number, language: Language) =>
+  `${pickLanguage(language, { ar: "قبل الضريبة،", en: "before VAT,", ur: "ٹیکس سے پہلے،" })} ${withVat(halalas, language)}`;

@@ -5,14 +5,16 @@ import { pickLanguage } from "@/lib/language";
 import { trpc } from "@/lib/trpc";
 import { STORE_CONTACT } from "@/components/store/contact";
 import { StoreTitle } from "@/components/store/LiveStage";
+import { useFirstMissing } from "@/components/store/useFirstMissing";
 import React, { useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import "./Products.store.css";
 import "@/components/store/liveShift.css";
 
 // The store's place for companies (owner, 2026-12-23: «لا أضيع صفقة كبيرة»). A company owner sees in seconds what each full platform does, its modules, how
-// it is priced, and asks for a quote or a demo. Only prices already approved and live are written (TASLEEM Money: 99 a project a month or 45 a valuation);
-// everything else says «on request». The request reaches the owner by e-mail at once (server/storeLeads.ts submitCompanyQuote), and two signs of serious
+// it is priced, and asks for a quote or a demo. Only prices already approved and published are written: TASLEEM's plans as its own pricing page states them
+// (read 2026-12-25: list price, founders' price and set-up fee, for a project of 51 to 200 units), and TASLEEM Money's, which is under test and not on sale yet.
+// DASHIO's own subscription says «on request». The request reaches the owner by e-mail at once (server/storeLeads.ts submitCompanyQuote), and two signs of serious
 // interest with nothing personal in them are sent once each: the prices seen again, and the form started and left unsent.
 export const FOR_COMPANIES_PATH = "/for-companies";
 const VIEWS_KEY = "dashio.companies.views";
@@ -38,6 +40,7 @@ export default function ForCompanies() {
   const [fields, setFields] = useState({ company: "", name: "", role: "", phone: "", email: "", projects: "", need: "", website: "" });
   // the keys of the errors, not their words, so a language switch changes them too (language check 2026-12-23)
   const [errors, setErrors] = useState<Partial<Record<"company" | "name" | "phone" | "email" | "projects", "errCompany" | "errName" | "errPhone" | "errEmail" | "errProjects">>>({});
+  const form = useFirstMissing(errors);
   const started = useRef(false);
   const done = useRef(false);
   const lang = language === "en" || language === "ur" ? language : "ar";
@@ -108,7 +111,7 @@ export default function ForCompanies() {
                 <h3 className="co-h3">{t.modules}</h3>
                 <ul className="co-list">{card.modules.map(item => <li key={item}>{check}<span>{item}</span></li>)}</ul>
                 <h3 className="co-h3">{t.pricing}</h3>
-                <ul className="co-prices" data-pricing={card.id}>{card.prices.map(([what, price]) => <li key={what}><span>{what}</span><b>{price}</b></li>)}</ul>
+                <ul className="co-prices" data-pricing={card.id}>{(card.prices as readonly (readonly string[])[]).map(([what, price, withVat]) => <li key={what}><span>{what}</span><b>{price}{withVat ? <small data-with-vat>{withVat}</small> : null}</b></li>)}</ul>
                 <p className="sl-fine">{card.priceNote}</p>
                 <div className="sl-ctas">
                   <a href="#quote" className="sl-btn sl-btn-main" data-cta={`co-quote-${card.id}`} onClick={() => setPlatform(card.id)}>{t.ctaQuote}</a>
@@ -126,7 +129,7 @@ export default function ForCompanies() {
               <h2 className="sl-lead-title">{t.formTitle}</h2>
               <p className="sl-lead-line">{t.formLine}</p>
               {quote.isSuccess ? <p role="status" className="sl-lead-done" data-quote="sent">{t.done}</p> : (
-                <form noValidate onSubmit={submit} className="co-form">
+                <form ref={form} noValidate onSubmit={submit} className="co-form">
                   <Segmented label={t.platformLabel} value={platform} onValueChange={value => { started.current = true; setPlatform(value as Platform); }} options={[{ value: "DASHIO", label: t.dashio }, { value: "TASLEEM", label: t.tasleem }, { value: "BOTH", label: t.both }]} />
                   <Segmented label={t.kindLabel} value={kind} onValueChange={value => { started.current = true; setKind(value as "quote" | "demo"); }} options={[{ value: "quote", label: t.kindQuote }, { value: "demo", label: t.kindDemo }]} />
                   <div className="co-two">
@@ -165,11 +168,11 @@ const WORDS = {
         modules: ["الموقع والجودة والتوريد والعقود في منصة واحدة", "التقارير الأسبوعية والشهرية والجدول الحي", "الربحية لكل مشروع", "لوحة المحفظة وسجل المخاطر لمكتب إدارة المشاريع", "اللوحة التنفيذية والاستراتيجية للإدارة العليا", "كل شركة معزولة عن غيرها في قاعدة البيانات"],
         prices: [["الاشتراك", "لكل شركة"], ["السعر", "بعرض سعر"]], priceNote: "يُحسب على عدد المشاريع والمستخدمين والوحدات التي تحتاجها، ويُفعَّل بعد الاتفاق." },
       { title: "تسليم: تسليمات المشروع ومستخلصاته", line: "منصة تسليمات المشاريع في السعودية: طلبات الفحص وتقارير عدم المطابقة والتعليمات والاعتمادات والتقرير اليومي والإغلاق، ومراجعة المستخلصات قبل اعتمادها.",
-        modules: ["طلبات الفحص (WIR) وتقارير عدم المطابقة (NCR) والتعليمات (SI)", "مسار الاعتمادات بين المقاول والاستشاري والمالك", "التقرير اليومي ومتابعة الموقع", "ملفات الإغلاق والتسليم", "Money: مراجعة المستخلص مقابل العقد قبل اعتماده"],
-        prices: [["Money لكل مشروع", "99 ريالاً شهرياً"], ["Money لكل مستخلص", "45 ريالاً"], ["باقات تسليم الأخرى", "بعرض سعر"]], priceNote: "سعرا Money معتمدان ومعمول بهما على تسليم. بقية الباقات على قدر مشاريعك." },
+        modules: ["طلبات الفحص (WIR) وتقارير عدم المطابقة (NCR) والتعليمات (SI)", "مسار الاعتمادات بين المقاول والاستشاري والمالك", "التقرير اليومي ومتابعة الموقع", "ملفات الإغلاق والتسليم", "Money (قيد الاختبار): مراجعة المستخلص مقابل العقد قبل اعتماده"],
+        prices: [["باقة التسليمات", "4,000 ريال شهرياً، وللمؤسسين 2,000", "شامل الضريبة 4,600، وللمؤسسين 2,300"], ["باقة التحكم", "6,000 ريال شهرياً، وللمؤسسين 3,000", "شامل الضريبة 6,900، وللمؤسسين 3,450"], ["باقة المستخلصات", "9,000 ريال شهرياً، وللمؤسسين 4,500", "شامل الضريبة 10,350، وللمؤسسين 5,175"], ["التأسيس، مرة واحدة", "10,000 ريال، وللمستخلصات 15,000", "شامل الضريبة 11,500، وللمستخلصات 17,250"], ["Money، قيد الاختبار ولا يُباع بعد", "99 ريالاً شهرياً للمشروع، أو 45 ريالاً للمستخلص", "قبل الضريبة. شامل الضريبة 113.85، أو 51.75"]], priceNote: "أسعار الباقات لمشروع من 51 إلى 200 وحدة، قبل ضريبة القيمة المضافة 15%. سعر المؤسسين نصف السعر لأول 12 شهراً، لعشرة مقاعد، وينتهي في 31 ديسمبر 2026. بقية الأحجام والشروط على موقع تسليم." },
     ],
     howTitle: "كيف يُسعَّر اشتراك شركتك", how: [["أخبرنا عن شركتك", "عدد المشاريع والفريق وما تحتاجه، في دقيقتين."], ["نرسل لك العرض", "سعراً مكتوباً على قدر مشاريعك، مع عرض توضيحي إن أردت."], ["نفعّل منصتك", "بعد الاتفاق، ونهيّئ مشروعك الأول معك."]] as [string, string][],
-    formTitle: "اطلب عرض سعر أو عرضاً توضيحياً", formLine: "نتواصل معك على واتساب أو بالاتصال، عادة في اليوم نفسه.",
+    formTitle: "اطلب عرض سعر أو عرضاً توضيحياً", formLine: "نتواصل معك على واتساب أو بالاتصال، خلال يوم عمل.",
     platformLabel: "المنصة", dashio: "داشيو", tasleem: "تسليم", both: "كلاهما", kindLabel: "تريد", kindQuote: "عرض سعر", kindDemo: "عرضاً توضيحياً",
     company: "اسم الشركة", name: "اسمك", role: "منصبك", phone: "الجوال أو واتساب", phoneHint: "مع رمز الدولة، مثل ⁦+966 5x xxx xxxx⁩ أو ⁦+44 7xxx xxxxxx⁩", email: "البريد", projects: "عدد المشاريع", teamSize: "حجم الفريق", need: "ما الذي تحتاجه؟",
     sendQuote: "أرسل طلب عرض السعر", sendDemo: "أرسل طلب العرض التوضيحي", sending: "يُرسل...", or: "أو راسلنا على TikTok",
@@ -186,11 +189,11 @@ const WORDS = {
         modules: ["Site, quality, supply and contracts on one platform", "Weekly and monthly reports and the live schedule", "Profitability per project", "The portfolio board and the risk register for the PMO", "The executive and strategy boards for senior management", "Each company is kept apart from the others in the database"],
         prices: [["Subscription", "Per company"], ["Price", "On request"]], priceNote: "Priced on the projects, users and modules you need, and activated once agreed." },
       { title: "TASLEEM: project deliverables and valuations", line: "The project deliverables platform in Saudi Arabia: inspection requests, non-conformance reports, site instructions, approvals, daily reports and closeout, and valuations checked before approval.",
-        modules: ["Inspection requests (WIR), non-conformance reports (NCR) and site instructions (SI)", "The approval path between contractor, consultant and owner", "The daily report and site follow-up", "Closeout and handover files", "Money: a valuation checked against the contract before approval"],
-        prices: [["Money per project", "SAR 99 a month"], ["Money per valuation", "SAR 45"], ["Other TASLEEM plans", "On request"]], priceNote: "Both Money prices are approved and live on TASLEEM. The other plans are sized to your projects." },
+        modules: ["Inspection requests (WIR), non-conformance reports (NCR) and site instructions (SI)", "The approval path between contractor, consultant and owner", "The daily report and site follow-up", "Closeout and handover files", "Money (under test): a valuation checked against the contract before approval"],
+        prices: [["Deliverables plan", "SAR 4,000 a month, founders 2,000", "With VAT 4,600, founders 2,300"], ["Control plan", "SAR 6,000 a month, founders 3,000", "With VAT 6,900, founders 3,450"], ["Valuations plan", "SAR 9,000 a month, founders 4,500", "With VAT 10,350, founders 5,175"], ["Set-up, once", "SAR 10,000, or 15,000 for Valuations", "With VAT 11,500, or 17,250 for Valuations"], ["Money, under test and not on sale yet", "SAR 99 a month per project, or SAR 45 per valuation", "Before VAT. With VAT 113.85, or 51.75"]], priceNote: "Plan prices are for a project of 51 to 200 units, before the 15% VAT. The founders' price is half the list price for the first 12 months, for ten seats, and ends on 31 December 2026. Other sizes and the terms are on TASLEEM's site." },
     ],
     howTitle: "How your company's subscription is priced", how: [["Tell us about your company", "Projects, team and what you need, in two minutes."], ["We send you the quote", "A written price sized to your projects, with a demo if you like."], ["We activate your platform", "Once agreed, and set up your first project with you."]] as [string, string][],
-    formTitle: "Request a quote or a demo", formLine: "We contact you on WhatsApp or by phone, usually the same day.",
+    formTitle: "Request a quote or a demo", formLine: "We contact you on WhatsApp or by phone, within one business day.",
     platformLabel: "Platform", dashio: "DASHIO", tasleem: "TASLEEM", both: "Both", kindLabel: "You want", kindQuote: "A quote", kindDemo: "A demo",
     company: "Company name", name: "Your name", role: "Your role", phone: "Mobile or WhatsApp", phoneHint: "With the country code, for example +966 5x xxx xxxx or +44 7xxx xxxxxx", email: "E-mail", projects: "Number of projects", teamSize: "Team size", need: "What do you need?",
     sendQuote: "Send the quote request", sendDemo: "Send the demo request", sending: "Sending...", or: "Or message us on TikTok",
@@ -207,11 +210,11 @@ const WORDS = {
         modules: ["سائٹ، کوالٹی، سپلائی اور معاہدے ایک پلیٹ فارم پر", "ہفتہ وار اور ماہانہ رپورٹس اور لائیو شیڈول", "ہر پروجیکٹ کا منافع", "PMO کے لیے پورٹ فولیو بورڈ اور رسک رجسٹر", "اعلیٰ انتظامیہ کے لیے ایگزیکٹو اور حکمت عملی بورڈ", "ہر کمپنی ڈیٹا بیس میں الگ"],
         prices: [["سبسکرپشن", "فی کمپنی"], ["قیمت", "درخواست پر"]], priceNote: "پروجیکٹس، صارفین اور ماڈیولز کے مطابق، معاہدے کے بعد فعال۔" },
       { title: "تسلیم: پروجیکٹ ڈیلیوریبلز اور بل", line: "سعودی عرب میں پروجیکٹ ڈیلیوریبلز کا پلیٹ فارم: معائنے کی درخواستیں، عدم مطابقت رپورٹس، ہدایات، منظوریاں، روزانہ رپورٹ اور اختتام، اور منظوری سے پہلے بلوں کی جانچ۔",
-        modules: ["معائنے کی درخواستیں (WIR)، عدم مطابقت رپورٹس (NCR) اور ہدایات (SI)", "ٹھیکیدار، کنسلٹنٹ اور مالک کے درمیان منظوری کا راستہ", "روزانہ رپورٹ اور سائٹ کی پیروی", "اختتام اور حوالگی کی فائلیں", "Money: منظوری سے پہلے بل کی معاہدے سے جانچ"],
-        prices: [["Money فی پروجیکٹ", "99 ریال ماہانہ"], ["Money فی بل", "45 ریال"], ["تسلیم کے دیگر پلان", "درخواست پر"]], priceNote: "Money کی دونوں قیمتیں منظور شدہ اور تسلیم پر رائج ہیں۔ دیگر پلان آپ کے پروجیکٹس کے مطابق۔" },
+        modules: ["معائنے کی درخواستیں (WIR)، عدم مطابقت رپورٹس (NCR) اور ہدایات (SI)", "ٹھیکیدار، کنسلٹنٹ اور مالک کے درمیان منظوری کا راستہ", "روزانہ رپورٹ اور سائٹ کی پیروی", "اختتام اور حوالگی کی فائلیں", "Money (جانچ میں): منظوری سے پہلے بل کی معاہدے سے جانچ"],
+        prices: [["ڈیلیوریبلز پلان", "4,000 ریال ماہانہ، بانیوں کے لیے 2,000", "ٹیکس سمیت 4,600، بانیوں کے لیے 2,300"], ["کنٹرول پلان", "6,000 ریال ماہانہ، بانیوں کے لیے 3,000", "ٹیکس سمیت 6,900، بانیوں کے لیے 3,450"], ["بلوں کا پلان", "9,000 ریال ماہانہ، بانیوں کے لیے 4,500", "ٹیکس سمیت 10,350، بانیوں کے لیے 5,175"], ["سیٹ اپ، ایک بار", "10,000 ریال، بلوں کے پلان کے لیے 15,000", "ٹیکس سمیت 11,500، بلوں کے پلان کے لیے 17,250"], ["Money، جانچ میں، ابھی فروخت نہیں", "99 ریال ماہانہ فی پروجیکٹ، یا 45 ریال فی بل", "ٹیکس سے پہلے۔ ٹیکس سمیت 113.85، یا 51.75"]], priceNote: "پلان کی قیمتیں 51 سے 200 یونٹ کے پروجیکٹ کے لیے، 15% VAT سے پہلے۔ بانیوں کی قیمت پہلے 12 ماہ کے لیے آدھی ہے، دس نشستوں کے لیے، اور 31 دسمبر 2026 کو ختم ہوتی ہے۔ دیگر سائز اور شرائط تسلیم کی سائٹ پر۔" },
     ],
     howTitle: "آپ کی کمپنی کی سبسکرپشن کی قیمت کیسے طے ہوتی ہے", how: [["اپنی کمپنی کے بارے میں بتائیں", "پروجیکٹس، ٹیم اور ضرورت، دو منٹ میں۔"], ["ہم پیشکش بھیجتے ہیں", "آپ کے پروجیکٹس کے مطابق تحریری قیمت، اور چاہیں تو ڈیمو۔"], ["ہم پلیٹ فارم فعال کرتے ہیں", "معاہدے کے بعد، اور آپ کے ساتھ پہلا پروجیکٹ ترتیب دیتے ہیں۔"]] as [string, string][],
-    formTitle: "قیمت کی پیشکش یا ڈیمو مانگیں", formLine: "ہم واٹس ایپ یا کال پر رابطہ کرتے ہیں، عموماً اسی دن۔",
+    formTitle: "قیمت کی پیشکش یا ڈیمو مانگیں", formLine: "ہم واٹس ایپ یا کال پر رابطہ کرتے ہیں، ایک کاروباری دن کے اندر۔",
     platformLabel: "پلیٹ فارم", dashio: "داشیو", tasleem: "تسلیم", both: "دونوں", kindLabel: "آپ چاہتے ہیں", kindQuote: "قیمت کی پیشکش", kindDemo: "ڈیمو",
     company: "کمپنی کا نام", name: "آپ کا نام", role: "آپ کا عہدہ", phone: "موبائل یا واٹس ایپ", phoneHint: "ملک کے کوڈ کے ساتھ، مثلاً ⁦+966 5x xxx xxxx⁩ یا ⁦+44 7xxx xxxxxx⁩", email: "ای میل", projects: "پروجیکٹس کی تعداد", teamSize: "ٹیم کا سائز", need: "آپ کو کیا چاہیے؟",
     sendQuote: "پیشکش کی درخواست بھیجیں", sendDemo: "ڈیمو کی درخواست بھیجیں", sending: "بھیجی جا رہی ہے...", or: "یا TikTok پر پیغام بھیجیں",

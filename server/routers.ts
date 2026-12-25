@@ -1,5 +1,5 @@
 import { exportZeroDataEntry, previewZeroDataEntry, zeroDataEntryAccess } from "./zeroDataEntry";
-import { collectionsAccess, exportCollections, previewCollections } from "./collectionsAgent";
+import { collectionsAccess, exportCollections, previewCollections, startCollections } from "./collectionsAgent";
 import { registerProductAccessProviders } from "./productAccessProviders";
 // D126-STORE: Zero Data Entry reads its trial and purchase state from the shared layer (server/productTrials.ts)
 registerProductAccessProviders();
@@ -83,7 +83,8 @@ import { storeBaseUrl } from "./storeMoyasar";
 import { listMyStoreInvoices, storeInvoicePdfForUser } from "./storeInvoices";
 import { TRANSFER_REF, createStoreOffer, moyasarIntentForUser, startMoyasarCheckout, listBankTransfers, myMarketingConsent, previewStoreCampaign, quoteStoreItem, recordBankTransfer, sendStoreCampaign, setMarketingConsent, setStorePrice, storeAdminOverview, storePaymentMode, storeSellerDetails, storefront, testCheckout, unsubscribeByToken, updateStoreOffer } from "./storeCommerce";
 import { cancelServiceOrder, createServiceOrder, listServiceOrders, recordServiceTransfer, serviceOrderForUser, setTransferAccount, startServiceOrderCheckout, transferAccountForAdmin } from "./storeServiceOrders";
-import { ACCESS_LENGTH_UNITS, ACCESS_PEOPLE_MAX, accessCodesOverview, createAccessCode, endFreeAccess, redeemAccessCode, revealAccessCode, setAccessCodeActive } from "./storeAccessCodes";
+import { markExperimentalResult } from "./experimentalExport";
+import { ACCESS_LENGTH_UNITS, ACCESS_PEOPLE_MAX, accessCodesOverview, createAccessCode, endFreeAccess, ownerPreviewOpen, redeemAccessCode, revealAccessCode, setAccessCodeActive } from "./storeAccessCodes";
 import { mailerFromEnv } from "./emailNotifications";
 import { getAccountLanguage, setAccountLanguage } from "./userLanguage";
 import { EXTERNAL_MODULES } from "./externalImports";
@@ -326,9 +327,14 @@ const storeCampaignInput = z.object({
 // Owner, 2026-12-23 («لا يوجد قبول لاي خطأ»): a tool in OWN_FILE_CLOSED (shared/storeCatalog.ts) reads no buyer's own file or figures until the quality
 // thread records its pass; the page shows its ready example instead. The server refuses too, so the closed tool cannot be reached around the page.
 const OWN_FILE_CLOSED_CODE = "PROJECT_OS_OWN_FILE_CLOSED";
-const ownFile = (tool: string, allow?: (input: unknown) => boolean) => protectedProcedure.use(async ({ next, getRawInput }) => {
-  if (!ownFileOpen(tool) && !(allow && allow(await getRawInput()))) throw new TRPCError({ code: "FORBIDDEN", message: OWN_FILE_CLOSED_CODE });
-  return next();
+// The one exception is the owner's own account with a code of his (2026-12-24, ownerPreviewOpen): every file it hands back is marked as not yet checked.
+const ownFile = (tool: string, allow?: (input: unknown) => boolean) => protectedProcedure.use(async ({ ctx, next, getRawInput }) => {
+  if (ownFileOpen(tool) || (allow && allow(await getRawInput()))) return next();
+  // everyone else is refused here, before any question to the database; and when the answer cannot be read, the tool stays closed for the owner as well
+  const preview = ctx.user.role === "admin" && (await ownerPreviewOpen(ctx.user.id, tool).catch(() => false));
+  if (!preview) throw new TRPCError({ code: "FORBIDDEN", message: OWN_FILE_CLOSED_CODE });
+  const result = await next();
+  return result.ok ? { ...result, data: await markExperimentalResult(result.data) } : result;
 });
 const investSampleOnly = (raw: unknown) => { const data = (raw as { data?: unknown } | null)?.data; try { return Boolean(data) && isSampleInvestInput(data as never); } catch { return false; } };
 
@@ -746,10 +752,14 @@ export const appRouter = router({
     access: protectedProcedure.query(({ ctx }) => zeroDataEntryAccess({ userId: ctx.user.id })),
     preview: ownFile("ZERO_DATA_ENTRY").input(zeroDataEntryFileInput).mutation(({ ctx, input }) => previewZeroDataEntry({ userId: ctx.user.id, ...input })),
     export: ownFile("ZERO_DATA_ENTRY").input(zeroDataEntryFileInput.extend({ language: z.enum(["ar", "en", "ur"]).optional(), template: z.literal("money").optional() })).mutation(({ ctx, input }) => exportZeroDataEntry({ userId: ctx.user.id, ...input })),
+    // the e-invoice month checker (server/zatcaTry.ts): the buyer's own ZATCA XML files, read in memory, nothing kept; a free try, not on sale
+    xmlSampleMonth: protectedProcedure.mutation(async () => (await import("./zatcaSample")).sampleMonth()),
+    xmlMonth: ownFile("ZDE_XML").input(z.object({ files: z.array(zeroDataEntryFileInput).min(1).max(200) }).strict()).mutation(async ({ ctx, input }) => (await import("./zatcaTry")).xmlMonthOf({ userId: ctx.user.id, ...input })),
   }),
   // D127-COLLECT: the Collections Agent: invoices and claims read in memory and planned, nothing written, nothing sent; export only once paid
   collections: router({
     access: protectedProcedure.query(({ ctx }) => collectionsAccess({ userId: ctx.user.id })),
+    start: ownFile("COLLECTIONS").input(z.object({ lines: z.number().int().min(1).max(20000) }).strict()).mutation(({ ctx, input }) => startCollections({ userId: ctx.user.id, ...input })),
     preview: ownFile("COLLECTIONS").input(collectionsInput).mutation(({ ctx, input }) => previewCollections({ userId: ctx.user.id, ...input })),
     export: ownFile("COLLECTIONS").input(collectionsInput.extend({ language: z.enum(["ar", "en", "ur"]).optional() })).mutation(({ ctx, input }) => exportCollections({ userId: ctx.user.id, ...input })),
   }),

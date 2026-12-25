@@ -9,6 +9,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
 import { getLocalizedProjectError } from "@/lib/projectErrors";
 import { trpc } from "@/lib/trpc";
+import { vatOf } from "@shared/storeVat";
 import React, { useState } from "react";
 import { Link } from "wouter";
 import "./Products.store.css";
@@ -88,7 +89,7 @@ export default function StoreAdmin() {
                       <Field label={`${t.prices} (${lang === "en" ? "SAR" : "ريال"})`}>{props => <TextInput {...props} dir="ltr" inputMode="decimal" invalid={invalid} value={text} onChange={event => setDrafts({ ...drafts, [price.sku]: event.target.value })} />}</Field>
                       <Button type="button" disabled={invalid || halalas === price.amountHalalas || setPrice.isPending} onClick={() => setPrice.mutate({ sku: price.sku, amountHalalas: halalas })}>{t.save}</Button>
                     </div>
-                    {halalas !== null ? <p className="text-sm text-muted-foreground">{t.vat} {storeMoney(Math.round(halalas * 0.15), language)} · {t.total} {storeMoney(halalas + Math.round(halalas * 0.15), language)}</p> : null}
+                    {halalas !== null ? <p className="text-sm text-muted-foreground">{t.vat} {storeMoney(vatOf(halalas), language)} · {t.total} {storeMoney(halalas + vatOf(halalas), language)}</p> : null}
                   </Card>
                 );
               })}

@@ -8,8 +8,10 @@ import { pickLanguage } from "@/lib/language";
 import { trpc } from "@/lib/trpc";
 import { CheckedForm } from "@/components/CheckedForm";
 import { SourceNotice } from "@/components/SectionResilience";
-import { TOOL_SKU, WEEK_TRIAL_TOOLS, toolFromSlug, type StoreItem } from "@shared/storeCatalog";
+import { TOOL_SKU, WEEK_TRIAL_TOOLS, toolFromSlug, toolSlug, type StoreItem } from "@shared/storeCatalog";
+import { HELD_TRIAL_WORDS, heldTrial } from "@shared/storeHeldTrial";
 import { CheckoutPanel } from "@/components/store/CheckoutPanel";
+import { TryBar } from "@/components/store/StoreNav";
 import React, { useEffect, useState } from "react";
 import "./Products.store.css";
 import "@/components/store/liveShift.css";
@@ -29,6 +31,9 @@ export default function TryTool() {
     ur: { freeEnds: "ختم", haveCode: "مفت رسائی کا کوڈ درج کریں", freeOpen: "آپ کی مفت رسائی چل رہی ہے: تمام عمل کھلے ہیں۔ یہ خود ختم ہوگی اور کچھ وصول نہیں ہوگا۔", freeEnded: "آپ کی مفت رسائی ختم ہو گئی، اور کچھ وصول نہیں ہوا۔ آپ کا محفوظ کام موجود ہے۔", paidUntil: "آپ کی سبسکرپشن اس تاریخ تک ہے", ended: "مدت ختم ہو گئی، تجدید کریں", endedLine: "آپ کا ادا شدہ مہینہ ختم ہوا", keptLine: "جو آپ نے پہلے محفوظ کیا وہ آپ کا رہتا ہے، اور نئی ادائیگی سے پورا ٹول دوبارہ کھل جاتا ہے۔", rulesWeek: "ہر شخص کا ایک ٹرائل: آپ کے اپنے ڈیٹا کے پہلے کامیاب نتیجے سے پورا ایک ہفتہ، سرور کے وقت سے، اور 25 فائلوں تک۔ صرف جھلک؛ ایکسپورٹ، ڈاؤن لوڈ اور شیئرنگ ادائیگی تک بند۔ کوئی کارڈ نہیں، کوئی خودکار کٹوتی نہیں۔", trialAvailableWeek: "تیار۔ ہفتہ ٹول میں آپ کے ڈیٹا کے پہلے کامیاب نتیجے سے شروع ہوگا۔", trial_limit_reached: "ٹرائل نے اپنی 25 فائلیں استعمال کر لیں۔ نتائج اور ایکسپورٹ ادائیگی تک بند ہیں، اور کچھ نہیں کاٹا گیا۔", filesLeft: (n: number) => `ٹرائل میں ${n} فائلیں باقی`, days: (n: number) => `${n} دن`, hours: (n: number) => `${n} گھنٹے`, openTool: "ٹول کھولیں اور اپنی فائل اپ لوڈ کریں", back: "اسٹور", missing: "یہ ٹول موجود نہیں۔", rules: "ہر شخص کا ایک ٹرائل: آپ کے اپنے ڈیٹا کے پہلے کامیاب نتیجے سے 30 منٹ، سرور کے وقت سے۔ صرف جھلک؛ ایکسپورٹ، ڈاؤن لوڈ اور شیئرنگ ادائیگی تک بند۔ کوئی کارڈ نہیں، کوئی خودکار کٹوتی نہیں۔", phone: "موبائل نمبر", phoneHint: "صرف اس کا خفیہ نشان رکھا جاتا ہے تاکہ ٹرائل دہرایا نہ جائے، اور داشیو ٹیم شروع سے پہلے جائزہ لیتی ہے۔", save: "جائزے کے لیے بھیجیں", phoneHintOpen: "صرف اس کا خفیہ نشان رکھا جاتا ہے تاکہ ٹرائل دہرایا نہ جائے، اور آپ بغیر انتظار فوراً شروع کرتے ہیں۔", saveOpen: "ٹرائل شروع کریں", saving: "بھیجا جا رہا ہے…", identity_required: "ٹرائل سے پہلے: ہر شخص کا ایک موبائل نمبر۔", identity_pending: "آپ کا نمبر زیر جائزہ ہے۔ منظوری کے بعد ٹرائل شروع ہوگا۔", identity_rejected: "یہ نمبر ٹرائل کے لیے قبول نہ ہو سکا۔ سپورٹ سے داشیو ٹیم سے رابطہ کریں۔", trial_available: "تیار۔ 30 منٹ ٹول میں آپ کے ڈیٹا کے پہلے کامیاب نتیجے سے شروع ہوں گے۔", trial_active: "ٹرائل جاری ہے۔", trial_expired: "ٹرائل ختم ہو گیا۔ نتائج اور ایکسپورٹ ادائیگی تک بند ہیں، اور کچھ نہیں کاٹا گیا۔", trial_used_by_other_account: "اس ٹول کا ٹرائل اسی شخص کے دوسرے اکاؤنٹ سے استعمال ہو چکا۔", paid: "خریدا گیا: ہر عمل کھلا ہے۔", left: "باقی", ends: "ختم", preparing: "ٹول تیاری میں ہے اور ٹرائل سے جڑنے پر یہاں ظاہر ہوگا۔", locked: "بند", open: "کھلا", ops: { preview: "جھلک", export: "ایکسپورٹ", download: "ڈاؤن لوڈ", share: "شیئر", raw: "خام ڈیٹا", bulk_api: "بلک", storage_link: "فائل لنکس" } },
   });
   const product = (item?.id ?? "ZERO_DATA_ENTRY") as keyof typeof TOOL_SKU;
+  // open for its trial week and not sold yet: no checkout, a way to be told instead
+  const trying = Boolean(item && heldTrial(item.id));
+  const W = HELD_TRIAL_WORDS;
   // a ready solution runs in the browser on made-up data with no server trial (drizzle/0086): its own page is the trial
   useEffect(() => { if (item?.staticPath) window.location.replace(item.staticPath); }, [item?.staticPath]);
   const access = trpc.productTrials.access.useQuery({ product }, { enabled: Boolean(item), refetchInterval: 30_000 });
@@ -53,16 +58,17 @@ export default function TryTool() {
     <DirectionProvider direction="a">
       <main className="store-c min-h-screen bg-background text-foreground">
         <header className="border-b border-border bg-background"><div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-3"><Link href="/products" className="flex items-center gap-2.5"><img src="/brand/icon-primary.svg" alt="" width={32} height={32} className="rounded-[10px] ring-1 ring-border" /><span dir="ltr" className="text-lg font-bold">Dashio</span></Link><LanguageToggle dark /></div></header>
+        {item ? <TryBar productId={item.id} /> : null}
         <div className="mx-auto flex max-w-3xl flex-col gap-4 px-4 py-6">
-          <Link href="/products" className="text-sm text-primary underline">{t.back}</Link>
+          {item ? null : <Link href="/products" className="text-sm text-primary underline">{t.back}</Link>}
           {!item ? <p role="alert" className="text-sm">{t.missing}</p> : (
             <>
               <PageIntro title={item.name[lang]} summary={item.benefit[lang]} />
-              {freeUntil ? null : <p className="text-sm text-muted-foreground" data-trial-rules={week ? "week" : "thirty-minutes"}>{week ? t.rulesWeek : t.rules}</p>}
+              {freeUntil ? null : <p className="text-sm text-muted-foreground" data-trial-rules={week ? "week" : "thirty-minutes"}>{trying ? W.rules[lang] : week ? t.rulesWeek : t.rules}</p>}
               <SourceNotice query={access} isArabic={language === "ar"} title={item.name[lang]} />
               {state ? (
                 <Card as="section" className="flex flex-col gap-3 p-4" data-trial-state={state}>
-                  <p className="text-sm font-semibold" role="status">{freeUntil ? t.freeOpen : state === "trial_available" && week ? t.trialAvailableWeek : t[state]}</p>
+                  <p className="text-sm font-semibold" role="status">{freeUntil ? t.freeOpen : trying && state === "trial_available" ? W.ready[lang] : trying && (state === "trial_expired" || state === "trial_limit_reached") ? W.ended[lang] : state === "trial_available" && week ? t.trialAvailableWeek : t[state]}</p>
                   {/* owner, 2026-12-23 («لا يُجدَّد تلقائياً»): a paid month shows its end; after it, «the period ended, renew», and the checkout below takes the renewal */}
                   {state === "paid" || access.data?.subscriptionEnded ? <StoreInvoices /> : null}
                   {state === "paid" && access.data?.paidUntil ? <p className="text-sm" data-paid-until>{t.paidUntil}: {formatRiyadhDateTime(new Date(access.data.paidUntil), language)}</p> : null}
@@ -70,7 +76,7 @@ export default function TryTool() {
                   {freeUntil ? <p className="text-sm" data-free-until>{t.freeEnds}: {riyadhDate(freeUntil, language)}</p> : null}
                   {access.data?.freeEnded ? <p className="text-sm" data-free-ended>{t.freeEnded}</p> : null}
                   {state === "trial_active" && endsAt ? <p className="text-sm" dir={week ? undefined : "ltr"} data-countdown>{t.left}: {clockText} · {t.ends}: {formatRiyadhDateTime(endsAt, language)}</p> : null}
-                  {state === "trial_active" && week ? <p className="text-sm" data-files-left>{t.filesLeft(access.data?.resultsLeft ?? 0)}</p> : null}
+                  {state === "trial_active" && week && !trying ? <p className="text-sm" data-files-left>{t.filesLeft(access.data?.resultsLeft ?? 0)}</p> : null}
                   {state === "identity_required" ? (
                     <CheckedForm className="flex flex-col gap-3 sm:flex-row sm:items-end" serverError={register.error} onSubmit={event => { event.preventDefault(); register.mutate({ phone }); }}>
                       <Field label={t.phone} hint={open ? t.phoneHintOpen : t.phoneHint}>{props => <TextInput {...props} inputMode="tel" dir="ltr" autoComplete="tel" value={phone} onChange={event => setPhone(event.target.value)} />}</Field>
@@ -83,7 +89,7 @@ export default function TryTool() {
                   </ul>
                 </Card>
               ) : null}
-              {state && state !== "paid" && state !== "identity_required" && state !== "identity_pending" && state !== "identity_rejected" ? <CheckoutPanel sku={TOOL_SKU[product]} onBought={() => { void access.refetch(); }} /> : null}
+              {state && state !== "paid" && state !== "identity_required" && state !== "identity_pending" && state !== "identity_rejected" ? trying ? <Card as="section" className="flex flex-col gap-3 p-4" data-sale="not-open"><p className="text-sm font-semibold">{W.title[lang]}</p>{state === "trial_expired" || state === "trial_limit_reached" ? null : <p className="text-sm">{W.line[lang]}</p>}<a href={`/products/${toolSlug(product)}#lead`} data-cta="tell-me" className="inline-flex min-h-11 w-fit items-center text-sm text-primary underline">{W.tell[lang]}</a></Card> : <CheckoutPanel sku={TOOL_SKU[product]} onBought={() => { void access.refetch(); }} /> : null}
               {state && state !== "paid" ? <Link href="/redeem" data-cta="have-code" className="inline-flex min-h-11 w-fit items-center text-sm text-primary underline">{t.haveCode}</Link> : null}
               {item.status === "preparing" ? <p className="text-sm text-muted-foreground">{t.preparing}</p> : null}
               {state === "trial_active" || state === "paid" ? <RatingBar product={product} /> : null}

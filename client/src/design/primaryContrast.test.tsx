@@ -5,7 +5,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 const read = (file: string) => readFileSync(path.resolve(import.meta.dirname, file), "utf8");
-const indexCss = read("../index.css");
+const indexCss = read("../index.css") + read("../workspace.css"); // the dark mode is in workspace.css, with the product frame (2026-12-24)
 const directions = read("./directions.css");
 const hex = (value: string) => { const h = value.replace("#", ""); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16) / 255); };
 const lin = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);

@@ -1,0 +1,201 @@
+// Owner 2026-12-24 («جهّز قسم الخدمات»): the done-for-you services photographed against the production build at 360 and 1440 px in Arabic, English and
+// Urdu: the store's first screen, its services section, the eight services pages, a service and its speed chosen in the order form, and what the buyer sees after sending.
+// Hard failures (exit 1): a page that scrolls sideways, a page error, no title or two, Arabic left on an English page, a service whose link does not land
+// on it, words cut inside a card, text under 12 px, text of low contrast on a plain ground, an order button that does not fill the form.
+// No order leaves the browser: the answer to it is written here.
+//   BASE_URL, OUT_DIR, PLAYWRIGHT_MODULE_DIR, PLAYWRIGHT_CHROMIUM   node tests/ui/servicesShots.mjs
+import { mkdirSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import path from "node:path";
+
+const require = createRequire(path.join(process.env.PLAYWRIGHT_MODULE_DIR ?? "/opt/node-tools/node_modules/", "noop.js"));
+const { chromium } = require("playwright");
+const BASE_URL = process.env.BASE_URL ?? "http://127.0.0.1:3200";
+const OUT = path.join(process.env.OUT_DIR ?? "./ui-audit-out", "services");
+mkdirSync(OUT, { recursive: true });
+const GROUPS = ["planning", "dashboards", "automation", "data", "cost", "real-estate", "ai"];
+const report = [];
+let hard = 0;
+const fail = (where, what) => { hard += 1; report.push({ where, fail: what }); console.error(`FAIL ${where}: ${what}`); };
+
+/** Measured in the page: what a reader would trip on. */
+const audit = () => {
+  const box = el => el.getBoundingClientRect();
+  const shown = el => { const r = box(el), s = getComputedStyle(el); return r.width > 1 && r.height > 1 && s.visibility !== "hidden" && s.display !== "none"; };
+  const rgb = text => { const m = text.match(/[\d.]+/g)?.map(Number) ?? []; return { c: m.slice(0, 3), a: m.length > 3 ? m[3] : 1 }; };
+  const light = c => { const [r, g, b] = c.map(v => { const x = v / 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const ground = el => { for (let at = el; at; at = at.parentElement) { const s = getComputedStyle(at); if (s.backgroundImage !== "none") return null; const { c, a } = rgb(s.backgroundColor); if (a === 1 && c.length) return c; if (a > 0) return null; } return null; };
+  const small = [], faint = [], cut = [];
+  for (const el of document.querySelectorAll('[class*="sv-"], [class*="sv-"] *, #services *')) {
+    if (!shown(el) || el.closest("svg, .sl-lead-trap") || ![...el.childNodes].some(node => node.nodeType === 3 && node.textContent.trim())) continue;
+    const s = getComputedStyle(el), px = parseFloat(s.fontSize), text = el.textContent.trim().slice(0, 40);
+    if (px < 12) small.push(`${text} (${px})`);
+    if (el.scrollWidth > el.clientWidth + 2 && s.display !== "inline") cut.push(text);
+    const back = ground(el), front = rgb(s.color).c;
+    if (back) { const [a, b] = [light(front), light(back)].sort((x, y) => y - x); const ratio = (a + 0.05) / (b + 0.05); if (ratio < (px >= 24 || (px >= 18.66 && Number(s.fontWeight) >= 700) ? 3 : 4.5)) faint.push(`${text} (${ratio.toFixed(2)})`); }
+  }
+  return { titles: document.querySelectorAll("h1").length, title: document.querySelector("h1")?.textContent?.trim() ?? "", wide: document.documentElement.scrollWidth - document.documentElement.clientWidth, height: document.documentElement.scrollHeight, small, faint, cut,
+    arabic: [...document.querySelectorAll("#services *, .sv-page *")].filter(el => !el.closest('.sl-top, [lang=ar]') && [...el.childNodes].some(node => node.nodeType === 3 && /[\u0600-\u06FF]/.test(node.textContent))).map(el => el.textContent.trim().slice(0, 40)).slice(0, 4) };
+};
+
+const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM || undefined });
+await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [360, 1440]) {
+  const phone = width < 500;
+  const context = await browser.newContext({ viewport: { width, height: phone ? 780 : 900 }, locale: lang === "ar" ? "ar-SA" : lang === "ur" ? "ur-PK" : "en-GB", isMobile: phone, hasTouch: phone, deviceScaleFactor: phone ? 2 : 1, reducedMotion: "reduce" });
+  await context.addInitScript(language => { try { window.localStorage.setItem("project-os-language", language); } catch { /* blocked */ } }, lang);
+  await context.route(/storeCommerce\.lead\b/, route => route.fulfill({ contentType: "application/json", body: JSON.stringify([{ result: { data: { json: { received: true } } } }]) }));
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", error => errors.push(String(error).slice(0, 200)));
+  const at = name => `${lang} ${width} ${name}`;
+  const settle = async () => { await page.waitForLoadState("networkidle").catch(() => undefined); await page.evaluate(() => document.fonts.ready); await page.waitForTimeout(400); };
+  const open = async url => { errors.length = 0; await page.mouse.move(0, 0); /* a button under the pointer of the last press would be measured in its hover colour */ await page.goto(`${BASE_URL}${url}`, { waitUntil: "domcontentloaded" }); await settle(); };
+  const file = name => path.join(OUT, `${lang}-${width}-${name}.png`);
+  const look = async (name, titles = 1) => {
+    const facts = await page.evaluate(audit);
+    if (facts.titles !== titles || !facts.title) fail(at(name), `${facts.titles} titles, «${facts.title}»`);
+    if (facts.wide > 1) fail(at(name), `scrolls sideways by ${facts.wide}`);
+    if (facts.small.length) fail(at(name), `text under 12 px: ${facts.small.slice(0, 4).join(" | ")}`);
+    if (facts.faint.length) fail(at(name), `low contrast: ${facts.faint.slice(0, 6).join(" | ")}`);
+    if (facts.cut.length) fail(at(name), `cut words: ${facts.cut.slice(0, 6).join(" | ")}`);
+    if (lang === "en" && facts.arabic.length) fail(at(name), `Arabic on the English page: ${facts.arabic.join(" | ")}`);
+    if (errors.length) fail(at(name), errors.join(" | "));
+    report.push({ where: at(name), title: facts.title, height: facts.height });
+  };
+  const still = () => page.addStyleTag({ content: ".sl-top,.sl-mbar{position:static!important}.sl-mbar{display:none!important}" });
+
+  await open("/products"); await look("store");
+  await page.screenshot({ path: file("01-store-top") });
+  await still();
+  await page.locator("#services img").evaluateAll(images => images.forEach(image => { image.loading = "eager"; })); await settle();
+  await page.locator("#services").screenshot({ path: file("02-section") });
+  const links = await page.locator("#services a[data-service]").evaluateAll(all => all.map(link => link.getAttribute("href")));
+  if (links.length !== 22) fail(at("store"), `${links.length} services on the front, not 22`);
+  if ((await page.locator("#services a[data-lead]").count()) !== 5) fail(at("store"), "not five leading services");
+  const speeds = await page.locator("#services a[data-service] [data-speed]").count(), ai = await page.locator("#services a[data-ai-service] .sv-state").count();
+  if (speeds !== 44 || ai !== 9) fail(at("store"), `${speeds} speeds and ${ai} AI states on the front, not 44 and 9`);
+
+  await open("/services"); await look("all"); await still();
+  await page.locator("img").evaluateAll(images => images.forEach(image => { image.loading = "eager"; })); await settle();
+  await page.screenshot({ path: file("03-all"), fullPage: true });
+  for (const [index, group] of GROUPS.entries()) {
+    await open(`/services/${group}`); await look(group);
+    await page.screenshot({ path: file(`${10 + index}-${group}`) });
+    await still();
+    await page.locator("img").evaluateAll(images => images.forEach(image => { image.loading = "eager"; })); await settle();
+    if (lang === "ar" || group === "planning" || group === "ai") await page.screenshot({ path: file(`${10 + index}-${group}-full`), fullPage: true });
+    await page.locator("[data-sample]").screenshot({ path: file(`${20 + index}-${group}-sample`) });
+    // the samples of what the buyer receives: each picture drawn, each file open
+    for (const sample of await page.locator("[data-delivery]").all()) {
+      const id = await sample.getAttribute("data-delivery");
+      if (!(await sample.locator("img").evaluate(image => image.complete && image.naturalWidth > 0))) fail(at(group), `${id}: no picture`);
+      for (const link of await sample.locator("figcaption a").all()) { const href = await link.getAttribute("href"), got = await page.request.get(`${BASE_URL}${href}`); if (!got.ok() || (await got.body()).length < 5_000) fail(at(group), `${href} answers ${got.status()}`); }
+    }
+  }
+  // the worked dashboard: a month pressed on its chart, a branch far below its target, and the rows it came from
+  await open("/services/sales-dashboard"); await look("dashboard"); await still();
+  await page.screenshot({ path: file("50-dashboard-full"), fullPage: true });
+  await page.locator("[data-sample=dashboard]").screenshot({ path: file("51-dashboard") });
+  await page.locator(".db-branches button").nth(3).click(); await page.locator(".db-bars button").nth(9).click(); await settle(); await look("dashboard-branch");
+  if (!/139,|138,/.test(await page.locator(".db-tiles dd").first().innerText())) fail(at("dashboard"), `Al-Olaya in October reads ${await page.locator(".db-tiles dd").first().innerText()}`);
+  await page.locator("[data-sample=dashboard]").screenshot({ path: file("52-dashboard-branch") });
+  await page.locator("[data-sample=dashboard] .dx-tabs button").first().click(); await settle(); await look("dashboard-rows");
+  await page.locator("[data-sample=dashboard]").screenshot({ path: file("53-dashboard-rows") });
+  // the worked reminders: a morning of three, then one with nothing new
+  await open("/services/invoice-reminders"); await look("reminders"); await still();
+  await page.screenshot({ path: file("60-reminders-full"), fullPage: true });
+  await page.locator("[data-sample=reminders]").screenshot({ path: file("61-reminders") });
+  if (await page.locator(".rm-mails li").count() !== 3) fail(at("reminders"), "the first morning does not show its three messages");
+  await page.locator("[data-sample=reminders] .dx-tabs button").nth(1).click(); await settle(); await look("reminders-quiet");
+  await page.locator("[data-sample=reminders]").screenshot({ path: file("62-reminders-quiet") });
+  // a service's older page: open, and one press from the form with the service chosen
+  await open("/products/p6-small"); await look("old-page"); await page.screenshot({ path: file("35-old-page") });
+  if (await page.locator('[data-section="testing"]').count()) fail(at("old-page"), "a service reads as a tool under test");
+  await page.locator('.pd-hero [data-cta="custom-service"]').click(); await page.waitForURL(/\/services\/planning#order-p6-small$/); await settle();
+  if (!/1,119/.test(await page.locator("[data-order=form] .sv-chosen").innerText())) fail(at("old-page"), "the form does not hold the service");
+  await page.screenshot({ path: file("36-old-page-order") });
+  // the worked sample of documents to Excel: a row pressed is framed on its paper and enlarged under it; the other two problems; both files open
+  await open("/services/documents-to-excel"); await look("documents"); await still();
+  await page.screenshot({ path: file("40-documents-full"), fullPage: true });
+  for (const [tab, name] of [[0, "stamp"], [1, "missing"], [2, "copy"]]) {
+    await page.locator(".dx-tabs button").nth(tab).click(); await settle(); await look(`documents-${name}`);
+    await page.locator("[data-sample=documents]").screenshot({ path: file(`41-documents-${name}`) });
+  }
+  await page.locator(".dx-tabs button").nth(0).click(); await page.locator(".dx-out tbody tr").nth(8).click(); await settle();
+  if (!(await page.locator(".dx-out tbody tr").nth(8).getAttribute("data-on").then(value => value !== null))) fail(at("documents"), "a pressed row is not chosen");
+  await page.locator("[data-sample=documents]").screenshot({ path: file("42-documents-last-row") });
+  for (const cta of ["open-sample", "open-scans"]) {
+    const href = await page.locator(`[data-cta=${cta}]`).getAttribute("href"), got = await page.request.get(`${BASE_URL}${href}`);
+    if (!got.ok() || (await got.body()).length < 15_000) fail(at("documents"), `${href} answers ${got.status()}`);
+  }
+  if (!/\b199\b/.test(await page.locator("[data-order=form] .sv-chosen").innerText())) fail(at("documents"), "the form does not hold the service");
+  // sending with fields missing, on the store's three request forms: the first one, its label and the words beside it stand on the screen under the header,
+  // with the cursor in it, and nothing is sent
+  const missing = async (step, form, field) => {
+    const box = page.locator(form).filter({ visible: true }).first();
+    if (!(await box.count())) { fail(at(`missing-${step}`), `no form at ${form}`); return; }
+    await box.locator("button[type=submit]").click(); await page.waitForTimeout(400);
+    const seen = await box.evaluate(node => { const el = node.querySelector('[aria-invalid="true"]'); if (!el) return null; const label = document.querySelector(`label[for="${el.id}"]`), says = document.getElementById(`${el.id}-error`), top = Math.max(0, ...[...document.querySelectorAll("header, .sl-top")].map(bar => (/fixed|sticky/.test(getComputedStyle(bar).position) ? bar.getBoundingClientRect().bottom : 0))); const inside = part => { const r = part?.getBoundingClientRect(); return Boolean(r) && r.height > 0 && r.top >= top && r.bottom <= innerHeight; }; return { is: el.getAttribute("autocomplete") ?? el.getAttribute("role"), focused: document.activeElement === el, label: inside(label), field: inside(el), words: inside(says) && says.textContent.trim().length > 5 }; });
+    if (!seen || seen.is !== field || !seen.focused || !seen.label || !seen.field || !seen.words) fail(at(`missing-${step}`), JSON.stringify(seen));
+    await page.screenshot({ path: file(`34-missing-${step}`) });
+    return box;
+  };
+  const order = "[data-order=form]", name = "input[autocomplete=name]", tel = "input[type=tel]", number = "+966 50 000 0000";
+  await open("/services/documents-to-excel");
+  await missing("order-name", order, "name"); await page.locator(`${order} ${name}`).fill("Ahmed"); await missing("order-phone", order, "tel");
+  await open("/services"); // the list page, where the service is the one left to choose
+  await page.locator(`${order} ${name}`).fill("Ahmed"); await page.locator(`${order} ${tel}`).fill(number); await missing("order-service", order, "combobox");
+  for (const [where, path] of [["store", "/products"], ["product", "/products/zero-data-entry"]]) {
+    await open(path);
+    const box = await missing(`${where}-name`, "[data-lead-form]", "name");
+    if (box) { await box.locator(name).fill("Ahmed"); await missing(`${where}-phone`, "[data-lead-form]", "tel"); }
+  }
+  const quote = "[data-section=quote] .sl-lead-form";
+  await open("/for-companies");
+  await page.locator(`${quote} input[type=email]`).fill("not an address"); await missing("company-company", quote, "organization");
+  await page.locator(`${quote} input[autocomplete=organization]`).fill("Example"); await missing("company-name", quote, "name");
+  await page.locator(`${quote} ${name}`).fill("Ahmed"); await missing("company-phone", quote, "tel");
+  await page.locator(`${quote} ${tel}`).fill(number); await missing("company-email", quote, "email");
+  if (await page.locator("[data-order=sent], [data-lead=sent], [data-quote=sent]").count()) fail(at("missing"), "an incomplete request was sent");
+  // a service's own link lands on it, under the header
+  for (const link of links.filter((_, index) => index % 5 === 0)) {
+    await open(link);
+    const top = await page.locator(`#${link.split("#")[1]}`).evaluate(el => el.getBoundingClientRect().top);
+    if (top < 40 || top > 400) fail(at(link), `lands ${Math.round(top)} px from the service`);
+  }
+  // the order: from the service's own button to what the buyer sees after sending
+  const names = { ar: "أحمد", en: "Ahmed", ur: "احمد" }, needs = { ar: "مستخلص 3 لمبنى مكاتب، 40 بنداً", en: "Claim 3 for an office building, 40 lines", ur: "دفتری عمارت کا بل نمبر 3، 40 مدیں" };
+  await open("/services/cost");
+  await page.locator("#claim-review [data-speed=urgent] input").check();
+  await page.locator("#claim-review [data-cta=order-this]").click(); await page.waitForTimeout(500);
+  if (!/\b999\b/.test(await page.locator("[data-order=form] .sv-chosen").innerText().catch(() => ""))) fail(at("order"), "the form does not carry the urgent price");
+  if (!(await page.locator("[data-order=form] .sv-chosen").count())) fail(at("order"), "the service's button did not fill the form");
+  if (phone) await page.screenshot({ path: file("30-order-opened") });
+  await page.locator("[data-order=form] [role=combobox]").click(); await page.waitForTimeout(300);
+  await page.screenshot({ path: file("30-order-list") });
+  await page.keyboard.press("Escape"); await page.waitForTimeout(200);
+  await page.locator("[data-order=form] input[autocomplete=name]").fill(names[lang]);
+  await page.locator("[data-order=form] input[type=tel]").fill("+966 50 000 0000");
+  await page.locator("[data-order=form] textarea").fill(needs[lang]);
+  await still(); await look("order");
+  await page.locator("#order").screenshot({ path: file("31-order-form") });
+  await page.locator("#claim-review").screenshot({ path: file("30-card-urgent") });
+  await page.locator("[data-cta=order-submit]").click();
+  await page.locator("[data-order=sent]").waitFor({ timeout: 10_000 }).catch(() => fail(at("order"), "nothing after sending"));
+  await settle(); await look("order-sent");
+  // the buyer sees that the request arrived without scrolling, and not under the header
+  const answered = await page.locator("[data-order=sent] h2").evaluate(el => { const box = el.getBoundingClientRect(); return { top: box.top, bottom: box.bottom, screen: innerHeight }; });
+  if (answered.top < 60 || answered.bottom > answered.screen) fail(at("order"), `the answer stands outside the screen: ${Math.round(answered.top)} of ${answered.screen} px`);
+  await page.screenshot({ path: file("33-order-sent-screen") });
+  await page.locator("#order").screenshot({ path: file("32-order-sent") });
+  // an AI service in development: a notice, not an order
+  await open("/services/ai");
+  await page.locator("#branch-closing [data-cta=tell-me]").click(); await page.waitForTimeout(400);
+  await still(); await look("ai-tell-me");
+  await page.locator("#order").screenshot({ path: file("33-ai-tell-me") });
+  await context.close();
+} }));
+await browser.close();
+writeFileSync(path.join(OUT, "report.json"), JSON.stringify({ hard, report }, null, 1));
+console.log(`services: ${report.length} records, ${hard} hard failures`);
+process.exit(hard ? 1 : 0);

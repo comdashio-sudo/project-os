@@ -26,7 +26,7 @@ import { getDb, isUniqueViolation } from "./_core/database";
 import { logError } from "./_core/logger";
 import { OWN_FILE_CLOSED_PERIODS, WEEK_TRIAL_TOOLS } from "../shared/storeCatalog";
 import { effectiveEnd, type ClosedPeriod } from "../shared/ownFilePause";
-import { freeAccessOf } from "./storeAccessCodes";
+import { freeAccessOf, ownerPreviewOpen } from "./storeAccessCodes";
 
 // The eight ready solutions (drizzle/0086, owner 2026-12-23) run in the visitor's browser (client/public/tools/<slug>/): their trial is the tool on made-up
 // data, so they never start a server trial; only a recorded purchase («paid») unlocks their full version.
@@ -168,6 +168,8 @@ export type ToolAccess = {
   freeUntil: string | null;
   /** The person's free access by a code has ended and nothing else opens the tool: the screens say so, and that nothing was charged. */
   freeEnded: boolean;
+  /** The tool is still closed to buyers' own files and open only for the store owner's own account by his code: every screen says it has not passed its accuracy check. */
+  experimental: boolean;
   /** False for a tool in OPEN_TRIAL_TOOLS: giving a phone number is enough to start, with no review. */
   reviewRequired: boolean;
 };
@@ -317,14 +319,14 @@ export async function listRecentTrials(actorUserId: number): Promise<{ product: 
 export async function getToolAccess(userId: number, product: ToolCode, clock: Clock = serverClock, periods: Readonly<Record<string, readonly ClosedPeriod[]>> = OWN_FILE_CLOSED_PERIODS): Promise<ToolAccess> {
   const now = clock().getTime();
   const paid = await paidAccess(userId, product, now);
-  const base = { product, trialEndsAt: null, remainingMs: 0, trialLengthMs: trialLengthMs(product), resultsLeft: 0, reviewRequired: trialNeedsReview(product), paidUntil: paid.until, subscriptionEnded: paid.ended, freeUntil: null as string | null, freeEnded: false };
+  const base = { product, trialEndsAt: null, remainingMs: 0, trialLengthMs: trialLengthMs(product), resultsLeft: 0, paidUntil: paid.until, subscriptionEnded: paid.ended, freeUntil: null as string | null, freeEnded: false, experimental: false, reviewRequired: trialNeedsReview(product) };
   if (paid.open) {
     const identity = await identityOf(userId);
     return { ...base, identity: (identity?.status as IdentityState) ?? "none", state: "paid", allowed: ALL_ALLOWED };
   }
   const identity = await identityOf(userId);
   const free = await freeAccessOf(userId, product, now, periods);
-  if (free.open) return { ...base, freeUntil: free.until!.toISOString(), identity: (identity?.status as IdentityState) ?? "none", state: "paid", allowed: ALL_ALLOWED };
+  if (free.open) return { ...base, freeUntil: free.until!.toISOString(), experimental: await ownerPreviewOpen(userId, product, clock), identity: (identity?.status as IdentityState) ?? "none", state: "paid", allowed: ALL_ALLOWED };
   base.freeEnded = free.ended;
   if (!identity) return { ...base, identity: "none", state: "identity_required", allowed: NONE_ALLOWED };
   if (identity.status === "pending_review" && trialNeedsReview(product)) return { ...base, identity: "pending_review", state: "identity_pending", allowed: NONE_ALLOWED };

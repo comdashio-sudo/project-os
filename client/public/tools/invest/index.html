@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="dk-boot" data-family="education" data-own="closed">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Investment Risk Simulator · DASHIO</title>
+<link rel="preload" href="../kit/fonts/plex-ar-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../kit/fonts/plex-ar-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../kit/kit.css">
+<link rel="stylesheet" href="../kit/tryout.css">
+<style>
+.verdict{font-size:clamp(20px,3vw,28px);font-weight:700;line-height:1.4;margin-bottom:14px}
+.verdict small{display:block;font-size:15px;font-weight:400;color:var(--ink2);margin-top:6px;line-height:1.7}
+.map{display:grid;grid-template-columns:auto repeat(5,minmax(0,1fr));gap:6px;align-items:stretch}
+.map span{display:grid;place-items:center;text-align:center;font-size:13px;color:var(--mut);line-height:1.3;padding:2px}
+.map button{min-height:58px;padding:4px 2px;border-radius:10px;border:2px solid transparent;display:grid;place-content:center;gap:1px;text-align:center;line-height:1.25;color:#fff;white-space:normal}
+.map button b{font-size:16px;font-variant-numeric:tabular-nums}.map button small{font-weight:400;font-size:12px;opacity:.92}
+.map button[data-k=good]{background:#1C6B57}.map button[data-k=thin]{background:#7A5A17}.map button[data-k=bad]{background:#8A3440}
+.map button[aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 2px var(--fam)}
+.axis{font-size:13.5px;color:var(--ink2);margin:0 0 8px}
+@media(max-width:640px){.map{gap:4px}.map span{font-size:12px}.map button b{font-size:14px}.map button small{display:none}.map button{min-height:52px}}
+.fears{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.fears button{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;text-align:start;justify-content:stretch;border-radius:var(--r-m);padding:10px 12px;line-height:1.45;white-space:normal}
+.fears button::before{content:"";width:20px;height:20px;border-radius:6px;border:2px solid var(--line2)}
+.fears button[aria-pressed=true]::before{background:var(--fam);border-color:var(--fam)}
+.fears button[aria-pressed=true]{border-color:var(--fam);background:var(--deep)}
+.fears b{display:block;font-size:15px}.fears small{font-weight:400;color:var(--mut);font-size:13px}
+@media(max-width:760px){.fears{grid-template-columns:minmax(0,1fr)}}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:18px;align-items:start}
+@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+.stps{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.big{font-size:clamp(26px,4vw,36px);font-weight:700;color:var(--fam);margin:12px 0 4px;font-variant-numeric:tabular-nums}
+.seg{flex-wrap:wrap}
+.legend{margin-top:8px}
+</style>
+</head>
+<body>
+<header id="dk-top"></header>
+<main class="wrap">
+  <section class="hero">
+    <div><p class="eyebrow" data-t="eyebrow"></p><h1 data-t-html="h1"></h1><p class="lead" data-t="lead"></p></div>
+  </section>
+  <section class="card"><p class="verdict" id="verdict" role="status"></p><div class="kpis" id="kpis"></div></section>
+  <section class="card" style="margin-top:18px"><h2 data-t="mapT"></h2><p class="sub" data-t="mapS" style="margin-bottom:10px"></p><div class="map" id="map"></div><ul class="legend" id="key"></ul><div class="fears" id="fears"></div></section>
+  <div class="two">
+    <section class="card"><h2 data-t="landT"></h2><p class="sub" data-t="landS" style="margin-bottom:12px"></p><div class="seg" id="margins" role="group"></div><p class="big" id="land"></p><p class="sub" id="landWhy"></p></section>
+    <section class="card"><h2 data-t="chartT"></h2><div id="chart" dir="ltr"></div><ul class="legend" id="legend"></ul></section>
+  </div>
+  <section class="card" style="margin-top:18px"><h2 data-t="numsT"></h2><p class="sub" data-t="numsS" style="margin-bottom:12px"></p><div class="stps" id="stps"></div>
+    <div class="row" style="margin-top:16px"><button type="button" id="reset" data-t="reset"></button><button type="button" class="lock" data-t="pdf"></button><button type="button" class="lock" data-t="own"></button></div></section>
+  <section class="section how"><h2 data-t="howT"></h2><ol><li><b data-t="how1"></b><span data-t="how1b"></span></li><li><b data-t="how2"></b><span data-t="how2b"></span></li><li><b data-t="how3"></b><span data-t="how3b"></span></li></ol><p class="note" data-t="honest"></p></section>
+</main>
+<footer id="dk-foot"></footer>
+<script src="../kit/kit.js"></script>
+<script src="../kit/tryout.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

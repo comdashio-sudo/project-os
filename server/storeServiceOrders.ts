@@ -35,10 +35,9 @@ export { servicesByTransfer };
 const assertEnabled = (env: NodeJS.ProcessEnv) => { if (!serviceOrdersEnabled(env)) throw refuse("FORBIDDEN", "PROJECT_OS_SERVICE_PAYMENTS_OFF"); };
 
 export type ServiceSpeed = "normal" | "urgent";
-// The urgent price (owner, 2026-12-24 «اعتمدها»: about a fifth more, at least 80 riyals more, in a price ending in 9). The same table and rule as
-// shared/storeServices.ts on the services branch (#991); once that is on main, this file imports it instead, and storeServiceOrders.test.ts holds both equal.
-const URGENT_PRICES: Readonly<Record<number, number>> = { 41900: 49900, 55900: 66900, 69900: 83900, 83900: 99900, 111900: 133900, 138900: 166900, 166900: 199900, 222900: 266900, 277900: 332900 };
-export const urgentHalalas = (halalas: number) => URGENT_PRICES[halalas] ?? Math.max(halalas + 8000, (Math.floor((Math.floor((halalas * 12) / 1000) - 9) / 10) * 10 + 9) * 100);
+// The urgent price (owner, 2026-12-24 «اعتمدها»): the store's own table and rule, shared/storeServices.ts, so an order is priced exactly as its page.
+export { urgentHalalas } from "@shared/storeServices";
+import { urgentHalalas } from "@shared/storeServices";
 
 /** The largest quote the owner can type for one order: 100,000 SAR before VAT (a typing error of a digit too many is refused, not charged). */
 export const SERVICE_QUOTE_MAX_HALALAS = 10_000_000;

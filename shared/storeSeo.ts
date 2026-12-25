@@ -100,12 +100,84 @@ export const STORE_SEO: Readonly<Record<string, SeoEntry>> = {
       ur: "ہر ڈش کے اجزا آپ کی خریداری کی قیمتوں پر اس کی لاگت اور ہال اور ہر ڈیلیوری ایپ پر منافع دیتے ہیں، نقصان ٹھیک کرنے والی قیمت کے ساتھ۔",
     },
   },
+  SHIFT_PLANNER: {
+    title: { ar: "عمل جدول ورديات الموظفين بلا تعارض | DASHIO", en: "Staff shift schedule with no clashes | DASHIO", ur: "عملے کی شفٹوں کا شیڈول بغیر ٹکراؤ | DASHIO" },
+    description: { ar: "يملأ ورديات الأسبوع بحسب إجازة كل موظف وساعات راحته، ويسمّي كل تعارض وسببه، ويقترح من يغطي الغائب.", en: "Fills the week's shifts around each person's day off and rest hours, names every clash with its reason, and suggests who covers an absence.", ur: "ہر فرد کی چھٹی اور آرام کے مطابق ہفتے کی شفٹیں بھرتا ہے، ہر ٹکراؤ کی وجہ بتاتا ہے، اور غیر حاضر کی جگہ کون آئے یہ تجویز کرتا ہے۔" },
+  },
+  BOOKING_AGENT: {
+    title: { ar: "تنظيم مواعيد الصالون والعيادة بلا تعارض | DASHIO", en: "Salon and clinic bookings with no clashes | DASHIO", ur: "سیلون اور کلینک کی بکنگ بغیر ٹکراؤ | DASHIO" },
+    description: { ar: "يقترح لكل عميل موعداً يصلح فعلاً للموظف والمدة، ويعيد ترتيب اليوم حين يغيب أحد أو يُلغى موعد، ومع كل نقل رسالته.", en: "Offers each customer a time that fits the staff and the length of the service, and rearranges the day after an absence or a cancellation, with the message ready.", ur: "ہر گاہک کو ایسا وقت دیتا ہے جو عملے اور سروس کے دورانیے کے مطابق ہو، اور غیر حاضری یا منسوخی پر دن دوبارہ ترتیب دیتا ہے۔" },
+  },
+  FOLLOW_UP_MANAGER: {
+    title: { ar: "متابعة العملاء يومياً: من تكلم ولماذا | DASHIO", en: "Daily customer follow-up list with messages | DASHIO", ur: "گاہکوں کا روزانہ فالو اپ اور پیغامات | DASHIO" },
+    description: { ar: "يرتب عملاءك المفتوحين كل يوم: من تتابع أولاً وسبب ذلك، ورسالة مناسبة لكل مرحلة، ومتى تتوقف عن المتابعة.", en: "Puts your open customers in order each day: who to follow up first and why, a message for each stage, and when to stop.", ur: "ہر روز آپ کے کھلے گاہکوں کو ترتیب دیتا ہے: پہلے کس سے بات کریں اور کیوں، ہر مرحلے کا پیغام، اور کب رکنا ہے۔" },
+  },
+  RECRUITMENT_ASSISTANT: {
+    title: { ar: "ترتيب المتقدمين للوظيفة بحسب الشروط | DASHIO", en: "Rank job applicants by your own needs | DASHIO", ur: "امیدواروں کی ترتیب آپ کی شرائط پر | DASHIO" },
+    description: { ar: "يقارن المتقدمين بشروطك ووزن كل شرط، ويكتب سبب كل ترتيب ومن ينقصه شرط لازم، ويجهز أسئلة المقابلة. القرار لك.", en: "Compares applicants with your needs and their weights, writes the reason for each place and who lacks a must, and prepares interview questions. You decide.", ur: "امیدواروں کا آپ کی شرائط اور ان کے وزن سے موازنہ کرتا ہے، ہر ترتیب کی وجہ لکھتا ہے اور انٹرویو کے سوال تیار کرتا ہے۔ فیصلہ آپ کا۔" },
+  },
+  SUPPORT_AGENT: {
+    title: { ar: "الرد على أسئلة عملاء المتجر من سياستك | DASHIO", en: "Answer store customers from your own rules | DASHIO", ur: "اسٹور کے گاہکوں کو آپ کے اصولوں سے جواب | DASHIO" },
+    description: { ar: "يجيب عن الاسترجاع والاستبدال والتوصيل من سياستك المكتوبة ويذكر القاعدة، ويحوّل ما يحتاج قراراً إلى موظفك. يعمل الآن بأسئلة جاهزة.", en: "Answers returns, exchanges and delivery from your written rules, names the rule, and passes decisions to your staff. It works on ready questions for now.", ur: "واپسی، تبدیلی اور ڈیلیوری کے جواب آپ کے لکھے اصولوں سے دیتا ہے اور فیصلے عملے کو بھیجتا ہے۔ فی الحال تیار سوالوں پر چلتا ہے۔" },
+  },
+  MEETING_TO_ACTION: {
+    title: { ar: "تحويل نص الاجتماع إلى محضر ومهام | DASHIO", en: "Meeting text into minutes and tasks | DASHIO", ur: "میٹنگ کے متن سے روداد اور کام | DASHIO" },
+    description: { ar: "يلتقط الوعود والقرارات من نص الاجتماع، وتؤكد أنت صاحب كل مهمة وموعدها، وينبهك إلى ما ينقصه أحدهما.", en: "Picks out promises and decisions from the meeting's text; you confirm each task's owner and day, and it flags whatever lacks one.", ur: "میٹنگ کے متن سے وعدے اور فیصلے نکالتا ہے؛ آپ ہر کام کا ذمہ دار اور دن طے کرتے ہیں، اور جو کم ہو وہ بتاتا ہے۔" },
+  },
+  CV_STUDIO: {
+    title: { ar: "كتابة سيرة ذاتية تناسب الوظيفة بالعربي | DASHIO", en: "CV matched to the job, Arabic and English | DASHIO", ur: "نوکری کے مطابق سی وی، عربی اور انگریزی | DASHIO" },
+    description: { ar: "يقارن سيرتك بمطالب الوظيفة، ويرتب سطورك بحسب ما يهمها، ويخبرك بما ينقص بدل أن يخترعه، في ثلاثة أشكال وبلغتين.", en: "Compares your CV with what the job asks, orders your lines by what matters to it, and tells you what is missing instead of inventing it.", ur: "آپ کی سی وی کا نوکری کی ضرورتوں سے موازنہ کرتا ہے، سطریں ترتیب دیتا ہے، اور جو کم ہو وہ گھڑنے کے بجائے بتاتا ہے۔" },
+  },
+  INTERVIEW_SIMULATOR: {
+    title: { ar: "تدريب على أسئلة المقابلة الشخصية | DASHIO", en: "Practise job interview questions aloud | DASHIO", ur: "نوکری کے انٹرویو کے سوالوں کی مشق | DASHIO" },
+    description: { ar: "أسئلة لثلاث وظائف تجيب عنها والوقت يعمل، وسؤال متابعة عن الجزء الذي نسيته، وتقرير يقول من أين تبدأ.", en: "Questions for three jobs that you answer against the clock, a follow-up on the part you forgot, and a report on where to start.", ur: "تین نوکریوں کے سوال جن کا جواب آپ وقت کے ساتھ دیتے ہیں، بھولے ہوئے حصے پر اگلا سوال، اور رپورٹ کہ کہاں سے شروع کریں۔" },
+  },
+  ENGLISH_COACH: {
+    title: { ar: "تمارين إنجليزي لأخطاء المتحدث بالعربية | DASHIO", en: "English exercises for Arabic speakers | DASHIO", ur: "عربی بولنے والوں کے لیے انگریزی مشقیں | DASHIO" },
+    description: { ar: "تمارين كتابية على الأخطاء الشائعة عند المتحدث بالعربية، مع سبب كل إجابة في سطر، وتعود إليك ما أخطأت فيه حتى تتقنه.", en: "Written exercises on the slips Arabic speakers make, one line of why after each answer, and what you missed comes back until you have it.", ur: "ان غلطیوں کی تحریری مشقیں جو عربی بولنے والے کرتے ہیں، ہر جواب کی وجہ ایک سطر میں، اور جو چھوٹا وہ دوبارہ سامنے آتا ہے۔" },
+  },
+  LIFE_BUDGET: {
+    title: { ar: "حساب ميزانية الراتب الشهرية لسنة كاملة | DASHIO", en: "Salary budget planner for the whole year | DASHIO", ur: "تنخواہ کا بجٹ پورے سال کے لیے | DASHIO" },
+    description: { ar: "يوزع راتبك على 12 شهراً مع المدارس والسفر والأقساط، ويسمّي الشهر الذي ينكسر فيه الرصيد وأصغر تغيير يمنعه.", en: "Spreads your salary over 12 months with school, travel and instalments, names the month the balance breaks, and the smallest change that stops it.", ur: "آپ کی تنخواہ کو اسکول، سفر اور قسطوں کے ساتھ 12 مہینوں پر پھیلاتا ہے، اور بیلنس ٹوٹنے کا مہینہ اور اس کا حل بتاتا ہے۔" },
+  },
+  WEDDING_PLANNER: {
+    title: { ar: "حساب تكاليف الزواج وعدد الضيوف | DASHIO", en: "Wedding budget, guest count and seating | DASHIO", ur: "شادی کا بجٹ، مہمان اور نشستیں | DASHIO" },
+    description: { ar: "يحسب كم ضيفاً تتحمله ميزانيتك، ومتى تبدأ كل مهمة قبل الحفل، ويوزع الضيوف على الطاولات بحسب قواعدك.", en: "Works out how many guests your budget can take, when to start each task before the day, and seats the guests by your rules.", ur: "بتاتا ہے کہ آپ کا بجٹ کتنے مہمان سنبھال سکتا ہے، ہر کام کب شروع ہو، اور مہمانوں کو آپ کے اصولوں سے بٹھاتا ہے۔" },
+  },
+  TRAVEL_PLANNER: {
+    title: { ar: "ترتيب برنامج رحلة بأقل تنقل بين الأماكن | DASHIO", en: "Trip itinerary in order, least travel | DASHIO", ur: "سفر کا پروگرام کم سے کم آمدورفت میں | DASHIO" },
+    description: { ar: "يرتب أماكن رحلتك على الأيام بأقل تنقل، ويراعي ساعات عمل كل مكان ويوم إغلاقه، ويجمع التذاكر والمواصلات.", en: "Puts your places into days with the least travel, keeps each one inside its opening hours and closing day, and adds up tickets and rides.", ur: "آپ کی جگہوں کو کم سے کم سفر کے ساتھ دنوں میں ترتیب دیتا ہے، کھلنے کے اوقات کا خیال رکھتا ہے، اور ٹکٹوں کا خرچ جوڑتا ہے۔" },
+  },
+  EXAM_BUILDER: {
+    title: { ar: "عمل نماذج اختبار مختلفة مع مفتاح الإجابة | DASHIO", en: "Exam versions with a worked answer key | DASHIO", ur: "امتحان کے مختلف نسخے جوابی کلید کے ساتھ | DASHIO" },
+    description: { ar: "يصنع ثلاثة نماذج رياضيات بأرقام مختلفة ودرجات ووقت متساويين، ومع كل نموذج مفتاح إجابة محسوب خطوة بخطوة.", en: "Makes three maths versions with different numbers but equal marks and time, each with an answer key worked out step by step.", ur: "ریاضی کے تین نسخے بناتا ہے: اعداد مختلف، نمبر اور وقت برابر، اور ہر ایک کے ساتھ حل شدہ جوابی کلید۔" },
+  },
+  TEACHER_KIT: {
+    title: { ar: "تحليل درجات الطلاب وخطة علاجية للحصة | DASHIO", en: "Analyse pupils' marks and plan the lesson | DASHIO", ur: "طلبہ کے نمبروں کا تجزیہ اور کل کا سبق | DASHIO" },
+    description: { ar: "يقرأ درجات الاختبار بحسب المهارة، ويقول ماذا تعيد شرحه ولمن، ويوزع دقائق الحصة، ويقسم الطلاب إلى مجموعات متوازنة.", en: "Reads test marks by skill, says what to teach again and to whom, splits the lesson's minutes, and makes balanced groups.", ur: "نمبروں کو مہارت کے حساب سے پڑھتا ہے، بتاتا ہے کیا اور کسے دوبارہ پڑھائیں، سبق کے منٹ بانٹتا ہے اور متوازن گروپ بناتا ہے۔" },
+  },
+  PROPERTY_SIMULATOR: {
+    title: { ar: "حساب عائد شقة للإيجار مع القسط والمخاطر | DASHIO", en: "Rental flat return with loan and risks | DASHIO", ur: "کرائے کے فلیٹ کا منافع قسط اور خطرات سمیت | DASHIO" },
+    description: { ar: "يحسب ما يبقى لك كل شهر بعد القسط والمصاريف، والعائد السنوي على ما دفعته، وماذا يحدث لو فرغ العقار أو نزل السعر.", en: "Works out what you keep each month after the loan and costs, the yearly return on your own money, and what happens if it stands empty or the price falls.", ur: "قسط اور خرچ کے بعد ہر مہینے کی بچت، آپ کی رقم پر سالانہ منافع، اور خالی رہنے یا قیمت گرنے کا اثر بتاتا ہے۔" },
+  },
+  FEASIBILITY_BUILDER: {
+    title: { ar: "دراسة جدوى مشروع صغير ونقطة التعادل | DASHIO", en: "Small business feasibility and break-even | DASHIO", ur: "چھوٹے کاروبار کی فزیبلٹی اور برابری کا نقطہ | DASHIO" },
+    description: { ar: "من أرقام مشروعك: كم رأس مال تحتاج، ومتى تتعادل، ومتى تسترد مالك، وأصعب شهر في 36 شهراً، وماذا لو نزل السعر أو المبيعات.", en: "From your figures: the capital you need, when you break even, when you get your money back, and the hardest month of the first 36.", ur: "آپ کے اعداد سے: کتنا سرمایہ چاہیے، برابری کب، رقم کب واپس، اور پہلے 36 مہینوں کا سب سے مشکل مہینہ۔" },
+  },
+  VIEWER_3D: {
+    title: { ar: "عرض ثلاثي الأبعاد لفيلا داخل موقعك | DASHIO", en: "3D villa viewer inside your website | DASHIO", ur: "آپ کی سائٹ میں ولا کا تھری ڈی ماڈل | DASHIO" },
+    description: { ar: "نموذج يدوّره المشتري على الجوال أو الكمبيوتر، ويفتح الأدوار ويقطعها، ويعرف مساحة كل غرفة من أبعاد النموذج نفسه.", en: "A model the buyer turns on a phone or computer, lifting and cutting the floors, with each room's area taken from the model's own dimensions.", ur: "ایک ماڈل جسے خریدار فون یا کمپیوٹر پر گھماتا ہے، منزلیں کھولتا ہے، اور ہر کمرے کا رقبہ ماڈل کی پیمائش سے دیکھتا ہے۔" },
+  },
 };
 
-export type OfferState = "open" | "sample_only" | "preview" | "soon" | "testing";
+export type OfferState = "open" | "trial_only" | "sample_only" | "preview" | "soon" | "testing";
 
 /** The honest state, added after the description (and to the title when it is not open), so a search result never promises what the page cannot do. */
 export const OFFER_STATE: Readonly<Record<Exclude<OfferState, "open">, { title: SeoWords; line: SeoWords }>> = {
+  trial_only: {
+    title: { ar: "تجربة أسبوع على ملفك", en: "one-week trial on your file", ur: "اپنی فائل پر ایک ہفتے کا ٹرائل" },
+    line: { ar: "جرّبه أسبوعاً على ملفك بلا بطاقة. الاشتراك لم يُفتح بعد.", en: "Try it on your own file for a week, with no card. Subscriptions are not open yet.", ur: "بغیر کارڈ اپنی فائل پر ایک ہفتہ آزمائیں۔ سبسکرپشن ابھی نہیں کھلی۔" },
+  },
   sample_only: {
     title: { ar: "تجربة على مثال", en: "try a sample", ur: "نمونے پر ٹرائل" },
     line: { ar: "جرّبها الآن على مثال جاهز، والتجربة على ملفك قريباً.", en: "Try it now on a ready sample; the trial on your own file opens soon.", ur: "ابھی تیار نمونے پر آزمائیں؛ آپ کی اپنی فائل پر ٹرائل جلد کھلے گا۔" },

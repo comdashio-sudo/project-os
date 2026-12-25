@@ -211,15 +211,15 @@
   try { var saved = localStorage.getItem('dk-lang'); if (saved === 'en' || saved === 'ar') DK.lang = saved; } catch (e) { }
   try { var q = new URLSearchParams(location.search).get('lang'); if (q === 'en' || q === 'ar') DK.lang = q; } catch (e) { }
   var BASE = {
-    ar: { lang: 'English', langAria: 'Switch to English', buy: 'النسخة الكاملة', trial: 'تجربة مجانية', ready: 'جاهز', dev: 'قيد التطوير',
+    ar: { back: 'رجوع للمتجر', backShort: 'المتجر', lang: 'English', langAria: 'Switch to English', buy: 'النسخة الكاملة', trial: 'تجربة مجانية', ready: 'جاهز', dev: 'قيد التطوير',
       sample: 'بيانات تجريبية للتوضيح', gateTitle: 'هذه من مزايا النسخة الكاملة', gateLead: 'أنت الآن في التجربة المجانية. جرّب كل شيء على البيانات التجريبية، وعند الشراء تُفتح لك:',
-      gatePay: 'السعر لمرة واحدة وطريقة الدفع في صفحة المنتج. بعد تأكيد الدفع سجّل الدخول بالبريد الذي اشتريت به، فتُفتح النسخة الكاملة هنا.', gateGo: 'اطلب النسخة الكاملة', gateStay: 'أكمل التجربة',
+      gatePay: 'السعر لمرة واحدة وطريقة الدفع في صفحة المنتج. بعد تأكيد الدفع سجّل الدخول بالبريد الذي اشتريت به، فتُفتح النسخة الكاملة هنا.', gateGo: 'اطلب النسخة الكاملة', gateLeadOpen: 'الأداة اليوم على مثال جاهز. وفي النسخة الكاملة:', gatePayOpen: 'نراجع دقة الأداة على ملفات أكثر قبل أن نفتحها. اترك رقمك في صفحة المنتج ونخبرك.', gateGoOpen: 'اترك رقمك', gateStay: 'أكمل التجربة',
       footA: 'من DASHIO · حلول رقمية جاهزة', footB: 'الحساب يجري في متصفحك ولا تُرسل بياناتك إلى أي جهة.', copied: 'نُسخ', copyFail: 'تعذّر النسخ، حدّد النص وانسخه يدوياً',
       thinking: 'يقرأ البيانات…', read: 'قراءة DASHIO', readSub: 'تحليل آلي داخل متصفحك', s1: 'قراءة', s2: 'فهم', s3: 'مقارنة', s4: 'توصية',
       fileBad: 'لم أستطع قراءة هذا الملف. جرّب Excel ‏(xlsx) أو CSV.', fileBig: 'الملف أكبر من 15 ميجابايت.', ownLimit: function (n) { return 'التجربة تحلل أول ' + n + ' صفاً من ملفك. النسخة الكاملة تحلل الملف كله.'; } },
-    en: { lang: 'العربية', langAria: 'التبديل إلى العربية', buy: 'Full version', trial: 'Free trial', ready: 'Ready', dev: 'In development',
+    en: { back: 'Back to the store', backShort: 'Store', lang: 'العربية', langAria: 'التبديل إلى العربية', buy: 'Full version', trial: 'Free trial', ready: 'Ready', dev: 'In development',
       sample: 'Sample data for illustration', gateTitle: 'This is part of the full version', gateLead: 'You are in the free trial. Try everything on the sample data; buying unlocks:',
-      gatePay: 'The one-time price and how to pay are on the product page. Once the payment is confirmed, sign in with the e-mail you bought with and the full version opens here.', gateGo: 'Ask for the full version', gateStay: 'Keep trying',
+      gatePay: 'The one-time price and how to pay are on the product page. Once the payment is confirmed, sign in with the e-mail you bought with and the full version opens here.', gateGo: 'Ask for the full version', gateLeadOpen: 'Today the tool runs on a ready example. The full version has:', gatePayOpen: 'We are checking its accuracy on more files before we open it. Leave your number on the product page and we will tell you.', gateGoOpen: 'Leave your number', gateStay: 'Keep trying',
       footA: 'By DASHIO · ready digital solutions', footB: 'Everything is calculated in your browser; your data is not sent anywhere.', copied: 'Copied', copyFail: 'Copy failed. Select the text and copy it by hand',
       thinking: 'Reading the data…', read: 'DASHIO reading', readSub: 'Automatic analysis in your browser', s1: 'Read', s2: 'Understand', s3: 'Compare', s4: 'Recommend',
       fileBad: 'I could not read this file. Try Excel (xlsx) or CSV.', fileBig: 'The file is larger than 15 MB.', ownLimit: function (n) { return 'The trial analyses the first ' + n + ' rows of your file. The full version analyses all of it.'; } }
@@ -266,12 +266,13 @@
   DK.gate = function (featureKey) {
     if (DK.entitled()) { tellFirstUse(); return true; }
     var m = document.getElementById('dk-modal'); if (!m) return false;
+    var shut = document.documentElement.getAttribute('data-own') === 'closed' || Boolean(product.notSold); // closed to the buyer's own data, or open for a trial only: nothing to buy today
     var feats = (product.full && product.full[DK.lang]) || [];
     m.querySelector('h2').textContent = t('gateTitle');
-    m.querySelector('[data-lead]').textContent = (featureKey ? t(featureKey) + ' · ' : '') + t('gateLead');
+    m.querySelector('[data-lead]').textContent = (featureKey ? t(featureKey) + ' · ' : '') + (product.notSold ? product.notSold.lead[DK.lang] : t(shut ? 'gateLeadOpen' : 'gateLead'));
     m.querySelector('ul').innerHTML = feats.map(function (f) { return '<li>' + DK.esc(f) + '</li>'; }).join('');
-    m.querySelector('.pay').textContent = t('gatePay');
-    var go = m.querySelector('[data-go]'); go.textContent = t('gateGo'); go.href = IN_STORE ? STORE_URL + '/' + encodeURIComponent(product.slug) + '#buy' : STORE_URL + '?interest=' + encodeURIComponent(product.slug);
+    m.querySelector('.pay').textContent = product.notSold ? product.notSold.pay[DK.lang] : t(shut ? 'gatePayOpen' : 'gatePay');
+    var go = m.querySelector('[data-go]'); go.textContent = t(shut ? 'gateGoOpen' : 'gateGo'); go.href = IN_STORE ? STORE_URL + '/' + encodeURIComponent(product.slug) + (shut ? '#lead' : '#buy') : STORE_URL + '?interest=' + encodeURIComponent(product.slug);
     if (IN_STORE) go.removeAttribute('target');
     m.querySelector('[data-stay]').textContent = t('gateStay');
     m.hidden = false; lastFocus = document.activeElement; m.querySelector('[data-stay]').focus();
@@ -340,12 +341,17 @@
   /** Full version only: saves sheets as an .xlsx file. sheets: [{name, rows: array of arrays}] */
   DK.exportXlsx = function (filename, sheets) {
     if (!root.XLSX && root.document) return DK.needXlsx().then(function () { DK.exportXlsx(filename, sheets); });
-    var wb = root.XLSX.utils.book_new();
+    var wb = root.XLSX.utils.book_new(), EXP = root.DASHIO_EXPERIMENTAL;
+    if (EXP) { root.XLSX.utils.book_append_sheet(wb, root.XLSX.utils.aoa_to_sheet([[EXP.ar], [EXP.en]]), 'تجريبي'); filename = 'EXPERIMENTAL-' + filename; }
     sheets.forEach(function (s) { var ws = root.XLSX.utils.aoa_to_sheet(s.rows); if (DK.lang === 'ar') ws['!views'] = [{ RTL: true }]; root.XLSX.utils.book_append_sheet(wb, ws, String(s.name).slice(0, 31)); });
     if (DK.lang === 'ar') wb.Workbook = { Views: [{ RTL: true }] };
     root.XLSX.writeFile(wb, filename);
   };
-  DK.downloadBlob = function (filename, blob) { var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000); };
+  DK.downloadBlob = function (filename, blob) {
+    // the tools hand over documents written as a page (.doc): the notice is its first line (server/experimentalExport.ts does the same for the server's files)
+    var EXP = root.DASHIO_EXPERIMENTAL;
+    if (EXP && !/^EXPERIMENTAL-/.test(filename)) { blob.text().then(function (text) { var line = '<p style="color:#B45309;font-size:16pt;font-weight:bold">' + EXP.ar + ' | ' + EXP.en + '</p>'; DK.downloadBlob('EXPERIMENTAL-' + filename, new Blob(['\ufeff', /<body[^>]*>/i.test(text) ? text.replace(/<body[^>]*>/i, function (tag) { return tag + line; }) : line + text], { type: blob.type })); }); return; }
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000); };
 
   /* ---------- browser: charts (inline SVG, drawn at the element's width) ---------- */
   var NS = 'http://www.w3.org/2000/svg';
@@ -463,10 +469,12 @@
     var top = document.getElementById('dk-top');
     if (top) {
       top.className = 'dk-top';
-      top.innerHTML = '<div class="wrap"><a class="dk-brand" href="' + STORE_URL + '">' + LOGO + '<span><span data-dk-name></span><small data-dk-tag></small></span></a>' +
+      // owner 2026-12-23 («لم اعرف كيف اعود للقائمة»): one plain way back to the store, which reopens the list where the buyer left it (storeNav.ts)
+      top.innerHTML = '<div class="wrap"><a class="dk-back" href="' + STORE_URL + '" data-dk-back><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M7 4l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="dk-back-long" data-t="back"></span><span class="dk-back-short" data-t="backShort"></span></a><a class="dk-brand" href="' + STORE_URL + '">' + LOGO + '<span><span data-dk-name></span><small data-dk-tag></small></span></a>' +
         '<span class="dk-status" data-s="' + DK.esc(p.status || 'trial') + '" data-dk-status></span>' +
         '<button type="button" class="sm" id="dk-lang"></button>' +
         '<button type="button" class="primary sm lock" id="dk-buy"></button></div>';
+      top.querySelector('[data-dk-back]').addEventListener('click', function () { try { sessionStorage.setItem('dashio.store.restore', '1'); } catch (e) { } });
       top.querySelector('#dk-lang').addEventListener('click', function () { DK.setLang(DK.lang === 'ar' ? 'en' : 'ar'); });
       top.querySelector('#dk-buy').addEventListener('click', function () { DK.gate(); });
     }
@@ -531,9 +539,37 @@ var DashioOwnLock = function () {
   // OWN_FILE_CLOSED (scripts/build-vercel.mjs): a page that is not rewritten, or a script that fails, leaves the tool closed
   if (!document.documentElement || typeof document.documentElement.getAttribute !== 'function' || document.documentElement.getAttribute('data-own') !== 'closed') return;
   var slug = (location.pathname.match(/\/tools\/([a-z0-9-]+)\//) || [])[1] || '';
+  // Owner, 2026-12-24 («اجعله يعمل عندما اسحب الكود انا»): the store owner's own account opens a closed tool with a code of his, to judge it on his own files. The
+  // server says so (productTrials.access: experimental); this tab then keeps the answer and asks again on every load. The words below stay on the screen, on
+  // paper and in every file.
+  var KEY = 'dashio-own-preview:' + slug, OWNER = false;
+  try { OWNER = sessionStorage.getItem(KEY) === '1'; } catch (e) { }
+  function answer(yes) { if (yes === OWNER) return; try { if (yes) sessionStorage.setItem(KEY, '1'); else sessionStorage.removeItem(KEY); if ((sessionStorage.getItem(KEY) === '1') === yes) location.reload(); } catch (e) { } }
+  if (slug && /^https?:$/.test(location.protocol) && typeof fetch === 'function') {
+    var get = function (u) { return fetch(u, { credentials: 'same-origin', headers: { accept: 'application/json' } }).then(function (r) { return r.ok ? r.json() : null; }).then(function (b) { return b && b.result && b.result.data && b.result.data.json; }); };
+    get('/api/trpc/auth.me').then(function (me) { return me && me.role === 'admin' ? get('/api/trpc/productTrials.access?input=' + encodeURIComponent(JSON.stringify({ json: { product: slug.toUpperCase().replace(/-/g, '_') } }))) : null; })
+      .then(function (access) { answer(!!(access && access.experimental === true)); }).catch(function () { answer(false); });
+  }
+  if (OWNER) {
+    var W = { ar: 'تجريبي، لم يجتز فحص الدقة', en: 'EXPERIMENTAL: not yet passed its accuracy check', ur: 'تجرباتی، درستگی کی جانچ پاس نہیں ہوئی' };
+    window.DASHIO_EXPERIMENTAL = W;
+    var bar = function () {
+      var line = document.createElement('div'); line.setAttribute('role', 'note'); line.id = 'dashio-experimental'; line.setAttribute('data-experimental', '');
+      line.style.cssText = 'position:sticky;top:0;z-index:9999;padding:8px 14px;background:#3A2D12;color:#FFDDA6;text-align:center;font-weight:700;-webkit-print-color-adjust:exact;print-color-adjust:exact';
+      document.body.insertBefore(line, document.body.firstChild);
+      var say = function () { var l = document.documentElement.lang; line.textContent = W[l] || W.ar; };
+      say(); new MutationObserver(say).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+      // on paper a fixed line is drawn on every page (the id twice: menu-profit hides everything but its sheet by an id of its own)
+      var css = document.createElement('style'); css.textContent = '@media print{#dashio-experimental#dashio-experimental{position:fixed!important;top:0;left:0;right:0;display:block!important}body{padding-top:44px!important}} .dk-top{top:' + line.offsetHeight + 'px}'; document.head.appendChild(css);
+    };
+    if (document.body) bar(); else document.addEventListener('DOMContentLoaded', bar);
+    return;
+  }
   var cfg = { line: LINE };
   var LEAVE = { ar: 'اترك رقمك', en: 'Leave your number', ur: 'اپنا نمبر چھوڑیں' };
   var EXAMPLE = { ar: 'هذا مثال جاهز على بيانات اصطناعية.', en: 'This is a ready example on made-up data.', ur: 'یہ فرضی ڈیٹا پر تیار مثال ہے۔' };
+  // one line on a newer try-out (tools/kit/tryout.css), so the tool itself is what a phone shows first
+  var SHORT = { ar: 'مثال جاهز ببيانات اصطناعية', en: 'Example, made-up data', ur: 'فرضی ڈیٹا پر تیار مثال' };
   var TYPED = /^(text|number|range|search|tel|email|url|date|month|)$/;
   function lang() { var l = document.documentElement.lang; return l === 'en' || l === 'ur' ? l : 'ar'; }
   // what carries the buyer's own data: a file, a typed figure or text; never a button, a choice list or a box
@@ -556,8 +592,9 @@ var DashioOwnLock = function () {
     function draw() {
       var l = lang();
       note.textContent = '';
-      var b = document.createElement('strong'); b.textContent = EXAMPLE[l] + ' '; note.appendChild(b);
-      note.appendChild(document.createTextNode(cfg.line[l] + ' '));
+      var short = document.documentElement.hasAttribute('data-family');
+      var b = document.createElement('strong'); b.textContent = short ? SHORT[l] : EXAMPLE[l] + ' '; note.appendChild(b);
+      note.appendChild(document.createTextNode(short ? ' · ' : cfg.line[l] + ' '));
       var a = document.createElement('a'); a.href = '/products/' + slug + '#lead'; a.textContent = LEAVE[l]; a.setAttribute('data-cta', 'own-file-lead'); a.style.fontWeight = '700'; a.style.textDecoration = 'underline'; note.appendChild(a);
     }
     draw();

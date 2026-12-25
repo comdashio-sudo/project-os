@@ -96,11 +96,13 @@ describe("every offer's moving picture", () => {
     try {
       for (const id of ["TSL-CONTROL", "TSL-DAILY", "PROJECT", "PMO", "POWER_BI", "P6_SMALL", "ZERO_DATA_ENTRY"]) {
         const { container } = render(<ProductStage id={id} />);
+        const chips = container.querySelectorAll(".ps-heat b").length;
         for (let tick = 0; tick < 24; tick += 1) {
           act(() => { vi.advanceTimersByTime(750); });
           const win = container.querySelector(".ps-win")!;
           expect(win.textContent, `${id} tick ${tick}`).not.toContain("—");
           expect(win.innerHTML, `${id} tick ${tick}`).not.toMatch(/(width|height): 0%/);
+          expect(container.querySelectorAll(".ps-heat b").length, `${id} tick ${tick} heat chips stay`).toBe(chips);
         }
         cleanup();
       }
@@ -119,5 +121,47 @@ describe("every offer's moving picture", () => {
         cleanup();
       }
     }
+  });
+});
+
+// Owner 2026-12-23 («الموقع ميت»): a row or a message the walk-through has not reached yet stays in place, faint, so the window is never empty.
+describe("rows and messages wait faint, not hidden", () => {
+  it("the stage's own rule keeps unreached rows and messages visible", async () => {
+    const { readFileSync } = await import("node:fs");
+    const css = readFileSync(`${process.cwd()}/client/src/components/store/productStage.css`, "utf8");
+    const rule = css.match(/\.ps-stage \.sl-row,\.ps-stage \.ps-bubble\{opacity:([\d.]+);transform:none\}/);
+    expect(rule, "faint rule present").toBeTruthy();
+    expect(Number(rule![1])).toBeGreaterThanOrEqual(0.3);
+    expect(css).toContain(".ps-stage .sl-row[data-in],.ps-stage .ps-bubble[data-in]{opacity:1}");
+  });
+
+  it("the document employee's ledger keeps its rows faint too", async () => {
+    const { readFileSync } = await import("node:fs");
+    const css = readFileSync(`${process.cwd()}/client/src/components/store/liveShift.css`, "utf8");
+    const rule = css.match(/\.sl-ledger \.sl-row\{opacity:([\d.]+);transform:none\}/);
+    expect(rule, "faint ledger rule present").toBeTruthy();
+    expect(Number(rule![1])).toBeGreaterThanOrEqual(0.3);
+    expect(css).toContain(".sl-ledger .sl-row[data-in]{opacity:1}");
+  });
+});
+
+// Live measure of 2026-12-24: the store's title jumped (0.279 on a computer) because two rules of equal weight in two stylesheets gave it two sizes, and
+// the risk simulator's buttons jumped (0.145 on a phone) because the page was painted before its picture arrived.
+describe("the first screen stays still while the page arrives", () => {
+  it("one stylesheet alone sizes the store's title", async () => {
+    const { readFileSync } = await import("node:fs");
+    const css = readFileSync(`${process.cwd()}/client/src/components/store/storeWindow.css`, "utf8");
+    expect(css.replace(/\/\*[\s\S]*?\*\//g, "")).not.toMatch(/\.sl-h1/); // rules only, not the comments
+  });
+
+  it("on a phone the action stands above the picture, and what stands below the picture waits for it, only where there is one", async () => {
+    const { readFileSync } = await import("node:fs");
+    const css = readFileSync(`${process.cwd()}/client/src/pages/productPage.css`, "utf8");
+    expect(css).toContain(".pd-hero[data-stage] .pd-hero-text:last-child>:is(.pd-facts,.sl-fine){visibility:hidden}");
+    const order = (part: string) => Number(css.match(new RegExp(`${part.replace(/[.>:()*]/g, "\\$&")}\\{order:(\\d)`))?.[1]);
+    expect(order(".pd-hero-text>.pd-price")).toBeLessThan(order(".pd-hero-text>.sl-ctas"));
+    expect(order(".pd-hero-text>.sl-ctas")).toBeLessThan(order(".pd-hero>.sl-wrap>:not(.pd-hero-text)"));
+    const page = readFileSync(`${process.cwd()}/client/src/pages/ProductDetail.tsx`, "utf8");
+    expect(page).toContain('data-stage={hasScene(offer.id) || hasStage(offer.id) ? "" : undefined}');
   });
 });

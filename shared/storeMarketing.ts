@@ -8,27 +8,28 @@
 //   · a "soon" item has no trial or buy button, and no item claims instant online payment while PAYMENT.online is false.
 //   · the only previews are ones made from the product itself on made-up data, and they say so.
 import type { CatalogLanguage } from "./productCatalog";
-import { ZDE_PRIVACY } from "./zeroDataEntryPrivacy";
+import { TRYOUTS } from "./storeTryouts";
+import { urduWord } from "./storeUrdu";
 
 export type Words = { ar: string; en: string; ur?: string };
-/** Urdu readers get the English words where no Urdu is written (the store's own buttons and headings are in all three languages). */
-export const say = (words: Words, language: CatalogLanguage) => (language === "ar" ? words.ar : language === "ur" ? words.ur ?? words.en : words.en);
+/** Urdu readers get the Urdu written beside the words, else the store's Urdu dictionary (shared/storeMarketingUr.ts), and English only where neither has it. */
+export const say = (words: Words, language: CatalogLanguage) => (language === "ar" ? words.ar : language === "ur" ? words.ur ?? urduWord(words.en) ?? words.en : words.en);
 
-export type StoreNeed = "education" | "business" | "careers" | "design" | "automation" | "engineering";
+export type StoreNeed = "education" | "business" | "careers" | "agents" | "automation" | "engineering";
 export type StoreRole = "owner" | "finance" | "operations" | "sales";
 export type StoreSector = "contracting" | "real_estate" | "consulting" | "project_owner" | "restaurants" | "retail" | "small_business";
 export type Readiness = "live" | "preview" | "soon";
 
 export type StoreSection = { id: StoreNeed; title: Words; pain: Words; example: Words; image: string; soon?: true };
 export const STORE_NEEDS: readonly StoreSection[] = [
-  // «مصنع النتائج الرقمية» (owner, 2026-12-23, his screenshot): six sections by what the buyer wants done, the non-engineering ones first and engineering last.
-  // A section with nothing ready yet is marked soon: it shows «قريباً» and the request-contact form, never a made-up product.
-  { id: "education", soon: true, image: "/store/sections/education.svg", title: { ar: "التعليم والتدريب", en: "Education and training", ur: "تعلیم اور تربیت" }, pain: { ar: "عروض دروس، أوراق عمل، ملفات إنجاز وحقائب تدريبية.", en: "Lesson presentations, worksheets, portfolios and training packs.", ur: "اسباق کی پریزنٹیشنز، ورک شیٹس، پورٹ فولیو اور تربیتی پیکس۔" }, example: { ar: "مثال: عرض درس من 12 شريحة جاهز للطباعة", en: "Example: a 12-slide lesson ready to print", ur: "مثال: 12 سلائیڈ کا سبق، پرنٹ کے لیے تیار" } },
-  { id: "business", image: "/store/sections/business.svg", title: { ar: "الأعمال والتجارة", en: "Business and trade", ur: "کاروبار اور تجارت" }, pain: { ar: "دراسات جدوى، حاسبات أرباح، عروض أسعار وإدارة مخزون.", en: "Feasibility studies, profit calculators, quotes and stock control.", ur: "فزیبلٹی اسٹڈیز، منافع کیلکولیٹر، قیمت کی پیشکشیں اور اسٹاک۔" }, example: { ar: "مثال: صافي ربح متجرك بعد العمولات والرسوم", en: "Example: your shop's net profit after commissions and fees", ur: "مثال: کمیشن اور فیس کے بعد دکان کا خالص منافع" } },
-  { id: "careers", soon: true, image: "/store/sections/careers.svg", title: { ar: "الوظائف والتطوير المهني", en: "Jobs and careers", ur: "ملازمتیں اور کیریئر" }, pain: { ar: "السير الذاتية، ملفات الأعمال والاستعداد للمقابلات.", en: "CVs, work portfolios and interview preparation.", ur: "سی وی، کام کا پورٹ فولیو اور انٹرویو کی تیاری۔" }, example: { ar: "مثال: سيرة ذاتية بالعربية والإنجليزية", en: "Example: a CV in Arabic and English", ur: "مثال: عربی اور انگریزی میں سی وی" } },
-  { id: "design", soon: true, image: "/store/sections/design.svg", title: { ar: "التصميم والإبداع", en: "Design and creativity", ur: "ڈیزائن اور تخلیق" }, pain: { ar: "عروض PowerPoint احترافية، فيديوهات إعلانية ومحتوى بصري.", en: "Professional PowerPoint, promo videos and visual content.", ur: "پروفیشنل PowerPoint، تشہیری ویڈیوز اور بصری مواد۔" }, example: { ar: "مثال: عرض تقديمي لشركتك بهويتها", en: "Example: a company deck in your own brand", ur: "مثال: آپ کی برانڈنگ میں کمپنی ڈیک" } },
-  { id: "automation", image: "/store/sections/automation.svg", title: { ar: "الذكاء الاصطناعي والأتمتة", en: "AI and automation", ur: "مصنوعی ذہانت اور آٹومیشن" }, pain: { ar: "Zero Data Entry، تحليل الملفات، التقارير الآلية ولوحات البيانات.", en: "Zero Data Entry, file analysis, automatic reports and dashboards.", ur: "Zero Data Entry، فائلوں کا تجزیہ، خودکار رپورٹس اور ڈیش بورڈز۔" }, example: { ar: "مثال: فواتيرك جدول مراجَع في دقيقة", en: "Example: your invoices as a checked table in a minute", ur: "مثال: ایک منٹ میں آپ کی انوائسز کا جانچا ہوا جدول" } },
-  { id: "engineering", image: "/store/sections/engineering.svg", title: { ar: "الهندسة وإدارة المشاريع", en: "Engineering and project management", ur: "انجینئرنگ اور پروجیکٹ مینجمنٹ" }, pain: { ar: "منتجات TASLEEM وDASHIO المتخصصة للمقاولين والمكاتب.", en: "TASLEEM and DASHIO specialist products for contractors and offices.", ur: "ٹھیکیداروں اور دفاتر کے لیے TASLEEM اور DASHIO کی خصوصی پروڈکٹس۔" }, example: { ar: "مثال: مستخلص يُراجَع مقابل العقد قبل اعتماده", en: "Example: a valuation checked against the contract before approval", ur: "مثال: منظوری سے پہلے معاہدے کے مقابل بل کی جانچ" } },
+  // The six sections of the owner's list of thirty, in its order (2026-12-24, «بنفس الشكل المطلوب»; it replaces the six of 2026-12-23). The ids stay what the
+  // store's links already use. A section whose first product is still being built is marked soon and is not shown (nothing «coming soon» on the first page).
+  { id: "automation", image: "/store/sections/automation.svg", title: { ar: "أدوات الأعمال والإدارة", en: "Business and management tools", ur: "کاروبار اور انتظام کے ٹولز" }, pain: { ar: "ملفات تتحول إلى بيانات، ولوحات، ومقارنات، وتقارير.", en: "Files turned into data, dashboards, comparisons and reports.", ur: "فائلوں سے ڈیٹا، ڈیش بورڈز، موازنے اور رپورٹس۔" }, example: { ar: "مثال: فواتيرك جدول مراجَع في دقيقة", en: "Example: your invoices as a checked table in a minute", ur: "مثال: ایک منٹ میں آپ کی انوائسز کا جانچا ہوا جدول" } },
+  { id: "business", image: "/store/sections/business.svg", title: { ar: "التجارة وأصحاب المشاريع", en: "Trade and business owners", ur: "تجارت اور کاروباری مالکان" }, pain: { ar: "ربح المتجر والمنيو، والمخزون، وعروض الأسعار.", en: "Store and menu profit, stock and quotations.", ur: "دکان اور مینیو کا منافع، اسٹاک اور قیمت کی پیشکشیں۔" }, example: { ar: "مثال: صافي ربح متجرك بعد العمولات والرسوم", en: "Example: your shop's net profit after commissions and fees", ur: "مثال: کمیشن اور فیس کے بعد دکان کا خالص منافع" } },
+  { id: "agents", image: "/store/sections/agents.svg", title: { ar: "التشغيل والوكلاء الأذكياء", en: "Operations and smart agents", ur: "آپریشنز اور ذہین ایجنٹس" }, pain: { ar: "الحجوزات، والورديات، ومتابعة العملاء، والتوظيف.", en: "Bookings, shifts, customer follow-up and hiring.", ur: "بکنگ، شفٹیں، گاہکوں کا فالو اپ اور بھرتی۔" }, example: { ar: "مثال: جدول ورديات الأسبوع بلا تعارض", en: "Example: the week's shifts with no clash", ur: "مثال: ہفتے کی شفٹیں بغیر ٹکراؤ" } },
+  { id: "careers", image: "/store/sections/careers.svg", title: { ar: "للأفراد", en: "For individuals", ur: "افراد کے لیے" }, pain: { ar: "سيرتك، وميزانيتك، وزواجك، ورحلتك.", en: "Your CV, budget, wedding and trip.", ur: "آپ کا سی وی، بجٹ، شادی اور سفر۔" }, example: { ar: "مثال: كم يبقى من راتبك بعد كل التزام", en: "Example: what is left of your salary after every commitment", ur: "مثال: ہر ذمہ داری کے بعد تنخواہ میں کیا بچتا ہے" } },
+  { id: "education", image: "/store/sections/education.svg", title: { ar: "التعليم والعقارات والاستثمار", en: "Education, real estate and investment", ur: "تعلیم، رئیل اسٹیٹ اور سرمایہ کاری" }, pain: { ar: "دراسات الجدوى، ومخاطر الاستثمار، والعقار، والدروس.", en: "Feasibility, investment risk, property and lessons.", ur: "فزیبلٹی، سرمایہ کاری کا خطرہ، جائیداد اور اسباق۔" }, example: { ar: "مثال: الشهر الذي تسترد فيه رأس مالك", en: "Example: the month you get your capital back", ur: "مثال: وہ مہینہ جب آپ کا سرمایہ واپس آتا ہے" } },
+  { id: "engineering", image: "/store/sections/engineering.svg", title: { ar: "المنصات المتخصصة", en: "Specialist platforms", ur: "خصوصی پلیٹ فارمز" }, pain: { ar: "TASLEEM وDASHIO للمقاولين والمكاتب وملاك المشاريع.", en: "TASLEEM and DASHIO for contractors, offices and project owners.", ur: "ٹھیکیداروں، دفاتر اور پروجیکٹ مالکان کے لیے TASLEEM اور DASHIO۔" }, example: { ar: "مثال: مستخلص يُراجَع مقابل العقد قبل اعتماده", en: "Example: a valuation checked against the contract before approval", ur: "مثال: منظوری سے پہلے معاہدے کے مقابل بل کی جانچ" } },
 ];
 
 export const STORE_ROLES: readonly { id: StoreRole; title: Words }[] = [
@@ -83,31 +84,34 @@ export type StorePitch = {
   seo?: { title: Words; description: Words };
   audience?: Words;
   faq?: readonly { q: Words; a: Words }[];
+  /** What the tool covers today and nothing more, said by the page's title (shared/storeTryoutPages.ts). */
+  covers?: Words;
 };
 
 const ALL_SECTORS: StoreSector[] = ["small_business", "retail", "restaurants", "contracting", "real_estate", "consulting", "project_owner"];
 
 export const STORE_PITCHES: readonly StorePitch[] = [
   {
-    id: "ZERO_DATA_ENTRY", needs: ["automation", "business"], roles: ["finance", "owner", "operations"], sectors: ALL_SECTORS, readiness: "live",
-    // owner 2026-12-22 «وسع دائرة ZDE للجميع»: for any business, the tax invoice first (its reader is not construction-specific); the site documents follow
-    outcome: { ar: "فواتيرك وتقاريرك جدولٌ مراجَع في دقيقة، بلا كتابة يدوية", en: "Your invoices and reports become a checked table in a minute, with no typing" },
-    problem: { ar: "في أي نشاط تجاري، يقضي أحدهم ساعات في نسخ الفواتير والتقارير إلى Excel، ويمر خطأ في الضريبة أو المجموع دون أن يلاحظه أحد.", en: "In any business, someone spends hours copying invoices and reports into Excel, and a wrong VAT or total slips through unnoticed." },
-    solution: { ar: "ارفع الفاتورة كما هي بصيغة Word أو PDF: يُقرأ رقمها وتاريخها ومورّدها ورقمها الضريبي ومبالغها، وتُراجع ضريبة 15% والإجمالي، ويُعلَّم كل فرق قبل أن تُدفع. ويقرأ كذلك التقرير اليومي للموقع وطلب الفحص والمستخلص.", en: "Upload the invoice as it is, in Word or PDF: its number, date, supplier, VAT number and amounts are read, the 15% VAT and the total checked, and every difference flagged before it is paid. It also reads site daily reports, inspection requests and payment claims." },
-    outputs: [{ ar: "حقول الفاتورة مرتبة: الرقم والتاريخ والمورد والرقم الضريبي والمبالغ", en: "The invoice's fields in order: number, date, supplier, VAT number and amounts" }, { ar: "قائمة الفروق بين المكتوب والمحسوب", en: "A list of differences between what was written and what adds up" }, { ar: "ملف Excel بعد الاشتراك", en: "An Excel file once subscribed" }],
-    how: [{ ar: "ارفع فاتورة أو تقريراً بصيغة Word أو PDF", en: "Upload an invoice or a report, in Word or PDF" }, { ar: "راجع الجدول والفروق المعلّمة", en: "Review the table and the flagged differences" }, { ar: "اشترك لتصدّر وتحتفظ بالنتائج", en: "Subscribe to export and keep the results" }],
-    priceSkus: ["DOCS_EMPLOYEE"], preview: "zero-data-entry-example",
-    limits: { ar: "الملفات الممسوحة ضوئياً (صور) لا تُقرأ بعد؛ Word وPDF النصي فقط.", en: "Scanned image files are not read yet: Word and text PDF only." },
-    // server/zeroDataEntry.ts: the file is read in memory and never kept, and nothing is written
+    id: "ZERO_DATA_ENTRY", needs: ["automation"], roles: ["finance", "owner", "operations"], sectors: ALL_SECTORS, readiness: "live",
+    // coordinator 2026-12-25: what the page offers is the e-invoice month checker (ZATCA XML), which passed quality (freeze 365906ac); the reader of PDF,
+    // Word and photos has not passed and is not promised here (it stays closed, shared/storeCatalog.ts OWN_FILE_CLOSED)
+    outcome: { ar: "فواتير الشهر الإلكترونية مفحوصة بقواعد الهيئة، فاتورةً فاتورة", en: "A month of e-invoices checked against ZATCA's rules, invoice by invoice" },
+    problem: { ar: "تصلك فواتير إلكترونية كثيرة كل شهر، وفيها أحياناً ضريبة أو إجمالي محسوب خطأ أو حقل ينقصه المعيار، ولا يراه أحد حتى تُخصم الضريبة أو تُدفع الفاتورة.", en: "Many e-invoices arrive each month, and some carry a wrong VAT or total, or a field the standard requires is missing, and nobody sees it until the VAT is claimed or the invoice is paid." },
+    solution: { ar: "ارفع ملفات XML لفواتير الشهر كلها مرة واحدة (أو PDF/A-3 فيه ملف XML). يُعاد حساب كل فاتورة من أسطرها بقواعد معيار الهيئة، فترى كم فاتورة لم نجد فيها خطأ، وأي فاتورة تُرد للمورد وبكم ريال، مع رسالة جاهزة له.", en: "Upload the month's XML invoices all at once (or PDF/A-3 with the XML inside). Each invoice is worked out again from its lines with ZATCA's standard, so you see how many have no error we found, which ones go back to the supplier and by how many riyals, with a message ready for the supplier." },
+    outputs: [{ ar: "عدد الفواتير التي لم نجد فيها خطأ، والتي تُرد، والأسئلة لك", en: "How many invoices have no error we found, how many go back, and the questions for you" }, { ar: "لكل فاتورة تُرد: السبب، وما في الفاتورة وما الصحيح، ورسالة للمورد", en: "For each invoice to send back: the cause, what it says and what is right, and a message for the supplier" }, { ar: "ملف Excel للشهر في النسخة الكاملة", en: "The month's Excel file in the full version" }],
+    how: [{ ar: "ارفع ملفات XML لفواتير الشهر", en: "Upload the month's XML invoices" }, { ar: "راجع ما يُرد للمورد والأسئلة", en: "Review what goes back to suppliers, and the questions" }, { ar: "انسخ رسالة المورد، وصدّر الشهر في النسخة الكاملة", en: "Copy the supplier's message, and export the month in the full version" }],
+    priceSkus: ["DOCS_EMPLOYEE"],
+    limits: { ar: "يفحص ملفات XML للفاتورة الإلكترونية فقط، ولا يقرأ ملفات PDF العادية أو الصور. لا يتحقق من صحة التوقيع الرقمي ولا من ترتيب العناصر.", en: "It checks e-invoice XML files only, and doesn't read ordinary PDFs or photos. It doesn't check the digital signature's validity or the order of elements." },
+    // server/zatcaTry.ts: the files are read in memory on the server and never kept
     seo: {
-      title: { ar: "تحويل الفواتير والتقارير من PDF وWord إلى جدول Excel مراجَع | موظف المستندات من داشيو", en: "Turn PDF and Word invoices and reports into checked Excel tables | DASHIO" },
-      description: { ar: "ارفع فاتورة أو تقريراً بصيغة PDF أو Word، وشاهد جدولاً مراجَعاً: الحقول مستخرجة، والضريبة والمجاميع محسوبة، والمكرر والناقص معلّم قبل أي إدخال.", en: "Upload a PDF or Word invoice or report and see a checked table: the fields read, the VAT and totals worked out, and what is duplicated or missing flagged before anything is entered." },
+      title: { ar: "فحص فواتير الشهر الإلكترونية (XML) بقواعد هيئة الزكاة والضريبة والجمارك | داشيو", en: "Check a month of ZATCA e-invoices (XML) | DASHIO" },
+      description: { ar: "ارفع ملفات XML لفواتير الشهر، فيُعاد حساب كل فاتورة من أسطرها بقواعد معيار الهيئة، وتعرف ما يُرد للمورد وبكم ريال، مع رسالة جاهزة له.", en: "Upload a month's XML e-invoices: each is worked out again from its lines against ZATCA's standard, and you see what goes back to the supplier and by how much, with a message ready." },
     },
-    audience: { ar: "أي نشاط تجاري: المحاسبون وأصحاب المحلات والشركات الصغيرة والمكاتب، ومهندسو المواقع ومديرو المشاريع، وكل من تصله فواتير أو تقارير يعيد كتابتها في Excel.", en: "Any business: accountants, shop owners, small companies and offices, site engineers and project managers, and anyone who receives invoices or reports and retypes them into Excel." },
+    audience: { ar: "المحاسبون وأصحاب الشركات والمتاجر الذين تصلهم فواتير إلكترونية من الموردين كل شهر.", en: "Accountants and business owners who receive e-invoices from suppliers every month." },
     faq: [
-      { q: { ar: "هل يُحفظ ملفي؟", en: "Is my file kept?" }, a: { ar: `لا. ${ZDE_PRIVACY.ar} ونسختك تبقى عندك.`, en: `No. ${ZDE_PRIVACY.en} Your own copy stays with you.` } },
-      { q: { ar: "هل هو للمقاولات فقط؟", en: "Is it only for contracting?" }, a: { ar: "لا. الفاتورة الضريبية تُقرأ لأي نشاط تجاري. التقرير اليومي وطلب الفحص والمستخلص مستندات المقاولات، ويقرؤها كذلك. أي مستند غير هذه الأنواع الأربعة يُرفض اليوم برسالة واضحة.", en: "No. A tax invoice is read for any business. Site daily reports, inspection requests and payment claims are contracting documents, and it reads them too. Any other kind of document is refused today with a clear message." } },
-      { q: { ar: "هل يكتب في نظامي أو يغيّر التقرير؟", en: "Does it write into my system or change the report?" }, a: { ar: "لا. يعرض لك ما قرأه وما لا يتطابق، وأنت تقرر. التصدير إلى Excel يُفتح بعد الاشتراك.", en: "No. It shows you what it read and what does not add up, and you decide. Export to Excel opens once you subscribe." } },
+      { q: { ar: "هل تُحفظ ملفاتي؟", en: "Are my files kept?" }, a: { ar: "لا. تُرسل الملفات إلى خادمنا وتُقرأ في الذاكرة أثناء الطلب ولا تُحفظ، ونسختك تبقى عندك.", en: "No. The files are sent to our server, read in memory during the request and not kept. Your own copy stays with you." } },
+      { q: { ar: "هل يقرأ ملفات PDF أو صور الفواتير؟", en: "Does it read PDFs or photos of invoices?" }, a: { ar: "لا. يفحص ملف XML للفاتورة الإلكترونية، أو PDF/A-3 المضمّن فيه XML. أما إيصال برمز QR فيُقرأ رمزه فقط، والملف بلا XML يُسمّى ومعه رسالة تطلبه من المورد.", en: "No. It checks the e-invoice's XML file, or a PDF/A-3 with the XML inside. A receipt with a QR code has only its code read, and a file with no XML is named, with a message asking the supplier for it." } },
+      { q: { ar: "هل يعني أن الهيئة تقبل الفاتورة؟", en: "Does it mean ZATCA accepts the invoice?" }, a: { ar: "لا. يفحص قواعد المعيار وحقول UBL 2.1 وأنواع قيمها، ولا يتحقق من صحة التوقيع الرقمي ولا من ترتيب العناصر، فلا يغني عن فحص الهيئة.", en: "No. It checks the standard's rules and UBL 2.1's fields and data types, not the digital signature's validity or the order of elements, so it doesn't replace ZATCA's own checks." } },
     ],
   },
   {
@@ -121,12 +125,12 @@ export const STORE_PITCHES: readonly StorePitch[] = [
     limits: { ar: "معاينة: التشغيل المجدول على المحرك الحي لم يُثبت بعد.", en: "Preview: the scheduled run on the live engine is not proven yet." },
   },
   {
-    id: "INVEST", needs: ["business"], roles: ["owner", "finance"], sectors: ["real_estate", "project_owner"], readiness: "live",
+    id: "INVEST", needs: ["education"], roles: ["owner", "finance"], sectors: ["real_estate", "project_owner"], readiness: "live",
     outcome: { ar: "اعرف أقصى ثمن للأرض قبل أن تفاوض", en: "Know the most you can pay for the land before you negotiate" },
     problem: { ar: "دراسة الجدوى ملف ثابت؛ كل سؤال «ماذا لو» يحتاج نسخة جديدة ويوماً من العمل.", en: "A feasibility study is a fixed file: every “what if” needs a new copy and a day of work." },
     solution: { ar: "استورد دراستك من Excel فتصبح محاكياً: سعر التعادل، وأقصى ثمن للأرض لهامش تختاره، والتدفق الشهري وIRR وNPV، ومقارنة الخيارات.", en: "Import your Excel study and it becomes a simulator: break-even price, the most you can pay for the land for the margin you choose, monthly cash flow, IRR and NPV, and options compared." },
     outputs: [{ ar: "تقرير جدوى PDF بالعربية والإنجليزية", en: "A feasibility report as PDF, in Arabic and English" }, { ar: "حساسية السعر والتكلفة والمدة", en: "Sensitivity to price, cost and duration" }, { ar: "متابعة الدراسة أمام الأرقام الفعلية", en: "The study followed against the actual figures" }],
-    how: [{ ar: "استورد ملف الدراسة أو أدخل الأرقام", en: "Import the study file or enter the figures" }, { ar: "حرّك الهامش والسعر وشاهد الأثر", en: "Move the margin and the price and watch the effect" }, { ar: "صدّر التقرير بعد الاشتراك", en: "Export the report once subscribed" }],
+    how: [{ ar: "استورد ملف الدراسة أو أدخل الأرقام", en: "Import the study file or enter the figures" }, { ar: "حرّك الهامش والسعر وشاهد الأثر", en: "Move the margin and the price and watch the effect" }, { ar: "صدّر التقرير في النسخة الكاملة", en: "Export the report in the full version" }],
     priceSkus: ["INVEST", "INVEST_STUDY"], preview: "invest-report",
   },
   {
@@ -137,7 +141,12 @@ export const STORE_PITCHES: readonly StorePitch[] = [
     outputs: [{ ar: "تقرير مراجعة بالبنود المعلّمة وسبب كل منها", en: "A review report of flagged lines, each with its reason" }, { ar: "المبلغ الموصى باعتماده مقابل المُطالَب به", en: "The amount recommended for approval against the amount claimed" }, { ar: "شهادة دفع PDF وExcel باللغتين بعد الاشتراك", en: "A payment certificate as PDF and Excel, in both languages, once subscribed" }],
     how: [{ ar: "املأ قالب Excel: العقد والبنود والمستخلص", en: "Fill the Excel template: contract, items and the valuation" }, { ar: "تعمل 13 قاعدة مراجعة فوراً", en: "13 review rules run at once" }, { ar: "اعتمد أو أعد المستخلص بالأسباب", en: "Approve, or send it back with the reasons" }],
     priceSkus: [], preview: "money-screens",
-    limits: { ar: "لم تُفتح تجربته للزوار بعد: شاشاته هنا ببيانات اصطناعية، ويُطلب تفعيله من تسليم.", en: "Its trial is not open to visitors yet: its screens are shown here with synthetic data, and TASLEEM turns it on for you on request." },
+    limits: { ar: "قيد الاختبار ولا يُباع بعد. شاشاته هنا ببيانات اصطناعية، وتجربته لم تُفتح للزوار.", en: "Under test, and not on sale yet. Its screens are shown here with synthetic data, and its trial is not open to visitors." },
+    faq: [
+      { q: { ar: "هل أستطيع شراءه اليوم؟", en: "Can I buy it today?" }, a: { ar: "ليس بعد. هو قيد الاختبار، ويُفتح للبيع بعد أن يجتازه. اترك رقمك في النموذج ونخبرك.", en: "Not yet. It is under test, and goes on sale once it passes. Leave your number in the form and we will tell you." } },
+      { q: { ar: "كم سيكون سعره؟", en: "What will it cost?" }, a: { ar: "99 ريالاً شهرياً لكل مشروع، أو 45 ريالاً لكل مستخلص، قبل الضريبة (113.85 أو 51.75 شامل الضريبة).", en: "SAR 99 a month per project, or SAR 45 per valuation, before VAT (113.85 or 51.75 with VAT)." } },
+      { q: { ar: "أين سيعمل؟", en: "Where will it run?" }, a: { ar: "على منصة تسليم، بحساب شركتك هناك.", en: "On the TASLEEM platform, with your company's account there." } },
+    ],
   },
   {
     id: "TSL-VALUATIONS", needs: ["engineering"], roles: ["finance", "operations"], sectors: ["contracting", "consulting"], readiness: "live",
@@ -224,9 +233,9 @@ export const STORE_PITCHES: readonly StorePitch[] = [
     id: "COLLECTIONS", needs: ["business"], roles: ["finance", "owner"], sectors: ["contracting", "consulting", "real_estate"], readiness: "live",
     outcome: { ar: "اعرف من يدين لك ومتى، ورسالة التذكير جاهزة", en: "Know who owes you and since when, with the reminder ready" },
     problem: { ar: "فواتير ومستخلصات متأخرة لا يتابعها أحد حتى يضيق النقد.", en: "Overdue invoices and claims nobody chases until cash gets tight." },
-    solution: { ar: "ارفع فواتيرك أو مستخلصاتك فيرتّب المتأخرات حسب العمر ويجهّز رسالة التذكير لكل عميل، وأنت من يرسلها.", en: "Upload your invoices or claims: it sorts what is overdue by age and prepares each customer's reminder, which you send yourself." },
-    outputs: [{ ar: "أعمار المتأخرات لكل عميل", en: "The age of what each customer owes" }, { ar: "رسالة تذكير جاهزة لكل عميل", en: "A ready reminder for each customer" }],
-    how: [{ ar: "ارفع ملف الفواتير", en: "Upload the invoices file" }, { ar: "راجع الأعمار والأولويات", en: "Review the ages and priorities" }, { ar: "أرسل التذكير بنفسك", en: "Send the reminder yourself" }],
+    solution: { ar: "أعطه كشف الذمم كما هو. يسألك عما لا يتضح ولا يخمّن، وتؤكد أنت ما قرأه، ثم يقول لك كل يوم من تذكّر وبكم، والرسالة جاهزة، وأنت من يرسلها.", en: "Give it your receivables sheet as it is. It asks about what isn't clear instead of guessing, you confirm what it read, and then every day it tells you who to remind and for how much, with the message ready for you to send." },
+    outputs: [{ ar: "قائمة اليوم: من تذكّر، وبكم، وبأي نبرة", en: "Today's list: who to remind, for how much, in what tone" }, { ar: "رسالة جاهزة لكل عميل بالعربي أو الإنجليزي", en: "A ready message for each customer, in Arabic or English" }, { ar: "ما تغيّر بين ملف وآخر: من سدد، ومن زاد دينه", en: "What changed from one file to the next: who paid, who owes more" }],
+    how: [{ ar: "أعطه ملف Excel أو CSV", en: "Give it an Excel or CSV file" }, { ar: "أجب عن أسئلته بلمسة، وأكّد ما قرأه", en: "Answer its questions with a tap, and confirm what it read" }, { ar: "افتح الرسالة في واتسابك أو بريدك وأرسلها", en: "Open the message in your WhatsApp or email and send it" }],
     priceSkus: ["COLLECTIONS"],
   },
   // The eight ready solutions (owner 2026-12-23, drizzle/0086): they open in the browser on made-up data; a purchase unlocks the full version.
@@ -235,7 +244,7 @@ export const STORE_PITCHES: readonly StorePitch[] = [
     outcome: { ar: "اعرف كم يبقى لك فعلاً من كل طلب في متجرك", en: "Know what you really keep from every order in your store" },
     problem: { ar: "عمولة المنصة والشحن والإعلان والمرتجعات والضريبة تأكل الربح، فتبيع كثيراً ويبقى لك قليل.", en: "Platform fees, shipping, ads, returns and VAT eat the margin, so you sell a lot and keep little." },
     solution: { ar: "أدخل سعر منتجك وتكاليفه واختر منصتك، فيُحسب صافي ربحك من كل طلب وفي الشهر، وأين يذهب سعر البيع، وأقل سعر بلا خسارة، وأكبر ثلاثة تغييرات ترفع ربحك.", en: "Enter your product's price and costs and pick your platform: your net profit per order and per month, where the price goes, the lowest price without a loss, and the three changes that lift profit most are worked out." },
-    outputs: [{ ar: "صافي الربح من كل طلب وفي الشهر", en: "Net profit per order and per month" }, { ar: "أين يذهب سعر البيع", en: "Where the selling price goes" }, { ar: "أقل سعر بلا خسارة وأقصى ما تدفعه للإعلان", en: "The lowest price without a loss and the most you can spend on ads" }, { ar: "ملف Excel كامل بعد الشراء", en: "A full Excel file after purchase" }],
+    outputs: [{ ar: "صافي الربح من كل طلب وفي الشهر", en: "Net profit per order and per month" }, { ar: "أين يذهب سعر البيع", en: "Where the selling price goes" }, { ar: "أقل سعر بلا خسارة وأقصى ما تدفعه للإعلان", en: "The lowest price without a loss and the most you can spend on ads" }, { ar: "ملف Excel بكل الأرقام في النسخة الكاملة", en: "An Excel file with every figure in the full version" }],
     how: [{ ar: "أدخل السعر والتكاليف", en: "Enter the price and costs" }, { ar: "اختر منصتك", en: "Pick your platform" }, { ar: "طبّق التغيير الأقوى", en: "Apply the strongest change" }],
     priceSkus: ["PROFIT_LENS"],
   },
@@ -285,7 +294,7 @@ export const STORE_PITCHES: readonly StorePitch[] = [
     priceSkus: ["QUOTE_BUILDER"],
   },
   {
-    id: "SMART_COMPARE", needs: ["business"], roles: ["finance", "owner", "operations", "sales"], sectors: ["contracting", "restaurants", "retail"], readiness: "live",
+    id: "SMART_COMPARE", needs: ["automation"], roles: ["finance", "owner", "operations", "sales"], sectors: ["contracting", "restaurants", "retail"], readiness: "live",
     outcome: { ar: "اعرف أي عروض الموردين أوفر فعلاً، وعلى ماذا تفاوض", en: "Know which supplier quote is really cheaper, and what to negotiate" },
     problem: { ar: "كل مورد يكتب عرضه بطريقته ووحداته، بعضها شامل الضريبة وبعضها لا، فتضيع المقارنة.", en: "Every supplier writes the quote their own way and in their own units, some with VAT and some without, so comparing gets lost." },
     solution: { ar: "الصق العروض أو ارفعها، فتُطابق البنود رغم اختلاف كتابتها وتُوحّد الوحدات والضريبة، ويُحسب أفضل مورد وأفضل تقسيم ونقاط التفاوض.", en: "Paste or upload the quotes: the lines are matched however they are written, units and VAT aligned, and the best supplier, the best split and the points to negotiate worked out." },
@@ -316,6 +325,8 @@ export const STORE_PITCHES: readonly StorePitch[] = [
     solution, outputs: [solution], how: [{ ar: "اطلب الخدمة من حسابك", en: "Order the service from your account" }, { ar: "نتفق على النطاق والموعد", en: "We agree the scope and the date" }, { ar: "تستلم الملف", en: "You receive the file" }],
     priceSkus: [id],
   })),
+  // The newer try-outs of the owner's list (shared/storeTryouts.ts): the card's words here; the page's own words are joined on the page (shared/storeTryoutPages.ts)
+  ...TRYOUTS.map((item): StorePitch => ({ id: item.id, needs: [item.need], roles: item.roles, sectors: item.sectors, readiness: "live", outcome: item.outcome, problem: item.outcome, solution: item.outcome, outputs: item.outputs, how: item.outputs, priceSkus: [] })),
   {
     id: "FOLLOW_UP_WHATSAPP", needs: ["automation"], roles: ["operations", "owner"], sectors: ["contracting"], readiness: "soon",
     outcome: { ar: "متابعة فريق الموقع على واتساب دون مكالمات", en: "Follow the site team up on WhatsApp without phone calls" },

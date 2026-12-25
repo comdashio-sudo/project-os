@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" data-own="closed">
+<html lang="ar" dir="rtl" data-langs="ar en ur" data-own="closed">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Profit Lens · حاسبة الربح الحقيقي</title>
-<meta name="claude:search" content="An interactive profit diagnosis tool for online store sellers, in Arabic and English. The seller enters price, product cost, shipping, platform commission, payment fee, ads, returns and monthly orders; the page shows the true net profit per order and per month, where the price goes, the biggest money leak, three ranked actions with their gain, and a before and after plan. Navy and turquoise, like a unit economics or margin calculator.">
+<meta name="claude:search" content="An interactive profit diagnosis tool for online store sellers, in Arabic and English. The seller enters price, product cost, shipping, platform commission, payment fee, ads, returns and monthly orders; the page shows the true net profit per order and per month, where the price goes, the biggest money leak, three ranked actions with their gain, and a before and after plan. Each typed number is shown as it was read, a value that reads two ways is asked first, VAT registration threshold and break-even warnings, platform presets with sources. Navy and turquoise, like a unit economics or margin calculator.">
 <link rel="stylesheet" href="../kit/plex-alias.css">
 <style>
 :root{color-scheme:dark;--bg:#0B1A2E;--card:#102440;--deep:#123A63;--tq:#2ED3C6;--ink:#EAF2F8;--mut:#9DB3C8;--line:#1E3A5C;--bad:#FF7A7A;--warn:#F5C46B;--r-s:10px;--r-m:16px;--r-l:24px}
@@ -13,6 +13,10 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans
 .wrap{max-width:1240px;margin:0 auto;padding:0 20px}
 header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 0}
 .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px}
+/* owner 2026-12-23 («لم اعرف كيف اعود للقائمة»): the same way back to the store as the other tools */
+.back{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px 0 10px;border-radius:999px;background:var(--tq);color:var(--bg);font-weight:700;font-size:14px;text-decoration:none}
+.back svg{width:16px;height:16px;flex:none}[dir=ltr] .back svg{transform:scaleX(-1)}.back .bs{display:none}
+@media(max-width:520px){.back .bl{display:none}.back .bs{display:inline}header .brand{display:none}header .back{margin-inline-end:auto}}
 .brand svg{width:36px;height:36px;flex:none}
 button{font:inherit;font-size:15px;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
 button:focus-visible,input:focus-visible{outline:3px solid var(--tq);outline-offset:2px}
@@ -38,6 +42,9 @@ label{display:block;font-size:14px;color:var(--mut)}
 .in select option{background:var(--card);color:var(--ink)}
 label.full{margin-bottom:12px}
 .in span{padding:0 12px;color:var(--mut);font-size:13px;white-space:nowrap}
+.in:has([aria-invalid=true]),.target input[aria-invalid=true]{border-color:var(--bad);box-shadow:0 0 0 1px var(--bad)}
+.err{margin:12px 0 0;padding:10px 14px;border-radius:var(--r-s);border:1px solid var(--bad);color:var(--ink);background:rgba(255,122,122,.1);font-size:14px;white-space:pre-line}
+.err[hidden]{display:none}
 .tog{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--ink);margin:0 0 16px;min-height:44px;cursor:pointer}
 .tog input{width:22px;height:22px;accent-color:var(--tq);flex:none}
 .note{color:var(--mut);font-size:13px;margin:6px 0 0}
@@ -66,7 +73,7 @@ label.full{margin-bottom:12px}
 .bars .v{text-align:end;font-variant-numeric:tabular-nums}
 .diag{margin:22px 0 0;background:linear-gradient(135deg,var(--deep),var(--card));border:1px solid var(--line);border-radius:var(--r-l);padding:22px}
 .diag h2{font-size:22px;margin:0 0 6px}
-.diag .say{font-size:18px;margin:0 0 18px;max-width:75ch}
+.diag .say{font-size:18px;margin:0 0 18px;max-width:75ch;white-space:pre-line}
 .acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 @media(max-width:820px){.acts{grid-template-columns:minmax(0,1fr)}}
 .act{background:var(--bg);border:1px solid var(--line);border-radius:var(--r-m);padding:16px;display:grid;gap:6px;align-content:start}
@@ -97,30 +104,66 @@ label.full{margin-bottom:12px}
 .how li b{display:block;color:var(--tq);margin-bottom:4px}
 footer a{color:var(--tq)}.note a{color:var(--tq)}
 footer{border-top:1px solid var(--line);padding:18px 0 28px;color:var(--mut);font-size:13px}
+#lang{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;flex:none;max-width:9.5em}
+#lang:focus-visible{outline:3px solid var(--tq);outline-offset:2px}
+#lang option{background:var(--card);color:var(--ink)}
+header .brand{min-width:0}header .brand span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(prefers-reduced-motion:no-preference){.bars .t i,.gauge .fg{transition:all .35s ease}}
+.fld{display:block}
+.fld>label{display:block;font-size:14px;color:var(--mut)}
+.und{display:block;margin-top:4px;font-size:13px;color:var(--tq);font-variant-numeric:tabular-nums}
+.und[hidden],.ask[hidden],.warns[hidden],.last[hidden],.own-off[hidden]{display:none}
+.und button{min-height:28px;padding:0 10px;font-size:13px;margin-inline-start:6px;border-color:var(--tq);color:var(--tq)}
+.ask{margin-top:6px;padding:10px 12px;border:1px solid var(--warn);border-radius:var(--r-s);background:rgba(245,196,107,.08);font-size:14px;display:grid;gap:8px}
+.ask p{margin:0}
+.ask .opts{display:flex;flex-wrap:wrap;gap:8px}
+.ask .opts button{border-color:var(--warn);color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums;direction:ltr}
+.ask .w{color:var(--mut);font-size:13px}
+.in:has(input[data-ask=true]){border-color:var(--warn);box-shadow:0 0 0 1px var(--warn)}
+.check{margin:0;padding:12px 14px;border-radius:var(--r-m);background:var(--bg);border:1px solid var(--line);font-size:14px;color:var(--ink);line-height:1.7}
+.check b{color:var(--tq)}
+.last{margin:0;font-size:13px;color:var(--mut);display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.last button{min-height:32px;padding:0 12px;font-size:13px}
+.own-off{margin:0 0 14px;padding:10px 14px;border-radius:var(--r-s);border:1px solid var(--warn);background:rgba(245,196,107,.08);font-size:14px}
+.warns{list-style:none;margin:0 0 18px;padding:0;display:grid;gap:8px}
+.warns li{padding:10px 14px;border-radius:var(--r-s);background:var(--bg);border-inline-start:4px solid #4E7BA6;font-size:15px;max-width:90ch}
+.warns li.bad{border-color:var(--bad)}.warns li.warn{border-color:var(--warn)}
+.act .vl{font-variant-numeric:tabular-nums;color:var(--ink);font-weight:600}
+.act .t{font-weight:700;font-size:16px}
+.presets{margin-top:18px}
+.presets summary{cursor:pointer;color:var(--tq);font-weight:600;min-height:44px;display:flex;align-items:center}
+.scroll{overflow-x:auto}
+.presets table{border-collapse:collapse;width:100%;font-size:13px;min-width:720px}
+.presets th,.presets td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}
+.presets td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.presets a{color:var(--tq)}
+.how ol{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+input:disabled,select:disabled{opacity:.55;cursor:not-allowed}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
+    <a class="back" href="/products" data-back><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M7 4l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="bl" data-t="back">رجوع للمتجر</span><span class="bs" data-t="backShort">المتجر</span></a>
     <div class="brand"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#123A63"/><path d="M19 15h11a17 17 0 0 1 0 34H19z" fill="none" stroke="#fff" stroke-width="7" stroke-linejoin="round"/><rect x="35" y="37" width="15" height="6" rx="3" fill="#2ED3C6"/></svg><span>DASHIO · Profit Lens</span></div>
-    <button id="lang" type="button">English</button>
+    <select id="lang" aria-label="Language · اللغة · زبان"><option value="ar">العربية</option><option value="en">English</option><option value="ur">اردو</option></select>
   </header>
 
   <section class="hero">
     <h1 data-t="h1">تبيع كثيراً… فكم <em>يبقى لك</em> فعلاً؟</h1>
-    <p class="lead" data-t="lead">اكتب سعر منتجك وتكاليفه. يحسب Profit Lens ربحك الصافي من كل طلب ومن كل شهر، ويكشف أين تتسرب أموالك، ويرتّب لك أكثر التغييرات ربحاً.</p>
+    <p class="lead" data-t="lead">اكتب سعر منتجك وتكاليفه. يحسب Profit Lens ربحك الصافي من كل طلب ومن كل شهر، ويكشف أين تتسرب أموالك، ويرتّب لك خطوات تستطيع تنفيذها مع مكسب كل خطوة.</p>
   </section>
 
   <div class="grid">
     <form class="card" id="f" autocomplete="off">
       <h2 data-t="inTitle">بيانات المنتج</h2>
+      <p class="own-off" id="ownOff" data-t="ownOff" hidden>إدخال أرقامك الخاصة متوقف مؤقتاً. يمكنك رؤية المثال كاملاً.</p>
       <fieldset>
         <legend data-t="gSale">البيع</legend>
         <div class="fields">
-          <label><span data-t="price">سعر البيع للعميل</span><div class="in"><input id="price" inputmode="decimal" value="100"><span data-t="sar">ر.س</span></div></label>
-          <label><span data-t="product">تكلفة المنتج عليك</span><div class="in"><input id="product" inputmode="decimal" value="44"><span data-t="sar">ر.س</span></div></label>
-          <label><span data-t="orders">طلبات الشهر</span><div class="in"><input id="orders" inputmode="numeric" value="300"><span data-t="ord">طلب</span></div></label>
+          <div class="fld"><label for="price" data-t="price">سعر البيع للعميل</label><div class="in"><input id="price" inputmode="decimal" value="100"><span data-t="sar">ر.س</span></div><small class="und" id="u-price" hidden></small><div class="ask" id="a-price" role="group" hidden></div></div>
+          <div class="fld"><label for="product" data-t="product">تكلفة المنتج عليك</label><div class="in"><input id="product" inputmode="decimal" value="44"><span data-t="sar">ر.س</span></div><small class="und" id="u-product" hidden></small><div class="ask" id="a-product" role="group" hidden></div></div>
+          <div class="fld"><label for="orders" data-t="orders">طلبات الشهر</label><div class="in"><input id="orders" inputmode="numeric" value="300"><span data-t="ord">طلب</span></div><small class="und" id="u-orders" hidden></small><div class="ask" id="a-orders" role="group" hidden></div></div>
         </div>
         <label class="tog"><input type="checkbox" id="vatReg"><span data-t="vatReg">منشأتي مسجلة في ضريبة القيمة المضافة (15%)</span></label>
       </fieldset>
@@ -128,31 +171,34 @@ footer{border-top:1px solid var(--line);padding:18px 0 28px;color:var(--mut);fon
         <legend data-t="gFees">الرسوم والعمولات</legend>
         <label class="full"><span data-t="platform">منصة البيع وطريقة الدفع</span><div class="in"><select id="platform"></select></div></label>
         <div class="fields">
-          <label><span data-t="commission">عمولة المنصة</span><div class="in"><input id="commission" inputmode="decimal" value="0"><span>%</span></div></label>
-          <label><span data-t="payment">رسوم بوابة الدفع</span><div class="in"><input id="payment" inputmode="decimal" value="2.2"><span>%</span></div></label>
-          <label><span data-t="payFixed">رسوم ثابتة لكل عملية</span><div class="in"><input id="payFixed" inputmode="decimal" value="1"><span data-t="sarEx">ر.س قبل الضريبة</span></div></label>
+          <div class="fld"><label for="commission" data-t="commission">عمولة المنصة</label><div class="in"><input id="commission" inputmode="decimal" value="0"><span>%</span></div><small class="und" id="u-commission" hidden></small><div class="ask" id="a-commission" role="group" hidden></div></div>
+          <div class="fld"><label for="payment" data-t="payment">رسوم بوابة الدفع</label><div class="in"><input id="payment" inputmode="decimal" value="2.2"><span>%</span></div><small class="und" id="u-payment" hidden></small><div class="ask" id="a-payment" role="group" hidden></div></div>
+          <div class="fld"><label for="payFixed" data-t="payFixed">رسوم ثابتة لكل عملية</label><div class="in"><input id="payFixed" inputmode="decimal" value="1"><span data-t="sarEx">ر.س قبل الضريبة</span></div><small class="und" id="u-payFixed" hidden></small><div class="ask" id="a-payFixed" role="group" hidden></div></div>
         </div>
       </fieldset>
       <fieldset>
         <legend data-t="gOrder">تكاليف كل طلب</legend>
         <div class="fields">
-          <label><span data-t="shipping">الشحن على حسابك</span><div class="in"><input id="shipping" inputmode="decimal" value="20"><span data-t="sar">ر.س</span></div></label>
-          <label><span data-t="packaging">التغليف</span><div class="in"><input id="packaging" inputmode="decimal" value="3"><span data-t="sar">ر.س</span></div></label>
-          <label><span data-t="ads">الإعلان لكل طلب</span><div class="in"><input id="ads" inputmode="decimal" value="17"><span data-t="sar">ر.س</span></div></label>
+          <div class="fld"><label for="shipping" data-t="shipping">الشحن على حسابك</label><div class="in"><input id="shipping" inputmode="decimal" value="20"><span data-t="sar">ر.س</span></div><small class="und" id="u-shipping" hidden></small><div class="ask" id="a-shipping" role="group" hidden></div></div>
+          <div class="fld"><label for="packaging" data-t="packaging">التغليف</label><div class="in"><input id="packaging" inputmode="decimal" value="3"><span data-t="sar">ر.س</span></div><small class="und" id="u-packaging" hidden></small><div class="ask" id="a-packaging" role="group" hidden></div></div>
+          <div class="fld"><label for="ads" data-t="ads">الإعلان لكل طلب</label><div class="in"><input id="ads" inputmode="decimal" value="17"><span data-t="sar">ر.س</span></div><small class="und" id="u-ads" hidden></small><div class="ask" id="a-ads" role="group" hidden></div></div>
         </div>
       </fieldset>
       <fieldset>
         <legend data-t="gRet">المرتجعات</legend>
         <div class="fields">
-          <label><span data-t="returns">نسبة المرتجع</span><div class="in"><input id="returns" inputmode="decimal" value="5"><span>%</span></div></label>
-          <label><span data-t="retLoss">خسارة إضافية لكل مرتجع</span><div class="in"><input id="retLoss" inputmode="decimal" value="10"><span data-t="sar">ر.س</span></div></label>
+          <div class="fld"><label for="returns" data-t="returns">نسبة المرتجع</label><div class="in"><input id="returns" inputmode="decimal" value="5"><span>%</span></div><small class="und" id="u-returns" hidden></small><div class="ask" id="a-returns" role="group" hidden></div></div>
+          <div class="fld"><label for="retLoss" data-t="retLoss">خسارة إضافية لكل مرتجع</label><div class="in"><input id="retLoss" inputmode="decimal" value="10"><span data-t="sar">ر.س</span></div><small class="und" id="u-retLoss" hidden></small><div class="ask" id="a-retLoss" role="group" hidden></div></div>
         </div>
       </fieldset>
+      <p class="err" id="err" role="alert" hidden></p>
       <p class="note" id="platNote"></p>
-      <p class="note" data-t="feeNote">نسب المنصات قبل الضريبة وتُضاف عليها 15%. بقية المبالغ اكتبها شاملة الضريبة إن وُجدت. الأسعار والتكاليف الحالية مثال.</p>
+      <p class="note" data-t="feeNote">نسب المنصات قبل الضريبة وتُحسب من السعر الذي يدفعه العميل، وتُضاف عليها 15%. لنون وأمازون حد أدنى للعمولة 1 ر.س للقطعة. بقية المبالغ اكتبها شاملة الضريبة إن وُجدت. الأسعار والتكاليف الحالية مثال.</p>
     </form>
 
     <section class="card res" aria-live="polite">
+      <p class="check" id="check"></p>
+      <p class="last" id="last" hidden><span id="lastTxt"></span><button type="button" id="forget" data-t="forget">احذف أرقامي</button></p>
       <div class="top">
         <div>
           <h2 data-t="outTitle">صافي ربحك من كل طلب</h2>
@@ -166,6 +212,7 @@ footer{border-top:1px solid var(--line);padding:18px 0 28px;color:var(--mut);fon
       <div>
         <h2 data-t="whereTitle">أين يذهب سعر البيع</h2>
         <ul class="bars" id="bars"></ul>
+        <p class="note" id="avgNote" hidden></p><p class="note" id="rndNote" hidden></p>
       </div>
     </section>
   </div>
@@ -173,17 +220,18 @@ footer{border-top:1px solid var(--line);padding:18px 0 28px;color:var(--mut);fon
   <section class="diag" aria-live="polite">
     <h2 data-t="diagTitle">تشخيص Profit Lens</h2>
     <p class="say" id="say"></p>
+    <ul class="warns" id="warns" hidden></ul>
     <div class="acts" id="acts"></div>
     <div class="plan">
       <div class="pl"><span data-t="now">ربحك الآن في الشهر</span><b id="pNow"></b></div>
-      <div class="pl up"><span data-t="after">بعد تطبيق الخطوات الثلاث</span><b id="pAfter"></b></div>
+      <div class="pl up"><span data-t="after">بعد تطبيق الخطوات الثلاث الأولى</span><b id="pAfter"></b></div>
       <div class="pl up"><span data-t="diff">الفرق في السنة</span><b id="pYear"></b></div>
     </div>
   </section>
 
   <div class="kpis">
-    <div class="kpi"><span data-t="kBreak">أقل سعر بلا خسارة</span><b id="kBreak"></b></div>
-    <div class="kpi"><span class="target"><span data-t="kTarget">السعر لهامش</span><input id="target" inputmode="decimal" value="20" aria-label="%"><span>%</span></span><b id="kTarget"></b></div>
+    <div class="kpi"><span data-t="kBreak">أقل سعر بلا خسارة</span><b id="kBreak"></b><div class="why" id="kBreakWhy"></div></div>
+    <div class="kpi"><span class="target"><label for="target" data-t="kTarget">السعر لهامش</label><input id="target" inputmode="decimal" value="20" aria-label="%"><span>%</span></span><b id="kTarget"></b><small class="und" id="u-target" hidden></small><div class="ask" id="a-target" role="group" hidden></div></div>
     <div class="kpi"><span data-t="kAds">أقصى ما تدفعه للإعلان في الطلب</span><b id="kAds"></b><div class="why" id="kAdsWhy"></div></div>
   </div>
 
@@ -193,11 +241,14 @@ footer{border-top:1px solid var(--line);padding:18px 0 28px;color:var(--mut);fon
     <span class="note" id="copied" role="status"></span>
   </div>
 
+  <details class="card presets" id="presets"><summary data-t="presetsT">نسب المنصات الـ21 ومصادرها وتاريخ التحقق من كل منها</summary><div class="scroll"><table><thead><tr id="pHead"></tr></thead><tbody id="pBody"></tbody></table></div></details>
+
   <section class="how">
     <ol>
-      <li><b data-t="h1t">الضريبة</b><span data-t="h1d">إن كنت مسجلاً في الضريبة نخرج 15% من سعر البيع ونسترد ضريبة مشترياتك. وإن لم تكن مسجلاً تبقى الضريبة جزءاً من تكلفتك.</span></li>
-      <li><b data-t="h2t">المرتجعات</b><span data-t="h2d">المنتج المرتجع يعود إلى مخزونك، لكنك تخسر الشحن والتغليف والإعلان وأي خسارة إضافية تكتبها.</span></li>
-      <li><b data-t="h3t">خصوصيتك</b><span data-t="h3d">الحساب كله يجري في متصفحك، ولا يُرسل أي رقم إلى أي جهة.</span></li>
+      <li><b data-t="h1t">الضريبة</b><span data-t="h1d">إن كنت مسجلاً في الضريبة نخرج 15% من سعر البيع ونسترد ضريبة مشترياتك. وإن لم تكن مسجلاً تبقى الضريبة جزءاً من تكلفتك. وننبهك إن تجاوزت مبيعاتك حد التسجيل الإلزامي (375,000 ر.س في السنة).</span></li>
+      <li><b data-t="h2t">المرتجعات</b><span data-t="h2d">المنتج المرتجع يعود إلى مخزونك، لكنك تخسر الشحن والتغليف والإعلان ورسوم الدفع الثابتة وأي خسارة إضافية تكتبها. نفترض أن المنصة وبوابة الدفع تردّان عمولتهما عند الإرجاع، فإن لم تفعلا فأضفها إلى الخسارة الإضافية لكل مرتجع.</span></li>
+      <li><b data-t="h4t">نفس الأرقام، نفس النتيجة</b><span data-t="h4d">الحساب قواعد ثابتة مكتوبة وليس تخميناً: تكتب الأرقام نفسها فتحصل على النتيجة نفسها في كل مرة، وكل رقم يظهر كما فهمناه تحت خانته.</span></li>
+      <li><b data-t="h3t">خصوصيتك</b><span data-t="h3d">الحساب كله يجري في متصفحك، ولا يُرسل أي رقم إلى أي جهة. آخر أرقامك تُحفظ على هذا الجهاز فقط، ويمكنك حذفها.</span></li>
     </ol>
   </section>
 
@@ -205,9 +256,12 @@ footer{border-top:1px solid var(--line);padding:18px 0 28px;color:var(--mut);fon
 </div>
 
 <script src="../kit/own-lock.js"></script>
+<script src="kit.js"></script>
 <script src="engine.js"></script>
 <script src="platforms.js"></script>
+<script src="lens.js"></script>
 <script src="app.js"></script>
+
 
 <script src="store-bridge.js"></script>
 </body>

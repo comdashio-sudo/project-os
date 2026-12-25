@@ -2,8 +2,8 @@ import { LanguageToggle } from "@/components/LanguageToggle";
 import { DirectionProvider } from "@/components/ds";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
-import { STORE_CONTACT } from "@/components/store/contact";
 import { ownFileOpen } from "@shared/storeCatalog";
+import { SAMPLE_PATHS } from "@shared/storeServices";
 import { StoreTitle } from "@/components/store/LiveStage";
 import React from "react";
 import { Link } from "wouter";
@@ -12,7 +12,8 @@ import "@/components/store/liveShift.css";
 
 // The free VAT invoice-check template (owner, 2026-12-23: «أضف الرابط»). One page that a TikTok caption can point at: what the sheet checks, one direct
 // download with no sign-up, and the way on to Zero Data Entry, which reads the same fields from the invoice file itself. The file is the marketing
-// team's template, copied into client/public/store/samples; every row in it is fictional sample data.
+// team's template, copied into client/public/store/samples; its rows are plain examples («مؤسسة مثال أ»), and its results are stored in the file so a
+// phone's preview, which does not calculate, shows them. Orders go to the store's own form (TikTok messages are not read; 2026-12-25).
 export const FREE_VAT_TEMPLATE_PATH = "/free/vat-invoice-check";
 export const FREE_VAT_TEMPLATE_FILE = "/store/samples/dashio-vat-invoice-check.xlsx";
 
@@ -25,7 +26,7 @@ export default function FreeVatTemplate() {
       download: "نزّل القالب (Excel)", fine: "الصفوف الأولى أمثلة خيالية للتوضيح. امسحها وابدأ بفواتيرك.",
       zdeTitle: "تريد أن يُقرأ الملف بدل أن تكتبه؟", zdeLine: "Zero Data Entry يقرأ الحقول نفسها من فاتورة PDF أو Word ويفحصها لك.",
       zdeOpen: "جرّبه أسبوعاً على ملفاتك.", zdeClosed: "جرّبه الآن على مثال جاهز، والتجربة على ملفك قريباً.",
-      zde: "تعرّف على Zero Data Entry", contact: `أو راسلنا على TikTok ${STORE_CONTACT.inText}`, store: "كل الحلول", home: "الصفحة الرئيسية",
+      zde: "تعرّف على Zero Data Entry", order: "أو أرسل طلبك ونكتبها لك في Excel", store: "كل الحلول", home: "الصفحة الرئيسية",
     },
     en: {
       kicker: "Free, no sign-up", title: "VAT invoice check template", lede: "An Excel file where you type your invoices, and it checks each row by itself.",
@@ -33,7 +34,7 @@ export default function FreeVatTemplate() {
       download: "Download the template (Excel)", fine: "The first rows are fictional examples. Clear them and start with your own invoices.",
       zdeTitle: "Rather have the file read than typed?", zdeLine: "Zero Data Entry reads the same fields from a PDF or Word invoice and checks them for you.",
       zdeOpen: "Try it for a week on your files.", zdeClosed: "Try it now on a ready sample; the trial on your own file opens soon.",
-      zde: "See Zero Data Entry", contact: `Or message us on TikTok ${STORE_CONTACT.inText}`, store: "All solutions", home: "Home",
+      zde: "See Zero Data Entry", order: "Or send an order and we type them for you", store: "All solutions", home: "Home",
     },
     ur: {
       kicker: "مفت، بغیر رجسٹریشن", title: "ٹیکس انوائس جانچ کا سانچہ", lede: "ایک Excel فائل جس میں آپ اپنی انوائسز لکھتے ہیں اور وہ ہر سطر خود جانچتی ہے۔",
@@ -41,7 +42,7 @@ export default function FreeVatTemplate() {
       download: "سانچہ ڈاؤن لوڈ کریں (Excel)", fine: "پہلی سطریں فرضی مثالیں ہیں۔ انہیں مٹا کر اپنی انوائسز سے شروع کریں۔",
       zdeTitle: "فائل لکھنے کے بجائے پڑھوانا چاہتے ہیں؟", zdeLine: "Zero Data Entry یہی خانے PDF یا Word انوائس سے پڑھ کر جانچتا ہے۔",
       zdeOpen: "اپنی فائلوں پر ایک ہفتہ آزمائیں۔", zdeClosed: "ابھی تیار نمونے پر آزمائیں؛ آپ کی اپنی فائل پر ٹرائل جلد کھلے گا۔",
-      zde: "Zero Data Entry دیکھیں", contact: `یا TikTok پر پیغام بھیجیں ${STORE_CONTACT.inText}`, store: "تمام حل", home: "ہوم",
+      zde: "Zero Data Entry دیکھیں", order: "یا آرڈر بھیجیں، ہم آپ کے لیے لکھ دیں گے", store: "تمام حل", home: "ہوم",
     },
   });
   return (
@@ -64,7 +65,8 @@ export default function FreeVatTemplate() {
             <p className="sl-h2-line">{t.zdeLine} {ownFileOpen("ZERO_DATA_ENTRY") ? t.zdeOpen : t.zdeClosed}</p>
             <div className="sl-ctas">
               <Link href="/products/zero-data-entry" className="sl-btn sl-btn-main" data-cta="to-zde">{t.zde}</Link>
-              <a className="sl-btn sl-btn-ghost" href={STORE_CONTACT.url} target="_blank" rel="noopener noreferrer" data-cta="contact-tiktok"><bdi>{t.contact}</bdi></a>
+              {/* a full load on purpose: the drawn page already holds #order, so the browser stops at the form itself */}
+              <a href={`${SAMPLE_PATHS.DOCS_TO_EXCEL}#order`} className="sl-btn sl-btn-ghost" data-cta="to-order">{t.order}</a>
             </div>
           </section>
         </div></section>

@@ -1,0 +1,124 @@
+// Owner, 2026-12-24 («جهّز قسم الخدمات»): the done-for-you services, apart from the tools. We do the work and the buyer receives a file.
+// This file holds only what the store's list needs (names, groups, days, prices), so the first page stays light; each service's own words are in
+// shared/storeServicePages.ts, loaded with the services pages.
+//
+// Prices: the owner's approved table (2026-12-21 «اعتمد الأسعار», «559 موافق», and 2026-12-22 «اعتمدها كلها»), in halalas before the 15% VAT. The services
+// that already have a row in store_prices (`priced`) take the server's price wherever it has arrived, so a change he makes in the store's admin shows
+// here; the others have no row yet and are held to the approved table by shared/storeServices.test.ts. Nothing here takes a payment.
+import type { CatalogLanguage } from "./productCatalog";
+
+export type ServiceWords = Record<CatalogLanguage, string>;
+export type ServiceGroupId = "planning" | "dashboards" | "automation" | "data" | "cost" | "real-estate" | "ai";
+export type StoreService = { id: string; group: ServiceGroupId; halalas: number; days: number; name: ServiceWords; priced?: true };
+export type ServiceGroup = { id: ServiceGroupId; title: ServiceWords; line: ServiceWords };
+
+const w = (ar: string, en: string, ur: string): ServiceWords => ({ ar, en, ur });
+
+// The groups any business can use come first, the engineering ones after them (owner, 2026-12-25 «ابدأ فوراً بالخدمات الخمس»).
+export const SERVICE_GROUPS: readonly ServiceGroup[] = [
+  { id: "automation", title: w("الأتمتة والتطبيقات", "Automation and apps", "آٹومیشن اور ایپس"), line: w("العمل الذي يتكرر كل أسبوع ينجز نفسه.", "The work you repeat every week does itself.", "ہر ہفتے دہرایا جانے والا کام خود ہو جاتا ہے۔") },
+  { id: "data", title: w("البيانات والمستندات", "Data and documents", "ڈیٹا اور دستاویزات"), line: w("ملفات مبعثرة تصير جدولاً واحداً نظيفاً.", "Scattered files become one clean table.", "بکھری فائلیں ایک صاف جدول بن جاتی ہیں۔") },
+  { id: "dashboards", title: w("اللوحات والتقارير", "Dashboards and reports", "ڈیش بورڈز اور رپورٹس"), line: w("أرقامك في صفحة تُقرأ في دقيقة.", "Your figures on a page you read in a minute.", "آپ کے اعداد ایک صفحے پر، ایک منٹ میں پڑھیں۔") },
+  // the owner's order of 2026-12-23 («اريد ان تكون لدي هذه الخدمات»): its services are in AI_SERVICES below, each with its own state
+  { id: "ai", title: w("خدمات الذكاء الاصطناعي", "AI services", "مصنوعی ذہانت کی خدمات"), line: w("كل خدمة بحالتها الحقيقية: ما تطلبه اليوم، وما نسعّره لك، وما نعمل عليه.", "Each service in its true state: what you can order today, what we price for you, and what we are working on.", "ہر سروس اپنی اصل حالت کے ساتھ: جو آج منگوا سکتے ہیں، جس کی قیمت لکھ کر دیتے ہیں، اور جس پر کام جاری ہے۔") },
+  { id: "planning", title: w("التخطيط والجدولة", "Planning and scheduling", "منصوبہ بندی اور شیڈول"), line: w("جدول مشروعك يُبنى أو يُفحص أو يُحلَّل، على Primavera P6.", "Your project schedule built, checked or analysed, in Primavera P6.", "آپ کے پروجیکٹ کا شیڈول Primavera P6 میں بنایا، جانچا یا تجزیہ کیا جاتا ہے۔") },
+  { id: "cost", title: w("التكلفة والمستخلصات", "Cost and payment claims", "لاگت اور ادائیگی کے بل"), line: w("تعرف الفرق بالريال قبل أن توقّع.", "Know the difference in riyals before you sign.", "دستخط سے پہلے ریال میں فرق جانیں۔") },
+  { id: "real-estate", title: w("التطوير العقاري", "Real-estate development", "رئیل اسٹیٹ ڈیولپمنٹ"), line: w("كم تدفع في الأرض، ومتى يعود مالك.", "What to pay for the land, and when your money comes back.", "زمین کی کتنی قیمت دیں، اور رقم کب واپس آئے گی۔") },
+];
+
+export const STORE_SERVICES: readonly StoreService[] = [
+  { id: "SCHEDULE_CHECK", group: "planning", halalas: 41900, days: 2, name: w("مراجعة جودة الجدول قبل التقديم", "Schedule quality check before you submit", "جمع کرانے سے پہلے شیڈول کے معیار کی جانچ") },
+  { id: "P6_MONTHLY_UPDATE", group: "planning", halalas: 41900, days: 3, priced: true, name: w("تحليل الجدول وتقرير التقدم والتأخير", "Schedule analysis with a progress and delay report", "شیڈول کا تجزیہ اور پیش رفت و تاخیر کی رپورٹ") },
+  { id: "P6_SMALL", group: "planning", halalas: 111900, days: 5, priced: true, name: w("جدول P6 أساسي حتى 300 نشاط", "P6 baseline schedule, up to 300 activities", "P6 بنیادی شیڈول، 300 سرگرمیوں تک") },
+  { id: "P6_MEDIUM", group: "planning", halalas: 277900, days: 10, priced: true, name: w("جدول P6 حتى 1,000 نشاط بالموارد والتكلفة", "P6 schedule up to 1,000 activities, with resources and cost", "P6 شیڈول 1,000 سرگرمیوں تک، وسائل اور لاگت کے ساتھ") },
+  { id: "TENDER_PROGRAMME", group: "planning", halalas: 166900, days: 5, name: w("برنامج زمني ومنهجية لملف مناقصة", "Tender programme and method statement", "ٹینڈر کے لیے پروگرام اور طریقہ کار") },
+  { id: "EARNED_VALUE", group: "planning", halalas: 83900, days: 3, name: w("تحليل القيمة المكتسبة (EVM)", "Earned value analysis (EVM)", "حاصل شدہ قدر کا تجزیہ (EVM)") },
+  { id: "POWER_BI", group: "dashboards", halalas: 166900, days: 5, priced: true, name: w("لوحة Power BI حتى 5 صفحات", "Power BI dashboard, up to 5 pages", "Power BI ڈیش بورڈ، 5 صفحات تک") },
+  { id: "POWER_BI_ONE_PAGE", group: "dashboards", halalas: 55900, days: 2, name: w("لوحة Power BI من صفحة واحدة", "One-page Power BI dashboard", "ایک صفحے کا Power BI ڈیش بورڈ") },
+  { id: "EXCEL_DASHBOARD", group: "dashboards", halalas: 83900, days: 3, name: w("لوحة تفاعلية في Excel أو Google Sheets", "Interactive Excel or Google Sheets dashboard", "Excel یا Google Sheets میں انٹرایکٹو ڈیش بورڈ") },
+  { id: "REPORT_TEMPLATE", group: "dashboards", halalas: 83900, days: 3, name: w("قالب تقرير المشروع الأسبوعي أو الشهري", "Weekly or monthly project report template", "ہفتہ وار یا ماہانہ پروجیکٹ رپورٹ کا سانچہ") },
+  { id: "SMALL_AUTOMATION", group: "automation", halalas: 111900, days: 5, priced: true, name: w("أتمتة سير عمل واحد", "One workflow automated", "ایک ورک فلو کی آٹومیشن") },
+  { id: "APPS_SCRIPT_TASK", group: "automation", halalas: 41900, days: 2, name: w("سكربت Apps Script لمهمة واحدة", "Apps Script for one task", "ایک کام کے لیے Apps Script") },
+  { id: "APPSHEET_APP", group: "automation", halalas: 222900, days: 10, name: w("تطبيق AppSheet صغير", "Small AppSheet app", "چھوٹی AppSheet ایپ") },
+  { id: "DIGITAL_FORMS", group: "automation", halalas: 55900, days: 3, name: w("تحويل الاستمارات الورقية إلى نماذج رقمية", "Paper forms turned into digital forms", "کاغذی فارم کو ڈیجیٹل فارم میں بدلنا") },
+  // the entry size (owner, 2026-12-25 «نعم، بالسعرين»: 199, and 279 urgent), after its cost was shown on a timed run
+  { id: "DOCS_TO_EXCEL_100", group: "data", halalas: 19900, days: 2, name: w("تحويل المستندات إلى Excel حتى 100 صف", "Documents to Excel, up to 100 rows", "دستاویزات سے Excel، 100 قطاروں تک") },
+  { id: "DOCS_TO_EXCEL", group: "data", halalas: 55900, days: 3, name: w("تحويل المستندات إلى Excel حتى 500 صف", "Documents to Excel, up to 500 rows", "دستاویزات سے Excel، 500 قطاروں تک") },
+  { id: "DATA_CLEANUP", group: "data", halalas: 55900, days: 2, name: w("تنظيف وتوحيد ملف بيانات", "Data file cleaned and standardised", "ڈیٹا فائل کی صفائی اور یکسانیت") },
+  { id: "TECHNICAL_TRANSLATION", group: "data", halalas: 55900, days: 3, name: w("ترجمة مستند فني بين العربية والإنجليزية", "Technical document translated, Arabic and English", "تکنیکی دستاویز کا ترجمہ، عربی اور انگریزی") },
+  { id: "CLAIM_REVIEW", group: "cost", halalas: 83900, days: 3, name: w("مراجعة مستخلص مقاول", "Contractor payment claim review", "ٹھیکیدار کے بل کا جائزہ") },
+  { id: "PROJECT_CASHFLOW", group: "cost", halalas: 83900, days: 3, name: w("نموذج التدفق النقدي للمشروع", "Project cash flow forecast", "پروجیکٹ کے نقد بہاؤ کا ماڈل") },
+  { id: "RISK_REGISTER", group: "cost", halalas: 69900, days: 3, name: w("سجل المخاطر وخطة الاستجابة", "Risk register and response plan", "خطرات کا رجسٹر اور جوابی منصوبہ") },
+  { id: "FEASIBILITY_STUDY", group: "real-estate", halalas: 138900, days: 5, priced: true, name: w("دراسة جدوى مبدئية لمشروع سكني", "Preliminary feasibility study, residential project", "رہائشی پروجیکٹ کی ابتدائی فزیبلٹی اسٹڈی") },
+];
+
+/** Where an AI service stands: `open` is ordered today through priced services we already sell (`by`); `quote` is work we take on, its scope and price written
+ *  for each buyer; `soon` is not sold yet, and the buyer may ask to be told. A state changes only when its proof is there (docs/STATE.md). */
+export type AiState = "open" | "quote" | "soon";
+export type AiService = { id: string; state: AiState; name: ServiceWords; by?: readonly string[] };
+export const AI_SERVICES: readonly AiService[] = [
+  { id: "AI_EMPLOYEE", state: "open", by: ["APPS_SCRIPT_TASK", "SMALL_AUTOMATION"], name: w("موظف رقمي ينجز مهمة متكررة", "A digital employee for one repeated job", "دہرائے جانے والے کام کے لیے ڈیجیٹل ملازم") },
+  { id: "AI_DOCUMENTS", state: "open", by: ["DOCS_TO_EXCEL_100", "DOCS_TO_EXCEL", "DATA_CLEANUP", "POWER_BI_ONE_PAGE", "EXCEL_DASHBOARD"], name: w("تحليل البيانات وتحويل المستندات", "Data analysis and documents turned into tables", "ڈیٹا کا تجزیہ اور دستاویزات کی تبدیلی") },
+  { id: "AI_APPS", state: "quote", name: w("إنشاء تطبيق أو موقع ذكي", "A smart app or website, built for you", "سمارٹ ایپ یا ویب سائٹ کی تیاری") },
+  { id: "AI_APP_REPAIR", state: "quote", name: w("إصلاح تطبيق بُني بالذكاء ونشره", "An AI-built app repaired and published", "AI سے بنی ایپ کی مرمت اور اشاعت") },
+  { id: "AI_SITE_TEST", state: "quote", name: w("اختبار موقعك أو تطبيقك", "Your website or app tested", "آپ کی ویب سائٹ یا ایپ کی جانچ") },
+  { id: "BRANCH_CLOSING", state: "soon", name: w("إغلاق الفروع في تقرير واحد", "Every branch's closing in one report", "تمام شاخوں کی کلوزنگ ایک رپورٹ میں") },
+  { id: "AI_ADS", state: "soon", name: w("إعلانات وفيديوهات بالذكاء", "AI ads and videos", "AI اشتہارات اور ویڈیوز") },
+  { id: "AI_SUPPORT", state: "soon", name: w("روبوت خدمة العملاء والمساعد الذكي", "Customer service bot and assistant", "کسٹمر سروس بوٹ اور اسسٹنٹ") },
+  { id: "AI_VISIBILITY", state: "soon", name: w("الظهور في إجابات الذكاء (GEO)", "Being found in AI answers (GEO)", "AI کے جوابات میں ظاہر ہونا (GEO)") },
+];
+export const aiServiceById = (id: string | null | undefined) => AI_SERVICES.find(service => service.id === id) ?? null;
+
+export const SERVICES_PATH = "/services";
+export const serviceGroupPath = (group: ServiceGroupId) => `${SERVICES_PATH}/${group}`;
+/** A service's place on its group's page: P6_SMALL → p6-small. */
+export const serviceAnchor = (id: string) => id.toLowerCase().replace(/_/g, "-");
+export const servicePath = (service: Pick<StoreService, "id" | "group">) => `${serviceGroupPath(service.group)}#${serviceAnchor(service.id)}`;
+/** The order form with this service already chosen in it; on the services page the same words come back as the service (orderedBy). */
+export const serviceOrderPath = (service: Pick<StoreService, "id" | "group">) => `${serviceGroupPath(service.group)}#order-${serviceAnchor(service.id)}`;
+export const orderedBy = (hash: string) => STORE_SERVICES.find(service => hash === `#order-${serviceAnchor(service.id)}`) ?? null;
+export const aiServicePath = (service: Pick<AiService, "id">) => `${serviceGroupPath("ai")}#${serviceAnchor(service.id)}`;
+/** The services with a page of their own: a worked sample the buyer can try and open (input beside output). */
+export const SAMPLE_PATHS: Readonly<Record<string, string>> = { DOCS_TO_EXCEL_100: "/services/documents-to-excel", DOCS_TO_EXCEL: "/services/documents-to-excel", EXCEL_DASHBOARD: "/services/sales-dashboard", APPS_SCRIPT_TASK: "/services/invoice-reminders", AI_SITE_TEST: "/services/website-test", AI_APP_REPAIR: "/services/app-repair" };
+export const SAMPLE_PAGE_PATHS: readonly string[] = Array.from(new Set(Object.values(SAMPLE_PATHS)));
+/** The five services the store leads with, chosen by the owner (2026-12-25): documents, whose sample is finished, then automation,
+ *  dashboards, site testing and repair of AI-built apps. A priced one
+ *  names the services its lowest price is read from; the other two are on quote until he approves a price. */
+export type LeadService = { id: string; group: ServiceGroupId; from?: readonly string[]; path: string; name: ServiceWords; line: ServiceWords };
+export const LEAD_SERVICES: readonly LeadService[] = [
+  { id: "documents", group: "data", from: ["DOCS_TO_EXCEL_100", "DOCS_TO_EXCEL"], path: SAMPLE_PATHS.DOCS_TO_EXCEL, name: w("تحويل المستندات إلى Excel", "Documents to Excel", "دستاویزات سے Excel"), line: w("فواتير وسندات ممسوحة تصير جدولاً مطابقاً لمصدره.", "Scanned invoices and notes become a table matched to its source.", "اسکین شدہ انوائس اور رسیدیں ماخذ سے ملا ہوا جدول بنتی ہیں۔") },
+  { id: "automation", group: "automation", from: ["APPS_SCRIPT_TASK", "SMALL_AUTOMATION"], path: SAMPLE_PATHS.APPS_SCRIPT_TASK, name: w("أتمتة مهمة متكررة", "A repeated job, automated", "دہرائے جانے والے کام کی آٹومیشن"), line: w("تقرير أو تذكير ينجز نفسه في موعده.", "A report or a reminder that does itself, on time.", "رپورٹ یا یاد دہانی جو خود وقت پر ہو جائے۔") },
+  { id: "dashboards", group: "dashboards", from: ["POWER_BI_ONE_PAGE", "EXCEL_DASHBOARD", "POWER_BI"], path: SAMPLE_PATHS.EXCEL_DASHBOARD, name: w("لوحة لبياناتك", "A dashboard for your data", "آپ کے ڈیٹا کا ڈیش بورڈ"), line: w("أرقامك في صفحة Power BI أو Excel تُقرأ في دقيقة.", "Your figures on a Power BI or Excel page you read in a minute.", "آپ کے اعداد Power BI یا Excel کے ایک صفحے پر۔") },
+  { id: "site-test", group: "ai", path: SAMPLE_PATHS.AI_SITE_TEST, name: w("اختبار موقعك أو تطبيقك", "Your website or app tested", "آپ کی ویب سائٹ یا ایپ کی جانچ"), line: w("قائمة أعطال بصورها قبل أن يصطدم بها عميلك.", "A list of faults with pictures, before your customer meets them.", "تصاویر کے ساتھ خرابیوں کی فہرست، گاہک سے پہلے۔") },
+  { id: "app-repair", group: "ai", path: SAMPLE_PATHS.AI_APP_REPAIR, name: w("إصلاح تطبيق بُني بالذكاء", "An AI-built app repaired", "AI سے بنی ایپ کی مرمت"), line: w("تطبيقك يعمل لعملائك أيضاً، لا عندك وحدك.", "Your app works for your customers too, not only for you.", "آپ کی ایپ صرف آپ کے پاس نہیں، گاہکوں کے پاس بھی چلے۔") },
+];
+export const serviceById = (id: string | null | undefined) => STORE_SERVICES.find(service => service.id === id) ?? null;
+export const servicesOf = (group: ServiceGroupId) => STORE_SERVICES.filter(service => service.group === group);
+
+type PriceRow = { sku: string; amountHalalas: number | null; offer?: { netHalalas: number | null } | null };
+/** What a service costs today, before VAT: the server's price (after an open offer) where it sells the service by a price row, else the approved price. */
+export function serviceHalalas(service: StoreService, rows: readonly PriceRow[] = []): number {
+  const row = service.priced ? rows.find(candidate => candidate.sku === service.id) : undefined;
+  return row?.offer?.netHalalas ?? row?.amountHalalas ?? service.halalas;
+}
+
+// Two speeds for every priced service (owner, 2026-12-24 20:42 UTC «اعتمدها», after refusing 50% as too much): urgent is about a fifth more, in a price ending
+// in 9, and never less than 80 SAR more. The nine prices of the services today are written out: five are his own words, four follow them in the same
+// proportion (the list sent to him the same evening). A price he changes in the store's admin gets its urgent price from the rule. The clock of both speeds
+// starts when the payment and all the files have arrived.
+export type ServiceSpeed = "normal" | "urgent";
+export const SERVICE_SPEEDS: readonly ServiceSpeed[] = ["normal", "urgent"];
+const URGENT_PRICES: Readonly<Record<number, number>> = { 19900: 27900, 41900: 49900, 55900: 66900, 69900: 83900, 83900: 99900, 111900: 133900, 138900: 166900, 166900: 199900, 222900: 266900, 277900: 332900 };
+const URGENT_LEAST = 8000;
+export const urgentHalalas = (halalas: number) => URGENT_PRICES[halalas] ?? Math.max(halalas + URGENT_LEAST, (Math.floor((Math.floor((halalas * 12) / 1000) - 9) / 10) * 10 + 9) * 100);
+/** Two or three days become one; five become three, ten become five. */
+export const urgentDays = (days: number) => (days <= 3 ? 1 : Math.ceil(days / 2));
+export const speedHalalas = (service: StoreService, speed: ServiceSpeed, rows: readonly PriceRow[] = []) => { const halalas = serviceHalalas(service, rows); return speed === "urgent" ? urgentHalalas(halalas) : halalas; };
+export const speedDays = (service: Pick<StoreService, "days">, speed: ServiceSpeed) => (speed === "urgent" ? urgentDays(service.days) : service.days);
+
+/** «يومان», «3 أيام», «10 أيام»: a number of working days in the reader's language. */
+export function workingDays(days: number, language: CatalogLanguage): string {
+  if (language === "en") return `${days} working ${days === 1 ? "day" : "days"}`;
+  if (language === "ur") return `${days} کاروباری دن`;
+  return days === 1 ? "يوم عمل واحد" : days === 2 ? "يوما عمل" : days <= 10 ? `${days} أيام عمل` : `${days} يوم عمل`;
+}

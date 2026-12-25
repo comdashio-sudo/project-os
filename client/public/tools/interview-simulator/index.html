@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="dk-boot" data-family="careers" data-own="closed">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interview Simulator · DASHIO</title>
+<link rel="preload" href="../kit/fonts/plex-ar-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../kit/fonts/plex-ar-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../kit/kit.css">
+<link rel="stylesheet" href="../kit/tryout.css">
+<style>
+.verdict{font-size:clamp(20px,2.6vw,27px);font-weight:700;line-height:1.4}
+.verdict small{display:block;font-size:15px;font-weight:400;color:var(--ink2);margin-top:6px;line-height:1.7}
+.set{display:flex;flex-wrap:wrap;gap:8px}.set button[aria-pressed=true]{background:var(--fam);color:#0B1A2E;border-color:var(--fam);font-weight:700}
+.top{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:960px){.top{grid-template-columns:minmax(0,1fr)}}
+.stps{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-top:12px}
+.q{font-size:clamp(22px,3.4vw,32px);font-weight:700;line-height:1.5;margin:14px 0 6px}
+.bub{display:flex;gap:14px;align-items:flex-start}.bub i{flex:none;width:46px;height:46px;border-radius:50%;background:var(--fam);display:grid;place-content:center;font-size:22px;color:#0B1A2E;font-style:normal;font-weight:700}
+.clock{display:flex;align-items:center;gap:16px;margin:16px 0;flex-wrap:wrap}.clock b{font-size:34px;font-variant-numeric:tabular-nums;min-width:92px;direction:ltr}
+.track{flex:1;min-width:160px;height:12px;border-radius:6px;position:relative;background:linear-gradient(to left,rgba(11,26,46,.7) 0 50%,rgba(46,211,198,.35) 50% 75%,rgba(11,26,46,.7) 75%);overflow:hidden}[dir=rtl] .track{background:linear-gradient(to left,rgba(11,26,46,.7) 0 25%,rgba(46,211,198,.35) 25% 50%,rgba(11,26,46,.7) 50%)}[dir=ltr] .track{background:linear-gradient(to right,rgba(11,26,46,.7) 0 25%,rgba(46,211,198,.35) 25% 50%,rgba(11,26,46,.7) 50%)}
+.track i{position:absolute;inset-block:0;inset-inline-start:0;background:var(--fam)}
+.had{display:grid;gap:8px;margin-top:12px}.had button{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;text-align:start;justify-content:stretch;border-radius:14px;padding:11px 14px;line-height:1.5;white-space:normal}
+.had button::before{content:"";width:22px;height:22px;border-radius:7px;border:2px solid var(--line2)}.had button[aria-pressed=true]{border-color:var(--fam);background:var(--deep)}
+.had button[aria-pressed=true]::before{background:var(--fam) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M4 10l4 4 8-9' fill='none' stroke='%230B1A2E' stroke-width='3'/%3E%3C/svg%3E");border-color:var(--fam)}
+.had small{display:block;color:var(--mut);font-weight:400}
+.dots{display:flex;gap:6px;margin-bottom:6px}.dots i{height:6px;flex:1;border-radius:3px;background:var(--line2)}.dots i[data-on]{background:var(--fam)}
+.parts{display:grid;gap:10px;margin-top:14px}.parts div{display:grid;grid-template-columns:120px minmax(0,1fr) 52px;gap:12px;align-items:center;font-size:15px}.parts i{display:block;height:10px;border-radius:5px;background:rgba(11,26,46,.7);position:relative;overflow:hidden}.parts i::before{content:"";position:absolute;inset-block:0;inset-inline-start:0;width:var(--w);background:var(--fam)}
+.big{font-size:56px;font-weight:700;line-height:1;margin:6px 0;font-variant-numeric:tabular-nums}
+.tip{margin-top:14px;border-radius:14px;background:var(--deep);padding:12px 16px;line-height:1.75}
+</style>
+</head>
+<body>
+<header id="dk-top"></header>
+<main class="wrap">
+  <section class="hero">
+    <div><p class="eyebrow" data-t="eyebrow"></p><h1 data-t-html="h1"></h1><p class="lead" data-t="lead"></p></div>
+  </section>
+  <div class="top">
+    <section class="card"><p class="sub" data-t="jobL" style="margin:0 0 8px"></p><div class="set" id="jobs"></div><div id="room" style="margin-top:18px" aria-live="polite"></div></section>
+    <section class="card"><h2 data-t="repT"></h2><div id="rep"></div>
+      <div class="row" style="margin-top:16px"><button type="button" class="lock" data-t="own"></button><button type="button" id="reset" data-t="reset"></button></div></section>
+  </div>
+  <section class="section how"><h2 data-t="howT"></h2><ol><li><b data-t="how1"></b><span data-t="how1b"></span></li><li><b data-t="how2"></b><span data-t="how2b"></span></li><li><b data-t="how3"></b><span data-t="how3b"></span></li></ol><p class="note" data-t="honest"></p></section>
+</main>
+<footer id="dk-foot"></footer>
+<script src="../kit/kit.js"></script>
+<script src="../kit/tryout.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
