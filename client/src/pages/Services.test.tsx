@@ -176,6 +176,13 @@ describe("ordering a service", () => {
     expect(container.querySelector('[data-order="form"] .sv-chosen')?.textContent).toContain("دراسة جدوى");
   });
 
+  it("a link that names a service opens the form with it chosen", () => {
+    state.group = "planning"; window.location.hash = "#order-p6-small";
+    const { container } = render(<Services />);
+    window.location.hash = "";
+    expect(container.querySelector('[data-order="form"] .sv-chosen')?.textContent).toContain("300 نشاط");
+  });
+
   it("after the order: when we answer, what happens next, and that nothing was paid", () => {
     state.group = "real-estate"; state.isSuccess = true;
     const { container } = render(<Services />);

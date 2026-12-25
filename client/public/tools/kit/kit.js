@@ -331,12 +331,17 @@
   /** Full version only: saves sheets as an .xlsx file. sheets: [{name, rows: array of arrays}] */
   DK.exportXlsx = function (filename, sheets) {
     if (!root.XLSX && root.document) return DK.needXlsx().then(function () { DK.exportXlsx(filename, sheets); });
-    var wb = root.XLSX.utils.book_new();
+    var wb = root.XLSX.utils.book_new(), EXP = root.DASHIO_EXPERIMENTAL;
+    if (EXP) { root.XLSX.utils.book_append_sheet(wb, root.XLSX.utils.aoa_to_sheet([[EXP.ar], [EXP.en]]), 'تجريبي'); filename = 'EXPERIMENTAL-' + filename; }
     sheets.forEach(function (s) { var ws = root.XLSX.utils.aoa_to_sheet(s.rows); if (DK.lang === 'ar') ws['!views'] = [{ RTL: true }]; root.XLSX.utils.book_append_sheet(wb, ws, String(s.name).slice(0, 31)); });
     if (DK.lang === 'ar') wb.Workbook = { Views: [{ RTL: true }] };
     root.XLSX.writeFile(wb, filename);
   };
-  DK.downloadBlob = function (filename, blob) { var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000); };
+  DK.downloadBlob = function (filename, blob) {
+    // the tools hand over documents written as a page (.doc): the notice is its first line (server/experimentalExport.ts does the same for the server's files)
+    var EXP = root.DASHIO_EXPERIMENTAL;
+    if (EXP && !/^EXPERIMENTAL-/.test(filename)) { blob.text().then(function (text) { var line = '<p style="color:#B45309;font-size:16pt;font-weight:bold">' + EXP.ar + ' | ' + EXP.en + '</p>'; DK.downloadBlob('EXPERIMENTAL-' + filename, new Blob(['\ufeff', /<body[^>]*>/i.test(text) ? text.replace(/<body[^>]*>/i, function (tag) { return tag + line; }) : line + text], { type: blob.type })); }); return; }
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000); };
 
   /* ---------- browser: charts (inline SVG, drawn at the element's width) ---------- */
   var NS = 'http://www.w3.org/2000/svg';
@@ -524,6 +529,32 @@ var DashioOwnLock = function () {
   // OWN_FILE_CLOSED (scripts/build-vercel.mjs): a page that is not rewritten, or a script that fails, leaves the tool closed
   if (!document.documentElement || typeof document.documentElement.getAttribute !== 'function' || document.documentElement.getAttribute('data-own') !== 'closed') return;
   var slug = (location.pathname.match(/\/tools\/([a-z0-9-]+)\//) || [])[1] || '';
+  // Owner, 2026-12-24 («اجعله يعمل عندما اسحب الكود انا»): the store owner's own account opens a closed tool with a code of his, to judge it on his own files. The
+  // server says so (productTrials.access: experimental); this tab then keeps the answer and asks again on every load. The words below stay on the screen, on
+  // paper and in every file.
+  var KEY = 'dashio-own-preview:' + slug, OWNER = false;
+  try { OWNER = sessionStorage.getItem(KEY) === '1'; } catch (e) { }
+  function answer(yes) { if (yes === OWNER) return; try { if (yes) sessionStorage.setItem(KEY, '1'); else sessionStorage.removeItem(KEY); if ((sessionStorage.getItem(KEY) === '1') === yes) location.reload(); } catch (e) { } }
+  if (slug && /^https?:$/.test(location.protocol) && typeof fetch === 'function') {
+    var get = function (u) { return fetch(u, { credentials: 'same-origin', headers: { accept: 'application/json' } }).then(function (r) { return r.ok ? r.json() : null; }).then(function (b) { return b && b.result && b.result.data && b.result.data.json; }); };
+    get('/api/trpc/auth.me').then(function (me) { return me && me.role === 'admin' ? get('/api/trpc/productTrials.access?input=' + encodeURIComponent(JSON.stringify({ json: { product: slug.toUpperCase().replace(/-/g, '_') } }))) : null; })
+      .then(function (access) { answer(!!(access && access.experimental === true)); }).catch(function () { answer(false); });
+  }
+  if (OWNER) {
+    var W = { ar: 'تجريبي، لم يجتز فحص الدقة', en: 'EXPERIMENTAL: not yet passed its accuracy check', ur: 'تجرباتی، درستگی کی جانچ پاس نہیں ہوئی' };
+    window.DASHIO_EXPERIMENTAL = W;
+    var bar = function () {
+      var line = document.createElement('div'); line.setAttribute('role', 'note'); line.id = 'dashio-experimental'; line.setAttribute('data-experimental', '');
+      line.style.cssText = 'position:sticky;top:0;z-index:9999;padding:8px 14px;background:#3A2D12;color:#FFDDA6;text-align:center;font-weight:700;-webkit-print-color-adjust:exact;print-color-adjust:exact';
+      document.body.insertBefore(line, document.body.firstChild);
+      var say = function () { var l = document.documentElement.lang; line.textContent = W[l] || W.ar; };
+      say(); new MutationObserver(say).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+      // on paper a fixed line is drawn on every page (the id twice: menu-profit hides everything but its sheet by an id of its own)
+      var css = document.createElement('style'); css.textContent = '@media print{#dashio-experimental#dashio-experimental{position:fixed!important;top:0;left:0;right:0;display:block!important}body{padding-top:44px!important}} .dk-top{top:' + line.offsetHeight + 'px}'; document.head.appendChild(css);
+    };
+    if (document.body) bar(); else document.addEventListener('DOMContentLoaded', bar);
+    return;
+  }
   var cfg = { line: LINE };
   var LEAVE = { ar: 'اترك رقمك', en: 'Leave your number', ur: 'اپنا نمبر چھوڑیں' };
   var EXAMPLE = { ar: 'هذا مثال جاهز على بيانات اصطناعية.', en: 'This is a ready example on made-up data.', ur: 'یہ فرضی ڈیٹا پر تیار مثال ہے۔' };

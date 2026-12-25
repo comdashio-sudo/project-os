@@ -85,7 +85,7 @@ describe("the owner's free-access codes page (2026-12-24)", () => {
   it("says plainly that a code does not open a tool closed to customers' files", () => {
     show([], tools.map(tool => ({ ...tool, open: false })));
     const all = render(<StoreAccessCodes />);
-    expect(all.container.querySelector("[data-all-closed]")?.textContent).toContain("والكود لا يفتحها قبل ذلك");
+    expect(all.container.querySelector("[data-all-closed]")?.textContent).toContain("والكود لا يفتحها للعميل قبل ذلك");
     all.unmount();
     show([code("c1", { product: "ZERO_DATA_ENTRY", state: "tool_closed" })]);
     const some = render(<StoreAccessCodes />);

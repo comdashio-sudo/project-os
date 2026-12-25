@@ -80,7 +80,8 @@ import { EXPORT_FORMATS, exportSiteDailyReport } from "./dailyReportExport";
 import { getProfileDetails, saveProfileDetails } from "./userProfile";
 import { TOOL_CODES, getToolAccess, listPendingTrialIdentities, listRecentTrials, recordTestPurchase, registerTrialIdentity, reviewTrialIdentity } from "./productTrials";
 import { TRANSFER_REF, createStoreOffer, listBankTransfers, myMarketingConsent, previewStoreCampaign, quoteStoreItem, recordBankTransfer, sendStoreCampaign, setMarketingConsent, setStorePrice, storeAdminOverview, storePaymentMode, storeSellerDetails, storefront, testCheckout, unsubscribeByToken, updateStoreOffer } from "./storeCommerce";
-import { ACCESS_LENGTH_UNITS, ACCESS_PEOPLE_MAX, accessCodesOverview, createAccessCode, endFreeAccess, redeemAccessCode, revealAccessCode, setAccessCodeActive } from "./storeAccessCodes";
+import { markExperimentalResult } from "./experimentalExport";
+import { ACCESS_LENGTH_UNITS, ACCESS_PEOPLE_MAX, accessCodesOverview, createAccessCode, endFreeAccess, ownerPreviewOpen, redeemAccessCode, revealAccessCode, setAccessCodeActive } from "./storeAccessCodes";
 import { mailerFromEnv } from "./emailNotifications";
 import { getAccountLanguage, setAccountLanguage } from "./userLanguage";
 import { EXTERNAL_MODULES } from "./externalImports";
@@ -323,9 +324,14 @@ const storeCampaignInput = z.object({
 // Owner, 2026-12-23 («لا يوجد قبول لاي خطأ»): a tool in OWN_FILE_CLOSED (shared/storeCatalog.ts) reads no buyer's own file or figures until the quality
 // thread records its pass; the page shows its ready example instead. The server refuses too, so the closed tool cannot be reached around the page.
 const OWN_FILE_CLOSED_CODE = "PROJECT_OS_OWN_FILE_CLOSED";
-const ownFile = (tool: string, allow?: (input: unknown) => boolean) => protectedProcedure.use(async ({ next, getRawInput }) => {
-  if (!ownFileOpen(tool) && !(allow && allow(await getRawInput()))) throw new TRPCError({ code: "FORBIDDEN", message: OWN_FILE_CLOSED_CODE });
-  return next();
+// The one exception is the owner's own account with a code of his (2026-12-24, ownerPreviewOpen): every file it hands back is marked as not yet checked.
+const ownFile = (tool: string, allow?: (input: unknown) => boolean) => protectedProcedure.use(async ({ ctx, next, getRawInput }) => {
+  if (ownFileOpen(tool) || (allow && allow(await getRawInput()))) return next();
+  // everyone else is refused here, before any question to the database; and when the answer cannot be read, the tool stays closed for the owner as well
+  const preview = ctx.user.role === "admin" && (await ownerPreviewOpen(ctx.user.id, tool).catch(() => false));
+  if (!preview) throw new TRPCError({ code: "FORBIDDEN", message: OWN_FILE_CLOSED_CODE });
+  const result = await next();
+  return result.ok ? { ...result, data: await markExperimentalResult(result.data) } : result;
 });
 const investSampleOnly = (raw: unknown) => { const data = (raw as { data?: unknown } | null)?.data; try { return Boolean(data) && isSampleInvestInput(data as never); } catch { return false; } };
 

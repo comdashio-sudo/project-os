@@ -86,6 +86,12 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
     if (lang === "ar" || group === "planning" || group === "ai") await page.screenshot({ path: file(`${10 + index}-${group}-full`), fullPage: true });
     await page.locator("[data-sample]").screenshot({ path: file(`${20 + index}-${group}-sample`) });
   }
+  // a service's older page: open, and one press from the form with the service chosen
+  await open("/products/p6-small"); await look("old-page"); await page.screenshot({ path: file("35-old-page") });
+  if (await page.locator('[data-section="testing"]').count()) fail(at("old-page"), "a service reads as a tool under test");
+  await page.locator('.pd-hero [data-cta="custom-service"]').click(); await page.waitForURL(/\/services\/planning#order-p6-small$/); await settle();
+  if (!/1,119/.test(await page.locator("[data-order=form] .sv-chosen").innerText())) fail(at("old-page"), "the form does not hold the service");
+  await page.screenshot({ path: file("36-old-page-order") });
   // the worked sample of documents to Excel: a row pressed is framed on its paper and enlarged under it; the other two problems; both files open
   await open("/services/documents-to-excel"); await look("documents"); await still();
   await page.screenshot({ path: file("40-documents-full"), fullPage: true });
