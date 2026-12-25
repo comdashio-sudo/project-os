@@ -1,0 +1,93 @@
+/* «خدمات ننفذها لك» (owner, 2026-12-24): the done-for-you services on the store's front, on a paler ground than the tools with a line of their own, seven
+   groups each with its picture and its colour. Loaded with the store's own chunk, never with the start-up sheet. Still: nothing here moves. */
+.sv-band{background:#12304F;border-block:1px solid var(--sl-line);padding-block:clamp(40px,5vw,76px);scroll-margin-top:72px}
+.sv-band-hd{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:20px 32px}
+.sv-band-hd>div{flex:1 1 420px;min-width:0}
+.sv-facts{display:flex;flex-wrap:wrap;gap:8px 26px;margin:20px 0 28px;padding:0;list-style:none;color:var(--sl-soft);font-size:15px}
+.sv-facts li{display:flex;align-items:center;gap:8px}
+.sv-facts svg{flex:none;color:var(--dashio-aqua)}
+[data-service-group]{--sv:#2ED3C6}
+[data-service-group=planning],.sv-page[data-group=planning]{--sv:#6FC3FF}
+[data-service-group=automation],.sv-page[data-group=automation]{--sv:#FFB27A}
+[data-service-group=data],.sv-page[data-group=data]{--sv:#9BE36B}
+[data-service-group=cost],.sv-page[data-group=cost]{--sv:#F5C451}
+[data-service-group=real-estate],.sv-page[data-group=real-estate]{--sv:#FF9FA8}
+[data-service-group=ai],.sv-page[data-group=ai]{--sv:#DDF45B}
+.sv-groups{display:grid;gap:clamp(14px,1.6vw,22px);grid-template-columns:repeat(2,minmax(0,1fr))}
+.sv-group{display:flex;flex-direction:column;min-width:0;border-radius:18px;overflow:hidden;background:var(--sl-night);border:1px solid var(--sl-line)}
+.sv-group-hd{display:flex;flex-direction:column;color:#fff;text-decoration:none}
+.sv-group-hd picture{display:contents}
+.sv-group-hd img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover}
+.sv-group-text{display:flex;flex-direction:column;gap:6px;padding:16px 18px;border-top:3px solid var(--sv)}
+.sv-group-text strong{font:800 20px/1.4 var(--sl-display)}
+.sv-group-text>span{color:var(--sl-soft);font-size:15px;line-height:1.7}
+.sv-group-text>.sv-from{color:var(--sv);font-weight:700}
+.sv-count i{font-style:normal}
+.sv-from small{font-size:13px;font-weight:500;color:var(--sl-mute)}
+.sv-group-hd:hover strong,.sv-rows a:hover .sv-name{text-decoration:underline;text-underline-offset:5px;text-decoration-color:var(--sv)}
+.sv-rows{flex:1;display:flex;flex-direction:column;list-style:none;margin:0;padding:0 18px 8px}
+.sv-rows li{flex:1}
+.sv-rows a{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:8px;height:100%;box-sizing:border-box;padding:12px 0;border-top:1px solid var(--sl-line);color:#fff;text-decoration:none;min-height:44px}
+.sv-name{font-weight:700;font-size:16px;line-height:1.6}
+/* the two speeds of a service, side by side: the urgent one is filled with the group's colour at the edge, so it is not taken for a second product */
+.sv-speeds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.sv-speeds>span{display:flex;flex-direction:column;padding:8px 10px;border-radius:10px;background:var(--sl-deep);border:1px solid var(--sl-line)}
+.sv-speeds i{font-style:normal;font-size:13px;line-height:1.6;color:var(--sl-soft)}
+.sv-speeds b{color:#fff;font:800 17px/1.5 var(--sl-display)}
+.sv-speeds small{color:var(--sl-mute);font-size:12.5px;line-height:1.6}
+.sv-speeds em{margin-top:auto;padding-top:2px;font-style:normal;font-size:13.5px;line-height:1.7;color:var(--sl-soft)}
+.sv-speed-hd{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 8px}
+.sv-speed-hd em{margin:0;padding:0;font-size:13px;line-height:1.6}
+.sv-speeds>[data-speed=urgent]{border-color:var(--sv)}
+.sv-speeds>[data-speed=urgent] :is(i,em){color:var(--sv);font-weight:700}
+/* the state of an AI service: a word and a shape, never the colour alone */
+.sv-state{display:inline-flex;align-items:center;gap:7px;width:fit-content;font-weight:700;font-size:13.5px;line-height:1.6;color:var(--sl-soft)}
+.sv-state::before{content:"";width:9px;height:9px;border-radius:50%;border:2px solid currentColor}
+.sv-state[data-state=open]{color:var(--sv)}.sv-state[data-state=open]::before{background:currentColor}
+.sv-state[data-state=soon]{color:var(--sl-amber)}.sv-state[data-state=soon]::before{border-style:dotted}
+.sv-states{display:flex;flex-wrap:wrap;gap:2px 16px}
+.sv-states [data-state=quote]{color:#fff}.sv-states [data-state=soon]{color:var(--sl-amber)}
+.sv-groups[data-full]>[data-service-group=ai]{grid-column:1/-1}
+.sv-hero-link{display:none}
+@media (min-width:1000px){
+  .sv-groups{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .sv-group{grid-column:span 2}
+  .sv-groups[data-full]>[data-service-group=planning]{grid-column:span 4}
+  .sv-groups[data-full]>[data-service-group=planning] img{aspect-ratio:32/9}
+  .sv-groups[data-full]>[data-service-group=planning] .sv-rows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:32px}
+  .sv-groups[data-full]>[data-service-group=real-estate]{grid-column:1/-1;flex-direction:row;align-items:stretch}
+  .sv-groups[data-full]>[data-service-group=real-estate] .sv-group-hd{flex:1 1 66%;flex-direction:row}
+  .sv-groups[data-full]>[data-service-group=real-estate] img{width:46%;height:100%;min-height:200px;aspect-ratio:auto}
+  .sv-groups[data-full]>[data-service-group=real-estate] .sv-group-text{justify-content:center;padding:24px 28px;border-top:0;border-inline-start:3px solid var(--sv)}
+  .sv-groups[data-full]>[data-service-group=real-estate] .sv-rows{flex:1 1 34%;display:flex;flex-direction:column;justify-content:center;padding:18px 24px}
+  .sv-groups[data-full]>[data-service-group=real-estate] .sv-rows a{border-top:0}
+  .sv-groups[data-full]>[data-service-group=ai] .sv-group-hd{flex-direction:row}
+  .sv-groups[data-full]>[data-service-group=ai] img{width:33.4%;height:auto}
+  .sv-groups[data-full]>[data-service-group=ai] .sv-group-text{flex:1;justify-content:center;padding:24px 28px;border-top:0;border-inline-start:3px solid var(--sv)}
+  .sv-groups[data-full]>[data-service-group=ai] .sv-group-text strong{font-size:26px}
+  .sv-groups[data-full]>[data-service-group=ai] .sv-rows{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:32px}
+  .sv-groups[data-full]>[data-service-group=real-estate] .sv-rows li{flex:none}
+}
+/* a phone shows the groups at a glance, two to a row; the prices of each service are one tap away, on the group's page */
+@media (max-width:759px){
+  .sv-groups[data-full] .sv-rows{display:none}
+  .sv-groups{gap:12px}
+  .sv-group-text{padding:12px;gap:4px;flex:1}
+  .sv-group-hd{height:100%}
+  .sv-group-text strong{font-size:16px}
+  .sv-group-text>span:not(.sv-from){display:none}
+  .sv-group-text>.sv-from{font-size:15px;line-height:1.6}
+  .sv-states{flex-direction:column}
+  .sv-groups[data-full]>[data-service-group=ai] .sv-states{flex-direction:row}
+  .sv-groups[data-full]>[data-service-group=ai] img{aspect-ratio:5/2;object-position:top}
+  .sv-groups[data-full]>[data-service-group=ai] .sv-group-hd{height:auto}
+  .sv-groups[data-full]>[data-service-group=ai] .sv-rows{display:flex;padding:0 12px 6px}
+  .sv-groups[data-full]>[data-service-group=ai] .sv-rows a{grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:10px 0}
+  .sv-groups[data-full]>[data-service-group=ai] .sv-name{font-size:15px}
+  .sv-count{display:block;color:var(--sl-soft);font-weight:500;font-size:14px}
+  .sv-count i{display:none}
+  .sv-hero-link{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-top:6px;color:var(--dashio-aqua);font-weight:700;font-size:16px;text-decoration:none}
+  .sv-from small{display:block;font-size:12.5px}
+  .sv-facts{display:grid;gap:8px;margin:16px 0 22px}
+  .sv-band-hd .sl-btn{width:100%}
+}
