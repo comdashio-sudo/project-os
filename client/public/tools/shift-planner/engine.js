@@ -178,14 +178,15 @@
     }
     /** The best whole week for person i out of the places still open, their own pinned days kept: every way their limits allow, tried once (a table over days, not a guess). */
     var heavy = [], looked = 0, early = Math.min.apply(null, st);
-    function bestRow(i, open, rand) {
-      var p = P[i], gain = [], d, n, m, at = [{ v: 0, last: -1, since: 0, run: Math.min(7, p.run), h: 0, up: null, c: null }];
+    function bestRow(i, worth) {
+      var p = P[i], gain = [], d, n, m, at = [{ v: 0, last: -1, since: 0, run: Math.min(8, p.run), h: 0, up: null, c: null }];
       for (d = 0; d < D; d++) {
         gain[d] = []; if (pin[i][d]) { gain[d].push({ s: row[i][d], r: roleAt[i][d], v: 0 }); continue; }
-        if (!p.away[d]) for (n = 0; n < S; n++) { if (p.not[n]) continue; var top = null; for (m = 0; m < roles.length; m++) if (p.can[m] && open[d][n][m] > 0) { var v = heavy[d][n][m] * (1 + rand() * 0.12); if (!top || v > top.v) top = { s: n, r: m, v: v }; } if (top) gain[d].push(top); }
+        if (!p.away[d]) for (n = 0; n < S; n++) { if (p.not[n]) continue; var top = null; for (m = 0; m < roles.length; m++) if (p.can[m]) { var v = worth(d, n, m); if (v > 0 && (!top || v > top.v)) top = { s: n, r: m, v: v }; } if (top) gain[d].push(top); }
       }
+      var own = p.run, held = []; for (d = 0; d < D; d++) { own = pin[i][d] ? own + 1 : 0; held.push(Math.max(w.rules.run, Math.min(8, own))); } // days in a row already written by hand, right or wrong
       for (d = 0; d < D; d++) {
-        var next = new Map(), keep2 = function (x) { var k = ((x.last + 2) * 80 + x.since * 8 + x.run) * 20000 + Math.round(x.h * 100), o = next.get(k); if (!o || o.v < x.v) next.set(k, x); };
+        var next = new Map(), keep2 = function (x) { var k = ((x.last + 2) * 100 + x.since * 10 + x.run) * 20000 + Math.round(x.h * 100), o = next.get(k); if (!o || o.v < x.v) next.set(k, x); };
         looked += at.length * (gain[d].length + 1);
         at.forEach(function (x) {
           if (!pin[i][d]) { // a day off; once any shift may follow, which one came last no longer matters (last −2)
@@ -194,14 +195,14 @@
           }
           gain[d].forEach(function (g) {
             var h = Math.round((x.h + ln[g.s]) * 100) / 100; if (!pin[i][d]) { if (h > p.max + 1e-6 || x.run + 1 > w.rules.run) return; var gap = x.last === -2 ? 1e9 : x.last >= 0 ? st[g.s] + 24 * x.since - en[x.last] : p.prev ? st[g.s] + 24 * (d - p.pd) - p.pe : 1e9; if (gap < w.rules.rest - 1e-6) return; }
-            else if (x.last >= 0 && !pin[i][d - x.since] && st[g.s] + 24 * x.since - en[x.last] < w.rules.rest - 1e-6) return;
-            keep2({ v: x.v + g.v, last: g.s, since: 1, run: Math.min(7, x.run + 1), h: h, up: x, c: g });
+            else if (Math.min(8, x.run + 1) > held[d]) return; else if (x.last >= 0 && !pin[i][d - x.since] && st[g.s] + 24 * x.since - en[x.last] < w.rules.rest - 1e-6) return;
+            keep2({ v: x.v + g.v, last: g.s, since: 1, run: Math.min(8, x.run + 1), h: h, up: x, c: g });
           });
         });
         at = Array.from(next.values()); if (!at.length) return null;
       }
       var end = null; at.forEach(function (x) { if (x.h <= p.max + 1e-6 && (!end || x.v > end.v)) end = x; }); if (!end) return null;
-      var cells = []; for (d = D - 1; d >= 0; d--) { cells[d] = end.c; end = end.up; } return cells;
+      var cells = []; cells.worth = end.v; for (d = D - 1; d >= 0; d--) { cells[d] = end.c; end = end.up; } return cells;
     }
     /** (A place that stays open weighs a little more each time it is passed over, so the search goes after it instead of round it.)
         Where trading single days stops helping: two to four people's whole weeks are taken out and written again together, and kept when no fewer places are covered. */
@@ -215,7 +216,7 @@
         var was = who.map(function (i) { return { row: row[i].slice(), role: roleAt[i].slice(), hrs: hrs[i] }; }), c = count, m2 = sum, bad = false;
         if (t % 10 === 10 - 1) { sum = 0; for (d = 0; d < D; d++) for (n = 0; n < S; n++) for (k = 0; k < roles.length; k++) if (open[d][n][k] > 0) { heavy[d][n][k] += 0.02; sum += open[d][n][k] * heavy[d][n][k]; } m2 = sum; }
         who.forEach(function (i) { for (var d = 0; d < D; d++) if (row[i][d] >= 0 && !pin[i][d]) { open[d][row[i][d]][roleAt[i][d]]++; c++; m2 += heavy[d][row[i][d]][roleAt[i][d]]; take(i, d); } });
-        who.forEach(function (i) { var cells = bad ? null : bestRow(i, open, rand); if (!cells) { bad = true; return; } cells.forEach(function (g, d) { if (g && !pin[i][d]) { put(i, d, g.s, g.r); open[d][g.s][g.r]--; c--; m2 -= heavy[d][g.s][g.r]; } }); });
+        who.forEach(function (i) { var cells = bad ? null : bestRow(i, function (d, n, m) { return open[d][n][m] > 0 ? heavy[d][n][m] * (1 + rand() * 0.12) : 0; }); if (!cells) { bad = true; return; } cells.forEach(function (g, d) { if (g && !pin[i][d]) { put(i, d, g.s, g.r); open[d][g.s][g.r]--; c--; m2 -= heavy[d][g.s][g.r]; } }); });
         if (!bad && (m2 <= sum + 1e-9 || rand() < 0.001)) { count = c; sum = m2; if (c < top.n) top = photo(c); continue; }
         who.forEach(function (i, n) { for (var d = 0; d < D; d++) { if (pin[i][d]) continue; if (row[i][d] >= 0) open[d][row[i][d]][roleAt[i][d]]++; if (was[n].row[d] >= 0) open[d][was[n].row[d]][was[n].role[d]]--; } row[i] = was[n].row; roleAt[i] = was[n].role; hrs[i] = was[n].hrs; });
       }
@@ -246,10 +247,61 @@
         for (var q = 0; q < slots.length; q++) if (!reach(q, {})) sum++;
       } return sum;
     }
+    /** The best mix of whole weeks for these people over these places, a person's week taken in parts if need be: a small linear programme over the weeks in `pool`, solved by the
+        simplex method and given each person's best new week at its prices (bestRow, exact) until none helps. It returns how much of each week it takes and a ceiling.
+        The ceiling is proven, however the prices were come by: every place has a price between 0 and 1, each person alone takes the week worth most to them at those prices, and
+        what they gain together plus the prices of all the places is never less than the most places anyone could cover. Cutting the work short only makes it too careful. */
+    function mix(need, who, pool, rounds, enough) {
+      var at = Object.keys(need).map(Number).filter(function (k) { return need[k] > 0; }), line = {}, seat = {}, N1 = who.length, M = N1 + at.length, r, q, k, t, known = {}, rand = rng(5), ceiling = Infinity;
+      who.forEach(function (i, k) { seat[i] = k; }); at.forEach(function (k, n) { line[k] = N1 + n; });
+      var cols = []; function add(c) { var key = c.i + ':' + c.at.join(); if (known[key]) return false; known[key] = 1; cols.push({ c: c, worth: c.at.length, at: [seat[c.i]].concat(c.at.map(function (k) { return line[k]; })) }); return true; }
+      pool.forEach(function (c) { if (seat[c.i] !== undefined && c.at.every(function (k) { return line[k] !== undefined; })) add(c); });
+      var inv = new Float64Array(M * M), x = new Float64Array(M), base = [], cost = new Float64Array(M), y = new Float64Array(M), z = new Float64Array(M);
+      for (r = 0; r < M; r++) { inv[r * M + r] = 1; x[r] = (r < N1 ? 1 : need[at[r - N1]]) + 1e-4 * (0.5 + rand()); base.push(-1 - r); }
+      function duals() { y.fill(0); for (var r = 0; r < M; r++) if (cost[r]) for (var q = 0; q < M; q++) y[q] += cost[r] * inv[r * M + q]; }
+      function simplex() {
+        for (var turn = 0; turn < 4000; turn++) {
+          duals(); var top = 1e-7, into = null, c, r, q, v;
+          for (c = 0; c < cols.length; c++) { v = cols[c].worth; for (q = 0; q < cols[c].at.length; q++) v -= y[cols[c].at[q]]; if (v > top) { top = v; into = c; } }
+          for (q = 0; q < M; q++) if (-y[q] > top) { top = -y[q]; into = -1 - q; } if (into === null) return;
+          var list = into >= 0 ? cols[into].at : [-1 - into], out = -1, least = Infinity; for (r = 0; r < M; r++) { v = 0; for (q = 0; q < list.length; q++) v += inv[r * M + list[q]]; z[r] = v; if (v > 1e-9 && x[r] / v < least) { least = x[r] / v; out = r; } }
+          if (out < 0) return; var pivot = z[out]; for (q = 0; q < M; q++) inv[out * M + q] /= pivot; x[out] /= pivot;
+          for (r = 0; r < M; r++) if (r !== out && Math.abs(z[r]) > 1e-12) { v = z[r]; for (q = 0; q < M; q++) inv[r * M + q] -= v * inv[out * M + q]; x[r] -= v * x[out]; }
+          base[out] = into; cost[out] = into >= 0 ? cols[into].worth : 0;
+        }
+      }
+      var price = {}, mid = null, worth = function (d, n, m) { var k = d * 1000 + n * 10 + m; return need[k] > 0 ? 1 - price[k] : 0; };
+      for (t = 0; t < rounds && ceiling > enough + 1 - 1e-6; t++) { // every other round looks nearer the best prices so far: the plain ones swing about
+        simplex(); duals(); var lean = mid && t % 2 ? 0.6 : 0, top = 0, fresh = 0, now = {};
+        at.forEach(function (k) { var v = Math.max(0, Math.min(1, y[line[k]])); now[k] = price[k] = lean ? lean * mid[k] + (1 - lean) * v : v; top += now[k] * need[k]; });
+        for (q = 0; q < N1; q++) { var cells = bestRow(who[q], worth) || [], got = []; top += cells.worth || 0; // no week at all: what is written by hand already breaks their limits
+          for (var d = 0; d < D; d++) if (cells[d] && !pin[who[q]][d]) got.push(d * 1000 + cells[d].s * 10 + cells[d].r); if (got.length) { var c = { i: who[q], at: got }; if (add(c)) { pool.push(c); fresh++; } } }
+        if (top < ceiling - 1e-9) { ceiling = top; mid = now; } if (!fresh && !lean) break;
+      }
+      simplex(); var take = []; base.forEach(function (b, r) { if (b >= 0 && x[r] > 1e-3) take.push({ c: cols[b].c, x: x[r] }); }); return { ceiling: Math.floor(ceiling + 1e-6), take: take, rounds: t };
+    }
+    function wanted() { var need = {}; for (var d = 0; d < D; d++) for (var n = 0; n < S; n++) for (var m = 0; m < roles.length; m++) { var q = ((w.need[w.shifts[n].id] || {})[roles[m]] || [])[d] || 0; for (var i = 0; i < N; i++) if (row[i][d] === n && (roleAt[i][d] === m || roleAt[i][d] === roles[m])) q--; if (q > 0) need[d * 1000 + n * 10 + m] = q; } return need; }
+    function everyone() { return P.map(function (_, i) { return i; }); }
+    function count(need) { return Object.keys(need).reduce(function (a, k) { return a + need[k]; }, 0); }
+    var weeks = [];
+    /** The fewest places that must stay open whatever anyone does (with the cells of `keep` as they are), proven; `found` is the fewest left open so far. */
+    function bound(found, rounds) { reset(); var low = keep ? 0 : floor(), need = wanted(), all = count(need); if (low >= found) return low; var a = mix(need, everyone(), weeks, rounds || 200, all - found); return Math.max(low, all - a.ceiling); }
+    /** Fills the week from that mix: the weeks it takes whole are given out, then the one it leans on most, and the rest is worked out again for whoever is left. */
+    function dive(seed, best) {
+      var rand = rng(seed), done = 0; for (var n = 0; n < 5; n++) rand(); reset(); names(); var need = wanted(), who = everyone(), all = count(need);
+      while (who.length) {
+        var a = mix(need, who, weeks, done ? 12 : 60, 0); if (all - done - a.ceiling >= best) return null; if (!a.take.length) break; // no longer able to beat what we have
+        var sure = a.take.filter(function (t) { return t.x > 0.99; }), lead = null, high = -1; if (!sure.length) { a.take.forEach(function (t) { var v = t.x + rand() * (seed > 1 ? 0.35 : 0.01) + t.c.at.length * 0.01; if (v > high) { high = v; lead = t; } }); sure = [lead]; }
+        sure.forEach(function (t) { if (!t.c.at.every(function (k) { return need[k] > 0; }) || who.indexOf(t.c.i) < 0) return; t.c.at.forEach(function (k) { need[k]--; done++; put(t.c.i, Math.floor(k / 1000), Math.floor(k % 1000 / 10), k % 10); }); who.splice(who.indexOf(t.c.i), 1); });
+      }
+      var left = []; Object.keys(need).forEach(function (k) { for (var n = need[k]; n > 0; n--) left.push({ d: Math.floor(k / 1000), s: Math.floor(k % 1000 / 10), r: k % 10 }); }); return left;
+    }
+    function names() { for (var i = 0; i < N; i++) for (var d = 0; d < D; d++) if (roleAt[i][d] !== null) roleAt[i][d] = ri[roleAt[i][d]] === undefined ? -1 : ri[roleAt[i][d]]; }
+    function plunge(seed, best, least) { var left = dive(seed, best); if (!left) return Infinity; if (left.length > least) left = walk(left, rng(seed), 200, least); return left.length > least ? rewrite(left, rng(seed), 60, least) : left.length; }
     function run(seed, steps, least) {
       var rand = rng(seed), open = [], i, d; for (i = 0; i < 5; i++) rand(); reset();
       w.shifts.forEach(function (s, n) { roles.forEach(function (r, m) { for (var d = 0; d < D; d++) { var need = ((w.need[s.id] || {})[r] || [])[d] || 0, have = 0; for (i = 0; i < N; i++) if (row[i][d] === n && roleAt[i][d] === r) have++; for (; have < need; have++) open.push({ d: d, s: n, r: m, k: rand() }); } }); });
-      for (i = 0; i < N; i++) for (d = 0; d < D; d++) if (roleAt[i][d] !== null) roleAt[i][d] = ri[roleAt[i][d]] === undefined ? -1 : ri[roleAt[i][d]];
+      names();
       var left = []; while (open.length) { // the hardest place to fill goes first, to the person with the most room left
         var at = 0, few = Infinity; for (var o = 0; o < open.length && few >= 1; o++) { var q = open[o], c = q.k * 0.9; for (i = 0; i < N; i++) if (row[i][q.d] < 0 && fits(i, q.d, q.s, q.r)) c++; if (c < few) { few = c; at = o; } }
         var x = open.splice(at, 1)[0], to = -1, room = Infinity; for (i = 0; i < N; i++) if (row[i][x.d] < 0 && fits(i, x.d, x.s, x.r)) { var l = hrs[i] / (P[i].max || 1) + (seed > 1 ? rand() * 0.25 : 0); if (l < room) { room = l; to = i; } }
@@ -259,17 +311,23 @@
       return left.length > least ? rewrite(left, rand, steps, least) : left.length;
     }
     function read() { var p = empty(w); for (var i = 0; i < N; i++) for (var d = 0; d < D; d++) if (row[i][d] >= 0) p[w.staff[i].id][d] = { s: w.shifts[row[i][d]].id, r: pin[i][d] ? keep[w.staff[i].id][d].r : roles[roleAt[i][d]] }; return p; }
-    return { run: run, even: even, read: read, fits: fits, reset: reset, floor: floor };
+    return { run: run, even: even, read: read, fits: fits, reset: reset, floor: floor, bound: bound, plunge: plunge };
   }
-  /** Fills the week. Never breaks a rule: a place nobody may take stays open. `keep` is a plan whose cells stay as they are. The same week always gives the same plan. */
-  function fill(w, keep, rounds) {
-    var s = solver(w, keep), low = s.floor(), best = null, few = Infinity, least = Infinity, since = 0, tries = rounds || 16;
-    for (var n = 0; n < tries && since < 5 && !(n >= 5 && few > low); n++) { // a week with places nobody has filled yet gets a longer look, longest when only a few are left
-      var left = s.run(1 + n * 101, n < 4 ? 300 : few <= low + 3 ? 14000 : 6000, low); since++; if (left > few) continue;
-      var c = s.even(); if (left < few || c < least - 1e-9) { few = left; least = c; best = s.read(); since = 0; }
+  /** The fewest places this week must leave open, whoever works when: proven, and never more than what is possible. */
+  function least(w) { return solver(w, null).bound(Infinity); }
+  /** Fills the week. Never breaks a rule: a place nobody may take stays open. `keep` is a plan whose cells stay as they are. The same week always gives the same plan.
+      Returns the plan, the places it leaves open, and the fewest that must stay open (with `keep` as it is). When the two are equal nothing better exists; when they are
+      not, something better may, and a higher `effort` looks longer. */
+  function best(w, keep, effort) {
+    var s = solver(w, keep), low = 0, plan = null, few = Infinity, cost = Infinity, same = 0, tries = 14 * (effort || 1);
+    function take(left) { if (left > few || left === Infinity) return; if (left < few) same = 0; same++; var c = s.even(); if (left < few || c < cost - 1e-9) { few = left; cost = c; plan = s.read(); } }
+    for (var n = 0; n < tries && (same < (low ? 3 : 5) || few > low); n++) { // a few fair ways to the same number, and the most even of them; or, while a better one may exist, on to the end
+      var left = s.run(1 + n * 101, 60, low); take(left); if (!n) low = s.bound(few);
+      if (left > low) take(s.plunge(1 + n * 7, few + 1, low));
     }
-    return best;
+    return { plan: plan, open: few, least: low };
   }
+  function fill(w, keep, effort) { return best(w, keep, effort).plan; }
   /** Someone cannot come on a day: their shift is taken off, the day is marked, and the replacements are ranked. */
   function absent(w, plan, id, d) {
     var w2 = Object.assign({}, w, { staff: w.staff.map(function (x) { return x.id === id ? Object.assign({}, x, { leave: (x.leave || []).concat(d) }) : x; }) });
@@ -282,7 +340,7 @@
     var out = {}; w.staff.forEach(function (x) { var row = plan[x.id] || [], d = w.days - 1; while (d >= 0 && !row[d]) d--; if (d >= 0) out[x.id] = { day: d - w.days, end: shiftOf(w, row[d].s).end, run: runTo(w, x.id, row, d) }; else { var p = before(w, x.id); if (p) out[x.id] = { day: p.day - w.days, end: p.end, run: 0 }; } }); return out;
   }
 
-  var api = { empty: empty, clone: clone, check: check, blocks: blocks, candidates: candidates, cover: cover, fill: fill, absent: absent, swaps: swaps, limits: limits, tail: tail, solver: solver, len: len, away: away, hoursOf: function (w, p, id) { return hours(w, p[id]); }, shiftOf: shiftOf, sample: sample };
+  var api = { empty: empty, clone: clone, check: check, blocks: blocks, candidates: candidates, cover: cover, fill: fill, best: best, least: least, absent: absent, swaps: swaps, limits: limits, tail: tail, solver: solver, len: len, away: away, hoursOf: function (w, p, id) { return hours(w, p[id]); }, shiftOf: shiftOf, sample: sample };
   /** The ready example: a made-up café, a week from Sunday, two shifts, eight people. */
   function sample() {
     return {
@@ -313,6 +371,6 @@
   };
   root.ShiftEngine = api;
   // the same file run as a worker (app.js): a big week is filled beside the page, so the page never stops answering
-  if (typeof document === 'undefined' && typeof root.postMessage === 'function' && typeof root.importScripts === 'function') root.onmessage = function (m) { root.postMessage({ n: m.data.n, plan: fill(m.data.week, m.data.keep) }); };
+  if (typeof document === 'undefined' && typeof root.postMessage === 'function' && typeof root.importScripts === 'function') root.onmessage = function (m) { root.postMessage(m.data.ask === 'least' ? { n: m.data.n, ask: 'least', least: least(m.data.week) } : { n: m.data.n, found: best(m.data.week, m.data.keep, m.data.effort) }); };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

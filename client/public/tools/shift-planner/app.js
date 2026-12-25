@@ -31,14 +31,23 @@
   function places(n) { return DK.lang === 'en' ? n + (n === 1 ? ' empty place' : ' empty places') : n === 1 ? 'مكان فارغ' : n === 2 ? 'مكانان فارغان' : n + (n <= 10 ? ' أماكن فارغة' : ' مكاناً فارغاً'); }
   function clashes(n) { return DK.lang === 'en' ? n + (n === 1 ? ' clash' : ' clashes') : n === 1 ? 'تعارض واحد' : n === 2 ? 'تعارضان' : n + (n <= 10 ? ' تعارضات' : ' تعارضاً'); }
 
+  /** This team, needs and rules in one number, so that a week found for them is not called the best after they change. */
+  function mark() { var t = JSON.stringify(W), h = 7; for (var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return h; }
+  /** What may be said about a week with places left open. «Nothing covers more» is said only when the fewest that must stay open has been worked out and this week meets it. */
+  function verdict(c) {
+    if (past()) return L('أسبوع مضى', 'a past week'); if (c.missing === c.least) return L('لا توزيع يغطي أكثر من هذا دون كسر قاعدة', 'no filling covers more than this without breaking a rule');
+    if (c.someone) return L('يمكن ملء بعضها', 'some of them can be filled');
+    if (c.least === undefined) return L('نتأكد إن كان يمكن تغطية أكثر', 'checking whether more can be covered');
+    return T.weeks[at] && T.weeks[at].best === mark() ? L('هذا أفضل ما وجدناه، وقد يوجد أفضل', 'this is the best we found, and there may be a better one') : L('قد يوجد توزيع يغطي أكثر', 'there may be a filling that covers more');
+  }
   function drawState(c) {
     var s = $('#state'), bad = c.clashes.length, any = W.staff.some(function (x) { return plan[x.id].some(Boolean); });
     s.dataset.tone = bad ? 'bad' : c.missing ? 'warn' : 'good';
     s.textContent = bad || c.missing ? [bad ? clashes(bad) : '', c.missing ? places(c.missing) : ''].filter(Boolean).join(L(' و', ' and ')) : L('الأسبوع مكتمل بلا تعارض', 'The week is full, with no clash');
-    var full = c.met + L(' من ', ' of ') + c.need + L(' مكاناً مغطاة', ' places covered'); s.appendChild(el('small', '', full + ' · ' + (!any && own ? L('لم يُوزّع بعد', 'not filled yet') : c.someone && !bad && own ? L('يمكن ملء بعضها', 'some of them can be filled') : c.missing && !bad && own ? L('لا أحد متاح لها دون كسر قاعدة', 'nobody is free for them without breaking a rule') : bad ? L('جدول لا يُعتمد كما هو', 'not safe to publish as it is') : L('كل راحة وإجازة وسقف ساعات محفوظ', 'every rest, day off and hour limit kept'))));
+    var full = c.met + L(' من ', ' of ') + c.need + L(' مكاناً مغطاة', ' places covered'); s.appendChild(el('small', '', full + ' · ' + (!any && own ? L('لم يُوزّع بعد', 'not filled yet') : own && !bad && c.missing ? verdict(c) : bad ? L('جدول لا يُعتمد كما هو', 'not safe to publish as it is') : L('كل راحة وإجازة وسقف ساعات محفوظ', 'every rest, day off and hour limit kept'))));
     if (!own) { $('#fix').hidden = $('#hand').hidden = false; $('#fix').disabled = false; $('#fix').textContent = L('أصلح الجدول', 'Fix the week'); $('#hand').textContent = L('ارجع إلى الجدول اليدوي', 'Back to the hand-made week'); $('#undo').hidden = true; return; }
-    var hold = any && !bad && c.someone; $('#fix').hidden = past() || (any && !bad && !c.someone); $('#fix').dataset.keep = hold ? '1' : ''; $('#fix').disabled = $('#hand').disabled = Boolean(busy);
-    $('#fix').textContent = busy ? L('يوزّع الآن…', 'Filling…') : hold ? L('املأ الفارغ فقط', 'Fill the empty places only') : L('وزّع الأسبوع', 'Fill the week');
+    var hold = any && !bad && c.someone, more = any && !bad && c.missing > 0 && !hold && c.missing !== c.least; $('#fix').hidden = past() || (any && !bad && !hold && !more); $('#fix').dataset.how = hold ? 'keep' : more ? 'more' : ''; $('#fix').disabled = $('#hand').disabled = Boolean(busy);
+    $('#fix').textContent = busy ? L('يوزّع الآن…', 'Filling…') : hold ? L('املأ الفارغ فقط', 'Fill the empty places only') : more ? L('ابحث أكثر', 'Look further') : L('وزّع الأسبوع', 'Fill the week');
     $('#hand').hidden = past() || !any || bad > 0; $('#hand').textContent = L('أعد التوزيع من جديد', 'Fill it again from scratch'); $('#undo').hidden = past() || !undo.length; $('#undo').textContent = L('تراجع', 'Undo');
   }
   function badCells(c) { var m = {}; c.clashes.forEach(function (x) { if (x.day !== null) m[x.id + x.day] = 1; else W.staff.forEach(function () { for (var d = 0; d < 7; d++) if (plan[x.id][d]) m[x.id + d] = m[x.id + d] || 0; }); }); return m; }
@@ -103,12 +112,12 @@
     });
     c.proof.filter(function (x) { return x.kind === 'day'; }).forEach(function (x) { // a day with too few people: one line for the day, the places left open in it, and who is off
       var gaps = c.short.filter(function (k) { return k.day === x.day && (x.role === null || k.role === x.role); }), off = W.staff.filter(function (p) { return E.away(p, x.day) && (x.role === null || p.roles.indexOf(x.role) >= 0); }).map(function (p) { return name(p.id); }); if (!empty) gaps.forEach(function (k) { told[k.day + k.shift + '|' + k.role] = 1; });
-      item('warn', day(x.day) + (x.role !== null && many() ? ' · ' + role(x.role) : '') + L(': تحتاج ' + x.need + '، والمتاح ' + (x.have || 'لا أحد'), ': you need ' + x.need + ', ' + (x.have || 'nobody') + ' can work'), (empty || !gaps.length ? '' : L('بقي بلا أحد: ', 'Left open: ') + gaps.map(function (k) { return shift(k.shift) + (many() ? ' ' + role(k.role) : '') + (k.need - k.have > 1 ? ' ×' + (k.need - k.have) : ''); }).join(L('، ', ', ')) + '. ') + (off.length ? L('في إجازة أو غياب: ', 'Off or away: ') + off.slice(0, 6).join(L('، ', ', ')) + (off.length > 6 ? L(' و' + (off.length - 6) + ' غيرهم', ' and ' + (off.length - 6) + ' more') : '') + '. ' : '') + L('أضف شخصاً أو انقل إجازة.', 'Add someone or move a day off.'));
+      item('warn', day(x.day) + (x.role !== null && many() ? ' · ' + role(x.role) : '') + L(': تحتاج ' + x.need + '، والمتاح ' + x.have, ': you need ' + x.need + ', ' + (x.have || 'nobody') + ' can work'), (empty || !gaps.length ? '' : L('بقي بلا أحد: ', 'Left open: ') + gaps.map(function (k) { return shift(k.shift) + (many() ? ' ' + role(k.role) : '') + (k.need - k.have > 1 ? ' ×' + (k.need - k.have) : ''); }).join(L('، ', ', ')) + '. ') + (off.length ? L('في إجازة أو غياب: ', 'Off or away: ') + off.slice(0, 6).join(L('، ', ', ')) + (off.length > 6 ? L(' و' + (off.length - 6) + ' غيرهم', ' and ' + (off.length - 6) + ' more') : '') + '. ' : '') + L('أضف شخصاً أو انقل إجازة.', 'Add someone or move a day off.'));
     });
     if (own && !W.staff.some(function (x) { return plan[x.id].some(Boolean); })) { item(c.proof.length ? 'warn' : 'good', L('لم يُوزّع هذا الأسبوع بعد', 'This week is not filled yet'), L('اضغط «وزّع الأسبوع»، أو املأ الخانات بيدك.', 'Press “Fill the week”, or fill the boxes by hand.')); return; }
     c.short.filter(function (s) { return !told[s.day + s.shift + '|' + s.role]; }).forEach(function (s) {
       var k = E.candidates(W, plan, s.day, s.shift, s.role), can = k.can.slice(0, 3).map(function (q) { return name(q.id); });
-      item('warn', day(s.day) + ' · ' + shift(s.shift) + (many() ? ' ' + role(s.role) : ''), L('ينقص ' + (s.need - s.have) + ' من ' + s.need + '. ', (s.need - s.have) + ' of ' + s.need + ' missing. ') + (can.length ? L('يستطيع: ', 'Can take it: ') + can.join(L('، ', ', ')) + '.' : !k.cannot.length ? L('لا أحد في فريقك يعمل هذا الدور.', 'Nobody on your team works this role.') : L('لا أحد متاح الآن: ', 'Nobody is free now: ') + reasons(k.cannot) + '.'));
+      item('warn', day(s.day) + ' · ' + shift(s.shift) + (many() ? ' ' + role(s.role) : ''), L('ينقص ' + (s.need - s.have) + ' من ' + s.need + '. ', (s.need - s.have) + ' of ' + s.need + ' missing. ') + (can.length ? L('يستطيع: ', 'Can take it: ') + can.join(L('، ', ', ')) + '.' : !k.cannot.length ? L('لا أحد في فريقك يعمل هذا الدور.', 'Nobody on your team works this role.') : L('لا أحد يأخذها مباشرة: ', 'Nobody can take it directly: ') + reasons(k.cannot) + '.'));
     });
     c.extra.forEach(function (s) { item('warn', day(s.day) + ' · ' + shift(s.shift) + (many() ? ' ' + role(s.role) : ''), L('عدد أكثر من المطلوب: ' + s.have + ' والمطلوب ' + s.need + '.', 'More than needed: ' + s.have + ' for ' + s.need + '.')); });
     if (!ul.children.length) item('good', L('لا شيء يحتاج تدخلك', 'Nothing needs you'), L('كل مكان مغطى، ولا قاعدة مكسورة. المس أي خانة لتجرّب تغييراً.', 'Every place is covered and no rule is broken. Tap any box to try a change.'));
@@ -118,12 +127,14 @@
     var a = $('#absWho'), b = $('#absDay'), ul = $('#abs'); a.replaceChildren(); b.replaceChildren(); ul.replaceChildren();
     W.staff.forEach(function (x) { a.appendChild(new Option(name(x.id), x.id, false, x.id === absWho)); }); for (var d = 0; d < 7; d++) b.appendChild(new Option(day(d), d, false, d === absDay));
     var r = E.absent(W, plan, absWho, absDay);
-    function item(tone, title, body, next) { var li = el('li'); li.dataset.tone = tone; li.appendChild(el('b', '', title)); if (body) li.appendChild(document.createTextNode(body)); if (next) { var row = el('div', 'row'), bt = el('button', 'sm', L('طبّق هذا البديل', 'Use this replacement')); bt.type = 'button'; bt.addEventListener('click', function () { if (own) change(function (p) { Object.keys(p).forEach(function (k) { p[k] = next[k]; }); leave(absWho, absDay, true); }); else { W = r.week; plan = next; } onDay = absDay; picked = null; draw(); DK.toast(L('عُدّل الجدول وأُعيد فحصه', 'The week was changed and checked again')); }); row.appendChild(bt); li.appendChild(row); } ul.appendChild(li); }
+    function item(tone, title, body, next, again) { var li = el('li'); li.dataset.tone = tone; li.appendChild(el('b', '', title)); if (body) li.appendChild(document.createTextNode(body)); if (next) { var row = el('div', 'row'), bt = el('button', 'sm', L('طبّق هذا البديل', 'Use this replacement')); bt.type = 'button'; bt.addEventListener('click', function () { if (own) change(function (p) { Object.keys(p).forEach(function (k) { p[k] = next[k]; }); leave(absWho, absDay, true); }); else { W = r.week; plan = next; } onDay = absDay; picked = null; draw(); DK.toast(L('عُدّل الجدول وأُعيد فحصه', 'The week was changed and checked again')); }); row.appendChild(bt); li.appendChild(row); }
+      if (again) { var r2 = el('div', 'row'), b2 = el('button', 'sm', L('سجّل الغياب وأعد التوزيع', 'Mark the absence and fill again')); b2.type = 'button'; b2.id = 'absAgain'; b2.addEventListener('click', function () { change(function (p) { p[absWho][absDay] = null; leave(absWho, absDay, true); }); onDay = absDay; spread('again'); }); r2.appendChild(b2); li.appendChild(r2); }
+      ul.appendChild(li); }
     var others = r.who.cannot.filter(function (k) { return k.id !== absWho; });
     if (!r.open) { item('good', L('لا وردية في هذا اليوم', 'No shift that day'), L('الغياب لا يؤثر في الجدول.', 'Their absence changes nothing.')); return; }
     r.who.can.slice(0, 2).forEach(function (k, i) { var p = E.clone(r.plan); p[k.id][absDay] = r.open; item('good', L('البديل: ' + name(k.id), name(k.id) + ' can take it directly'), L('الساعات الآن ' + n1(k.hours) + ' وتصبح ' + n1(k.hours + E.len(E.shiftOf(W, r.open.s))) + '.', 'Has ' + n1(k.hours) + ' hours now, ' + n1(k.hours + E.len(E.shiftOf(W, r.open.s))) + ' after.'), p); });
     if (!r.who.can.length) r.swaps.slice(0, 2).forEach(function (s) { item('good', L('تبديل: ' + name(s.takes) + ' بدلاً من ' + name(absWho), 'Swap: ' + name(s.takes) + ' takes it'), L('وتنتقل وردية ' + shift(s.gives.s) + ' ' + day(s.gives.day) + ' إلى ' + name(s.to) + '.', name(s.to) + ' takes over the ' + (own ? shift(s.gives.s) : shift(s.gives.s).toLowerCase()) + ' shift on ' + day(s.gives.day) + '.'), s.plan); });
-    if (!r.who.can.length && !r.swaps.length) item('bad', L('لا بديل بلا كسر قاعدة', 'No replacement without breaking a rule'), others.length ? reasons(others) + '.' : L('لا أحد غيره في فريقك يعمل هذا الدور.', 'Nobody else on your team works this role.'));
+    if (!r.who.can.length && !r.swaps.length) item('bad', L('لا بديل مباشر ولا بتبديل واحد', 'No direct replacement, and no single swap'), others.length ? reasons(others) + '.' : L('لا أحد غير ' + name(absWho) + ' في فريقك يعمل هذا الدور.', 'Nobody else on your team works this role.'), null, own);
   }
   function drawSide(c) {
     var ul = $('#hrs'); ul.replaceChildren(); c.hours.forEach(function (h) { var li = el('li', h.hours > h.max ? 'bad' : ''); li.appendChild(el('span', '', name(h.id))); var t = el('div', 't'), i = el('i'); i.style.width = Math.min(100, h.hours / h.max * 100) + '%'; t.appendChild(i); li.appendChild(t); li.appendChild(el('span', 'v', n1(h.hours) + ' / ' + n1(h.max))); ul.appendChild(li); });
@@ -131,7 +142,7 @@
     box.appendChild(TRYOUT.stepper({ label: L('أقل راحة بين ورديتين', 'Least rest between shifts'), value: W.rules.rest, step: 1, min: own ? 0 : 6, max: 16, unit: L('ساعة', 'h'), on: function (v) { W = Object.assign({}, W, { rules: { rest: v, run: W.rules.run } }); if (own) { T.rules.rest = v; save(); } redrawData(); } }));
     box.appendChild(TRYOUT.stepper({ label: L('أكثر أيام متتالية', 'Most days in a row'), value: W.rules.run, step: 1, min: 3, max: 7, unit: L('يوم', 'days'), on: function (v) { W = Object.assign({}, W, { rules: { rest: W.rules.rest, run: v } }); if (own) { T.rules.run = v; save(); } redrawData(); } }));
   }
-  function redrawData() { var c = E.check(W, plan); c.all = E.cover(W, plan); c.proof = own ? E.limits(W) : []; c.someone = c.short.some(function (s) { return E.candidates(W, plan, s.day, s.shift, s.role).can.length > 0; }); drawState(c); drawGrid(c); drawPick(); drawFound(c); drawAbs(); return c; }
+  function redrawData() { var c = E.check(W, plan); c.all = E.cover(W, plan); c.proof = own ? E.limits(W) : []; c.least = own ? leastOf(c) : undefined; c.someone = c.short.some(function (s) { return E.candidates(W, plan, s.day, s.shift, s.role).can.length > 0; }); drawState(c); drawGrid(c); drawPick(); drawFound(c); drawAbs(); return c; }
   function draw() {
     drawViews(); var week = !own || tab === 'week'; $('#week').hidden = $('#below').hidden = !week; $('#setup').hidden = week; $('#how').hidden = own && !week;
     $('.hero h1').innerHTML = L(D.ar, D.en)[own ? 'h1Own' : 'h1']; $('.hero .lead').textContent = L(D.ar, D.en)[own ? 'leadOwn' : 'lead']; $('#honest').textContent = L(D.ar, D.en)[own ? 'honestOwn' : 'honest']; $('#toOwn').hidden = own; $('#rulesS').hidden = past();
@@ -162,14 +173,23 @@
     if (!own) { own = true; undo = []; picked = null; at = at || M.weekStart(T, today()); onDay = 0; absDay = 0; absWho = null; } tab = to; draw(); if (to === 'setup' || to === 'week') $('#views').scrollIntoView({ block: 'nearest' });
   }
   /** Fills the week beside the page, in a worker; where a browser gives none, in the page itself after it has said so. */
-  var src = document.querySelector('script[src*="engine"]').src, crew = null;
-  function fill(week, keep, done) {
-    var n = ++jobs, here = function () { setTimeout(function () { if (n === jobs) done(E.fill(week, keep)); }, 40); };
-    try { crew = crew || new Worker(src); crew.onmessage = function (m) { if (m.data.n === jobs) done(m.data.plan); }; crew.onerror = function (e) { if (e.preventDefault) e.preventDefault(); crew = null; here(); }; crew.postMessage({ n: n, week: week, keep: keep }); } catch (e) { crew = null; here(); }
+  var src = document.querySelector('script[src*="engine"]').src, crew = null, waiting = {}, known = {};
+  function ask(message, done) {
+    var n = message.n = ++jobs, here = function () { setTimeout(function () { done(message.ask === 'least' ? { least: E.least(message.week) } : { found: E.best(message.week, message.keep, message.effort) }); }, 40); }; waiting[n] = { done: done, here: here };
+    try { if (!crew) { crew = new Worker(src); crew.onmessage = function (m) { var k = waiting[m.data.n]; delete waiting[m.data.n]; if (k) k.done(m.data); }; crew.onerror = function (e) { if (e.preventDefault) e.preventDefault(); crew = null; var all = waiting; waiting = {}; Object.keys(all).forEach(function (k) { all[k].here(); }); }; } crew.postMessage(message); } catch (e) { crew = null; delete waiting[n]; here(); }
   }
-  function spread(keep) {
-    if (busy) return; busy = 1; picked = null; draw(); var where = at, asked = JSON.stringify([W, plan]);
-    fill(W, keep, function (p) { busy = 0; if (!own || at !== where || JSON.stringify([W, plan]) !== asked) { draw(); return; } remember(); M.keep(T, at, p); save(); draw(); var c = E.check(W, plan); DK.toast(c.missing ? L('وُزّع الأسبوع، وبقي ' + places(c.missing), 'The week was filled, with ' + places(c.missing) + ' left') : L('وُزّع الأسبوع وفُحص', 'The week was filled and checked')); });
+  /** The fewest places this very week must leave open, once it is known: asked for beside the page the first time it is needed, for these people, needs and rules. */
+  function leastOf(c) {
+    if (past() || !c.missing || c.clashes.length || !W.staff.some(function (x) { return plan[x.id].some(Boolean); })) return undefined;
+    var key = JSON.stringify(W); if (known[key] === undefined) { known[key] = null; ask({ ask: 'least', week: W }, function (m) { known[key] = m.least; if (own && tab === 'week' && !busy) draw(); }); } return known[key] === null ? undefined : known[key];
+  }
+  /** how: '' fills the week, 'keep' only the empty places, 'more' looks longer and changes the week only for a better one, 'again' fills it after a change already remembered. */
+  function spread(how) {
+    if (busy) return; busy = 1; picked = null; draw(); var where = at, asked = JSON.stringify([W, plan]), key = JSON.stringify(W), had = E.check(W, plan).missing;
+    ask({ week: W, keep: how === 'keep' ? plan : null, effort: how === 'more' ? 6 : 1 }, function (m) {
+      var f = m.found; busy = 0; if (how !== 'keep') known[key] = f.least; if (!own || at !== where || JSON.stringify([W, plan]) !== asked) { draw(); return; }
+      if (how === 'more' && f.open >= had) { T.weeks[at].best = mark(); save(); draw(); DK.toast(L('بحثنا أطول، ولم نجد أفضل من جدولك', 'We looked longer and found nothing better than your week')); return; }
+      if (how !== 'again') remember(); M.keep(T, at, f.plan); if (T.weeks[at] && how !== 'keep') T.weeks[at].best = mark(); save(); draw(); DK.toast(f.open ? L('وُزّع الأسبوع، وبقي ' + places(f.open), 'The week was filled, with ' + places(f.open) + ' left') : L('وُزّع الأسبوع وفُحص', 'The week was filled and checked')); });
   }
   /** The week in Excel: the table for the wall, every shift on its own line, hours worked out by Excel itself from those lines, and what still needs a decision. */
   function excel() {
@@ -188,12 +208,12 @@
   function start() { W = E.sample(); plan = E.byHand(W); picked = null; onDay = 5; absWho = 'omar'; absDay = 2; }
 
   DK.init(P, D);
-  var SETUP = window.ShiftSetup ? window.ShiftSetup({ team: function () { return T; }, changed: function (how) { save(); if (how !== 'quiet') SETUP.draw(); drawViews(); }, L: L, el: el, days: DAYS, date: date, today: today, week: function () { tab = 'week'; at = M.weekStart(T, today()); draw(); if (!T.weeks[at]) { var next = M.add(at, 7); if (today() > M.add(at, 2) && !T.weeks[next]) at = next; draw(); spread(null); } $('#views').scrollIntoView({ block: 'start' }); }, first: function (f) { T.first = f; at = M.weekStart(T, today()); } }) : null;
+  var SETUP = window.ShiftSetup ? window.ShiftSetup({ team: function () { return T; }, changed: function (how) { save(); if (how !== 'quiet') SETUP.draw(); drawViews(); }, L: L, el: el, days: DAYS, date: date, today: today, week: function () { tab = 'week'; at = M.weekStart(T, today()); draw(); if (!T.weeks[at]) { var next = M.add(at, 7); if (today() > M.add(at, 2) && !T.weeks[next]) at = next; draw(); spread(''); } $('#views').scrollIntoView({ block: 'start' }); }, first: function (f) { T.first = f; at = M.weekStart(T, today()); } }) : null;
   if (OPEN) { try { T = M.read(localStorage.getItem(KEY)); } catch (e) { T = null; } }
   if (T) { if (M.close(T, today())) save(); at = M.weekStart(T, today()); if (!T.weeks[at] && T.weeks[M.add(at, 7)]) at = M.add(at, 7); own = true; tab = M.problems(T).length ? 'setup' : 'week'; onDay = 0; absDay = 0; } else start();
   draw();
-  $('#fix').addEventListener('click', function () { if (own) { spread(this.dataset.keep ? plan : null); return; } plan = E.fill(W); picked = null; draw(); DK.toast(L('وُزّع الأسبوع وفُحص', 'The week was filled and checked')); });
-  $('#hand').addEventListener('click', function () { if (own) { spread(null); return; } start(); draw(); });
+  $('#fix').addEventListener('click', function () { if (own) { spread(this.dataset.how); return; } plan = E.fill(W); picked = null; draw(); DK.toast(L('وُزّع الأسبوع وفُحص', 'The week was filled and checked')); });
+  $('#hand').addEventListener('click', function () { if (own) { spread(''); return; } start(); draw(); });
   $('#undo').addEventListener('click', function () { var u = undo.pop(); if (!u) return; at = u.at; if (u.plan) T.weeks[at] = JSON.parse(u.plan); else delete T.weeks[at]; u.leave.forEach(function (l) { T.staff.forEach(function (x) { if (x.id === l[0]) x.leave = l[1]; }); }); picked = null; save(); draw(); });
   $('#toOwn').addEventListener('click', function () { if (OPEN) open('setup'); });
   $('#toXlsx').addEventListener('click', function () { if (OPEN && DK.gate()) excel(); });

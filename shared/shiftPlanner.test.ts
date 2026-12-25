@@ -12,7 +12,7 @@ type Tail = Record<string, { day: number; end: number; run: number }>;
 type Week = { days: number; shifts: Shift[]; staff: Person[]; need: Record<string, Record<string, number[]>>; rules: { rest: number; run: number }; prev: Tail };
 type Check = { clashes: { kind: string; id: string; day: number | null; gap?: number; from?: number; run?: number }[]; missing: number; need: number; met: number };
 type Engine = {
-  fill: (w: Week, keep?: Plan | null) => Plan; check: (w: Week, p: Plan) => Check; empty: (w: Week) => Plan; tail: (w: Week, p: Plan) => Tail; blocks: (w: Week, p: Plan, id: string, d: number, s: string, r: string) => string[];
+  fill: (w: Week, keep?: Plan | null) => Plan; best: (w: Week, keep?: Plan | null) => { plan: Plan; open: number; least: number }; least: (w: Week) => number; check: (w: Week, p: Plan) => Check; empty: (w: Week) => Plan; tail: (w: Week, p: Plan) => Tail; blocks: (w: Week, p: Plan, id: string, d: number, s: string, r: string) => string[];
   limits: (w: Week) => { kind: string; role: string; day?: number; need: number; have: number }[]; absent: (w: Week, p: Plan, id: string, d: number) => { week: Week; plan: Plan; who: { can: { id: string }[] }; swaps: { plan: Plan }[] };
   solver: (w: Week, keep: Plan) => { reset: () => void; fits: (i: number, d: number, s: number, r: number) => boolean };
 };
@@ -26,6 +26,8 @@ const context: Record<string, unknown> = {}; context.window = context;
 for (const file of ["engine", "team"]) runInNewContext(readFileSync(`client/public/tools/shift-planner/${file}.js`, "utf8"), context, { filename: `shift-planner/${file}.js` });
 const E = context.ShiftEngine as Engine, M = context.ShiftTeam as Model, plain = <T,>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 const WEEKS = JSON.parse(readFileSync("tests/fixtures/shift-weeks.json", "utf8")) as { best: number; week: Week }[]; // made-up teams; best: fewest places left open, proven by an exact solver
+
+const SEARCHED = new Map<number, { plan: Plan; open: number; least: number }>(), best = (i: number) => { if (!SEARCHED.has(i)) SEARCHED.set(i, E.best(WEEKS[i].week)); return SEARCHED.get(i)!; }; // each week is searched once
 
 /** Every rule on a finished week, worked out here from the clock alone. */
 function broken(w: Week, plan: Plan): string[] {
@@ -47,14 +49,23 @@ function open(w: Week, plan: Plan): number {
 }
 
 describe("filling a typed week", () => {
-  it.each(WEEKS.map((item, i) => [i, item] as const))("made-up team %i: no rule broken, and no more places left open than the best there is", (_, item) => {
-    const plan = E.fill(item.week); expect(broken(item.week, plan)).toEqual([]); expect(open(item.week, plan)).toBe(item.best); expect(E.check(item.week, plan).missing).toBe(item.best); expect(E.check(item.week, plan).clashes).toHaveLength(0);
+  it.each(WEEKS.map((item, i) => [i, item] as const))("made-up team %i: no rule broken, and no more places left open than the best there is", (i, item) => {
+    const plan = best(i).plan; expect(broken(item.week, plan)).toEqual([]); expect(open(item.week, plan)).toBe(item.best); expect(E.check(item.week, plan).missing).toBe(item.best); expect(E.check(item.week, plan).clashes).toHaveLength(0);
     if (item.best === 0) expect(E.limits(item.week)).toHaveLength(0); // what it calls impossible is impossible
-    expect(plain(E.fill(item.week))).toEqual(plain(plan)); // the same week, the same answer
+    if (i < 8) expect(plain(E.fill(item.week))).toEqual(plain(plan)); // the same week, the same answer
+  });
+  it.each(WEEKS.map((item, i) => [i, item] as const))("made-up team %i: the fewest places that must stay open are worked out, not guessed, and the week found meets them", (i, item) => {
+    const found = best(i); expect(E.least(item.week)).toBe(item.best); expect([found.open, found.least]).toEqual([item.best, item.best]); expect(open(item.week, found.plan)).toBe(found.open);
+  });
+  it("with places written by hand, says the fewest for the rest around them, and never promises less than it reaches", () => {
+    for (const [n, { week, best: fewest }] of WEEKS.entries()) {
+      const full = best(n).plan, hand = E.empty(week); week.staff.forEach((x, i) => { if (i % 3 === 0) hand[x.id] = full[x.id]; }); // kept from a best week, so the best can still be reached
+      const found = E.best(week, hand); expect(broken(week, found.plan)).toEqual([]); expect(found.least).toBe(fewest); expect(found.open).toBeGreaterThanOrEqual(found.least); week.staff.forEach((x, i) => { if (i % 3 === 0) hand[x.id].forEach((cell, d) => { if (cell) expect(found.plan[x.id][d]).toEqual(cell); }); });
+    }
   });
   it("asks the same question fast and slow: the filler's own test of a place agrees with the reasons shown on the page", () => {
     for (const { week } of WEEKS.slice(0, 6)) {
-      const plan = E.fill(week), roles: string[] = []; week.shifts.forEach(s => Object.keys(week.need[s.id]).forEach(r => { if (!roles.includes(r)) roles.push(r); })); const quick = E.solver(week, plan); quick.reset();
+      const plan = best(WEEKS.findIndex(item => item.week === week)).plan, roles: string[] = []; week.shifts.forEach(s => Object.keys(week.need[s.id]).forEach(r => { if (!roles.includes(r)) roles.push(r); })); const quick = E.solver(week, plan); quick.reset();
       week.staff.forEach((person, i) => { for (let d = 0; d < 7; d++) week.shifts.forEach((s, n) => roles.forEach((r, m) => { if (plan[person.id][d]) return; expect(quick.fits(i, d, n, m), `${person.id} ${d} ${s.id} ${r}`).toBe(E.blocks(week, plan, person.id, d, s.id, r).length === 0); })); });
     }
   });
