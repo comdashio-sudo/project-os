@@ -1,0 +1,38 @@
+name: Store page check (read-only visit)
+# Visits the public live store as a signed-out visitor. Sends no form: every POST to the store is blocked in the browser.
+# The result leaves the run encrypted to a public key.
+on:
+  push:
+    branches: [qa/critic-run]
+permissions:
+  contents: write
+concurrency:
+  group: critic-run
+jobs:
+  look:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-core fonts-noto-color-emoji > /dev/null
+      - run: |
+          npm install --prefix "$RUNNER_TEMP/pw" --no-save --no-audit --no-fund playwright@1.56.1
+          "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
+      - run: node "$(cat .script)"
+        env:
+          OUT_DIR: ${{ runner.temp }}/review
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+      - if: always()
+        run: |
+          cp pub.pem "$RUNNER_TEMP/pub.pem"; cd "$RUNNER_TEMP"; mkdir -p review
+          tar -czf r.tgz -C review .
+          openssl rand -hex 32 > k.txt
+          openssl enc -aes-256-cbc -pbkdf2 -salt -in r.tgz -out r.enc -pass file:k.txt
+          openssl pkeyutl -encrypt -pubin -inkey pub.pem -in k.txt -out k.enc
+          rm -f k.txt r.tgz; mkdir out; mv r.enc k.enc out/; cd out
+          printf '{"git":{"deploymentEnabled":false}}\n' > vercel.json
+          git init -q -b qa/critic-out; git add -A
+          git -c user.name=critic -c user.email=actions@users.noreply.github.com commit -qm "encrypted result of ${{ github.sha }}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:qa/critic-out
