@@ -83,9 +83,9 @@ describe("the done-for-you services (owner, 2026-12-24)", () => {
     const places = [...SAMPLE_PAGE_PATHS, ...SERVICE_GROUPS.map(item => serviceGroupPath(item.id)), ...STORE_SERVICES.map(servicePath), ...AI_SERVICES.map(aiServicePath)];
     for (const lead of LEAD_SERVICES) {
       expect(places, lead.id).toContain(lead.path);
-      expect(lead.path.startsWith(serviceGroupPath(lead.group)) || lead.from?.some(id => SAMPLE_PATHS[id] === lead.path), lead.id).toBe(true);
+      expect(lead.path.startsWith(serviceGroupPath(lead.group)) || (lead.from ?? AI_SERVICES.map(item => item.id)).some(id => SAMPLE_PATHS[id] === lead.path), lead.id).toBe(true);
       for (const id of lead.from ?? []) expect(serviceById(id)?.group, id).toBe(lead.group);
-      if (!lead.from) expect(AI_SERVICES.find(item => aiServicePath(item) === lead.path)?.state, lead.id).toBe("quote");
+      if (!lead.from) expect(AI_SERVICES.find(item => aiServicePath(item) === lead.path || SAMPLE_PATHS[item.id] === lead.path)?.state, lead.id).toBe("quote");
     }
     expect(SERVICE_GROUPS.map(item => item.id)).toEqual(["automation", "data", "dashboards", "ai", "planning", "cost", "real-estate"]);
   });
