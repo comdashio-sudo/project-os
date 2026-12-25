@@ -86,6 +86,15 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
     if (lang === "ar" || group === "planning" || group === "ai") await page.screenshot({ path: file(`${10 + index}-${group}-full`), fullPage: true });
     await page.locator("[data-sample]").screenshot({ path: file(`${20 + index}-${group}-sample`) });
   }
+  // the worked dashboard: a month pressed on its chart, a branch far below its target, and the rows it came from
+  await open("/services/sales-dashboard"); await look("dashboard"); await still();
+  await page.screenshot({ path: file("50-dashboard-full"), fullPage: true });
+  await page.locator("[data-sample=dashboard]").screenshot({ path: file("51-dashboard") });
+  await page.locator(".db-branches button").nth(3).click(); await page.locator(".db-bars button").nth(9).click(); await settle(); await look("dashboard-branch");
+  if (!/139,|138,/.test(await page.locator(".db-tiles dd").first().innerText())) fail(at("dashboard"), `Al-Olaya in October reads ${await page.locator(".db-tiles dd").first().innerText()}`);
+  await page.locator("[data-sample=dashboard]").screenshot({ path: file("52-dashboard-branch") });
+  await page.locator("[data-sample=dashboard] .dx-tabs button").first().click(); await settle(); await look("dashboard-rows");
+  await page.locator("[data-sample=dashboard]").screenshot({ path: file("53-dashboard-rows") });
   // a service's older page: open, and one press from the form with the service chosen
   await open("/products/p6-small"); await look("old-page"); await page.screenshot({ path: file("35-old-page") });
   if (await page.locator('[data-section="testing"]').count()) fail(at("old-page"), "a service reads as a tool under test");
