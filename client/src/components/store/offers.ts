@@ -28,16 +28,16 @@ export const availableToday = (offer: Offer) =>
 /** Every product the store shows (owner, 2026-12-24: his whole list), each with its honest state: what can be tried first, one still being built last in its section. */
 export const shownInStore = (offer: Offer) => storeListed(offer.id) && offer.kind !== "soon";
 
-/** The honest state on a card, in the words of the owner's list (جاهز / تجريبي / قيد التطوير): a tool closed to the buyer's own data runs on its ready example only. */
+/** The honest state on a card, in the words of the owner's list (جاهز / تجريبي / قيد الاختبار): a tool closed to the buyer's own data runs on its ready example only. */
 /** A try-out that works with choices written beforehand, because its real job (free words, a voice) needs a language model that is not approved yet. */
 const READY_CHOICES = new Set(TRYOUTS.filter(item => item.choices).map(item => item.id));
 /** Company platforms the quality check has not covered yet: they read «تجريبي» like every other product that waits for its check (coordinator, 2026-12-25). One leaves
- *  this list only with its quality result. */
-export const PLATFORMS_UNCHECKED: ReadonlySet<string> = new Set(["TSL-DOCS", "TSL-CONTROL", "PMO"]);
-export type OfferState = "ready" | "trial" | "choices" | "building" | "request" | "preview" | "soon";
+ *  this list only with its quality result. The six the store does not list are here too: their own pages said «جاهز» beside «قيد الاختبار» (site check, 2026-12-25). */
+export const PLATFORMS_UNCHECKED: ReadonlySet<string> = new Set(["TSL-DOCS", "TSL-CONTROL", "PMO", "TSL-VALUATIONS", "TSL-DAILY", "TSL-ITP", "TSL-CLOSEOUT", "PROJECT", "EXECUTIVE"]);
+export type OfferState = "ready" | "trial" | "choices" | "testing" | "request" | "preview" | "soon";
 export const stateOf = (offer: Offer): OfferState =>
   offer.kind === "soon" || offer.pitch.readiness === "soon" ? "soon"
-    : offer.item?.platform === "TASLEEM" && offer.item.status !== "ready" ? "building"
+    : offer.item?.platform === "TASLEEM" && offer.item.status !== "ready" ? "testing"
     : offer.kind === "service" ? "request"
     : offer.pitch.readiness === "preview" ? "preview"
     : offer.kind === "tool" && !ownFileOpen(offer.id) ? (READY_CHOICES.has(offer.id) ? "choices" : "trial") : PLATFORMS_UNCHECKED.has(offer.id) ? "trial" : "ready";

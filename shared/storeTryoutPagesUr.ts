@@ -83,7 +83,7 @@ export const TRYOUT_PAGES_UR: Record<string, string> = {
   "Send someone home or cancel a visit": "کسی کو چھٹی دیں یا ملاقات منسوخ کریں",
   "See the calendar and the ready messages": "کیلنڈر اور تیار پیغام دیکھیں",
   "Does it answer on WhatsApp?": "کیا یہ واٹس ایپ پر جواب دیتا ہے؟",
-  "Not yet. The try-out works by ready choices inside the page, sends no message and does not understand free text.": "ابھی نہیں۔ آزمائش صفحے کے اندر تیار انتخابات سے چلتی ہے، کوئی پیغام نہیں بھیجتی اور آزاد تحریر نہیں سمجھتی۔",
+  "Not yet. In the try-out you book by pressing the times on the page, and no message is sent. Reading a request in the customer's own words is not built yet.": "ابھی نہیں۔ آزمائش میں آپ صفحے پر اوقات دبا کر بُکنگ کرتے ہیں، اور کوئی پیغام نہیں بھیجا جاتا۔ گاہک کے اپنے الفاظ میں لکھی درخواست پڑھنا ابھی نہیں بنا۔",
   "You print the cards, then find the list is bigger than the budget and the hall should have been booked a month ago.": "آپ کارڈ چھپوا لیتے ہیں، پھر پتا چلتا ہے کہ فہرست بجٹ سے بڑی ہے اور ہال ایک ماہ پہلے بُک ہونا چاہیے تھا۔",
   "It splits fixed costs from those that grow with each guest to give the most you can invite, counts back from the day to each task's last week, and seats the families at the fewest tables by your own rules.": "یہ مقررہ خرچ کو ہر مہمان کے ساتھ بڑھنے والے خرچ سے الگ کر کے بتاتا ہے کہ زیادہ سے زیادہ کتنے مہمان بلا سکتے ہیں، تقریب کے دن سے پیچھے گن کر ہر کام کا آخری ہفتہ نکالتا ہے، اور آپ کے اصولوں کے مطابق خاندانوں کو کم سے کم میزوں پر بٹھاتا ہے۔",
   "For couples and their families, and for whoever arranges the day for them.": "جوڑوں، ان کے خاندانوں اور ان کی تقریب کا انتظام کرنے والوں کے لیے۔",

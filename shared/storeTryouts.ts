@@ -68,7 +68,7 @@ export const TRYOUTS: readonly Tryout[] = [
   {
     id: "INTERVIEW_SIMULATOR", choices: true, need: "careers", roles: [], sectors: [],
     name: { ar: "Interview Simulator — محاكي المقابلات", en: "Interview Simulator" },
-    outcome: w("تدرّب على المقابلة بصوتك، بسؤال متابعة عن كل جزء نسيته", "Practise the interview aloud, with a follow-up on every part you forgot"),
+    outcome: w("تدرّب على أسئلة المقابلة والوقت يعمل، وقيّم إجابتك بنفسك، ثم أكمل كل جزء نسيته", "Practise interview questions against the clock, judge your own answer, then complete every part you forgot"),
     outputs: [w("أسئلة لثلاث وظائف", "Questions for three jobs"), w("وقت كل إجابة", "The time of each answer"), w("تقرير بما تبدأ به", "A report on where to start")],
   },
   {
