@@ -438,6 +438,30 @@
   // Arabic counted nouns: 1 one, 2 dual, 3–10 plural, 11+ singular accusative
   function arCount(n, one, two, few, many) { return n === 1 ? one : n === 2 ? two : n <= 10 ? n + ' ' + few : n + ' ' + many; }
   function q(lang, s) { return lang === 'ar' ? '«' + s + '»' : '“' + s + '”'; }
+  /* The period the sales were typed for (S.period: 'month', the default, or 'week'). Every total is the typed quantities times the
+     profit per dish, so it covers the same period; with week sales the words say week (quality 2026-12-25: a week's total read «شهرياً»). */
+  function weekly(lang, s) {
+    if (typeof s !== 'string') return s;
+    if (lang === 'en') return s.replace(/\ba month\b/g, 'a week').replace(/\bper month\b/g, 'per week').replace(/\beach month\b/g, 'each week').replace(/\bMonthly\b/g, 'Weekly').replace(/\bmonthly\b/g, 'weekly');
+    if (lang === 'ur') return s.replace(/ماہانہ/g, 'ہفتہ وار');
+    return s.replace(/شهرياً/g, 'أسبوعياً').replace(/الشهرية/g, 'الأسبوعية').replace(/الشهري/g, 'الأسبوعي').replace(/طبق\/شهر/g, 'طبق/أسبوع');
+  }
+  var NOT_PERIOD = { fcA: 1 }; // advice about checking supplier prices monthly stays monthly
+  var WEEK_TXT = {};
+  function txtFor(lang, S) {
+    var T = TXT[lang] || TXT.ar, L = TXT[lang] ? lang : 'ar';
+    if (!S || S.period !== 'week') return T;
+    if (WEEK_TXT[L]) return WEEK_TXT[L];
+    var wrap = function (o) {
+      var w = {};
+      Object.keys(o).forEach(function (k) {
+        var v = o[k];
+        w[k] = NOT_PERIOD[k] ? v : typeof v === 'function' ? function () { return weekly(L, v.apply(null, arguments)); } : typeof v === 'string' ? weekly(L, v) : v && typeof v === 'object' ? wrap(v) : v;
+      });
+      return w;
+    };
+    return (WEEK_TXT[L] = wrap(T));
+  }
   var TXT = {
     ar: {
       empty: 'اكتب اسم الطبق وسعره ومكوّناته، وستظهر القراءة هنا فوراً.',
@@ -619,7 +643,7 @@
   };
   /** Who and what of one issue, in words: «Dish» › «Ingredient» › field: problem. */
   function issueText(S, it, lang) {
-    var T = TXT[lang] || TXT.ar, who = [], d = it.dish !== undefined ? S.dishes[it.dish] : null;
+    var T = txtFor(lang, S), who = [], d = it.dish !== undefined ? S.dishes[it.dish] : null;
     if (d) who.push(q(lang, nm(d.name, lang) || T.dishN(it.dish + 1)));
     if (d && it.ing !== undefined) { var g = d.ingredients[it.ing]; who.push(q(lang, nm(g && g.name, lang) || T.ingN(it.ing + 1))); }
     if (it.ch !== undefined && !d) { var ci = (S.channels || []).map(function (c) { return c.id; }).indexOf(it.ch), c = S.channels[ci]; who.push(q(lang, nm(c && c.name, lang) || T.chN(ci + 1))); }
@@ -635,7 +659,7 @@
     return R.issues.filter(function (x) { return x.scope !== 'targets'; }).map(function (x) { return { label: issueText(S, x, lang), read: false }; }).concat([{ label: 'menu', read: R.ready.total }]);
   }
   function describeAction(S, R, a, lang) {
-    var T = TXT[lang] || TXT.ar, d = S.dishes[a.dish], dish = nm(d.name, lang) || T.dishN(a.dish + 1), ch = a.ch ? (S.channels || []).filter(function (c) { return c.id === a.ch; })[0] : null;
+    var T = txtFor(lang, S), d = S.dishes[a.dish], dish = nm(d.name, lang) || T.dishN(a.dish + 1), ch = a.ch ? (S.channels || []).filter(function (c) { return c.id === a.ch; })[0] : null;
     var b = { fromS: money(lang, a.from), toS: money(lang, a.to), mS: pct(a.marginAfter), fcS: pct(a.fcAfter) };
     if (a.type === 'chPrice') return T.act.chPrice(b, dish, nm(ch.name, lang));
     if (a.type === 'price') return T.act.price(b, dish);
@@ -644,7 +668,7 @@
   /** Everything at once for the page: {R (reading), A (analysis), summary, insights, top, advice {chId}, eng}. */
   function evaluate(S, lang) {
     lang = lang === 'en' || lang === 'ur' ? lang : 'ar';
-    var T = TXT[lang], R = readMenu(S), A = analyse(R), ins = [], chs = R.N.channels;
+    var T = txtFor(lang, S), R = readMenu(S), A = analyse(R), ins = [], chs = R.N.channels;
     var out = { R: R, A: A, lang: lang, insights: ins, top: { actions: [], gain: 0, before: null, after: null, menu: S }, advice: {}, eng: engineering(A, 'true') };
     var chName = function (id) { var c = chs.filter(function (x) { return x.id === id; })[0]; return c ? nm(c.name, lang) : id; };
     var dName = function (i) { return nm(S.dishes[i].name, lang) || T.dishN(i + 1); };
@@ -896,7 +920,7 @@
   }
 
   return { sample: sample, blankDish: blankDish, blankChannel: blankChannel, blankMenu: blankMenu, blankIng: blankIng, withIds: withIds, VAT: VAT, UNITS: UNITS, name: nm, chFields: chFields,
-    readValue: readValue, readMenu: readMenu, analyse: analyse, evaluate: evaluate, read: read, ingredientCost: ingredientCost, dishCost: dishCost, dishShares: dishShares,
+    weekly: weekly, txtFor: txtFor, readValue: readValue, readMenu: readMenu, analyse: analyse, evaluate: evaluate, read: read, ingredientCost: ingredientCost, dishCost: dishCost, dishShares: dishShares,
     channelPrice: channelPrice, model: model, cellAt: cellAt, breakEven: breakEven, priceForMarginRaw: priceForMarginRaw, priceForProfitRaw: priceForProfitRaw,
     engineering: engineering, applyAction: applyAction, candidates: candidates, topActions: topActions, channelAdvice: channelAdvice, applyRaise: applyRaise,
     priceList: priceList, priceBook: priceBook, issueText: issueText, describeAction: describeAction, parseTable: parseTable, templateRows: templateRows, unitOf: unitOf,
