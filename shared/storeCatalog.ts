@@ -152,7 +152,8 @@ export const OWN_FILE_CLOSED: readonly string[] = [
   // the store's first page (dashio/quality/beat-ai.md, section 6)
   "ZERO_DATA_ENTRY", "PROFIT_LENS", "QUOTE_BUILDER", "INSTANT_DASHBOARD",
   // every other tool that computes numbers from what the buyer types or uploads
-  "MENU_PROFIT", "SHOP_STOCK", "REPORT_FACTORY", "SMART_COMPARE", "CASHFLOW_SIMULATOR", "INVEST", "COLLECTIONS", "AUTOPILOT",
+  "MENU_PROFIT", "SHOP_STOCK", "REPORT_FACTORY", "SMART_COMPARE", "CASHFLOW_SIMULATOR", "INVEST", "AUTOPILOT",
+  // COLLECTIONS left this list on 2026-12-25: its new reader passed the quality thread's hidden files; it is tried for a week and not sold yet (storeTrialOnly.ts)
   // the newer try-outs: closed from their first day, each opened by its own quality card
   ...TRYOUTS.map(item => item.id),
 ];
@@ -174,7 +175,7 @@ export const OWN_FILE_CLOSED_PERIODS: Readonly<Record<string, readonly ClosedPer
   SMART_COMPARE: [{ from: CLOSED_BY_972 }],
   CASHFLOW_SIMULATOR: [{ from: CLOSED_BY_972 }],
   INVEST: [{ from: CLOSED_BY_972 }],
-  COLLECTIONS: [{ from: CLOSED_BY_972 }],
+  COLLECTIONS: [{ from: CLOSED_BY_972, to: "2026-12-25T15:00:00Z" }], // `to`: the release that opens it (#994); set to its real time when it goes live
   AUTOPILOT: [{ from: CLOSED_BY_972 }],
 };
 /** What every screen and file of a closed tool says when the store owner opens it on his own account by his own code (server/storeAccessCodes.ts ownerPreviewOpen). */

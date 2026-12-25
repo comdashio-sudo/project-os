@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { OWN_FILE_CLOSED } from "@shared/storeCatalog";
-import { closedTools, saleBlocked, stagingSellsClosedTools } from "./storeSaleGate";
+import { TRIAL_ONLY } from "@shared/storeTrialOnly";
+import { closedTools, OWN_FILE_CLOSED_SALE, SALE_NOT_OPEN, saleBlocked, saleRefusal, stagingSellsClosedTools } from "./storeSaleGate";
 
 describe("the closed-tool gate", () => {
   const open = (id: string) => id !== "ZERO_DATA_ENTRY";
@@ -19,6 +20,11 @@ describe("the closed-tool gate", () => {
   it("production refuses a closed tool whatever the switch says, and the owner's hand-recorded transfer never takes the exception", () => {
     expect(saleBlocked(["ZERO_DATA_ENTRY"], { VERCEL_ENV: "production", STORE_TEST_SELL_CLOSED_TOOLS: "1" } as NodeJS.ProcessEnv, { open })).toBe(true);
     expect(saleBlocked(["ZERO_DATA_ENTRY"], staging, { open, manual: true })).toBe(true);
+  });
+  it("NEGATIVE: a tool open for its trial week only is not sold by any route, alone or in a bundle, and the buyer reads why", () => {
+    expect(TRIAL_ONLY).toContain("COLLECTIONS");
+    for (const tool of TRIAL_ONLY) for (const manual of [false, true]) expect(saleBlocked([tool], { VERCEL_ENV: "production" } as NodeJS.ProcessEnv, { manual }), tool).toBe(true);
+    expect(saleRefusal(["COLLECTIONS"])).toBe(SALE_NOT_OPEN); expect(saleRefusal(["COLLECTIONS", "ZERO_DATA_ENTRY"])).toBe(OWN_FILE_CLOSED_SALE);
   });
   it("uses the store's own list: every tool on OWN_FILE_CLOSED is refused", () => {
     for (const tool of OWN_FILE_CLOSED) expect(saleBlocked([tool], {} as NodeJS.ProcessEnv)).toBe(true);

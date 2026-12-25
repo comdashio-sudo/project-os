@@ -1,6 +1,7 @@
 // Owner's order 2026-12-22 (P0): the store as the customer reads it. One list of offers, each an item of shared/storeCatalog.ts (or a done-for-you
 // service sold by its price SKU) with its words from shared/storeMarketing.ts. Links and access stay where they were: this file only joins and filters.
 import { toolSlug, tasleemUrl, TASLEEM_ORIGIN, STORE_ITEMS, type StoreItem, ownFileOpen, storeListed } from "@shared/storeCatalog";
+import { trialOnly } from "@shared/storeTrialOnly";
 import { STORE_PITCHES, TASLEEM_PRODUCT_PAGES_LIVE, type StoreNeed, type StorePitch, type StoreRole, type StoreSector, type Words } from "@shared/storeMarketing";
 import type { CatalogLanguage } from "@shared/productCatalog";
 import { TRYOUTS } from "@shared/storeTryouts";
@@ -80,4 +81,4 @@ export const offerFromSlug = (slug: string | undefined) => buildOffers().find(of
 
 /** For sale in this store today (owner's order V6, 2026-12-23): live, not «قريباً», and with an approved store price SKU (a package on quote and a TASLEEM
  *  product priced on TASLEEM's site are not). Every such offer's page carries the seven blocks of client/src/pages/productChecklist.test.tsx. */
-export const forSale = (offer: Offer) => availableToday(offer) && offer.pitch.priceSkus.length > 0; // only what the store lists today (STORE_LISTED)
+export const forSale = (offer: Offer) => availableToday(offer) && offer.pitch.priceSkus.length > 0 && !(offer.kind === "tool" && trialOnly(offer.id)); // only what the store lists today (STORE_LISTED)

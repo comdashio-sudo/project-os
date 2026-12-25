@@ -45,6 +45,24 @@ describe("collections plan: letters and the next file", () => {
   it("no reminder falls on a Friday or a Saturday", () => {
     for (let k = 0; k < 14; k++) { const d = P.addDays(day, k), T = P.today(ledger([item("Alpha", "1", 1000, "2026-11-05")]), d); if ([5, 6].includes(new Date(`${d}T00:00:00Z`).getUTCDay())) expect(T.remind).toHaveLength(0); }
   });
+  it("asks only for what is past its day: what falls due in the next days stands apart, outside the total, in both languages", () => {
+    const c = P.today(ledger([item("Alpha", "1", 1000, "2026-11-20"), item("Alpha", "2", 400, P.addDays(day, 3)), item("Alpha", "3", 70, P.addDays(day, 30))]), day).remind[0];
+    expect([c.asked, c.coming, c.overdue, c.open]).toEqual([1000, 400, 1000, 1470]);
+    const ar = P.letter(c, "ar", "", day), en = P.letter(c, "en", "", day);
+    expect(ar.subject).toContain("1,000.00"); expect(ar.body.indexOf("المطلوب: 1,000.00")).toBeGreaterThan(0); expect(ar.body.indexOf("الفاتورة 2")).toBeGreaterThan(ar.body.indexOf("غير محسوب في المطلوب")); expect(ar.body.indexOf("غير محسوب في المطلوب")).toBeGreaterThan(ar.body.indexOf("المطلوب: "));
+    expect(en.body).toContain("Total: SAR 1,000.00"); expect(en.body.indexOf("Invoice 2")).toBeGreaterThan(en.body.indexOf("Not due yet, and not counted in the total above:")); expect(ar.body + en.body).not.toMatch(/1,400|الفاتورة 3|Invoice 3/);
+  });
+  it("NEGATIVE: with nothing late the message is a friendly one and never says a due date has passed, even after a promise was missed", () => {
+    const l = ledger([item("Alpha", "1", 500, P.addDays(day, 2))]); l.events.push({ type: "promise", id: l.items[0].id, on: P.addDays(day, -1), date: P.addDays(day, -9) } as never);
+    const c = P.today(l, day).customers[0], m = P.letter(c, "en", "", day); expect([c.asked, c.coming, m.voice]).toEqual([500, 0, "polite"]); expect(m.body).not.toMatch(/past their due date|overdue|ago/);
+  });
+  it("a credit that covers what is late leaves only what is coming due to ask for, less the credit", () => {
+    const c = P.today(ledger([item("Alpha", "1", 300, "2026-11-20"), item("Alpha", "2", 900, P.addDays(day, 2)), item("Alpha", "CN", -500, "2026-11-20")]), day).customers[0]; expect([c.asked, c.coming]).toEqual([700, 0]); expect(P.letter(c, "ar", "", day).voice).toBe("polite");
+  });
+  it("part payments under one number are matched to themselves in the next file, whatever the order of its rows", () => {
+    const l = ledger([item("Alpha", "7", 100, "2026-10-01"), item("Alpha", "7", 200, "2026-11-01"), item("Alpha", "7", 300, "2026-12-01")]), d = P.compare(l, P.identify([item("Alpha", "7", 300, "2026-12-01"), item("Alpha", "7", 150, "2026-11-01")]), day);
+    expect([d.gone.map((o: any) => o.v), d.less.map((x: any) => [x.was, x.now]), d.same.length, d.moved.length, d.added.length]).toEqual([[100], [[200, 150]], 1, 0, 0]);
+  });
   it("takes a credit off what is asked, and never mixes currencies", () => {
     const T = P.today(ledger([item("Alpha", "1", 1000, "2026-11-05"), item("Alpha", "CN", -400, "2026-11-05"), item("Alpha", "2", 50, "2026-11-05", { cur: "USD" })]), day);
     expect(T.remind.map((c: any) => [c.cur, c.asked]).sort()).toEqual([["SAR", 600], ["USD", 50]]); expect(T.totals).toHaveLength(2);

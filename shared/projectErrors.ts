@@ -1780,6 +1780,12 @@ export const projectErrorMessages = {
     en: "We are checking the tool's accuracy on more files, and will open the trial on your own file soon. Leave your number and we will tell you.",
     ur: "ہم ٹول کی درستگی مزید فائلوں پر جانچ رہے ہیں، اور جلد آپ کی اپنی فائل پر ٹرائل کھولیں گے۔ اپنا نمبر چھوڑیں، ہم آپ کو بتائیں گے۔",
   },
+  // shared/storeTrialOnly.ts: a tool open for its trial week whose subscriptions are not open yet
+  PROJECT_OS_SALE_NOT_OPEN: {
+    ar: "الاشتراك لم يُفتح بعد، ولم يُخصم منك شيء. اترك رقمك في صفحة الأداة ونخبرك حين يُفتح.",
+    en: "Subscriptions are not open yet, and nothing was charged. Leave your number on the tool's page and we will tell you when they are.",
+    ur: "سبسکرپشن ابھی نہیں کھلی، اور کچھ نہیں کٹا۔ ٹول کے صفحے پر اپنا نمبر چھوڑیں، کھلنے پر ہم آپ کو بتائیں گے۔",
+  },
   // server/experimentalExport.ts: a file kind that cannot carry the notice «تجريبي» is held back
   PROJECT_OS_EXPERIMENTAL_KIND_UNKNOWN: {
     ar: "هذا النوع من الملفات لا يُصدَّر من أداة تجريبية. اختر Excel أو PDF.",

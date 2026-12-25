@@ -6,7 +6,7 @@
    sheet's own sums, or named to the person before any figure shows (the question «rest»); and what can differ from line to line is never settled by one answer
    for the whole sheet alone: 'each' asks it line by line.
    ans  = {head, who, num, owe: {col, minus: col | [col], plus: [col]}, date: {col, kind: 'due' | 'issued' | 'late', terms: days | 'col' | 'who' | 'each', asof}, termsCol, termWords: {text: days}, termsBy: {customer: days}, type, types: {text: 'owe' | 'credit' | 'skip'},
-     rest: [col], restWho: {col: [customer]}, apart: {col: 'same' | 'split' | 'each'}, status, closed: [text], hold: [text], phone, email, cur, curCol, style, order, swap, fill, neg, dup, paidon, duevs, notes, parts, totals: [row], same: {'a|b': bool}, rows: {row: {skip} | {field: value} | {pick: {question: answer}} | {ok: [code]}}} */
+     rest: [col], restWho: {col: [customer]}, apart: {col: 'same' | 'split' | 'each'}, apartWho: {col: [customer]}, status, closed: [text], hold: [text], phone, email, cur, curCol, style, order, swap, fill, neg, dup, paidon, duevs, notes, parts, totals: [row], same: {'a|b': bool}, rows: {row: {skip} | {field: value} | {pick: {question: answer}} | {ok: [code]}}} */
 (function (root) {
   'use strict';
   var AR = '٠١٢٣٤٥٦٧٨٩', FA = '۰۱۲۳۴۵۶۷۸۹';
@@ -104,7 +104,8 @@
     var seenIn = function (c) { var l = []; for (var r = head + 1; r < grid.length; r++) { var x = grid[r] && grid[r][c.i]; if (full(x)) l.push(west(x.k === 'n' ? x.v : x.v || x.w).trim()); } return l; };
     list.forEach(function (c) { // what a column holds outranks its heading: long figures of one length are somebody's number, never money; a «reference» that keeps repeating is not an invoice's
       var l = seenIn(c), one = {}; l.forEach(function (v) { one[fold(v)] = 1; }); c.ident = l.length > 0 && l.filter(function (v) { return /^\d{9,16}$/.test(v) && v.length === l[0].length; }).length >= l.length * 0.8; if (c.ident && /^(money|less|paid)$/.test(c.role || '')) c.role = null;
-      if (c.role === 'num' && l.length > 3 && Object.keys(one).length < l.length * 0.6) c.role = null; c.weak = c.role === 'num' && /(^| )(ref|reference|id|المرجع|مرجع)( |$)/.test(fold(c.name)) && !/inv|bill|doc|فاتور|مستند/.test(fold(c.name));
+      c.bill = c.role === 'num' && l.length > 0 && l.filter(function (v) { return /\d/.test(west(v)); }).length >= l.length * 0.8 && (/(^| )(inv|invoice|bill|claim|doc|document|فاتوره|الفاتوره|مستخلص|المستخلص|مستند|المستند|المطالبه)( |$)/.test(fold(c.name)) || l.filter(function (v) { return /^(inv|bill|فاتوره)/.test(fold(v)); }).length >= l.length * 0.8); // an invoice's own number, which part payments repeat: it never tells customers apart
+      if (c.role === 'num' && !c.bill && l.length > 3 && Object.keys(one).length < l.length * 0.6) c.role = null; c.weak = c.role === 'num' && /(^| )(ref|reference|id|المرجع|مرجع)( |$)/.test(fold(c.name)) && !/inv|bill|doc|فاتور|مستند/.test(fold(c.name));
     });
     list.forEach(function (c) { if (c.role === 'num' && /^(no|num|number|رقم|م)$/.test(fold(c.name)) && counts(c)) c.role = null; if (c.role === 'cur' && c.money >= c.n * 0.5) c.role = 'money'; });
     if (list.some(function (c) { return c.role === 'num' && !c.weak; })) list.forEach(function (c) { if (c.weak) c.role = null; });
@@ -259,12 +260,14 @@
     // one name can be two customers. Any column that tells the lines of one name apart (a code, a branch, a mobile, a tax number, a city, whatever its heading) is shown
     // with that name's own values: asked by itself (the question «apart») when the column behaves like a customer's detail, and otherwise inside the question «rest»
     var mean = [who, num, status, type, curCol, D.col, termsCol].concat(moneyCols, C.due, C.issued, C.terms, C.late, C.paidon, C.paid, C.less, C.ages), idOf = function (r, i) { var t = show(at(r, i)); return (C.phone.indexOf(i) >= 0 && phoneOf(t)) || keyOf(t); }, apart = ans.apart || {}, splits = {}, forks = {};
-    var people = live.filter(function (x) { return x.who && x.v !== 0 && !isClosed(x); }), traits = C.list.filter(function (c) { return mean.indexOf(c.i) < 0 && c.role !== 'money' && !(C.anyDate.indexOf(c.i) >= 0); }).map(function (c) {
+    var people = live.filter(function (x) { return x.who && x.v !== 0 && !isClosed(x); }), traits = C.list.filter(function (c) { return mean.indexOf(c.i) < 0 && !(c.bill && ans.num !== -1) && c.role !== 'money' && !(C.anyDate.indexOf(c.i) >= 0); }).map(function (c) {
       var by = {}, owner = {}, shared = false, rowsOf = 0, n = {}; people.forEach(function (x) { var v = idOf(x.r, c.i), k = keyOf(x.who); if (!v) return; rowsOf++; n[v] = 1; (by[k] = by[k] || { who: x.who, n: 0, v: {} }).n++; (by[k].v[v] = by[k].v[v] || { key: v, text: show(at(x.r, c.i)), rows: [] }).rows.push(x.r); if (owner[v] === undefined) owner[v] = k; else if (owner[v] !== k) shared = true; });
       var names = Object.keys(by), two = names.filter(function (k) { return Object.keys(by[k].v).length > 1; }), one = names.filter(function (k) { return by[k].n > 1 && Object.keys(by[k].v).length === 1; }).length, h = fold(c.name), known = /^(code|phone|email)$/.test(c.role || '') || OWNED.test(' ' + h + ' '), distinct = Object.keys(n).length;
       two.forEach(function (k) { (splits[c.i] = splits[c.i] || []).push({ key: k, who: by[k].who, values: Object.keys(by[k].v).map(function (v) { return by[k].v[v]; }) }); });
       return { i: c.i, two: two, by: by, known: known, like: two.length > 0 && !DEAL.test(' ' + h + ' ') && (known || one >= two.length || (!shared && distinct < rowsOf)) };
     }).filter(function (t) { return t.two.length; }).sort(function (a, b) { return (b.known ? 1 : 0) - (a.known ? 1 : 0) || a.i - b.i; });
+    // an answer kept from the last file holds for the names it was given for; a name it never covered is asked about
+    if (ans.apartWho) { apart = Object.assign({}, apart); traits.forEach(function (t) { var knew = ans.apartWho[t.i]; if (knew && t.two.some(function (k) { return knew.indexOf(k) < 0; })) delete apart[t.i]; }); } out.forked = traits.reduce(function (o, t) { o[t.i] = t.two; return o; }, {});
     var fresh = traits.filter(function (t) { return t.like && !has2(apart, t.i); }), both = {}; traits.forEach(function (t) { t.two.forEach(function (k) { if (t.like || has2(apart, t.i)) (forks[k] = forks[k] || []).push(t.i); }); });
     if (fresh.length) { // one question for all such columns, since two columns can differ for the same name and only the person knows which of them means another customer
       fresh.forEach(function (t) { splits[t.i].forEach(function (n) { (both[n.key] = both[n.key] || { key: n.key, who: n.who, by: [] }).by.push({ col: t.i, values: n.values }); }); });
@@ -316,14 +319,14 @@
     var noteCols = spare.filter(function (c) { return C.text.indexOf(c.i) >= 0 && !proven[c.i]; }).map(function (c) { return c.i; }).concat(wordy ? [status] : []), notesOf = function (r) { return noteCols.map(function (i) { return show(at(r, i)); }).filter(function (t) { return SIGNAL.test(fold(t)); }).join(' · '); };
     var noted = noteCols.length ? live.filter(function (x) { return x.v !== null && x.v > 0 && notesOf(x.r); }).map(function (x) { return x.r; }) : []; group('notes', noted, noted.length ? { text: notesOf(noted[0]) } : {});
     var twice = {}, dups = [];
-    rows.forEach(function (x) {
-      if (x.sum) return; var bads = [], say = function (code, more) { bads.push(Object.assign({ row: x.r, code: code }, more || {})); };
-      if (isClosed(x)) { aside.push({ row: x.r, why: 'closed', v: x.v }); return; } if (x.kind === 'skip') { aside.push({ row: x.r, why: 'type', v: x.v }); return; }
-      if (paidFor(x.r) === 'skip') { aside.push({ row: x.r, why: 'paidon', v: x.v }); return; }
+    var settled = []; rows.forEach(function (x) {
+      if (x.sum) return; var bads = [], shut = function (why) { aside.push({ row: x.r, why: why, v: x.v }); if (x.who) settled.push({ row: x.r, who: x.who, key: keyFor(x), num: show(at(x.r, num)), cur: x.cur, due: D.kind === 'due' ? dated(at(x.r, D.col), x.r).v || null : null, off: status >= 0 && /cancel|void|write|ملغ|الغ|معدوم/.test(fold(show(at(x.r, status)))) }); }, say = function (code, more) { bads.push(Object.assign({ row: x.r, code: code }, more || {})); };
+      if (isClosed(x)) { shut('closed'); return; } if (x.kind === 'skip') { aside.push({ row: x.r, why: 'type', v: x.v }); return; }
+      if (paidFor(x.r) === 'skip') { shut('paidon'); return; }
       if (x.bad && x.bad.bad !== 'wait') say(x.bad.bad, { text: show(at(x.r, x.bad.col)), v: x.bad.v, other: x.bad.other, field: fieldOf(x.bad.col), col: x.bad.col }); else if (!x.bad && x.v === null) say('nofigure', { text: '' });
       if (x.clash && !fixOf(x.r).cur) say('clash', {}); if (x.curBad) say('cur', { text: x.curBad });
       if (!x.bad && x.b < 0 && x.v !== null && !(x.v < 0) && !okd(x.r, 'paidminus')) say('paidminus', { v: x.b });
-      if (!x.bad && x.v === 0) { aside.push({ row: x.r, why: 'zero' }); return; }
+      if (!x.bad && x.v === 0) { shut('zero'); return; }
       if (!x.bad && x.v < 0 && less.length && x.raw > 0 && x.kind !== 'credit' && !okd(x.r, 'over')) say('over', { v: x.v });
       if (partly(x) && !okd(x.r, 'partly') && fixOf(x.r).owed === undefined) say('partly', { text: show(at(x.r, status)), v: x.v });
       if (x.v !== null && x.v < 0 && x.kind !== 'credit' && neg(x.r) === 'skip') { aside.push({ row: x.r, why: 'credit', v: x.v }); return; }
@@ -359,7 +362,7 @@
     for (var i = 0; i < ks.length && ks.length <= 400; i++) for (var j = i + 1; j < ks.length; j++) if (alike(names[ks[i]], names[ks[j]])) { var id = [ks[i], ks[j]].sort().join('|'); if (ans.same[id] === undefined) pairs.push(Object.assign({ id: id, rows: [names[ks[i]].row, names[ks[j]].row] }, tell(names[ks[i]], names[ks[j]]))); }
     if (pairs.length) ask('same', { pairs: pairs.slice(0, 30), more: Math.max(0, pairs.length - 30) });
     var to = {}; Object.keys(ans.same).forEach(function (id) { if (!ans.same[id]) return; var p = id.split('|'), a = rootOf(to, p[0]), b = rootOf(to, p[1]); if (a !== b) to[b] = a; });
-    items.forEach(function (i) { var k = rootOf(to, i.key); if (k !== i.key && names[k]) i.who = names[k].who; i.key = k; }); var twins = {}; items.forEach(function (i) { var n = keyOf(i.who); (twins[n] = twins[n] || {})[i.key] = 1; }); items.forEach(function (i) { if (names[i.key].mark && Object.keys(twins[keyOf(i.who)]).length > 1) i.mark = names[i.key].mark; });
+    items.forEach(function (i) { var k = rootOf(to, i.key); if (k !== i.key && names[k]) i.who = names[k].who; i.key = k; }); settled.forEach(function (i) { i.key = rootOf(to, i.key); }); out.settled = settled; var twins = {}; items.forEach(function (i) { var n = keyOf(i.who); (twins[n] = twins[n] || {})[i.key] = 1; }); items.forEach(function (i) { if (names[i.key].mark && Object.keys(twins[keyOf(i.who)]).length > 1) i.mark = names[i.key].mark; });
 
     // 8. what was read, to be confirmed: a sum for each currency, never added together
     var by = {}; items.forEach(function (i) { var s = by[i.cur] = by[i.cur] || { cur: i.cur, n: 0, c: 0, credits: 0, who: {} }; s.n++; s.c += cents(i.v); if (i.credit) s.credits += cents(i.v); s.who[i.key] = 1; });

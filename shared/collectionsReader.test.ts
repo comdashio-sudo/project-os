@@ -171,6 +171,17 @@ describe("collections reader: one name can be two customers", () => {
     const o = read(file(["Project"], ["T1", "T2", "T3", "T4", "T5", "T1"])); expect(o.questions.map((q: any) => q.id)).toEqual(["rest"]); expect(o.questions[0].cols[0].splits[0]).toMatchObject({ who: "Al Waha", values: [{ text: "T1", rows: [1, 6] }, { text: "T2", rows: [2] }] });
     const known = { ...owe, rest: [4], restWho: { 4: ["alwaha"] } }; expect(ids(read(file(["Project"], ["T1", "T2", "T3", "T4", "T5", "T1"]), known))).toEqual(["rest"]); // agreed for one name in an earlier file; now it differs with Bravo too
   });
+  it("part payments repeat an invoice's number: it is never asked whether that number tells customers apart, and the number stays on each line", () => {
+    const rows = (h: string) => `Customer\t${h}\tDue date\tAmount\n${["Alpha\tINV-1\t2026-11-01\t100", "Alpha\tINV-1\t2026-12-01\t150", "Alpha\tINV-1\t2027-01-01\t120", "Alpha\tINV-2\t2026-10-01\t90", "Alpha\tINV-2\t2026-11-11\t95", "Bravo\tINV-3\t2026-11-01\t300", "Bravo\tINV-3\t2026-12-02\t310"].join("\n")}`;
+    for (const h of ["Invoice No", "رقم الفاتورة", "Document No", "Bill No", "No"]) { expect(ids(read(rows(h))), h).toEqual(["parts"]); expect(read(rows(h), { ...owe, parts: "all" }).items.map((i: any) => i.num), h).toEqual(["INV-1", "INV-1", "INV-1", "INV-2", "INV-2", "INV-3", "INV-3"]); }
+  });
+  it("an answer about one name's code is kept for the names it was given for, and asked again for a name it never covered", () => {
+    const text = (more: string) => `Customer\tInvoice\tDue date\tAmount\tCust Code\nElite\t1\t2026-11-01\t100\tC1\nElite\t2\t2026-11-01\t200\tC2\nBravo\t3\t2026-11-01\t300\tC3\nBravo\t4\t2026-11-01\t400\t${more}`;
+    const kept = { ...owe, apart: { 4: "split" }, apartWho: { 4: ["elite"] } }; expect(ids(read(text("C3"), kept))).toEqual([]); expect(new Set(read(text("C3"), kept).items.map((i: any) => i.key)).size).toBe(3); expect(ids(read(text("C4"), kept))).toEqual(["apart"]);
+  });
+  it("lines the file itself shows as paid are handed on, so the next month never asks what happened to them", () => {
+    const o = read("Customer\tInvoice\tDue date\tAmount\tStatus\nAlpha\t1\t2026-11-01\t100\tPaid\nAlpha\t2\t2026-11-01\t0\tOpen\nAlpha\t3\t2026-11-01\t300\tOpen", { ...owe, status: 4, closed: ["paid"], words: ["paid", "open"] }); expect(o.settled.map((s: any) => [s.key, s.num])).toEqual([["alpha", "1"], ["alpha", "2"]]);
+  });
   it("takes a customer's number neither for the invoice's nor for money", () => {
     const text = "Customer\tRef ID\tDue date\tAmount\tUnified no\nAlpha\tK1\t2026-11-01\t100\t7001112223\nBravo Ltd\tK2\t2026-11-01\t200\t7001112224", c = R.columns(R.delimited(text), 0); expect(c.money).toEqual([3]); expect(ids(read(text))).toContain("num");
   });

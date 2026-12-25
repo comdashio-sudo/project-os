@@ -3,7 +3,7 @@
 // (390 px) and on a computer (1440 px), each with its own synthetic person:
 //
 //   the agent's page → «try» → the sign-in page wears the store (navy, the agent's name) → signed in: the mobile number alone opens the try-out
-//   → the agent's screen: pasted invoices → a ranked board and a reminder text, nothing sent to anyone → the week ends → new runs and sending lock, the subscribe panel shows
+//   → the agent's screen: pasted invoices → a ranked board and a reminder text, nothing sent to anyone → the week ends → new runs and sending lock, a number can be left for the day subscriptions open
 //   → the same number on a second e-mail gets no second try-out → a person whose number was still waiting for review before this change is not stuck.
 //
 // The week is ended by moving the trial's start and end a week and a minute into the past in the database, with its fixed-start trigger lifted for that one update (a browser
@@ -221,8 +221,11 @@ for (const size of SIZES) {
   await a.page.reload();
   check(`${v}: after the week the screen says the try-out ended, with nothing charged`, await waitFor(async () => (await a.page.locator('#door[data-state="trial_ended"]').count()) === 1) && /لم يُخصم/.test(await a.page.locator("#door").innerText()));
   check(`${v}: and no reminder can be opened after the end`, (await a.page.locator("#jobs, .letter").count()) === 0);
+  // not sold yet (shared/storeTrialOnly.ts): the way on is to leave a number, on the agent's page and on its try-out page, and no checkout shows anywhere
   await a.page.locator("#door a.btn").click();
-  check(`${v}: the end is not a dead end: the subscribe panel for Collections shows`, await waitFor(async () => (await state(a.page)) === "trial_expired" && (await a.page.locator('[data-checkout="COLLECTIONS"]').count()) === 1));
+  check(`${v}: the end is not a dead end: a number can be left to be told when subscriptions open`, await waitFor(async () => (await a.page.locator('[data-sale="not-open"] form').count()) === 1) && (await a.page.locator('[data-checkout], [data-cta="subscribe"]').count()) === 0);
+  await a.page.goto(`${BASE_URL}/try/collections`);
+  check(`${v}: the try-out page says the week ended and offers no payment`, await waitFor(async () => (await state(a.page)) === "trial_expired" && (await a.page.locator('[data-sale="not-open"]').count()) === 1) && (await a.page.locator('[data-checkout]').count()) === 0);
   const late = await call(me, "collections.start", { lines: 3 }, "POST");
   check(`${v}: the server refuses a new file after the week`, Boolean(late.error), late);
   await shot(a.page, `${v}-4-ended`);

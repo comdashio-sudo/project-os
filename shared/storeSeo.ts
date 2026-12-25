@@ -170,10 +170,14 @@ export const STORE_SEO: Readonly<Record<string, SeoEntry>> = {
   },
 };
 
-export type OfferState = "open" | "sample_only" | "preview" | "soon" | "testing";
+export type OfferState = "open" | "trial_only" | "sample_only" | "preview" | "soon" | "testing";
 
 /** The honest state, added after the description (and to the title when it is not open), so a search result never promises what the page cannot do. */
 export const OFFER_STATE: Readonly<Record<Exclude<OfferState, "open">, { title: SeoWords; line: SeoWords }>> = {
+  trial_only: {
+    title: { ar: "تجربة أسبوع على ملفك", en: "one-week trial on your file", ur: "اپنی فائل پر ایک ہفتے کا ٹرائل" },
+    line: { ar: "جرّبه أسبوعاً على ملفك بلا بطاقة. الاشتراك لم يُفتح بعد.", en: "Try it on your own file for a week, with no card. Subscriptions are not open yet.", ur: "بغیر کارڈ اپنی فائل پر ایک ہفتہ آزمائیں۔ سبسکرپشن ابھی نہیں کھلی۔" },
+  },
   sample_only: {
     title: { ar: "تجربة على مثال", en: "try a sample", ur: "نمونے پر ٹرائل" },
     line: { ar: "جرّبها الآن على مثال جاهز، والتجربة على ملفك قريباً.", en: "Try it now on a ready sample; the trial on your own file opens soon.", ur: "ابھی تیار نمونے پر آزمائیں؛ آپ کی اپنی فائل پر ٹرائل جلد کھلے گا۔" },

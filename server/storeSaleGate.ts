@@ -5,13 +5,18 @@
 // closed tool when STORE_TEST_SELL_CLOSED_TOOLS=1 is set for that branch, because the test proves the payment, not the tool. It never applies in production,
 // on any other branch, or to the owner's hand-recorded transfer.
 import { ownFileOpen } from "@shared/storeCatalog";
+import { saleOpen } from "@shared/storeTrialOnly";
 import { testPaymentAllowed } from "./productTrials";
 
 /** The refusal the buyer reads (shared/projectErrors.ts): the same line as the tool's page. */
 export const OWN_FILE_CLOSED_SALE = "PROJECT_OS_OWN_FILE_CLOSED";
 
-/** The tools of an item that the store has closed. */
-export const closedTools = (tools: readonly string[], open: (id: string) => boolean = ownFileOpen) => tools.filter(tool => !open(tool));
+/** What a buyer reads when the tool is open to try and its subscriptions are not open yet (shared/storeTrialOnly.ts). */
+export const SALE_NOT_OPEN = "PROJECT_OS_SALE_NOT_OPEN";
+export const saleRefusal = (tools: readonly string[]) => (tools.every(ownFileOpen) ? SALE_NOT_OPEN : OWN_FILE_CLOSED_SALE);
+
+/** The tools of an item that the store does not sell today: closed to the buyer's own file, or open for their trial week only. */
+export const closedTools = (tools: readonly string[], open: (id: string) => boolean = saleOpen) => tools.filter(tool => !open(tool));
 
 /** The staging-only exception: a Preview of `staging`, never production, with its own switch on. */
 export const stagingSellsClosedTools = (env: NodeJS.ProcessEnv = process.env) =>
