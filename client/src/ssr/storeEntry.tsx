@@ -24,6 +24,7 @@ import StorePolicies from "@/pages/StorePolicies";
 import { PlatformLanding } from "@/pages/Home";
 import { buildOffers, offerPath } from "@/components/store/offers";
 import { OFF_SALE_SKUS, ownFileOpen, storeListed } from "@shared/storeCatalog";
+import { heldTrial } from "@shared/storeHeldTrial";
 import { offerSeo, STORE_PAGE_SEO, type OfferState, type SeoEntry } from "@shared/storeSeo";
 import { SAMPLE_PAGE_PATHS, SERVICE_GROUPS, SERVICES_PATH, serviceById, serviceGroupPath, servicePath } from "@shared/storeServices";
 import { SERVICE_PAGE_SEO } from "@shared/storeServiceSeo";
@@ -82,6 +83,7 @@ const offerState = (offer: ReturnType<typeof buildOffers>[number]): OfferState =
   if (offer.pitch.readiness === "preview") return "preview";
   if (!storeListed(offer.id) || (offer.item?.platform === "TASLEEM" && offer.item.status !== "ready")) return "testing";
   if (offer.item?.kind === "tool" && !ownFileOpen(offer.id)) return "sample_only";
+  if (offer.item?.kind === "tool" && heldTrial(offer.id)) return "trial_only"; // tried for a week, not sold yet: no price is announced to a search engine
   return "open";
 };
 

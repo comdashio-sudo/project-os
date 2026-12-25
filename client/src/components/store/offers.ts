@@ -1,6 +1,7 @@
 // Owner's order 2026-12-22 (P0): the store as the customer reads it. One list of offers, each an item of shared/storeCatalog.ts (or a done-for-you
 // service sold by its price SKU) with its words from shared/storeMarketing.ts. Links and access stay where they were: this file only joins and filters.
-import { toolSlug, tasleemUrl, TASLEEM_ORIGIN, STORE_ITEMS, type StoreItem, ownFileOpen, storeListed } from "@shared/storeCatalog";
+import { toolSlug, tasleemUrl, TASLEEM_ORIGIN, STORE_ITEMS, type StoreItem, saleOpen, storeListed } from "@shared/storeCatalog";
+import { heldTrial } from "@shared/storeHeldTrial";
 import { STORE_PITCHES, TASLEEM_PRODUCT_PAGES_LIVE, type StoreNeed, type StorePitch, type StoreRole, type StoreSector, type Words } from "@shared/storeMarketing";
 import type { CatalogLanguage } from "@shared/productCatalog";
 import { TRYOUTS } from "@shared/storeTryouts";
@@ -40,7 +41,7 @@ export const stateOf = (offer: Offer): OfferState =>
     : offer.item?.platform === "TASLEEM" && offer.item.status !== "ready" ? "testing"
     : offer.kind === "service" ? "request"
     : offer.pitch.readiness === "preview" ? "preview"
-    : offer.kind === "tool" && !ownFileOpen(offer.id) ? (READY_CHOICES.has(offer.id) ? "choices" : "trial") : PLATFORMS_UNCHECKED.has(offer.id) ? "trial" : "ready";
+    : offer.kind === "tool" && !saleOpen(offer.id) ? (READY_CHOICES.has(offer.id) ? "choices" : "trial") : PLATFORMS_UNCHECKED.has(offer.id) ? "trial" : "ready";
 /** What sells first among what works today (coordinator's order for the owner, 2026-12-23); the rest follow in the store's own order. */
 export const SALES_ORDER: readonly string[] = ["ZERO_DATA_ENTRY", "INSTANT_DASHBOARD", "PROFIT_LENS", "COLLECTIONS", "MENU_PROFIT", "SHOP_STOCK", "QUOTE_BUILDER", "CASHFLOW_SIMULATOR"];
 
@@ -80,4 +81,4 @@ export const offerFromSlug = (slug: string | undefined) => buildOffers().find(of
 
 /** For sale in this store today (owner's order V6, 2026-12-23): live, not «قريباً», and with an approved store price SKU (a package on quote and a TASLEEM
  *  product priced on TASLEEM's site are not). Every such offer's page carries the seven blocks of client/src/pages/productChecklist.test.tsx. */
-export const forSale = (offer: Offer) => availableToday(offer) && offer.pitch.priceSkus.length > 0; // only what the store lists today (STORE_LISTED)
+export const forSale = (offer: Offer) => availableToday(offer) && offer.pitch.priceSkus.length > 0 && !(offer.kind === "tool" && heldTrial(offer.id)); // only what the store lists today (STORE_LISTED)

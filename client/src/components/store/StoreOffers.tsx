@@ -6,7 +6,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage, type Language } from "@/lib/language";
 import { trpc } from "@/lib/trpc";
 import type { CatalogLanguage } from "@shared/productCatalog";
-import { forBuyers, ownFileOpen, toolStaticPath, WEEK_TRIAL_TOOLS } from "@shared/storeCatalog";
+import { forBuyers, ownFileOpen, saleOpen, toolStaticPath, WEEK_TRIAL_TOOLS } from "@shared/storeCatalog";
 import { STORE_NEEDS, say, type StoreNeed } from "@shared/storeMarketing";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
@@ -60,7 +60,7 @@ export function OfferPrice({ offer, rows, language, prices = "ready" }: { offer:
   const price = lowestPrice(offer.pitch.priceSkus, rows);
   if (!price) return <p className="text-sm font-semibold" data-price-line="none">{t.noPrice}</p>;
   // a tool closed to the buyer's own data is not sold today: its price is said to be the one it opens with (coordinator's review, 2026-12-24)
-  const closed = offer.kind === "tool" && !ownFileOpen(offer.id);
+  const closed = offer.kind === "tool" && !saleOpen(offer.id);
   // «من» only when the offer has more than one price to choose from (coordinator's buyer check 2026-12-23: it stood before a single fixed price)
   const several = new Set(rows.filter(row => offer.pitch.priceSkus.includes(row.sku) && row.amountHalalas !== null).map(row => row.offer?.netHalalas ?? row.amountHalalas)).size > 1;
   return (
