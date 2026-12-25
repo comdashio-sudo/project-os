@@ -30,6 +30,23 @@
 .paper[data-look=band]{padding-top:0;overflow:hidden}.paper[data-look=band] .hd{background:var(--a);color:#fff;margin:0 calc(-1*clamp(20px,4.5vw,48px)) 6px;padding:24px clamp(20px,4.5vw,48px)}.paper[data-look=band] .hd :is(h2,.role,.con){color:#fff}
 .paper[data-look=side] .bd{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.3fr);gap:0 26px}.paper[data-look=side] .bd .aside{border-inline-end:1.5px solid #d7e0ea;padding-inline-end:18px}
 @media(max-width:600px){.paper[data-look=side] .bd{grid-template-columns:minmax(0,1fr)}.paper[data-look=side] .bd .aside{border:0;padding:0}}
+.want q{display:block;color:var(--ink2);font-size:14px;margin-top:2px;quotes:none}
+.want select{margin-top:6px;font-size:14px;min-height:40px}
+.own{display:grid;gap:14px}.own[hidden]{display:none}.own h3{margin:8px 0 0;font-size:17px}
+.own label{display:grid;gap:4px;min-width:0;font-size:13px;color:var(--mut)}
+.own textarea{resize:vertical;min-height:64px;line-height:1.6}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.pair.one{grid-template-columns:minmax(0,1fr)}
+.box{border:1px solid var(--line);border-radius:var(--r-m);padding:12px 14px;display:grid;gap:10px}
+.when{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.ln{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px;align-items:end}
+.own .del{min-width:44px;min-height:44px;padding:0;font-size:20px;background:transparent}
+.offer{border:1px dashed var(--fam);border-radius:10px;padding:10px 12px;display:grid;gap:6px;font-size:14px;line-height:1.6;color:var(--ink)}
+.offer p{margin:0}.offer b{color:var(--mut);font-weight:400;font-size:13px}.offer .row{margin-top:2px}.offer button{min-height:40px;font-size:14px}
+.use{justify-self:start;font-size:13px;min-height:40px}
+.lack{color:var(--warn);font-size:14px;margin:8px 0 0;line-height:1.6}.lack:empty{display:none}
+@media(max-width:700px){.pair{grid-template-columns:minmax(0,1fr)}.when{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@page{margin:12mm}
+@media print{body>:not(main):not(#dashio-experimental),main>:not(.top),.top>:not(.paperbox),.paperbox .card>:not(#paper){display:none!important}main,.top,.paperbox,.paperbox .card{display:block!important;margin:0!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important;max-width:none!important}body{background:#fff!important}#paper{box-shadow:none;border-radius:0;padding:0 6mm}#paper[data-look=band] .hd{margin:0 -6mm 6px;-webkit-print-color-adjust:exact;print-color-adjust:exact}#paper [data-hit]{background:none}#paper .sk [data-hit]{border-color:#cbd6e2}#paper .jb li,#paper h3{break-inside:avoid;break-after:auto}#paper h3{break-after:avoid}}
 </style>
 </head>
 <body>
@@ -39,19 +56,21 @@
     <div><p class="eyebrow" data-t="eyebrow"></p><h1 data-t-html="h1"></h1><p class="lead" data-t="lead"></p></div>
   </section>
   <div class="top">
-    <section class="card"><p class="lab" data-t="jobL"></p><div class="set" id="jobs"></div><p class="verdict" id="verdict" role="status"></p><div class="ring" aria-hidden="true"><i id="ring"></i></div>
+    <section class="card"><p class="lab" data-t="jobL"></p><div class="set" id="jobs"></div><div id="adbox" hidden><label class="lab" for="ad" data-t="adL"></label><textarea class="plain" id="ad" rows="6" style="margin:6px 0 14px;line-height:1.6"></textarea></div><p class="verdict" id="verdict" role="status"></p><div class="ring" aria-hidden="true"><i id="ring"></i></div>
       <ul class="want" id="want"></ul>
       <h2 data-t="chkT" style="margin-top:20px"></h2><ul class="want" id="chk"></ul></section>
     <div class="paperbox"><section class="card"><p class="lab" data-t="lookL"></p><div class="set" id="looks"></div><p class="lab" data-t="langL"></p><div class="set" id="langs"></div>
       <article class="paper" id="paper"></article>
-      <div class="row" style="margin-top:16px"><button type="button" class="lock" data-t="pdf"></button><button type="button" class="lock" data-t="own"></button><button type="button" id="reset" data-t="reset"></button></div></section></div>
+      <div class="row" style="margin-top:16px"><button type="button" id="word" class="lock" data-t="word"></button><button type="button" id="pdf" class="lock" data-t="pdf"></button><button type="button" id="own" class="lock" data-t="own"></button><button type="button" id="reset" data-t="reset"></button></div><p class="lack" id="lack" role="status"></p><p class="note" id="trace"></p></section></div>
   </div>
-  <section class="section how"><h2 data-t="howT"></h2><ol><li><b data-t="how1"></b><span data-t="how1b"></span></li><li><b data-t="how2"></b><span data-t="how2b"></span></li><li><b data-t="how3"></b><span data-t="how3b"></span></li></ol><p class="note" data-t="honest"></p></section>
+  <section class="card own" id="form" style="margin-top:18px" hidden></section>
+  <section class="section how"><h2 data-t="howT"></h2><ol><li><b data-t="how1"></b><span data-t="how1b"></span></li><li><b data-t="how2"></b><span data-t="how2b"></span></li><li><b data-t="how3"></b><span data-t="how3b"></span></li></ol><p data-t="edge" style="margin-top:14px"></p><p class="note" data-t="honest"></p></section>
 </main>
 <footer id="dk-foot"></footer>
 <script src="../kit/kit.js"></script>
 <script src="../kit/tryout.js"></script>
 <script src="engine.js"></script>
+<script src="cvdoc.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

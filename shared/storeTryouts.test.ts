@@ -315,19 +315,31 @@ describe("recruitment assistant", () => {
   });
 });
 
-type Point = { ar: string; en: string; tags: string[]; hit?: boolean };
-type Cv = { jobs: { id: string; from: number; to: number | null; points: Point[] }[]; skills: { id: string; tags: string[] }[] };
-type Aim = { id: string; wants: { tag: string; must: boolean }[] };
-type CvTool = { sample: () => { cv: Cv; jobs: Aim[]; now: number }; match: (cv: Cv, job: Aim) => { shown: string[]; said: string[]; missing: string[]; must: string[]; score: number }; fit: (cv: Cv, job: Aim) => Cv; gaps: (cv: Cv, now: number) => { months: number }[]; months: (cv: Cv, now: number) => number };
+type Pair = [string, string];
+type Point = { id: string; t: Pair; hit?: boolean };
+type Cv = { jobs: { id: string; from: number; to: number | null; points: Point[] }[]; skills: { id: string; t: Pair }[]; summary: Pair; studies: { id: string; what: Pair; at: Pair; year: number | null }[] };
+type Aim = { id?: string; wants: { id: string; text: Pair; must: boolean }[] };
+type CvTool = { sample: () => { cv: Cv; jobs: Aim[]; now: number }; match: (cv: Cv, job: Aim, picks?: Record<string, string>, now?: number) => { shown: string[]; said: string[]; missing: string[]; must: string[]; score: number; rows: { kind: string; line: { id: string; t: Pair } | null; short: boolean }[] }; wants: (ad: string) => Aim["wants"]; tidy: (line: string, k: 0 | 1) => string | null; holes: (cv: unknown, k: 0 | 1) => { at: string }[]; figures: (s: string) => number[]; fit: (cv: Cv, job: Aim) => Cv; gaps: (cv: Cv, now: number) => { months: number }[]; months: (cv: Cv, now: number) => number };
 
 describe("CV studio", () => {
   const E = engine<CvTool>("cv-studio", "CvEngine"), { cv, jobs, now } = E.sample();
   it("ordering for a job adds nothing and drops nothing, and what the job asks for comes first", () => {
-    const words = (item: Cv) => item.jobs.map(job => job.points.map(point => point.en).sort());
+    const words = (item: Cv) => item.jobs.map(job => job.points.map(point => point.t.join()).sort());
     for (const job of jobs) { const fit = E.fit(cv, job); expect(words(fit)).toEqual(words(cv)); expect(fit.skills.map(skill => skill.id).sort()).toEqual(cv.skills.map(skill => skill.id).sort()); for (const work of fit.jobs) { const hits = work.points.map(point => !!point.hit); expect(hits).toEqual([...hits].sort((a, b) => Number(b) - Number(a))); } }
   });
   it("tells proved from only listed from missing, as the store's picture shows", () => {
     const result = E.match(cv, jobs.find(job => job.id === "analyst")!); expect(figures("CV_STUDIO")).toEqual([result.shown, result.said, result.missing].map(list => String(list.length))); expect(result.must).toEqual(["forecast"]);
+  });
+  it("answers a pasted advert with the person's own lines, and never counts too few years or another degree as proof", () => {
+    const ad = E.wants("المتطلبات:\n- بكالوريوس محاسبة\n- خبرة 5 سنوات في إعداد الإقرارات الضريبية\n- خبرة 15 سنة في الإقفال الشهري\n- ماجستير في المالية\nيفضل: Power BI"); expect(ad.map(want => want.must)).toEqual([true, true, true, true, false]);
+    const { rows, must } = E.match(cv, { wants: ad }, {}, now); expect(rows.map(row => [row.kind, row.line?.id ?? null])).toEqual([["shown", "e1"], ["shown", "p2"], ["said", "p1"], ["missing", null], ["said", "s4"]]); expect(rows[2].short).toBe(true); expect(must).toEqual(["w3"]);
+  });
+  it("offers a stronger opening only when nothing else changes, and never makes a smaller part bigger", () => {
+    expect(E.tidy("قمت بإعداد كشوف الرواتب لـ 40 موظفاً ومتابعة العملاء", 0)).toBe("أعددت كشوف الرواتب لـ 40 موظفاً وتابعت العملاء"); expect(E.tidy("Responsible for managing 3 branches", 1)).toBe("Managed 3 branches");
+    expect(["ساعدت في إعداد التقارير", "شاركت في إدارة الفريق", "قمت بإعداد تقرير شهري", "أعددت التقارير"].map(line => E.tidy(line, 0))).toEqual([null, null, null, null]); expect(["Helped with managing files", "Responsible for juggling calls"].map(line => E.tidy(line, 1))).toEqual([null, null]);
+  });
+  it("a file waits for what one language still lacks", () => {
+    expect(E.holes(cv, 0)).toEqual([]); const half = { ...cv, skills: [...cv.skills, { id: "x", t: ["الجرد", ""] }] }; expect(E.holes(half, 1).map(hole => hole.at)).toEqual(["skill"]); expect(E.holes(half, 0)).toEqual([]); expect(E.figures("١٬٢٠٠ و3")).toEqual(E.figures("three and 1,200"));
   });
   it("finds the seven-month gap and counts the months at work once", () => { expect(E.gaps(cv, now).map(gap => gap.months)).toEqual([7]); expect(E.months(cv, now)).toBe(57 + 26 + 9); });
 });
