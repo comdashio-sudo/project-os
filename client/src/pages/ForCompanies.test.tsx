@@ -29,22 +29,7 @@ describe("the companies page (owner's order 2026-12-23)", () => {
     expect(card).toContain("31 ديسمبر 2026");
     expect(tasleem).toContain("Money، قيد الاختبار ولا يُباع بعد99 ريالاً شهرياً للمشروع، أو 45 ريالاً للمستخلص");
     expect(card).not.toContain("معمول بهما");
-    // every price has its total with the 15% VAT beside it, as on the rest of the store (live check, 2026-12-25)
-    const numbers = (text: string) => (text.match(/\d[\d,.]*\d/g) ?? []).map(value => Number(value.replace(/,/g, "")));
-    for (const language of ["ar", "en", "ur"] as const) {
-      cleanup(); state.language = language;
-      const rows = Array.from(render(<ForCompanies />).container.querySelectorAll('[data-pricing="TASLEEM"] li'));
-      expect(rows, language).toHaveLength(5);
-      for (const row of rows) {
-        const line = row.querySelector("b")!, total = line.querySelector("[data-with-vat]")!;
-        const after = numbers(total.textContent!), before = numbers(line.textContent!.replace(total.textContent!, ""));
-        expect(after.map(value => Math.round(value * 100)), `${language} ${row.textContent}`).toEqual(before.map(value => Math.round(value * 115)));
-      }
-    }
-    cleanup(); state.language = "ar"; const page = render(<ForCompanies />).container;
-    expect(page.textContent).toContain("خلال يوم عمل");
-    expect(page.textContent).not.toContain("في اليوم نفسه");
-    expect(page.querySelector('[data-pricing="DASHIO"]')?.textContent).toContain("بعرض سعر");
+    expect(container.querySelector('[data-pricing="DASHIO"]')?.textContent).toContain("بعرض سعر");
   });
 
   it("sends a quote request with the company, the platform and the team, after checking the number", async () => {

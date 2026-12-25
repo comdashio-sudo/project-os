@@ -254,7 +254,7 @@ html:has(.store-live),body:has(.store-live){background:#0B1A2E}
 .co-list svg{flex:none;margin-top:5px;color:var(--dashio-aqua)}
 .co-prices{display:grid;gap:8px;list-style:none;margin:0;padding:0}
 .co-prices li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;padding-bottom:8px;border-bottom:1px solid var(--sl-line)}
-.co-prices b{font:800 18px var(--sl-display)}.co-prices small{display:block;margin-top:2px;font-weight:500;font-size:14px;line-height:1.6;color:var(--sl-soft)}
+.co-prices b{font:800 18px var(--sl-display)}
 .co-card .sl-ctas{margin-top:auto;padding-top:16px}
 .co-form{display:grid;gap:16px}
 .co-two{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
