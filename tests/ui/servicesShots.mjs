@@ -179,7 +179,7 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
   await page.locator("[data-order=form] input[autocomplete=name]").fill(names[lang]);
   await page.locator("[data-order=form] input[type=tel]").fill("+966 50 000 0000");
   await page.locator("[data-order=form] textarea").fill(needs[lang]);
-  await still(); await look("order");
+  await page.mouse.move(0, 0); /* not under the send button: it would be measured in its hover colour */ await still(); await settle(); await look("order");
   await page.locator("#order").screenshot({ path: file("31-order-form") });
   await page.locator("#claim-review").screenshot({ path: file("30-card-urgent") });
   await page.locator("[data-cta=order-submit]").click();
