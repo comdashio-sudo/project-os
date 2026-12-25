@@ -44,6 +44,9 @@ describe("the services on the store's front (owner, 2026-12-24 «جهّز قسم
       expect(five.map(link => link.getAttribute("data-lead"))).toEqual(["documents", "automation", "dashboards", "site-test", "app-repair"]);
       expect(five.map(link => link.getAttribute("href"))).toEqual(LEAD_SERVICES.map(lead => lead.path));
       ["199", "419", "559"].forEach((price, index) => expect(five[index].textContent, String(index)).toContain(price));
+      // each price beside its total with VAT, on the cards and on every group (live check, 2026-12-25: they said «before VAT» and no total)
+      ["228.85", "481.85", "642.85"].forEach((total, index) => expect(five[index].querySelector(".sv-from small")?.textContent, String(index)).toContain(total));
+      for (const card of Array.from(container.querySelectorAll('article[data-service-group]:not([data-service-group="ai"]) .sv-from'))) expect(card.querySelector("small")?.textContent).toMatch(/قبل الضريبة، و[\d,.]+ .*شامل الضريبة/);
       for (const link of five.slice(3)) { expect(link.textContent).toContain("بعرض سعر"); expect(link.textContent).not.toMatch(/ريال|\d/); }
       expect(five[4].compareDocumentPosition(container.querySelector("article[data-service-group]")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
       cleanup();
