@@ -5,8 +5,10 @@ import { StoreTitle } from "@/components/store/LiveStage";
 import { usePageSeo } from "@/components/store/pageSeo";
 import { PoliciesLink } from "@/components/store/PoliciesLink";
 import { beforeAndWithVat, storeMoney } from "@/components/store/money";
+import { DeliverySample } from "@/components/store/DeliverySample";
 import { ServiceOrderForm } from "@/components/store/ServiceOrderForm";
 import { ServiceSample } from "@/components/store/ServiceSample";
+import { ServiceWays } from "@/components/store/ServiceWays";
 import { LeadServices, ServiceFacts, ServiceGroups, StateBadge, useServiceRows } from "@/components/store/ServicesSection";
 import { serviceWords } from "@/components/store/serviceWords";
 import { SpeedChoice } from "@/components/store/SpeedChoice";
@@ -66,6 +68,8 @@ export function ServiceItem({ service, speed, onSpeed, onOrder, worked = true }:
         <span>{t.withVatDays}</span>
         <a href="#order" className="sl-btn sl-btn-main" data-cta="order-this" onClick={onOrder}>{t.orderThis}</a>
       </div>
+      <DeliverySample service={service.id} name={service.name[language]} />
+      <ServiceWays service={service.id} />
     </article>
   );
 }
