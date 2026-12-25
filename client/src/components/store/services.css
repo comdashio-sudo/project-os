@@ -26,7 +26,8 @@
 .sv-lead .sv-state{color:#fff}
 .sv-lead a:hover strong{text-decoration:underline;text-underline-offset:5px;text-decoration-color:var(--sv)}
 .sv-all{margin:clamp(30px,3.4vw,48px) 0 18px;color:#fff;font:800 clamp(19px,1.7vw,24px)/1.5 var(--sl-display)}
-.sv-groups{display:grid;gap:clamp(14px,1.6vw,22px);grid-template-columns:repeat(2,minmax(0,1fr))}
+/* two to a row, and the wide AI card leaves no hole beside the card before it */
+.sv-groups{display:grid;grid-auto-flow:dense;gap:clamp(14px,1.6vw,22px);grid-template-columns:repeat(2,minmax(0,1fr))}
 .sv-group{display:flex;flex-direction:column;min-width:0;border-radius:18px;overflow:hidden;background:var(--sl-night);border:1px solid var(--sl-line)}
 .sv-group-hd{display:flex;flex-direction:column;color:#fff;text-decoration:none}
 .sv-group-hd picture{display:contents}
