@@ -55,6 +55,11 @@ describe("the request-contact form (coordinator's order 2026-12-23)", () => {
     expect(trap.querySelector("input")?.tabIndex).toBe(-1);
   });
 
+  it("on a tool that is open and not yet sold, promises to tell when the subscription opens, not the tool", () => {
+    const { container } = render(<LeadForm product="COLLECTIONS" saleClosed />);
+    expect(container.querySelector(".sl-lead-line")?.textContent).toBe("اترك اسمك ورقمك، ونخبرك على واتساب أو بالاتصال حين يُفتح الاشتراك.");
+  });
+
   it("thanks the visitor in English once the request arrived, and says plainly when it did not", () => {
     state.language = "en"; state.isSuccess = true;
     const { container, rerender } = render(<LeadForm product="STORE" />);
