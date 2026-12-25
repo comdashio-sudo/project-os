@@ -5,7 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import Products from "./Products";
 import { CHOSEN_PRODUCT_KEY } from "@shared/productCatalog";
-import { STORE_LISTED, ownFileOpen } from "@shared/storeCatalog";
+import { SALE_HELD, STORE_LISTED, ownFileOpen } from "@shared/storeCatalog";
 
 const state = vi.hoisted(() => ({ listAll: true, pricesPending: false, authenticated: false, language: "ar" as "ar" | "en" | "ur", navigate: vi.fn(), startLogin: vi.fn() }));
 // the store lists STORE_LISTED (the owner's thirty, 2026-12-24). The tests of the whole catalogue's behaviour (sections, TASLEEM, packages, services) run with
@@ -129,10 +129,11 @@ describe("the store, arranged by what the customer needs (owner's P0, 2026-12-22
         expect(line.getAttribute("href"), id).toMatch(/^\/products\/[a-z0-9-]+$/);
         expect(line.querySelector("[data-readiness]")?.textContent?.trim().length, id).toBeGreaterThan(0);
         if (!ownFileOpen(id)) expect(["trial", "choices"], id).toContain(line.getAttribute("data-state"));
+        if (SALE_HELD.includes(id)) expect(line.getAttribute("data-state"), id).toBe("open"); // passed its check: never said to be unchecked
         expect(line.textContent, id).not.toMatch(/\d\s*(ر\.?\s?س|SAR|ريال)/); // no price on the list of what is not for sale yet
       }
       const state_ = (id: string) => container.querySelector(`[data-catalog-item="${id}"]`)?.getAttribute("data-state");
-      expect([state_("SHIFT_PLANNER"), state_("SUPPORT_AGENT"), state_("TSL-MONEY"), state_("PMO"), state_("COLLECTIONS")], language).toEqual(["trial", "choices", "testing", "trial", "trial"]); // COLLECTIONS: open for its week, not sold yet; PMO: not covered by the quality check yet (2026-12-25)
+      expect([state_("SHIFT_PLANNER"), state_("SUPPORT_AGENT"), state_("TSL-MONEY"), state_("PMO"), state_("COLLECTIONS")], language).toEqual(["trial", "choices", "testing", "trial", "open"]); // COLLECTIONS: passed its check, open for its week, not sold yet; PMO: not covered by the quality check yet (2026-12-25)
       expect(container.querySelector('[data-section="coming-later"]'), language).toBeNull();
       for (const need of Array.from(container.querySelectorAll("[data-need]"))) expect(Number((need.querySelector("[data-count]")?.textContent ?? "").replace(/\D/g, "")), language).toBeGreaterThan(0);
       for (const hidden of ["CASHFLOW_SIMULATOR", "AUTOPILOT", "TSL-VALUATIONS"]) expect(container.querySelector(`[data-catalog-item="${hidden}"], article[data-product="${hidden}"]`), `${language} ${hidden}`).toBeNull();

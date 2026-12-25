@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { contrastRatio } from "../lib/contrast";
 
 // Q-19: the progress states the platform runs on (the live tokens in client/src/index.css), read from the file itself.
-const css = readFileSync(path.resolve(import.meta.dirname, "../index.css"), "utf8");
+const css = readFileSync(path.resolve(import.meta.dirname, "../index.css"), "utf8") + readFileSync(path.resolve(import.meta.dirname, "../workspace.css"), "utf8");
 const value = (token: string) => {
   const match = css.match(new RegExp(`--${token}:\\s*(#[0-9a-fA-F]{6})\\s*;`));
   if (!match) throw new Error(`no ${token}`);

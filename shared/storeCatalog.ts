@@ -54,7 +54,7 @@ export const DASHIO_TOOLS: readonly StoreItem[] = [
     "ready", "/zero-data-entry/xml"),
   tool("AUTOPILOT", ["data_entry", "reports"],
     { ar: "Autopilot — الموظف الرقمي", en: "Autopilot — the digital assistant", ur: "Autopilot — ڈیجیٹل معاون" },
-    { ar: "جاهز الآن: معاينة ملفك وما سيُكتب في جدولك والتنبيهات ومسودة الرد. الالتقاط التلقائي المجدول من بريدك إلى Drive وGoogle Sheets لم يُثبت بعد، ولا يُباع قبل أن يثبت.", en: "Ready now: a preview of your file, what would be written to your sheet, the alerts and the reply draft. The scheduled pick-up from your mail into Drive and Google Sheets is not proven yet and is not sold until it is.", ur: "ابھی تیار: آپ کی فائل کا پیش منظر، شیٹ میں کیا لکھا جائے گا، الرٹس اور جواب کا مسودہ۔ میل سے Drive اور Google Sheets میں خودکار شیڈول ابھی ثابت نہیں ہوا اور ثابت ہونے تک نہیں بیچا جاتا۔" },
+    { ar: "تراه الآن على مثال جاهز: ما سيُكتب في جدولك والتنبيهات ومسودة الرد. الالتقاط التلقائي المجدول من بريدك إلى Drive وGoogle Sheets لم يُثبت بعد، ولا يُباع قبل أن يثبت.", en: "See it now on a ready example: what would be written to your sheet, the alerts and the reply draft. The scheduled pick-up from your mail into Drive and Google Sheets is not proven yet and is not sold until it is.", ur: "ابھی تیار مثال پر دیکھیں: شیٹ میں کیا لکھا جائے گا، الرٹس اور جواب کا مسودہ۔ میل سے Drive اور Google Sheets میں خودکار شیڈول ابھی ثابت نہیں ہوا اور ثابت ہونے تک نہیں بیچا جاتا۔" },
     "ready", "/autopilot/preview"),
   tool("INVEST", ["investment", "money"],
     { ar: "Investment Risk Simulator — محاكي مخاطر الاستثمار (Dashio Invest)", en: "Investment Risk Simulator (Dashio Invest)", ur: "سرمایہ کاری رسک سمیولیٹر (Dashio Invest)" },
