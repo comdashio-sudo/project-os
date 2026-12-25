@@ -28,7 +28,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
-      - run: pnpm exec vitest run shared client/src/pages/Services.test.tsx client/src/pages/ServiceDocuments.test.tsx client/src/pages/Products.test.tsx client/src/pages/ProductDetail.test.tsx client/src/components/store server/storeLeads.test.ts server/testing/storePages.test.ts server/testing/storeSeoHead.test.ts --reporter=dot
+      - run: pnpm exec vitest run shared client/src/pages/Services.test.tsx client/src/pages/ServiceDocuments.test.tsx client/src/pages/ServiceDashboard.test.tsx client/src/pages/Products.test.tsx client/src/pages/ProductDetail.test.tsx client/src/components/store server/storeLeads.test.ts server/testing/storePages.test.ts server/testing/storeSeoHead.test.ts --reporter=dot
       - run: pnpm build && pnpm perf:budget
   shots:
     name: The store at 360 and 1440 px
