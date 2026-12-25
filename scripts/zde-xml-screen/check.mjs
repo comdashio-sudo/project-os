@@ -77,6 +77,23 @@ for (const width of [360, 1440]) {
   }
   await ctx.close();
 }
+// the three notices, in their own group (coordinator, 2026-12-25): never in the tiles, the rows to send back or the VAT figure; and where to get XML
+for (const width of [360, 1440]) {
+  const ctx = await browser.newContext({ viewport: { width, height: width < 600 ? 780 : 900 }, deviceScaleFactor: width < 600 ? 2 : 1, reducedMotion: "reduce", locale: "ar-SA" });
+  const page = await ctx.newPage(); const errs = []; page.on("pageerror", e => errs.push(String(e)));
+  await page.goto(`http://localhost:${server.address().port}/?view=notices`);
+  if (!(await page.isVisible("[data-where-xml] summary"))) fail("no «where do I get XML» before the upload", width);
+  await page.click("[data-where-xml] summary"); await page.screenshot({ path: path.join(out, `where-xml-ar-${width}.png`) });
+  await page.click("[data-cta=zx-sample]"); await page.waitForSelector("[data-counts]");
+  const got = await page.evaluate(() => ({ notices: [...document.querySelectorAll("[data-notice]")].map(n => n.getAttribute("data-notice")),
+    inRows: [...document.querySelectorAll("[data-faults] .zx-row, [data-questions] *")].some(e => /مورد آخر بين فواتير|يسبق فاتورة قبلها|فاتورة مبسطة بمبلغ/.test(e.textContent ?? "")) }));
+  if (got.notices.length !== 3) fail("notices", width, got.notices);
+  if (got.inRows) fail("a notice shows among the faults or the questions", width);
+  if (errs.length) fail("console", width, errs);
+  await (await page.$("[data-notices]")).screenshot({ path: path.join(out, `notices-ar-${width}.png`) });
+  console.log(width, "notices", got.notices.join(", "));
+  await ctx.close();
+}
 await browser.close(); server.close();
 console.log(failures ? `${failures} failure(s)` : "all checks passed", out);
 process.exit(failures ? 1 : 0);
