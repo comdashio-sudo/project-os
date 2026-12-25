@@ -39,11 +39,11 @@ describe("the store's policies page (wording approved by the owner, 2026-12-23)"
     expect(container.querySelectorAll("[data-policy]")).toHaveLength(5); // the three of 2026-12-23, then delivery and complaints (2026-12-24); terms of sale wait for the seller's name
     for (const phrase of ["Moyasar", "البطاقة نفسها", "30 دقيقة", "مدى", "بوابة الدفع", "البريد أدناه"]) expect(text).not.toContain(phrase);
   });
-  it("shows the approved delivery and complaint sections, with the services payment line word for word (online through Moyasar only, no bank transfer: owner, 2026-12-25 00:18), and never the «being activated» line before the request is sent (owner, 2026-12-24)", () => {
+  it("shows the approved delivery and complaint sections, with the services payment line word for word (bank transfer for services only until Moyasar is live: owner, 2026-12-25 09:09), and never the «being activated» line before the request is sent (owner, 2026-12-24)", () => {
     state.seller = { data: { name: null, cr: null, vat: null, email: null, phone: null }, isSuccess: true, isError: false };
     const text = render(<StorePolicies />).container.textContent ?? "";
-    for (const phrase of ["التسليم", "الشكاوى", "تُدفع الخدمات المنفّذة إلكترونياً عبر ميسر بعد تفعيل الدفع. نتفق كتابياً على نطاق العمل وموعد التسليم قبل الدفع، ويبدأ العمل بعد تأكيد الدفع واستلام ملفاتك.", "خلال يوم عمل واحد"]) expect(text).toContain(phrase);
-    for (const phrase of ["قيد التفعيل", "الدفع بالبطاقة عبر ميسر", "تحويل بنكي", "حساب البائع", "SA84", "IBAN", "آيبان", "استفسار", "بالريال السعودي"]) expect(text).not.toContain(phrase);
+    for (const phrase of ["التسليم", "الشكاوى", "إلى أن يُفعَّل الدفع عبر ميسر، تُدفع الخدمات المنفّذة بتحويل بنكي. نتفق كتابياً على نطاق العمل وموعد التسليم قبل الدفع، ويبدأ العمل بعد تأكيد الدفع واستلام ملفاتك.", "خلال يوم عمل واحد"]) expect(text).toContain(phrase);
+    for (const phrase of ["قيد التفعيل", "الدفع بالبطاقة عبر ميسر", "إلكترونياً عبر ميسر", "حساب البائع", "SA84", "IBAN", "آيبان", "استفسار", "بالريال السعودي"]) expect(text).not.toContain(phrase);
   });
   it("NEGATIVE: the terms of sale, which name «the seller above», never show beside an empty seller: not before the details arrive, not without a name", () => {
     for (const seller of [{ data: undefined, isSuccess: false, isError: false }, { data: { name: null, cr: null, vat: null, email: null, phone: null }, isSuccess: true, isError: false }, { data: undefined, isSuccess: false, isError: true }]) {
@@ -61,10 +61,16 @@ describe("the store's policies page (wording approved by the owner, 2026-12-23)"
     expect(container.textContent).toContain("البائع المذكور أعلاه هو المسؤول عن البيع وخدمة العملاء وحل أي خلاف.");
     expect(container.querySelectorAll("[data-policy]")).toHaveLength(6);
   });
-  it("NEGATIVE: no language of the policies offers a bank transfer: services are paid online through Moyasar only (owner, 2026-12-25 00:18)", async () => {
+  it("NEGATIVE: once Moyasar is live the bank transfer is gone: the services line says Moyasar only, and no account detail is ever on the page (owner, 2026-12-25)", () => {
+    state.seller = { data: { name: null, cr: null, vat: null, email: null, phone: null, servicesByTransfer: false }, isSuccess: true, isError: false };
+    const text = render(<StorePolicies />).container.textContent ?? "";
+    expect(text).toContain("تُدفع الخدمات المنفّذة إلكترونياً عبر ميسر بعد تفعيل الدفع.");
+    for (const phrase of ["تحويل بنكي", "إلى أن يُفعَّل", "IBAN", "آيبان", "SA84"]) expect(text).not.toContain(phrase);
+  });
+  it("no language of the policies carries an account number, only the line that names the transfer", async () => {
     const { readFileSync } = await import("node:fs");
     const source = readFileSync("client/src/pages/StorePolicies.tsx", "utf8");
-    for (const phrase of ["تحويل بنكي", "bank transfer", "بینک ٹرانسفر", "IBAN"]) expect(source).not.toContain(phrase);
-    for (const phrase of ["تُدفع الخدمات المنفّذة إلكترونياً عبر ميسر", "paid online through Moyasar", "میسر کے ذریعے آن لائن"]) expect(source).toContain(phrase);
+    expect(source).not.toMatch(/IBAN|\bSA\d{2}|آيبان/);
+    for (const phrase of ["تُدفع الخدمات المنفّذة بتحويل بنكي", "paid by bank transfer", "بینک ٹرانسفر سے ہوتی ہے"]) expect(source).toContain(phrase);
   });
 });

@@ -463,5 +463,8 @@ export const storeSellerDetails = (env: NodeJS.ProcessEnv = process.env) => {
     vat: pick("STORE_SELLER_VAT", /^3\d{13}3$/, 15),
     email: pick("STORE_CONTACT_EMAIL", /^[^\s@]+@[^\s@]+\.[^\s@]+$/, 200),
     phone: pick("STORE_CONTACT_PHONE", /^\+?[0-9 ]{8,20}$/, 20),
+    // the policies page's services line: a bank transfer until card payment through Moyasar is live (owner, 2026-12-25); card payment is not in this
+    // release, so always true here (the Moyasar release reads its own switch)
+    servicesByTransfer: true as boolean,
   };
 };
