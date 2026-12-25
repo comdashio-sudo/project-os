@@ -109,3 +109,13 @@
 /* the start screen: room between the explanation and the upload box, and the box's button as the page's main act */
 .zx .zx-start .zx-takes { margin-block-end: 24px; }
 .zx [data-dropzone] button { width: 100%; max-width: 420px; min-height: 52px; border: 0; border-radius: 12px; background: var(--zx-teal); color: var(--zx-teal-ink); font-weight: 700; font-size: 1.05rem; }
+.zx-where { margin: 0 0 16px; color: var(--zx-soft); }
+.zx-where summary { cursor: pointer; color: var(--zx-teal); font-weight: 700; min-height: 44px; display: flex; align-items: center; }
+.zx-where ul { margin: 6px 0 0; padding-inline-start: 20px; }
+.zx-where li { margin: 0 0 8px; }
+.zx-notes { margin: 8px 0 0; padding-inline-start: 20px; }
+.zx-notes li { margin: 0 0 10px; }
+.zx [data-docs-service] a { color: inherit; text-decoration: underline; }
+.zx-more { margin-top: 6px; }
+.zx-more summary { cursor: pointer; color: var(--zx-teal); min-height: 44px; display: flex; align-items: center; }
+.zx-date { white-space: nowrap; }

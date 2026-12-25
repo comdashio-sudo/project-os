@@ -118,7 +118,8 @@ export async function fileOf(bytes: Buffer, name: string): Promise<Filed> {
 }
 
 /** says: the figure as the invoice states it; should: as the standard's arithmetic gives it (where the finding is about one figure) */
-export type Finding = { level: "fault" | "question"; code: string; files: string[]; seller?: string; invoice?: string; detail: string; ar: string; says?: string; should?: string };
+/** `notice`: a question in its own group, about something that may well be right (coordinator 2026-12-25): never a fault, never in the VAT difference */
+export type Finding = { level: "fault" | "question"; notice?: true; more?: string[]; code: string; files: string[]; seller?: string; invoice?: string; detail: string; ar: string; says?: string; should?: string };
 // what each finding says, in Arabic, with its own figures (computed by us, then as the file states it)
 const AR: Record<string, string> = {
   LINE_NET: "الكمية × السعر (± خصم السطر ورسمه) لا تساوي صافي السطر", LINE_VAT: "صافي السطر × نسبته لا يساوي ضريبة السطر", LINE_WITH_VAT: "صافي السطر + ضريبته لا يساوي مبلغه شامل الضريبة",
@@ -227,6 +228,42 @@ export function monthOf(files: Filed[]): MonthReport {
       findings.push({ level: "question", code: "COUNTER_GAP", ar: "", files: exact.filter(f => f.result.invoice.sellerVat === vat).map(f => f.name), seller: name, detail: `the seller's counter skips ${gaps.join(", ")}: normal if those went to other customers; worth a look if they were yours` });
     }
   }
+  // ── notices: three things an accountant would ask the supplier about, each a question in its own group and never a fault (coordinator, 2026-12-25)
+  const sellers = new Map<string, typeof exact>();
+  for (const f of exact) if (f.result.invoice.sellerVat) sellers.set(f.result.invoice.sellerVat, [...(sellers.get(f.result.invoice.sellerVat) ?? []), f]);
+  // 1. one supplier's batch with another supplier's invoice in it: at least 5 invoices, 80% or more from one seller
+  const main = Array.from(sellers.entries()).sort((a, b) => b[1].length - a[1].length)[0];
+  if (main && main[1].length >= 5 && main[1].length / exact.length >= 0.8 && main[1].length < exact.length) {
+    const mainName = main[1][0].result.invoice.sellerName ?? main[0];
+    for (const [vat, group] of Array.from(sellers.entries())) if (vat !== main[0]) for (const f of group)
+      findings.push({ level: "question", notice: true, code: "OTHER_SELLER", files: [f.name], seller: f.result.invoice.sellerName ?? vat, invoice: f.result.invoice.id ?? undefined,
+        ar: `فاتورة من مورد آخر بين فواتير مورد واحد: ${main[1].length} من ${exact.length} من ${mainName}، وهذه من ${f.result.invoice.sellerName ?? vat}. هل هي من هذا الشهر وتخصّك؟`,
+        detail: `${main[1].length} of ${exact.length} invoices are from ${main[0]}; this one is from ${vat}` });
+  }
+  // 2. a seller's issue dates against its own counter (ICV): a later number with an earlier date and time. One line per seller, with the count and the
+  //    first pair; the other pairs under «show all» (coordinator, 2026-12-25: a shuffled batch raised one notice per pair)
+  for (const [vat, group] of Array.from(sellers.entries())) {
+    const dated = group.filter(f => Number.isInteger(Number(f.result.invoice.icv)) && f.result.invoice.issueDate)
+      .map(f => ({ f, icv: Number(f.result.invoice.icv), at: `${f.result.invoice.issueDate}T${f.result.invoice.issueTime ?? "00:00:00"}` })).sort((a, b) => a.icv - b.icv);
+    const pairs: Array<[(typeof dated)[number], (typeof dated)[number]]> = [];
+    for (let i = 1; i < dated.length; i++) if (dated[i].icv > dated[i - 1].icv && dated[i].at < dated[i - 1].at) pairs.push([dated[i - 1], dated[i]]);
+    if (!pairs.length) continue;
+    const pairAr = ([a, b]: (typeof pairs)[number]) => `الفاتورة ${a.f.result.invoice.id ?? a.icv} (العدّاد ${a.icv}) بتاريخ \u2066${a.f.result.invoice.issueDate}\u2069، والفاتورة ${b.f.result.invoice.id ?? b.icv} (العدّاد ${b.icv}) بتاريخ \u2066${b.f.result.invoice.issueDate}\u2069`;
+    const [a, b] = pairs[0];
+    findings.push({ level: "question", notice: true, code: "DATE_AGAINST_COUNTER", files: Array.from(new Set(pairs.flatMap(([x, y]) => [x.f.name, y.f.name]))), seller: b.f.result.invoice.sellerName ?? vat, // one line for the seller: no one invoice in front of it
+      ar: `${pairs.length === 1 ? "تاريخ فاتورة يسبق فاتورة قبلها" : `${pairs.length} مرات يسبق فيها تاريخ فاتورة فاتورةً قبلها`} في عدّاد المورد: ${pairAr(pairs[0])}. اسأل المورد أيّ التاريخين صحيح.`,
+      ...(pairs.length > 1 ? { more: pairs.slice(1).map(pairAr) } : {}),
+      detail: `${pairs.length} time(s) a later counter has an earlier date; first: counter ${b.icv} at ${b.at}, before counter ${a.icv} at ${a.at}` });
+  }
+  // 3. a simplified invoice over 1,000 riyals before VAT made out to a buyer with a VAT number: ZATCA's guideline on tax invoicing (4.1.1, 4.3.1)
+  //    asks for a tax invoice above 1,000 riyals, and allows the simplified one below that or for a natural person not registered for VAT
+  for (const f of exact) {
+    const inv = f.result.invoice; const net = money(inv.taxExclusive);
+    if (inv.type === "simplified" && inv.document === "invoice" && inv.buyerVat && net !== null && net > 1000)
+      findings.push({ level: "question", notice: true, code: "SIMPLIFIED_LARGE_TO_COMPANY", files: [f.name], seller: inv.sellerName ?? undefined, invoice: inv.id ?? undefined,
+        ar: `فاتورة مبسطة بمبلغ ${net.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ريال قبل الضريبة لمشترٍ له رقم ضريبي (${inv.buyerVat}): إرشادات الهيئة تطلب فاتورة ضريبية لما يزيد عن 1,000 ريال، والمبسطة لما دون ذلك أو لشخص غير مسجل في الضريبة. هل تطلب من المورد فاتورة ضريبية؟`,
+        detail: `a simplified invoice of ${inv.taxExclusive} before VAT to buyer ${inv.buyerVat}` });
+  }
   for (const f of findings) if (!f.ar) f.ar = `${AR[f.code] ?? f.code}${f.code === "DUPLICATE" ? ` (${f.files.length} مرات)` : f.code === "SAME_NUMBER_DIFFERENT" ? `: ${f.detail.split(": ")[1] ?? ""}` : f.code === "COUNTER_GAP" ? `: ${/skips ([^:]+):/.exec(f.detail)?.[1] ?? ""}` : ""}`;
   // a picture whose code wasn't read is counted on its own: it may well carry a QR, so it is never called a file with no data
   const pictures = files.filter(f => f.group === "none" && f.reason === "PICTURE_NOT_READ").length;
@@ -291,8 +328,9 @@ export async function monthBook(report: MonthReport): Promise<Buffer> {
   };
   const diff = book.addWorksheet("الفروق", rtl);
   head(diff, "الفروق والأسئلة", ["النوع", "المورد", "رقم الفاتورة", "ما وجدته", "الملفات"]);
-  const order = [...report.findings].sort((a, b) => (a.level === b.level ? 0 : a.level === "fault" ? -1 : 1));
-  for (const f of order) diff.addRow([LEVEL[f.level], f.seller ?? "", f.invoice ?? "", f.ar, f.files.join("، ")]);
+  const rank = (f: Finding) => (f.level === "fault" ? 0 : f.notice ? 2 : 1); // differences, then questions, then the notices in their own group
+  const order = [...report.findings].sort((a, b) => rank(a) - rank(b));
+  for (const f of order) diff.addRow([f.notice ? "للسؤال" : LEVEL[f.level], f.seller ?? "", f.invoice ?? "", f.more?.length ? `${f.ar}\nوأيضاً: ${f.more.join("؛ ")}` : f.ar, f.files.join("، ")]);
   if (!order.length) diff.addRow(["", "", "", "لا فروق ولا أسئلة في الفواتير المفحوصة بالكامل"]);
   diff.columns.forEach((c, i) => { c.width = [10, 26, 16, 70, 40][i]; });
 
@@ -354,7 +392,7 @@ export async function checkMonth(inputs: Array<{ name: string; bytes: Buffer }>)
 /** What the screen shows of a month (serializable): the counts, the differences, the questions, the QR-only files and those with no data, the workbook. */
 export type MonthView = {
   countsLine: { ar: string; en: string }; notCoveredLine: { ar: string; en: string }; counts: MonthReport["counts"];
-  faults: Finding[]; questions: Finding[];
+  faults: Finding[]; questions: Finding[]; notices: Finding[];
   qr: Array<{ name: string; ask?: string; message: string } & QrFields>;
   none: Array<{ name: string; reason: string; missing?: string[]; picture: boolean; why: string; message: string }>;
   workbook: { fileName: string; base64: string };
@@ -362,7 +400,7 @@ export type MonthView = {
 export function monthView(report: MonthReport, workbook: Buffer, fileName = "zero-data-entry-month.xlsx"): MonthView {
   return {
     countsLine: report.countsLine, notCoveredLine: report.notCoveredLine, counts: report.counts,
-    faults: report.findings.filter(f => f.level === "fault"), questions: report.findings.filter(f => f.level === "question"),
+    faults: report.findings.filter(f => f.level === "fault"), questions: report.findings.filter(f => f.level === "question" && !f.notice), notices: report.findings.filter(f => f.notice),
     qr: report.files.flatMap(f => (f.group === "qr" ? [{ name: f.name, ...f.qr, ...(qrVatTooHigh(f.qr) ? { ask: AR.QR_VAT_TOO_HIGH } : {}), message: supplierAsk(f.name) }] : [])),
     none: report.files.flatMap(f => (f.group === "none" ? [{ name: f.name, reason: f.reason, ...(f.missing ? { missing: f.missing } : {}), picture: f.reason === "PICTURE_NOT_READ", why: f.reason === "PICTURE_NOT_READ" ? "لم نقرأ رمز QR في هذه الصورة. صوّر الفاتورة من قريب، أو اطلب ملفها من المورد." : refusalAr(f), message: XML_BROKEN.has(f.reason) ? supplierFix(f.name) : supplierAsk(f.name) }] : [])),
     workbook: { fileName, base64: workbook.toString("base64") },
