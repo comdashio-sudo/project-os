@@ -70,6 +70,18 @@ for (const { label: v, viewport } of SIZES) {
   check(`${v}: «try» opens Menu Profit in the browser`, await waitFor(async () => /\/tools\/menu-profit\//.test(page.url()) && await page.locator("#tab-sales").isVisible()), page.url());
   check(`${v}: the tool is open to the visitor's own figures`, OPEN && (await page.locator("html[data-own=closed]").count()) === 0);
 
+  // 2b. the answer stays at the foot of the screen and moves with a figure; the price sits under the figures (critic, 2026-12-25)
+  const stick = page.locator("#stickA");
+  check(`${v}: the menu's monthly profit is at the foot of the screen from the first second`, await waitFor(async () => /\d/.test(await stick.innerText()) && await stick.isVisible()), await stick.innerText().catch(() => ""));
+  const before = await stick.innerText();
+  const priceField = page.locator('input[data-path$=".price"]').first();
+  await priceField.fill("45"); await priceField.dispatchEvent("input");
+  check(`${v}: changing a dish's price changes the figure at the foot of the screen, with no scrolling`, await waitFor(async () => (await stick.innerText()) !== before), [before, await stick.innerText().catch(() => "")]);
+  const listed = (await (await fetch(`${BASE_URL}/api/trpc/storeCommerce.storefront`)).json())?.result?.data?.json?.items?.find(item => item.sku === "MENU_PROFIT");
+  const riyals = h => (h % 100 === 0 ? String(h / 100) : (h / 100).toFixed(2));
+  check(`${v}: under the figures, the full version's price from the store's list, with VAT, and that the sale is not open yet`, Boolean(listed) && await waitFor(async () => { const t = await page.locator("#mpPrice").innerText(); return t.includes(riyals(listed.amountHalalas)) && t.includes(riyals(listed.amountHalalas + listed.vatHalalas)) && /لم يُفتح/.test(t); }), listed);
+  await page.locator("#tab-recipe").click().catch(() => {});
+
   // 3. a pasted sales list saved as 22 to 31 December
   await page.locator("#tab-sales").click();
   const names = await page.evaluate(() => window.MenuProfitPage.state().dishes.map(d => d.name.ar));

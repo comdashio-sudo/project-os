@@ -310,6 +310,7 @@ const X7 = {
     vHall: (d, a, b) => 'ارفع سعر ' + d + ' في الصالة من ' + a + ' إلى ' + b, vHallN: (f, t) => 'تكلفة طعامه ' + f + ' من سعره، وهدفك ' + t + '. بهذا السعر يصل إلى الهدف، وأسعار التطبيقات كما هي. قد تقل الطلبات حين يرتفع السعر.',
     vPush: (d) => 'روّج ' + d, vPlate: (v) => v + ' للطبق', vPushN: (g) => 'من أكثر أطباقك ربحاً للطبق، في المتوسط على قنواته. كل 10 أطباق إضافية منه تضيف ' + g + '.',
     vMore: (n) => 'اعرض الباقي (' + n + ')', vLess: 'اعرض أقل', vPushH: 'أطباق تستحق الترويج',
+    stMonth: (v) => 'ربح المنيو شهرياً ' + v, stDish: (d, v) => d + ': يبقى ' + v + ' للطبق في المتوسط', stWait: 'أكمل الأرقام الناقصة ليظهر الربح', stLoss: (d, v) => d + ': يخسر ' + v + ' للطبق في المتوسط',
     fNote: 'أشهرك المحفوظة ومنيوك باقية في هذا المتصفح فقط حتى تحفظها في ملف. احفظ الملف لتفتحها على جهاز آخر أو بعد مسح المتصفح.', fSave: 'احفظ في ملف', fLoad: 'افتح ملفاً محفوظاً',
     fSaved: (n) => 'حُفظ الملف: المنيو وفترات تغطي ' + dayW.ar(n) + '.', fLoaded: (n) => 'فُتح الملف: المنيو و' + n + ' فترة محفوظة. يمكنك التراجع.', fBad: 'هذا ليس ملفاً محفوظاً من ربح المنيو، ولم يتغير شيء.' },
   en: { sDates: 'Dates of the list, to keep it in the month', sFrom: 'From', sTo: 'To', bSaveP: 'Save the period', sApplyOnly: 'Use in the recipe only, with no dates',
@@ -327,6 +328,7 @@ const X7 = {
     vHall: (d, a, b) => 'Raise ' + d + ' in the hall from ' + a + ' to ' + b, vHallN: (f, t) => 'Its food cost is ' + f + ' of its price; your target is ' + t + '. This price reaches the target; app prices stay as they are. Orders can fall when a price rises.',
     vPush: (d) => 'Push ' + d, vPlate: (v) => v + ' a dish', vPushN: (g) => 'One of your most profitable dishes per plate, on average over its channels. Each 10 more sold adds ' + g + '.',
     vMore: (n) => 'Show the rest (' + n + ')', vLess: 'Show fewer', vPushH: 'Dishes worth pushing',
+    stMonth: (v) => 'Menu profit a month ' + v, stDish: (d, v) => d + ': keeps ' + v + ' a dish on average', stWait: 'Fill in the missing figures to see the profit', stLoss: (d, v) => d + ': loses ' + v + ' a dish on average',
     fNote: 'Your saved months and your menu stay in this browser only until you save them to a file. Save the file to open them on another device or after clearing the browser.', fSave: 'Save to a file', fLoad: 'Open a saved file',
     fSaved: (n) => 'File saved: the menu and ' + dayW.en(n) + ' of periods.', fLoaded: (n) => 'File opened: the menu and ' + n + (n === 1 ? ' saved period' : ' saved periods') + '. You can undo.', fBad: 'This is not a file saved from Menu Profit; nothing changed.' },
   ur: { sDates: 'فہرست کی تاریخیں، تاکہ مہینے میں محفوظ ہو', sFrom: 'سے', sTo: 'تک', bSaveP: 'مدت محفوظ کریں', sApplyOnly: 'صرف ترکیب میں لگائیں، بغیر تاریخ',
@@ -344,6 +346,7 @@ const X7 = {
     vHall: (d, a, b) => 'ہال میں ' + d + ' کی قیمت ' + a + ' سے ' + b + ' کریں', vHallN: (f, t) => 'اس کی فوڈ کاسٹ قیمت کا ' + f + ' ہے؛ آپ کا ہدف ' + t + '۔ اس قیمت پر ہدف پورا ہوتا ہے، ایپ کی قیمتیں ویسی ہی۔ قیمت بڑھے تو آرڈر کم ہو سکتے ہیں۔',
     vPush: (d) => d + ' کو آگے بڑھائیں', vPlate: (v) => 'فی ڈش ' + v, vPushN: (g) => 'فی ڈش سب سے زیادہ منافع والی ڈشوں میں، اپنے چینلز پر اوسطاً۔ ہر 10 مزید ڈشیں ' + g + ' جوڑتی ہیں۔',
     vMore: (n) => 'باقی دکھائیں (' + n + ')', vLess: 'کم دکھائیں', vPushH: 'آگے بڑھانے کے لائق ڈشیں',
+    stMonth: (v) => 'مینو کا ماہانہ منافع ' + v, stDish: (d, v) => d + ': اوسطاً فی ڈش ' + v + ' بچتا ہے', stWait: 'منافع دیکھنے کے لیے کمی والے اعداد پورے کریں', stLoss: (d, v) => d + ': اوسطاً فی ڈش ' + v + ' نقصان',
     fNote: 'آپ کے محفوظ مہینے اور مینو صرف اسی براؤزر میں ہیں جب تک آپ انہیں فائل میں محفوظ نہ کریں۔ دوسرے آلے پر یا براؤزر صاف کرنے کے بعد کھولنے کے لیے فائل محفوظ کریں۔', fSave: 'فائل میں محفوظ کریں', fLoad: 'محفوظ فائل کھولیں',
     fSaved: (n) => 'فائل محفوظ ہو گئی: مینو اور ' + dayW.ur(n) + ' کی مدتیں۔', fLoaded: (n) => 'فائل کھل گئی: مینو اور ' + n + ' محفوظ مدتیں۔ واپس کر سکتے ہیں۔', fBad: 'یہ مینو کا منافع سے محفوظ فائل نہیں؛ کچھ نہیں بدلا۔' }
 };
@@ -432,7 +435,16 @@ function paintFields() {
 }
 
 /* ---------- top: KPIs, matrix, reading ---------- */
+// critic 2026-12-25: the answer stays in view at the foot of the screen, filled from the example and moving with every figure (the recipe is far below the figures)
+function drawStick() {
+  const a = $('#stickA'), b = $('#stickB'); if (!a) return;
+  if (!ready()) { a.textContent = T('stMonth', '—'); a.classList.remove('neg'); b.textContent = T('stWait'); return; }
+  a.textContent = T('stMonth', M(A.total.monthly, 0)); a.classList.toggle('neg', E.halala(A.total.monthly) <= -0.01);
+  const x = A.dishes[sel], d = S.dishes[sel];
+  b.textContent = x && x.ok && x.qty > 0 && d ? T(E.halala(x.unitProfit) < 0 ? 'stLoss' : 'stDish', '«' + nm(d.name) + '»', M(Math.abs(x.unitProfit))) : '';
+}
 function drawKpis() {
+  drawStick();
   const gaps = R.issues.filter((x) => x.scope !== 'targets').length;
   if (!ready()) {
     const w = { c: 'warn', v: '—', s: T('kWaitSub', gaps) };
