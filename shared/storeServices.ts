@@ -79,7 +79,7 @@ export const serviceOrderPath = (service: Pick<StoreService, "id" | "group">) =>
 export const orderedBy = (hash: string) => STORE_SERVICES.find(service => hash === `#order-${serviceAnchor(service.id)}`) ?? null;
 export const aiServicePath = (service: Pick<AiService, "id">) => `${serviceGroupPath("ai")}#${serviceAnchor(service.id)}`;
 /** The services with a page of their own: a worked sample the buyer can try and open (input beside output). */
-export const SAMPLE_PATHS: Readonly<Record<string, string>> = { DOCS_TO_EXCEL_100: "/services/documents-to-excel", DOCS_TO_EXCEL: "/services/documents-to-excel", EXCEL_DASHBOARD: "/services/sales-dashboard", APPS_SCRIPT_TASK: "/services/invoice-reminders", AI_SITE_TEST: "/services/website-test" };
+export const SAMPLE_PATHS: Readonly<Record<string, string>> = { DOCS_TO_EXCEL_100: "/services/documents-to-excel", DOCS_TO_EXCEL: "/services/documents-to-excel", EXCEL_DASHBOARD: "/services/sales-dashboard", APPS_SCRIPT_TASK: "/services/invoice-reminders", AI_SITE_TEST: "/services/website-test", AI_APP_REPAIR: "/services/app-repair" };
 export const SAMPLE_PAGE_PATHS: readonly string[] = Array.from(new Set(Object.values(SAMPLE_PATHS)));
 /** The five services the store leads with, chosen by the owner (2026-12-25): documents, whose sample is finished, then automation,
  *  dashboards, site testing and repair of AI-built apps. A priced one
@@ -90,7 +90,7 @@ export const LEAD_SERVICES: readonly LeadService[] = [
   { id: "automation", group: "automation", from: ["APPS_SCRIPT_TASK", "SMALL_AUTOMATION"], path: SAMPLE_PATHS.APPS_SCRIPT_TASK, name: w("أتمتة مهمة متكررة", "A repeated job, automated", "دہرائے جانے والے کام کی آٹومیشن"), line: w("تقرير أو تذكير ينجز نفسه في موعده.", "A report or a reminder that does itself, on time.", "رپورٹ یا یاد دہانی جو خود وقت پر ہو جائے۔") },
   { id: "dashboards", group: "dashboards", from: ["POWER_BI_ONE_PAGE", "EXCEL_DASHBOARD", "POWER_BI"], path: SAMPLE_PATHS.EXCEL_DASHBOARD, name: w("لوحة لبياناتك", "A dashboard for your data", "آپ کے ڈیٹا کا ڈیش بورڈ"), line: w("أرقامك في صفحة Power BI أو Excel تُقرأ في دقيقة.", "Your figures on a Power BI or Excel page you read in a minute.", "آپ کے اعداد Power BI یا Excel کے ایک صفحے پر۔") },
   { id: "site-test", group: "ai", path: SAMPLE_PATHS.AI_SITE_TEST, name: w("اختبار موقعك أو تطبيقك", "Your website or app tested", "آپ کی ویب سائٹ یا ایپ کی جانچ"), line: w("قائمة أعطال بصورها قبل أن يصطدم بها عميلك.", "A list of faults with pictures, before your customer meets them.", "تصاویر کے ساتھ خرابیوں کی فہرست، گاہک سے پہلے۔") },
-  { id: "app-repair", group: "ai", path: "/services/ai#ai-app-repair", name: w("إصلاح تطبيق بُني بالذكاء", "An AI-built app repaired", "AI سے بنی ایپ کی مرمت"), line: w("تطبيقك يعمل لعملائك أيضاً، لا عندك وحدك.", "Your app works for your customers too, not only for you.", "آپ کی ایپ صرف آپ کے پاس نہیں، گاہکوں کے پاس بھی چلے۔") },
+  { id: "app-repair", group: "ai", path: SAMPLE_PATHS.AI_APP_REPAIR, name: w("إصلاح تطبيق بُني بالذكاء", "An AI-built app repaired", "AI سے بنی ایپ کی مرمت"), line: w("تطبيقك يعمل لعملائك أيضاً، لا عندك وحدك.", "Your app works for your customers too, not only for you.", "آپ کی ایپ صرف آپ کے پاس نہیں، گاہکوں کے پاس بھی چلے۔") },
 ];
 export const serviceById = (id: string | null | undefined) => STORE_SERVICES.find(service => service.id === id) ?? null;
 export const servicesOf = (group: ServiceGroupId) => STORE_SERVICES.filter(service => service.group === group);
