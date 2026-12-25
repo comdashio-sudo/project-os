@@ -12,7 +12,7 @@ import { serviceById, serviceOrderPath, servicePath } from "@shared/storeService
 import { withPageWords } from "@shared/storeTryoutPages";
 import { PAYMENT, STORE_ROLES, STORE_SECTORS, say } from "@shared/storeMarketing";
 import { priceName } from "@shared/storeUrdu";
-import React, { useEffect, useMemo, useState, type ComponentType } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { ZeroDataEntryExample } from "./ZeroDataEntryExample";
 import { ZeroDataEntryScope } from "@/components/store/ZeroDataEntryScope";
 import { ContactToBuy } from "@/components/store/ContactToBuy";
@@ -30,24 +30,8 @@ import "./Products.store.css";
 import "@/components/store/liveShift.css";
 import { StoreTitle, TrialClock } from "@/components/store/LiveStage";
 import { ProductStage, hasStage } from "@/components/store/ProductStage";
-import { MenuProfitScene } from "@/components/store/scenes/MenuProfitScene";
-import { ShopStockScene } from "@/components/store/scenes/ShopStockScene";
-import { QuoteBuilderScene } from "@/components/store/scenes/QuoteBuilderScene";
-import { InstantDashboardScene } from "@/components/store/scenes/InstantDashboardScene";
-import { CashflowSimulatorScene } from "@/components/store/scenes/CashflowSimulatorScene";
-import { ZeroDataEntryScene } from "@/components/store/scenes/ZeroDataEntryScene";
-import { CollectionsScene } from "@/components/store/scenes/CollectionsScene";
-
-/** Products whose page holds a working scene drawn from the tool's own ready example. */
-const WORKING_SCENES: Record<string, ComponentType> = {
-  ZERO_DATA_ENTRY: ZeroDataEntryScene,
-  COLLECTIONS: CollectionsScene,
-  MENU_PROFIT: MenuProfitScene,
-  SHOP_STOCK: ShopStockScene,
-  QUOTE_BUILDER: QuoteBuilderScene,
-  INSTANT_DASHBOARD: InstantDashboardScene,
-  CASHFLOW_SIMULATOR: CashflowSimulatorScene,
-};
+// products whose page holds a working scene drawn from the tool's own ready example: each scene in its own file, so a page loads only its own
+import { hasScene, useScene } from "@/components/store/scenes/registry";
 import { ProductGlyph } from "@/components/store/ProductGlyph";
 import "./productPage.css";
 import { useDropFirstPaint } from "@/components/store/firstPaint";
@@ -92,6 +76,8 @@ export default function ProductDetail() {
   const offer: Offer | null = product ? offers.find(candidate => candidate.id === product.code) ?? null : tool ? offers.find(candidate => candidate.id === tool.id) ?? null : offerFromSlug(slug);
   // a newer try-out's problem, solution, steps and questions come with this page only, not with the store's first load (shared/storeTryoutPages.ts)
   const pitch = useMemo(() => (offer ? withPageWords(offer.pitch) : null), [offer]);
+  // the offer's working scene (its own file): the page waits for it (the copy drawn at build time stays over it meanwhile), so it never shows without it
+  const Scene = useScene(offer?.id);
   const name = product?.name[lang] ?? tool?.name[lang] ?? (offer?.name ? say(offer.name, lang) : "");
 
   useEffect(() => {
@@ -186,7 +172,7 @@ export default function ProductDetail() {
                 </div>
               </section>
             ) : null}
-            <section className="sl-hero pd-hero" data-section="offer-hero" data-product={offer.id} data-family={familyOf(offer.id)}><div className="sl-wrap">
+            <section className="sl-hero pd-hero" data-section="offer-hero" data-product={offer.id} data-family={familyOf(offer.id)} data-stage={hasScene(offer.id) || hasStage(offer.id) ? "" : undefined}><div className="sl-wrap">
               <div className="pd-hero-text">
                 <div className="sl-kicker"><ProductGlyph id={offer.id} size="lg" /><BrandMark brand={offer.brand} language={language} /><ReadinessBadge offer={offer} language={language} /></div>
                 <StoreTitle className="sl-h1">{say(pitch.outcome, lang)}</StoreTitle>
@@ -196,7 +182,7 @@ export default function ProductDetail() {
                 {facts.length ? <ul className="pd-facts" data-section="hero-facts">{facts.map(fact => <li key={fact}>{check}<span>{fact}</span></li>)}</ul> : null}
                 {pitch.limits && pitch.readiness !== "live" ? <p className="sl-fine" data-limits><b>{t.limits}: </b>{say(pitch.limits, lang)}</p> : null}
               </div>
-              {WORKING_SCENES[offer.id] ? React.createElement(WORKING_SCENES[offer.id]) : hasStage(offer.id) ? <ProductStage id={offer.id} /> : null}
+              {hasScene(offer.id) ? (Scene ? <Scene /> : null) : hasStage(offer.id) ? <ProductStage id={offer.id} /> : null}
             </div></section>
             <div className="sl-wrap pd-body">
               {/* today against tomorrow: the problem the buyer lives with, then what the offer does about it */}

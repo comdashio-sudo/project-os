@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { DRAWN_PAGES, FIRST_PAINT_ID, STORE_FONTS, STORE_PAGES, offerPageFile, offerSlugs, pageAssets, storePageHtml } from "../../scripts/lib/storePages.mjs";
+import { DRAWN_PAGES, FIRST_PAINT_ID, STORE_FONTS, STORE_PAGES, manifestKey, offerPageFile, offerSlugs, pageAssets, storePageHtml, withAssets } from "../../scripts/lib/storePages.mjs";
 import { FIRST_PAINT_ID as PAGE_FIRST_PAINT_ID } from "../../client/src/components/store/firstPaint";
 
 const root = path.resolve(import.meta.dirname, "../..");
@@ -126,7 +126,8 @@ describe("a drawn store page needs nothing else for its first paint (owner 2026-
   it("writes its styles into the page, puts the main script behind it, and gets the next store page ready on hover", () => {
     const css: Record<string, string> = { "assets/index-BBBBBBBB.css": "body{color:red}", "assets/Products-EEEEEEEE.css": "a{b:c}</style><script>x</script>", "assets/LiveStage-GGGGGGGG.css": ".x{y:z}" };
     const html = storePageHtml(indexHtml, pageAssets(manifest, "src/pages/Products.tsx"), STORE_FONTS, "<main>drawn</main>", "", file => css[file]!);
-    expect(html).not.toContain('rel="stylesheet"');
+    // the only stylesheet links are the disabled ones beside each written-in file, never fetched and never applied
+    expect(html.match(/<link rel="stylesheet"[^>]*>/g)!.every(link => / disabled \/>$/.test(link))).toBe(true);
     expect(html).toContain('<style data-inline="/assets/index-BBBBBBBB.css">body{color:red}</style>');
     expect(html).toContain('<style data-inline="/assets/LiveStage-GGGGGGGG.css">.x{y:z}</style>');
     expect(html).not.toContain("</style><script>x");
@@ -138,5 +139,33 @@ describe("a drawn store page needs nothing else for its first paint (owner 2026-
     expect(plain).toContain('<link rel="stylesheet" crossorigin href="/assets/index-BBBBBBBB.css">');
     expect(plain).not.toContain("speculationrules");
     expect(plain).not.toContain('fetchpriority="low" src=');
+  });
+});
+
+describe("a drawn store page stays still while the app takes over (live 2026-12-25 after #986: the title 28 → 34 → 28 px on a phone, desktop 0.279)", () => {
+  it("keeps a disabled link to each written-in stylesheet, so the app's loader does not add it again at the end of the head", () => {
+    const css: Record<string, string> = { "assets/index-BBBBBBBB.css": "a{}", "assets/Products-EEEEEEEE.css": "b{}", "assets/LiveStage-GGGGGGGG.css": "c{}" };
+    const html = storePageHtml(indexHtml, pageAssets(manifest, "src/pages/Products.tsx"), STORE_FONTS, "<main>drawn</main>", "", file => css[file]!);
+    for (const file of Object.keys(css)) {
+      // the loader looks for link[href="/<file>"][rel="stylesheet"] before it adds one (Vite's preload helper)
+      expect(html).toContain(`<style data-inline="/${file}">${css[file]}</style><link rel="stylesheet" href="/${file}" disabled />`);
+      expect(html.split(`href="/${file}"`).length - 1).toBe(1);
+    }
+  });
+
+  it("names an offer's own scene with its page, each file once, even when Vite keys the scene as a chunk shared with the store list", () => {
+    const withScene = { ...manifest,
+      "src/pages/ProductDetail.tsx": { file: "assets/ProductDetail-HHHHHHHH.js", isDynamicEntry: true, imports: ["index.html", "_LiveStage-DDDDDDDD.js"], css: ["assets/ProductDetail-IIIIIIII.css"] },
+      "_ZeroDataEntryScene-JJJJJJJJ.js": { file: "assets/ZeroDataEntryScene-JJJJJJJJ.js", isDynamicEntry: true, imports: ["index.html", "_LiveStage-DDDDDDDD.js"], css: ["assets/ZeroDataEntryScene-KKKKKKKK.css"] },
+      "src/components/store/scenes/ShopStockScene.tsx": { file: "assets/ShopStockScene-LLLLLLLL.js", isDynamicEntry: true, imports: ["index.html"], css: ["assets/ShopStockScene-MMMMMMMM.css"] },
+    };
+    expect(manifestKey(withScene, "src/components/store/scenes/ShopStockScene.tsx")).toBe("src/components/store/scenes/ShopStockScene.tsx");
+    expect(manifestKey(withScene, "src/components/store/scenes/ZeroDataEntryScene.tsx")).toBe("_ZeroDataEntryScene-JJJJJJJJ.js");
+    expect(() => manifestKey(withScene, "src/components/store/scenes/NoSuchScene.tsx")).toThrow(/not in the Vite manifest/);
+    const both = withAssets(pageAssets(withScene, "src/pages/ProductDetail.tsx"), pageAssets(withScene, "_ZeroDataEntryScene-JJJJJJJJ.js"));
+    expect(both.scripts).toEqual(["assets/ProductDetail-HHHHHHHH.js", "assets/LiveStage-DDDDDDDD.js", "assets/offers-FFFFFFFF.js", "assets/ZeroDataEntryScene-JJJJJJJJ.js"]);
+    expect(both.styles).toEqual(["assets/ProductDetail-IIIIIIII.css", "assets/LiveStage-GGGGGGGG.css", "assets/ZeroDataEntryScene-KKKKKKKK.css"]);
+    // and the build asks for it on each offer page
+    expect(build).toContain("sceneFileFor(`/products/${slug}`)");
   });
 });

@@ -6,6 +6,10 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import ProductDetail from "./ProductDetail";
 import { CHOSEN_PRODUCT_KEY } from "@shared/productCatalog";
+import { ALL_SCENES } from "@/components/store/scenes/allScenes";
+import { registerScenes } from "@/components/store/scenes/registry";
+// these tests read the page at once, as the drawing at build time does: every scene is at hand (the browser loads them one at a time, registry.test.ts)
+registerScenes(ALL_SCENES);
 
 const state = vi.hoisted(() => ({ authenticated: false, language: "ar" as "ar" | "en" | "ur", code: "pmo", navigate: vi.fn(), startLogin: vi.fn(), access: undefined as undefined | { state: string } }));
 vi.mock("@/_core/hooks/useAuth", () => ({ useAuth: () => ({ isAuthenticated: state.authenticated, settled: true }) }));

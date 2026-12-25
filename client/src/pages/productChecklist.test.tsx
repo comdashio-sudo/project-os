@@ -6,6 +6,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import ProductDetail from "./ProductDetail";
 import { buildOffers, forSale } from "@/components/store/offers";
 import { ownFileOpen, toolSlug } from "@shared/storeCatalog";
+import { ALL_SCENES } from "@/components/store/scenes/allScenes";
+import { registerScenes } from "@/components/store/scenes/registry";
+// these tests read the page at once, as the drawing at build time does: every scene is at hand (the browser loads them one at a time, registry.test.ts)
+registerScenes(ALL_SCENES);
 
 // Owner's order V6 (2026-12-23): every product page FOR SALE (live, not «قريباً», with an approved store price: offers.ts forSale) carries all seven:
 //   1 a live example of the real result      the hero's working scene or stage (a figure), or a video
