@@ -58,6 +58,20 @@ describe("the trial screen of a tool (D126)", () => {
     expect(screen.queryByRole("link", { name: "افتح الأداة وارفع ملفك" })).toBeNull();
   });
 
+  it("tells a used-up collections trial apart from an ended week, and offers no price or payment in either (coordinator, 2026-12-25)", () => {
+    state.slug = "collections";
+    state.access = { state: "trial_limit_reached", trialEndsAt: new Date(Date.now() + 86_400_000).toISOString(), allowed: locked, reviewRequired: false };
+    const used = render(<TryTool />);
+    expect(screen.getByRole("status").textContent).toContain("استعملت كل قراءات التجربة");
+    expect(screen.getByRole("status").textContent).not.toContain("انتهى أسبوع");
+    expect(used.container.querySelector("[data-checkout]")).toBeNull();
+    used.unmount();
+    state.access = { state: "trial_expired", trialEndsAt: new Date(Date.now() - 1000).toISOString(), allowed: locked, reviewRequired: false };
+    const ended = render(<TryTool />);
+    expect(screen.getByRole("status").textContent).toContain("انتهى أسبوع التجربة");
+    expect(ended.container.querySelector("[data-checkout]")).toBeNull();
+  });
+
   // owner, 2026-12-24: free access opened by his code is «paid» for the tools, and this page says it is free and when it ends
   it("says free access by a code is free and ends by itself, and offers the code page to whoever has not paid", () => {
     const allOpen = Object.fromEntries(Object.keys(locked).map(op => [op, true]));
