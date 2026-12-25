@@ -295,39 +295,39 @@ describe("CV studio", () => {
   it("finds the seven-month gap and counts the months at work once", () => { expect(E.gaps(cv, now).map(gap => gap.months)).toEqual([7]); expect(E.months(cv, now)).toBe(57 + 26 + 9); });
 });
 
-type Question = { topic: string; level: string; ar: string; en: string; right: string; choices: string[]; key: number };
-type Plan3 = { seed: number; versions: number; mix: Record<string, Record<string, number>> };
-type Exam = { sample: () => Plan3; build: (x: Plan3) => Question[][]; facts: (p: Question[]) => { count: number; marks: number; minutes: number; letters: number[] }; TOPICS: string[]; LEVELS: string[] };
+type Question = { id: string; topic: string; level: string; ar: string; en: string; choices: string[]; why: ({ ar: string; en: string } | null)[]; key: number };
+type Plan3 = { seed: number; versions: number; mix: Record<string, Record<string, number>>; marks?: Record<string, number> };
+type Exam = { code: (x: Plan3) => string; open: (code: string) => Plan3 | null; names: (text: string) => string[]; sample: () => Plan3; build: (x: Plan3) => Question[][] & { short: boolean }; facts: (p: Question[]) => { count: number; marks: number; minutes: number; letters: number[] }; TOPICS: string[]; LEVELS: string[] };
 
 describe("exam builder", () => {
   const E = engine<Exam>("exam-builder", "ExamEngine");
-  const value = (text: string) => { const [top, low] = text.split("/").map(Number); return low ? top / low : top; };
+  const value = (text: string) => { const [top, low] = text.replace("%", "").split("/").map(Number); return low ? top / low : top; };
   // the answer worked out again from the question's own words, apart from the engine
-  const solve = (q: Question): number => {
-    const n = (q.en.match(/\d+(\.\d+)?/g) ?? []).map(Number);
-    switch (`${q.topic}.${q.level}`) {
-      case "fractions.easy": case "fractions.mid": return n[0] / n[1] + n[2] / n[3];
-      case "fractions.hard": return (n[0] - n[0] * n[1] / n[2]) / 2;
-      case "percent.easy": return n[0] / 100 * n[1];
-      case "percent.mid": return n[0] * (1 - n[1] / 100);
-      case "percent.hard": return n[1] / (1 - n[0] / 100);
-      case "area.easy": return n[0] * n[1];
-      case "area.mid": return n[0] * n[1] / 2;
-      case "area.hard": return n[0] * n[1] - n[2] * n[2];
-      case "equations.easy": return n[1] - n[0];
-      case "equations.mid": return (n[2] - n[1]) / n[0];
-      default: return n[1] / (n[0] + 1);
-    }
+  const SOLVE: Record<string, (...n: number[]) => number> = {
+    "add-same": (a, b, c, d) => a / b + c / d, "sub-same": (b, d, a, e) => a / e - b / d, equal: (a, b) => a / b, "add-related": (a, b, c, d) => a / b + c / d, "of-number": (a, b, n) => n * a / b, times: (a, b, c, d) => a * c / (b * d),
+    "spend-half": (n, one, b) => (n - n * one / b) / 2, "whole-from-rest": (a, b, left) => left / (1 - a / b), "add-unlike": (a, b, c, d) => a / b + c / d, of: (p, n) => p * n / 100, "what-percent": (a, b) => 100 * a / b, decimal: n => n * 100,
+    discount: (n, p) => n * (1 - p / 100), vat: (n, p) => n * (1 + p / 100), increase: (n, p) => n * (1 + p / 100), "before-discount": (p, s) => s / (1 - p / 100), change: (a, b) => 100 * (b - a) / a, "two-discounts": (n, p, q) => n * (1 - p / 100) * (1 - q / 100),
+    rectangle: (b, a) => a * b, parallelogram: (b, h) => b * h, perimeter: (b, a) => 2 * (a + b), triangle: (b, h) => b * h / 2, "missing-side": (s, b) => s / b, tiling: (b, a, c) => a * b * c, pond: (b, a, c) => a * b - c * c, "from-perimeter": (p, b) => (p / 2 - b) * b, "cut-corner": (b, a, m, n) => a * b - m * n / 2,
+    plus: (a, c) => c - a, minus: (a, c) => c + a, multiple: (k, c) => c / k, "times-plus": (k, a, c) => (c - a) / k, "times-minus": (k, a, c) => (c + a) / k, "share-plus": (k, a, c) => (c - a) * k, "two-numbers": (s, k) => s / (k + 1), consecutive: s => s / 3 + 1, "pens-bag": (a, k, t) => (t - a) / k,
   };
-  it("two hundred exams: every answer is right, no other choice equals it, and no question is repeated across the versions", () => {
-    const mix = Object.fromEntries(E.TOPICS.map(topic => [topic, { easy: 1, mid: 1, hard: 1 }])); let seen = 0;
-    for (let seed = 1; seed <= 200; seed++) {
-      const versions = E.build({ seed, versions: 3, mix }), all = versions.flat();
+  const solve = (text: string, id: string) => SOLVE[id.split(".")[2]](...(text.match(/\d+(\.\d+)?/g) ?? []).map(Number));
+  const every = (n: number) => Object.fromEntries(E.TOPICS.map(topic => [topic, { easy: n, mid: n, hard: n }]));
+  it("sixty exams of thirty-six patterns: every answer is right in both languages, no other choice equals it, and no question is repeated across the versions", () => {
+    const met = new Set<string>();
+    for (let seed = 1; seed <= 60; seed++) {
+      const versions = E.build({ seed: seed * 7919, versions: 3, mix: every(3) }), all = versions.flat();
       expect(new Set(all.map(q => q.en)).size, `seed ${seed}`).toBe(all.length);
-      for (const q of all) { const right = solve(q); seen++; expect(Math.abs(value(q.choices[q.key]) - right), q.en).toBeLessThan(0.006); expect(q.choices.filter(choice => Math.abs(value(choice) - right) < 0.006), q.en).toHaveLength(1); expect(new Set(q.choices).size).toBe(4); }
-      for (const paper of versions) { const { letters } = E.facts(paper); expect(Math.max(...letters) - Math.min(...letters)).toBeLessThanOrEqual(1); }
+      for (const q of all) { met.add(q.id); const right = solve(q.en, q.id); expect(Math.abs(solve(q.ar, q.id) - right), q.ar).toBeLessThan(1e-9); expect(Math.abs(value(q.choices[q.key]) - right), q.en).toBeLessThan(1e-9); expect(new Set(q.choices.map(choice => value(choice).toFixed(9))).size, q.en).toBe(4); expect(q.why.map(Boolean)).toEqual([0, 1, 2, 3].map(k => k !== q.key)); }
+      for (const paper of versions) { const { letters } = E.facts(paper); expect(Math.max(...letters) - Math.min(...letters)).toBeLessThanOrEqual(1); expect(paper.map(q => q.id).sort()).toEqual(versions[0].map(q => q.id).sort()); }
     }
-    expect(seen).toBe(200 * 3 * 12);
+    expect(met.size).toBe(36);
+  });
+  it("a class of forty gets forty papers with nothing repeated, and the exam's number brings the same exam back", () => {
+    const x = { seed: 640231, versions: 40, mix: every(3), marks: { easy: 1, mid: 2, hard: 5 } }, papers = E.build(x);
+    expect([papers.length, papers.short, new Set(papers.flat().map(q => q.en)).size]).toEqual([40, false, 40 * 36]);
+    const back = E.open(` ${E.code(x).toLowerCase()} `)!; expect(back).toEqual({ seed: x.seed, mix: x.mix, marks: x.marks }); expect(E.build({ ...back, versions: 3 }).slice()).toEqual(papers.slice(0, 3));
+    const code = E.code(x); for (let i = 0; i < code.length; i++) if (code[i] !== "-") expect(E.open(code.slice(0, i) + (code[i] === "7" ? "8" : "7") + code.slice(i + 1)), String(i)).toBeNull();
+    expect(E.names("1. Sara\n٢- محمد\n\n  Nora  A ")).toEqual(["Sara", "محمد", "Nora A"]);
   });
   it("the store's picture shows its figures, and every version has the same marks", () => {
     const versions = E.build(E.sample()), marks = versions.map(paper => E.facts(paper).marks); expect(new Set(marks).size).toBe(1);

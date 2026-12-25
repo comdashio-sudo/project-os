@@ -36,7 +36,7 @@ export const TRYOUT_PAGES: Readonly<Record<string, TryoutPage>> = {
     solution: w("تحدد كم سؤالاً من كل موضوع ومستوى، فيكتب النماذج من أنماط مدروسة: الأرقام تختلف، والمستوى والدرجات تبقى، والإجابة تُحسب. وكل خيار خاطئ هو غلطة شائعة، فتعرف من الإجابات أين الخلل.", "You set how many questions from each topic and level, and it writes the versions from studied patterns: the numbers differ, the level and marks stay, and the answer is worked out. Each wrong choice is a common slip, so the answers show you where the trouble is."),
     audience: w("لمعلمي الرياضيات والمراكز التعليمية ومن يدرّس أبناءه.", "For maths teachers, learning centres and parents who teach their children."),
     how: [w("حدد خطة الاختبار", "Set the exam plan"), w("بدّل بين النماذج", "Switch between the versions"), w("أظهر مفتاح الإجابة", "Show the answer key")],
-    faq: [{ q: w("هل يكتب أسئلة من كتابي؟", "Does it write questions from my book?"), a: w("ليس بعد. فيه اثنا عشر نمطاً للرياضيات، وتوليد أسئلة من نص كتاب يحتاج ذكاءً اصطناعياً لم نعتمده بعد.", "Not yet. It has twelve maths patterns; writing questions from a book's text needs AI we have not approved yet.") }],
+    faq: [{ q: w("هل يكتب أسئلة من كتابي؟", "Does it write questions from my book?"), a: w("ليس بعد. فيه 36 نمطاً لرياضيات الصف السادس، وتوليد أسئلة من نص كتاب يحتاج ذكاءً اصطناعياً لم نعتمده بعد.", "Not yet. It has 36 sixth-grade maths patterns; writing questions from a book's text needs AI we have not approved yet.") }],
   },
   TEACHER_KIT: {
     problem: w("تسجّل الدرجات ثم تنتقل إلى الدرس التالي، ولا وقت لتعرف من تعثّر في ماذا.", "You record the marks and move to the next lesson, with no time to see who stumbled on what."),
