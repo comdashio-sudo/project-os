@@ -1,61 +1,32 @@
 name: Live store speed
-
-# Opens the LIVE store in a real browser as a visitor would: a phone on a mobile network (CPU 4x and 6x) and a computer, and taps an offer one second after
-# opening the list. Plain visits of public pages: no secret, nothing written. scripts/measure-store-live.mjs says what each number means.
-# The store's speed guard (owner 2026-12-23, «1/10 in speed»): after every production release it runs once with the targets on (STORE_ASSERT=1) and fails
-# when the live store misses one, so a slower store is seen the same day. About 3 billed minutes a release; manual runs only report.
+# THROW-AWAY branch test/ua-403, never merged: asks the live store for its main pages as ChatGPT's fetchers and a browser do, from GitHub's machines.
 on:
   workflow_dispatch:
     inputs:
-      url:
-        description: "Site address"
-        type: string
-        required: false
-        default: "https://dashio.tasleemsa.com"
-      paths:
-        description: "Pages, comma-separated (empty: the store's main pages)"
-        type: string
-        required: false
-        default: ""
-  workflow_run:
-    workflows: ["Migrate and promote production"]
-    types: [completed]
-  push:
-    branches: [perf/store-speed]
-    paths: [".github/workflows/store-speed.yml", "scripts/measure-store-live.mjs", ".perf-trigger", ".perf-paths"]
-
+      url: { type: string, required: false, default: "https://dashio.tasleemsa.com" }
+      paths: { type: string, required: false, default: "" }
 permissions:
   contents: read
-
 concurrency:
-  group: store-speed
-  cancel-in-progress: true
-
+  group: ua-403
 jobs:
   measure:
-    name: measure
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
-    runs-on: ubuntu-24.04 # Playwright 1.56 has no chromium build for ubuntu-26.04
-    timeout-minutes: 25
-    env:
-      PLAYWRIGHT_VERSION: 1.56.1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Playwright and Chromium (pinned version, installed outside the repo)
+      - name: ask as each fetcher
         run: |
-          npm install --prefix "$RUNNER_TEMP/playwright" --no-save --no-audit --no-fund "playwright@$PLAYWRIGHT_VERSION"
-          "$RUNNER_TEMP/playwright/node_modules/.bin/playwright" install --with-deps chromium
-          echo "PLAYWRIGHT_MODULE_DIR=$RUNNER_TEMP/playwright/node_modules/" >> "$GITHUB_ENV"
-          echo "PLAYWRIGHT_CHROMIUM=$(node -p "require('$RUNNER_TEMP/playwright/node_modules/playwright').chromium.executablePath()")" >> "$GITHUB_ENV"
-      - name: Measure
-        env:
-          STORE_URL: ${{ inputs.url || 'https://dashio.tasleemsa.com' }}
-          STORE_ASSERT: ${{ github.event_name == 'workflow_run' && '1' || '0' }}
-          STORE_PATHS: ${{ inputs.paths || '' }}
-        run: |
-          # a push to perf/store-speed may name its pages in .perf-paths (one comma-separated line)
-          if [ -z "$STORE_PATHS" ] && [ -f .perf-paths ]; then STORE_PATHS="$(cat .perf-paths)"; fi
-          node scripts/measure-store-live.mjs "$STORE_URL" "${STORE_PATHS:-/,/products,/products/zero-data-entry,/products/invest}"
+          B="https://dashio.tasleemsa.com"
+          for ua in \
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36" \
+            "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot" \
+            "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; GPTBot/1.2; +https://openai.com/gptbot" \
+            "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; OAI-SearchBot/1.0; +https://openai.com/searchbot" \
+            "python-requests/2.32.3" "curl/8.5.0"; do
+            for p in / /products /services /products/zero-data-entry /policies /robots.txt; do
+              r=$(curl -s -o /tmp/b -D /tmp/h -w '%{http_code} %{size_download}' -A "$ua" "$B$p")
+              m=$(grep -i '^x-vercel-mitigated\|^x-vercel-challenge\|^server:' /tmp/h | tr -d '\r' | tr '\n' ' ')
+              echo "$r $p | ${ua:0:70} | $m"
+            done
+          done
+          echo "--- robots.txt"; curl -s "$B/robots.txt" | head -30
