@@ -16,7 +16,10 @@ describe("a tool closed to the buyer's own data refuses it on the server", () =>
   it("the setting holds the ten tools the quality gate lists, and Profit Lens, which passed it, is open but not sold", () => {
     expect(ownFileOpen("PROFIT_LENS")).toBe(true);
     expect(saleOpen("PROFIT_LENS")).toBe(false);
-    for (const id of ["ZERO_DATA_ENTRY", "QUOTE_BUILDER", "INSTANT_DASHBOARD", "MENU_PROFIT", "SHOP_STOCK", "REPORT_FACTORY", "SMART_COMPARE", "CASHFLOW_SIMULATOR", "INVEST", "COLLECTIONS"]) expect(OWN_FILE_CLOSED).toContain(id);
+    // Menu Profit's dish part passed 83 of 83 menus (2026-12-24f): open to typed figures, not sold (coordinator, 2026-12-25)
+    expect(ownFileOpen("MENU_PROFIT")).toBe(true);
+    expect(saleOpen("MENU_PROFIT")).toBe(false);
+    for (const id of ["ZERO_DATA_ENTRY", "QUOTE_BUILDER", "INSTANT_DASHBOARD", "SHOP_STOCK", "REPORT_FACTORY", "SMART_COMPARE", "CASHFLOW_SIMULATOR", "INVEST", "COLLECTIONS"]) expect(OWN_FILE_CLOSED).toContain(id);
   });
   it("NEGATIVE: the store owner is refused as well when his code cannot be looked up (no database here): the tool stays closed, never open by accident", async () => {
     const owner = appRouter.createCaller({ user: { id: 1, openId: "own-file-closed", name: "t", email: "t@example.test", loginMethod: "test", role: "admin", createdAt: new Date(), updatedAt: new Date() } } as unknown as TrpcContext);

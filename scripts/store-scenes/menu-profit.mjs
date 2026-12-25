@@ -10,16 +10,20 @@ import { runInNewContext } from "node:vm";
 export function menuProfitScene(root = ".") {
   const context = {};
   context.window = context;
-  for (const file of ["client/public/tools/kit/kit.js", "client/public/tools/profit-lens/engine.js", "client/public/tools/menu-profit/engine.js"]) runInNewContext(readFileSync(`${root}/${file}`, "utf8"), context, { filename: file });
+  // the page's own scripts: its kit (with the shared number reader), Profit Lens's engine as the page loads it, and Menu Profit's engine (2026-12-24f)
+  const run = file => runInNewContext(readFileSync(`${root}/${file}`, "utf8"), context, { filename: file });
+  context.module = { exports: {} }; run("client/public/tools/menu-profit/kit.js"); context.DK = context.module.exports; delete context.module; // the kit's Node form, as the engines take it
+  for (const file of ["client/public/tools/menu-profit/pl-engine.js", "client/public/tools/menu-profit/engine.js"]) run(file);
   const E = context.MenuEngine;
-  const menu = E.sample();
-  const dish = menu.dishes[0];
-  const app = menu.channels.find(channel => channel.id === "appA");
-  const dine = menu.channels.find(channel => channel.id === "dine");
+  const S = E.sample("ar"), R = E.readMenu(S), N = R.N;
+  const dish = N.dishes[0], raw = S.dishes[0], food = E.dishCost(dish).food;
+  const app = N.channels.find(channel => channel.id === "appA");
+  const dine = N.channels.find(channel => channel.kind === "dine");
+  const named = id => S.channels.find(channel => channel.id === id).name;
+  const two = x => ({ ar: x.ar, en: x.en });
   const r2 = x => Math.round(x * 100) / 100;
   const at = (channel, price) => {
-    const one = { ...dish, chPrice: { [channel.id]: price } };
-    const result = E.dishChannel(menu, one, channel);
+    const result = E.cellAt(N, dish, channel, food, price);
     // shown to the halala: each part rounded, and the largest part takes the rounding left over, so the parts and what is left add up to the price exactly
     const parts = Object.fromEntries(Object.entries(result.parts).map(([key, value]) => [key, r2(value)]));
     const profit = r2(result.profit);
@@ -31,8 +35,8 @@ export function menuProfitScene(root = ".") {
   const prices = [];
   for (let price = dish.price; price <= dish.price + 12; price += 1) prices.push(at(app, price));
   return {
-    dish: dish.name, place: menu.name, channel: app.name, dineName: dine.name, menuPrice: dish.price, monthlyOnApp: Math.round(dish.qty * (app.share / 100)),
-    breakEven: E.priceForProfit(menu, dish, app, 0), dine: at(dine, dish.price), steps: prices,
+    dish: two(raw.name), place: two(S.name || { ar: "برجر وكافيه الورد", en: "Al Ward Burger & Café" }), channel: two(named(app.id)), dineName: two(named(dine.id)), menuPrice: dish.price,
+    monthlyOnApp: Math.round(dish.qty * E.dishShares(N, dish)[app.id]), breakEven: r2(E.priceForProfitRaw(N, dish, app, food, 0)), dine: at(dine, dish.price), steps: prices,
   };
 }
 
