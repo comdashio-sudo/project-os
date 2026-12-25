@@ -144,3 +144,21 @@ describe("rows and messages wait faint, not hidden", () => {
     expect(css).toContain(".sl-ledger .sl-row[data-in]{opacity:1}");
   });
 });
+
+// Live measure of 2026-12-24: the store's title jumped (0.279 on a computer) because two rules of equal weight in two stylesheets gave it two sizes, and
+// the risk simulator's buttons jumped (0.145 on a phone) because the page was painted before its picture arrived.
+describe("the first screen stays still while the page arrives", () => {
+  it("one stylesheet alone sizes the store's title", async () => {
+    const { readFileSync } = await import("node:fs");
+    const css = readFileSync(`${process.cwd()}/client/src/components/store/storeWindow.css`, "utf8");
+    expect(css.replace(/\/\*[\s\S]*?\*\//g, "")).not.toMatch(/\.sl-h1/); // rules only, not the comments
+  });
+
+  it("on a phone the buttons wait for the picture above them, only where there is a picture", async () => {
+    const { readFileSync } = await import("node:fs");
+    const css = readFileSync(`${process.cwd()}/client/src/pages/productPage.css`, "utf8");
+    expect(css).toContain(".pd-hero[data-stage] .pd-hero-text:last-child>:is(.sl-ctas,.pd-facts,.sl-fine){visibility:hidden}");
+    const page = readFileSync(`${process.cwd()}/client/src/pages/ProductDetail.tsx`, "utf8");
+    expect(page).toContain('data-stage={hasScene(offer.id) || hasStage(offer.id) ? "" : undefined}');
+  });
+});
