@@ -93,7 +93,7 @@ describe("a group's page", () => {
     const { container } = render(<Services />);
     expect(container.querySelectorAll("[data-condition]")).toHaveLength(2);
     expect(container.querySelector('input[type="file"], [data-cta="pay"], [data-payment]')).toBeNull();
-    expect(container.textContent).toContain("إلكتروني عبر ميسر");
+    expect(container.textContent).toContain("بتحويل بنكي، بعد أن نتفق كتابةً على النطاق والموعد");
     expect(container.textContent).toContain("ولا يلزمك بشيء");
     expect(container.textContent).not.toMatch(/IBAN|آيبان|linkedin/i);
   });
@@ -186,8 +186,8 @@ describe("ordering a service", () => {
     expect(done.querySelector("form")).toBeNull();
   });
 
-  it("NEGATIVE: no services page, form or thank-you names a bank transfer, a card brand or a date for payment, in any language (owner, 2026-12-25: Moyasar, not bank transfer)", () => {
-    const paid = { ar: "ميسر", en: "Moyasar", ur: "Moyasar" };
+  it("NEGATIVE: no services page, form or thank-you shows an account number, a card brand or a date for payment; all say to agree in writing before a transfer (owner, 2026-12-25 «نعم، للخدمات فقط»)", () => {
+    const paid = { ar: ["بتحويل بنكي", "كتابةً"], en: ["bank transfer", "in writing"], ur: ["بینک ٹرانسفر", "تحریری"] };
     for (const language of ["ar", "en", "ur"] as const) {
       state.language = language;
       for (const isSuccess of [false, true]) {
@@ -196,8 +196,8 @@ describe("ordering a service", () => {
           state.group = group;
           const { container } = render(<><ServicesSection /><Services /></>);
           const text = container.textContent ?? "";
-          expect(text, `${language} ${group}`).toContain(paid[language]);
-          expect(text, `${language} ${group}`).not.toMatch(/تحويل بنكي|التحويل البنكي|بالتحويل|حوالة|bank transfer|wire transfer|بینک ٹرانسفر|بینک منتقلی|\bIBAN\b|آيبان|visa|mastercard|\bmada\b|apple pay/i);
+          for (const part of paid[language]) expect(text, `${language} ${group}`).toContain(part);
+          expect(text, `${language} ${group}`).not.toMatch(/\bIBAN\b|آيبان|\bSA\d{2}|\d{10,}|visa|mastercard|\bmada\b|apple pay/i);
           cleanup();
         }
       }

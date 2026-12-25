@@ -45,7 +45,7 @@ describe("documents to Excel, on its own page (owner, 2026-12-25)", () => {
     expect(container.querySelector('[data-order="form"] .sv-chosen')?.textContent).toContain("559");
     expect(container.querySelector('[data-cta="open-sample"]')?.getAttribute("href")).toBe("/store/samples/documents-to-excel.xlsx");
     expect(container.querySelector('[data-cta="open-scans"]')?.getAttribute("href")).toBe("/store/samples/documents-scans.pdf");
-    expect(text).not.toMatch(/\b199\b|100%|نضمن|تحويل بنكي/);
+    expect(text).not.toMatch(/\b199\b|100%|نضمن/);
     expect(text).toContain("خط اليد");
   });
 
