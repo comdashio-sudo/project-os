@@ -17,7 +17,7 @@ function Planning() {
   const t = pickLanguage(language, {
     ar: { title: "الجدول الأساسي", week: "أسبوع", rows: { start: "التجهيز", dig: "الحفر", base: "الأساسات", frame: "الهيكل", block: "المباني", mep: "الكهروميكانيك", finish: "التشطيب", hand: "التسليم" }, critical: "المسار الحرج", free: "فيه سماح", check: "فحص الجودة", open: "علاقات ناقصة", constrained: "قيود تاريخ", ok: "ضمن الحد 5%", fix: "تُصحَّح" },
     en: { title: "Baseline schedule", week: "Week", rows: { start: "Mobilise", dig: "Excavation", base: "Foundations", frame: "Structure", block: "Block work", mep: "MEP", finish: "Finishes", hand: "Handover" }, critical: "Critical path", free: "Has float", check: "Quality check", open: "Missing logic", constrained: "Date constraints", ok: "within the 5% limit", fix: "to fix" },
-    ur: { title: "بنیادی شیڈول", week: "ہفتہ", rows: { start: "تیاری", dig: "کھدائی", base: "بنیادیں", frame: "ڈھانچہ", block: "چنائی", mep: "MEP", finish: "فنشنگ", hand: "حوالگی" }, critical: "کریٹیکل پاتھ", free: "گنجائش ہے", check: "معیار کی جانچ", open: "ادھورے تعلقات", constrained: "تاریخ کی پابندیاں", ok: "5% حد کے اندر", fix: "درست ہوں گی" },
+    ur: { title: "بنیادی شیڈول", week: "ہفتہ", rows: { start: "تیاری", dig: "کھدائی", base: "بنیادیں", frame: "ڈھانچہ", block: "چنائی", mep: "الیکٹرو مکینیکل", finish: "فنشنگ", hand: "حوالگی" }, critical: "کریٹیکل پاتھ", free: "گنجائش ہے", check: "معیار کی جانچ", open: "ادھورے تعلقات", constrained: "تاریخ کی پابندیاں", ok: "5% حد کے اندر", fix: "درست ہوں گی" },
   });
   const check = [{ label: t.open, part: GANTT.check.open }, { label: t.constrained, part: GANTT.check.constrained }];
   return (
