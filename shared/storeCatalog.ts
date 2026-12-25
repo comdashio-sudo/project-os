@@ -157,6 +157,11 @@ export const OWN_FILE_CLOSED: readonly string[] = [
   ...TRYOUTS.map(item => item.id),
 ];
 export const ownFileOpen = (toolId: string) => !OWN_FILE_CLOSED.includes(toolId);
+/** Tools open to the buyer's own figures that are not on sale yet (coordinator, 2026-12-25: «No sale yet: a free try, the price shown as it is»): the page
+ *  works on what the buyer types, free; the product page shows the price as the opening price, with no payment panel and the form to leave a number. */
+export const SALE_HELD: readonly string[] = ["PROFIT_LENS"];
+/** True when a tool may be offered for sale: open to the buyer's own data and not held. */
+export const saleOpen = (toolId: string) => ownFileOpen(toolId) && !SALE_HELD.includes(toolId);
 /** When each tool was closed to buyers' own files on the live site, and opened again (shared/ownFilePause.ts): the days of a try-out or of paid access
  *  running at the closing stand still for that time. A period is added when a release closes a tool and ends (`to`) when a release opens it again; it is
  *  never removed, so a window that spanned it keeps the days it was owed. `from` is the time the release that closed the tool went live. */

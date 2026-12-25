@@ -9,10 +9,12 @@ import { TOOL_CODES } from "./productTrials";
 import { appRouter } from "./routers";
 import { isTestDatabaseUrl } from "./testing/testDatabase";
 // the store's own list (shared/storeCatalog.ts) unless a test opens one tool for a moment, to show that an open tool still sells
-const gate = vi.hoisted(() => ({ opened: [] as string[] }));
+// (`opened`), or holds one from sale while it is open to try (`held`, as SALE_HELD does: coordinator, 2026-12-25)
+const gate = vi.hoisted(() => ({ opened: [] as string[], held: [] as string[] }));
 vi.mock("@shared/storeCatalog", async importOriginal => {
   const real = await importOriginal<typeof import("@shared/storeCatalog")>();
-  return { ...real, ownFileOpen: (id: string) => gate.opened.includes(id) || real.ownFileOpen(id) };
+  const ownFileOpen = (id: string) => gate.opened.includes(id) || real.ownFileOpen(id);
+  return { ...real, ownFileOpen, saleOpen: (id: string) => ownFileOpen(id) && !gate.held.includes(id) && (gate.opened.includes(id) || real.saleOpen(id)) };
 });
 
 // Owner, 2026-12-23 («لا يوجد قبول لاي خطأ»): a tool closed to buyers' own files (OWN_FILE_CLOSED) is not sold or delivered by any route, with one exception for
@@ -78,6 +80,17 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("the DASHIO s
       expect(await purchases()).toEqual([{ product_code: closed[0] }]);
       expect(await code(caller("buyer").storeCommerce.testCheckout({ sku: skuOf(closed[1]), consent: false }))).toBe("PROJECT_OS_OWN_FILE_CLOSED");
     } finally { gate.opened = []; }
+  });
+
+  it("a tool open to try on the buyer's own figures but held from sale is refused by checkout and by the owner's transfer record, with its own line, and opens nothing", async () => {
+    gate.opened = [closed[4]]; gate.held = [closed[4]];
+    try {
+      expect(await code(caller("buyer").storeCommerce.testCheckout({ sku: skuOf(closed[4]), consent: false }))).toBe("PROJECT_OS_SALE_HELD");
+      expect(await code(caller("admin").storeCommerce.recordBankTransfer({ email: email("buyer"), sku: skuOf(closed[4]), transferRef: `TS-${tag}` }))).toBe("PROJECT_OS_SALE_HELD");
+      expect(await purchases()).toEqual([{ product_code: closed[0] }]);
+      gate.held = [];
+      expect(await code(caller("buyer").storeCommerce.testCheckout({ sku: skuOf(closed[4]), consent: false }))).toBe("no error");
+    } finally { gate.opened = []; gate.held = []; }
   });
 
   it("on the test copy alone (a staging Preview with its switch on) the payment test may buy a closed tool; the owner's record never takes the exception", async () => {
