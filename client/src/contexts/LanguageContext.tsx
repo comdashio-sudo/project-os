@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { isLanguage, isRtlLanguage, LANGUAGE_STORAGE_KEY, type Language } from "@/lib/language";
+import { loadStoreUrdu, storeUrduReady } from "@shared/storeUrdu";
 import { OptionalLanguageContext } from "./optionalLanguage";
 
 export type { Language } from "@/lib/language";
@@ -33,7 +34,9 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   // The device's copy is written when a choice is made (here, or the account's choice arriving on sign-in), never on opening: so what is stored is always a
   // choice, and LanguageAccountSync can tell a device that chose a language from one that never did.
   const setLanguage = useCallback((next: Language) => {
-    setLanguageState(next);
+    // the store's Urdu words are kept out of the first load (shared/storeUrdu.ts): turning to Urdu waits for them, so no store text shows in English
+    const turn = () => setLanguageState(next);
+    if (next === "ur" && !storeUrduReady()) void loadStoreUrdu().then(turn, turn); else turn();
     try { sessionStorage.removeItem(VISIT_LANGUAGE_KEY); } catch { /* storage blocked */ }
     try { localStorage.setItem(LANGUAGE_STORAGE_KEY, next); } catch { /* storage blocked: the choice lasts for this visit only */ }
   }, []);

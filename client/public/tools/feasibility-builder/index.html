@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="dk-boot" data-family="education" data-own="closed">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Feasibility study for your business · DASHIO</title>
+<meta name="claude:search" content="DASHIO feasibility study builder for one small business in Saudi Arabia, in Arabic and English: startup budget, monthly fixed costs with GOSI share, unit economics, ramp-up and growth, owner funding and loan payment, break-even per day, payback month, 36-month cash flow, minimum cash point, sensitivity and a plain-language reading. Five editable example activities.">
+<link rel="preload" href="../kit/fonts/plex-ar-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../kit/fonts/plex-ar-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../kit/kit.css">
+<link rel="stylesheet" href="../kit/tryout.css">
+<style>
+[hidden]{display:none!important}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;color:var(--tq);font-weight:600;font-size:14px;margin-bottom:10px}
+.eyebrow::before{content:"";width:22px;height:2px;background:var(--tq);border-radius:2px}
+.hero h1 em{font-style:normal;color:var(--tq)}
+#ai .dk-ins p{white-space:pre-line}
+/* project */
+.proj{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:12px 14px}
+@media(max-width:560px){.proj{grid-template-columns:minmax(0,1fr)}}
+.acts{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 4px;scrollbar-width:thin}
+.acts button{flex:none;background:var(--bg);font-size:14px}
+.acts button[aria-pressed=true]{background:var(--deep);border-color:var(--tq);color:var(--ink)}
+.acts .blank{border-style:dashed}
+@media(min-width:900px){.acts{flex-wrap:wrap;overflow:visible}}
+.seg button{min-height:44px}
+.tools{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin-top:14px}
+.vers{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.vers select{max-width:260px}
+.estnote{display:flex;gap:10px;align-items:flex-start;background:rgba(255,200,87,.07);border:1px dashed rgba(255,200,87,.45);border-radius:var(--r-m);padding:10px 14px;color:var(--ink2);font-size:14px}
+.estnote b{color:var(--warn);white-space:nowrap;flex:none}
+/* main grid: inputs beside the results on desktop; results first on a phone */
+.fs{display:grid;gap:18px;grid-template-columns:minmax(0,1fr);grid-template-areas:"ver" "ai" "inp" "chart" "costs" "sens"}
+.fs>.a-ver{grid-area:ver}.fs>.a-ai{grid-area:ai}.fs>.a-inp{grid-area:inp}.fs>.a-chart{grid-area:chart}.fs>.a-costs{grid-area:costs}.fs>.a-sens{grid-area:sens}
+@media(min-width:1000px){
+  .fs{grid-template-columns:minmax(0,.95fr) minmax(0,1.2fr);grid-template-areas:"inp ver" "inp ai" "inp chart" "inp costs" "inp sens";align-items:start}
+  .fs>.a-inp{position:sticky;top:80px;max-height:calc(100vh - 96px);overflow:auto;overscroll-behavior:contain}
+}
+/* verdict */
+.verdict{border-width:1px}
+.verdict.good{border-color:rgba(46,211,198,.55)}.verdict.warn{border-color:rgba(255,200,87,.55)}.verdict.bad{border-color:rgba(255,122,122,.6)}
+.vh{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+.vh .ring{width:16px;height:16px;border-radius:50%;flex:none;background:var(--info);box-shadow:0 0 0 5px rgba(127,178,255,.15)}
+.verdict.good .ring{background:var(--good);box-shadow:0 0 0 5px rgba(46,211,198,.18)}
+.verdict.warn .ring{background:var(--warn);box-shadow:0 0 0 5px rgba(255,200,87,.16)}
+.verdict.bad .ring{background:var(--bad);box-shadow:0 0 0 5px rgba(255,122,122,.16)}
+.vh small{display:block;color:var(--mut);font-size:13px}
+.vh .vt{font-size:clamp(21px,2.8vw,27px);font-weight:700;line-height:1.25}
+.verdict.good .vt{color:var(--tq)}.verdict.warn .vt{color:var(--warn)}.verdict.bad .vt{color:var(--bad)}.verdict.info .vt{color:var(--info)}
+.why{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 14px;padding:0;list-style:none}
+.fs-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:700px){.fs-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi.bad b{color:var(--bad)}.kpi.good b{color:var(--tq)}.kpi.warn b{color:var(--warn)}
+.fs-kpis .kpi b,.outs b,.vt{overflow-wrap:anywhere}
+details.rule{margin-top:12px;font-size:14px;color:var(--ink2)}
+details.rule summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--tq);font-weight:600;width:max-content;max-width:100%}
+details.rule p{margin-top:4px;color:var(--mut);font-size:13px;line-height:1.7}
+/* inputs */
+.a-inp .tabs{margin-bottom:14px}
+.a-inp .tabs button{flex:none}
+.fld .lt{display:block;color:var(--mut);font-size:14px}
+.estl{display:block;font-size:12px;color:var(--warn);margin-top:4px;line-height:1.4}
+.hint{display:block;font-size:12px;color:var(--mut);margin-top:4px;line-height:1.45}
+.items{display:grid;gap:10px}
+.ihead{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 44px;gap:8px;font-size:13px;color:var(--mut)}
+.it{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 44px;gap:4px 8px;align-items:start}
+.it .field{margin-top:0}
+.it .rm{width:44px;padding:0}
+.it .rm svg{width:18px;height:18px}
+.it .estl{grid-column:1/-1;margin-top:0}
+@media(max-width:430px){.ihead{display:none}.it{grid-template-columns:minmax(0,1fr) 44px;padding:10px;border:1px solid var(--line);border-radius:var(--r-m);background:rgba(11,26,46,.45)}.it .nm{grid-column:1/-1}}
+.outs{display:grid;gap:6px;margin-top:14px;background:var(--deep);border-radius:var(--r-m);padding:12px 14px}
+.outs div{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:14px;color:var(--ink2)}
+.outs b{font-variant-numeric:tabular-nums;color:var(--ink)}
+.outs .tot{border-top:1px solid var(--line2);padding-top:6px;font-size:15px}
+.outs .tot b{color:var(--tq)}
+.outs .warnl{color:var(--warn);font-size:13px}
+.panel-h{font-size:15px;margin:2px 0 12px;color:var(--ink)}
+.panel-sub{font-size:13px;color:var(--mut);margin:-6px 0 12px}
+/* chart and breakdown */
+#chart{direction:ltr} /* y-axis labels anchor correctly; the kit still mirrors months for Arabic */
+.leg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--ink2);margin-top:10px;padding:0;list-style:none}
+.leg li{display:flex;align-items:center;gap:8px}
+.leg i{width:12px;height:12px;border-radius:50%;display:inline-block;flex:none}
+.leg i.ln{height:3px;width:18px;border-radius:2px;background:var(--tq)}
+.costs2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+@media(max-width:700px){.costs2{grid-template-columns:minmax(0,1fr)}}
+.costs2 h3{font-size:15px;margin-bottom:10px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.costs2 h3 span{color:var(--mut);font-weight:400;font-size:13px}
+.bars li{grid-template-columns:minmax(7em,10em) minmax(0,1fr) auto}
+@media(max-width:430px){.bars li{grid-template-columns:minmax(0,1fr) auto;row-gap:4px}.bars li .t{grid-column:1/-1;grid-row:2}}
+/* tables */
+.sens td:first-child{min-width:150px}
+.sens tr.base td{background:rgba(46,211,198,.06);font-weight:600}
+.pnl th:first-child,.pnl td:first-child{position:sticky;inset-inline-start:0;background:var(--card);z-index:1;white-space:nowrap;min-width:150px}
+.pnl tr.hl td{background:rgba(46,211,198,.07)}
+.pnl tr.hl td:first-child{background:var(--deep)}
+.pnl td.neg{color:var(--bad)}
+.pnl th.n{min-width:64px}
+.pnl th.tot,.pnl td.tot{border-inline-start:1px solid var(--line2)}
+.pnl-h{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.pnl-h h2{font-size:18px}
+.neg{color:var(--bad)}
+.how{margin-top:22px}
+.honest{margin-top:12px;color:var(--mut);font-size:13px;line-height:1.7}
+/* printable study (full version) */
+#printArea{display:none}
+@media print{
+  @page{size:A4;margin:14mm 12mm}
+  html,body{background:#fff!important}
+  body>*:not(#printArea){display:none!important}
+  #printArea{display:block;color:#0B1A2E;font-size:11px;line-height:1.55}
+  #printArea .pg{break-after:page}
+  #printArea .cover{min-height:240mm;display:flex;flex-direction:column;justify-content:center;gap:10px;border-inline-start:6px solid #2ED3C6;padding-inline-start:18px}
+  #printArea .cover h1{font-size:30px;line-height:1.2;color:#0B1A2E}
+  #printArea .cover .k{font-size:14px;color:#123A63}
+  #printArea .cover .vd{display:inline-block;margin-top:14px;padding:6px 14px;border-radius:999px;border:2px solid #123A63;font-weight:700;font-size:15px;width:max-content}
+  #printArea h2{font-size:16px;margin:16px 0 8px;color:#123A63;border-bottom:2px solid #2ED3C6;padding-bottom:4px;break-after:avoid}
+  #printArea h3{font-size:13px;margin:10px 0 4px;color:#0B1A2E}
+  #printArea table{width:100%;border-collapse:collapse;margin:4px 0 10px;break-inside:auto}
+  #printArea tr{break-inside:avoid}
+  #printArea th,#printArea td{border-bottom:1px solid #dfe6ee;padding:3px 5px;text-align:start;vertical-align:top}
+  #printArea th{background:#eef3f8;font-weight:700}
+  #printArea td.n,#printArea th.n{text-align:end;white-space:nowrap;font-variant-numeric:tabular-nums}
+  #printArea .wide th,#printArea .wide td{font-size:8.5px;padding:2px 3px}
+  #printArea .note{color:#4a5d72;font-size:10px}
+  #printArea ul{margin:4px 0 10px;padding-inline-start:18px}
+  #printArea li{margin:3px 0}
+}
+</style>
+</head>
+<body>
+<header id="dk-top"></header>
+<main class="wrap">
+  <section class="hero">
+    <span class="eyebrow" data-t="eyebrow"></span>
+    <h1 data-t-html="h1"></h1>
+    <p class="lead" data-t="lead"></p>
+    <ul class="chips"><li data-t="c1"></li><li data-t="c2"></li><li data-t="c3"></li><li data-t="c4"></li></ul>
+  </section>
+
+  <div class="fs">
+    <section class="card verdict a-ver" id="verdict" aria-labelledby="vTitle">
+      <div class="vh"><span class="ring" aria-hidden="true"></span><div><small id="vTitle"><span data-t="vTitle"></span> · <span id="vWho"></span></small><div class="vt" id="vText" aria-live="polite"></div></div></div>
+      <ul class="why" id="why"></ul>
+      <div class="kpis fs-kpis" id="kpis"></div>
+      <div class="tools">
+        <button type="button" id="btnExcel" class="primary lock" data-t="excel"></button>
+        <button type="button" id="btnPrint" class="lock" data-t="print"></button>
+        <button type="button" id="btnSave" class="lock" data-t="save"></button>
+        <button type="button" id="btnCopy" class="ghost" data-t="copy"></button>
+      </div>
+      <div class="vers" id="vers" hidden>
+        <label class="sr" for="verSel" data-t="versions"></label>
+        <select class="plain" id="verSel"></select>
+        <button type="button" id="btnRestore" class="sm" data-t="restore"></button>
+        <button type="button" id="btnDelVer" class="sm ghost" data-t="delVer"></button>
+      </div>
+      <details class="rule"><summary data-t="rule"></summary><p data-t="ruleText"></p></details>
+    </section>
+
+    <section id="ai" class="a-ai"></section>
+
+    <section class="card a-inp" aria-labelledby="inT">
+      <h2 class="card-h"><span id="inT" data-t="inT"></span><span data-sample class="grow" id="sampleBadge"></span></h2>
+      <div class="proj">
+        <label><span data-t="projName"></span><div class="field"><input id="projName" autocomplete="off"></div></label>
+        <label><span data-t="city"></span><div class="field"><input id="city" list="cities" autocomplete="off"></div></label>
+      </div>
+      <datalist id="cities"></datalist>
+      <p class="sub" id="actLabel" data-t="actLabel" style="margin:14px 0 6px"></p>
+      <div class="acts scroll" role="group" aria-labelledby="actLabel" id="acts"></div>
+      <div class="row" style="margin-top:6px" id="undoRow" hidden><button type="button" id="btnUndo" class="sm" data-t="undo"></button></div>
+      <p class="estnote" id="estNote" style="margin:12px 0 4px"><b data-t="estNoteB"></b> <span data-t="estNote"></span></p>
+      <div class="tabs" role="tablist" id="tabs" style="margin-top:14px">
+        <button type="button" role="tab" id="tab-start" aria-controls="p-start" data-tab="start" data-t="tStart"></button>
+        <button type="button" role="tab" id="tab-fixed" aria-controls="p-fixed" data-tab="fixed" data-t="tFixed"></button>
+        <button type="button" role="tab" id="tab-sales" aria-controls="p-sales" data-tab="sales" data-t="tSales"></button>
+        <button type="button" role="tab" id="tab-fund" aria-controls="p-fund" data-tab="fund" data-t="tFund"></button>
+      </div>
+      <div role="tabpanel" id="p-start" aria-labelledby="tab-start" tabindex="0">
+        <p class="panel-sub" data-t="startSub"></p>
+        <div class="ihead" aria-hidden="true"><span data-t="colItem"></span><span data-t="colAmount"></span><span></span></div>
+        <div class="items" id="items"></div>
+        <div class="row" style="margin-top:10px"><button type="button" id="addItem" data-t="addItem"></button></div>
+        <div class="grid2" style="margin-top:14px" id="fStart"></div>
+        <div class="outs" id="oStart"></div>
+      </div>
+      <div role="tabpanel" id="p-fixed" aria-labelledby="tab-fixed" tabindex="0" hidden>
+        <p class="panel-sub" data-t="fixedSub"></p>
+        <div class="grid2" id="fFixed"></div>
+        <div class="outs" id="oFixed"></div>
+      </div>
+      <div role="tabpanel" id="p-sales" aria-labelledby="tab-sales" tabindex="0" hidden>
+        <p class="panel-sub" data-t="salesSub"></p>
+        <div class="grid2" id="fSales"></div>
+        <div class="outs" id="oSales"></div>
+      </div>
+      <div role="tabpanel" id="p-fund" aria-labelledby="tab-fund" tabindex="0" hidden>
+        <p class="panel-sub" data-t="fundSub"></p>
+        <div class="grid2" id="fFund"></div>
+        <div class="outs" id="oFund"></div>
+      </div>
+    </section>
+
+    <section class="card a-chart" aria-labelledby="chT">
+      <h2 class="card-h"><span id="chT" data-t="chT"></span></h2>
+      <p class="sub" data-t="chSub" style="margin:-6px 0 10px"></p>
+      <div id="chart"></div>
+      <ul class="leg" id="chLeg"></ul>
+    </section>
+
+    <section class="card a-costs" aria-labelledby="cosT">
+      <h2 class="card-h"><span id="cosT" data-t="cosT"></span></h2>
+      <div class="costs2">
+        <div><h3><b data-t="cosStart"></b><span id="cosStartTot"></span></h3><ul id="barsStart"></ul></div>
+        <div><h3><b data-t="cosFixed"></b><span id="cosFixedTot"></span></h3><ul id="barsFixed"></ul></div>
+      </div>
+    </section>
+
+    <section class="card a-sens" aria-labelledby="sensT">
+      <h2 class="card-h"><span id="sensT" data-t="sensT"></span></h2>
+      <p class="sub" data-t="sensSub" style="margin:-6px 0 10px"></p>
+      <div class="scroll"><table class="tbl sens" id="sens"></table></div>
+    </section>
+  </div>
+
+  <section class="card" style="margin-top:18px" aria-labelledby="pnlT">
+    <div class="pnl-h">
+      <h2 id="pnlT" data-t="pnlT"></h2>
+      <div class="seg" role="group" id="years" data-t-aria="pnlT">
+        <button type="button" data-y="1"></button><button type="button" data-y="2"></button><button type="button" data-y="3"></button>
+      </div>
+    </div>
+    <p class="sub" data-t="pnlSub" style="margin:-4px 0 10px"></p>
+    <div class="scroll"><table class="tbl pnl" id="pnl"></table></div>
+  </section>
+
+  <section class="how section">
+    <h2 data-t="howT"></h2>
+    <ol><li><b data-t="how1t"></b><span data-t="how1"></span></li><li><b data-t="how2t"></b><span data-t="how2"></span></li><li><b data-t="how3t"></b><span data-t="how3"></span></li></ol>
+    <p class="honest" data-t="honest"></p>
+  </section>
+</main>
+<footer id="dk-foot"></footer>
+<div id="printArea" aria-hidden="true"></div>
+<script src="../kit/vendor/xlsx.full.min.js"></script>
+<script src="../kit/kit.js"></script>
+<script src="../kit/tryout.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,68 @@
+/* Zero Data Entry at work on its offer page (owner 2026-12-23, «اريد ابداع… وليس شيئاً عادياً»): the tax invoice as read, each value tagged with its cell,
+   and the Excel file the product's own export writes for it. Shares the frame classes of scenes.css (.sc-head, .sc-chip, .sc-title, .sc-control, .sc-result,
+   .sc-note); the paper and the sheet are drawn here. Side by side when the scene is wide enough (the store's ~600 px column), stacked on a phone. */
+.zd-scene{position:relative;display:grid;gap:14px;min-width:0;container-type:inline-size;padding:clamp(16px,2.4vw,24px);border-radius:22px;background:var(--sl-deep,#102440);border:1px solid var(--sl-line,#1E3352);box-shadow:0 30px 60px -30px rgba(0,0,0,.7);color:#fff}
+.zd-picks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.zd-picks button{display:grid;gap:1px;min-height:52px;padding:6px 8px;border-radius:12px;border:1px solid var(--sl-line,#1E3352);background:transparent;color:#fff;cursor:pointer;font:inherit;text-align:center}
+.zd-picks b{font-size:14px}
+.zd-picks small{font-size:11.5px;color:var(--sl-soft,#C9D5E5);font-variant-numeric:tabular-nums}
+.zd-picks [aria-pressed=true]{border-color:var(--dashio-aqua,#9BE36B);background:color-mix(in srgb,var(--dashio-aqua,#9BE36B) 14%,transparent)}
+.zd-picks [data-seen=flag] small{color:#FF8FA6}
+.zd-picks [data-seen=clean] small{color:var(--dashio-aqua,#9BE36B)}
+.zd-picks button:focus-visible{outline:2px solid var(--dashio-aqua,#9BE36B);outline-offset:2px}
+.zd-stage{display:grid;gap:12px;min-width:0}
+.zd-stage>*{min-width:0}
+/* narrow: the file types under the title, never over it (coordinator, 2026-12-24) */
+/* in a column the 12em of scenes.css is a height: it left an empty band of about 115 px between the name and the file kinds on a phone (seen 2026-12-24) */
+@container (max-width:519px){.zd-scene .sc-head{flex-direction:column;align-items:flex-start}.zd-scene .sc-head>div{flex:0 1 auto}}
+@container (min-width:520px){.zd-stage{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);align-items:start}}
+.zd-paper{position:relative;padding:12px 12px 10px;border-radius:4px 4px 12px 12px;background:#F4F7FB;color:#0B1A2E;box-shadow:0 14px 28px -18px rgba(0,0,0,.8);border-top:4px solid var(--dashio-aqua,#9BE36B)}
+.zd-file{display:block;font-size:11.5px;font-weight:500;color:#46566E}
+.zd-doc{display:block;margin:4px 0 8px;padding-bottom:6px;border-bottom:1px solid #C9D5E5;text-align:center;font:800 15px var(--sl-display,inherit)}
+.zd-paper dl{display:grid;margin:0}
+.zd-paper dl>div{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px;padding:5px 6px;border-bottom:1px dashed #D3DCE7;border-radius:6px}
+.zd-paper dl>[data-level=medium],.zd-paper dl>[data-level=low]{background:color-mix(in srgb,#F5C451 38%,transparent)}
+.zd-paper dt{font-size:12px;line-height:1.3;color:#46566E}
+.zd-paper dd{display:flex;align-items:center;gap:6px;margin:0;font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums}
+.zd-ref{flex:none;padding:1px 5px;border-radius:5px;background:var(--sl-deep,#102440);color:var(--dashio-aqua,#9BE36B);font:700 10.5px ui-monospace,monospace;font-style:normal}
+.zd-legend{margin:8px 0 0;font-size:11.5px;color:#46566E}
+.zd-book{overflow:hidden;border-radius:10px;background:#fff;color:#0B1A2E}
+.zd-bar{display:flex;align-items:center;gap:7px;padding:7px 10px;background:#1F5F3A;color:#fff;font-size:12px}
+.zd-bar i{flex:none;width:13px;height:13px;border-radius:3px;background:var(--dashio-aqua,#9BE36B)}
+.zd-bar span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.zd-bar small{flex:none;margin-inline-start:auto;font-size:11px;color:#E6F7DA}
+.zd-book table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:11.5px}
+.zd-book th,.zd-book td{height:24px;padding:3px 5px;border:1px solid #D3DCE7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:start}
+.zd-book thead th,.zd-book tbody th{background:#EEF2F7;color:#46566E;font-size:10.5px;font-weight:600;text-align:center}
+.zd-book thead tr:first-child th:first-child{width:22px}
+.zd-book thead tr:first-child th:nth-child(2){width:23%}
+.zd-book thead tr:first-child th:nth-child(4){width:16%}
+.zd-book thead tr:first-child th:nth-child(5){width:22%}
+.zd-h td{background:#F7F9FC;font-size:10.5px;font-weight:700}
+.zd-key{color:#46566E;font:10.5px ui-monospace,monospace}
+.zd-book [dir=rtl] .zd-n{text-align:left}.zd-book [dir=ltr] .zd-n{text-align:right}
+.zd-n{font-variant-numeric:tabular-nums}
+/* a value is never cut: a long one (the 15-digit VAT number) wraps inside its cell (coordinator, 2026-12-24) */
+.zd-book tbody td{white-space:normal;overflow-wrap:anywhere;text-overflow:clip;height:auto;line-height:1.35}
+.zd-paper dt{min-width:min-content;overflow-wrap:normal;word-break:normal}
+.zd-book .zd-c[data-long]{font-size:10px;letter-spacing:-.3px;overflow-wrap:anywhere}
+.zd-e{color:#2F6B1F;font-weight:600}
+.zd-book [data-level=medium] .zd-e,.zd-book [data-level=low] .zd-e{background:#FCE7B0;color:#5C4300}
+.zd-book [data-level=medium] .zd-c,.zd-book [data-level=low] .zd-c{box-shadow:inset 0 -2px 0 #D99A12}
+.zd-tabs{display:flex;gap:2px;padding:0 8px;background:#EEF2F7;border-top:1px solid #D3DCE7}
+.zd-tabs span{padding:5px 10px;font-size:11.5px;color:#46566E}
+.zd-tabs [aria-current]{background:#fff;color:#1F5F3A;font-weight:700;box-shadow:inset 0 -2px 0 #1F5F3A}
+.zd-checks h4{margin:0 0 8px;font-size:13px;font-weight:600;color:var(--sl-soft,#C9D5E5)}
+.zd-checks ul{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.zd-checks li{display:grid;grid-template-columns:24px minmax(0,1fr);column-gap:10px;row-gap:2px;align-items:center;padding:8px 10px;border-radius:12px;border:1px solid color-mix(in srgb,#FF8FA6 45%,transparent)}
+.zd-checks li[data-ok]{border-color:var(--sl-line,#1E3352)}
+.zd-checks li>i{grid-row:span 2;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:color-mix(in srgb,#FF8FA6 18%,transparent);color:#FF8FA6;font-size:13px;font-weight:700;line-height:1;font-style:normal}
+.zd-checks li[data-ok]>i{background:color-mix(in srgb,var(--dashio-aqua,#9BE36B) 16%,transparent);color:var(--dashio-aqua,#9BE36B)}
+.zd-checks li>span:nth-of-type(1){font-size:13.5px}
+.zd-checks li>span:nth-of-type(2){justify-self:start;font-size:13px;color:var(--sl-soft,#C9D5E5);font-variant-numeric:tabular-nums}
+.zd-checks b{color:#FF8FA6}
+.zd-scene .sc-result strong{font-size:clamp(18px,2.1vw,23px)}
+.zd-scene[data-state=clean] .sc-result{border-color:color-mix(in srgb,var(--dashio-aqua,#9BE36B) 50%,transparent);background:color-mix(in srgb,var(--dashio-aqua,#9BE36B) 12%,transparent)}
+.zd-scene[data-play] .zd-ref,.zd-scene[data-play] .zd-book tbody td{animation:zd-land .45s ease calc(var(--i,0)*90ms) both}
+@keyframes zd-land{from{opacity:0;transform:translateY(-8px)}}
+@media (prefers-reduced-motion:reduce){.zd-scene[data-play] .zd-ref,.zd-scene[data-play] .zd-book tbody td{animation:none}}

@@ -1,0 +1,81 @@
+/* Instant Dashboard's working scene (owner 2026-12-23, «اريد ابداع… وليس شيئاً عادياً»): rows of a messy file flow into the dashboard built from them.
+   Navy frame shared by every scene; the automation family's accent is --dashio-aqua (sky blue). Lazy store stylesheet. */
+.sc-id{--id-a:var(--dashio-aqua,#6FC3FF);--id-amber:#F5C451;--id-red:#FF8FA6;--id-steel:#3E5B7E;position:relative;container-type:inline-size;display:grid;gap:14px;min-width:0;padding:clamp(16px,2.4vw,24px);border-radius:22px;background:var(--sl-deep,#102440);border:1px solid var(--sl-line,#1E3352);box-shadow:0 30px 60px -30px rgba(0,0,0,.7);color:#fff}
+.sc-id>*{min-width:0}
+
+/* the file: a spreadsheet drawn with a table, the real line numbers of the file in the first column */
+.sc-id-sheet{display:grid;gap:8px;padding:10px;border-radius:14px;background:var(--sl-night,#0B1A2E);border:1px solid var(--sl-line,#1E3352)}
+.sc-id-sheet table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:11px;line-height:1.35;font-variant-numeric:tabular-nums}
+.sc-id-sheet col.sc-id-n{width:24px}.sc-id-sheet col.sc-id-d{width:76px}.sc-id-sheet col.sc-id-a{width:58px}
+.sc-id-sheet td,.sc-id-sheet th{padding:5px 4px;border:1px solid var(--sl-line,#1E3352);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:start;font-weight:400;color:var(--sl-soft,#C9D5E5);transition:background-color .35s,color .35s}
+.sc-id-sheet th{color:#fff;font-weight:700;background:var(--sl-deep,#102440)}
+.sc-id-sheet .sc-id-line{text-align:center;color:var(--sl-mute,#7E91AA);background:var(--sl-deep,#102440)}
+.sc-id-sheet tr[data-out] td:not(.sc-id-line){color:var(--sl-mute,#7E91AA);text-decoration:line-through;text-decoration-color:var(--id-red)}
+.sc-id-sheet td[data-fix]{box-shadow:inset 0 0 0 1.5px var(--id-amber);color:#fff}
+.sc-id-sheet td[data-fix]:empty::before{content:"—";color:var(--id-amber)}
+.sc-id-gap td{height:14px;padding:0;border-inline:0;text-align:center;color:var(--sl-mute,#7E91AA);font-size:11px;line-height:14px}
+.sc-id-gap td::before{content:"⋮"}
+.sc-id-tag td{padding:2px 6px 7px;border:0;white-space:normal;font-size:11.5px;color:var(--id-amber)}
+.sc-id-tag[data-tone=out] td{color:var(--id-red)}
+.sc-id-tag td:first-child{padding:0}
+/* the column of the file that feeds the chart lights up */
+.sc-id[data-by=month] [data-col=date],.sc-id[data-by=branch] [data-col=branch],.sc-id[data-by=product] [data-col=product],.sc-id-sheet [data-col=amount]{background:color-mix(in srgb,var(--id-a) 13%,transparent);color:#fff}
+.sc-id[data-by=month] th[data-col=date],.sc-id[data-by=branch] th[data-col=branch],.sc-id[data-by=product] th[data-col=product]{color:var(--id-a);box-shadow:inset 0 -2px 0 var(--id-a)}
+.sc-id-fixes{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
+.sc-id-fixes li{padding:4px 9px;border-radius:999px;border:1px solid var(--sl-line,#1E3352);font-size:11.5px;color:var(--sl-soft,#C9D5E5);font-variant-numeric:tabular-nums}
+
+/* rows → chart: the drawn arrow between the file and the dashboard */
+.sc-id-flow{display:flex;align-items:center;gap:10px;font-size:13.5px}
+.sc-id-flow i{position:relative;flex:none;width:30px;height:30px;border-radius:50%;background:color-mix(in srgb,var(--id-a) 16%,transparent);border:1px solid color-mix(in srgb,var(--id-a) 55%,transparent)}
+.sc-id-flow i::before{content:"";position:absolute;inset-inline-start:50%;top:7px;width:2px;height:12px;margin-inline-start:-1px;background:var(--id-a)}
+.sc-id-flow i::after{content:"";position:absolute;inset-inline-start:50%;top:13px;width:8px;height:8px;margin-inline-start:-5px;border-inline-end:2px solid var(--id-a);border-bottom:2px solid var(--id-a);transform:rotate(45deg)}
+.sc-id-flow b{font-weight:700;font-variant-numeric:tabular-nums}
+
+/* the three figures */
+.sc-id-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0}
+.sc-id-kpis>div{display:grid;gap:3px;align-content:start;padding:11px 12px;border-radius:14px;border:1px solid var(--sl-line,#1E3352);background:var(--sl-night,#0B1A2E);min-width:0}
+.sc-id-kpis .sc-id-best{grid-column:1/-1;border-color:color-mix(in srgb,var(--id-a) 45%,transparent)}
+.sc-id-kpis dt{font-size:12.5px;color:var(--sl-soft,#C9D5E5)}
+.sc-id-kpis dd{display:grid;gap:3px;margin:0;min-width:0}
+.sc-id-kpis b{font-family:var(--sl-display,inherit);font-size:clamp(18px,2.2vw,22px);font-weight:800;line-height:1.3;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.sc-id-kpis div[data-up] b{color:var(--id-a)}
+.sc-id-kpis div[data-down] b{color:var(--id-red)}
+@container (min-width:520px){.sc-id-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.sc-id-kpis .sc-id-best{grid-column:auto}}
+.sc-id-kpis small{font-size:12px;line-height:1.45;color:var(--sl-soft,#C9D5E5)}
+
+/* the one touch: group the chart by month, branch or product */
+.sc-id-chips{display:flex;gap:8px}
+.sc-id-chips button{flex:1;min-width:44px;min-height:44px;padding:0 10px;border-radius:12px;border:1px solid var(--sl-line,#1E3352);background:transparent;color:#fff;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;transition:background-color .25s,border-color .25s,color .25s}
+.sc-id-chips button[aria-pressed=true]{background:var(--id-a);border-color:var(--id-a);color:var(--sl-night,#0B1A2E)}
+.sc-id-chips button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+
+/* the chart */
+.sc-id-chart{min-height:236px}
+.sc-id-month{display:grid;gap:6px}
+.sc-id-cols{display:flex;align-items:flex-end;gap:3px;height:150px;padding-bottom:1px;border-bottom:1px solid var(--sl-line,#1E3352)}
+.sc-id-cols i{flex:1;min-width:0;border-radius:4px 4px 1px 1px;background:var(--id-steel);transition:height .45s ease}
+.sc-id-cols i[data-tone=cur]{background:var(--id-a)}
+.sc-id-cols i[data-tone=prev]{background:color-mix(in srgb,var(--id-a) 22%,transparent);box-shadow:inset 0 0 0 1.5px var(--id-a)}
+.sc-id-cols i[data-tone=partial]{background:repeating-linear-gradient(135deg,var(--id-steel) 0 4px,transparent 4px 8px);box-shadow:inset 0 0 0 1px var(--id-steel)}
+.sc-id-axis{display:flex;justify-content:space-between;font-size:11.5px;color:var(--sl-mute,#7E91AA)}
+.sc-id-legend{display:grid;gap:5px;margin:4px 0 0;padding:0;list-style:none;font-size:12.5px;color:var(--sl-soft,#C9D5E5);font-variant-numeric:tabular-nums}
+.sc-id-legend li{display:flex;align-items:center;gap:8px}
+.sc-id-legend i{flex:none;width:12px;height:12px;border-radius:3px;background:var(--id-a)}
+.sc-id-legend [data-tone=prev] i{background:color-mix(in srgb,var(--id-a) 22%,transparent);box-shadow:inset 0 0 0 1.5px var(--id-a)}
+.sc-id-legend [data-tone=partial] i{background:repeating-linear-gradient(135deg,var(--id-steel) 0 3px,transparent 3px 6px);box-shadow:inset 0 0 0 1px var(--id-steel)}
+.sc-id-rank{display:grid;gap:7px;margin:0;padding:0;list-style:none;font-size:12.5px}
+.sc-id-rank li{display:grid;grid-template-columns:minmax(0,7.5em) minmax(0,1fr) auto;align-items:center;gap:8px;color:var(--sl-soft,#C9D5E5)}
+.sc-id-rank span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.sc-id-rank i{display:block;height:14px;border-radius:4px;background:color-mix(in srgb,var(--sl-line,#1E3352) 70%,transparent)}
+.sc-id-rank i b{display:block;height:100%;border-radius:4px;background:var(--id-steel);transition:width .45s ease}
+.sc-id-rank li[data-top]{color:#fff;font-weight:700}
+.sc-id-rank li[data-top] i b{background:var(--id-a)}
+.sc-id-rank em{font-style:normal;color:#fff;font-variant-numeric:tabular-nums;white-space:nowrap}
+/* a regrouping after the first draw comes in once; the first draw itself does not move */
+.sc-id[data-moved] .sc-id-cols i{animation:sc-id-rise .5s ease both;transform-origin:bottom}
+.sc-id[data-moved] .sc-id-rank i b{animation:sc-id-grow .5s ease both;transform-origin:left}
+.sc-id[data-moved] .sc-id-rank i:dir(rtl) b{transform-origin:right}
+@keyframes sc-id-rise{from{transform:scaleY(.05)}to{transform:none}}
+@keyframes sc-id-grow{from{transform:scaleX(.05)}to{transform:none}}
+@media (prefers-reduced-motion:reduce){.sc-id *{transition:none!important;animation:none!important}}
+.sc-id-sheet td[data-col=date],.sc-id-sheet td[data-col=amount]{direction:ltr;unicode-bidi:isolate;text-align:right}

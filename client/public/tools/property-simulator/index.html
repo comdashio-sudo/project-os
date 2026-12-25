@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="dk-boot" data-family="education" data-own="closed">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Property Simulator · DASHIO</title>
+<link rel="preload" href="../kit/fonts/plex-ar-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../kit/fonts/plex-ar-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../kit/kit.css">
+<link rel="stylesheet" href="../kit/tryout.css">
+<style>
+.top{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.home{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;text-align:start;justify-content:start;border-radius:var(--r-l);padding:16px;background:var(--card);align-items:center;line-height:1.5}
+.home svg{grid-row:span 2;width:52px;height:52px}
+.home b{font-size:18px}.home small{font-weight:400;color:var(--mut);font-size:13.5px}
+.home[aria-pressed=true]{border-color:var(--fam);box-shadow:0 0 0 1px var(--fam),var(--sh)}
+.home em{font-style:normal;font-size:13px;font-weight:600}
+@media(max-width:640px){.top{gap:8px}.home{grid-template-columns:minmax(0,1fr);padding:12px}.home svg{width:36px;height:36px;grid-row:auto}.home b{font-size:16px}}
+.verdict{font-size:clamp(20px,3vw,28px);font-weight:700;line-height:1.4;margin-bottom:14px}
+.verdict small{display:block;font-size:15px;font-weight:400;color:var(--ink2);margin-top:6px;line-height:1.7}
+.flow{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.flow li{display:grid;grid-template-columns:minmax(6.5em,9.5em) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14.5px}
+.flow .t{position:relative;height:26px;background:var(--bg);border-radius:8px;overflow:hidden}
+.flow .t i{position:absolute;inset-block:0;border-radius:6px;background:#4E7BA6}
+.flow li[data-k=rent] .t i{background:var(--fam)}.flow li[data-k=net] .t i{background:var(--good)}.flow li[data-k=net][data-neg] .t i{background:var(--bad)}
+.flow li[data-k=net]{font-weight:700;border-top:1px solid var(--line2);padding-top:8px;margin-top:4px}
+.flow .v{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:end}
+.fears{display:grid;gap:8px}
+.fears button{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;text-align:start;justify-content:stretch;border-radius:var(--r-m);padding:10px 12px;line-height:1.45}
+.fears button::before{content:"";width:20px;height:20px;border-radius:6px;border:2px solid var(--line2)}
+.fears button[aria-pressed=true]::before{background:var(--fam) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M4 10l4 4 8-9' fill='none' stroke='%230B1A2E' stroke-width='3'/%3E%3C/svg%3E");border-color:var(--fam)}
+.fears button[aria-pressed=true]{border-color:var(--fam);background:var(--deep)}
+.fears span b{display:block;font-size:15px}.fears span small{font-weight:400;color:var(--mut);font-size:13px}
+.fears .hit{font-size:13.5px;color:var(--bad);white-space:nowrap;font-variant-numeric:tabular-nums}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:18px;align-items:start}
+@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+.stps{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.home,.fears button{white-space:normal}
+@media(max-width:640px){.home small{font-size:13px}.fears button{grid-template-columns:auto minmax(0,1fr)}.fears .hit{grid-column:2}}
+</style>
+</head>
+<body>
+<header id="dk-top"></header>
+<main class="wrap">
+  <section class="hero">
+    <div><p class="eyebrow" data-t="eyebrow"></p><h1 data-t-html="h1"></h1><p class="lead" data-t="lead"></p></div>
+  </section>
+  <div class="top" id="homes"></div>
+  <section class="card"><p class="verdict" id="verdict" role="status"></p><div class="kpis" id="kpis"></div></section>
+  <div class="two">
+    <section class="card"><h2 data-t="fearT"></h2><p class="sub" data-t="fearS" style="margin-bottom:12px"></p><div class="fears" id="fears"></div></section>
+    <section class="card"><h2 data-t="flowT"></h2><ul class="flow" id="flow"></ul></section>
+    <section class="card"><h2 data-t="chartT"></h2><div id="chart" dir="ltr"></div><ul class="legend" id="legend"></ul></section>
+    <section class="card"><h2 data-t="cmpT"></h2><div class="scroll"><table class="tbl" id="cmp"></table></div></section>
+  </div>
+  <section class="card" style="margin-top:18px"><h2 data-t="numsT"></h2><p class="sub" data-t="numsS" style="margin-bottom:12px"></p><div class="stps" id="stps"></div>
+    <div class="row" style="margin-top:16px"><button type="button" id="reset" data-t="reset"></button><button type="button" class="lock" data-t="xlsx"></button><button type="button" class="lock" data-t="own"></button></div></section>
+  <section class="section how"><h2 data-t="howT"></h2><ol><li><b data-t="how1"></b><span data-t="how1b"></span></li><li><b data-t="how2"></b><span data-t="how2b"></span></li><li><b data-t="how3"></b><span data-t="how3b"></span></li></ol><p class="note" data-t="honest"></p></section>
+</main>
+<footer id="dk-foot"></footer>
+<script src="../kit/kit.js"></script>
+<script src="../kit/tryout.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

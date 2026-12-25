@@ -15,7 +15,7 @@ import "./productStage.css";
 export const hasStage = (id: string) => Boolean(STAGES[id] ?? pitchOf(id));
 
 
-const itemsOf = (spec: StageSpec) => spec.rows?.length ?? spec.bars?.length ?? spec.tasks?.length ?? spec.chat?.length ?? spec.kpis?.length ?? 3;
+const itemsOf = (spec: StageSpec) => spec.rows?.length ?? spec.bars?.length ?? spec.tasks?.length ?? spec.chat?.length ?? spec.kpis?.length ?? spec.quiz?.choices.length ?? 3;
 
 /** compact: the store card's version, the result window alone with a short caption, moving only while the card is on screen. */
 export function ProductStage({ id, compact = false }: { id: string; compact?: boolean }) {
@@ -140,7 +140,7 @@ export function ProductStage({ id, compact = false }: { id: string; compact?: bo
         return (
           <div className="ps-heat">
             <div className="ps-grid">{Array.from({ length: 9 }, (_, index) => (
-              <span key={index} data-level={index === 2 ? "hi" : index === 4 || index === 1 || index === 5 ? "mid" : "lo"}>{spec.bars!.filter((bar, i) => cell(bar.tone) === index && shown(i)).map((bar, i) => <b key={i} data-tone={bar.tone}>{say(bar.label, lang)}</b>)}</span>
+              <span key={index} data-level={index === 2 ? "hi" : index === 4 || index === 1 || index === 5 ? "mid" : "lo"}>{spec.bars!.map((bar, i) => (cell(bar.tone) === index ? <b key={i} data-tone={bar.tone} data-dim={dim(i)}>{say(bar.label, lang)}</b> : null))}</span>
             ))}</div>
             <small className="ps-axis-y">{t.likelihood}</small><small className="ps-axis-x">{t.impact}</small>
           </div>
@@ -151,9 +151,16 @@ export function ProductStage({ id, compact = false }: { id: string; compact?: bo
           <div key={index} className="ps-col" data-tone={col.tone}><em dir="ltr" data-dim={dim(index)}>{`${col.value}%`}</em><i><b style={{ height: `${grow(index, col.value)}%` }} /></i><small>{say(col.label, lang)}</small></div>
         ))}</div>
       );
+      case "quiz": return (
+        <div className="ps-quiz">
+          <p dir="ltr">{spec.quiz!.sentence}</p>
+          <div dir="ltr">{spec.quiz!.choices.map((choice, index) => <span key={choice} data-in={shown(index) ? "" : undefined} data-pick={choice === spec.quiz!.answer ? "right" : choice === spec.quiz!.picked ? "wrong" : undefined}>{choice}</span>)}</div>
+          <small dir="auto">{say(spec.quiz!.why, lang)}</small>
+        </div>
+      );
       default: return (
         <div className="ps-list" data-look={spec.look}>
-          {spec.rows!.map((row, index) => <div key={index} className="sl-row" data-in={shown(index) ? "" : undefined} data-tone={row.tone}>{spec.look === "checklist" ? <span className="ps-check" data-on={row.tone === "ok" ? "" : undefined} /> : null}<span>{say(row.label, lang)}</span>{spec.look === "checklist" && row.tone === "ok" ? <span className="ps-photo">{t.photo}</span> : null}<span className="sl-v" dir="ltr">{row.value}</span></div>)}
+          {spec.rows!.map((row, index) => <div key={index} className="sl-row" data-in={shown(index) ? "" : undefined} data-tone={row.tone}>{spec.look === "checklist" ? <span className="ps-check" data-on={row.tone === "ok" ? "" : undefined} /> : null}<span>{say(row.label, lang)}</span>{spec.photos && row.tone === "ok" ? <span className="ps-photo">{t.photo}</span> : null}<span className="sl-v" dir="ltr">{row.value}</span></div>)}
           {spec.look === "stamp" ? <span className="ps-stamp" data-in={done ? "" : undefined}>{t.stamp}</span> : null}
         </div>
       );

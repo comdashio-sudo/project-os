@@ -405,7 +405,10 @@
       if (gr.kind === 'prev') return ar ? 'الفترة المختارة (' + gr.curLabel + ') بالفترة التي قبلها (' + gr.prevLabel + ')' : 'the selected period (' + gr.curLabel + ') with the one before it (' + gr.prevLabel + ')';
       return ar ? (gr.k > 1 ? 'آخر ' + gr.k + ' أشهر (' + gr.curLabel + ') بالـ' + gr.k + ' التي قبلها' : 'آخر شهر بالذي قبله') : 'the last ' + (gr.k > 1 ? gr.k + ' months (' + gr.curLabel + ') with the ' + gr.k + ' before' : 'month with the one before');
     }
-    o.growthLabel = g ? (g.kind === 'yoy' ? (ar ? 'مقابل نفس الفترة العام الماضي' : 'vs same period last year') : g.kind === 'prev' ? (ar ? 'مقابل الفترة السابقة' : 'vs previous period') : (ar ? 'آخر ' + g.k + ' مقابل ' + g.k + ' قبلها' : 'last ' + g.k + ' vs ' + g.k + ' before')) : '';
+    o.growthVs = g ? (g.kind === 'yoy' ? (ar ? 'مقابل نفس الفترة العام الماضي' : 'vs same period last year') : g.kind === 'prev' ? (ar ? 'مقابل الفترة السابقة' : 'vs previous period') : (ar ? 'آخر ' + g.k + ' مقابل ' + g.k + ' قبلها' : 'last ' + g.k + ' vs ' + g.k + ' before')) : '';
+    // the growth figure always names the months it covers (owner's product check 2026-12-23: «3.4%» did not say it is the last 3 months only)
+    function lastMonths(n) { return ar ? (n === 1 ? 'آخر شهر' : n === 2 ? 'آخر شهرين' : 'آخر ' + n + (n <= 10 ? ' أشهر' : ' شهراً')) : 'last ' + (n === 1 ? 'month' : n + ' months'); }
+    o.growthLabel = g ? (g.kind === 'prev' ? g.curLabel + (ar ? ' مقابل ' : ' vs ') + g.prevLabel : lastMonths(g.k) + ' (' + g.curLabel + ') ' + (g.kind === 'yoy' ? (ar ? 'مقابل نفس الأشهر قبل عام' : 'vs the same months a year earlier') : (ar ? 'مقابل التي قبلها' : 'vs the ones before'))) : '';
     if (g) {
       var up = g.g >= 0, drv = null, drvRole = null, drag = null;
       ['branch', 'product', 'category', 'customer'].some(function (role) {

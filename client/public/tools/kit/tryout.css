@@ -1,0 +1,26 @@
+/* The newer try-outs (see tryout.js): one frame, navy and turquoise, and an accent per family of the store. */
+html[data-own="closed"] #dk-buy{display:none}
+.wrap .own-file-closed{margin-inline:0}
+@media(max-width:1130px){.own-file-closed{margin-inline:18px!important}}
+/* one line, so the tool itself is what the first screen shows */
+html[data-family] .own-file-closed{max-width:1204px!important;margin-block:10px 0!important;padding:4px 14px!important;font-size:14px;line-height:1.5!important}
+html[data-family] .own-file-closed a{display:inline-flex;align-items:center;min-height:32px;padding-inline:4px}
+@media(max-width:640px){html[data-family] .own-file-closed{font-size:12.5px;padding:2px 10px!important;text-align:center;white-space:nowrap}html[data-family] .hero{padding-top:18px}}
+html[data-family="agents"]{--fam:#B9A6FF}
+html[data-family="careers"]{--fam:#FFB46B}
+html[data-family="education"]{--fam:#7CC8FF}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;color:var(--fam,var(--tq));font-weight:600;font-size:14px;margin-bottom:10px}
+.eyebrow::before{content:"";width:22px;height:2px;background:currentColor;border-radius:2px}
+.hero h1 em{font-style:normal;color:var(--fam,var(--tq))}
+.back{display:inline-flex;align-items:center;min-height:44px;gap:6px;color:var(--soft,#B7C9DF);text-decoration:none;font-size:14px}
+.back:hover{color:#fff}
+[hidden]{display:none!important}
+.sm{min-height:44px}
+.seg button,.tabs button{min-height:44px}
+.stp-row{display:flex;align-items:center;margin-top:4px;border:1px solid var(--line2);border-radius:var(--r-s);background:var(--bg)}
+.stp-row button{flex:none;width:44px;min-height:44px;padding:0;border:0;border-radius:var(--r-s);font-size:22px;color:var(--fam,var(--tq))}
+.stp-row button[disabled]{opacity:.35}
+.stp-row input{flex:1;width:100%;min-width:0;min-height:44px;border:0;background:transparent;color:var(--ink);font:600 16px "Plex",system-ui,sans-serif;text-align:center;outline-offset:-3px}
+.stp-row span{color:var(--mut);font-size:13px;white-space:nowrap;padding-inline-end:4px}
+.dk-ai{border-color:color-mix(in srgb,var(--fam,var(--tq)) 40%,transparent)}
+.kpi b.bad{color:var(--bad)}.kpi b.warn{color:var(--warn)}.kpi b.good{color:var(--good)}
