@@ -2,3 +2,16 @@
    A chosen role or sector reads at a glance: the ink on the aqua (10.1:1), the others light on the plane. */
 .store-live [data-section="offers"] [role="radio"][aria-checked="true"]{background:var(--dashio-aqua);color:var(--dashio-ink)}
 .store-live .store-need{min-width:0}
+/* every product by section (StoreCatalog, owner 2026-12-24): one light line each, words and links only */
+.sl-cat{display:flex;flex-direction:column;padding-bottom:clamp(36px,5vw,64px)}
+.sl-cat-group{margin-top:26px}
+.sl-cat-group h3{margin:0 0 12px;font:700 18px/1.4 var(--sl-display);color:var(--dashio-aqua)}
+.sl-cat-group ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:12px;margin:0;padding:0;list-style:none}
+.sl-cat-item{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:start;height:100%;padding:14px;border:1px solid color-mix(in srgb,var(--dashio-aqua) 34%,var(--sl-line));border-radius:16px;background:linear-gradient(135deg,color-mix(in srgb,var(--dashio-aqua) 9%,var(--sl-deep)),var(--sl-deep) 46%);color:#fff;text-decoration:none}
+.sl-cat-item:hover{border-color:var(--dashio-aqua)}
+.sl-cat-text{display:flex;flex-direction:column;gap:3px;min-width:0}
+.sl-cat-text b{font-size:15.5px;line-height:1.5}
+.sl-cat-text span{font-size:14px;line-height:1.65;color:var(--sl-soft)}
+/* a section of four stands two by two, never three and one; on a phone the state sits under the words, so they get the full width */
+@media (min-width:1100px){.sl-cat-group ul:has(>li:nth-child(4):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.sl-cat-group ul{gap:8px}.sl-cat-item{grid-template-columns:auto minmax(0,1fr);padding:12px;row-gap:8px}.sl-cat-item>[data-readiness]{grid-column:2;justify-self:start}}

@@ -57,7 +57,7 @@ html:has(.store-live),body:has(.store-live){background:#0B1A2E}
 .sl-ctas{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}
 .sl-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border-radius:12px;font-weight:700;font-size:16px;border:0;cursor:pointer;white-space:nowrap;text-decoration:none}
 .sl-btn-main{background:var(--dashio-aqua);color:var(--dashio-ink)}
-.sl-btn-main:hover{background:#5BE3D8}
+.sl-btn-main:hover{background:color-mix(in srgb,var(--dashio-aqua) 80%,#fff)}
 .sl-btn-ghost{background:transparent;color:#fff;box-shadow:inset 0 0 0 1px #4B6E9C}
 .sl-btn-ghost:hover{box-shadow:inset 0 0 0 1px var(--sl-soft)}
 .sl-fine{margin-top:12px;color:var(--sl-mute);font-size:14px}
@@ -287,6 +287,15 @@ html:has(.store-live),body:has(.store-live){background:#0B1A2E}
 .store-live .sl-sheet{box-shadow:0 16px 32px -20px rgb(0 0 0 / .55)}
 .store-live .sl-ticker:not(:hover) span:first-child{opacity:1!important;transform:none!important}
 .store-live .sl-section{transition:border-color .2s}.store-live .sl-section:hover{transform:none}
+/* each family of services has its own accent on the shared navy frame (storeNav.ts); every accent keeps above 8:1 against the navy */
+[data-family=business]{--dashio-aqua:#9BE36B;--primary:#9BE36B;--ring:#9BE36B}
+[data-family=automation]{--dashio-aqua:#6FC3FF;--primary:#6FC3FF;--ring:#6FC3FF}
+[data-family=agents]{--dashio-aqua:#FFB27A;--primary:#FFB27A;--ring:#FFB27A}
+[data-family=careers]{--dashio-aqua:#FFA6CB;--primary:#FFA6CB;--ring:#FFA6CB}
+[data-family=education]{--dashio-aqua:#F2D46B;--primary:#F2D46B;--ring:#F2D46B}
+/* the document employee's ledger keeps its rows faint while the loop starts over, as the other scenes do (productStage.css): nothing jumps out and back */
+.sl-ledger .sl-row{opacity:.4;transform:none}
+.sl-ledger .sl-row[data-in]{opacity:1}
 
 /* the closed tool's line: its first sentence as a heading, the rest under it, and clear space before the form (coordinator 2026-12-24) */
 .sl-own-closed{display:grid;gap:clamp(18px,3vw,28px);min-width:0}

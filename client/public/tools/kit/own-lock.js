@@ -40,6 +40,8 @@ var DashioOwnLock = function () {
   var cfg = { line: LINE };
   var LEAVE = { ar: 'اترك رقمك', en: 'Leave your number', ur: 'اپنا نمبر چھوڑیں' };
   var EXAMPLE = { ar: 'هذا مثال جاهز على بيانات اصطناعية.', en: 'This is a ready example on made-up data.', ur: 'یہ فرضی ڈیٹا پر تیار مثال ہے۔' };
+  // one line on a newer try-out (tools/kit/tryout.css), so the tool itself is what a phone shows first
+  var SHORT = { ar: 'مثال جاهز ببيانات اصطناعية', en: 'Example, made-up data', ur: 'فرضی ڈیٹا پر تیار مثال' };
   var TYPED = /^(text|number|range|search|tel|email|url|date|month|)$/;
   function lang() { var l = document.documentElement.lang; return l === 'en' || l === 'ur' ? l : 'ar'; }
   // what carries the buyer's own data: a file, a typed figure or text; never a button, a choice list or a box
@@ -62,8 +64,9 @@ var DashioOwnLock = function () {
     function draw() {
       var l = lang();
       note.textContent = '';
-      var b = document.createElement('strong'); b.textContent = EXAMPLE[l] + ' '; note.appendChild(b);
-      note.appendChild(document.createTextNode(cfg.line[l] + ' '));
+      var short = document.documentElement.hasAttribute('data-family');
+      var b = document.createElement('strong'); b.textContent = short ? SHORT[l] : EXAMPLE[l] + ' '; note.appendChild(b);
+      note.appendChild(document.createTextNode(short ? ' · ' : cfg.line[l] + ' '));
       var a = document.createElement('a'); a.href = '/products/' + slug + '#lead'; a.textContent = LEAVE[l]; a.setAttribute('data-cta', 'own-file-lead'); a.style.fontWeight = '700'; a.style.textDecoration = 'underline'; note.appendChild(a);
     }
     draw();

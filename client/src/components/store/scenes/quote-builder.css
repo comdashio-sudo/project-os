@@ -1,0 +1,71 @@
+/* Quote Builder at work on its offer page (owner 2026-12-23, «اريد ابداع… وليس شيئاً عادياً»): a WhatsApp message and the quotation written from it.
+   Shares the scene frame classes of scenes.css (.sc-head, .sc-chip, .sc-title, .sc-result, .sc-control, .sc-note); the paper is its own. */
+.sc-quote{position:relative;display:grid;gap:14px;min-width:0;padding:clamp(16px,2.4vw,24px);border-radius:22px;background:var(--sl-deep,#102440);border:1px solid var(--sl-line,#1E3352);box-shadow:0 30px 60px -30px rgba(0,0,0,.7);color:#fff}
+.qb-stage{display:grid;gap:10px;min-width:0}
+/* in the store's wide column (about 600 px) the message and the paper sit side by side, the arrow pointing from one to the other */
+.sc-quote{container-type:inline-size}
+@container (min-width:500px){
+  .qb-stage{grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:start;gap:14px}
+  .qb-arrow{flex-direction:column;text-align:center}
+  .qb-arrow svg{transform:rotate(-90deg)}
+  [dir=rtl] .qb-arrow svg{transform:rotate(90deg)}
+}
+
+/* the message: an outgoing chat bubble, on the end side as a sent message sits */
+.qb-chat{display:grid;gap:6px;min-width:0}
+.qb-chat>small{font-size:12.5px;color:var(--sl-soft,#C9D5E5)}
+.qb-bubble{position:relative;display:grid;gap:1px;max-width:min(100%,440px);margin:0;margin-inline-start:auto;padding:9px 12px 18px;border-radius:14px;border-start-end-radius:4px;background:color-mix(in srgb,var(--dashio-aqua,#9BE36B) 20%,var(--sl-night,#0B1A2E));font-size:13.5px;line-height:1.55;color:#fff}
+.qb-bubble::after{content:"";position:absolute;top:0;inset-inline-end:-7px;width:0;height:0;border-top:10px solid color-mix(in srgb,var(--dashio-aqua,#9BE36B) 20%,var(--sl-night,#0B1A2E));border-inline-end:8px solid transparent}
+.qb-bubble span{display:block;min-width:0;overflow-wrap:anywhere;padding-inline:4px;margin-inline:-4px;border-radius:5px;transition:background .25s}
+.qb-bubble span[data-on]{background:rgba(255,255,255,.16)}
+.qb-ticks{position:absolute;inset-inline-end:10px;bottom:5px;width:16px;height:9px;color:var(--dashio-aqua,#9BE36B)}
+.qb-arrow{display:flex;align-items:center;justify-content:center;gap:6px;margin:0;font-size:12.5px;color:var(--sl-soft,#C9D5E5)}
+.qb-arrow svg{flex:none;width:18px;height:18px;color:var(--dashio-aqua,#9BE36B)}
+
+/* the quotation: a sheet of paper, dark ink on cream */
+.qb-paper{position:relative;display:grid;gap:10px;min-width:0;padding:14px 14px 16px;border-radius:12px;border-top:4px solid var(--dashio-aqua,#9BE36B);background:#FBF8F1;color:#0B1A2E;box-shadow:0 18px 36px -22px rgba(0,0,0,.8)}
+.qb-paper::before{content:"";position:absolute;top:-4px;inset-inline-end:0;width:22px;height:22px;border-start-end-radius:12px;background:linear-gradient(225deg,var(--sl-deep,#102440) 50%,#E6DFCF 50%)}
+[dir=rtl] .qb-paper::before{background:linear-gradient(135deg,var(--sl-deep,#102440) 50%,#E6DFCF 50%)}
+.qb-band{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding-inline-end:22px}
+.qb-band b{font:800 18px/1.2 var(--sl-display,inherit)}
+.qb-band span{min-width:0;font-size:12px;color:#4A5B73;text-align:end}
+.qb-to{margin:0;font-size:12.5px;line-height:1.5;color:#4A5B73;overflow-wrap:anywhere}
+.qb-rows{display:grid;margin:0;padding:0;list-style:none;border-top:1px solid #E3DCCB}
+.qb-rows li{display:grid;grid-template-columns:20px minmax(0,1fr) auto;align-items:center;gap:8px;padding:6px 4px;margin-inline:-4px;border-bottom:1px solid #E3DCCB;border-radius:6px;transition:background .25s}
+.qb-rows li[data-on]{background:color-mix(in srgb,var(--dashio-aqua,#9BE36B) 30%,#FBF8F1)}
+.qb-rows i{display:grid;place-items:center;width:20px;height:20px;border-radius:999px;background:#ECE5D6;font-size:11px;font-style:normal;font-weight:700}
+.qb-rows span{display:grid;min-width:0;line-height:1.35}
+.qb-rows b{font-size:13.5px;font-weight:600;overflow-wrap:anywhere}
+.qb-rows small{font-size:12px;color:#4A5B73;font-variant-numeric:tabular-nums}
+.qb-rows em,.qb-pay em{font-style:normal;font-weight:700;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.qb-sums{display:grid;gap:3px;margin:0;font-size:13px}
+.qb-sums div{display:flex;justify-content:space-between;gap:10px}
+.qb-sums dt{color:#4A5B73}
+.qb-sums dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.qb-sums [data-total]{margin-top:3px;padding-top:6px;border-top:2px solid #0B1A2E;font-size:15.5px}
+.qb-sums [data-total] dt{color:#0B1A2E;font-weight:800}
+.qb-sums [data-total] dd{font-weight:800}
+.qb-words{display:grid;gap:2px;margin:0;padding:8px 10px;border-radius:8px;background:#F1EBDD;font-size:12.5px;line-height:1.55}
+.qb-words small,.qb-pay>small{font-size:11.5px;font-weight:700;color:#4A5B73}
+.qb-pay{display:grid;gap:5px}
+.qb-pay ul{display:grid;gap:4px;margin:0;padding:0;list-style:none}
+.qb-pay li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;font-size:12.5px;animation:qb-in .35s ease both}
+.qb-pay li b{padding:1px 8px;border-radius:999px;background:#0B1A2E;color:#fff;font-size:12px;font-weight:700}
+.qb-pay li span{min-width:0;overflow-wrap:anywhere}
+@keyframes qb-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* the verdict: amber while the seller funds the work from pocket, the family colour once the first payment covers it */
+.sc-quote .qb-verdict{border-color:color-mix(in srgb,#F5C451 45%,transparent);background:color-mix(in srgb,#F5C451 10%,transparent)}
+.sc-quote .qb-verdict strong{color:#F5C451}
+.sc-quote[data-state=covered] .qb-verdict{border-color:color-mix(in srgb,var(--dashio-aqua,#9BE36B) 50%,transparent);background:color-mix(in srgb,var(--dashio-aqua,#9BE36B) 12%,transparent)}
+.sc-quote[data-state=covered] .qb-verdict strong{color:var(--dashio-aqua,#9BE36B)}
+.qb-verdict small{line-height:1.5}
+.qb-private{font-size:12px;color:var(--sl-soft,#C9D5E5);opacity:.9}
+
+/* the one touch: the quote's payment terms */
+.qb-label{font-size:14px;color:var(--sl-soft,#C9D5E5)}
+.qb-terms{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.qb-terms button{min-width:44px;min-height:44px;padding:6px 8px;border-radius:12px;border:1px solid var(--sl-line,#1E3352);background:transparent;color:#fff;font:600 14px/1.25 inherit;font-variant-numeric:tabular-nums;cursor:pointer;transition:background .2s,border-color .2s,color .2s}
+.qb-terms button[aria-pressed=true]{background:var(--dashio-aqua,#9BE36B);border-color:var(--dashio-aqua,#9BE36B);color:#0B1A2E}
+.qb-terms button:focus-visible{outline:2px solid var(--dashio-aqua,#9BE36B);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.qb-bubble span,.qb-rows li,.qb-terms button{transition:none}.qb-pay li{animation:none}}

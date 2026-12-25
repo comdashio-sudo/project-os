@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="dk-boot" data-family="careers" data-own="closed">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>English Coach · DASHIO</title>
+<link rel="preload" href="../kit/fonts/plex-ar-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../kit/fonts/plex-ar-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../kit/kit.css">
+<link rel="stylesheet" href="../kit/tryout.css">
+<style>
+.verdict{font-size:clamp(20px,2.6vw,27px);font-weight:700;line-height:1.4}
+.verdict small{display:block;font-size:15px;font-weight:400;color:var(--ink2);margin-top:6px;line-height:1.7}
+.set{display:flex;flex-wrap:wrap;gap:8px}.set button[aria-pressed=true]{background:var(--fam);color:#0B1A2E;border-color:var(--fam);font-weight:700}
+.top{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:960px){.top{grid-template-columns:minmax(0,1fr)}}
+.stps{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-top:12px}
+.q{font-size:clamp(22px,3.6vw,34px);font-weight:700;line-height:1.5;margin:12px 0 4px;text-align:start;direction:ltr}.q u{text-decoration:none;border-bottom:3px solid var(--fam);padding:0 10px;min-width:70px;display:inline-block;text-align:center;color:var(--fam)}
+.ar{color:var(--ink2);font-size:17px;margin:0 0 16px}
+.opts{display:flex;flex-wrap:wrap;gap:10px;direction:ltr}.opts button{font-size:18px;padding:10px 20px;min-height:52px}.opts [data-right]{background:var(--good);color:#0B1A2E;border-color:var(--good);opacity:1}.opts [data-wrong]{background:var(--bad);color:#0B1A2E;border-color:var(--bad);opacity:1}
+.line{min-height:64px;border:2px dashed var(--line2);border-radius:14px;padding:8px;display:flex;flex-wrap:wrap;gap:8px;direction:ltr;margin-bottom:12px}
+.why{margin-top:16px;border-radius:14px;padding:14px 16px;background:var(--deep);line-height:1.75;border-inline-start:4px solid var(--k)}.why b{display:block;font-size:18px;color:var(--k)}
+.sk{display:grid;gap:12px;margin-top:14px}.sk div{display:grid;grid-template-columns:120px minmax(0,1fr) 52px;gap:12px;align-items:center;font-size:15px}.sk i{display:block;height:12px;border-radius:6px;background:rgba(11,26,46,.7);position:relative;overflow:hidden}.sk i::before{content:"";position:absolute;inset-block:0;inset-inline-start:0;width:var(--w);background:var(--fam);transition:width .5s}
+.hist{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}.hist i{width:22px;height:22px;border-radius:7px;background:var(--k);display:grid;place-content:center;font-style:normal;font-size:13px;color:#0B1A2E;font-weight:700}
+</style>
+</head>
+<body>
+<header id="dk-top"></header>
+<main class="wrap">
+  <section class="hero">
+    <div><p class="eyebrow" data-t="eyebrow"></p><h1 data-t-html="h1"></h1><p class="lead" data-t="lead"></p></div>
+  </section>
+  <div class="top">
+    <section class="card"><p class="sub" id="what" style="margin:0"></p><div id="card" aria-live="polite"></div></section>
+    <section class="card"><p class="verdict" id="verdict"></p><div class="sk" id="sk"></div><div class="hist" id="hist"></div><p class="note" id="plan"></p>
+      <div class="row" style="margin-top:16px"><button type="button" class="lock" data-t="own"></button><button type="button" id="reset" data-t="reset"></button></div></section>
+  </div>
+  <section class="section how"><h2 data-t="howT"></h2><ol><li><b data-t="how1"></b><span data-t="how1b"></span></li><li><b data-t="how2"></b><span data-t="how2b"></span></li><li><b data-t="how3"></b><span data-t="how3b"></span></li></ol><p class="note" data-t="honest"></p></section>
+</main>
+<footer id="dk-foot"></footer>
+<script src="../kit/kit.js"></script>
+<script src="../kit/tryout.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

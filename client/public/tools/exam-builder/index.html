@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="dk-boot" data-family="education" data-own="closed">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exam Builder · DASHIO</title>
+<link rel="preload" href="../kit/fonts/plex-ar-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../kit/fonts/plex-ar-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../kit/kit.css">
+<link rel="stylesheet" href="../kit/tryout.css">
+<style>
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:18px;align-items:start}
+.sheet{grid-column:2;grid-row:1/span 2}.top{grid-template-rows:auto 1fr}
+@media(max-width:960px){.sheet{grid-column:auto;grid-row:2}}
+@media(max-width:960px){.top{grid-template-columns:minmax(0,1fr)}}
+.verdict{font-size:clamp(20px,2.6vw,26px);font-weight:700;line-height:1.4;color:var(--good);margin-bottom:14px}
+.verdict small{display:block;font-size:15px;font-weight:400;color:var(--ink2);margin-top:6px;line-height:1.7}
+.mix{display:grid;gap:14px}.mix section{border-top:1px solid var(--line);padding-top:12px}.mix h3{margin:0 0 8px;font-size:16px}
+.mix .r{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.vers{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.vers button[aria-pressed=true]{background:var(--fam);color:#0B1A2E;border-color:var(--fam);font-weight:700}
+.paper{background:#fff;color:#1b2430;border-radius:10px;padding:clamp(18px,4vw,40px);line-height:1.75;font-size:16px;box-shadow:0 24px 60px rgba(0,0,0,.35)}
+.paper header{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 20px;border-bottom:2px solid #123A63;padding-bottom:10px;margin-bottom:14px}.paper header b{font-size:19px;color:#123A63}
+.paper ol{margin:0;padding:0;list-style:none;counter-reset:q;display:grid;gap:16px}
+.paper li{counter-increment:q}.paper li>p{margin:0 0 6px;font-weight:600}.paper li>p::before{content:counter(q) ". "}
+.paper .ch{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.paper .ch span{border:1px solid #d3dce7;border-radius:8px;padding:4px 10px}.paper .ch b{color:#123A63;margin-inline-end:6px}
+.paper .ch [data-right]{background:#d9f6ee;border-color:#17a890;font-weight:700}
+.paper small{color:#526175;font-weight:400}
+@media(max-width:600px){.paper .ch{grid-template-columns:repeat(2,minmax(0,1fr))}.mix .r{grid-template-columns:minmax(0,1fr)}}
+.keyt{display:grid;gap:8px;margin-top:14px}.keyt div{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.keyt b{min-width:80px}.keyt span{width:28px;height:28px;border-radius:8px;display:grid;place-content:center;background:var(--deep);font-size:14px}
+</style>
+</head>
+<body>
+<header id="dk-top"></header>
+<main class="wrap">
+  <section class="hero">
+    <div><p class="eyebrow" data-t="eyebrow"></p><h1 data-t-html="h1"></h1><p class="lead" data-t="lead"></p></div>
+  </section>
+  <div class="top">
+    <section class="card"><p class="verdict" id="verdict" role="status"></p><div class="row" style="margin-bottom:16px"><button type="button" class="primary" id="again" data-t="again"></button><button type="button" id="keyb" aria-pressed="false"></button></div></section>
+    <section class="card mixbox"><h2 data-t="mixT"></h2><p class="sub" data-t="mixS" style="margin-bottom:12px"></p><div class="mix" id="mix"></div></section>
+    <section class="card sheet"><div class="vers" id="vers"></div><article class="paper" id="paper"></article>
+      <h2 data-t="keyT" style="margin-top:18px"></h2><p class="sub" data-t="keyS"></p><div class="keyt" id="keyt"></div>
+      <div class="row" style="margin-top:16px"><button type="button" class="lock" data-t="print"></button><button type="button" class="lock" data-t="own"></button><button type="button" id="reset" data-t="reset"></button></div></section>
+  </div>
+  <section class="section how"><h2 data-t="howT"></h2><ol><li><b data-t="how1"></b><span data-t="how1b"></span></li><li><b data-t="how2"></b><span data-t="how2b"></span></li><li><b data-t="how3"></b><span data-t="how3b"></span></li></ol><p class="note" data-t="honest"></p></section>
+</main>
+<footer id="dk-foot"></footer>
+<script src="../kit/kit.js"></script>
+<script src="../kit/tryout.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
