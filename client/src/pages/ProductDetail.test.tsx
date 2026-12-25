@@ -251,14 +251,30 @@ describe("product page (V4.0 §02)", () => {
   it("a ready solution that opens in the browser opens on its example: no 30-minute clock, no trial on the buyer's file while it is closed, and the form to leave a number", () => {
     for (const language of ["ar", "en", "ur"] as const) {
       state.language = language;
-      state.code = "menu-profit";
+      state.code = "shop-stock"; // still closed (Menu Profit's dish part opened on 2026-12-25: the test below)
       const { container } = render(<ProductDetail />);
       const text = container.textContent ?? "";
       expect(text, language).not.toMatch(/30 دقيقة|30 minutes|30-minute|30 منٹ/);
       expect(container.querySelector('[data-section="trial"]')?.textContent, language).toMatch(language === "ar" ? /نراجع دقة الأداة/ : language === "en" ? /checking the tool's accuracy/ : /درستگی مزید فائلوں/);
-      expect(container.querySelector('[data-section="trial"] [data-lead-form="MENU_PROFIT"]'), language).toBeTruthy();
+      expect(container.querySelector('[data-section="trial"] [data-lead-form="SHOP_STOCK"]'), language).toBeTruthy();
       expect(container.querySelector('[data-section="hero-facts"]')?.textContent, language).not.toMatch(/على ملفك 30|30 دقيقة على/);
       expect(container.querySelector('[data-cta="try-tool"]')?.textContent, language).toBe({ ar: "جرّبه الآن على مثال جاهز", en: "Try it now on a ready example", ur: "ابھی تیار مثال پر آزمائیں" }[language]);
+      cleanup();
+    }
+  });
+  // coordinator, 2026-12-25: Menu Profit's dish part (2026-12-24f, 83 of 83 menus) takes the owner's typed figures, free, and is not sold yet (SALE_HELD)
+  it("Menu Profit is tried free on the owner's own figures and not sold: the price as the opening price, the form to leave a number, no payment panel", () => {
+    for (const language of ["ar", "en", "ur"] as const) {
+      state.language = language;
+      state.code = "menu-profit";
+      const { container } = render(<ProductDetail />);
+      expect(container.querySelector('[data-section="trial"] [data-own-file="closed"]'), language).toBeNull();
+      expect(container.querySelector('[data-own-file="held"] [data-lead-form="MENU_PROFIT"]'), language).toBeTruthy();
+      expect(container.querySelector('[data-cta="sale-held-lead"]')?.getAttribute("href"), language).toBe("#lead");
+      expect(container.querySelector('[data-cta="subscribe"], #buy, [data-payment], [data-cta="have-code"]'), language).toBeNull();
+      expect(container.querySelectorAll("[data-lead-form]"), language).toHaveLength(1);
+      // live check 2026-12-25 on Profit Lens: a held tool's FAQ said «we arrange your subscription with you»; while sale is held it says there is nothing to pay
+      expect(container.textContent, language).not.toMatch(/ونرتّب اشتراكك|we arrange your subscription|سبسکرپشن طے کر دیں/);
       cleanup();
     }
   });
