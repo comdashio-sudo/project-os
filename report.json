@@ -1,0 +1,108 @@
+[
+ {
+  "lang": "ar",
+  "w": 360,
+  "h1": "راتبك على سنة كاملة: في أي شهر ينكسر رصيدك، وأصغر تغيير يمنعه",
+  "covers": "اثنا عشر شهراً بالريال، من بنودك أنت، ومعها ملف Excel للسنة كلها.",
+  "cta": "جرّبه الآن مجاناً",
+  "state": "open",
+  "held": true,
+  "pay": false,
+  "price": "السعر عند الفتحنعلن السعر حين يُفتح البيع.",
+  "over": 0,
+  "errors": []
+ },
+ {
+  "lang": "ar",
+  "w": 360,
+  "tool": null,
+  "file": "ميزانية-حياتك-2027-01.xlsx",
+  "errors": []
+ },
+ {
+  "lang": "ar",
+  "w": 1440,
+  "h1": "راتبك على سنة كاملة: في أي شهر ينكسر رصيدك، وأصغر تغيير يمنعه",
+  "covers": "اثنا عشر شهراً بالريال، من بنودك أنت، ومعها ملف Excel للسنة كلها.",
+  "cta": "جرّبه الآن مجاناً",
+  "state": "open",
+  "held": true,
+  "pay": false,
+  "price": "السعر عند الفتحنعلن السعر حين يُفتح البيع.",
+  "over": 0,
+  "errors": []
+ },
+ {
+  "lang": "ar",
+  "w": 1440,
+  "tool": null,
+  "file": "ميزانية-حياتك-2027-01.xlsx",
+  "errors": []
+ },
+ {
+  "lang": "en",
+  "w": 360,
+  "h1": "Your salary over a full year: the month your balance breaks, and the smallest change that stops it",
+  "covers": "Twelve months in riyals, from your own lines, with an Excel file of the whole year.",
+  "cta": "Try it now, free",
+  "state": "open",
+  "held": true,
+  "pay": false,
+  "price": "Price when it opensWe announce the price when sale opens.",
+  "over": 0,
+  "errors": []
+ },
+ {
+  "lang": "en",
+  "w": 360,
+  "tool": null,
+  "file": "life-budget-2027-01.xlsx",
+  "errors": []
+ },
+ {
+  "lang": "en",
+  "w": 1440,
+  "h1": "Your salary over a full year: the month your balance breaks, and the smallest change that stops it",
+  "covers": "Twelve months in riyals, from your own lines, with an Excel file of the whole year.",
+  "cta": "Try it now, free",
+  "state": "open",
+  "held": true,
+  "pay": false,
+  "price": "Price when it opensWe announce the price when sale opens.",
+  "over": 0,
+  "errors": []
+ },
+ {
+  "lang": "en",
+  "w": 1440,
+  "tool": null,
+  "file": "life-budget-2027-01.xlsx",
+  "errors": []
+ },
+ {
+  "lang": "ur",
+  "w": 360,
+  "h1": "پورے سال پر آپ کی تنخواہ: وہ مہینہ جب بیلنس ٹوٹتا ہے، اور سب سے چھوٹی تبدیلی جو اسے روکے",
+  "covers": "بارہ مہینے ریال میں، آپ کی اپنی مدات سے، اور پورے سال کی Excel فائل کے ساتھ۔",
+  "cta": "ابھی مفت آزمائیں",
+  "state": "open",
+  "held": true,
+  "pay": false,
+  "price": "کھلنے پر قیمتفروخت شروع ہونے پر ہم قیمت بتائیں گے۔",
+  "over": 0,
+  "errors": []
+ },
+ {
+  "lang": "ur",
+  "w": 1440,
+  "h1": "پورے سال پر آپ کی تنخواہ: وہ مہینہ جب بیلنس ٹوٹتا ہے، اور سب سے چھوٹی تبدیلی جو اسے روکے",
+  "covers": "بارہ مہینے ریال میں، آپ کی اپنی مدات سے، اور پورے سال کی Excel فائل کے ساتھ۔",
+  "cta": "ابھی مفت آزمائیں",
+  "state": "open",
+  "held": true,
+  "pay": false,
+  "price": "کھلنے پر قیمتفروخت شروع ہونے پر ہم قیمت بتائیں گے۔",
+  "over": 0,
+  "errors": []
+ }
+]

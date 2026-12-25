@@ -1,0 +1,400 @@
+ [32m✓[39m client/src/components/PanZoomMap.test.tsx [2m([22m[2m11 tests[22m[2m)[22m[33m 1335[2mms[22m[39m
+   [33m[2m✓[22m[39m usePanZoom with the zoom and reset buttons[2m > [22mstops zooming in at the maximum [33m314[2mms[22m[39m
+ [32m✓[39m client/src/components/store/scenes/ShopStockScene.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[33m 1013[2mms[22m[39m
+   [33m[2m✓[22m[39m Shop Stock at work on its offer page[2m > [22mkeeps the card on a lit carton when the threshold changes, and writes every lit carton's sums from its own figures [33m406[2mms[22m[39m
+ [32m✓[39m client/src/components/pmc/PortfolioDelayAnswer.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 535[2mms[22m[39m
+ [32m✓[39m client/src/components/PlanningControlCenter.test.tsx [2m([22m[2m9 tests[22m[2m)[22m[33m 733[2mms[22m[39m
+ [32m✓[39m client/src/components/ImportTemplates.test.tsx [2m([22m[2m8 tests[22m[2m)[22m[33m 716[2mms[22m[39m
+ [32m✓[39m client/src/components/dailyReport/DailyReportDocument.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[33m 1589[2mms[22m[39m
+[90mstderr[2m | client/src/pages/LiveSchedule.test.tsx[2m > [22m[2mLiveSchedule (Q-23)[2m > [22m[2mQ-71 (1) batch 2: with PMC linked, each activity shows its computed progress (or why not) and its groups; without PMC read the column is not there
+[22m[39mEach child in a list should have a unique "key" prop.
+
+Check the render method of `Select`. See https://react.dev/link/warning-keys for more information.
+
+ [32m✓[39m client/src/pages/LiveSchedule.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 844[2mms[22m[39m
+ [32m✓[39m client/src/components/ScheduleActivityPlan.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 679[2mms[22m[39m
+ [32m✓[39m client/src/components/PmcRowCorrections.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[33m 943[2mms[22m[39m
+ [32m✓[39m client/src/pages/ProjectProcurement.futureRequest.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 1272[2mms[22m[39m
+   [33m[2m✓[22m[39m ProjectProcurement: future material request (Q-42)[2m > [22mthe form offers no date before the site's today, says no stock moves, and sends the warehouse and subcontract [33m630[2mms[22m[39m
+ [32m✓[39m client/src/lib/offlineQueue.test.tsx [2m([22m[2m11 tests[22m[2m)[22m[33m 476[2mms[22m[39m
+ [32m✓[39m client/src/pages/ProjectEmployees.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[33m 1169[2mms[22m[39m
+ [32m✓[39m client/src/pages/StrategyAssumptionActions.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 637[2mms[22m[39m
+ [32m✓[39m client/src/pages/ForCompanies.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[33m 3288[2mms[22m[39m
+   [33m[2m✓[22m[39m the companies page (owner's order 2026-12-23)[2m > [22msends a quote request with the company, the platform and the team, after checking the number [33m784[2mms[22m[39m
+   [33m[2m✓[22m[39m the companies page (owner's order 2026-12-23)[2m > [22ma refused press takes the visitor to the first missing field, with its words beside it (ar) [33m670[2mms[22m[39m
+   [33m[2m✓[22m[39m the companies page (owner's order 2026-12-23)[2m > [22ma refused press takes the visitor to the first missing field, with its words beside it (en) [33m597[2mms[22m[39m
+   [33m[2m✓[22m[39m the companies page (owner's order 2026-12-23)[2m > [22ma refused press takes the visitor to the first missing field, with its words beside it (ur) [33m584[2mms[22m[39m
+ [32m✓[39m client/src/pages/ProjectImports.rows.interaction.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 1077[2mms[22m[39m
+ [32m✓[39m client/src/components/EnterpriseNavigation.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[33m 1208[2mms[22m[39m
+ [32m✓[39m client/src/components/dailyReport/ManpowerSheet.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[33m 1008[2mms[22m[39m
+ [32m✓[39m client/src/pages/StoreAccessCodes.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[33m 1270[2mms[22m[39m
+ [32m✓[39m client/src/components/SearchCombobox.test.tsx [2m([22m[2m8 tests[22m[2m)[22m[33m 1164[2mms[22m[39m
+ [32m✓[39m client/src/pages/ProjectSite.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[33m 558[2mms[22m[39m
+ [32m✓[39m client/src/components/pmc/ProgressBoard.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[33m 749[2mms[22m[39m
+ [32m✓[39m client/src/pages/ProjectRisks.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[33m 1846[2mms[22m[39m
+   [33m[2m✓[22m[39m ProjectRisks (Q-27, P-116)[2m > [22ma cell filters the register to its live risks; pressing it again (or «Show all») shows every risk [33m669[2mms[22m[39m
+ [32m✓[39m client/src/pages/TenantAdministration.invite.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 1155[2mms[22m[39m
+   [33m[2m✓[22m[39m TenantAdministration invitation outcome (#644)[2m > [22mPOSITIVE: a mail that was not sent is said, with its reason, and the acceptance link and a copy button of at least 44px are shown [33m470[2mms[22m[39m
+ [32m✓[39m client/src/components/ExportExcelButton.test.tsx [2m([22m[2m8 tests[22m[2m)[22m[33m 1821[2mms[22m[39m
+   [33m[2m✓[22m[39m ExportExcelButton[2m > [22mbuilds the file from the visible rows and starts a download named with the export day [33m1031[2mms[22m[39m
+ [32m✓[39m client/src/pages/Strategy.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 433[2mms[22m[39m
+ [32m✓[39m client/src/components/MfaGate.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[33m 948[2mms[22m[39m
+ [32m✓[39m client/src/lib/formFieldErrors.test.tsx [2m([22m[2m15 tests[22m[2m)[22m[33m 655[2mms[22m[39m
+ [32m✓[39m client/src/components/SiteWorkbookImport.interaction.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 908[2mms[22m[39m
+ [32m✓[39m client/src/pages/ProjectImports.confirm.interaction.test.tsx [2m([22m[2m9 tests[22m[2m)[22m[33m 2240[2mms[22m[39m
+   [33m[2m✓[22m[39m ProjectImports confirmation[2m > [22mrequires an explicit confirmation after a valid analysis [33m406[2mms[22m[39m
+ [32m✓[39m client/src/components/TenantDataCard.interaction.test.tsx [2m([22m[2m8 tests[22m[2m)[22m[33m 1010[2mms[22m[39m
+   [33m[2m✓[22m[39m TenantDataCard[2m > [22mthe second confirmation stays shut until the exact name is typed AND the box is ticked [33m320[2mms[22m[39m
+ [32m✓[39m client/src/pages/PortfolioProfitability.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[33m 662[2mms[22m[39m
+ [32m✓[39m client/src/contexts/LanguageAccountSync.test.tsx [2m([22m[2m10 tests[22m[2m)[22m[33m 780[2mms[22m[39m
+ [32m✓[39m client/src/pages/StorePolicies.test.tsx [2m([22m[2m9 tests[22m[2m)[22m[33m 582[2mms[22m[39m
+ [32m✓[39m client/src/pages/DevPlanner.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[33m 1440[2mms[22m[39m
+   [33m[2m✓[22m[39m DevPlanner[2m > [22msends the inputs to the server (villas, 6 days, medium risk) and exports with the screen's language [33m364[2mms[22m[39m
+ [32m✓[39m client/src/pages/LevelWarehouse.test.tsx [2m([22m[2m12 tests[22m[2m)[22m[33m 964[2mms[22m[39m
+ [32m✓[39m client/src/components/VillaMap.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 1163[2mms[22m[39m
+   [33m[2m✓[22m[39m VillaMap (Q-67 6)[2m > [22mPOSITIVE: each villa is coloured by the item's status; a tap chooses and a second tap un-chooses; a block's name chooses its villas; the bar counts them [33m446[2mms[22m[39m
+ [32m✓[39m client/src/components/pmc/MonthlyWeightsReports.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[33m 1098[2mms[22m[39m
+ [32m✓[39m client/src/components/ExecutiveExceptions.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[33m 576[2mms[22m[39m
+ [32m✓[39m client/src/pages/TryTool.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[33m 1416[2mms[22m[39m
+   [33m[2m✓[22m[39m the trial screen of a tool (D126)[2m > [22masks for one mobile number before anything opens, and sends it for review [33m334[2mms[22m[39m
+ [32m✓[39m client/src/components/store/storeNav.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[33m 642[2mms[22m[39m
+ [32m✓[39m client/src/lib/pageGate.test.tsx [2m([22m[2m10 tests[22m[2m)[22m[33m 864[2mms[22m[39m
+ [32m✓[39m client/src/pages/ProjectDesign.interaction.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[33m 1761[2mms[22m[39m
+   [33m[2m✓[22m[39m ProjectDesign[2m > [22mregisters a drawing with its number, discipline and first revision [33m727[2mms[22m[39m
+ [32m✓[39m client/src/pages/QuickIssue.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[33m 1007[2mms[22m[39m
+ [32m✓[39m client/src/pages/ProjectStocktakes.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[33m 1248[2mms[22m[39m
+   [33m[2m✓[22m[39m ProjectStocktakes (D-32)[2m > [22mopens a count of a chosen warehouse with its number [33m351[2mms[22m[39m
+ [32m✓[39m client/src/components/ExecutiveProductivity.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[33m 485[2mms[22m[39m
+ [32m✓[39m client/src/components/ExecutiveTopRisks.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[33m 526[2mms[22m[39m
+ [32m✓[39m client/src/pages/StalledUnits.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[33m 1019[2mms[22m[39m
+   [33m[2m✓[22m[39m StalledUnits (Q-14 a)[2m > [22muses activity names and restricts choices to the selected section without clearing the block [33m305[2mms[22m[39m
+ [32m✓[39m client/src/pages/ProjectWorkforce.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 1706[2mms[22m[39m
+   [33m[2m✓[22m[39m ProjectWorkforce[2m > [22mrenders governed workforce inputs and explicit workflow registers without exposing salary data [33m300[2mms[22m[39m
+   [33m[2m✓[22m[39m ProjectWorkforce[2m > [22msubmits attendance and approves time only through explicit localized actions [33m347[2mms[22m[39m
+ [32m✓[39m client/src/pages/EntriesTable.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 1265[2mms[22m[39m
+   [33m[2m✓[22m[39m EntriesTable (Q-82)[2m > [22mdelete stays off until rows are ticked; it asks the server for a preview first (dry run), then deletes only on confirm [33m300[2mms[22m[39m
+ [32m✓[39m client/src/pages/ProjectReports.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[33m 573[2mms[22m[39m
+ [32m✓[39m client/src/components/CustomColumnsPanel.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[33m 967[2mms[22m[39m
+ [32m✓[39m client/src/components/store/LeadForm.test.tsx [2m([22m[2m9 tests[22m[2m)[22m[33m 1351[2mms[22m[39m
+   [33m[2m✓[22m[39m the request-contact form (coordinator's order 2026-12-23)[2m > [22man error already shown changes language with the page (language check 2026-12-23), and a number with any country code is accepted [33m403[2mms[22m[39m
+ [32m✓[39m client/src/components/store/store.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 770[2mms[22m[39m
+ [32m✓[39m client/src/components/ProjectBoardKpis.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 556[2mms[22m[39m
+ [32m✓[39m client/src/pages/AcceptInvitation.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[33m 631[2mms[22m[39m
+ [32m✓[39m client/src/components/ScheduleStageMapping.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 710[2mms[22m[39m
+ [32m✓[39m client/src/components/store/scenes/ZeroDataEntryScene.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 865[2mms[22m[39m
+ [32m✓[39m client/src/pages/ProjectSetupWizard.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 1588[2mms[22m[39m
+   [33m[2m✓[22m[39m ProjectSetupWizard[2m > [22mstep 1 creates the project then saves its data; step 2 adds a company; step 3 offers the project manager and links to the team [33m513[2mms[22m[39m
+ [32m✓[39m client/src/components/ThemeToggle.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[33m 1184[2mms[22m[39m
+ [32m✓[39m client/src/pages/LabourLoadingCard.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[33m 845[2mms[22m[39m
+ [32m✓[39m client/src/components/dailyReport/SectionOnlyReport.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[33m 925[2mms[22m[39m
+ [32m✓[39m client/src/pages/StoreAdmin.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 1566[2mms[22m[39m
+   [33m[2m✓[22m[39m the store owner's screen (D126-STORE)[2m > [22medits a price in riyals and sends it in halalas; offers show how many people used them [33m496[2mms[22m[39m
+   [33m[2m✓[22m[39m the store owner's screen (D126-STORE)[2m > [22mD126 journey: lists trial requests by e-mail for the owner to approve, and activates a purchase after a bank transfer with no amount typed [33m504[2mms[22m[39m
+ [32m✓[39m client/src/components/VillaBoq.test.tsx [2m([22m[2m8 tests[22m[2m)[22m[33m 563[2mms[22m[39m
+ [32m✓[39m client/src/pages/PortfolioProfitability.export.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[33m 1071[2mms[22m[39m
+ [32m✓[39m client/src/contexts/LanguageContext.test.tsx [2m([22m[2m11 tests[22m[2m)[22m[33m 763[2mms[22m[39m
+ [32m✓[39m client/src/pages/ProductDetail.price.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 1010[2mms[22m[39m
+   [33m[2m✓[22m[39m a tool's page shows the store's approved prices[2m > [22mlists every priced item that covers the tool, with its VAT, and nothing for other tools [33m338[2mms[22m[39m
+ [32m✓[39m client/src/components/WbsTree.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[33m 1007[2mms[22m[39m
+   [33m[2m✓[22m[39m the work-structure tree (Q-64)[2m > [22mopening a zone shows its villas, and closing it hides them again [33m336[2mms[22m[39m
+ [32m✓[39m client/src/components/ProjectWorkbookPanel.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 814[2mms[22m[39m
+ [32m✓[39m client/src/pages/SetupWizard.retry.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 1315[2mms[22m[39m
+ [32m✓[39m client/src/hooks/useDismiss.test.tsx [2m([22m[2m8 tests[22m[2m)[22m[33m 903[2mms[22m[39m
+[90mstderr[2m | client/src/pages/ProjectMeetings.test.tsx[2m > [22m[2mProjectMeetings (Q-25)[2m > [22m[2m«Download Word» / «Download PDF» ask the server for that meeting's minutes in the screen's language, and the file is named once it is ready (batch 2)
+[22m[39mNot implemented: navigation to another Document
+
+ [32m✓[39m client/src/pages/ProjectMeetings.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 1081[2mms[22m[39m
+   [33m[2m✓[22m[39m ProjectMeetings (Q-25)[2m > [22mshows the meeting's attendees, numbered minutes, actions and the open actions brought forward; «Add an item» sends the topic and decision [33m380[2mms[22m[39m
+[90mstderr[2m | VirtualConsole.forward (/home/runner/work/project-os/project-os/node_modules/.pnpm/jsdom@30.0.1_@noble+hashes@1.8.0/node_modules/jsdom/lib/jsdom/virtual-console.js:28:20)
+[22m[39mNot implemented: navigation to another Document
+
+ [32m✓[39m client/src/pages/ProjectContracts.interaction.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 2331[2mms[22m[39m
+   [33m[2m✓[22m[39m ProjectContracts failed-submission retention[2m > [22mkeeps contract fields visible after a failed contract submission [33m803[2mms[22m[39m
+   [33m[2m✓[22m[39m ProjectContracts failed-submission retention[2m > [22mkeeps commitment fields visible after a failed commitment submission [33m475[2mms[22m[39m
+   [33m[2m✓[22m[39m ProjectContracts failed-submission retention[2m > [22msends a supplier contract with the register entry chosen and its name, and a client contract as a typed name [33m517[2mms[22m[39m
+ [32m✓[39m client/src/pages/degradation.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 870[2mms[22m[39m
+   [33m[2m✓[22m[39m one failed source does not take its screen with it[2m > [22mcontracts: a failed supplier list is announced beside the picker, the form is still there, and retrying asks the source again [33m302[2mms[22m[39m
+ [32m✓[39m client/src/pages/ProjectWorkforce.access.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 1779[2mms[22m[39m
+   [33m[2m✓[22m[39m ProjectWorkforce performance controls follow project.performance.manage[2m > [22ma performance manager can exclude a source and start an objection review [33m616[2mms[22m[39m
+   [33m[2m✓[22m[39m ProjectWorkforce performance controls follow project.performance.manage[2m > [22mwhen the permission lookup fails both controls stay, and the server refuses what it must [33m399[2mms[22m[39m
+ [32m✓[39m client/src/pages/sectionQueryGates.test.tsx [2m([22m[2m9 tests[22m[2m)[22m[33m 502[2mms[22m[39m
+ [32m✓[39m client/src/pages/SupportOwnerPanel.access.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[33m 919[2mms[22m[39m
+ [32m✓[39m client/src/pages/InvestStudyImport.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 721[2mms[22m[39m
+ [32m✓[39m client/src/pages/WarehouseReturnTransfer.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 1479[2mms[22m[39m
+   [33m[2m✓[22m[39m Q-41: return and transfer to another project on the warehouse page[2m > [22mreturns a quantity of an issue line, with its reason [33m484[2mms[22m[39m
+   [33m[2m✓[22m[39m Q-41: return and transfer to another project on the warehouse page[2m > [22mtransfers to a warehouse of another project the person also manages [33m438[2mms[22m[39m
+ [32m✓[39m client/src/pages/ProjectFieldReports.interaction.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 1975[2mms[22m[39m
+   [33m[2m✓[22m[39m ProjectFieldReports[2m > [22msubmits a localized operational report and exposes the governed next transition [33m793[2mms[22m[39m
+   [33m[2m✓[22m[39m ProjectFieldReports: a new save clears the earlier saved notice (I3 03-12)[2m > [22msaved, then a refused save: the saved notice is gone; a second success shows it again [33m731[2mms[22m[39m
+ [32m✓[39m client/src/pages/PlatformAdmin.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[33m 1048[2mms[22m[39m
+   [33m[2m✓[22m[39m platform administration page[2m > [22mlists every company with its plan, a link to its licences, and the plan catalogue with each plan's state [33m345[2mms[22m[39m
+ [32m✓[39m client/src/pages/QcEntries.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 1197[2mms[22m[39m
+ [32m✓[39m client/src/pages/ProjectMaterials.interaction.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 1960[2mms[22m[39m
+   [33m[2m✓[22m[39m ProjectMaterials interaction[2m > [22msubmits a bounded tenant material and a project override [33m765[2mms[22m[39m
+ [32m✓[39m client/src/pages/UserProfile.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 1704[2mms[22m[39m
+   [33m[2m✓[22m[39m UserProfile[2m > [22mupdates profile details and adds a follow-up task [33m1014[2mms[22m[39m
+ [32m✓[39m client/src/components/store/scenes/InstantDashboardScene.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 585[2mms[22m[39m
+ [32m✓[39m client/src/pages/MyPerformance.access.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[33m 520[2mms[22m[39m
+ [32m✓[39m client/src/components/ImportVersionEditor.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 1051[2mms[22m[39m
+ [32m✓[39m client/src/pages/MyWork.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 676[2mms[22m[39m
+ [32m✓[39m client/src/components/WorkConfirmationApprovals.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 704[2mms[22m[39m
+ [32m✓[39m client/src/pages/ProjectInvoicesPanel.export.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 1196[2mms[22m[39m
+   [33m[2m✓[22m[39m ProjectInvoicesPanel export[2m > [22mexports the table's headers (without the empty action column) and one row per invoice [33m343[2mms[22m[39m
+ [32m✓[39m client/src/components/MemberPermissions.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[33m 585[2mms[22m[39m
+ [32m✓[39m client/src/pages/Home.landing.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[33m 502[2mms[22m[39m
+ [32m✓[39m client/src/pages/CommercialChain.certificateStatus.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 1074[2mms[22m[39m
+   [33m[2m✓[22m[39m CommercialChain certificate status (G-214)[2m > [22moffers each certificate its next steps only [33m314[2mms[22m[39m
+[90mstderr[2m | client/src/components/FieldMenu.test.tsx[2m > [22m[2mFieldMenu (owner's order 20-12: no dead-end screen)[2m > [22m[2mopens the side menu with the modules the server grants, grouped project / company, plus sign-out
+[22m[39mWarning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}.
+
+ [32m✓[39m client/src/components/ColumnMapping.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 664[2mms[22m[39m
+[90mstderr[2m | client/src/components/FieldMenu.test.tsx[2m > [22m[2mFieldMenu (owner's order 20-12: no dead-end screen)[2m > [22m[2mNEGATIVE: a failed menu says so and still leaves the home page
+[22m[39mWarning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}.
+
+[90mstderr[2m | client/src/components/FieldMenu.test.tsx[2m > [22m[2mFieldMenu (owner's order 20-12: no dead-end screen)[2m > [22m[2mowner's note 2026-12-21: the same groups as the side menu — the board above, then each section with its title and icon, then the company — and the open page marked
+[22m[39mWarning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}.
+
+ [32m✓[39m client/src/components/FieldMenu.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 762[2mms[22m[39m
+ [32m✓[39m client/src/components/PmcColumnMapping.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 744[2mms[22m[39m
+ [32m✓[39m client/src/components/pmc/DelayAnswer.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 548[2mms[22m[39m
+ [32m✓[39m client/src/pages/ProjectControls.access.test.tsx [2m([22m[2m1 test[22m[2m)[22m[33m 538[2mms[22m[39m
+ [32m✓[39m client/src/pages/CommercialChain.interaction.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 2012[2mms[22m[39m
+   [33m[2m✓[22m[39m CommercialChain[2m > [22msubmits a BOQ line with the project boundary [33m1134[2mms[22m[39m
+ [32m✓[39m client/src/lib/siteMapFilters.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[33m 380[2mms[22m[39m
+ [32m✓[39m client/src/components/GridEditor.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[33m 930[2mms[22m[39m
+ [32m✓[39m client/src/lib/queryDefaults.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[33m 750[2mms[22m[39m
+ [32m✓[39m client/src/pages/SiteRecordEntries.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 834[2mms[22m[39m
+ [32m✓[39m client/src/lib/requestTimeout.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[33m 787[2mms[22m[39m
+ [32m✓[39m client/src/components/store/scenes/CollectionsScene.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 558[2mms[22m[39m
+ [32m✓[39m client/src/pages/SupportCenter.screenStates.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[33m 1311[2mms[22m[39m
+ [32m✓[39m client/src/components/VillaPlannedCurve.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 949[2mms[22m[39m
+   [33m[2m✓[22m[39m VillaPlannedCurve (Q-61 (4))[2m > [22mshows today's planned and actual, the villas behind plan, the villas with a gap and those without activities; the scope picks a block [33m408[2mms[22m[39m
+ [32m✓[39m client/src/pages/MyPerformance.directReports.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 563[2mms[22m[39m
+ [32m✓[39m client/src/lib/permissions.test.tsx [2m([22m[2m11 tests[22m[2m)[22m[33m 602[2mms[22m[39m
+ [32m✓[39m client/src/pages/PmcProgramme.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 1228[2mms[22m[39m
+   [33m[2m✓[22m[39m PmcProgramme[2m > [22mshows the month table with planned, actual and variance, and the money cards [33m379[2mms[22m[39m
+ [32m✓[39m client/src/pages/CashFlowMonthly.export.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 916[2mms[22m[39m
+[90mstderr[2m | client/src/components/OwnProfileCard.test.tsx[2m > [22m[2mOwnProfileCard[2m > [22m[2masks for a drawing before saving a signature, then saves the drawn one
+[22m[39mNot implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+
+[90mstderr[2m | client/src/components/OwnProfileCard.test.tsx[2m > [22m[2mOwnProfileCard[2m > [22m[2masks for a drawing before saving a signature, then saves the drawn one
+[22m[39mNot implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+
+ [32m✓[39m client/src/components/OwnProfileCard.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 897[2mms[22m[39m
+ [32m✓[39m client/src/pages/InvestOptionsCompare.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 969[2mms[22m[39m
+ [32m✓[39m client/src/components/PmcImportGuide.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 812[2mms[22m[39m
+ [32m✓[39m client/src/pages/PmcProgramme.export.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 1482[2mms[22m[39m
+   [33m[2m✓[22m[39m PmcProgramme Excel export[2m > [22mputs the export button in the same block as the programme table [33m421[2mms[22m[39m
+   [33m[2m✓[22m[39m PmcProgramme Excel export[2m > [22mexports the same headers and rows as the programme table on screen (English) [33m358[2mms[22m[39m
+ [32m✓[39m client/src/components/P6ActivitiesTable.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 2327[2mms[22m[39m
+   [33m[2m✓[22m[39m P6ActivitiesTable (Q-66)[2m > [22mshows the page the server read, with the file's totals; a row without dates says so instead of inventing them [33m481[2mms[22m[39m
+   [33m[2m✓[22m[39m P6ActivitiesTable (Q-66)[2m > [22mthe search and the next page ask the server again (the file is never sent whole) [33m751[2mms[22m[39m
+   [33m[2m✓[22m[39m P6ActivitiesTable (Q-66)[2m > [22ma column header asks the SERVER to sort the whole file (not this page), from the first page; pressed again, descending [33m606[2mms[22m[39m
+ [32m✓[39m client/src/pages/ServiceDocuments.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 1208[2mms[22m[39m
+ [32m✓[39m client/src/pages/TrialData.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 816[2mms[22m[39m
+ [32m✓[39m client/src/pages/LicensingConsole.access.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 830[2mms[22m[39m
+   [33m[2m✓[22m[39m LicensingConsole follows the platform-administrator rule[2m > [22ma platform administrator sends the catalog request and gets the controls [33m324[2mms[22m[39m
+ [32m✓[39m client/src/pages/InvestMarketPrices.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 1833[2mms[22m[39m
+   [33m[2m✓[22m[39m DASHIO Invest: market prices by district on screen (step 8)[2m > [22mopens on a Riyadh district with REGA's average, range and count, and the source named [33m397[2mms[22m[39m
+   [33m[2m✓[22m[39m DASHIO Invest: market prices by district on screen (step 8)[2m > [22msays when the assumed price is under the lowest registered sale, and when it is inside the range [33m354[2mms[22m[39m
+   [33m[2m✓[22m[39m DASHIO Invest: market prices by district on screen (step 8)[2m > [22mputs the district average into the sale price on one press, confirms it and offers the calculation [33m337[2mms[22m[39m
+   [33m[2m✓[22m[39m DASHIO Invest: market prices by district on screen (step 8)[2m > [22mreads in English and Urdu with the property type translated [33m346[2mms[22m[39m
+ [32m✓[39m client/src/pages/StrategyScenarios.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 488[2mms[22m[39m
+ [32m✓[39m client/src/pages/PmoControlLinks.interaction.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 896[2mms[22m[39m
+   [33m[2m✓[22m[39m PmoControlLinks[2m > [22mcreates a governed risk-to-action link from authorized project records [33m314[2mms[22m[39m
+ [32m✓[39m client/src/components/store/scenes/QuoteBuilderScene.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 612[2mms[22m[39m
+ [32m✓[39m client/src/pages/ProjectImports.grid.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 775[2mms[22m[39m
+   [33m[2m✓[22m[39m ProjectImports: the review grid (Q-66, I68)[2m > [22mPOSITIVE: the analysed file is shown in the grid, read-only, every required field a column (the one not found with none), in this screen's words [33m330[2mms[22m[39m
+ [32m✓[39m client/src/pages/DailyReportEntries.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 1031[2mms[22m[39m
+   [33m[2m✓[22m[39m DailyReportEntries (Q-82 batch 2)[2m > [22ma double-click on a figure of an open report opens it; save sends that report, field and value; the same value cannot be saved [33m387[2mms[22m[39m
+ [32m✓[39m client/src/lib/useMasterPlanDrawingLayout.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 534[2mms[22m[39m
+ [32m✓[39m client/src/lib/urduHelpers.test.tsx [2m([22m[2m11 tests[22m[2m)[22m[33m 616[2mms[22m[39m
+ [32m✓[39m client/src/pages/LicensingConsole.screenStates.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 793[2mms[22m[39m
+ [32m✓[39m client/src/components/SourceNotice.test.tsx [2m([22m[2m8 tests[22m[2m)[22m[33m 625[2mms[22m[39m
+ [32m✓[39m client/src/components/MaterialReservations.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 932[2mms[22m[39m
+ [32m✓[39m client/src/pages/EosLiabilityCard.export.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 931[2mms[22m[39m
+ [32m✓[39m client/src/components/SectionResilience.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 556[2mms[22m[39m
+ [32m✓[39m client/src/components/ScheduleCompare.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 576[2mms[22m[39m
+ [32m✓[39m client/src/pages/ProjectResources.interaction.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 1642[2mms[22m[39m
+   [33m[2m✓[22m[39m ProjectResources interaction[2m > [22msubmits a bounded resource record and shows its defined allocation denominator [33m748[2mms[22m[39m
+   [33m[2m✓[22m[39m ProjectResources interaction[2m > [22mkeeps submitted fields and renders only the localized error after a failed resource write [33m397[2mms[22m[39m
+ [32m✓[39m client/src/pages/ServiceDashboard.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 1053[2mms[22m[39m
+ [32m✓[39m client/src/pages/UserGuide.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 970[2mms[22m[39m
+ [32m✓[39m client/src/components/FieldShell.tabs.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 597[2mms[22m[39m
+ [32m✓[39m client/src/pages/SupportCenter.access.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 1220[2mms[22m[39m
+   [33m[2m✓[22m[39m SupportCenter resolve control follows tenant.manage[2m > [22ma support manager can resolve the open ticket [33m377[2mms[22m[39m
+ [32m✓[39m client/src/pages/CommercialChain.nextStep.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 1349[2mms[22m[39m
+   [33m[2m✓[22m[39m commercial chain empty lists (D-28, G-170)[2m > [22meach empty list has its next step; the button puts the cursor in that form [33m566[2mms[22m[39m
+   [33m[2m✓[22m[39m commercial chain empty lists (D-28, G-170)[2m > [22mwith no subcontract yet, the certificate list sends the person to the contract form first; with one, to the certificate form [33m340[2mms[22m[39m
+ [32m✓[39m client/src/components/CheckedForm.serverError.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[33m 634[2mms[22m[39m
+ [32m✓[39m client/src/pages/d64Registers.checkedForm.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 746[2mms[22m[39m
+ [32m✓[39m client/src/components/SiteMessageDraftCard.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 445[2mms[22m[39m
+ [32m✓[39m client/src/pages/SetupWizard.access.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 821[2mms[22m[39m
+ [32m✓[39m client/src/pages/LicensingConsole.interaction.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 1005[2mms[22m[39m
+   [33m[2m✓[22m[39m LicensingConsole[2m > [22msends a governed Master Plan limit for the current tenant license [33m470[2mms[22m[39m
+ [32m✓[39m client/src/pages/CommercialChain.screenStates.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 1027[2mms[22m[39m
+   [33m[2m✓[22m[39m CommercialChain screen states[2m > [22ma failed read shows the error once, with a retry that refetches the chain lists [33m374[2mms[22m[39m
+ [32m✓[39m client/src/pages/ProjectRegistry.keyboard.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 1123[2mms[22m[39m
+   [33m[2m✓[22m[39m ProjectRegistry keyboard access[2m > [22mprovides labelled creation fields and a predictable keyboard focus path [33m393[2mms[22m[39m
+   [33m[2m✓[22m[39m ProjectRegistry keyboard access[2m > [22mfilters only projects returned by the authorized registry query [33m315[2mms[22m[39m
+ [32m✓[39m client/src/components/pmc/ProgressCurve.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 837[2mms[22m[39m
+ [32m✓[39m client/src/lib/domTables.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[33m 559[2mms[22m[39m
+ [32m✓[39m client/src/pages/RedeemCode.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 877[2mms[22m[39m
+   [33m[2m✓[22m[39m where a customer enters the free-access code (2026-12-24)[2m > [22mhas one box, sends the code, and asks for no card, price or phone number [33m339[2mms[22m[39m
+ [32m✓[39m client/src/components/pmc/SourcePercentages.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 554[2mms[22m[39m
+ [32m✓[39m client/src/pages/DesignPreview.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 3371[2mms[22m[39m
+   [33m[2m✓[22m[39m /design-preview[2m > [22moffers the three directions and shows identity, colours, fonts, every component and the two screens in frames of 390 and 1280 [33m1003[2mms[22m[39m
+   [33m[2m✓[22m[39m /design-preview[2m > [22mswitching direction changes the data-direction of the page and the frames' addresses; dark mode is offered only where the direction has it [33m1110[2mms[22m[39m
+   [33m[2m✓[22m[39m /design-preview[2m > [22mprints no Arabic-Indic or Persian digit in any of the three languages [33m744[2mms[22m[39m
+ [32m✓[39m client/src/pages/BillingRegister.interaction.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 1359[2mms[22m[39m
+   [33m[2m✓[22m[39m BillingRegister[2m > [22missues a structured invoice with the displayed VAT calculation [33m627[2mms[22m[39m
+ [32m✓[39m client/src/components/ds/tableSort.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 1012[2mms[22m[39m
+   [33m[2m✓[22m[39m useTableSort (hand-built tables)[2m > [22mkeeps the given order until a header is pressed, then sorts names with digits as numbers (بلوك 2 before بلوك 10) [33m390[2mms[22m[39m
+ [32m✓[39m client/src/pages/AutopilotPreview.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 861[2mms[22m[39m
+ [32m✓[39m client/src/components/QuickSearch.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 832[2mms[22m[39m
+ [32m✓[39m client/src/pages/LevelEntry.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[33m 486[2mms[22m[39m
+ [32m✓[39m client/src/components/ProjectRemoval.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 726[2mms[22m[39m
+ [32m✓[39m client/src/pages/ProjectQualityInspections.interaction.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 1338[2mms[22m[39m
+   [33m[2m✓[22m[39m ProjectQualityInspections[2m > [22msubmits an inspection and exposes the governed next transition [33m823[2mms[22m[39m
+ [32m✓[39m client/src/components/P6ImportImpact.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 590[2mms[22m[39m
+ [32m✓[39m client/src/components/pmc/NahedhBilling.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 813[2mms[22m[39m
+ [32m✓[39m client/src/components/ScheduleBaselineAdopt.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 553[2mms[22m[39m
+ [32m✓[39m client/src/pages/PmoDashboard.access.test.tsx [2m([22m[2m1 test[22m[2m)[22m[33m 441[2mms[22m[39m
+[90mstderr[2m | client/src/lib/visitStats.test.tsx[2m > [22m[2mvisitor measurement (coordinator, 2026-12-23)[2m > [22m[2msends a pressed store button by its name and the page's path, and nothing typed
+[22m[39mNot implemented: HTMLFormElement's requestSubmit() method
+
+ [32m✓[39m client/src/lib/visitStats.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[33m 503[2mms[22m[39m
+ [32m✓[39m client/src/components/store/ProductStage.lazy.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 496[2mms[22m[39m
+ [32m✓[39m client/src/pages/ServiceSiteTest.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 1132[2mms[22m[39m
+ [32m✓[39m client/src/pages/ServiceAutomation.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 1052[2mms[22m[39m
+ [32m✓[39m client/src/pages/EosLiabilityCard.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 647[2mms[22m[39m
+ [32m✓[39m client/src/pages/ProjectContracts.export.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 635[2mms[22m[39m
+ [32m✓[39m client/src/components/store/scenes/CashflowSimulatorScene.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 605[2mms[22m[39m
+ [32m✓[39m client/src/pages/ProjectRegistry.screenStates.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 676[2mms[22m[39m
+ [32m✓[39m client/src/pages/ProjectInvoicesPanel.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 835[2mms[22m[39m
+ [32m✓[39m client/src/pages/FreeVatTemplate.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 444[2mms[22m[39m
+ [32m✓[39m client/src/pages/BillingRegister.screenStates.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 664[2mms[22m[39m
+ [32m✓[39m client/src/components/ColumnChoice.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 662[2mms[22m[39m
+ [32m✓[39m client/src/pages/ProjectImportHub.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 512[2mms[22m[39m
+ [32m✓[39m client/src/pages/ServiceAppRepair.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 965[2mms[22m[39m
+ [32m✓[39m client/src/components/layout/pageLayout.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 616[2mms[22m[39m
+ [32m✓[39m client/src/pages/ProjectEmployees.screenStates.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 681[2mms[22m[39m
+ [32m✓[39m client/src/design/screens/screens.test.tsx [2m([22m[2m90 tests[22m[2m)[22m[33m 4446[2mms[22m[39m
+ [32m✓[39m client/src/pages/CashFlowMonthly.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 676[2mms[22m[39m
+ [32m✓[39m client/src/components/ProjectBoardAttention.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 521[2mms[22m[39m
+ [32m✓[39m client/src/pages/ProjectNotifications.fieldReport.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 577[2mms[22m[39m
+ [32m✓[39m client/src/components/store/StoreAccountButton.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 489[2mms[22m[39m
+ [32m✓[39m client/src/pages/ProjectProfitability.screenStates.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 684[2mms[22m[39m
+ [32m✓[39m client/src/components/OwnTwoStepCard.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 765[2mms[22m[39m
+ [32m✓[39m client/src/pages/PayrollPanel.screenStates.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 550[2mms[22m[39m
+ [32m✓[39m client/src/components/TwoStepRequirementCard.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 697[2mms[22m[39m
+ [32m✓[39m client/src/components/RequireAuth.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 802[2mms[22m[39m
+   [33m[2m✓[22m[39m RequireAuth (Q-84)[2m > [22mthe session ending mid-work keeps the page and the typed draft, shows the notice, and does not send the person to the sign-in page [33m362[2mms[22m[39m
+ [32m✓[39m client/src/components/ChoosePasswordForm.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 697[2mms[22m[39m
+ [32m✓[39m client/src/pages/MyPerformance.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 755[2mms[22m[39m
+ [32m✓[39m client/src/components/loadFailures.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 469[2mms[22m[39m
+ [32m✓[39m client/src/components/PmoRollups.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 689[2mms[22m[39m
+ [32m✓[39m client/src/components/store/ClosedTry.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 520[2mms[22m[39m
+ [32m✓[39m client/src/components/ErrorBoundary.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 623[2mms[22m[39m
+ [32m✓[39m client/src/components/ProjectStart.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 692[2mms[22m[39m
+ [32m✓[39m client/src/components/RoleTemplateUpdatesCard.interaction.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 656[2mms[22m[39m
+ [32m✓[39m client/src/components/dailyReport/ReportCorrections.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 666[2mms[22m[39m
+ [32m✓[39m client/src/components/ImportDiffPreview.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 469[2mms[22m[39m
+ [32m✓[39m client/src/components/FieldShell.back.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 471[2mms[22m[39m
+ [32m✓[39m client/src/components/PmoSetupGuide.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 493[2mms[22m[39m
+ [32m✓[39m client/src/pages/Home.guest.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 803[2mms[22m[39m
+   [33m[2m✓[22m[39m public PROJECT OS website[2m > [22mpresents the operating model, capabilities and secure entry in English [33m322[2mms[22m[39m
+ [32m✓[39m client/src/pages/ProjectClaims.workflow.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 1322[2mms[22m[39m
+   [33m[2m✓[22m[39m ProjectClaims workflow[2m > [22mcreates a project-scoped claim and approves it with an explicit bounded amount [33m859[2mms[22m[39m
+ [32m✓[39m client/src/components/UnitJump.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 725[2mms[22m[39m
+ [32m✓[39m client/src/components/pmc/ProjectPercentages.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 628[2mms[22m[39m
+ [32m✓[39m client/src/components/SectionActions.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 641[2mms[22m[39m
+ [32m✓[39m client/src/components/pageTemplate.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 459[2mms[22m[39m
+ [32m✓[39m client/src/pages/ProjectImports.results.interaction.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 894[2mms[22m[39m
+   [33m[2m✓[22m[39m ProjectImports result history[2m > [22mshows saved per-row upsert outcomes after the user explicitly opens the record [33m357[2mms[22m[39m
+ [32m✓[39m client/src/components/ReportPeriodTabs.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 428[2mms[22m[39m
+ [32m✓[39m client/src/pages/ProjectProfitability.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 572[2mms[22m[39m
+ [32m✓[39m client/src/pages/InvestSensitivity.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 716[2mms[22m[39m
+ [32m✓[39m client/src/components/SectionMessage.screenStates.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 577[2mms[22m[39m
+[90mstderr[2m | client/src/pages/ProjectImportKind.test.tsx[2m > [22m[2mProjectImportKind (Q-56 1)[2m > [22m[2mPOSITIVE: each kind shows its own import screen and title, and nothing else
+[22m[39mError: [vitest] No "useLocation" export is defined on the "wouter" mock. Did you forget to return it from "vi.mock"?
+If you need to partially mock a module, you can use "importOriginal" helper inside:
+
+    at VitestMocker.createError [90m(file:///home/runner/work/project-os/project-os/[39mnode_modules/[4m.pnpm[24m/vitest@2.1.9_@types+node@24.7.0_jsdom@30.0.1_@noble+hashes@1.8.0__lightningcss@1.30.1/node_modules/[4mvitest[24m/dist/chunks/execute.2pr0rHgK.js:321:19[90m)[39m
+    at Object.get [90m(file:///home/runner/work/project-os/project-os/[39mnode_modules/[4m.pnpm[24m/vitest@2.1.9_@types+node@24.7.0_jsdom@30.0.1_@noble+hashes@1.8.0__lightningcss@1.30.1/node_modules/[4mvitest[24m/dist/chunks/execute.2pr0rHgK.js:389:22[90m)[39m
+    at MasterPlanSiteMap [90m(/home/runner/work/project-os/project-os/[39mclient/src/components/MasterPlanSiteMap.tsx:404:24[90m)[39m
+    at Object.react_stack_bottom_frame [90m(/home/runner/work/project-os/project-os/[39mnode_modules/[4m.pnpm[24m/react-dom@19.2.1_react@19.2.1/node_modules/[4mreact-dom[24m/cjs/react-dom-client.development.js:25904:20[90m)[39m
+    at renderWithHooks [90m(/home/runner/work/project-os/project-os/[39mnode_modules/[4m.pnpm[24m/react-dom@19.2.1_react@19.2.1/node_modules/[4mreact-dom[24m/cjs/react-dom-client.development.js:7662:22[90m)[39m
+    at updateFunctionComponent [90m(/home/runner/work/project-os/project-os/[39mnode_modules/[4m.pnpm[24m/react-dom@19.2.1_react@19.2.1/node_modules/[4mreact-dom[24m/cjs/react-dom-client.development.js:10166:19[90m)[39m
+    at beginWork [90m(/home/runner/work/project-os/project-os/[39mnode_modules/[4m.pnpm[24m/react-dom@19.2.1_react@19.2.1/node_modules/[4mreact-dom[24m/cjs/react-dom-client.development.js:11778:18[90m)[39m
+    at runWithFiberInDEV [90m(/home/runner/work/project-os/project-os/[39mnode_modules/[4m.pnpm[24m/react-dom@19.2.1_react@19.2.1/node_modules/[4mreact-dom[24m/cjs/react-dom-client.development.js:874:13[90m)[39m
+    at performUnitOfWork [90m(/home/runner/work/project-os/project-os/[39mnode_modules/[4m.pnpm[24m/react-dom@19.2.1_react@19.2.1/node_modules/[4mreact-dom[24m/cjs/react-dom-client.development.js:17641:22[90m)[39m
+    at workLoopSync [90m(/home/runner/work/project-os/project-os/[39mnode_modules/[4m.pnpm[24m/react-dom@19.2.1_react@19.2.1/node_modules/[4mreact-dom[24m/cjs/react-dom-client.development.js:17469:41[90m)[39m {
+  [stack]: [36m[Getter/Setter][39m,
+  [message]: [32m'[vitest] No "useLocation" export is defined on the "wouter" mock. Did you forget to return it from "vi.mock"?\n'[39m +
+    [32m'If you need to partially mock a module, you can use "importOriginal" helper inside:\n'[39m,
+  codeFrame: [32m'vi\x1B[33m.\x1B[39m\x1B[34mmock\x1B[39m(\x1B[35mimport\x1B[39m(\x1B[32m"wouter"\x1B[39m)\x1B[33m,\x1B[39m \x1B[35masync\x1B[39m (importOriginal) \x1B[33m=>\x1B[39m {\n'[39m +
+    [32m'  \x1B[35mconst\x1B[39m actual \x1B[33m=\x1B[39m \x1B[35mawait\x1B[39m \x1B[34mimportOriginal\x1B[39m()\n'[39m +
+    [32m'  \x1B[35mreturn\x1B[39m {\n'[39m +
+    [32m'    \x1B[33m...\x1B[39mactual\x1B[33m,\x1B[39m\n'[39m +
+    [32m'    \x1B[90m// your mocked methods\x1B[39m\n'[39m +
+    [32m'  }\n'[39m +
+    [32m'})'[39m
+}
+
+The above error occurred in the <MasterPlanSiteMap> component.
+
+React will try to recreate this component tree from scratch using the error boundary you provided, SectionErrorBoundary.
+
+[Section] render failed Error R-TJRJJ
+
+ [32m✓[39m client/src/pages/ProjectImportKind.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 477[2mms[22m[39m
+ [32m✓[39m client/src/lib/chunkReload.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 402[2mms[22m[39m
+ [32m✓[39m client/src/pages/EvmCalculator.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 792[2mms[22m[39m
+ [32m✓[39m client/src/components/PmcRowEffects.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 527[2mms[22m[39m
+ [32m✓[39m client/src/components/store/scenes/MenuProfitScene.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 406[2mms[22m[39m
+ [32m✓[39m client/src/components/BudgetTreeSection.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 484[2mms[22m[39m
+ [32m✓[39m client/src/pages/ProjectAdvisor.test.tsx [2m([22m[2m1 test[22m[2m)[22m[33m 648[2mms[22m[39m
+ [32m✓[39m client/src/pages/TenantAdministration.loading.test.tsx [2m([22m[2m1 test[22m[2m)[22m[33m 374[2mms[22m[39m
+ [32m✓[39m client/src/components/sectionFailureCode.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 426[2mms[22m[39m
+ [32m✓[39m client/src/pages/MyPerformance.screenStates.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 601[2mms[22m[39m
+ [32m✓[39m client/src/components/ReleaseNotice.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 448[2mms[22m[39m
+ [32m✓[39m client/src/components/OperationalRoleGuide.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 544[2mms[22m[39m
+ [32m✓[39m client/src/pages/d65Registers.checkedForm.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 751[2mms[22m[39m
+ [32m✓[39m client/src/components/PageActions.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 684[2mms[22m[39m
+ [32m✓[39m client/src/pages/ProjectRegistry.access.test.tsx [2m([22m[2m1 test[22m[2m)[22m[33m 647[2mms[22m[39m
+ [32m✓[39m client/src/pages/ProjectRegistry.fieldCheck.test.tsx [2m([22m[2m1 test[22m[2m)[22m[33m 696[2mms[22m[39m
+   [33m[2m✓[22m[39m ProjectRegistry creation form checks its own fields[2m > [22mnames an empty project code beside its field and sends nothing [33m324[2mms[22m[39m
+ [32m✓[39m client/src/components/store/scenes/registry.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 552[2mms[22m[39m
+ [32m✓[39m client/src/pages/DesignPreviewFrame.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 840[2mms[22m[39m
+ [32m✓[39m client/src/pages/ProjectDataExport.interaction.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 864[2mms[22m[39m
+   [33m[2m✓[22m[39m ProjectDataExport[2m > [22mexports the selected project module and format in the current language [33m351[2mms[22m[39m
+ [32m✓[39m client/src/pages/SupportCenter.fieldCheck.test.tsx [2m([22m[2m1 test[22m[2m)[22m[33m 540[2mms[22m[39m
+ [32m✓[39m client/src/pages/ZeroDataEntryExample.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 617[2mms[22m[39m
+ [32m✓[39m client/src/ssr/storeEntry.seed.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 614[2mms[22m[39m
+ [32m✓[39m client/src/components/VillaBlockTable.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 648[2mms[22m[39m
+ [32m✓[39m client/src/pages/ProjectChanges.contractImpact.test.tsx [2m([22m[2m1 test[22m[2m)[22m[33m 501[2mms[22m[39m
+ [32m✓[39m client/src/components/SectionFailed.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 604[2mms[22m[39m
+[90mstderr[2m | client/src/components/WeeklyDeckSlides.chartColours.test.tsx[2m > [22m[2mQ-29 (P-100): the weekly and monthly charts are coloured in the PDF too[2m > [22m[2mevery bar and line carries a resolved six-digit colour, never var(--chart-N) (a canvas snapshot draws that black)
+[22m[39mNot implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+
+[90mstderr[2m | client/src/components/WeeklyDeckSlides.chartColours.test.tsx[2m > [22m[2mQ-29 (P-100): the weekly and monthly charts are coloured in the PDF too[2m > [22m[2mseries get different colours
+[22m[39mNot implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+
+ [32m✓[39m client/src/components/WeeklyDeckSlides.chartColours.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 480[2mms[22m[39m
+ [32m✓[39m client/src/components/store/RatingBar.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 725[2mms[22m[39m
+ [32m✓[39m client/src/pages/CollectionsTry.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 463[2mms[22m[39m
+ [32m✓[39m client/src/components/GovernedProjectControlLink.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 501[2mms[22m[39m
+ [32m✓[39m client/src/components/store/PoliciesLink.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 467[2mms[22m[39m
+ [32m✓[39m client/src/components/DashboardSectionReporter.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 423[2mms[22m[39m
+ [32m✓[39m client/src/components/OfflineCopyNotice.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 626[2mms[22m[39m
+ [32m✓[39m client/src/components/AIChatBox.checkedForm.test.tsx [2m([22m[2m1 test[22m[2m)[22m[33m 652[2mms[22m[39m
+ [32m✓[39m client/src/lib/pmcTabGuide.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 475[2mms[22m[39m
+ [32m✓[39m client/src/components/store/firstPaint.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 445[2mms[22m[39m
+ [32m✓[39m client/src/components/ui/field.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 373[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m757 passed[39m[22m[2m | [22m[33m251 skipped[39m[90m (1008)[39m
+[2m      Tests [22m [1m[32m7242 passed[39m[22m[2m | [22m[33m1521 skipped[39m[90m (8763)[39m
+[2m   Start at [22m 18:58:17
+[2m   Duration [22m 682.58s[2m (transform 31.20s, setup 65.26s, collect 711.45s, tests 763.09s, environment 263.40s, prepare 76.22s)[22m
+
