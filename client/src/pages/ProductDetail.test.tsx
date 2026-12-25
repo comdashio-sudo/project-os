@@ -279,6 +279,8 @@ describe("product page (V4.0 §02)", () => {
       expect(container.querySelector('[data-cta="try-tool"]')?.textContent, language).toBe({ ar: "جرّبه الآن على أرقامك", en: "Try it now on your own figures", ur: "ابھی اپنے اعداد پر آزمائیں" }[language]);
       expect(container.querySelector('[data-section="hero-facts"]')?.textContent, language).toContain({ ar: "لا يُباع بعد", en: "Not on sale yet", ur: "ابھی فروخت نہیں" }[language]);
       expect(container.textContent, language).not.toMatch(/بعد الشراء|after you buy|خریداری کے بعد|حين تُفتح الأداة|when the tool opens/i);
+      // live check 2026-12-25, 22:00: the price is paid once, so the page never speaks of a subscription
+      expect(container.textContent, language).not.toMatch(/الاشتراك|subscription|سبسکرپشن/i);
       cleanup();
     }
   });
