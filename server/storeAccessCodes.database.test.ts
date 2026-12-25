@@ -6,7 +6,8 @@ import type { TrpcContext } from "./_core/context";
 import { getDb } from "./db";
 import { assertToolOperation, getToolAccess } from "./productTrials";
 import { appRouter } from "./routers";
-import { accessEnd, redeemAccessCode, resetAccessCodeLimitsForTests } from "./storeAccessCodes";
+import { accessEnd, freeAccessOf, redeemAccessCode, resetAccessCodeLimitsForTests } from "./storeAccessCodes";
+import { sampleInvestInput } from "@shared/investFeasibility";
 import { isTestDatabaseUrl } from "./testing/testDatabase";
 
 // every tool counts as open here except the ones a test closes, and none has a closed period (its days would stand still, shared/ownFilePause.ts)
@@ -185,11 +186,47 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("the owner's 
     closed.add("INVEST");
     const made = await make();
     expect((await listed(made.id)).state).toBe("tool_closed");
-    expect(await caller("gala").storeAccess.redeem({ code: made.code })).toEqual({ opened: false, product: "INVEST", endsAt: null });
+    expect(await caller("gala").storeAccess.redeem({ code: made.code })).toEqual({ opened: false, product: "INVEST", endsAt: null, experimental: false });
     expect((await caller("gala").productTrials.access({ product: "INVEST" })).state).not.toBe("paid");
     expect((await listed(made.id)).people).toHaveLength(0);
     closed.clear();
     expect(await caller("gala").storeAccess.redeem({ code: made.code })).toMatchObject({ opened: true });
+  });
+
+  it("the owner's own code opens a closed tool on his own account only, marked as not yet checked; nobody else gets in, by the code or around it", async () => {
+    closed.add("INVEST");
+    const sample = { data: sampleInvestInput(), format: "csv" as const };
+    const mine = await make({ maxPeople: 5 });
+    // before he uses a code, being the owner is not enough; and a customer with the same code stays out
+    expect(await answer(caller("admin").investSimulator.export(sample))).toBe("PROJECT_OS_OWN_FILE_CLOSED");
+    expect(await caller("hadi").storeAccess.redeem({ code: mine.code })).toMatchObject({ opened: false });
+    expect(await answer(caller("hadi").investSimulator.export(sample))).toBe("PROJECT_OS_OWN_FILE_CLOSED");
+    expect(await caller("admin").storeAccess.redeem({ code: mine.code })).toMatchObject({ opened: true, experimental: true });
+    expect(await caller("admin").productTrials.access({ product: "INVEST" })).toMatchObject({ state: "paid", experimental: true });
+    const csv = await caller("admin").investSimulator.export(sample);
+    expect(csv.fileName).toMatch(/^EXPERIMENTAL-/);
+    expect(Buffer.from(csv.base64, "base64").toString("utf8").split("\r\n")[0]).toContain("تجريبي، لم يجتز فحص الدقة");
+    // an account that opened the tool while it was open does not carry on once it closes
+    expect(await answer(caller("faye").investSimulator.export(sample))).toBe("PROJECT_OS_OWN_FILE_CLOSED");
+    // the owner ends it himself, and it is closed to him too
+    const grant = (await listed(mine.id)).people.find(person => person.email === email("admin"))!;
+    await caller("admin").storeAccess.endAccess({ grantId: grant.grantId });
+    expect(await answer(caller("admin").investSimulator.export(sample))).toBe("PROJECT_OS_OWN_FILE_CLOSED");
+    // an open tool is never marked
+    closed.clear();
+    const again = await make();
+    await caller("admin").storeAccess.redeem({ code: again.code });
+    expect((await caller("admin").productTrials.access({ product: "INVEST" })).experimental).toBe(false);
+    expect((await caller("admin").investSimulator.export(sample)).fileName).toBe("dashio-invest.csv");
+  });
+
+  it("days given on a closed tool run, and a later closing holds them still", async () => {
+    const start = new Date("2027-03-01T09:00:00.000Z"), now = Date.parse("2027-03-20T09:00:00.000Z");
+    const id = randomUUID(), code = await make({ maxPeople: 2 });
+    await (await db()).execute(sql`INSERT INTO store_access_grants (id, code_id, product_code, user_id, starts_at, ends_at) VALUES (${id}, ${code.id}, 'AUTOPILOT', ${ids.dina}, ${start.toISOString()}::timestamptz, ${new Date(start.getTime() + 10 * DAY).toISOString()}::timestamptz)`);
+    const during = { AUTOPILOT: [{ from: "2027-02-01T00:00:00Z" }] }, after = { AUTOPILOT: [{ from: "2027-03-05T00:00:00Z" }] };
+    expect((await freeAccessOf(ids.dina, "AUTOPILOT", now, during)).open).toBe(false);
+    expect((await freeAccessOf(ids.dina, "AUTOPILOT", now, after)).open).toBe(true);
   });
 
   it("guessing is stopped after ten tries in ten minutes, and a wrong code says nothing more than wrong", async () => {

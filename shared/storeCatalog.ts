@@ -177,6 +177,8 @@ export const OWN_FILE_CLOSED_PERIODS: Readonly<Record<string, readonly ClosedPer
   COLLECTIONS: [{ from: CLOSED_BY_972 }],
   AUTOPILOT: [{ from: CLOSED_BY_972 }],
 };
+/** What every screen and file of a closed tool says when the store owner opens it on his own account by his own code (server/storeAccessCodes.ts ownerPreviewOpen). */
+export const EXPERIMENTAL_WORDS = { ar: "تجريبي، لم يجتز فحص الدقة", en: "EXPERIMENTAL: not yet passed its accuracy check", ur: "تجرباتی، درستگی کی جانچ پاس نہیں ہوئی", sheet: "تجريبي" } as const;
 export const OWN_FILE_CLOSED_LINE: Readonly<Record<"ar" | "en" | "ur", string>> = {
   ar: "نراجع دقة الأداة على ملفات أكثر، ونفتح التجربة على ملفك قريباً. اترك رقمك ونخبرك.",
   en: "We are checking the tool's accuracy on more files, and will open the trial on your own file soon. Leave your number and we will tell you.",

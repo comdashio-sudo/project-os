@@ -9,6 +9,7 @@ import { IMPORT_HUB_READERS, REPORTS_HUB_READERS, SITE_HUB_READERS, type PageKey
 import { RouteBoundary } from "./components/RouteBoundary";
 import { useDropFirstPaint } from "./components/store/firstPaint";
 import { isFramedPath } from "./components/framedPath";
+import { ClosedTry } from "./components/store/ClosedTry";
 import { ownFileOpen, ownFileOpenSlug } from "@shared/storeCatalog";
 import { useEffect } from "react";
 import { Suspense, lazy, type ComponentType } from "react";
@@ -128,16 +129,11 @@ function withAuth(Component: ComponentType<any>) {
 const ProtectedDesignPreview = withAuth(lazyPage(DesignPreview));
 const ProtectedDesignFrame = withAuth(lazyPage(DesignPreviewFrame));
 const ProtectedProfile = withAuth(UserProfile);
-// Owner, 2026-12-23 («لا يوجد قبول لاي خطأ»): a tool in OWN_FILE_CLOSED (shared/storeCatalog.ts) takes no buyer's own file or figures yet. Its trial page
-// sends the visitor, before any sign-in, to the tool's own page at its form: the ready example is there, said to be one, with the line and the form.
-function ClosedTry({ slug }: { slug: string }) {
-  useEffect(() => { window.location.replace(`/products/${slug}#lead`); }, [slug]);
-  return null;
-}
-const closedOr = <P extends object>(tool: string, slug: string, Page: ComponentType<P>): ComponentType<P> => (ownFileOpen(tool) ? Page : () => <ClosedTry slug={slug} />);
+// a tool still closed to buyers' own files (client/src/components/store/ClosedTry.tsx): the visitor goes to its form, only the owner's own account can open it
+const closedOr = <P extends object>(tool: string, slug: string, Page: ComponentType<P>): ComponentType<P> => (ownFileOpen(tool) ? Page : (props: P) => <ClosedTry slug={slug}><Page {...props} /></ClosedTry>);
 // the try-out sign-up (/try/<slug>) of a tool still closed to buyers' own files goes to the tool's lead form like its screen does, before any sign-in,
 // so the page, the server and the catalogue agree (browser tools open their example through toolStaticPath and never reach /try/)
-const closedBySlug = (Page: ComponentType<{ params: { slug: string } }>) => (props: { params: { slug: string } }) => (ownFileOpenSlug(props.params.slug) ? <Page {...props} /> : <ClosedTry slug={props.params.slug} />);
+const closedBySlug = (Page: ComponentType<{ params: { slug: string } }>) => (props: { params: { slug: string } }) => (ownFileOpenSlug(props.params.slug) ? <Page {...props} /> : <ClosedTry slug={props.params.slug}><Page {...props} /></ClosedTry>);
 const ProtectedTryTool = closedBySlug(withAuth(storePage(lazy(() => import("./pages/TryTool")))));
 const ProtectedZeroDataEntryTry = closedOr("ZERO_DATA_ENTRY", "zero-data-entry", withAuth(ZeroDataEntryTry));
 const ProtectedCollectionsTry = closedOr("COLLECTIONS", "collections", withAuth(CollectionsTry));
