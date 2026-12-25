@@ -25,7 +25,7 @@
   function hoursAr(n) { return n === 1 ? 'ساعة واحدة' : n === 2 ? 'ساعتين' : n1(n) + (n > 2 && n <= 10 && n % 1 === 0 ? ' ساعات' : ' ساعة'); }
   function why(code, id) {
     var x = W.staff.filter(function (s) { return s.id === id; })[0];
-    return { off: L('يوم إجازة', 'day off'), leave: L('غائب هذا اليوم', 'away that day'), shift: L('لا يعمل هذه الوردية', 'does not work this shift'), busy: L('لديه وردية في اليوم نفسه', 'already has a shift that day'), hours: L('يتجاوز ' + x.max + ' ساعة', 'goes over ' + x.max + ' hours'), rest: L('راحته أقل من ' + W.rules.rest + ' ساعة', 'rests less than ' + W.rules.rest + ' hours'), run: L('أكثر من ' + W.rules.run + ' أيام متتالية', 'more than ' + W.rules.run + ' days in a row'), role: L('ليس دوره', 'not their role') }[code];
+    return { off: L('يوم إجازة', 'day off'), leave: L('غياب مسجّل', 'away that day'), shift: L('وردية مستثناة', 'does not work this shift'), busy: L('وردية أخرى في اليوم نفسه', 'already has a shift that day'), hours: L('فوق ' + x.max + ' ساعة', 'goes over ' + x.max + ' hours'), rest: L('راحة أقل من ' + W.rules.rest + ' ساعة', 'rests less than ' + W.rules.rest + ' hours'), run: L('أكثر من ' + W.rules.run + ' أيام متتالية', 'more than ' + W.rules.run + ' days in a row'), role: L('دور آخر', 'not their role') }[code];
   }
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
   function places(n) { return DK.lang === 'en' ? n + (n === 1 ? ' empty place' : ' empty places') : n === 1 ? 'مكان فارغ' : n === 2 ? 'مكانان فارغان' : n + (n <= 10 ? ' أماكن فارغة' : ' مكاناً فارغاً'); }
@@ -35,9 +35,9 @@
     var s = $('#state'), bad = c.clashes.length, any = W.staff.some(function (x) { return plan[x.id].some(Boolean); });
     s.dataset.tone = bad ? 'bad' : c.missing ? 'warn' : 'good';
     s.textContent = bad || c.missing ? [bad ? clashes(bad) : '', c.missing ? places(c.missing) : ''].filter(Boolean).join(L(' و', ' and ')) : L('الأسبوع مكتمل بلا تعارض', 'The week is full, with no clash');
-    var full = c.met + L(' من ', ' of ') + c.need + L(' مكاناً مغطاة', ' places covered'); s.appendChild(el('small', '', full + ' · ' + (!any && own ? L('لم يُوزّع بعد', 'not filled yet') : c.missing && !bad && own ? L('لم نجد لها أحداً دون كسر قاعدة', 'nobody found for them without breaking a rule') : bad ? L('جدول لا يُعتمد كما هو', 'not safe to publish as it is') : L('كل راحة وإجازة وسقف ساعات محفوظ', 'every rest, day off and hour limit kept'))));
+    var full = c.met + L(' من ', ' of ') + c.need + L(' مكاناً مغطاة', ' places covered'); s.appendChild(el('small', '', full + ' · ' + (!any && own ? L('لم يُوزّع بعد', 'not filled yet') : c.someone && !bad && own ? L('يمكن ملء بعضها', 'some of them can be filled') : c.missing && !bad && own ? L('لا أحد متاح لها دون كسر قاعدة', 'nobody is free for them without breaking a rule') : bad ? L('جدول لا يُعتمد كما هو', 'not safe to publish as it is') : L('كل راحة وإجازة وسقف ساعات محفوظ', 'every rest, day off and hour limit kept'))));
     if (!own) { $('#fix').hidden = $('#hand').hidden = false; $('#fix').disabled = false; $('#fix').textContent = L('أصلح الجدول', 'Fix the week'); $('#hand').textContent = L('ارجع إلى الجدول اليدوي', 'Back to the hand-made week'); $('#undo').hidden = true; return; }
-    var hold = any && !bad && c.missing; $('#fix').hidden = past() || (any && !bad && !c.missing); $('#fix').dataset.keep = hold ? '1' : ''; $('#fix').disabled = $('#hand').disabled = Boolean(busy);
+    var hold = any && !bad && c.someone; $('#fix').hidden = past() || (any && !bad && !c.someone); $('#fix').dataset.keep = hold ? '1' : ''; $('#fix').disabled = $('#hand').disabled = Boolean(busy);
     $('#fix').textContent = busy ? L('يوزّع الآن…', 'Filling…') : hold ? L('املأ الفارغ فقط', 'Fill the empty places only') : L('وزّع الأسبوع', 'Fill the week');
     $('#hand').hidden = past() || !any || bad > 0; $('#hand').textContent = L('أعد التوزيع من جديد', 'Fill it again from scratch'); $('#undo').hidden = past() || !undo.length; $('#undo').textContent = L('تراجع', 'Undo');
   }
@@ -52,7 +52,7 @@
       for (var d = 0; d < 7; d++) {
         var td = r.insertCell(), cell = plan[x.id][d], b = el('button', 'c'); b.type = 'button'; if (d !== onDay) td.dataset.hide = '';
         if (cell) { b.dataset.k = kindOf(cell.s); b.appendChild(el('b', '', shift(cell.s))); if (many()) b.appendChild(el('small', '', role(cell.r))); }
-        else if (E.away(x, d)) { b.dataset.off = ''; b.textContent = x.off.indexOf(d) >= 0 ? L('إجازة', 'Off') : L('غائب', 'Away'); } else b.textContent = past() ? '' : '+';
+        else if (E.away(x, d)) { b.dataset.off = ''; b.textContent = x.off.indexOf(d) >= 0 ? L('إجازة', 'Off') : L('غياب', 'Away'); } else b.textContent = past() ? '' : '+';
         if (past()) b.disabled = true;
         if (bad[x.id + d]) b.dataset.bad = '';
         b.setAttribute('aria-pressed', String(Boolean(picked && picked.id === x.id && picked.d === d)));
@@ -74,9 +74,9 @@
     var x = W.staff.filter(function (s) { return s.id === picked.id; })[0], d = picked.d, cur = plan[x.id][d];
     box.appendChild(el('h3', '', name(x.id) + ' · ' + day(d))); var opts = el('div', 'opts'); box.appendChild(opts);
     function option(label, note, bad, on, val) { var b = el('button', '', label); b.type = 'button'; b.appendChild(el('small', bad ? 'x' : '', note)); b.setAttribute('aria-pressed', String(on)); b.addEventListener('click', function () { change(function (p) { p[x.id][d] = val; }); }); opts.appendChild(b); }
-    option(L('بلا وردية', 'No shift'), L('يرتاح هذا اليوم', 'Rests that day'), false, !cur, null);
+    option(L('بلا وردية', 'No shift'), L('راحة هذا اليوم', 'Rests that day'), false, !cur, null);
     W.shifts.forEach(function (s) { x.roles.forEach(function (r) { var p = E.clone(plan); p[x.id][d] = null; var no = E.blocks(W, p, x.id, d, s.id, r); option(shift(s.id) + (many() ? ' · ' + role(r) : ''), no.length ? L('لا يناسب: ', 'Does not fit: ') + no.map(function (k) { return why(k, x.id); }).join(L('، ', ', ')) : L('مناسب', 'Fits'), no.length > 0, Boolean(cur && cur.s === s.id && cur.r === r), { s: s.id, r: r }); }); });
-    if (!own) return; var gone = x.leave.indexOf(d) >= 0, b = el('button', '', gone ? L('عاد، يستطيع العمل', 'Back, can work') : L('غائب هذا اليوم', 'Away this day')); b.type = 'button'; b.id = 'away'; b.appendChild(el('small', '', gone ? L('يُتاح من جديد في ' + date(M.add(at, d)), 'Free again on ' + date(M.add(at, d))) : L(cur ? 'تُرفع ورديته، ولا يُوزّع عليه شيء' : 'لا يُوزّع عليه شيء', cur ? 'Their shift is taken off and nothing is given to them' : 'Nothing is given to them')));
+    if (!own) return; var gone = x.leave.indexOf(d) >= 0, b = el('button', '', gone ? L('ألغِ الغياب', 'Back, can work') : L('سجّل غياب هذا اليوم', 'Away this day')); b.type = 'button'; b.id = 'away'; b.appendChild(el('small', '', gone ? L('متاح من جديد في ' + date(M.add(at, d)), 'Free again on ' + date(M.add(at, d))) : L(cur ? 'تُرفع الوردية، ولا يُوزّع شيء في هذا اليوم' : 'لا يُوزّع شيء في هذا اليوم', cur ? 'Their shift is taken off and nothing is given to them' : 'Nothing is given to them')));
     b.addEventListener('click', function () { change(function (p) { p[x.id][d] = null; leave(x.id, d, !gone); }); }); opts.appendChild(b);
   }
   /** Why each of them cannot, the first few by name: a list of thirty reasons is not an answer. */
@@ -86,23 +86,27 @@
     function item(tone, title, body) { var li = el('li'); li.dataset.tone = tone; li.appendChild(el('b', '', title)); li.appendChild(document.createTextNode(body)); ul.appendChild(li); }
     c.clashes.forEach(function (x) {
       var n = name(x.id);
-      if (x.kind === 'leave') item('bad', n + ' · ' + day(x.day), L('عليه وردية في يوم غيابه.', 'Has a shift on a day they are away.'));
-      else if (x.kind === 'shift') item('bad', n + ' · ' + day(x.day), L('عليه وردية ' + shift(x.shift) + '، وكتبت أنه لا يعملها.', 'Has the ' + shift(x.shift) + ' shift, which you said they do not work.'));
-      else if (x.kind === 'rest' && x.from < 0) item('bad', n + ' · ' + day(x.day), L('يرتاح ' + hoursAr(x.gap) + ' فقط بعد آخر وردية له في الأسبوع السابق، وقاعدتك ' + W.rules.rest + '.', 'Rests only ' + n1(x.gap) + ' hours after their last shift of the week before; your rule is ' + W.rules.rest + '.'));
-      else if (x.kind === 'off') item('bad', n + ' · ' + day(x.day), L('عليه وردية في يوم إجازته.', 'Has a shift on a day off.'));
-      else if (x.kind === 'rest') item('bad', n + ' · ' + day(x.day), L('يرتاح ' + (x.gap <= 0 ? 'أقل من ساعة' : hoursAr(x.gap)) + ' فقط بين نهاية وردية ' + day(x.from) + ' وبداية وردية ' + day(x.day) + '، وقاعدتك ' + W.rules.rest + '.', 'Rests ' + (x.gap <= 0 ? 'under an hour' : 'only ' + n1(x.gap) + ' hours') + ' between the end of ' + day(x.from) + '’s shift and the start of ' + day(x.day) + '’s; your rule is ' + W.rules.rest + '.'));
-      else if (x.kind === 'hours') item('bad', n, L('ساعاته ' + x.hours + '، وسقفه ' + x.max + '.', 'Has ' + x.hours + ' hours; the limit is ' + x.max + '.'));
-      else if (x.kind === 'run') item('bad', n + ' · ' + day(x.day), L('يعمل ' + x.run + ' أيام متتالية، وقاعدتك ' + W.rules.run + '.', 'Works ' + x.run + ' days in a row; your rule is ' + W.rules.run + '.'));
-      else item('bad', n + ' · ' + day(x.day), L('وُضع في دور ليس دوره.', 'Placed in a role that is not theirs.'));
+      if (x.kind === 'leave') item('bad', n + ' · ' + day(x.day), L('وردية في يوم غياب.', 'Has a shift on a day they are away.'));
+      else if (x.kind === 'shift') item('bad', n + ' · ' + day(x.day), L('وردية ' + shift(x.shift) + '، وهي مستثناة في بيانات فريقك.', 'Has the ' + shift(x.shift) + ' shift, which you said they do not work.'));
+      else if (x.kind === 'rest' && x.from < 0) item('bad', n + ' · ' + day(x.day), L('الراحة ' + hoursAr(x.gap) + ' فقط بعد آخر وردية في الأسبوع السابق، وقاعدتك ' + W.rules.rest + '.', 'Rests only ' + n1(x.gap) + ' hours after their last shift of the week before; your rule is ' + W.rules.rest + '.'));
+      else if (x.kind === 'off') item('bad', n + ' · ' + day(x.day), L('وردية في يوم إجازة.', 'Has a shift on a day off.'));
+      else if (x.kind === 'rest') item('bad', n + ' · ' + day(x.day), L('الراحة ' + (x.gap <= 0 ? 'أقل من ساعة' : hoursAr(x.gap)) + ' فقط بين نهاية وردية ' + day(x.from) + ' وبداية وردية ' + day(x.day) + '، وقاعدتك ' + W.rules.rest + '.', 'Rests ' + (x.gap <= 0 ? 'under an hour' : 'only ' + n1(x.gap) + ' hours') + ' between the end of ' + day(x.from) + '’s shift and the start of ' + day(x.day) + '’s; your rule is ' + W.rules.rest + '.'));
+      else if (x.kind === 'hours') item('bad', n, L('الساعات ' + x.hours + '، والسقف ' + x.max + '.', 'Has ' + x.hours + ' hours; the limit is ' + x.max + '.'));
+      else if (x.kind === 'run') item('bad', n + ' · ' + day(x.day), L(x.run + ' أيام متتالية، وقاعدتك ' + W.rules.run + '.', 'Works ' + x.run + ' days in a row; your rule is ' + W.rules.run + '.'));
+      else item('bad', n + ' · ' + day(x.day), L('وردية في دور غير مسجّل.', 'Placed in a role that is not theirs.'));
     });
-    c.proof.forEach(function (x) {
-      var r = x.role !== null && many() ? role(x.role) : '', team = r ? L('أصحاب هذا الدور', 'the people in this role') : L('فريقك', 'your team');
-      if (x.kind === 'day') item('warn', day(x.day) + (r ? ' · ' + r : ''), L('تحتاج ' + x.need + '، و' + (x.have ? 'المتاح في هذا اليوم ' + x.have : 'لا أحد متاح في هذا اليوم') + '. لا توزيع يكفي قبل أن تضيف شخصاً أو تغيّر إجازة.', 'You need ' + x.need + ' and ' + (x.have ? 'only ' + x.have : 'nobody') + ' can work that day. No filling can cover it until you add someone or move a day off.'));
-      else if (x.kind === 'places') item('warn', r || L('ورديات الأسبوع', 'Shifts in the week'), L('تحتاج ' + x.need + ' وردية، وأقصى ما يعمله ' + team + ' ' + x.have + ' مع الإجازات والأيام المتتالية. الفرق لا يغطيه أي توزيع.', 'You need ' + x.need + ' shifts and ' + team + ' can work ' + x.have + ' at most, with days off and days in a row. No filling covers the difference.'));
-      else item('warn', r || L('ساعات الأسبوع', 'Hours in the week'), L('تحتاج ' + hoursAr(x.need) + '، وأقصى ما يعمله ' + team + ' ' + hoursAr(x.have) + '. الفرق لا يغطيه أي توزيع.', 'You need ' + n1(x.need) + ' hours and ' + team + ' may work ' + n1(x.have) + ' at most. No filling covers the difference.'));
+    var week = c.proof.filter(function (x) { return x.kind !== 'day'; }), told = {}, empty = own && !W.staff.some(function (x) { return plan[x.id].some(Boolean); });
+    week.forEach(function (x) {
+      var r = x.role !== null && many() ? role(x.role) : '', t = L('فريقك لا يكفي هذا الأسبوع', 'Your team is too small for this week') + (r ? ' · ' + r : '');
+      if (x.kind === 'places') item('warn', t, L('تحتاج ' + x.need + ' وردية، وأقصى ما يمكن مع الإجازات والأيام المتتالية ' + x.have + '. ينقصك ' + (x.need - x.have) + '، ولا يغطيها أي توزيع.', 'You need ' + x.need + ' shifts; with days off and days in a row, ' + x.have + ' is the most there can be. You are ' + (x.need - x.have) + ' short, and no filling covers that.'));
+      else item('warn', t, L('تحتاج ' + hoursAr(x.need) + '، ومجموع سقف الساعات ' + hoursAr(x.have) + '. ينقصك ' + hoursAr(x.need - x.have) + '، ولا يغطيها أي توزيع.', 'You need ' + n1(x.need) + ' hours and the hour limits add up to ' + n1(x.have) + '. You are ' + n1(x.need - x.have) + ' hours short, and no filling covers that.'));
+    });
+    c.proof.filter(function (x) { return x.kind === 'day'; }).forEach(function (x) { // a day with too few people: one line for the day, the places left open in it, and who is off
+      var gaps = c.short.filter(function (k) { return k.day === x.day && (x.role === null || k.role === x.role); }), off = W.staff.filter(function (p) { return E.away(p, x.day) && (x.role === null || p.roles.indexOf(x.role) >= 0); }).map(function (p) { return name(p.id); }); if (!empty) gaps.forEach(function (k) { told[k.day + k.shift + '|' + k.role] = 1; });
+      item('warn', day(x.day) + (x.role !== null && many() ? ' · ' + role(x.role) : '') + L(': تحتاج ' + x.need + '، والمتاح ' + (x.have || 'لا أحد'), ': you need ' + x.need + ', ' + (x.have || 'nobody') + ' can work'), (empty || !gaps.length ? '' : L('بقي بلا أحد: ', 'Left open: ') + gaps.map(function (k) { return shift(k.shift) + (many() ? ' ' + role(k.role) : '') + (k.need - k.have > 1 ? ' ×' + (k.need - k.have) : ''); }).join(L('، ', ', ')) + '. ') + (off.length ? L('في إجازة أو غياب: ', 'Off or away: ') + off.slice(0, 6).join(L('، ', ', ')) + (off.length > 6 ? L(' و' + (off.length - 6) + ' غيرهم', ' and ' + (off.length - 6) + ' more') : '') + '. ' : '') + L('أضف شخصاً أو انقل إجازة.', 'Add someone or move a day off.'));
     });
     if (own && !W.staff.some(function (x) { return plan[x.id].some(Boolean); })) { item(c.proof.length ? 'warn' : 'good', L('لم يُوزّع هذا الأسبوع بعد', 'This week is not filled yet'), L('اضغط «وزّع الأسبوع»، أو املأ الخانات بيدك.', 'Press “Fill the week”, or fill the boxes by hand.')); return; }
-    c.short.forEach(function (s) {
+    c.short.filter(function (s) { return !told[s.day + s.shift + '|' + s.role]; }).forEach(function (s) {
       var k = E.candidates(W, plan, s.day, s.shift, s.role), can = k.can.slice(0, 3).map(function (q) { return name(q.id); });
       item('warn', day(s.day) + ' · ' + shift(s.shift) + (many() ? ' ' + role(s.role) : ''), L('ينقص ' + (s.need - s.have) + ' من ' + s.need + '. ', (s.need - s.have) + ' of ' + s.need + ' missing. ') + (can.length ? L('يستطيع: ', 'Can take it: ') + can.join(L('، ', ', ')) + '.' : !k.cannot.length ? L('لا أحد في فريقك يعمل هذا الدور.', 'Nobody on your team works this role.') : L('لا أحد متاح الآن: ', 'Nobody is free now: ') + reasons(k.cannot) + '.'));
     });
@@ -116,9 +120,9 @@
     var r = E.absent(W, plan, absWho, absDay);
     function item(tone, title, body, next) { var li = el('li'); li.dataset.tone = tone; li.appendChild(el('b', '', title)); if (body) li.appendChild(document.createTextNode(body)); if (next) { var row = el('div', 'row'), bt = el('button', 'sm', L('طبّق هذا البديل', 'Use this replacement')); bt.type = 'button'; bt.addEventListener('click', function () { if (own) change(function (p) { Object.keys(p).forEach(function (k) { p[k] = next[k]; }); leave(absWho, absDay, true); }); else { W = r.week; plan = next; } onDay = absDay; picked = null; draw(); DK.toast(L('عُدّل الجدول وأُعيد فحصه', 'The week was changed and checked again')); }); row.appendChild(bt); li.appendChild(row); } ul.appendChild(li); }
     var others = r.who.cannot.filter(function (k) { return k.id !== absWho; });
-    if (!r.open) { item('good', L('لا وردية له هذا اليوم', 'No shift that day'), L('غيابه لا يؤثر في الجدول.', 'Their absence changes nothing.')); return; }
-    r.who.can.slice(0, 2).forEach(function (k, i) { var p = E.clone(r.plan); p[k.id][absDay] = r.open; item('good', name(k.id) + L(' يأخذها مباشرة', ' can take it directly'), L('ساعاته الآن ' + n1(k.hours) + ' وتصبح ' + n1(k.hours + E.len(E.shiftOf(W, r.open.s))) + '.', 'Has ' + n1(k.hours) + ' hours now, ' + n1(k.hours + E.len(E.shiftOf(W, r.open.s))) + ' after.'), p); });
-    if (!r.who.can.length) r.swaps.slice(0, 2).forEach(function (s) { item('good', L('تبديل: ' + name(s.takes) + ' مكانه', 'Swap: ' + name(s.takes) + ' takes it'), L('و' + name(s.to) + ' يأخذ وردية ' + shift(s.gives.s) + ' ' + day(s.gives.day) + ' عنه.', name(s.to) + ' takes over the ' + (own ? shift(s.gives.s) : shift(s.gives.s).toLowerCase()) + ' shift on ' + day(s.gives.day) + '.'), s.plan); });
+    if (!r.open) { item('good', L('لا وردية في هذا اليوم', 'No shift that day'), L('الغياب لا يؤثر في الجدول.', 'Their absence changes nothing.')); return; }
+    r.who.can.slice(0, 2).forEach(function (k, i) { var p = E.clone(r.plan); p[k.id][absDay] = r.open; item('good', L('البديل: ' + name(k.id), name(k.id) + ' can take it directly'), L('الساعات الآن ' + n1(k.hours) + ' وتصبح ' + n1(k.hours + E.len(E.shiftOf(W, r.open.s))) + '.', 'Has ' + n1(k.hours) + ' hours now, ' + n1(k.hours + E.len(E.shiftOf(W, r.open.s))) + ' after.'), p); });
+    if (!r.who.can.length) r.swaps.slice(0, 2).forEach(function (s) { item('good', L('تبديل: ' + name(s.takes) + ' بدلاً من ' + name(absWho), 'Swap: ' + name(s.takes) + ' takes it'), L('وتنتقل وردية ' + shift(s.gives.s) + ' ' + day(s.gives.day) + ' إلى ' + name(s.to) + '.', name(s.to) + ' takes over the ' + (own ? shift(s.gives.s) : shift(s.gives.s).toLowerCase()) + ' shift on ' + day(s.gives.day) + '.'), s.plan); });
     if (!r.who.can.length && !r.swaps.length) item('bad', L('لا بديل بلا كسر قاعدة', 'No replacement without breaking a rule'), others.length ? reasons(others) + '.' : L('لا أحد غيره في فريقك يعمل هذا الدور.', 'Nobody else on your team works this role.'));
   }
   function drawSide(c) {
@@ -127,7 +131,7 @@
     box.appendChild(TRYOUT.stepper({ label: L('أقل راحة بين ورديتين', 'Least rest between shifts'), value: W.rules.rest, step: 1, min: own ? 0 : 6, max: 16, unit: L('ساعة', 'h'), on: function (v) { W = Object.assign({}, W, { rules: { rest: v, run: W.rules.run } }); if (own) { T.rules.rest = v; save(); } redrawData(); } }));
     box.appendChild(TRYOUT.stepper({ label: L('أكثر أيام متتالية', 'Most days in a row'), value: W.rules.run, step: 1, min: 3, max: 7, unit: L('يوم', 'days'), on: function (v) { W = Object.assign({}, W, { rules: { rest: W.rules.rest, run: v } }); if (own) { T.rules.run = v; save(); } redrawData(); } }));
   }
-  function redrawData() { var c = E.check(W, plan); c.all = E.cover(W, plan); c.proof = own ? E.limits(W) : []; drawState(c); drawGrid(c); drawPick(); drawFound(c); drawAbs(); return c; }
+  function redrawData() { var c = E.check(W, plan); c.all = E.cover(W, plan); c.proof = own ? E.limits(W) : []; c.someone = c.short.some(function (s) { return E.candidates(W, plan, s.day, s.shift, s.role).can.length > 0; }); drawState(c); drawGrid(c); drawPick(); drawFound(c); drawAbs(); return c; }
   function draw() {
     drawViews(); var week = !own || tab === 'week'; $('#week').hidden = $('#below').hidden = !week; $('#setup').hidden = week; $('#how').hidden = own && !week;
     $('.hero h1').innerHTML = L(D.ar, D.en)[own ? 'h1Own' : 'h1']; $('.hero .lead').textContent = L(D.ar, D.en)[own ? 'leadOwn' : 'lead']; $('#honest').textContent = L(D.ar, D.en)[own ? 'honestOwn' : 'honest']; $('#toOwn').hidden = own; $('#rulesS').hidden = past();
@@ -174,7 +178,7 @@
     var lines = [[L('التاريخ', 'Date'), L('اليوم', 'Day'), L('الاسم', 'Name'), L('الدور', 'Role'), L('الوردية', 'Shift'), L('من', 'From'), L('إلى', 'To'), L('الساعات', 'Hours')]];
     days.forEach(function (d) { W.shifts.forEach(function (s) { W.staff.forEach(function (x) { var k = plan[x.id][d]; if (k && k.s === s.id) lines.push([own ? serial(iso(d)) : '', day(d), name(x.id), role(k.r), shift(s.id), clock(s.start), clock(s.end), E.len(s)]); }); }); });
     var q = "'" + i2 + "'!", last = Math.max(2, lines.length), sum = function (r) { return 'SUMIFS(' + q + '$H$2:$H$' + last + ',' + q + '$C$2:$C$' + last + ',A' + r + ')'; };
-    W.staff.forEach(function (x, i) { wall.push([name(x.id)].concat(days.map(function (d) { var k = plan[x.id][d]; return k ? shift(k.s) + ' ' + hours(E.shiftOf(W, k.s)) + (many() ? ' ' + role(k.r) : '') : E.away(x, d) ? (x.off.indexOf(d) >= 0 ? L('إجازة', 'Off') : L('غائب', 'Away')) : ''; }), [{ t: 'n', v: E.hoursOf(W, plan, x.id), f: sum(i + 3) }])); });
+    W.staff.forEach(function (x, i) { wall.push([name(x.id)].concat(days.map(function (d) { var k = plan[x.id][d]; return k ? shift(k.s) + ' ' + hours(E.shiftOf(W, k.s)) + (many() ? ' ' + role(k.r) : '') : E.away(x, d) ? (x.off.indexOf(d) >= 0 ? L('إجازة', 'Off') : L('غياب', 'Away')) : ''; }), [{ t: 'n', v: E.hoursOf(W, plan, x.id), f: sum(i + 3) }])); });
     var hrs = [[L('الاسم', 'Name'), L('ساعات الأسبوع', 'Hours this week'), L('السقف', 'Limit'), L('المتبقي', 'Left'), L('عدد الورديات', 'Shifts')]].concat(W.staff.map(function (x, i) { var r = i + 2, h = E.hoursOf(W, plan, x.id); return [name(x.id), { t: 'n', v: h, f: sum(r) }, x.max, { t: 'n', v: Math.round((x.max - h) * 100) / 100, f: 'C' + r + '-B' + r }, { t: 'n', v: plan[x.id].filter(Boolean).length, f: 'COUNTIFS(' + q + '$C$2:$C$' + last + ',A' + r + ')' }]; }));
     var need = [[L('اليوم', 'Day'), L('الوردية', 'Shift'), L('الدور', 'Role'), L('المطلوب', 'Needed'), L('المغطى', 'Covered'), L('الناقص', 'Missing')]]; E.cover(W, plan).sort(function (a, b) { return a.day - b.day; }).forEach(function (k) { if (k.need || k.have) need.push([day(k.day), shift(k.shift), role(k.role), k.need, k.have, Math.max(0, k.need - k.have)]); });
     var look = [[L('ما يحتاج قرارك', 'What needs your decision'), '']].concat(Array.prototype.map.call(document.querySelectorAll('#found li'), function (li) { return [li.firstChild.textContent, li.lastChild === li.firstChild ? '' : li.lastChild.textContent]; }));
