@@ -3,6 +3,7 @@ import React from "react";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { SERVICE_WAYS, wayTool } from "@shared/storeServiceWays";
 import { DELIVERIES } from "@shared/storeDeliveries";
 import { AI_SERVICES, aiServicePath, LEAD_SERVICES, SERVICE_GROUPS, STORE_SERVICES, serviceAnchor, servicePath, servicesOf } from "@shared/storeServices";
 
@@ -76,6 +77,22 @@ describe("a group's page", () => {
       cleanup();
     }
     expect(shown.sort()).toEqual(["ar", "en", "ur"].flatMap(language => Object.keys(DELIVERIES).map(id => `${language} ${id}`)).sort());
+  });
+
+  it("offers the ways to get the same result where a tool of ours does the job, and promises no own-file use of a closed tool", () => {
+    for (const language of ["ar", "en", "ur"] as const) for (const group of SERVICE_GROUPS) {
+      state.language = language; state.group = group.id;
+      const { container } = render(<Services />);
+      expect(Array.from(container.querySelectorAll("[data-ways]")).map(box => box.getAttribute("data-ways"))).toEqual(servicesOf(group.id).map(service => service.id).filter(id => SERVICE_WAYS[id]));
+      for (const box of Array.from(container.querySelectorAll<HTMLElement>("[data-ways]"))) {
+        const way = SERVICE_WAYS[box.getAttribute("data-ways")!];
+        expect(box.querySelectorAll("li")).toHaveLength(way.auto ? 3 : 2);
+        expect(box.querySelector('[data-cta="way-tool"]')?.getAttribute("href")).toBe(wayTool(way.tool).path);
+        if (!wayTool(way.tool).own && language === "en") expect(box.querySelector('[data-way="self"]')?.textContent).toContain("ready example");
+        if (way.auto) expect(box.querySelector('[data-cta="way-auto"]')?.getAttribute("href")).toBe("/services/automation#small-automation");
+      }
+      cleanup();
+    }
   });
 
   it("holds each service with what the buyer receives, what we need, what is outside, its price and its order button", () => {
