@@ -1,4 +1,5 @@
 import { useAuth } from "@/_core/hooks/useAuth";
+import "@/workspace.css";
 import { AppShell, DirectionProvider, type Crumb, type NavItem } from "@/components/ds";
 import { SourceNotice } from "@/components/SectionResilience";
 import { useLanguage } from "@/contexts/LanguageContext";
