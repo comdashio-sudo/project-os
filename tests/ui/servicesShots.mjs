@@ -35,7 +35,7 @@ const audit = () => {
     if (back) { const [a, b] = [light(front), light(back)].sort((x, y) => y - x); const ratio = (a + 0.05) / (b + 0.05); if (ratio < (px >= 24 || (px >= 18.66 && Number(s.fontWeight) >= 700) ? 3 : 4.5)) faint.push(`${text} (${ratio.toFixed(2)})`); }
   }
   return { titles: document.querySelectorAll("h1").length, title: document.querySelector("h1")?.textContent?.trim() ?? "", wide: document.documentElement.scrollWidth - document.documentElement.clientWidth, height: document.documentElement.scrollHeight, small, faint, cut,
-    arabic: [...document.querySelectorAll("#services *, .sv-page *")].filter(el => !el.closest('.sl-top') && [...el.childNodes].some(node => node.nodeType === 3 && /[\u0600-\u06FF]/.test(node.textContent))).map(el => el.textContent.trim().slice(0, 40)).slice(0, 4) };
+    arabic: [...document.querySelectorAll("#services *, .sv-page *")].filter(el => !el.closest('.sl-top, [lang=ar]') && [...el.childNodes].some(node => node.nodeType === 3 && /[\u0600-\u06FF]/.test(node.textContent))).map(el => el.textContent.trim().slice(0, 40)).slice(0, 4) };
 };
 
 const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM || undefined });
@@ -49,7 +49,7 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
   page.on("pageerror", error => errors.push(String(error).slice(0, 200)));
   const at = name => `${lang} ${width} ${name}`;
   const settle = async () => { await page.waitForLoadState("networkidle").catch(() => undefined); await page.evaluate(() => document.fonts.ready); await page.waitForTimeout(400); };
-  const open = async url => { errors.length = 0; await page.goto(`${BASE_URL}${url}`, { waitUntil: "domcontentloaded" }); await settle(); };
+  const open = async url => { errors.length = 0; await page.mouse.move(0, 0); /* a button under the pointer of the last press would be measured in its hover colour */ await page.goto(`${BASE_URL}${url}`, { waitUntil: "domcontentloaded" }); await settle(); };
   const file = name => path.join(OUT, `${lang}-${width}-${name}.png`);
   const look = async (name, titles = 1) => {
     const facts = await page.evaluate(audit);
@@ -70,9 +70,10 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
   await page.locator("#services img").evaluateAll(images => images.forEach(image => { image.loading = "eager"; })); await settle();
   await page.locator("#services").screenshot({ path: file("02-section") });
   const links = await page.locator("#services a[data-service]").evaluateAll(all => all.map(link => link.getAttribute("href")));
-  if (links.length !== 21) fail(at("store"), `${links.length} services on the front, not 21`);
+  if (links.length !== 22) fail(at("store"), `${links.length} services on the front, not 22`);
+  if ((await page.locator("#services a[data-lead]").count()) !== 5) fail(at("store"), "not five leading services");
   const speeds = await page.locator("#services a[data-service] [data-speed]").count(), ai = await page.locator("#services a[data-ai-service] .sv-state").count();
-  if (speeds !== 42 || ai !== 9) fail(at("store"), `${speeds} speeds and ${ai} AI states on the front, not 42 and 9`);
+  if (speeds !== 44 || ai !== 9) fail(at("store"), `${speeds} speeds and ${ai} AI states on the front, not 44 and 9`);
 
   await open("/services"); await look("all"); await still();
   await page.locator("img").evaluateAll(images => images.forEach(image => { image.loading = "eager"; })); await settle();
@@ -85,6 +86,27 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
     if (lang === "ar" || group === "planning" || group === "ai") await page.screenshot({ path: file(`${10 + index}-${group}-full`), fullPage: true });
     await page.locator("[data-sample]").screenshot({ path: file(`${20 + index}-${group}-sample`) });
   }
+  // a service's older page: open, and one press from the form with the service chosen
+  await open("/products/p6-small"); await look("old-page"); await page.screenshot({ path: file("35-old-page") });
+  if (await page.locator('[data-section="testing"]').count()) fail(at("old-page"), "a service reads as a tool under test");
+  await page.locator('.pd-hero [data-cta="custom-service"]').click(); await page.waitForURL(/\/services\/planning#order-p6-small$/); await settle();
+  if (!/1,119/.test(await page.locator("[data-order=form] .sv-chosen").innerText())) fail(at("old-page"), "the form does not hold the service");
+  await page.screenshot({ path: file("36-old-page-order") });
+  // the worked sample of documents to Excel: a row pressed is framed on its paper and enlarged under it; the other two problems; both files open
+  await open("/services/documents-to-excel"); await look("documents"); await still();
+  await page.screenshot({ path: file("40-documents-full"), fullPage: true });
+  for (const [tab, name] of [[0, "stamp"], [1, "missing"], [2, "copy"]]) {
+    await page.locator(".dx-tabs button").nth(tab).click(); await settle(); await look(`documents-${name}`);
+    await page.locator("[data-sample=documents]").screenshot({ path: file(`41-documents-${name}`) });
+  }
+  await page.locator(".dx-tabs button").nth(0).click(); await page.locator(".dx-out tbody tr").nth(8).click(); await settle();
+  if (!(await page.locator(".dx-out tbody tr").nth(8).getAttribute("data-on").then(value => value !== null))) fail(at("documents"), "a pressed row is not chosen");
+  await page.locator("[data-sample=documents]").screenshot({ path: file("42-documents-last-row") });
+  for (const cta of ["open-sample", "open-scans"]) {
+    const href = await page.locator(`[data-cta=${cta}]`).getAttribute("href"), got = await page.request.get(`${BASE_URL}${href}`);
+    if (!got.ok() || (await got.body()).length < 15_000) fail(at("documents"), `${href} answers ${got.status()}`);
+  }
+  if (!/\b199\b/.test(await page.locator("[data-order=form] .sv-chosen").innerText())) fail(at("documents"), "the form does not hold the service");
   // a service's own link lands on it, under the header
   for (const link of links.filter((_, index) => index % 5 === 0)) {
     await open(link);

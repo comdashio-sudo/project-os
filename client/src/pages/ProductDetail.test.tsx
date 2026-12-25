@@ -81,14 +81,18 @@ describe("product page (V4.0 §02)", () => {
     expect(container.querySelector("[data-money-price]")).toBeNull();
   });
 
-  it("a done-for-you service shows its approved price and is ordered from the account", async () => {
+  it("a done-for-you service shows its approved price, never reads as closed, and is ordered from its own form with no account", async () => {
     const user = userEvent.setup();
     state.code = "p6-small";
     const { container } = render(<ProductDetail />);
     expect(container.querySelector('[data-price="P6_SMALL"]')?.textContent).toContain("1,119");
-    expect(container.querySelector('[data-payment="on_request"]')).toBeTruthy();
+    expect(container.querySelector('[data-section="testing"]')).toBeNull();
+    expect(container.textContent).not.toContain("قيد الاختبار");
+    expect(container.querySelector('[data-payment="after-agreement"]')?.textContent).toContain("بتحويل بنكي بعد أن نتفق كتابةً");
+    expect(container.querySelector('[data-cta="service-page"]')?.getAttribute("href")).toBe("/services/planning#p6-small");
     await user.click(container.querySelector('[data-cta="custom-service"]') as HTMLElement);
-    expect(state.startLogin).toHaveBeenCalledTimes(1);
+    expect(state.navigate).toHaveBeenCalledWith("/services/planning#order-p6-small");
+    expect(state.startLogin).not.toHaveBeenCalled();
   });
 
   it("what is coming has a page but no trial or buy button", () => {
