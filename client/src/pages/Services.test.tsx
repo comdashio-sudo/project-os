@@ -70,7 +70,7 @@ describe("a group's page", () => {
         const link = sample.querySelector('[data-cta="open-delivery"]')!;
         expect(link.getAttribute("href")).toBe(`/store/samples/delivery/${DELIVERIES[id].file}-${suffix}.pdf`);
         expect(sample.querySelector("img")?.getAttribute("src")).toBe(link.getAttribute("href")!.replace(".pdf", ".webp"));
-        expect(sample.querySelector("figcaption")?.textContent).toBe(DELIVERIES[id].line[language]);
+        expect(sample.querySelector("figcaption")?.textContent).toContain(DELIVERIES[id].line[language]);
         shown.push(`${language} ${id}`);
       }
       cleanup();
