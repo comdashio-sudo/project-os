@@ -258,7 +258,7 @@ export default function ProductDetail() {
               {/* what can be tried today, for the offers whose check is not finished: below the page's own words, because on a phone this list alone filled two
                   screens before the product's name, and its longest names ran past the edge */}
               {unlisted ? <section className="sl-panel pd-elsewhere" data-section="elsewhere"><h2 className="sl-h2 pd-h2">{t.testingNow}</h2>
-                <div className="sl-ctas">{STORE_LISTED.map(id => { const listed = offers.find(other => other.id === id); return listed ? <Link key={id} href={offerPath(listed, lang)} className="sl-btn sl-btn-ghost" data-cta="listed-tool">{listed.name ? (listed.name[lang] ?? say(listed.name, lang)) : id}</Link> : null; })}<Link href="/products#store-custom" className="sl-btn sl-btn-main" data-cta="custom-tool">{t.testingCustom}</Link></div>
+                <div className="sl-ctas">{STORE_LISTED.map(id => { const listed = offers.find(other => other.id === id); return listed?.kind === "tool" ? <Link key={id} href={offerPath(listed, lang)} className="sl-btn sl-btn-ghost" data-cta="listed-tool">{listed.name ? (listed.name[lang] ?? say(listed.name, lang)) : id}</Link> : null; })}<Link href="/products#store-custom" className="sl-btn sl-btn-main" data-cta="custom-tool">{t.testingCustom}</Link></div>
               </section> : null}
               <section className="pd-close" aria-label={offer.kind === "soon" ? u.soonReady : u.ready} data-section="close">
                 <div><h2 className="sl-h2 pd-h2">{offer.kind === "soon" ? u.soonReady : u.ready}</h2><p>{offer.kind === "soon" ? u.soonLine : u.readyLine}</p></div>

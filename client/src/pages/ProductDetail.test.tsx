@@ -93,6 +93,8 @@ describe("product page (V4.0 §02)", () => {
     expect(page.indexOf('data-section="offer-hero"')).toBeLessThan(page.indexOf('data-section="elsewhere"'));
     expect(container.querySelector('[data-section="testing"] a')).toBeNull();
     expect(container.querySelectorAll('[data-section="elsewhere"] [data-cta="listed-tool"]').length).toBeGreaterThan(3);
+    // a platform has no ready example to open (TASLEEM Money is not even on sale), so it is not named under «available now to try on a ready example»
+    expect(container.querySelector('[data-section="elsewhere"]')?.textContent).not.toMatch(/TASLEEM|مكتب إدارة المشاريع/);
   });
   it("what is still being built says that, not that it is under test", () => {
     state.code = "follow-up-whatsapp";
