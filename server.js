@@ -16,4 +16,21 @@ host.get('/_check', async (req, res) => {
 });
 host.get('/_count', async (req, res) => { const t = await login(req, O), d = (await (await fetch(base(req) + '/api/shop', { headers: { 'x-token': t, ...extra(req) } })).json()).db; res.json({ devices: d.devices.length, paid: totals([d]).paid, next: d.next }); });
 host.get('/_open', async (req, res) => { const t = await login(req, req.query.role === 'staff' ? S : O); res.send(`<script>localStorage.setItem("eslah-token",${JSON.stringify(t)});location.replace("/")</script>`); });
+// نسختان من الخادم في اللحظة نفسها: النشرتان تكتبان معاً على السجل نفسه، كل واحدة باسمها
+host.get('/_many', async (req, res) => {
+  const { tag, at, secs } = req.query, t = await login(req, S), end = +at + secs * 1000, out = { tag, ok: 0, failed: {}, nos: [] };
+  await new Promise(r => setTimeout(r, Math.max(0, +at - Date.now()))); out.started = Date.now();
+  let n = 0;
+  await Promise.all([1, 2, 3].map(async () => { while (Date.now() < end) {
+    const i = ++n, r = await fetch(base(req) + '/api/op', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-token': t, ...extra(req) }, body: JSON.stringify({ type: 'add', id: `${tag}-${at}-${i}`, name: `${tag} ${i}`, phone: '0500000000', model: 'آيفون', fault: 'الشاشة', price: 10000, deposit: 1000 }) });
+    const d = await r.json().catch(() => ({}));
+    if (r.status === 200) { out.ok++; out.nos.push(d.no ?? (d.result && d.result.no)); } else out.failed[r.status + ' ' + (d.error || '')] = (out.failed[r.status + ' ' + (d.error || '')] || 0) + 1;
+  } }));
+  out.ended = Date.now(); res.json(out);
+});
+host.get('/_audit', async (req, res) => {
+  const t = await login(req, O), d = (await (await fetch(base(req) + '/api/shop', { headers: { 'x-token': t, ...extra(req) } })).json()).db, nos = d.devices.map(x => x.no), by = {};
+  for (const x of d.devices) { const k = /^(copy\S+) /.exec(x.name); if (k) by[k[1]] = (by[k[1]] || 0) + 1; }
+  res.json({ devices: nos.length, repeated: nos.length - new Set(nos).size, next: d.next, by, paid: totals([d]).paid });
+});
 host.use(app); module.exports = host;
