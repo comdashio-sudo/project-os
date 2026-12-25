@@ -1,0 +1,32 @@
+// الفحص نفسه على الجهاز وعلى النسخة المنشورة. يكتب أجهزة تجربة، فيُشغَّل على سجل تجربة فقط.
+module.exports = async function (base, owner, staff, want, extra = {}) {
+  const out = [], ok = (name, pass, seen = '') => out.push({ name, pass: !!pass, seen });
+  const j = async (p, body, t) => { const r = await fetch(base + p, { method: body ? 'POST' : 'GET', headers: { 'Content-Type': 'application/json', ...extra, 'x-token': t || '' }, body: body && JSON.stringify(body) }); let b = {}; try { b = await r.json(); } catch {} return { s: r.status, b }; };
+  const inn = async pw => (await j('/api/login', { password: pw })).b.token, O = await inn(owner), S = await inn(staff);
+  const shop = async t => (await j('/api/shop', null, t)).b.db, op = (t, type, b) => j('/api/op', { type, ...b }, t);
+  const paid = d => d.pays.reduce((s, p) => s + p.amt, 0), dev = (x = {}) => ({ name: 'زبون فحص', phone: '0500099999', model: 'آيفون 13', fault: 'الشاشة', price: 30000, deposit: 10000, ...x });
+  const first = await shop(O);
+  ok('أجهزة الكمبيوترين كلها في سجل واحد', first.devices.length === want.devices, first.devices.length);
+  ok('مجموع المدفوع كما كان، بالهللة', first.devices.reduce((s, d) => s + paid(d), 0) === want.paid, first.devices.reduce((s, d) => s + paid(d), 0) / 100);
+  ok('إيصال قديم رقمه مكرر: الرقم يُظهر الزبونين معاً', first.devices.filter(d => d.no === 1007 || d.was === 1007).length === 2);
+  const a = await op(S, 'add', dev()), seen = (await shop(O)).devices.find(d => d.no === a.b.no);
+  ok('ما يسجّله الكاونتر الثاني يظهر عند الأول', a.s === 200 && seen && seen.price === 30000, a.s + ' ' + (a.b.error || ''));
+  const many = await Promise.all(Array.from({ length: 12 }, (_, i) => op(i % 2 ? O : S, 'add', dev({ name: 'معاً ' + i }))));
+  const nos = many.filter(r => r.s === 200).map(r => r.b.no); const now = await shop(O);
+  ok('12 تسجيلاً في اللحظة نفسها: لا رقم مكرر ولا جهاز ضائع', new Set(nos).size === nos.length && nos.every(n => now.devices.some(d => d.no === n)) && nos.length === 12, nos.length + ' نجح');
+  const two = await Promise.all([O, S].map(t => op(t, 'pay', { no: a.b.no, amt: 20000 })));
+  ok('الكاونتران يسجّلان الباقي نفسه معاً: يُقبل مرة واحدة', two.filter(r => r.s === 200).length === 1 && paid((await shop(O)).devices.find(d => d.no === a.b.no)) === 30000, two.map(r => r.s).join('، '));
+  const gone = await Promise.all([O, S].map(t => op(t, 'status', { no: a.b.no, status: 3 })));
+  ok('والجهاز نفسه لا يُسلَّم مرتين', gone.filter(r => r.s === 200).length === 1, gone.map(r => r.s).join('، '));
+  const id = 'same-' + Date.now(), r1 = await op(S, 'add', { ...dev(), id }), r2 = await op(S, 'add', { ...dev(), id });
+  ok('ضغطة مكررة أو شبكة متقطعة لا تسجّل الجهاز مرتين', r1.b.no && r1.b.no === r2.b.no);
+  const sv = await shop(S);
+  ok('الموظف يرى الباقي على كل جهاز، ولا يصله تاريخ أي مبلغ', sv.devices.length > want.devices && sv.devices.every(d => d.pays.every(p => p.at === 0)) && !('trash' in sv));
+  const bad = await Promise.all([op(S, 'del', { no: a.b.no }), op(S, 'delpay', { no: a.b.no, i: 0, at: 0 }), op(S, 'restore', { data: { devices: [] } }), op(S, 'edit', { ...dev({ deposit: 0 }), no: r1.b.no })]);
+  ok('الموظف لا يحذف جهازاً ولا مبلغاً، ولا ينقّص عربوناً', bad.every(r => r.s === 403), bad.map(r => r.s).join('، '));
+  const d1 = await op(O, 'del', { no: a.b.no }), back = await op(O, 'undel', { no: a.b.no });
+  ok('حذف بالغلط من صاحب المحل يرجع بمبالغه', d1.s === 200 && back.s === 200 && paid(back.b.db.devices.find(d => d.no === a.b.no)) === 30000);
+  const shut = [await j('/api/shop'), await j('/api/op', { type: 'add', ...dev() }), await j('/api/shop', null, 'owner.' + (Date.now() + 1e9) + '.abc'), await j('/data/shop.json'), await j('/server.js')];
+  ok('بلا كلمة سر لا يظهر شيء', shut.slice(0, 3).every(r => r.s === 401) && shut.slice(3).every(r => r.s === 404), shut.map(r => r.s).join('، '));
+  return out;
+};

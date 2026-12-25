@@ -1,0 +1,15 @@
+{
+ "name": "eslah-saree",
+ "version": "1.1.0",
+ "private": true,
+ "engines": {
+  "node": "22.x"
+ },
+ "scripts": {
+  "start": "node server.js"
+ },
+ "dependencies": {
+  "@vercel/blob": "3.0.1",
+  "express": "4.22.3"
+ }
+}

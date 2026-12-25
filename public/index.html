@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>إصلاح سريع</title>
+<style>
+:root{
+  --bg:#eef2f3; --card:#fff; --ink:#16252b; --soft:#5a6b72; --line:#d8e0e3;
+  --main:#0f5f73; --main-dark:#0a4756; --main-tint:#e3f0f3;
+  --danger:#b3261e; --danger-tint:#fdecea; --warn-tint:#fff4d9; --warn:#7a5200;
+  --s0:#3d5a80; --s0t:#e6edf6; --s1:#8a5600; --s1t:#fff0d0; --s2:#17693a; --s2t:#dcf3e3; --s3:#5a6b72; --s3t:#e9edef;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Segoe UI","Noto Sans Arabic","Geeza Pro",Tahoma,Arial,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+h1,h2,p{margin:0}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid #e39a1f;outline-offset:2px}
+.num{direction:ltr;unicode-bidi:isolate;display:inline-block;font-variant-numeric:tabular-nums}
+.soft{color:var(--soft)}
+.small{font-size:14px}
+.was{display:block;color:var(--warn);font-size:14px;font-weight:700}
+body:not([data-role=owner]) .owner{display:none!important}
+body[data-busy]{cursor:progress}
+.owe{color:var(--danger);font-weight:700}
+.paid{color:var(--s2);font-weight:700}
+
+.wrap{max-width:1120px;margin:0 auto;padding:0 16px}
+header{background:var(--main);color:#fff}
+header .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-top:14px;padding-bottom:14px}
+header h1{font-size:24px;line-height:1.3}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+.tools button{background:var(--main-dark);color:#fff;border:0;border-radius:8px;min-height:44px;padding:0 14px}
+.tools button:hover{background:#07333e}
+
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-radius:10px;padding:10px 14px;margin-top:16px}
+.bar.warn{background:var(--warn-tint);color:var(--warn)}
+.bar.bad{background:var(--danger-tint);color:var(--danger);font-weight:700}
+
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:16px 0}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;text-align:right}
+.stat:hover{border-color:var(--main)}
+.stat b{display:block;font-size:32px;line-height:1.35}
+.stat span{display:block}
+.stat .num{display:inline-block}
+.stat .hint{color:var(--soft);font-size:14px}
+
+.find{display:flex;gap:10px;flex-wrap:wrap}
+.find input{flex:1 1 260px;min-width:0;height:54px;border:2px solid var(--line);border-radius:12px;padding:0 16px;font-size:18px;background:#fff}
+.find input:focus{border-color:var(--main);outline:0}
+.btn{min-height:46px;border-radius:10px;border:1px solid var(--line);background:#fff;padding:0 16px;font-weight:600}
+.btn:hover{border-color:var(--main);color:var(--main)}
+.btn.main{background:var(--main);border-color:var(--main);color:#fff}
+.btn.main:hover{background:var(--main-dark);color:#fff}
+.btn.danger{color:var(--danger)}
+.btn.danger:hover{border-color:var(--danger);color:var(--danger)}
+.find .btn{min-height:54px;padding:0 24px;font-size:18px}
+
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.chips button{border:1px solid var(--line);background:#fff;border-radius:99px;min-height:42px;padding:0 16px}
+.chips button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+
+.list{display:grid;gap:10px;padding-bottom:40px}
+.item{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;grid-template-columns:92px 1.2fr 1.5fr 1fr 168px auto;gap:14px;align-items:center}
+.tag{background:var(--main-tint);color:var(--main-dark);border:0;border-radius:10px;padding:8px 6px;font-size:22px;font-weight:700;text-align:center;width:100%;min-height:48px}
+.tag:hover{background:#cfe5ea}
+.item strong,.item .t{display:block;overflow-wrap:anywhere}
+.item>div{min-width:0}
+.clip{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.status{height:46px;width:100%;border-radius:10px;border:1px solid transparent;font-weight:700;padding:0 10px}
+.s0{background:var(--s0t);color:var(--s0)}.s1{background:var(--s1t);color:var(--s1)}
+.s2{background:var(--s2t);color:var(--s2)}.s3{background:var(--s3t);color:var(--s3)}
+.acts{display:flex;gap:8px}
+.empty{background:var(--card);border:1px dashed #b7c4c9;border-radius:14px;padding:44px 20px;text-align:center}
+.empty .btn{margin-top:14px}
+.more{justify-self:center}
+
+dialog{border:0;border-radius:16px;padding:0;width:min(620px,calc(100vw - 24px));max-height:calc(100vh - 24px);color:var(--ink);box-shadow:0 20px 60px rgba(10,40,50,.35)}
+dialog::backdrop{background:rgba(12,34,42,.55)}
+.dlg{padding:20px}
+.dlg-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+.dlg h2{font-size:21px;line-height:1.4}
+.x{border:0;background:var(--bg);border-radius:10px;width:44px;height:44px;font-size:24px;line-height:1;flex:none}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.full{grid-column:1/-1}
+label.f{display:block;font-weight:600}
+label.f input,label.f textarea{display:block;width:100%;margin-top:4px;border:1px solid #aebcc2;border-radius:10px;padding:10px 12px;min-height:48px;background:#fff;font-weight:400}
+label.f textarea{min-height:76px;resize:vertical}
+label.f input.n{direction:ltr;text-align:right}
+label.f small{font-weight:400;color:var(--soft)}
+.err{display:block;color:var(--danger);font-size:14px;font-weight:600}
+[aria-invalid=true]{border-color:var(--danger)!important;background:var(--danger-tint)!important}
+.foot{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.live{background:var(--main-tint);border-radius:10px;padding:10px 14px}
+.bignum{font-size:56px;font-weight:800;line-height:1.2;color:var(--main);text-align:center}
+.rows{margin:0;border-top:1px solid var(--line)}
+.rows>div{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-bottom:1px solid var(--line)}
+.rows dt{color:var(--soft);flex:none}
+.rows dd{margin:0;font-weight:600;text-align:left;overflow-wrap:anywhere;min-width:0}
+.pays{width:100%;border-collapse:collapse;margin-top:6px}
+.pays td{padding:8px 0;border-bottom:1px solid var(--line);vertical-align:middle}
+.pays td+td{padding-right:12px}
+.link{border:0;background:none;color:var(--danger);min-height:40px;padding:0 8px;text-decoration:underline}
+.sub{margin:18px 0 0;font-size:17px;font-weight:700}
+.stack{display:grid;gap:10px;margin-top:16px}
+.toast{position:fixed;inset-inline:16px;bottom:18px;margin:auto;width:fit-content;max-width:calc(100vw - 32px);background:var(--ink);color:#fff;border-radius:12px;padding:12px 18px;display:flex;gap:14px;align-items:center;z-index:9}
+.toast button{border:0;background:none;color:#ffd27a;font-weight:700;text-decoration:underline;min-height:32px}
+#receipt{display:none}
+
+@media (max-width:980px){
+  .item{grid-template-columns:92px 1fr 1fr}
+  .item .c-money{grid-column:2}
+  .item .c-status{grid-column:3}
+  .item .acts{grid-column:2/-1}
+}
+@media (max-width:600px){
+  .stat{padding:12px}
+  .stat b{font-size:23px}
+  .stats{gap:10px}
+  .item{grid-template-columns:84px 1fr;gap:10px 12px}
+  .item .c-dev,.item .c-money,.item .c-status,.item .acts{grid-column:1/-1}
+  .item .acts .btn{flex:1}
+  .tools{width:100%}
+  .tools button{flex:1 1 auto;padding:0 10px}
+  .find .btn{flex:1 1 100%}
+  .grid{grid-template-columns:1fr}
+  .dlg{padding:16px}
+  .foot .btn{flex:1 1 auto}
+}
+
+/* الإيصال: يناسب طابعة الإيصالات (80 مم) والطابعة العادية */
+@media print{
+  @page{margin:4mm}
+  body.printing{background:#fff}
+  body.printing>*:not(#receipt){display:none!important}
+  body.printing #receipt{display:block;max-width:80mm;margin:0 auto;color:#000;font-size:12pt;line-height:1.5}
+  #receipt h2{text-align:center;font-size:17pt}
+  #receipt .c{text-align:center}
+  #receipt .no{border:2px solid #000;border-radius:6px;text-align:center;margin:3mm 0;padding:1mm}
+  #receipt .no b{display:block;font-size:30pt;line-height:1.2}
+  #receipt table{width:100%;border-collapse:collapse}
+  #receipt td{padding:1mm 0;border-bottom:1px dashed #777;vertical-align:top;overflow-wrap:anywhere}
+  #receipt td:first-child{white-space:nowrap;padding-left:3mm}
+  #receipt td:last-child{text-align:left;font-weight:700}
+  #receipt .total td{font-size:14pt;border-bottom:2px solid #000}
+  #receipt .end{text-align:center;margin-top:4mm;white-space:pre-line}
+}
+@media print and (min-width:130mm){
+  body.printing #receipt{max-width:125mm;font-size:14pt;border:1px solid #999;border-radius:8px;padding:8mm}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <h1 id="shopName">إصلاح سريع</h1>
+    <div class="tools">
+      <button class="owner" data-act="excel">تنزيل ملف Excel</button>
+      <button class="owner" data-act="backup">حفظ نسخة احتياطية</button>
+      <button class="owner" data-act="settings">الإعدادات</button>
+      <button data-act="logout">خروج</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div id="bars"></div>
+
+  <section class="stats" aria-label="ملخص المحل">
+    <button class="stat owner" data-act="income">
+      <span>دخل اليوم</span><b id="stToday"></b><span class="hint" id="stTodayHint"></span>
+    </button>
+    <button class="stat" data-act="filter" data-f="owe">
+      <span>باقي لنا عند الزبائن</span><b id="stOwe"></b><span class="hint" id="stOweHint"></span>
+    </button>
+  </section>
+
+  <div class="find">
+    <input id="q" type="search" autocomplete="off" placeholder="ابحث برقم الجهاز أو جوال الزبون" aria-label="ابحث برقم الجهاز أو جوال الزبون">
+    <button class="btn main" data-act="new">+ جهاز جديد</button>
+  </div>
+
+  <div class="chips" id="chips" role="group" aria-label="تصفية حسب الحالة"></div>
+  <section class="list" id="list" aria-label="الأجهزة"></section>
+</main>
+
+<dialog id="dlg"><div class="dlg" id="dlgBody"></div></dialog>
+<div id="toastBox" role="status" aria-live="polite"></div>
+<input type="file" id="file" accept=".json,application/json" hidden>
+<section id="receipt"></section>
+
+<script>
+"use strict";
+/* ===== ثوابت وأدوات ===== */
+const STATUS = ["استلمناه", "قيد الإصلاح", "جاهز", "تسلّمه الزبون"];
+const KIND = { deposit: "عربون", payment: "دفعة", refund: "مبلغ رجّعناه للزبون" };
+const PAGE = 50;
+const $ = s => document.querySelector(s);
+const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
+const latin = v => String(v == null ? "" : v)
+  .replace(/[٠-٩]/g, d => d.charCodeAt(0) - 0x660)
+  .replace(/[۰-۹]/g, d => d.charCodeAt(0) - 0x6F0);
+const pad = n => String(n).padStart(2, "0");
+const num = v => `<span class="num">${esc(v)}</span>`;
+
+/* المبالغ محفوظة بالهللة (أعداد صحيحة) حتى لا يخطئ الجمع */
+function plain(h) {
+  return (h / 100).toLocaleString("en-US", { minimumFractionDigits: h % 100 ? 2 : 0, maximumFractionDigits: 2 });
+}
+const money = h => `${num(plain(h))} ريال`;
+function parseMoney(v) {               // يرجع null إذا كان غير مفهوم
+  let t = latin(v).trim().replace(/٫/g, ".").replace(/[\s٬]/g, "");
+  if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(t)) t = t.replace(/,/g, "");
+  if (!/^\d{1,7}(\.\d{1,2})?$/.test(t)) return null;
+  return Math.round(parseFloat(t) * 100);
+}
+function cleanPhone(v) {
+  let t = latin(v).replace(/[^\d+]/g, "").replace(/^\+/, "00");
+  if (/^00966/.test(t)) t = "0" + t.slice(5).replace(/^0/, "");
+  else if (/^9665\d{8}$/.test(t)) t = "0" + t.slice(3);
+  else if (/^5\d{8}$/.test(t)) t = "0" + t;
+  return t;
+}
+const goodPhone = p => /^05\d{8}$/.test(p) || /^00[1-9]\d{7,13}$/.test(p);
+const dayKey = d => { d = new Date(d); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+const fDate = d => { d = new Date(d); return num(`${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`); };
+const fTime = d => { d = new Date(d); return `${num((d.getHours() % 12 || 12) + ":" + pad(d.getMinutes()))} ${d.getHours() < 12 ? "ص" : "م"}`; };
+
+/* ===== الحفظ: سجل واحد على الخادم، يراه كل كمبيوتر وجوال دخل بكلمة السر ===== */
+const TOKEN = "eslah-token";
+const token = { get() { try { return localStorage.getItem(TOKEN) || ""; } catch (e) { return ""; } }, set(v) { try { v ? localStorage.setItem(TOKEN, v) : localStorage.removeItem(TOKEN); } catch (e) { /* نافذة خاصة: يدخل كل مرة */ } } };
+let db = { next: 1001, devices: [], shop: { name: "إصلاح سريع", phone: "", address: "", note: "" } }, role = "", tag = "", problem = "", busy = false, again = {};
+const owner = () => role === "owner";
+async function call(path, body) {
+  let r, b = {};
+  try { r = await fetch(path, { method: body ? "POST" : "GET", cache: "no-store", headers: { "Content-Type": "application/json", "x-token": token.get() }, body: body && JSON.stringify(body) }); }
+  catch (e) { return { ok: false, code: 0, error: "ما فيه إنترنت. لم يتم الحفظ" }; }
+  try { b = await r.json(); } catch (e) { /* رد بلا نص */ }
+  if (r.status === 401 && path !== "/api/login") { token.set(""); role = ""; loginDlg(); }
+  return { ...b, ok: r.ok, code: r.status, error: b.error || "لم يتم الحفظ. حاول مرة ثانية" };
+}
+function take(r) { if (r.db) { db = r.db; role = r.role; tag = r.tag; document.body.dataset.role = role; } }
+async function load() {
+  if (!token.get()) { loginDlg(); return; }
+  const r = await call("/api/shop?tag=" + encodeURIComponent(tag));
+  if (r.ok) { take(r); problem = ""; }
+  else if (r.code !== 401) problem = "ما وصلنا إلى سجل المحل. المعروض آخر ما وصل، والتسجيل متوقف حتى يرجع الإنترنت.";
+  render();
+}
+/* كل تعديل طلب واحد يُطبَّق على آخر نسخة في الخادم، فلا يمسح كاونترٌ ما سجّله الآخر */
+async function op(type, data) {
+  if (busy) return false;
+  busy = true; document.body.dataset.busy = "";
+  /* إن انقطعت الشبكة بعد الحفظ وضغط مرة ثانية، يحمل الطلب الرقم نفسه فلا يُسجَّل مرتين */
+  const key = type + JSON.stringify(data);
+  if (again.key !== key) again = { key, id: Date.now() + "-" + Math.random().toString(36).slice(2) };
+  const r = await call("/api/op", { type, ...data, id: again.id });
+  if (r.ok || (r.code >= 400 && r.code < 500)) again = {};
+  busy = false; delete document.body.dataset.busy;
+  take(r); if (r.ok) problem = "";
+  render();
+  if (!r.ok) { if (r.code !== 401) toast(r.error); return false; }
+  return r;
+}
+function loginDlg() {
+  if (dlg.open && $("#login")) return;
+  openDlg("دخول المحل", `<form id="login" novalidate><label class="f">كلمة السر<input name="pw" type="password" class="n" autocomplete="current-password"></label>
+    <div class="foot"><button class="btn main">دخول</button></div></form>`);
+  $("#dlgBody .x").remove();
+  const f = $("#login"); f.pw.focus();
+  f.addEventListener("submit", async ev => {
+    ev.preventDefault();
+    const r = await call("/api/login", { password: f.pw.value });
+    if (!r.ok) { setErr(f.pw, r.error); f.pw.select(); return; }
+    token.set(r.token); tag = ""; closeDlg(); load();
+  });
+}
+
+/* ===== الحسابات ===== */
+const find = no => db.devices.find(d => d.no === no);
+const paidOf = d => d.pays.reduce((s, p) => s + p.amt, 0);
+const leftOf = d => d.price - paidOf(d);              // سالب = للزبون عندنا
+const depositOf = d => d.pays.find(p => p.kind === "deposit");
+function paysOn(key) {
+  const out = [];
+  for (const d of db.devices) for (const p of d.pays) if (dayKey(p.at) === key) out.push({ d, p });
+  return out.sort((a, b) => b.p.at - a.p.at);
+}
+const sumPays = a => a.reduce((s, x) => s + x.p.amt, 0);
+
+/* ===== الشاشة الرئيسية ===== */
+let filter = "all", shown = PAGE;
+
+function matches(d, text) {
+  const t = latin(text).trim().toLowerCase();
+  if (!t) return true;
+  if (/^[#\d\s+()-]+$/.test(t)) {
+    const digits = t.replace(/\D/g, "");
+    if (!digits) return true;
+    if (d.was && String(d.was) === digits) return true;
+    const local = digits.replace(/^(00)?966/, "0").replace(/^00(?=5)/, "0");
+    return String(d.no) === digits || (digits.length >= 3 && (d.phone.includes(digits) || (local !== digits && local.length > 1 && d.phone.includes(local)))) ||
+      (digits.length < 5 && String(d.no).startsWith(digits));
+  }
+  return (d.name + " " + d.model).toLowerCase().includes(t);
+}
+function leftText(d) {
+  const l = leftOf(d);
+  if (l > 0) return `<span class="owe">باقي ${money(l)}</span>`;
+  if (l < 0) return `<span class="owe">له عندنا ${money(-l)}</span>`;
+  return `<span class="paid">${d.price ? "مدفوع بالكامل" : "بدون مبلغ"}</span>`;
+}
+/* جهاز من الكمبيوتر الثاني: رقمه تغيّر لأنه كان مكرراً، وإيصال الزبون يحمل الرقم القديم */
+const wasText = d => d.was ? `<span class="was">إيصال الزبون برقم ${num(d.was)}، كاونتر 2</span>` : "";
+function statusSelect(d) {
+  return `<select class="status s${d.status}" data-status="${d.no}" aria-label="حالة الجهاز ${d.no}">` +
+    STATUS.map((s, i) => `<option value="${i}"${i === d.status ? " selected" : ""}>${s}</option>`).join("") + `</select>`;
+}
+function itemHtml(d) {
+  return `<article class="item">
+    <div><button class="tag" data-act="open" data-no="${d.no}" aria-label="فتح الجهاز رقم ${d.no}">${num(d.no)}</button></div>
+    <div><strong>${esc(d.name)}</strong>${num(d.phone)}${wasText(d)}</div>
+    <div class="c-dev"><strong>${esc(d.model)}</strong><span class="soft clip">${esc(d.fault)}</span></div>
+    <div class="c-money"><span class="t">السعر ${money(d.price)}</span>${leftText(d)}</div>
+    <div class="c-status">${statusSelect(d)}</div>
+    <div class="acts"><button class="btn" data-act="open" data-no="${d.no}">فتح</button><button class="btn" data-act="print" data-no="${d.no}">إيصال</button></div>
+  </article>`;
+}
+function render() {
+  $("#shopName").textContent = db.shop.name;
+  document.title = db.shop.name;
+
+  // الأرقام
+  const today = paysOn(dayKey(Date.now()));
+  const owing = db.devices.filter(d => leftOf(d) > 0);
+  const out = owing.filter(d => d.status === 3).reduce((s, d) => s + leftOf(d), 0);
+  $("#stToday").innerHTML = money(sumPays(today));
+  $("#stTodayHint").textContent = today.length ? "اضغط لتشوف التفاصيل" : "ما دخل شي إلى الآن";
+  $("#stOwe").innerHTML = money(owing.reduce((s, d) => s + leftOf(d), 0));
+  $("#stOweHint").innerHTML = out ? `منها ${money(out)} لأجهزة خرجت من المحل` : "اضغط لتشوف مين عليه باقي";
+
+  // التنبيهات
+  let bars = "";
+  if (problem) bars += `<div class="bar bad" role="alert">${esc(problem)}</div>`;
+  $("#bars").innerHTML = bars;
+
+  // التصفية
+  const count = i => db.devices.filter(d => d.status === i).length;
+  const chips = [["all", "الكل", db.devices.length], ...STATUS.map((s, i) => [String(i), s, count(i)]), ["owe", "عليهم باقي", owing.length]];
+  $("#chips").innerHTML = chips.map(([f, t, n]) => `<button data-act="filter" data-f="${f}" aria-pressed="${f === filter}">${t} ${num(n)}</button>`).join("");
+
+  // القائمة
+  const q = $("#q").value;
+  const digits = latin(q).replace(/\D/g, "");
+  const rows = db.devices.filter(d => matches(d, q) && (filter === "all" || (filter === "owe" ? leftOf(d) > 0 : d.status === +filter)))
+    .sort((a, b) => (String(b.no) === digits) - (String(a.no) === digits) || b.no - a.no);
+  let html;
+  if (!role) html = "";
+  else if (!db.devices.length) html = `<div class="empty"><strong>ما فيه أجهزة مسجّلة إلى الآن</strong><p class="soft">سجّل أول جهاز، وبيطلع له رقم وإيصال.</p><button class="btn main" data-act="new">+ جهاز جديد</button></div>`;
+  else if (!rows.length) html = `<div class="empty"><strong>ما لقينا أي جهاز</strong><p class="soft">${q.trim() ? "تأكد من الرقم، أو امسح البحث." : "ما فيه أجهزة بهذه الحالة."}</p><button class="btn" data-act="clear">عرض كل الأجهزة</button></div>`;
+  else html = rows.slice(0, shown).map(itemHtml).join("") + (rows.length > shown ? `<button class="btn more" data-act="more">عرض المزيد (${num(rows.length - shown)})</button>` : "");
+  $("#list").innerHTML = html;
+}
+
+/* ===== النوافذ ===== */
+const dlg = $("#dlg");
+dlg.addEventListener("cancel", e => { if (!role) e.preventDefault(); });
+let refreshDlg = null;
+function openDlg(title, html) {
+  refreshDlg = null;
+  $("#dlgBody").innerHTML = `<div class="dlg-head"><h2>${title}</h2><button class="x" data-act="close" aria-label="إغلاق">×</button></div>${html}`;
+  if (!dlg.open) dlg.showModal();
+  dlg.scrollTop = 0;
+}
+function closeDlg() { if (dlg.open) dlg.close(); }
+dlg.addEventListener("close", () => { refreshDlg = null; $("#dlgBody").innerHTML = ""; document.body.append($("#toastBox")); render(); });
+
+let toastTimer;
+function toast(text, label, fn) {
+  (dlg.open ? dlg : document.body).append($("#toastBox"));   // فوق النافذة المفتوحة
+  $("#toastBox").innerHTML = `<div class="toast"><span>${esc(text)}</span>${label ? `<button>${esc(label)}</button>` : ""}</div>`;
+  if (fn) $("#toastBox button").onclick = () => { $("#toastBox").innerHTML = ""; fn(); };
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { $("#toastBox").innerHTML = ""; }, label ? 10000 : 3500);
+}
+function setErr(input, msg) {
+  const old = input.parentNode.querySelector(".err");
+  if (old) old.remove();
+  input.setAttribute("aria-invalid", msg ? "true" : "false");
+  if (msg) input.insertAdjacentHTML("afterend", `<span class="err">${esc(msg)}</span>`);
+}
+
+/* تسجيل جهاز أو تعديله */
+function formDlg(no) {
+  const d = no ? find(no) : null;
+  if (no && !d) return;
+  const dep = d ? (depositOf(d) || { amt: 0 }).amt : 0;
+  const val = v => d ? esc(v) : "";
+  const names = [...new Set(db.devices.map(x => x.model))].slice(-200);
+  openDlg(d ? `تعديل الجهاز رقم ${num(d.no)}` : "جهاز جديد", `<form id="form" novalidate>
+    <div class="grid">
+      <label class="f">اسم الزبون<input name="name" maxlength="80" autocomplete="off" value="${val(d && d.name)}"></label>
+      <label class="f">جوال الزبون<input name="phone" class="n" type="tel" inputmode="tel" maxlength="20" autocomplete="off" placeholder="05xxxxxxxx" value="${val(d && d.phone)}"></label>
+      <label class="f full">نوع الجهاز<input name="model" maxlength="80" autocomplete="off" list="models" placeholder="مثال: آيفون 13" value="${val(d && d.model)}"></label>
+      <datalist id="models">${names.map(n => `<option value="${esc(n)}"></option>`).join("")}</datalist>
+      <label class="f full">العطل<textarea name="fault" maxlength="400" placeholder="مثال: الشاشة مكسورة">${val(d && d.fault)}</textarea></label>
+      <label class="f">السعر المتفق عليه (ريال)<input name="price" class="n" inputmode="decimal" maxlength="12" autocomplete="off" value="${d ? plain(d.price) : ""}"></label>
+      <label class="f">العربون (ريال)<input name="deposit" class="n" inputmode="decimal" maxlength="12" autocomplete="off" placeholder="0" value="${dep ? plain(dep) : ""}"></label>
+      <div class="full live" id="live" aria-live="polite"></div>
+      ${d ? `<p class="full small soft">إذا الجهاز ما تصلّح: خلّ السعر 0 واحفظ، وبيطلع لك زر ترجيع المبلغ للزبون.</p>` : ""}
+    </div>
+    <div class="foot"><button class="btn main">${d ? "حفظ التعديل" : "تسجيل الجهاز"}</button><button type="button" class="btn" data-act="${d ? "open" : "close"}" data-no="${no || ""}">إلغاء</button></div>
+  </form>`);
+  const f = $("#form"), other = d ? paidOf(d) - dep : 0;
+  const live = () => {
+    const p = parseMoney(f.price.value), a = f.deposit.value.trim() ? parseMoney(f.deposit.value) : 0;
+    if (p === null || a === null) { $("#live").textContent = "الباقي على الزبون يظهر هنا"; return; }
+    const l = p - a - other;
+    $("#live").innerHTML = l >= 0 ? `الباقي على الزبون: <strong>${money(l)}</strong>` : `للزبون عندنا: <strong>${money(-l)}</strong>`;
+  };
+  f.addEventListener("input", live); live();
+  f.elements.name.focus();
+  f.addEventListener("submit", async ev => {
+    ev.preventDefault();
+    const v = {
+      name: f.elements.name.value.trim(), phone: cleanPhone(f.phone.value), model: f.model.value.trim(), fault: f.fault.value.trim(),
+      price: parseMoney(f.price.value), dep: f.deposit.value.trim() ? parseMoney(f.deposit.value) : 0
+    };
+    const samePhone = d && v.phone === d.phone;
+    const errs = {
+      name: v.name ? "" : "اكتب اسم الزبون",
+      phone: goodPhone(v.phone) || samePhone ? "" : "رقم الجوال ناقص أو غلط. مثال: 0501234567",
+      model: v.model ? "" : "اكتب نوع الجهاز",
+      fault: v.fault ? "" : "اكتب العطل",
+      price: v.price === null ? "اكتب السعر بالأرقام. مثال: 250" : "",
+      deposit: v.dep === null ? "اكتب العربون بالأرقام، أو اتركه فاضي" : v.price !== null && v.dep > v.price && !(d && v.dep === dep) ? "العربون أكبر من السعر" : ""
+    };
+    let first = null;
+    for (const k in errs) { setErr(f.elements[k], errs[k]); if (errs[k] && !first) first = f.elements[k]; }
+    if (first) { first.focus(); return; }
+
+    const r = await op(d ? "edit" : "add", { no: d ? d.no : 0, name: v.name, phone: v.phone, model: v.model, fault: v.fault, price: v.price, deposit: v.dep });
+    const saved = r && r.no;
+    if (!saved) return;
+    if (d) { toast("تم حفظ التعديل"); detailDlg(saved); }
+    else {
+      $("#q").value = ""; filter = "all"; render();
+      const x = find(saved);
+      openDlg("تم تسجيل الجهاز", `<p class="c" style="text-align:center">رقم الجهاز</p><p class="bignum">${num(saved)}</p>
+        <p style="text-align:center">${esc(x.name)}، ${esc(x.model)}<br>${leftText(x)}</p>
+        <div class="foot"><button class="btn main" data-act="print" data-no="${saved}">طباعة الإيصال</button><button class="btn" data-act="new">تسجيل جهاز ثاني</button><button class="btn" data-act="close">إغلاق</button></div>`);
+    }
+  });
+}
+
+/* تفاصيل الجهاز */
+function detailDlg(no) {
+  const d = find(no);
+  if (!d) { closeDlg(); return; }
+  const l = leftOf(d);
+  openDlg(`الجهاز رقم ${num(d.no)}`, `
+    ${statusSelect(d)}
+    <dl class="rows" style="margin-top:14px">
+      <div><dt>الزبون</dt><dd>${esc(d.name)}</dd></div>${d.was ? `
+      <div><dt>رقم إيصال الزبون</dt><dd>${num(d.was)}، كاونتر 2</dd></div>` : ""}
+      <div><dt>الجوال</dt><dd>${num(d.phone)}</dd></div>
+      <div><dt>نوع الجهاز</dt><dd>${esc(d.model)}</dd></div>
+      <div><dt>العطل</dt><dd>${esc(d.fault)}</dd></div>
+      <div><dt>دخل المحل</dt><dd>${fDate(d.at)}</dd></div>
+      ${d.status === 3 && d.doneAt ? `<div><dt>تسلّمه الزبون</dt><dd>${fDate(d.doneAt)}</dd></div>` : ""}
+      <div><dt>السعر المتفق عليه</dt><dd>${money(d.price)}</dd></div>
+      <div><dt>المدفوع</dt><dd>${money(paidOf(d))}</dd></div>
+      <div><dt>${l < 0 ? "للزبون عندنا" : "الباقي"}</dt><dd class="${l ? "owe" : "paid"}">${money(Math.abs(l))}</dd></div>
+    </dl>
+    <div class="foot">
+      ${l > 0 ? `<button class="btn main" data-act="pay" data-no="${no}">تسجيل دفعة</button>` : ""}
+      ${l < 0 ? `<button class="btn main" data-act="refund" data-no="${no}">رجّعت للزبون ${money(-l)}</button>` : ""}
+      <button class="btn" data-act="print" data-no="${no}">طباعة الإيصال</button>
+      <button class="btn" data-act="edit" data-no="${no}">تعديل</button>
+      <button class="btn danger owner" data-act="del" data-no="${no}">حذف</button>
+    </div>
+    ${owner() && d.pays.length ? `<p class="sub">المبالغ المسجّلة</p><table class="pays">${d.pays.map((p, i) => `<tr><td>${KIND[p.kind]}<br><span class="small soft">${fDate(p.at)} ${fTime(p.at)}</span></td><td><strong>${money(p.amt)}</strong></td><td style="text-align:left"><button class="link" data-act="delpay" data-no="${no}" data-i="${i}" data-at="${p.at}">حذف</button></td></tr>`).join("")}</table>` : ""}`);
+  refreshDlg = () => detailDlg(no);
+}
+
+/* دفعة، أو تسليم الجهاز وعليه باقي */
+function payDlg(no, deliver) {
+  const d = find(no);
+  if (!d) return;
+  const l = leftOf(d);
+  openDlg(deliver ? `تسليم الجهاز رقم ${num(no)}` : `دفعة للجهاز رقم ${num(no)}`, `<form id="form" novalidate>
+    <p>باقي على ${esc(d.name)}: <strong class="owe">${money(l)}</strong></p>
+    <label class="f" style="margin-top:14px">كم دفع لك الآن؟ (ريال)<input name="amt" class="n" inputmode="decimal" maxlength="12" autocomplete="off" value="${plain(l)}"></label>
+    <div class="stack"><button class="btn main">${deliver ? "سجّل الدفعة وسلّم الجهاز" : "سجّل الدفعة"}</button>
+    ${deliver ? `<button type="button" class="btn" data-act="giveowe" data-no="${no}">سلّم الجهاز وما دفع شي، والباقي عليه</button>` : ""}
+    <button type="button" class="btn" data-act="close">إلغاء</button></div></form>`);
+  const f = $("#form");
+  f.amt.focus(); f.amt.select();
+  f.addEventListener("submit", async ev => {
+    ev.preventDefault();
+    const a = parseMoney(f.amt.value);
+    const msg = !a ? "اكتب المبلغ بالأرقام" : a > l ? "المبلغ أكبر من الباقي على الزبون" : "";
+    setErr(f.amt, msg);
+    if (msg) { f.amt.focus(); return; }
+    const ok = await op("pay", { no, amt: a, deliver: !!deliver });
+    if (ok) { closeDlg(); toast(deliver ? "تم تسجيل الدفعة وتسليم الجهاز" : "تم تسجيل الدفعة"); }
+  });
+}
+async function setStatus(no, s, force) {
+  const d = find(no);
+  if (!d) return;
+  if (s === 3 && !force && leftOf(d) > 0) { payDlg(no, true); return; }
+  const ok = await op("status", { no, status: s });
+  if (!ok) return;
+  if (dlg.open && refreshDlg) refreshDlg(); else closeDlg();
+  toast(`الجهاز ${no}: ${STATUS[s]}`);
+}
+function ask(title, text, yes, fn, danger) {
+  openDlg(title, `<p>${text}</p><div class="foot"><button class="btn ${danger ? "danger" : "main"}" id="yes">${yes}</button><button class="btn" data-act="close">إلغاء</button></div>`);
+  $("#yes").onclick = fn;
+}
+
+/* دخل اليوم (أو أي يوم) */
+function incomeDlg(key) {
+  const a = paysOn(key), today = key === dayKey(Date.now());
+  openDlg(today ? "دخل اليوم" : "دخل يوم سابق", `
+    <label class="f">اليوم<input type="date" id="day" max="${dayKey(Date.now())}" value="${key}"></label>
+    <p class="bignum" style="font-size:36px">${money(sumPays(a))}</p>
+    ${a.length ? `<table class="pays">${a.map(({ d, p }) => `<tr><td>${num(d.no)}، ${esc(d.name)}<br><span class="small soft">${KIND[p.kind]}، ${fTime(p.at)}</span></td><td style="text-align:left"><strong>${money(p.amt)}</strong></td></tr>`).join("")}</table>` : `<p class="soft" style="text-align:center">ما فيه مبالغ مسجّلة في هذا اليوم.</p>`}
+    <p class="small soft" style="margin-top:12px">الدخل هو كل مبلغ استلمته في اليوم: عربون أو دفعة، ناقص اللي رجّعته للزبائن.</p>`);
+  $("#day").onchange = e => { if (e.target.value) incomeDlg(e.target.value); };
+}
+
+function settingsDlg() {
+  const s = db.shop;
+  openDlg("الإعدادات", `<form id="form" novalidate><p class="soft">هذي المعلومات تظهر أعلى الإيصال وأسفله.</p>
+    <div class="stack">
+      <label class="f">اسم المحل<input name="shop" maxlength="60" value="${esc(s.name)}"></label>
+      <label class="f">رقم المحل <small>(اختياري)</small><input name="phone" class="n" type="tel" maxlength="20" value="${esc(s.phone)}"></label>
+      <label class="f">العنوان <small>(اختياري)</small><input name="address" maxlength="120" value="${esc(s.address)}"></label>
+      <label class="f">ملاحظة أسفل الإيصال<textarea name="note" maxlength="300">${esc(s.note)}</textarea></label>
+    </div><div class="foot"><button class="btn main">حفظ</button><button type="button" class="btn" data-act="close">إلغاء</button></div></form>
+    <p class="sub">النسخة الاحتياطية</p>
+    <p class="soft">الخادم يحفظ نسخة لكل يوم وحده. وهذا الزر ينزّل نسخة عندك أيضاً.</p>
+    <div class="foot" style="margin-top:8px"><button class="btn" data-act="backup">حفظ نسخة</button><button class="btn" data-act="restore">استرجاع نسخة محفوظة</button></div>`);
+  $("#form").addEventListener("submit", async ev => {
+    ev.preventDefault();
+    const e = ev.target.elements, name = e.shop.value.trim();
+    setErr(e.shop, name ? "" : "اكتب اسم المحل");
+    if (!name) return;
+    if (await op("shop", { name, phone: latin(e.phone.value).trim(), address: e.address.value.trim(), note: e.note.value.trim() })) { closeDlg(); toast("تم الحفظ"); }
+  });
+}
+
+/* ===== الإيصال ===== */
+function printReceipt(no) {
+  const d = find(no);
+  if (!d) return;
+  const s = db.shop, l = leftOf(d), row = (a, b, c) => `<tr${c ? ` class="${c}"` : ""}><td>${a}</td><td>${b}</td></tr>`;
+  $("#receipt").innerHTML = `<h2>${esc(s.name)}</h2>
+    ${s.address ? `<div class="c">${esc(s.address)}</div>` : ""}${s.phone ? `<div class="c">${num(s.phone)}</div>` : ""}
+    <div class="no">رقم الجهاز<b>${num(d.no)}</b>${d.was ? `الإيصال السابق ${num(d.was)}` : ""}</div>
+    <table>${row("تاريخ الاستلام", `${fDate(d.at)} ${fTime(d.at)}`)}${row("الزبون", esc(d.name))}${row("الجوال", num(d.phone))}
+    ${row("الجهاز", esc(d.model))}${row("العطل", esc(d.fault))}${row("الحالة", STATUS[d.status])}
+    ${row("السعر", money(d.price))}${row("المدفوع", money(paidOf(d)))}${row(l < 0 ? "للزبون عندنا" : "الباقي", money(Math.abs(l)), "total")}</table>
+    ${s.note ? `<div class="end">${esc(s.note)}</div>` : ""}`;
+  document.body.classList.add("printing");
+  window.print();
+}
+window.addEventListener("afterprint", () => document.body.classList.remove("printing"));
+
+/* ===== النسخة الاحتياطية ===== */
+function download(name, data, type) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([data], { type }));
+  a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+function stamp() { const d = new Date(); return `${dayKey(d)}_${pad(d.getHours())}-${pad(d.getMinutes())}`; }
+async function backup() {
+  await load();
+  if (problem || !owner()) return;
+  download(`نسخة-احتياطية_${stamp()}.json`, JSON.stringify({ v: 1, ...db }), "application/json");
+  if (dlg.open) closeDlg();
+  toast("نزلت النسخة في مجلد التنزيلات");
+}
+$("#file").addEventListener("change", async ev => {
+  const file = ev.target.files[0];
+  ev.target.value = "";
+  if (!file) return;
+  let d = null;
+  try { d = JSON.parse(await file.text()); } catch (e) { /* يعالج تحت */ }
+  if (!d || !Array.isArray(d.devices)) { openDlg("ما قدرنا نفتح النسخة", `<p>هذا الملف ليس نسخة احتياطية من هذا التطبيق. بياناتك الحالية ما تغيّرت.</p><div class="foot"><button class="btn main" data-act="close">حسناً</button></div>`); return; }
+  ask("استرجاع النسخة؟", `النسخة فيها <strong>${num(d.devices.length)}</strong> جهاز، وعندك الآن <strong>${num(db.devices.length)}</strong>. النسخة ستحل محل كل الموجود الآن على كل الكمبيوترات. وقبلها بننزّل لك نسخة من الموجود الآن للاحتياط.`, "استرجع النسخة", async () => {
+    await load();
+    if (problem) return;
+    if (db.devices.length) download(`نسخة-احتياطية_قبل-الاسترجاع_${stamp()}.json`, JSON.stringify({ v: 1, ...db }), "application/json");
+    if (await op("restore", { data: d })) { closeDlg(); toast("تم استرجاع النسخة"); }
+  }, true);
+});
+
+/* ===== ملف Excel حقيقي بدون أي برنامج إضافي ===== */
+const CRC = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xEDB88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
+function zip(files) {
+  const enc = new TextEncoder(), parts = [], dir = [];
+  let off = 0, dirSize = 0;
+  for (const [name, text] of files) {
+    const n = enc.encode(name), b = enc.encode(text);
+    let c = 0xFFFFFFFF;
+    for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8);
+    c = (c ^ 0xFFFFFFFF) >>> 0;
+    const common = v => { v.setUint16(2, 0x0800, true); v.setUint16(4, 0, true); v.setUint16(6, 0, true); v.setUint16(8, 0x21, true); v.setUint32(10, c, true); v.setUint32(14, b.length, true); v.setUint32(18, b.length, true); v.setUint16(22, n.length, true); };
+    const h = new Uint8Array(30), hv = new DataView(h.buffer);
+    hv.setUint32(0, 0x04034b50, true); hv.setUint16(4, 20, true); common(new DataView(h.buffer, 4));
+    const e = new Uint8Array(46), ev = new DataView(e.buffer);
+    ev.setUint32(0, 0x02014b50, true); ev.setUint16(4, 20, true); ev.setUint16(6, 20, true); common(new DataView(e.buffer, 6)); ev.setUint32(42, off, true);
+    parts.push(h, n, b); dir.push(e, n);
+    off += 30 + n.length + b.length; dirSize += 46 + n.length;
+  }
+  const z = new Uint8Array(22), zv = new DataView(z.buffer);
+  zv.setUint32(0, 0x06054b50, true); zv.setUint16(8, files.length, true); zv.setUint16(10, files.length, true); zv.setUint32(12, dirSize, true); zv.setUint32(16, off, true);
+  const all = [...parts, ...dir, z], res = new Uint8Array(off + dirSize + 22);
+  let p = 0;
+  for (const a of all) { res.set(a, p); p += a.length; }
+  return res;
+}
+const xml = v => String(v).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const colName = i => String.fromCharCode(65 + i);
+const xDate = t => { if (!t) return null; const d = new Date(t); return { date: (Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), d.getHours(), d.getMinutes()) - Date.UTC(1899, 11, 30)) / 864e5 }; };
+const xMoney = h => ({ money: h / 100 });
+function sheet(heads, widths, rows, total) {
+  const cell = (v, c, r, st) => {
+    const ref = colName(c) + r;
+    if (v === null || v === undefined || v === "") return st ? `<c r="${ref}" s="${st}"/>` : "";
+    if (v.date !== undefined) return `<c r="${ref}" s="2"><v>${v.date}</v></c>`;
+    if (v.money !== undefined) return `<c r="${ref}" s="${st || 3}"><v>${v.money}</v></c>`;
+    if (typeof v === "number") return `<c r="${ref}"><v>${v}</v></c>`;
+    return `<c r="${ref}" s="${st || 4}" t="inlineStr"><is><t xml:space="preserve">${xml(v)}</t></is></c>`;
+  };
+  const line = (row, r, st) => `<row r="${r}">${row.map((v, c) => cell(v, c, r, st)).join("")}</row>`;
+  const last = rows.length + 1;
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView rightToLeft="1" workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join("")}</cols><sheetData>${line(heads, 1, 1)}${rows.map((r, i) => line(r, i + 2)).join("")}${rows.length ? line(total, last + 1, 5) : ""}</sheetData><autoFilter ref="A1:${colName(heads.length - 1)}${last}"/></worksheet>`;
+}
+function buildExcel() {
+  const list = db.devices.slice().sort((a, b) => a.no - b.no), pays = [];
+  for (const d of list) for (const p of d.pays) pays.push({ d, p });
+  pays.sort((a, b) => a.p.at - b.p.at);
+  const sum = f => xMoney(list.reduce((s, d) => s + f(d), 0));
+  const s1 = sheet(["رقم الجهاز", "تاريخ الاستلام", "اسم الزبون", "الجوال", "نوع الجهاز", "العطل", "الحالة", "السعر", "العربون", "إجمالي المدفوع", "الباقي", "تاريخ التسليم"],
+    [12, 19, 24, 16, 22, 36, 16, 12, 12, 16, 12, 19],
+    list.map(d => [d.no, xDate(d.at), d.name, d.phone, d.model, d.fault, STATUS[d.status], xMoney(d.price), xMoney((depositOf(d) || { amt: 0 }).amt), xMoney(paidOf(d)), xMoney(leftOf(d)), d.status === 3 ? xDate(d.doneAt) : null]),
+    ["المجموع", null, null, null, null, null, null, sum(d => d.price), sum(d => (depositOf(d) || { amt: 0 }).amt), sum(paidOf), sum(leftOf), null]);
+  const s2 = sheet(["التاريخ", "رقم الجهاز", "اسم الزبون", "النوع", "المبلغ"], [19, 12, 24, 24, 14],
+    pays.map(({ d, p }) => [xDate(p.at), d.no, d.name, KIND[p.kind], xMoney(p.amt)]),
+    ["المجموع", null, null, null, xMoney(sumPays(pays))]);
+  const H = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>`, R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships", M = "http://schemas.openxmlformats.org/spreadsheetml/2006/main", P = "http://schemas.openxmlformats.org/package/2006", C = "application/vnd.openxmlformats-officedocument.spreadsheetml";
+  const font = (bold, color) => `<font>${bold}<sz val="11"/>${color}<name val="Arial"/></font>`;
+  const al = `<alignment horizontal="right" vertical="top" wrapText="1"/>`;
+  return zip([
+    ["[Content_Types].xml", `${H}<Types xmlns="${P}/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${C}.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="${C}.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="${C}.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="${C}.styles+xml"/></Types>`],
+    ["_rels/.rels", `${H}<Relationships xmlns="${P}/relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ["xl/workbook.xml", `${H}<workbook xmlns="${M}" xmlns:r="${R}"><sheets><sheet name="الأجهزة" sheetId="1" r:id="rId1"/><sheet name="المبالغ" sheetId="2" r:id="rId2"/></sheets></workbook>`],
+    ["xl/_rels/workbook.xml.rels", `${H}<Relationships xmlns="${P}/relationships"><Relationship Id="rId1" Type="${R}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${R}/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="${R}/styles" Target="styles.xml"/></Relationships>`],
+    ["xl/styles.xml", `${H}<styleSheet xmlns="${M}"><numFmts count="2"><numFmt numFmtId="164" formatCode="dd/mm/yyyy\\ hh:mm"/><numFmt numFmtId="165" formatCode="#,##0.00"/></numFmts><fonts count="3">${font("", "")}${font("<b/>", `<color rgb="FFFFFFFF"/>`)}${font("<b/>", "")}</fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0F5F73"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE3F0F3"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="6"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1">${al}</xf><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyAlignment="1">${al}</xf><xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="49" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyAlignment="1">${al}</xf><xf numFmtId="165" fontId="2" fillId="3" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`],
+    ["xl/worksheets/sheet1.xml", s1],
+    ["xl/worksheets/sheet2.xml", s2]
+  ]);
+}
+
+/* ===== الأزرار ===== */
+const ACT = {
+  new: () => problem ? toast("التسجيل متوقف. اقرأ التنبيه أعلى الصفحة") : formDlg(),
+  open: no => detailDlg(no),
+  edit: no => formDlg(no),
+  print: no => printReceipt(no),
+  pay: no => payDlg(no, false),
+  giveowe: no => { refreshDlg = null; setStatus(no, 3, true); },
+  close: closeDlg,
+  settings: settingsDlg,
+  logout: () => { token.set(""); role = ""; tag = ""; db = { ...db, devices: [] }; delete document.body.dataset.role; render(); loginDlg(); },
+  income: () => incomeDlg(dayKey(Date.now())),
+  backup,
+  restore: () => $("#file").click(),
+  excel: () => {
+    if (!db.devices.length) { toast("ما فيه أجهزة للتنزيل إلى الآن"); return; }
+    download(`أجهزة-المحل_${stamp()}.xlsx`, buildExcel(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    toast("نزل ملف Excel في مجلد التنزيلات");
+  },
+  filter: (no, b) => { filter = b.dataset.f; shown = PAGE; if (b.classList.contains("stat")) $("#q").value = ""; render(); },
+  clear: () => { filter = "all"; $("#q").value = ""; shown = PAGE; render(); },
+  more: () => { shown += PAGE; render(); },
+  refund: async no => { if (await op("refund", { no })) toast("تم تسجيل المبلغ اللي رجّعته"); detailDlg(no); },
+  delpay: (no, b) => {
+    const i = +b.dataset.i, at = +b.dataset.at, d = find(no), p = d && d.pays[i];
+    if (!p || p.at !== at) { detailDlg(no); return; }
+    ask("حذف هذا المبلغ؟", `${KIND[p.kind]}: <strong>${money(p.amt)}</strong>. احذفه فقط إذا انكتب بالغلط، وبيتغيّر دخل يوم ${fDate(p.at)}.`, "نعم، احذف المبلغ", async () => {
+      await op("delpay", { no, i, at });
+      detailDlg(no);
+    }, true);
+  },
+  del: no => {
+    const d = find(no);
+    if (!d) return;
+    ask(`حذف الجهاز رقم ${num(no)}؟`, `بنحذف جهاز <strong>${esc(d.name)}</strong> وكل المبالغ المسجّلة عليه${paidOf(d) ? ` (${money(paidOf(d))}) من الدخل` : ""}.`, "نعم، احذف الجهاز", async () => {
+      const ok = await op("del", { no });
+      closeDlg();
+      if (ok) toast(`تم حذف الجهاز ${no}`, "تراجع", () => op("undel", { no }));
+    }, true);
+  }
+};
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-act]");
+  if (b) ACT[b.dataset.act](+b.dataset.no, b);
+});
+document.addEventListener("change", e => {
+  const no = +e.target.dataset.status;
+  if (!no) return;
+  const s = +e.target.value, d = find(no);
+  if (d) e.target.value = d.status;           // يرجع كما كان حتى يتم الحفظ
+  setStatus(no, s);
+});
+$("#q").addEventListener("input", () => { filter = "all"; shown = PAGE; render(); });
+/* آخر الأرقام عند كل كاونتر: حين يرجع إلى الصفحة، وكل دقيقتين وهي مفتوحة */
+const quiet = () => !busy && !document.hidden && role && !(dlg.open && $("#form"));
+document.addEventListener("visibilitychange", () => { if (quiet()) load(); });
+setInterval(() => { if (quiet()) load(); }, 120000);
+$("#q").addEventListener("change", () => { if (quiet() && $("#q").value.trim()) load(); });
+let lastDay = dayKey(Date.now());
+setInterval(() => { const k = dayKey(Date.now()); if (k !== lastDay) { lastDay = k; render(); } }, 30000);
+
+render();
+load();
+</script>
+</body>
+</html>
