@@ -134,7 +134,9 @@
   /* the stage's first sheet is tilted, and with less room its corner covers the line above it on a phone; the room is on that line because the stage
      carries its own margin:0 */
   .pd-hero>.sl-wrap>:not(.pd-hero-text){order:6;margin-block-end:4px}
-  .pd-hero-text>.sl-ctas{order:5;margin-block:18px 30px}.pd-hero-text>.pd-price:not(:has(+.sl-ctas)){margin-block-end:34px}.pd-hero-text>.sl-ctas .sl-btn{flex:1 1 auto}.pd-hero-text>.pd-facts{order:7}.pd-hero-text>.sl-fine{order:8}
+  .pd-hero-text>.sl-ctas{order:5;margin-block:18px 30px}.pd-hero-text>.pd-price:not(:has(~.sl-ctas)){margin-block-end:34px}.pd-hero-text>.sl-ctas .sl-btn{flex:1 1 auto}.pd-hero-text>.pd-facts{order:7}.pd-hero-text>.sl-fine{order:8}
+  /* what starting a trial week takes stands above its button on a phone too (coordinator, 2026-12-25) */
+  .pd-hero-text>.sl-fine[data-needs-account]{order:4}
   /* the e-invoice checker's line of what it takes and where the files go stays under its button on a phone, before the picture (coordinator, 2026-12-25) */
   .pd-hero-text>.sl-fine[data-try-line]{order:5;margin-block:-14px 26px}
   /* the picture comes after the words in the page's source, and a slow line can paint before it arrives: until then what stands below it waits unseen,

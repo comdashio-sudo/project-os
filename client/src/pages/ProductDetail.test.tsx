@@ -247,6 +247,17 @@ describe("product page (V4.0 §02)", () => {
     render(<ProductDetail />);
     expect(screen.getByRole("alert").textContent).toBe("هذا المنتج غير موجود.");
   });
+  it("the Collections Agent says before its button that the week takes a sign-in and a mobile number", () => {
+    for (const language of ["ar", "en", "ur"] as const) {
+      state.language = language;
+      state.code = "collections";
+      const { container } = render(<ProductDetail />);
+      const line = container.querySelector("[data-needs-account]")!;
+      expect(line.textContent, language).toMatch({ ar: /بتسجيل الدخول ورقم جوالك/, en: /takes a sign-in and your mobile number/, ur: /سائن ان اور موبائل نمبر/ }[language]);
+      expect(line.nextElementSibling?.querySelector('[data-cta="try-tool"]'), language).toBeTruthy();
+      cleanup();
+    }
+  });
   it("a ready solution that opens in the browser opens on its example: no 30-minute clock, no trial on the buyer's file while it is closed, and the form to leave a number", () => {
     for (const language of ["ar", "en", "ur"] as const) {
       state.language = language;

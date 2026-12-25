@@ -156,8 +156,8 @@ export const OWN_FILE_CLOSED: readonly string[] = [
   // Instant Dashboard is open to the visitor's own sales file: its frozen version 7.9 (07829bf2) passed 278 files and six months in a row with no wrong total (coordinator, 2026-12-25); it is not sold yet (SALE_HELD)
   "ZERO_DATA_ENTRY", "QUOTE_BUILDER",
   // every other tool that computes numbers from what the buyer types or uploads
-  // Menu Profit's dish part is open to typed figures: its frozen version 2026-12-24f passed 83 of 83 menus and the page check (coordinator, 2026-12-25);
-  // the monthly part (reading the month's sales files) is not on this page, and it is not sold yet (SALE_HELD)
+  // Menu Profit is open to typed figures and pasted sales lists: v7 (2026-12-25l, 953790e7) passed quality and beat the strong AI on the café month
+  // (coordinator, 2026-12-25); this page is v7.1 (2026-12-25m), the same figures. It is not sold yet (SALE_HELD): the first product of the payment test
   "SHOP_STOCK", "REPORT_FACTORY", "SMART_COMPARE", "CASHFLOW_SIMULATOR", "INVEST", "AUTOPILOT",
   // COLLECTIONS left this list on 2026-12-25: its new reader passed the quality thread's hidden files; it is tried for a week and not sold yet (storeHeldTrial.ts)
   // the newer try-outs: closed from their first day, each opened by its own quality card
