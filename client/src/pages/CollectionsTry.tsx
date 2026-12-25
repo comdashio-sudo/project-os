@@ -1,3 +1,4 @@
+import { useLanguage } from "@/contexts/LanguageContext";
 import { useEffect } from "react";
 
 // The collections agent works in the browser now (client/public/tools/collections, 2026-12-25): it asks about what a sheet doesn't settle and shows no figure
@@ -6,6 +7,8 @@ import { useEffect } from "react";
 // server (collections.access, collections.start); while the tool is closed, ClosedTry has already sent the visitor to its form (App.tsx closedOr).
 export const COLLECTIONS_TOOL = "/tools/collections/index.html";
 export default function CollectionsTry() {
-  useEffect(() => { window.location.replace(COLLECTIONS_TOOL); }, []);
+  // the tool pages speak Arabic and English: whoever reads the store in another language gets the English one
+  const { language } = useLanguage();
+  useEffect(() => { window.location.replace(language === "ar" ? COLLECTIONS_TOOL : `${COLLECTIONS_TOOL}?lang=en`); }, [language]);
   return null;
 }

@@ -54,10 +54,16 @@ describe("collections plan: letters and the next file", () => {
   });
   it("NEGATIVE: with nothing late the message is a friendly one and never says a due date has passed, even after a promise was missed", () => {
     const l = ledger([item("Alpha", "1", 500, P.addDays(day, 2))]); l.events.push({ type: "promise", id: l.items[0].id, on: P.addDays(day, -1), date: P.addDays(day, -9) } as never);
-    const c = P.today(l, day).customers[0], m = P.letter(c, "en", "", day); expect([c.asked, c.coming, m.voice]).toEqual([500, 0, "polite"]); expect(m.body).not.toMatch(/past their due date|overdue|ago/);
+    const c = P.today(l, day).customers[0], m = P.letter(c, "en", "", day); expect([c.asked, c.coming, m.voice]).toEqual([500, 0, "polite"]); expect(m.body).not.toMatch(/past their due date|overdue|ago|promised/);
   });
   it("a credit that covers what is late leaves only what is coming due to ask for, less the credit", () => {
-    const c = P.today(ledger([item("Alpha", "1", 300, "2026-11-20"), item("Alpha", "2", 900, P.addDays(day, 2)), item("Alpha", "CN", -500, "2026-11-20")]), day).customers[0]; expect([c.asked, c.coming]).toEqual([700, 0]); expect(P.letter(c, "ar", "", day).voice).toBe("polite");
+    const c = P.today(ledger([item("Alpha", "1", 300, "2026-11-20"), item("Alpha", "2", 900, P.addDays(day, 2)), item("Alpha", "CN", -500, "2026-11-20")]), day).customers[0]; expect([c.asked, c.coming]).toEqual([700, 0]); const m = P.letter(c, "ar", "", day);
+    expect(m.voice).toBe("polite"); expect(m.body).toContain("ولكم لدينا رصيد 500.00 ريال، وهو يغطي ما فات موعده"); expect(m.body).not.toMatch(/الفاتورة 1 |المطلوب|متأخر/);
+  });
+  it("with nothing late, an invoice due in the next three days is told by its day, and nobody is asked to pay now", () => {
+    const c = P.today(ledger([item("Alpha", "2", 900, P.addDays(day, 2)), item("Alpha", "3", 70, P.addDays(day, 30))]), day).remind[0], ar = P.letter(c, "ar", "", day), en = P.letter(c, "en", "", day);
+    expect(ar.body).toContain("الفاتورة 2 بمبلغ 900.00 ريال، تستحق يوم "); expect(ar.subject).toContain("الفاتورة 2 تستحق يوم "); expect(en.body).toMatch(/Invoice 2: SAR 900.00, due on \d+ \w+ \d{4}/);
+    expect(ar.subject + ar.body).not.toMatch(/المطلوب|السداد|سداد|متأخر|الفاتورة 3/); expect(en.subject + en.body).not.toMatch(/Total|pay|overdue|late|Invoice 3/i); expect(ar.subject + en.subject).not.toContain("900.00");
   });
   it("part payments under one number are matched to themselves in the next file, whatever the order of its rows", () => {
     const l = ledger([item("Alpha", "7", 100, "2026-10-01"), item("Alpha", "7", 200, "2026-11-01"), item("Alpha", "7", 300, "2026-12-01")]), d = P.compare(l, P.identify([item("Alpha", "7", 300, "2026-12-01"), item("Alpha", "7", 150, "2026-11-01")]), day);

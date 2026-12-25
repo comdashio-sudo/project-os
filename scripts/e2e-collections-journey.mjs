@@ -77,6 +77,8 @@ const open = async (who, viewport) => {
   const context = await browser.newContext({ viewport, isMobile: viewport.width < 600, hasTouch: viewport.width < 600, locale: "ar-SA", timezoneId: "Asia/Riyadh" });
   if (who) await context.addCookies([{ name: "app_session_id", value: people[who].token, url: BASE_URL }]);
   const page = await context.newPage(); page.setDefaultTimeout(20_000);
+  // `pnpm build` leaves every tool page closed as committed; the site's build (scripts/build-vercel.mjs) opens the ones the catalogue opens, and so does this
+  if (ownFileOpen("COLLECTIONS")) await page.route(/\/tools\/collections\/(index\.html)?(\?.*)?$/, async route => { const answer = await route.fetch(); await route.fulfill({ response: answer, body: (await answer.text()).replace(/(<html [^>]*?) data-own="closed"/, "$1") }); });
   const errors = []; page.on("pageerror", error => errors.push(String(error.message).slice(0, 160)));
   return { context, page, errors };
 };

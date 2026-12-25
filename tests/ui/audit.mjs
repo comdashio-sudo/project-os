@@ -166,7 +166,9 @@ async function auditPage(browser, route, vp, token) {
     if (vp.mobile && measured.overflow > 1) note("horizontal-scroll", route, vp.name, `overflow ${measured.overflow}px`);
     if (vp.mobile && measured.offscreen > 0) note("offscreen-content", route, vp.name, `${measured.offscreen} boxes past the screen's edge: ${measured.offscreenSample.join(" | ")} || parents: ${measured.offscreenChain}`);
     if (vp.mobile && measured.small > 0) note("small-touch-target", route, vp.name, { summary: `${measured.small} of ${measured.targets} controls under 44px`, sample: measured.smallSample });
-    if (measured.lang !== LANGUAGE) note("wrong-language", route, vp.name, `lang=${measured.lang}, audited ${LANGUAGE}`);
+    // a route that hands over to a plain tool page (/tools/…) speaks Arabic or English only; Urdu readers get its English
+    const wanted = LANGUAGE === "ur" && new URL(page.url()).pathname.startsWith("/tools/") ? "en" : LANGUAGE;
+    if (measured.lang !== wanted) note("wrong-language", route, vp.name, `lang=${measured.lang}, audited ${LANGUAGE}`);
     if (measured.dir !== EXPECTED_DIR) note("not-rtl", route, vp.name, `dir=${measured.dir}, expected ${EXPECTED_DIR} in ${LANGUAGE}`);
     if (measured.easternDigits.length) note("eastern-digits", route, vp.name, measured.easternDigits.slice(0, 10));
     const unexpected = measured.latin.filter(word => !ALLOWED_ENGLISH.has(word));

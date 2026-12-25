@@ -177,7 +177,7 @@ describe("collections reader: one name can be two customers", () => {
   });
   it("an answer about one name's code is kept for the names it was given for, and asked again for a name it never covered", () => {
     const text = (more: string) => `Customer\tInvoice\tDue date\tAmount\tCust Code\nElite\t1\t2026-11-01\t100\tC1\nElite\t2\t2026-11-01\t200\tC2\nBravo\t3\t2026-11-01\t300\tC3\nBravo\t4\t2026-11-01\t400\t${more}`;
-    const kept = { ...owe, apart: { 4: "split" }, apartWho: { 4: ["elite"] } }; expect(ids(read(text("C3"), kept))).toEqual([]); expect(new Set(read(text("C3"), kept).items.map((i: any) => i.key)).size).toBe(3); expect(ids(read(text("C4"), kept))).toEqual(["apart"]);
+    const kept = { ...owe, apart: { 4: "split" }, apartWho: { 4: { elite: { c1: "C1", c2: "C2" } } } }; expect(ids(read(text("C3"), kept))).toEqual([]); expect(new Set(read(text("C3"), kept).items.map((i: any) => i.key)).size).toBe(3); expect(ids(read(text("C4"), kept))).toEqual(["apart"]);
   });
   it("lines the file itself shows as paid are handed on, so the next month never asks what happened to them", () => {
     const o = read("Customer\tInvoice\tDue date\tAmount\tStatus\nAlpha\t1\t2026-11-01\t100\tPaid\nAlpha\t2\t2026-11-01\t0\tOpen\nAlpha\t3\t2026-11-01\t300\tOpen", { ...owe, status: 4, closed: ["paid"], words: ["paid", "open"] }); expect(o.settled.map((s: any) => [s.key, s.num])).toEqual([["alpha", "1"], ["alpha", "2"]]);

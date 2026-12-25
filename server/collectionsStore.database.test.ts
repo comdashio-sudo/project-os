@@ -27,7 +27,8 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("Collections 
   const ids = {} as Record<Name, number>;
   const caller = (name: Name) => appRouter.createCaller({ user: { id: ids[name], openId: `cols-${name}-${stamp}`, name, email: `cols-${name}-${stamp}@example.test`, loginMethod: "test", role: name === "admin" ? "admin" : "user" } } as unknown as TrpcContext);
   const code = (promise: Promise<unknown>) => promise.then(() => "no error", (error: { message?: string }) => error.message ?? "error");
-  const clock = { now: Date.UTC(2026, 11, 22, 8, 0, 0) };
+  // after the tool opened again: a week that ran while it was closed gets that time back (server/ownFileClosed), which has its own tests
+  const clock = { now: Date.UTC(2027, 0, 12, 8, 0, 0) };
   const realNow = Date.now;
   let sheet = { fileName: "ar.xlsx", fileBase64: "" };
 

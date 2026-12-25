@@ -8,6 +8,7 @@ import "../client/public/tools/collections/reader.js";
 const R = (globalThis as any).CollectReader, P = (globalThis as any).CollectPlan;
 const pairs = JSON.parse(readFileSync(new URL("./collectionsMonths.json", import.meta.url), "utf8")) as any[];
 const FIRST = "2026-11-30", SECOND = "2026-12-30";
+const place1 = (r: any) => P.place({ items: [], events: [], imports: [] }, r.items, r.settled, R.close, {}, r.split, r.flat);
 const read = (rows: string[], answers: any, day: string) => {
   const r = R.read(R.delimited(rows.join("\n")), { rows: {}, same: {}, order: {}, swap: {}, ...answers }, day);
   expect({ questions: r.questions, problems: r.problems }).toEqual({ questions: [], problems: [] }); return r;
@@ -16,16 +17,16 @@ const sorted = (l: any[]) => l.map(x => JSON.stringify(x)).sort();
 
 describe("the second month", () => {
   for (const index of [0, 1, 2, 3, 4]) it(pairs[index].name, () => {
-    const c = pairs[index], items = P.identify(read(c.first, c.answers, FIRST).items);
-    let led: any = { items, events: [], imports: [] };
+    const c = pairs[index], first = place1(read(c.first, c.answers, FIRST)), items = first.items;
+    let led: any = { items, events: [], imports: [], people: first.people, split: first.split, flat: first.flat };
     const find = (e: any) => items.find((i: any) => (e.num ? i.num === e.num : i.who === e.who));
     led.events = c.between.map((e: any) => (e.type === "reminded" ? { type: e.type, group: `${find(e).key}|${find(e).cur}`, stage: e.stage, date: "2026-12-01" } : { type: e.type, id: find(e).id, on: e.on, amount: e.amount, date: "2026-12-01" }));
 
     const r = read(c.second, c.answers, SECOND), alias: any = {};
-    const next = () => { const now = P.identify(P.rekey(r.items, alias)), settled = P.rekey(r.settled, alias); return { now, settled, names: P.renamed(led, now, settled, R.close, {}) }; };
-    expect(next().names.map((p: any) => [p.now.who, p.was.who])).toEqual(c.same); // asked, and only this
-    next().names.forEach((p: any) => { alias[p.from] = { key: p.to, who: p.was.who }; });
-    const { now, settled, names } = next(); expect(names).toEqual([]);
+    const next = () => P.place(led, r.items, r.settled, R.close, { alias, no: {} }, r.split, r.flat);
+    expect(next().asks.map((q: any) => [q.now.who, q.was.map((o: any) => o.who).join()])).toEqual(c.same); // asked, and only this
+    next().asks.forEach((q: any) => { alias[q.id] = q.was[0].key; });
+    const { items: now, settled, asks, people, split, flat } = next(); expect(asks).toEqual([]);
 
     const d = P.compare(led, now, SECOND, settled), want = { gone: [], kept: [], settled: [], less: [], more: [], moved: [], added: [], ...c.changes };
     expect(sorted(d.gone.map((o: any) => (want.gone[0]?.length === 3 ? [o.num, o.open, o.due] : [o.num, o.open])))).toEqual(sorted(want.gone));
@@ -35,7 +36,7 @@ describe("the second month", () => {
     expect(d.more).toEqual([]); expect(d.moved).toEqual([]);
     expect(sorted(d.added.map((i: any) => [i.num, i.v]))).toEqual(sorted(want.added));
 
-    led = P.take(led, now, SECOND, { settled, alias, gone: Object.fromEntries(d.gone.map((o: any) => [o.id, c.gone[o.num]])), kept: Object.fromEntries(d.kept.map((k: any) => [k.item.id, c.kept])) });
+    led = P.take(led, now, SECOND, { settled, alias, people, split, flat, gone: Object.fromEntries(d.gone.map((o: any) => [o.id, c.gone[o.num]])), kept: Object.fromEntries(d.kept.map((k: any) => [k.item.id, c.kept])) });
     const T = P.today(led, SECOND);
     expect(Object.fromEntries(T.totals.map((t: any) => [t.cur, { open: t.open, overdue: t.overdue }]))).toEqual(c.after);
     expect(sorted(T.customers.filter((x: any) => x.open > 0).map((x: any) => [x.who, x.open, x.overdue]))).toEqual(sorted(c.customers));
@@ -43,8 +44,71 @@ describe("the second month", () => {
     if (c.reminded) expect(T.customers.find((x: any) => x.who === c.reminded[0]).sent).toBe(c.reminded[1]);
     expect(T.disputed).toHaveLength(1); // a disputed line stays out of every message
     // a third file, the same as the second: nothing changed, and the other spelling is not asked about again
-    const third = P.identify(P.rekey(r.items, led.alias)), again = P.compare(led, third, SECOND, P.rekey(r.settled, led.alias));
-    expect(P.renamed(led, third, P.rekey(r.settled, led.alias), R.close, led.no)).toEqual([]);
+    const third = P.place(led, r.items, r.settled, R.close, { alias: led.alias }, r.split, r.flat), again = P.compare(led, third.items, SECOND, third.settled);
+    expect(third.asks).toEqual([]);
     expect([again.added, again.less, again.more, again.moved, again.gone.filter((o: any) => o.state !== "paid")].map(l => l.length)).toEqual([0, 0, 0, 0, 0]);
+  });
+});
+
+// Customers who share one name: who is who comes from the record, not from whoever happens to be in this month's file.
+describe("customers of one name, month after month", () => {
+  const HEAD = "Cust Code,Customer,Invoice No,Due Date,Balance,Status";
+  const base = { who: 1, num: 2, date: { col: 3, kind: "due" }, owe: { col: 4, minus: -1 }, status: 5, words: ["open", "paid"], closed: ["paid"], cur: "SAR", order: { 3: "ymd" }, rest: [] };
+  const line = (code: string, inv: string, due: string, v: number, st = "Open", who = "Sample Noor") => [code, who, inv, due, v, st].join();
+  /** Plays the months one after the other; `tell` answers a question with the code of the customer it is, or null for a new one. */
+  const play = (months: string[][], tell: (q: any) => string | null = () => { throw new Error("nothing to ask"); }, head = HEAD, split = true) => {
+    let led: any = { items: [], events: [], imports: [] }; const seen: any[] = [], asked: any[] = [];
+    months.forEach((rows, m) => {
+      const day = P.addDays("2026-10-31", m * 30), grid = R.delimited([head, ...rows].join("\n")), answers: any = { rows: {}, same: {}, swap: {}, ...base, apart: split ? { 0: "split" } : {} };
+      let r = R.read(grid, answers, day); if (r.questions[0]?.id === "rest") { answers.rest = r.questions[0].cols.map((c: any) => c.i); r = R.read(grid, answers, day); }
+      while (r.problems[0]?.code === "whose") { const p = r.problems[0]; answers.rows[p.row] = { whose: { [p.col]: p.values[0].key } }; r = R.read(grid, answers, day); }
+      expect({ m, questions: r.questions, problems: r.problems }).toEqual({ m, questions: [], problems: [] });
+      const alias: any = { ...led.alias }, no: any = {}; let p: any;
+      for (let i = 0; i < 9; i++) {
+        p = P.place(led, r.items, r.settled, R.close, { alias, no }, r.split, r.flat); const q = p.asks[0]; if (!q) break;
+        const label = (o: any) => `${o.who} ${o.mark}`; expect(q.was.map(label)).not.toContain(label(q.now)); asked.push([m, label(q.now), q.was.map((o: any) => o.mark)]);
+        const code = tell(q), to = q.was.find((o: any) => o.mark === code); if (to) alias[q.id] = to.key; else q.was.forEach((o: any) => { no[`${q.id}|${o.key}`] = 1; });
+      }
+      expect(p.asks).toEqual([]);
+      const d = P.compare(led, p.items, day, p.settled);
+      led = P.take(led, p.items, day, { settled: p.settled, alias, people: p.people, split: p.split, flat: p.flat, gone: Object.fromEntries(d.gone.map((o: any) => [o.id, "paid"])) });
+      seen.push({ open: Object.fromEntries(P.today(led, day).customers.filter((c: any) => c.open > 0).map((c: any) => [`${c.who} ${c.mark}`.trim(), c.open])), gone: d.gone.map((o: any) => o.num), settled: d.settled.map((o: any) => o.num), keys: Object.fromEntries(P.today(led, day).customers.map((c: any) => [c.mark, c.key])) });
+    });
+    return { seen, asked, led };
+  };
+  const C1 = line("C1", "INV-1", "2026-10-10", 100), C2 = line("C2", "INV-2", "2026-10-12", 200), C3 = line("C3", "INV-3", "2026-10-15", 300), paid = (l: string) => l.replace("Open", "Paid");
+
+  it("the one who pays in full, shown paid in the file: no question, nothing missing, and the other keeps the code beside the name", () => {
+    const { seen, asked } = play([[C1, C3], [C1, paid(C3)]]);
+    expect(asked).toEqual([]); expect(seen[1]).toMatchObject({ open: { "Sample Noor C1": 100 }, gone: [], settled: ["INV-3"] });
+  });
+  it("three of one name, and any one of them leaves without a line", () => {
+    for (const [out, open] of [[C1, { "Sample Noor C2": 200, "Sample Noor C3": 300 }], [C2, { "Sample Noor C1": 100, "Sample Noor C3": 300 }], [C3, { "Sample Noor C1": 100, "Sample Noor C2": 200 }]] as const) {
+      const { seen, asked } = play([[C1, C2, C3], [C1, C2, C3].filter(l => l !== out)]); expect(asked).toEqual([]); expect(seen[1].open).toEqual(open); expect(seen[1].gone).toEqual([out.split(",")[2]]);
+    }
+  });
+  it("both leave, and one comes back in month three with a new invoice: their own key and label, not the other's", () => {
+    const { seen, asked } = play([[C1, C3], [paid(C1), paid(C3), line("C9", "INV-9", "2026-11-20", 50, "Open", "Example Bay")], [line("C3", "INV-7", "2026-12-20", 70)]]);
+    expect(asked).toEqual([]); expect(seen[1].open).toEqual({ "Example Bay": 50 }); expect(seen[2].open).toEqual({ "Sample Noor C3": 70 }); expect(seen[2].keys.C3).toBe(seen[0].keys.C3);
+  });
+  it("one is left and pays, then a third of the same name turns up: a new customer, never merged with the ones on record", () => {
+    const { seen, asked } = play([[C1, C3], [C1, paid(C3)], [C1, line("C5", "INV-8", "2026-12-20", 80)]]);
+    expect(asked).toEqual([]); expect(seen[2].open).toEqual({ "Sample Noor C1": 100, "Sample Noor C5": 80 });
+  });
+  it("one customer on record and a new code under the same name: asked once, and each answer holds", () => {
+    const rows = [[C1], [line("C2", "INV-5", "2026-11-20", 40)]];
+    const two = play(rows, () => null, HEAD, false); expect(two.asked).toEqual([[1, "Sample Noor C2", ["C1"]]]); expect(two.seen[1].open).toEqual({ "Sample Noor C2": 40 });
+    const one = play(rows, () => "C1", HEAD, false); expect(Object.keys(one.seen[1].keys)).toHaveLength(1);
+  });
+  it("a line whose code is missing: placed by its invoice when the record has it, asked about when it doesn't", () => {
+    const { seen, asked } = play([[C1, C3], [C1.replace("C1,", ","), line("", "INV-6", "2026-11-20", 60)]], () => "C3");
+    expect(asked).toHaveLength(1); expect(asked[0][2].sort()).toEqual(["C1", "C3"]); expect(seen[1].open).toEqual({ "Sample Noor C1": 100, "Sample Noor C3": 60 });
+  });
+  it("the code column under another heading next month still tells them apart", () => {
+    let led: any = { items: [], events: [], imports: [] };
+    [HEAD, HEAD.replace("Cust Code", "Account No")].forEach((head, m) => {
+      const r = R.read(R.delimited([head, ...(m ? [C3] : [C1, C3])].join("\n")), { rows: {}, same: {}, swap: {}, ...base, apart: { 0: "split" } }, "2026-11-30"), p = P.place(led, r.items, r.settled, R.close, {}, r.split, r.flat);
+      expect(p.asks).toEqual([]); if (m) expect(p.items.map((i: any) => [i.key, i.mark])).toEqual([[led.items[1].key, "C3"]]); led = P.take(led, p.items, "2026-11-30", { people: p.people, split: p.split, flat: p.flat });
+    });
   });
 });
