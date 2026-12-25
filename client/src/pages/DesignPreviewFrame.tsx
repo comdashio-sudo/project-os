@@ -1,3 +1,4 @@
+import "@/workspace.css"; // these previews draw the dark mode outside the product frame
 import React from "react";
 import { useParams } from "wouter";
 import { useAuth } from "@/_core/hooks/useAuth";

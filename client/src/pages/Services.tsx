@@ -4,7 +4,7 @@ import { FIRST_PAINT_ID, useDropFirstPaint } from "@/components/store/firstPaint
 import { StoreTitle } from "@/components/store/LiveStage";
 import { usePageSeo } from "@/components/store/pageSeo";
 import { PoliciesLink } from "@/components/store/PoliciesLink";
-import { storeMoney } from "@/components/store/money";
+import { beforeAndWithVat, storeMoney } from "@/components/store/money";
 import { DeliverySample } from "@/components/store/DeliverySample";
 import { ServiceOrderForm } from "@/components/store/ServiceOrderForm";
 import { ServiceSample } from "@/components/store/ServiceSample";
@@ -89,7 +89,7 @@ export function AiItem({ service, onOrder, worked = true }: { service: AiService
         {page.outside ? <p className="sv-outside"><b>{t.outside}</b> {page.outside[language]}</p> : null}
         {worked && SAMPLE_PATHS[service.id] ? <p className="sv-worked"><Link href={SAMPLE_PATHS[service.id]} data-cta="worked-sample">{t.worked}</Link></p> : null}
         {page.waits ? <p className="sv-outside" data-waits=""><b>{t.waits}</b> {page.waits[language]}</p> : null}
-        {service.by ? <><p className="sv-through">{t.through}</p><ul className="sv-by">{service.by.map(id => serviceById(id)!).map(item => <li key={item.id}><Link href={servicePath(item)} data-service={item.id}><span className="sv-name">{item.name[language]}</span><span>{language === "ur" ? `${storeMoney(serviceHalalas(item, rows), language)} ${words.from}` : `${words.from} ${storeMoney(serviceHalalas(item, rows), language)}`}</span></Link></li>)}</ul></> : null}
+        {service.by ? <><p className="sv-through">{t.through}</p><ul className="sv-by">{service.by.map(id => serviceById(id)!).map(item => <li key={item.id}><Link href={servicePath(item)} data-service={item.id}><span className="sv-name">{item.name[language]}</span><span>{language === "ur" ? `${storeMoney(serviceHalalas(item, rows), language)} ${words.from}` : `${words.from} ${storeMoney(serviceHalalas(item, rows), language)}`} <small>{beforeAndWithVat(serviceHalalas(item, rows), language)}</small></span></Link></li>)}</ul></> : null}
       </div>
       {service.state === "open" ? null : <div className="sv-buy">
         {service.state === "quote" ? <span>{t.quoteLine}</span> : null}
