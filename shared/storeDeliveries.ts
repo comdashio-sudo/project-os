@@ -57,5 +57,29 @@ export const DELIVERIES: Readonly<Record<string, Delivery>> = {
     "ثلاث استمارات ورقية لموقع مختلق صارت نماذج على الجوال، ومعها الجدول الذي تصل إليه الإجابات. شكل الجوال رسم منا، ولم ننشئ هذه العينة على Google Forms.",
     "Three paper forms of a made-up site turned into forms on the phone, with the table the answers reach. The phone is our drawing; we did not build this sample in Google Forms.",
     "ایک فرضی سائٹ کے تین کاغذی فارم موبائل کے فارم بن گئے، ساتھ وہ جدول جہاں جوابات پہنچتے ہیں۔ موبائل ہماری ڈرائنگ ہے؛ یہ نمونہ ہم نے Google Forms میں نہیں بنایا۔") },
+  TECHNICAL_TRANSLATION: { file: "technical-translation", size: REPORT, line: w(
+    "مواصفة مختلقة كتبناها لهذه العينة، بنداً بنداً بالعربية والإنجليزية، مع قائمة المصطلحات والأسئلة التي نرسلها إليك. ترجمة غير معتمدة بختم.",
+    "A made-up specification written for this sample, clause by clause in Arabic and English, with the term list and the questions we send you. Not a certified translation.",
+    "اس نمونے کے لیے لکھی گئی ایک فرضی تصریح، شق بہ شق عربی اور انگریزی میں، اصطلاحات کی فہرست اور آپ کو بھیجے گئے سوالات کے ساتھ۔ یہ تصدیق شدہ ترجمہ نہیں۔") },
+  APPSHEET_APP: { file: "site-app", size: REPORT, xlsx: true, line: w(
+    "تطبيق طلبات فحص لمشروع مختلق: المشرف يطلب بصورة وتوقيع، والمهندس يعتمد أو يرفض، والمكتب يرى السجل والتقرير. الشاشات رسم منا، ولم نبنِ هذه العينة داخل AppSheet.",
+    "An inspection request app for a made-up project: the foreman asks with a photo and a signature, the engineer approves or rejects, and the office sees the register and the report. The screens are our drawing; we did not build this sample inside AppSheet.",
+    "ایک فرضی پروجیکٹ کی معائنے کی درخواستوں کی ایپ: فورمین تصویر اور دستخط کے ساتھ درخواست دیتا ہے، انجینئر منظور یا مسترد کرتا ہے، اور دفتر رجسٹر اور رپورٹ دیکھتا ہے۔ اسکرینیں ہماری ڈرائنگ ہیں؛ یہ نمونہ AppSheet کے اندر نہیں بنایا گیا۔") },
+  P6_MEDIUM: { file: "schedule-loaded", size: REPORT, line: w(
+    "مجمع مختلق من 8 مبانٍ و377 نشاطاً: تسلسل الفرق، والعمالة كل شهر، ومنحنى S للتكلفة. حسبناه بسكربت خارج P6، وملف XER يأتي مع طلبك أنت.",
+    "A made-up compound of 8 buildings and 377 activities: how the crews move, the workers each month, and the S-curve of the cost. Worked out by a script outside P6; the XER file comes with your own order.",
+    "8 عمارتوں اور 377 سرگرمیوں کا ایک فرضی کمپاؤنڈ: ٹیموں کی ترتیب، ہر ماہ کارکنوں کی تعداد، اور لاگت کا S کرو۔ یہ P6 سے باہر اسکرپٹ سے بنا؛ XER فائل آپ کے اپنے آرڈر کے ساتھ آتی ہے۔") },
+  TENDER_PROGRAMME: { file: "tender-programme", size: REPORT, line: w(
+    "الجزء الفني لمناقصة مختلقة: برنامج زمني مبدئي، ومنهجية مكتوبة على مدده نفسها، وهيكل الفريق. حسبنا المدد بسكربت خارج P6.",
+    "The technical part of a made-up tender: a preliminary programme, a method written on its own durations, and the team. The durations were worked out by a script outside P6.",
+    "ایک فرضی ٹینڈر کا تکنیکی حصہ: ابتدائی پروگرام، اسی کی مدتوں پر لکھا گیا طریقہ کار، اور ٹیم کا ڈھانچہ۔ مدتیں P6 سے باہر اسکرپٹ سے نکالی گئیں۔") },
+  CLAIM_REVIEW: { file: "claim-review", size: REPORT, xlsx: true, line: w(
+    "مستخلص مختلق من 12 بنداً: 4 منها فيها فرق، وقيمة كل فرق وسببه وما تطلبه من المقاول. جرّبنا ملف Excel في LibreOffice، لا في Excel نفسه.",
+    "A made-up payment claim of 12 items: 4 of them differ, with each difference's value and reason and what to ask the contractor for. We tested the Excel file in LibreOffice, not in Excel itself.",
+    "12 مدوں کا ایک فرضی بل: ان میں سے 4 میں فرق ہے، ہر فرق کی رقم، وجہ اور ٹھیکیدار سے کیا مانگنا ہے۔ ہم نے Excel فائل LibreOffice میں آزمائی، خود Excel میں نہیں۔") },
+  FEASIBILITY_STUDY: { file: "feasibility-study", size: REPORT, xlsx: true, line: w(
+    "دراسة من 6 صفحات لمشروع مختلق من 24 فيلا: العائد وسعر التعادل وأقصى ثمن للأرض، وماذا لو نزل السعر وارتفع البناء. غيّر الافتراضات في ملف Excel. جرّبناه في LibreOffice، لا في Excel نفسه.",
+    "A 6-page study of a made-up project of 24 villas: the return, the break-even price, the highest land price, and what happens if prices fall and building costs rise. Change the assumptions in the Excel file. We tested it in LibreOffice, not in Excel itself.",
+    "24 ولاز کے ایک فرضی پروجیکٹ کا 6 صفحات کا مطالعہ: منافع، برابری کی قیمت، زمین کی زیادہ سے زیادہ قیمت، اور اگر قیمت گرے اور تعمیر مہنگی ہو تو کیا ہوگا۔ Excel فائل میں مفروضات بدلیں۔ ہم نے اسے LibreOffice میں آزمایا، خود Excel میں نہیں۔") },
 };
 export const deliveryFile = (delivery: Delivery, language: "ar" | "en" | "ur", kind: "webp" | "pdf" | "xlsx") => `/store/samples/delivery/${delivery.file}-${language === "ar" ? "ar" : "en"}.${kind}`;
