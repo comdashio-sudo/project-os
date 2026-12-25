@@ -112,6 +112,8 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!b || !ok(b.start) || b.start < 1 || b.start > 12 || !ok(b.year) || typeof b.savings !== 'number' || !isFinite(b.savings) || !ok(b.income) || !LISTS.every(function (l) { return Array.isArray(b[l[0]]) && b[l[0]].every(function (x) { return x && x.id && (l[0] === 'debts' ? ok(x.balance) && ok(x.rate) && ok(x.pay) : ok(x.amount) && (!l[3] || ok(x.month))); }); })) return false;
     base = b; extra = ok(s.extra) ? s.extra : 0; return true;
   }
+  // open for a free try with its file (Tryout.open): nothing is held back and nothing is on sale, so there is no «full version» to ask for (tryout.css)
+  if (!TRYOUT.closed) document.documentElement.setAttribute('data-free', '');
   DK.init(P, D); start(); if (OPEN) { back(); var bar = $('#own').parentNode; bar.style.marginTop = '18px'; $('#verdict').parentNode.appendChild(bar); $('#own').classList.add('primary'); ['#xlsx', '#own'].forEach(function (q) { $(q).classList.remove('lock'); }); $('#xlsx').addEventListener('click', file); $('#own').addEventListener('click', function () { if (base.own && !window.confirm(L('تبدأ ميزانية فارغة وتُمسح أرقامك الحالية؟', 'Start an empty budget and clear your current figures?'))) return; blank(); draw(); keep(); $('[data-key=savings]').focus(); }); }
   draw(); $('#reset').addEventListener('click', function () { if (OPEN && base.own) { if (!window.confirm(L('تعود أرقام المثال وتُمسح أرقامك؟', 'Go back to the example and clear your figures?'))) return; DK.save('mine', null); } start(); draw(); }); document.addEventListener('dk:lang', draw);
 });

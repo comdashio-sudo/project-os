@@ -5,7 +5,7 @@ import { startLogin } from "@/const";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
 import { CHOSEN_PRODUCT_KEY, PRODUCTS, PRODUCT_PAGES, modulesOf, productCodeFromSlug, productPath, type CatalogLanguage } from "@shared/productCatalog";
-import { forBuyers, ownFileOpen, SALE_HELD, STORE_LISTED, storeListed, toolFromSlug, toolSlug, toolStaticPath, tryoutOpen, WEEK_TRIAL_TOOLS } from "@shared/storeCatalog";
+import { forBuyers, ownFileOpen, PAGE_GATE, SALE_HELD, XML_FACTS, XML_TRY_CTA, XML_TRY_LINE, STORE_LISTED, storeListed, toolFromSlug, toolSlug, toolStaticPath, tryoutOpen, WEEK_TRIAL_TOOLS } from "@shared/storeCatalog";
 import { StoreAccountButton } from "@/components/store/StoreAccountButton";
 import { OwnFileClosed } from "@/components/store/OwnFileClosed";
 import { serviceById, serviceOrderPath, servicePath } from "@shared/storeServices";
@@ -72,10 +72,13 @@ export default function ProductDetail() {
   // the eight ready solutions open in the browser on example data: no server clock, no sign-in (toolStaticPath), so the page says that and not the 30-minute trial
   const inBrowser = Boolean(tool && toolStaticPath(tool.id));
   // owner, 2026-12-23: a tool in OWN_FILE_CLOSED takes no buyer's own file or figures yet; its page shows the ready example and the form, and promises no result on the buyer's file
-  const closed = Boolean(tool && !ownFileOpen(tool.id));
+  // a page whose try is another gate's (PAGE_GATE: Zero Data Entry offers its e-invoice checker) goes by that gate, and has no timed trial
+  const gate = tool ? (PAGE_GATE[tool.id]?.gate ?? tool.id) : "";
+  const weekTrial = Boolean(tool && WEEK_TRIAL_TOOLS.includes(tool.id) && !PAGE_GATE[tool.id]);
+  const closed = Boolean(tool && !ownFileOpen(gate));
   // open to the buyer's own figures but not on sale yet (SALE_HELD): a free try, the price as the opening price, no payment panel, the form to leave a number;
   // a tool tried for a week (heldTrial) has its own panel below, so it is left out here, or it would show two forms
-  const held = Boolean(tool && !closed && SALE_HELD.includes(tool.id) && !heldTrial(tool.id));
+  const held = Boolean(tool && !closed && SALE_HELD.includes(gate) && !heldTrial(tool.id));
   // open to the buyer's own file for its trial week, and not sold yet (shared/storeHeldTrial.ts): the week and the ready example, no payment panel, and a number to be told
   const trying = Boolean(tool && heldTrial(tool.id));
   // one of the newer try-outs, open and free with its files, with no price yet (Tryout.open)
@@ -116,7 +119,7 @@ export default function ProductDetail() {
   const keep = (id: string) => { try { sessionStorage.setItem(CHOSEN_PRODUCT_KEY, id); } catch { /* no storage: the choice is only a convenience */ } };
   const toAccount = () => { if (isAuthenticated) navigate("/workspace"); else startLogin(); };
   const actions: StoreActions = {
-    tryTool: id => { keep(id); const open = toolStaticPath(id); if (open) { window.location.assign(open); return; } if (isAuthenticated) navigate(`/try/${toolSlug(id)}`); else startLogin(`/try/${toolSlug(id)}`); },
+    tryTool: id => { keep(id); const page = PAGE_GATE[id]?.path; if (page) { if (isAuthenticated) navigate(page); else startLogin(page); return; } const open = toolStaticPath(id); if (open) { window.location.assign(open); return; } if (isAuthenticated) navigate(`/try/${toolSlug(id)}`); else startLogin(`/try/${toolSlug(id)}`); },
     choosePackage: id => { keep(id); toAccount(); },
     // a done-for-you service is ordered from its own form, with no account (coordinator, 2026-12-25: a service we carry out must not look closed)
     requestService: id => { const service = serviceById(id); if (service) navigate(serviceOrderPath(service)); else toAccount(); },
@@ -139,7 +142,7 @@ export default function ProductDetail() {
   const primary = !offer || !pitch ? null : product
     ? <button type="button" className={PRIMARY} data-cta="product-trial" onClick={() => { keep(product.code); toAccount(); }}>{t.start}</button>
     : tool && closed && !inBrowser ? <a className={PRIMARY} href="#lead" data-cta="own-file-lead">{t.leaveNumber}</a>
-    : tool ? <button type="button" className={PRIMARY} data-cta="try-tool" onClick={() => actions.tryTool(tool.id)}>{inBrowser ? (free ? FREE_TRY_WORDS.button[lang] : held ? t.tryOwn : t.tryExample) : pitch.readiness === "live" ? (WEEK_TRIAL_TOOLS.includes(tool.id) ? t.tryWeek : t.tryNow) : t.seePreview}</button>
+    : tool ? <button type="button" className={PRIMARY} data-cta="try-tool" onClick={() => actions.tryTool(tool.id)}>{PAGE_GATE[tool.id] ? XML_TRY_CTA[lang] : inBrowser ? (free ? FREE_TRY_WORDS.button[lang] : held ? t.tryOwn : t.tryExample) : pitch.readiness === "live" ? (weekTrial ? t.tryWeek : t.tryNow) : t.seePreview}</button>
     : offer.kind !== "soon" ? <OfferActions offer={offer} language={language} actions={actions} primaryClass={PRIMARY} secondaryClass={SECONDARY} bare /> : null;
   const secondary = !offer || !pitch ? null : product
     ? <button type="button" className={SECONDARY} data-cta="custom-service" onClick={toAccount}>{t.service}</button>
@@ -155,7 +158,8 @@ export default function ProductDetail() {
   const facts: string[] = !offer || !pitch ? [] : offer.kind === "soon" ? [f.building, f.notSold]
     : tool && closed ? (inBrowser ? [f.example, f.inBrowser, f.closedSoon] : [f.exampleOnly, f.noCard, f.closedSoon])
     : tool && trying ? [W.week[lang], f.noCard, W.device[lang]]
-    : tool ? (WEEK_TRIAL_TOOLS.includes(tool.id) ? [f.week, f.noCard, tool.id === "ZERO_DATA_ENTRY" ? f.bilingual : f.export] : inBrowser ? (held ? [free ? FREE_TRY_WORDS.fact[lang] : f.ownFigures, f.inBrowser, f.notSold] : [f.example, f.inBrowser, f.fullAfter]) : pitch.readiness === "live" ? [f.minutes, f.noCard, f.export] : [f.preview, f.noCard, f.export])
+    : tool && PAGE_GATE[tool.id] ? [...XML_FACTS[lang]]
+    : tool ? (weekTrial ? [f.week, f.noCard, tool.id === "ZERO_DATA_ENTRY" ? f.bilingual : f.export] : inBrowser ? (held ? [free ? FREE_TRY_WORDS.fact[lang] : f.ownFigures, f.inBrowser, f.notSold] : [f.example, f.inBrowser, f.fullAfter]) : pitch.readiness === "live" ? [f.minutes, f.noCard, f.export] : [f.preview, f.noCard, f.export])
     : product ? [f.companyTrial, f.onQuote, f.activated]
     : offer.brand === "TASLEEM" ? pitch.preview === "money-screens" ? [f.onTasleem, f.notSold, f.synthetic] : [f.onTasleem, f.tasleemSub]
     : offer.kind === "service" ? [f.expert, f.scope, f.approved] : [];
@@ -193,6 +197,8 @@ export default function ProductDetail() {
                 <div className="pd-price"><OfferPrice offer={offer} rows={rows} language={language} prices={prices.isError ? "failed" : prices.isPending ? "loading" : "ready"} /></div>
                 {ctas}
                 {facts.length ? <ul className="pd-facts" data-section="hero-facts">{facts.map(fact => <li key={fact}>{check}<span>{fact}</span></li>)}</ul> : null}
+                {/* coordinator 2026-12-25: near the start, exactly what it takes, what it doesn't check, and where the files go (server/zatcaTry.ts) */}
+                {tool && PAGE_GATE[tool.id] ? <p className="sl-fine" data-try-line>{XML_TRY_LINE[lang]}</p> : null}
                 {pitch.limits && pitch.readiness !== "live" ? <p className="sl-fine" data-limits><b>{t.limits}: </b>{say(pitch.limits, lang)}</p> : null}
               </div>
               {hasScene(offer.id) ? (Scene ? <Scene /> : null) : hasStage(offer.id) ? <ProductStage id={offer.id} /> : null}
@@ -238,8 +244,8 @@ export default function ProductDetail() {
               {product ? panel(t.inside, <ul className="sl-facts" style={{ marginTop: 16 }}>{modulesOf(product.code).map(module => <li key={module.id}>{module.name[lang]}</li>)}</ul>) : null}
               {tool ? (
                 <section className={`sl-panel pd-trial${inBrowser || closed ? " pd-trial-solo" : ""}`} aria-label={t.trialTitle} data-section="trial">
-                  {inBrowser || closed ? null : <TrialClock caption={WEEK_TRIAL_TOOLS.includes(tool.id) ? u.trialClock : u.trialMinutes} {...(WEEK_TRIAL_TOOLS.includes(tool.id) ? { daysLeft: 7 } : { minutesLeft: 30 })} />}
-                  <div><h2 className="sl-h2 pd-h2">{t.trialTitle}</h2>{closed ? <OwnFileClosed tool={tool.id} example={false} framed={false} /> : <><p className="sl-h2-line">{trying ? W.rules[lang] : free ? FREE_TRY_WORDS.line[lang] : held && inBrowser ? t.trialLineHeld : inBrowser ? t.trialLineBrowser : WEEK_TRIAL_TOOLS.includes(tool.id) ? t.trialLineWeek : t.trialLine}</p>{primary ? <div className="sl-ctas">{primary}</div> : null}</>}</div>
+                  {inBrowser || closed || PAGE_GATE[tool.id] ? null : <TrialClock caption={weekTrial ? u.trialClock : u.trialMinutes} {...(weekTrial ? { daysLeft: 7 } : { minutesLeft: 30 })} />}
+                  <div><h2 className="sl-h2 pd-h2">{t.trialTitle}</h2>{closed ? <OwnFileClosed tool={tool.id} example={false} framed={false} /> : <><p className="sl-h2-line">{PAGE_GATE[tool.id] ? XML_FACTS[lang][0] : trying ? W.rules[lang] : free ? FREE_TRY_WORDS.line[lang] : held && inBrowser ? t.trialLineHeld : inBrowser ? t.trialLineBrowser : weekTrial ? t.trialLineWeek : t.trialLine}</p>{primary ? <div className="sl-ctas">{primary}</div> : null}</>}</div>
                 </section>
               ) : offer.kind === "service" ? <BeforeOrder action={primary} /> : null}
               {/* the price, and how buying works today, said plainly */}

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import React from "react";
-import { ZDE_PRIVACY } from "@shared/zeroDataEntryPrivacy";
+import { XML_TRY_LINE } from "@shared/storeCatalog";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -131,21 +131,21 @@ describe("product page (V4.0 §02)", () => {
     expect(container.querySelector("[data-limits]")?.textContent).toContain("محاكاة");
   });
 
-  it("Zero Data Entry's page carries its landing copy: a search title and summary, who it is for, and the first questions", () => {
+  it("Zero Data Entry's page offers the e-invoice month checker (coordinator 2026-12-25): what it takes, what it doesn't check, where the files go, and no promise of reading PDFs or photos", () => {
     state.code = "zero-data-entry";
     const { container } = render(<ProductDetail />);
-    expect(document.title).toBe("تحويل الفواتير والتقارير من PDF وWord إلى جدول Excel مراجَع | موظف المستندات من داشيو");
-    expect(document.querySelector('meta[name="description"]')?.getAttribute("content")).toContain("ارفع فاتورة أو تقريراً بصيغة PDF أو Word");
-    expect(container.querySelector('[data-section="audience"]')?.textContent).toContain("أي نشاط تجاري"); // owner 2026-12-22: ZDE for every business, not contracting only
-    // what it reads and its limits are said once, in the page's own scope section, not again here
-    expect(container.querySelector('[data-section="reads"]')).toBeNull();
+    expect(document.title).toBe("فحص فواتير الشهر الإلكترونية (XML) بقواعد هيئة الزكاة والضريبة والجمارك | داشيو");
+    expect(document.querySelector('meta[name="description"]')?.getAttribute("content")).toContain("ارفع ملفات XML لفواتير الشهر");
+    expect(container.querySelector('[data-section="audience"]')?.textContent).toContain("فواتير إلكترونية");
+    // the free try line, near the start: what it takes, what it doesn't check, and that the files go to the server and are not kept
+    expect(container.textContent).toContain(XML_TRY_LINE.ar);
     const faq = container.querySelector('[data-section="faq"]') as HTMLElement;
     expect(faq.querySelectorAll("dt").length).toBe(3);
-    expect(faq.textContent).toContain("هل هو للمقاولات فقط؟");
-    expect(faq.textContent).toContain(`لا. ${ZDE_PRIVACY.ar}`);
-    // the page a visitor can read today says what the try screen says, word for word (privacy fix, 2026-12-24)
-    expect(container.querySelector('section[aria-label="ما يُسلَّم اليوم بالضبط"]')?.textContent).toContain(ZDE_PRIVACY.ar);
-    expect(container.textContent).not.toContain("يُحذف بعد العرض");
+    expect(faq.textContent).toContain("هل يقرأ ملفات PDF أو صور الفواتير؟");
+    expect(faq.textContent).toContain("تُقرأ في الذاكرة أثناء الطلب ولا تُحفظ");
+    // the reader of PDF, Word and photos has not passed: the page promises none of it, and no week's trial clock
+    expect(container.textContent).not.toMatch(/من PDF وWord|Word · PDF|يقرأ الفاتورة/);
+    expect(container.querySelector('[data-scene="zero-data-entry-xml"]')).toBeTruthy();
     // the page claims nothing that is not built: no instant payment, no automatic activation
     expect(container.textContent).not.toMatch(/دفع فوري|تفعيل تلقائي/);
   });
@@ -190,9 +190,8 @@ describe("product page (V4.0 §02)", () => {
     state.code = "zero-data-entry";
     state.language = "en";
     view = render(<ProductDetail />);
-    const zde = view.container.querySelector('[data-own-file="closed"]') as HTMLElement;
-    expect(zde.textContent).toContain("Your days are paused and don't run down.");
-    expect(zde.textContent).not.toContain("saved studies");
+    // Zero Data Entry's page offers the e-invoice month checker, which is open (gate ZDE_XML): no closed panel there
+    expect(view.container.querySelector('[data-own-file="closed"]')).toBeNull();
     view.unmount();
   });
 
