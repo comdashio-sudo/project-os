@@ -13,7 +13,7 @@ import { appRouter } from "./routers";
 import { readZatcaQr, sendStoreReceipt } from "./storeInvoices";
 import { isTestDatabaseUrl } from "./testing/testDatabase";
 // every tool counts as open here; the closed-tool gate has its own tests (server/storeSaleGate*.database.test.ts)
-vi.mock("@shared/storeCatalog", async importOriginal => ({ ...(await importOriginal<typeof import("@shared/storeCatalog")>()), ownFileOpen: () => true }));
+vi.mock("@shared/storeCatalog", async importOriginal => ({ ...(await importOriginal<typeof import("@shared/storeCatalog")>()), ownFileOpen: () => true, saleOpen: () => true }));
 
 // Owner's order 2026-12-23 (step 7): a confirmed card payment issues a simplified tax invoice (seller from the settings, one sequential number with no gap
 // or repeat, 15% VAT, ZATCA's QR code), a full refund issues a credit note naming it, the buyer downloads both, and a receipt mail links to them.

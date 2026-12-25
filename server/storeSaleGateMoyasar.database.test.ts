@@ -9,7 +9,7 @@ import { moyasarWebhookHandler } from "./moyasarWebhook";
 import { appRouter } from "./routers";
 import { isTestDatabaseUrl } from "./testing/testDatabase";
 const gate = vi.hoisted(() => ({ closed: ["ZERO_DATA_ENTRY"] as string[] }));
-vi.mock("@shared/storeCatalog", async importOriginal => ({ ...(await importOriginal<typeof import("@shared/storeCatalog")>()), ownFileOpen: (id: string) => !gate.closed.includes(id) }));
+vi.mock("@shared/storeCatalog", async importOriginal => ({ ...(await importOriginal<typeof import("@shared/storeCatalog")>()), ownFileOpen: (id: string) => !gate.closed.includes(id), saleOpen: (id: string) => !gate.closed.includes(id) }));
 
 // The card path of the closed-tool gate (the test checkout and the owner's transfer record: storeSaleGate.database.test.ts). Here the list is the test's own
 // (ZERO_DATA_ENTRY closed, AUTOPILOT open), so an open tool can be shown to sell. Through the real router and webhook on a real database; made-up payments.

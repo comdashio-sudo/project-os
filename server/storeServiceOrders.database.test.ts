@@ -71,7 +71,7 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("a service or
     // a sale with a tax invoice stays (invoices are append-only and keep their sale and order); the rest is removed
     await db.execute(sql`DELETE FROM store_payment_intents i WHERE user_id IN (${ids.buyer}, ${ids.other}) AND NOT EXISTS (SELECT 1 FROM store_invoices v WHERE v.intent_id = i.id)`);
     await db.execute(sql`DELETE FROM store_transfer_account WHERE updated_by_user_id = ${ids.admin}`);
-    await db.execute(sql`DELETE FROM store_service_orders o WHERE user_id IN (${ids.buyer}, ${ids.other}) AND NOT EXISTS (SELECT 1 FROM store_payment_intents i WHERE i.service_order_id = o.id)`);
+    await db.execute(sql`DELETE FROM store_service_orders o WHERE user_id IN (${ids.buyer}, ${ids.other}) AND NOT EXISTS (SELECT 1 FROM store_payment_intents i WHERE i.service_order_id = o.id) AND NOT EXISTS (SELECT 1 FROM store_invoices v WHERE v.service_order_id = o.id)`);
   });
 
   it("is off by default: nothing can be ordered or paid until STORE_SERVICE_PAYMENTS=1", async () => {

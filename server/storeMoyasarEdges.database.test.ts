@@ -9,7 +9,7 @@ import { moyasarWebhookHandler } from "./moyasarWebhook";
 import { appRouter } from "./routers";
 import { isTestDatabaseUrl } from "./testing/testDatabase";
 // every tool counts as open here; the closed-tool gate has its own tests (server/storeSaleGate*.database.test.ts)
-vi.mock("@shared/storeCatalog", async importOriginal => ({ ...(await importOriginal<typeof import("@shared/storeCatalog")>()), ownFileOpen: () => true }));
+vi.mock("@shared/storeCatalog", async importOriginal => ({ ...(await importOriginal<typeof import("@shared/storeCatalog")>()), ownFileOpen: () => true, saleOpen: () => true }));
 
 // The cases the test purchase must cover beyond the happy path (coordinator note 2026-12-23, owner's order V6 §2): a refused card, a payment the buyer
 // abandons, a notice that arrives late or out of order, and the access each one leaves. Owner's P0 order 2026-12-22 («المسار المجاني»): a card payment through Moyasar opens the item only from Moyasar's verified webhook, at the server's own

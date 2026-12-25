@@ -9,7 +9,7 @@ import { moyasarWebhookHandler } from "./moyasarWebhook";
 import { appRouter } from "./routers";
 import { isTestDatabaseUrl } from "./testing/testDatabase";
 // every tool counts as open here; the closed-tool gate has its own tests (server/storeSaleGate*.database.test.ts)
-vi.mock("@shared/storeCatalog", async importOriginal => ({ ...(await importOriginal<typeof import("@shared/storeCatalog")>()), ownFileOpen: () => true }));
+vi.mock("@shared/storeCatalog", async importOriginal => ({ ...(await importOriginal<typeof import("@shared/storeCatalog")>()), ownFileOpen: () => true, saleOpen: () => true }));
 
 // Owner's P0 order 2026-12-22 («المسار المجاني»): a card payment through Moyasar opens the item only from Moyasar's verified webhook, at the server's own
 // frozen price, once. Through the real router and the real webhook handler on a real database under the application's restricted role. Synthetic people
