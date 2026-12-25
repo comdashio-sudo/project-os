@@ -184,7 +184,7 @@ export const OWN_FILE_CLOSED_PERIODS: Readonly<Record<string, readonly ClosedPer
   PROFIT_LENS: [{ from: CLOSED_BY_972, to: "2026-12-25T16:00:00Z" }], // `to`: the release that opens it to typed figures (#999), with #994
   QUOTE_BUILDER: [{ from: CLOSED_BY_972 }],
   INSTANT_DASHBOARD: [{ from: CLOSED_BY_972 }],
-  MENU_PROFIT: [{ from: CLOSED_BY_972, to: "2026-12-25T21:00:00Z" }], // `to`: the release after #999 that opens it (#1003), an estimate taken late; set to the real release time
+  MENU_PROFIT: [{ from: CLOSED_BY_972, to: "2026-12-25T18:00:00Z" }], // `to`: about an hour after #1003 merges (coordinator, 2026-12-25), taken late so nobody loses an hour
   SHOP_STOCK: [{ from: CLOSED_BY_972 }],
   REPORT_FACTORY: [{ from: CLOSED_BY_972 }],
   SMART_COMPARE: [{ from: CLOSED_BY_972 }],

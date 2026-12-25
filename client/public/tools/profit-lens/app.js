@@ -46,7 +46,7 @@ if (document.documentElement.getAttribute('data-own') === 'closed' && typeof Das
   const AVG = { ar: (p) => 'متوسط الطلب الواحد بعد احتساب المرتجعات (' + p + ')', en: (p) => 'The average order, after returns (' + p + ')', ur: (p) => 'واپسیوں کے بعد ایک آرڈر کا اوسط (' + p + ')' };
   const S = {
     ar: {
-      vat: 'الضريبة', product: 'تكلفة المنتج', shipping: 'الشحن', packaging: 'التغليف', commission: 'عمولة المنصة', payment: 'بوابة الدفع', payFixed: 'رسوم الدفع الثابتة', ads: 'الإعلان', returns: 'المرتجعات', profit: 'ربحك', exVat: ' قبل الضريبة', incVat: ' مع ضريبتها',
+      vat: 'الضريبة', product: 'تكلفة المنتج', shipping: 'الشحن', packaging: 'التغليف', commission: 'عمولة المنصة', payment: 'بوابة الدفع', payFixed: 'رسوم الدفع الثابتة', ads: 'الإعلان', returns: 'المرتجعات', profit: 'ربحك', exVat: ' قبل الضريبة', incVat: ' مع ضريبتها', rnd: (h) => h === 1 ? 'فرق هللة من التقريب: كل بند مقرّب إلى الهللة.' : h === 2 ? 'فرق هللتين من التقريب: كل بند مقرّب إلى الهللة.' : 'فرق ' + h + ' هللات من التقريب: كل بند مقرّب إلى الهللة.',
       sar: (x, sg) => (sg ? '\u2066' + sg + x + '\u2069' : x) + '\u00A0ر.س', of: (m) => 'ر.س · ' + m + ' من سعر البيع',
       bad: { nan: 'اكتب رقماً فقط، مثل 189', neg: 'لا يمكن أن يكون سالباً', pct: 'يجب أن تكون بين 0 و100%', ret: 'يجب أن تكون بين 0 و100%', tgt: 'يجب أن يكون أقل من 100%', pctMoney: 'هذه الخانة مبلغ بالريال وليست نسبة' },
       tgtName: 'الهامش المستهدف',
@@ -104,7 +104,7 @@ if (document.documentElement.getAttribute('data-own') === 'closed' && typeof Das
       pHead: ['المنصة', 'العمولة', 'رسوم الدفع', 'رسوم ثابتة', 'الحد الأدنى', 'الشريحة', 'المصدر', 'تاريخ التحقق'], tierCell: (r, up) => r + ' حتى ' + up, manual: 'تكتب نسبك بنفسك'
     },
     en: {
-      vat: 'VAT', product: 'Product cost', shipping: 'Shipping', packaging: 'Packaging', commission: 'Platform commission', payment: 'Payment gateway', payFixed: 'Fixed payment fee', ads: 'Ads', returns: 'Returns', profit: 'Your profit', exVat: ' before VAT', incVat: ' incl. its VAT',
+      vat: 'VAT', product: 'Product cost', shipping: 'Shipping', packaging: 'Packaging', commission: 'Platform commission', payment: 'Payment gateway', payFixed: 'Fixed payment fee', ads: 'Ads', returns: 'Returns', profit: 'Your profit', exVat: ' before VAT', incVat: ' incl. its VAT', rnd: (h) => (h === 1 ? '1 halala' : h + ' halalas') + ' off from rounding: each line is rounded to the halala.',
       sar: (x, sg) => (sg || '') + 'SAR\u00A0' + x, of: (m) => 'SAR · ' + m + ' of the selling price',
       bad: { nan: 'write a number only, such as 189', neg: 'cannot be negative', pct: 'must be between 0 and 100%', ret: 'must be between 0 and 100%', tgt: 'must be below 100%', pctMoney: 'this box takes an amount in SAR, not a percent' },
       tgtName: 'Target margin',
@@ -162,7 +162,7 @@ if (document.documentElement.getAttribute('data-own') === 'closed' && typeof Das
       pHead: ['Platform', 'Commission', 'Payment fee', 'Fixed fee', 'Minimum', 'Tier', 'Source', 'Checked'], tierCell: (r, up) => r + ' up to ' + up, manual: 'You enter your rates'
     },
     ur: {
-      vat: 'VAT', product: 'پروڈکٹ کی لاگت', shipping: 'شپنگ', packaging: 'پیکنگ', commission: 'پلیٹ فارم کمیشن', payment: 'پیمنٹ گیٹ وے', payFixed: 'ادائیگی کی مقررہ فیس', ads: 'اشتہارات', returns: 'واپسیاں', profit: 'آپ کا منافع', exVat: ' (VAT سے پہلے)', incVat: ' (VAT سمیت)',
+      vat: 'VAT', product: 'پروڈکٹ کی لاگت', shipping: 'شپنگ', packaging: 'پیکنگ', commission: 'پلیٹ فارم کمیشن', payment: 'پیمنٹ گیٹ وے', payFixed: 'ادائیگی کی مقررہ فیس', ads: 'اشتہارات', returns: 'واپسیاں', profit: 'آپ کا منافع', exVat: ' (VAT سے پہلے)', incVat: ' (VAT سمیت)', rnd: (h) => 'راؤنڈنگ سے ' + h + ' ہللہ کا فرق: ہر مد ہللہ تک راؤنڈ کی گئی ہے۔',
       sar: (x, sg) => '\u2066' + (sg || '') + 'SAR\u00A0' + x + '\u2069', of: (m) => 'SAR · فروخت کی قیمت کا ' + m,
       bad: { nan: 'صرف عدد لکھیں، جیسے 189', neg: 'منفی نہیں ہو سکتا', pct: '0 اور 100% کے درمیان ہونا چاہیے', ret: '0 اور 100% کے درمیان ہونا چاہیے', tgt: '100% سے کم ہونا چاہیے', pctMoney: 'اس خانے میں SAR کی رقم لکھیں، فیصد نہیں' },
       tgtName: 'مارجن کا ہدف',
@@ -337,7 +337,7 @@ if (document.documentElement.getAttribute('data-own') === 'closed' && typeof Das
     if (blocked) {
       $('profit').textContent = '—'; shown = 0; $('profit').classList.remove('neg'); $('profitSub').textContent = ''; $('gv').textContent = '—';
       DASH.forEach((i) => { $(i).textContent = '—'; }); $('kAdsWhy').textContent = ''; $('kBreakWhy').textContent = ''; $('arc').setAttribute('stroke-dasharray', '0 302');
-      $('acts').innerHTML = ''; $('bars').innerHTML = ''; $('avgNote').hidden = true; $('warns').hidden = true; $('warns').innerHTML = '';
+      $('acts').innerHTML = ''; $('bars').innerHTML = ''; $('avgNote').hidden = true; $('rndNote').hidden = true; $('warns').hidden = true; $('warns').innerHTML = '';
       $('badge').textContent = X.badge[lvl]; $('badge').className = 'badge ' + (lvl === 'none' ? 'warn' : 'bad');
       const say = bad.length ? badText : asks.length ? X.waitPick : X.say.empty;
       $('say').textContent = say;
@@ -373,6 +373,9 @@ if (document.documentElement.getAttribute('data-own') === 'closed' && typeof Das
     ul.innerHTML = rows.map((x) => '<li class="' + x.cls + '"><span></span><span class="t"><i style="width:' + (Math.max(0, x.v) / max * 100).toFixed(1) + '%"></i></span><span class="v"></span></li>').join('');
     [...ul.children].forEach((li, i) => { li.children[0].textContent = rows[i].k; li.children[2].textContent = fmt(rows[i].v); });
     $('avgNote').hidden = !(rrate > 0); $('avgNote').textContent = rrate > 0 ? AVG[lang](pct(rrate)) : '';
+    // each bar is rounded to the halala, so together they can miss the price by a halala or two: say so, only when they do (coordinator, 2026-12-25)
+    const hh = (x) => Math.round(+x * 100 + (x >= 0 ? 1e-7 : -1e-7)), gap = Math.abs(hh(P) - rows.reduce((s, x) => s + hh(x.v), 0));
+    $('rndNote').hidden = !gap; $('rndNote').textContent = gap ? X.rnd(gap) : ''; $('rndNote').dataset.rnd = String(gap);
 
     const be = R.breakEven, lkName = leak ? X[leak.key] : '', lkShare = leak ? pct(leak.share) : '';
     let say;
