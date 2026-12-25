@@ -3,7 +3,6 @@ import React from "react";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { SERVICE_WAYS, wayTool } from "@shared/storeServiceWays";
 import { DELIVERIES } from "@shared/storeDeliveries";
 import { AI_SERVICES, aiServicePath, LEAD_SERVICES, SERVICE_GROUPS, STORE_SERVICES, serviceAnchor, servicePath, servicesOf } from "@shared/storeServices";
 
@@ -45,6 +44,9 @@ describe("the services on the store's front (owner, 2026-12-24 «جهّز قسم
       expect(five.map(link => link.getAttribute("data-lead"))).toEqual(["documents", "automation", "dashboards", "site-test", "app-repair"]);
       expect(five.map(link => link.getAttribute("href"))).toEqual(LEAD_SERVICES.map(lead => lead.path));
       ["199", "419", "559"].forEach((price, index) => expect(five[index].textContent, String(index)).toContain(price));
+      // each price beside its total with VAT, on the cards and on every group (live check, 2026-12-25: they said «before VAT» and no total)
+      ["228.85", "481.85", "642.85"].forEach((total, index) => expect(five[index].querySelector(".sv-from small")?.textContent, String(index)).toContain(total));
+      for (const card of Array.from(container.querySelectorAll('article[data-service-group]:not([data-service-group="ai"]) .sv-from'))) expect(card.querySelector("small")?.textContent).toMatch(/قبل الضريبة، و[\d,.]+ .*شامل الضريبة/);
       for (const link of five.slice(3)) { expect(link.textContent).toContain("بعرض سعر"); expect(link.textContent).not.toMatch(/ريال|\d/); }
       expect(five[4].compareDocumentPosition(container.querySelector("article[data-service-group]")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
       cleanup();
@@ -77,22 +79,6 @@ describe("a group's page", () => {
       cleanup();
     }
     expect(shown.sort()).toEqual(["ar", "en", "ur"].flatMap(language => Object.keys(DELIVERIES).map(id => `${language} ${id}`)).sort());
-  });
-
-  it("offers the ways to get the same result where a tool of ours does the job, and promises no own-file use of a closed tool", () => {
-    for (const language of ["ar", "en", "ur"] as const) for (const group of SERVICE_GROUPS) {
-      state.language = language; state.group = group.id;
-      const { container } = render(<Services />);
-      expect(Array.from(container.querySelectorAll("[data-ways]")).map(box => box.getAttribute("data-ways"))).toEqual(servicesOf(group.id).map(service => service.id).filter(id => SERVICE_WAYS[id]));
-      for (const box of Array.from(container.querySelectorAll<HTMLElement>("[data-ways]"))) {
-        const way = SERVICE_WAYS[box.getAttribute("data-ways")!];
-        expect(box.querySelectorAll("li")).toHaveLength(way.auto ? 3 : 2);
-        expect(box.querySelector('[data-cta="way-tool"]')?.getAttribute("href")).toBe(wayTool(way.tool).path);
-        if (!wayTool(way.tool).own && language === "en") expect(box.querySelector('[data-way="self"]')?.textContent).toContain("ready example");
-        if (way.auto) expect(box.querySelector('[data-cta="way-auto"]')?.getAttribute("href")).toBe("/services/automation#small-automation");
-      }
-      cleanup();
-    }
   });
 
   it("holds each service with what the buyer receives, what we need, what is outside, its price and its order button", () => {

@@ -76,7 +76,7 @@ describe("product page (V4.0 §02)", () => {
     expect((container.querySelector('a[data-cta="ask-tasleem"]') as HTMLAnchorElement).getAttribute("href")).toBe("https://app.tasleemsa.com/en/contact");
     expect(container.querySelector('[data-preview="money-screens"] img')?.getAttribute("alt")).toContain("synthetic data");
     // its two approved prices, the same as on /for-companies, and one state everywhere on the page: under test, not on sale yet (site check, 2026-12-25)
-    expect(container.querySelector("[data-money-price]")?.textContent).toBe("TASLEEM Money is under test and not on sale yet. Its price when it opens: SAR 99 a month per project, or SAR 45 per valuation. TASLEEM's plan prices are on its site.");
+    expect(container.querySelector("[data-money-price]")?.textContent).toBe("TASLEEM Money is under test and not on sale yet. Its price when it opens: SAR 99 a month per project, or SAR 45 per valuation, before VAT (113.85 or 51.75 with VAT). TASLEEM's plan prices are on its site.");
     expect(container.querySelector("[data-readiness]")?.textContent).toBe("Under test");
     expect(container.querySelector('[data-price-line="tasleem"]')?.textContent).toContain("Not on sale yet");
     expect(container.querySelector('[data-section="hero-facts"]')?.textContent).not.toContain("Part of a TASLEEM subscription");
@@ -275,6 +275,11 @@ describe("product page (V4.0 §02)", () => {
       expect(container.querySelectorAll("[data-lead-form]"), language).toHaveLength(1);
       // live check 2026-12-25 on Profit Lens: a held tool's FAQ said «we arrange your subscription with you»; while sale is held it says there is nothing to pay
       expect(container.textContent, language).not.toMatch(/ونرتّب اشتراكك|we arrange your subscription|سبسکرپشن طے کر دیں/);
+      // live check 2026-12-25: the button and the facts said «on a ready example» beside «try it now on your own figures», and the form «when the tool opens»
+      expect(container.querySelector('[data-readiness]')?.getAttribute("data-readiness"), language).toBe("open");
+      expect(container.querySelector('[data-cta="try-tool"]')?.textContent, language).toBe({ ar: "جرّبه الآن على أرقامك", en: "Try it now on your own figures", ur: "ابھی اپنے اعداد پر آزمائیں" }[language]);
+      expect(container.querySelector('[data-section="hero-facts"]')?.textContent, language).toContain({ ar: "لا يُباع بعد", en: "Not on sale yet", ur: "ابھی فروخت نہیں" }[language]);
+      expect(container.textContent, language).not.toMatch(/بعد الشراء|after you buy|خریداری کے بعد|حين تُفتح الأداة|when the tool opens/i);
       cleanup();
     }
   });
