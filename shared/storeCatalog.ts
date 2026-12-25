@@ -50,8 +50,8 @@ const tool = (id: string, tasks: StoreTask[], name: Record<CatalogLanguage, stri
 export const DASHIO_TOOLS: readonly StoreItem[] = [
   tool("ZERO_DATA_ENTRY", ["data_entry", "reports"],
     { ar: "Zero Data Entry — بلا إدخال يدوي", en: "Zero Data Entry", ur: "Zero Data Entry — بغیر دستی اندراج" },
-    { ar: "ارفع الفاتورة أو التقرير كما هو (Word أو PDF) فتُستخرج حقوله وتُراجع الضريبة والمجاميع قبل أن تُكتب، لأي نشاط تجاري.", en: "Upload the invoice or report as it is (Word or PDF): its fields are read and its VAT and totals checked before anything is typed, for any business.", ur: "انوائس یا رپورٹ جیسی ہے اپ لوڈ کریں (Word یا PDF): اس کے خانے پڑھے جاتے ہیں اور ٹیکس اور مجموعے جانچے جاتے ہیں، کسی بھی کاروبار کے لیے۔" },
-    "ready", "/zero-data-entry/try"),
+    { ar: "فاحص فواتير الشهر الإلكترونية (XML): يعيد حساب كل فاتورة بقواعد الهيئة، ويخبرك بما يُرد للمورد وبكم ريال.", en: "The month's e-invoice checker (XML): each invoice worked out again against ZATCA's rules, and what goes back to the supplier, by how many riyals.", ur: "مہینے کی ای انوائسز (XML) کا جانچ کار: ہر انوائس زکوٰۃ، ٹیکس اور کسٹمز اتھارٹی کے قواعد پر دوبارہ حساب، اور کیا سپلائر کو واپس جائے اور کتنے ریال سے۔" },
+    "ready", "/zero-data-entry/xml"),
   tool("AUTOPILOT", ["data_entry", "reports"],
     { ar: "Autopilot — الموظف الرقمي", en: "Autopilot — the digital assistant", ur: "Autopilot — ڈیجیٹل معاون" },
     { ar: "جاهز الآن: معاينة ملفك وما سيُكتب في جدولك والتنبيهات ومسودة الرد. الالتقاط التلقائي المجدول من بريدك إلى Drive وGoogle Sheets لم يُثبت بعد، ولا يُباع قبل أن يثبت.", en: "Ready now: a preview of your file, what would be written to your sheet, the alerts and the reply draft. The scheduled pick-up from your mail into Drive and Google Sheets is not proven yet and is not sold until it is.", ur: "ابھی تیار: آپ کی فائل کا پیش منظر، شیٹ میں کیا لکھا جائے گا، الرٹس اور جواب کا مسودہ۔ میل سے Drive اور Google Sheets میں خودکار شیڈول ابھی ثابت نہیں ہوا اور ثابت ہونے تک نہیں بیچا جاتا۔" },
@@ -164,7 +164,25 @@ export const ownFileOpen = (toolId: string) => !OWN_FILE_CLOSED.includes(toolId)
 /** Tools open to the buyer's own figures that are not on sale yet (coordinator, 2026-12-25: «No sale yet: a free try, the price shown as it is»): the page
  *  works on what the buyer types, free; the product page shows the price as the opening price, with no payment panel and the form to leave a number. */
 // COLLECTIONS: open for its one-week trial on the buyer's own file (#994), not sold until card payment through Moyasar works (coordinator, 2026-12-25)
-export const SALE_HELD: readonly string[] = ["PROFIT_LENS", "COLLECTIONS", "MENU_PROFIT"];
+// ZDE_XML: Zero Data Entry's e-invoice month checker (ZATCA XML), open after quality passed freeze 365906ac, not sold yet (coordinator, 2026-12-25)
+export const SALE_HELD: readonly string[] = ["PROFIT_LENS", "COLLECTIONS", "MENU_PROFIT", "ZDE_XML"];
+/** A product page whose try is another gate's than the product's own: Zero Data Entry's page offers its e-invoice checker (ZDE_XML, open), while the
+ *  reader of PDF and Word files stays closed under ZERO_DATA_ENTRY until its own quality card passes. */
+/** What Zero Data Entry's page says of its free try: what it takes, what it doesn't check, where the files go (server/zatcaTry.ts) */
+/** The three facts under the price on Zero Data Entry's page while it offers the e-invoice month checker: free, no card, the workbook in the full version. */
+export const XML_FACTS: Record<"ar" | "en" | "ur", readonly [string, string, string]> = {
+  ar: ["مجاناً على ملفات XML لشهرك", "بلا بطاقة ولا خصم تلقائي", "ملف Excel للشهر في النسخة الكاملة"],
+  en: ["Free on your month's XML files", "No card, no automatic charge", "The month's Excel file in the full version"],
+  ur: ["آپ کے مہینے کی XML فائلوں پر مفت", "نہ کارڈ، نہ خودکار کٹوتی", "مہینے کی Excel فائل مکمل ورژن میں"],
+};
+/** The try button on that page: no timer, the files are the visitor's own month. */
+export const XML_TRY_CTA: Record<"ar" | "en" | "ur", string> = { ar: "جرّبه مجاناً على ملفات شهرك", en: "Try it free on your month's files", ur: "اپنے مہینے کی فائلوں پر مفت آزمائیں" };
+export const XML_TRY_LINE: Readonly<Record<"ar" | "en" | "ur", string>> = {
+  ar: "جرّبه مجاناً على فواتير شهرك الإلكترونية: ملفات XML، أو PDF/A-3 فيه ملف XML، وإيصالات برمز QR‏. لا نتحقق من صحة التوقيع الرقمي ولا من ترتيب العناصر. تُرسل الملفات إلى خادمنا وتُقرأ في الذاكرة ولا تُحفظ.",
+  en: "Try it free on your month's e-invoices: XML files, PDF/A-3 with the XML inside, and QR receipts. It doesn't check the digital signature's validity or the order of elements. The files are sent to our server, read in memory and not kept.",
+  ur: "اپنے مہینے کی ای انوائسز پر مفت آزمائیں: XML فائلیں، اندر XML والی PDF/A-3، اور QR رسیدیں۔ یہ ڈیجیٹل دستخط کی درستگی اور عناصر کی ترتیب نہیں جانچتا۔ فائلیں ہمارے سرور پر بھیجی جاتی ہیں، میموری میں پڑھی جاتی ہیں اور محفوظ نہیں کی جاتیں۔",
+};
+export const PAGE_GATE: Readonly<Record<string, { gate: string; path: string }>> = { ZERO_DATA_ENTRY: { gate: "ZDE_XML", path: "/zero-data-entry/xml" } };
 /** True when a tool may be offered for sale: open to the buyer's own data and not held. */
 export const saleOpen = (toolId: string) => ownFileOpen(toolId) && !SALE_HELD.includes(toolId);
 /** What the product page of a held tool says above the form (SALE_HELD). */

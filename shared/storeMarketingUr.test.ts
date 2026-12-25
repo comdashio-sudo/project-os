@@ -14,7 +14,7 @@ import { TRYOUT_PAGES } from "./storeTryoutPages";
 const LATIN_ALLOWED = new Set([
   "Zero", "Data", "Entry", "Autopilot", "Dashio", "DASHIO", "Invest", "Profit", "Lens", "TASLEEM", "Money",
   "Excel", "Word", "PDF", "CSV", "xlsx", "PowerPoint", "Gmail", "Google", "Drive", "Sheets", "Apps", "Script", "Power", "BI", "Primavera", "P6",
-  "VAT", "IRR", "NPV", "PMO", "A4",
+  "VAT", "IRR", "NPV", "PMO", "A4", "XML", "ZATCA", "UBL", "QR",
 ]);
 /** Letters Arabic writes and Urdu does not (Urdu has ی ک ہ in their place): one of them in an Urdu text means Arabic was shown. */
 const ARABIC_ONLY = /[\u0629\u0643\u064A\u0649]/;

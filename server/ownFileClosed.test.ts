@@ -51,9 +51,9 @@ describe("a tool closed to the buyer's own data refuses it on the server", () =>
       const gate = line.match(/^    ([a-zA-Z]+): ownFile\("([A-Z_]+)"/);
       if (gate) gated.push([group, gate[1], gate[2]]);
     }
-    expect(gated.length).toBe(13);
+    expect(gated.length).toBe(14);
     const open = gated.filter(([, , tool]) => ownFileOpen(tool)); // held by the same gate, and let through while the catalogue says so
-    expect(open.map(([group, name]) => `${group}.${name}`).sort()).toEqual(["collections.export", "collections.preview", "collections.start"]);
+    expect(open.map(([group, name]) => `${group}.${name}`).sort()).toEqual(["collections.export", "collections.preview", "collections.start", "zeroDataEntry.xmlMonth"]);
     for (const [group, name] of gated.filter(([, , tool]) => !ownFileOpen(tool))) {
       const procedure = (caller as unknown as Record<string, Record<string, (input: unknown) => Promise<unknown>>>)[group][name];
       await expect(procedure({}), `${group}.${name}`).rejects.toMatchObject(closedError);
