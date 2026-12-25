@@ -15,3 +15,40 @@
 /* a section of four stands two by two, never three and one; on a phone the state sits under the words, so they get the full width */
 @media (min-width:1100px){.sl-cat-group ul:has(>li:nth-child(4):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:560px){.sl-cat-group ul{gap:8px}.sl-cat-item{grid-template-columns:auto minmax(0,1fr);padding:12px;row-gap:8px}.sl-cat-item>[data-readiness]{grid-column:2;justify-self:start}}
+
+/* «كل المنتجات»: a product's small picture from its own scene (ProductThumb.tsx). Its size is fixed, so nothing moves when it is drawn; where the browser can
+   tie an animation to scrolling it grows once as it comes into view, and is drawn whole everywhere else. */
+.pt{flex:none;display:block;width:96px;height:72px;border-radius:14px;background:linear-gradient(160deg,var(--sl-plane),var(--sl-deep));border:1px solid color-mix(in srgb,var(--dashio-aqua) 22%,var(--sl-line))}
+.pt text{font:600 9px/1 var(--sl-body,inherit);fill:var(--sl-soft);font-variant-numeric:tabular-nums}
+.pt .pt-fig{font-size:9.5px;fill:#fff}
+.pt .pt-note{font-size:8.5px;fill:var(--sl-mute)}
+.pt .pt-ok{fill:var(--dashio-aqua)}
+.pt .pt-bad{fill:var(--sl-alert)}
+.pt-paper{fill:#F4F7FB}
+.pt[data-thumb=invoice] .pt-fig{fill:#14243B}
+.pt[data-thumb=invoice] .pt-fig.pt-bad{fill:#C2264B}
+.pt-label{fill:#C9D4E3}
+.pt-strike{stroke:#C2264B;stroke-width:1.4;stroke-linecap:round}
+.pt-chip{fill:var(--dashio-aqua)}
+.pt .pt-chip-text{fill:var(--dashio-ink,#06202A);font-size:9.5px;font-weight:700}
+.pt-axis{stroke:var(--sl-line);stroke-width:1}
+.pt-col{fill:color-mix(in srgb,var(--dashio-aqua) 42%,transparent)}
+.pt-col.pt-best{fill:var(--dashio-aqua)}
+.pt-col.pt-partial{fill:none;stroke:color-mix(in srgb,var(--dashio-aqua) 60%,transparent);stroke-dasharray:2 1.5}
+.pt-bar.pt-good{fill:var(--dashio-aqua)}
+.pt-bar.pt-loss{fill:var(--sl-alert)}
+.sl-cat-item:hover .pt{border-color:var(--dashio-aqua)}
+@supports (animation-timeline: view()){
+  @media (prefers-reduced-motion:no-preference){
+    .pt-col,.pt-bar{transform-box:fill-box;animation:pt-grow linear both;animation-timeline:view();animation-range:entry 10% cover 35%}
+    .pt-col{transform-origin:50% 100%}
+    .pt-bar.pt-good{transform-origin:0 50%}
+    .pt-bar.pt-loss{transform-origin:100% 50%}
+    .pt-strike{stroke-dasharray:28;animation:pt-strike linear both;animation-timeline:view();animation-range:entry 20% cover 35%}
+    .pt-pop{transform-box:fill-box;transform-origin:50% 50%;animation:pt-pop linear both;animation-timeline:view();animation-range:entry 30% cover 40%}
+  }
+}
+@keyframes pt-grow{from{transform:scale(0,0)}to{transform:none}}
+@keyframes pt-strike{from{stroke-dashoffset:28}to{stroke-dashoffset:0}}
+@keyframes pt-pop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+@media (max-width:560px){.pt{width:80px;height:60px;border-radius:12px}}

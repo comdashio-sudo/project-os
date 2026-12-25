@@ -2,6 +2,7 @@ import { Badge, Card } from "@/components/ds";
 import { LeadForm } from "./LeadForm";
 import { ProductStage } from "./ProductStage";
 import { ProductGlyph } from "./ProductGlyph";
+import { ProductThumb } from "./ProductThumb";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage, type Language } from "@/lib/language";
 import { trpc } from "@/lib/trpc";
@@ -96,7 +97,7 @@ export function StoreCatalog({ offers, language }: { offers: readonly Offer[]; l
             <h3>{say(need.title, lang)}</h3>
             <ul>{mine.map(offer => (
               <li key={offer.id}><Link href={offerPath(offer, lang)} className="sl-cat-item" data-catalog-item={offer.id} data-state={stateOf(offer)}>
-                <ProductGlyph id={offer.id} /><span className="sl-cat-text"><b>{offer.name ? (offer.name[lang] ?? say(offer.name, lang)) : null}</b><span>{say(offer.pitch.outcome, lang)}</span></span><ReadinessBadge offer={offer} language={language} />
+                <ProductThumb id={offer.id} language={language} /><span className="sl-cat-text"><b>{offer.name ? (offer.name[lang] ?? say(offer.name, lang)) : null}</b><span>{say(offer.pitch.outcome, lang)}</span></span><ReadinessBadge offer={offer} language={language} />
               </Link></li>
             ))}</ul>
           </div>
