@@ -80,7 +80,7 @@ for (const { label: v, viewport } of SIZES) {
   check(`${v}: changing a dish's price changes the figure at the foot of the screen, with no scrolling`, await waitFor(async () => (await stick.innerText()) !== before), [before, await stick.innerText().catch(() => "")]);
   const listed = (await (await fetch(`${BASE_URL}/api/trpc/storeCommerce.storefront`)).json())?.result?.data?.json?.items?.find(item => item.sku === "MENU_PROFIT");
   const riyals = h => (h % 100 === 0 ? String(h / 100) : (h / 100).toFixed(2));
-  check(`${v}: under the figures, the full version's price from the store's list, with VAT, and that the sale is not open yet`, Boolean(listed) && await waitFor(async () => { const t = await page.locator("#mpPrice").innerText(); return t.includes(riyals(listed.amountHalalas)) && t.includes(riyals(listed.amountHalalas + listed.vatHalalas)) && /لم يُفتح/.test(t); }), listed);
+  check(`${v}: under the figures, the full version's price from the store's list, with VAT first, and that the sale is not open yet`, Boolean(listed) && await waitFor(async () => { const t = await page.locator("#mpPrice").innerText(); const net = t.indexOf(riyals(listed.amountHalalas) + " ر.س قبل"), gross = t.indexOf(riyals(listed.amountHalalas + listed.vatHalalas)); return net > 0 && gross >= 0 && gross < net && /لم يُفتح/.test(t); }), listed);
   await page.locator("#tab-recipe").click().catch(() => {});
 
   // 3. a pasted sales list saved as 22 to 31 December
