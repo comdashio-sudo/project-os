@@ -83,15 +83,28 @@ export function accessEnd(start: Date, count: number, unit: AccessLengthUnit): D
 
 // ---- what a person has now (read by getToolAccess)
 export type FreeAccess = { open: boolean; until: Date | null; ended: boolean };
+/** The closed periods that hold an access still: not the one it was started in, whose days run (it was given for the closed tool). */
+const holding = (periods: readonly ClosedPeriod[], start: Date) => periods.filter(period => !(Date.parse(period.from) <= start.getTime() && (!period.to || Date.parse(period.to) > start.getTime())));
 /** Free access of one person to one tool: open until when, or ended. Days stand still while the tool is closed to buyers' own files, as a try-out's do. */
 export async function freeAccessOf(userId: number, product: string, now: number, periods: Periods = OWN_FILE_CLOSED_PERIODS, runner?: Runner): Promise<FreeAccess> {
   const db = runner ?? (await database());
   const rows = rowsOf<{ starts_at: string | Date; ends_at: string | Date; ended_early_at: string | Date | null }>(await db.execute(sql`SELECT starts_at, ends_at, ended_early_at FROM store_access_grants
     WHERE user_id = ${userId} AND product_code = ${product}`));
   if (!rows.length) return { open: false, until: null, ended: false };
-  const ends = rows.map(row => row.ended_early_at ? new Date(row.ended_early_at).getTime() : effectiveEnd(new Date(row.starts_at), new Date(row.ends_at), periods[product] ?? [], now).getTime());
+  const ends = rows.map(row => row.ended_early_at ? new Date(row.ended_early_at).getTime() : effectiveEnd(new Date(row.starts_at), new Date(row.ends_at), holding(periods[product] ?? [], new Date(row.starts_at)), now).getTime());
   const last = Math.max(...ends);
   return { open: now < last, until: new Date(last), ended: now >= last };
+}
+
+/**
+ * Owner, 2026-12-24 22:49 («اجعله يعمل عندما اسحب الكود انا»): his own code opens a tool that is still closed, on his own account only, so he can judge it on his
+ * own files. The tool can still be wrong, so every screen and every export of it says «تجريبي، لم يجتز فحص الدقة» (server/experimentalExport.ts). Read on every call:
+ * the platform administrator by the database, with an access from a code still running. For anyone else a closed tool stays closed.
+ */
+export async function ownerPreviewOpen(userId: number, product: string, clock: Clock = serverClock): Promise<boolean> {
+  if (ownFileOpen(product)) return false;
+  const db = await database();
+  return (await isAdmin(db, userId)) && (await freeAccessOf(userId, product, clock().getTime(), OWN_FILE_CLOSED_PERIODS, db)).open;
 }
 
 // ---- the owner's side
@@ -130,7 +143,7 @@ export async function accessCodesOverview(actorUserId: number, clock: Clock = se
   const grants = codes.length ? rowsOf<GrantRow>(await db.execute(sql`SELECT g.id, g.code_id, g.product_code, u.email, g.starts_at, g.ends_at, g.ended_early_at FROM store_access_grants g JOIN users u ON u.id = g.user_id
     WHERE g.code_id IN (${sql.join(codes.map(code => sql`${code.id}`), sql`, `)}) ORDER BY g.starts_at DESC`)) : [];
   const people = (codeId: string) => grants.filter(grant => grant.code_id === codeId).map(grant => {
-    const end = grant.ended_early_at ? new Date(grant.ended_early_at) : effectiveEnd(new Date(grant.starts_at), new Date(grant.ends_at), OWN_FILE_CLOSED_PERIODS[grant.product_code] ?? [], now);
+    const end = grant.ended_early_at ? new Date(grant.ended_early_at) : effectiveEnd(new Date(grant.starts_at), new Date(grant.ends_at), holding(OWN_FILE_CLOSED_PERIODS[grant.product_code] ?? [], new Date(grant.starts_at)), now);
     return { grantId: grant.id, email: grant.email ?? "", startsAt: new Date(grant.starts_at).toISOString(), endsAt: end.toISOString(), open: now < end.getTime(), endedEarly: grant.ended_early_at !== null };
   });
   const stateOf = (code: CodeRow, used: number): AccessCodeState => !code.active ? "stopped" : used >= Number(code.max_people) ? "full" : new Date(code.usable_until).getTime() <= now ? "expired" : ownFileOpen(code.product_code) ? "ready" : "tool_closed";
@@ -215,12 +228,14 @@ export async function redeemAccessCode(userId: number, raw: string, alreadyOpen:
       if (new Date(row.usable_until).getTime() <= now.getTime()) throw refuse("FORBIDDEN", "PROJECT_OS_ACCESS_CODE_EXPIRED");
       if (used.length >= Number(row.max_people)) throw refuse("CONFLICT", "PROJECT_OS_ACCESS_CODE_FULL");
       // a good code for a tool still closed is not a mistake of the person: nothing is written, and the screen says so and offers to tell them when it opens
-      if (!ownFileOpen(product)) return { opened: false as const, product, endsAt: null };
+      // the owner himself is the one exception (ownerPreviewOpen above)
+      const closed = !ownFileOpen(product);
+      if (closed && !(await isAdmin(tx, userId))) return { opened: false as const, product, endsAt: null, experimental: false };
       if (bought || (await freeAccessOf(userId, product, now.getTime(), OWN_FILE_CLOSED_PERIODS, tx)).open) throw refuse("CONFLICT", "PROJECT_OS_ACCESS_ALREADY_OPEN");
       const endsAt = accessEnd(now, Number(row.length_count), row.length_unit);
       await tx.execute(sql`INSERT INTO store_access_grants (id, code_id, product_code, user_id, identity_id, starts_at, ends_at)
         VALUES (${randomUUID()}, ${found.id}, ${product}, ${userId}, ${identityId}, ${now.toISOString()}::timestamptz, ${endsAt.toISOString()}::timestamptz)`);
-      return { opened: true as const, product, endsAt: endsAt.toISOString() };
+      return { opened: true as const, product, endsAt: endsAt.toISOString(), experimental: closed };
     });
   } catch (error) {
     if (isUniqueViolation(error)) throw refuse("CONFLICT", "PROJECT_OS_ACCESS_CODE_USED_BY_YOU");

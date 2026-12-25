@@ -22,6 +22,6 @@
   var access = '/api/trpc/productTrials.access?input=' + encodeURIComponent(JSON.stringify({ json: { product: 'PROFIT_LENS' } }));
   try {
     get('/api/trpc/auth.me').then(function (me) { return me && me.result && me.result.data && me.result.data.json ? get(access) : null; })
-      .then(function (b) { if (b && b.result && b.result.data && b.result.data.json && b.result.data.json.state === 'paid') { paid = true; paint(); } }).catch(function () { });
+      .then(function (b) { if (b && b.result && b.result.data && b.result.data.json && b.result.data.json.state === 'paid' && !b.result.data.json.experimental) { paid = true; paint(); } }).catch(function () { });
   } catch (e) { }
 })();
