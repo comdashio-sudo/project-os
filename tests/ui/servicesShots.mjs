@@ -1,0 +1,125 @@
+// Owner 2026-12-24 («جهّز قسم الخدمات»): the done-for-you services photographed against the production build at 360 and 1440 px in Arabic, English and
+// Urdu: the store's first screen, its services section, the eight services pages, a service and its speed chosen in the order form, and what the buyer sees after sending.
+// Hard failures (exit 1): a page that scrolls sideways, a page error, no title or two, Arabic left on an English page, a service whose link does not land
+// on it, words cut inside a card, text under 12 px, text of low contrast on a plain ground, an order button that does not fill the form.
+// No order leaves the browser: the answer to it is written here.
+//   BASE_URL, OUT_DIR, PLAYWRIGHT_MODULE_DIR, PLAYWRIGHT_CHROMIUM   node tests/ui/servicesShots.mjs
+import { mkdirSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import path from "node:path";
+
+const require = createRequire(path.join(process.env.PLAYWRIGHT_MODULE_DIR ?? "/opt/node-tools/node_modules/", "noop.js"));
+const { chromium } = require("playwright");
+const BASE_URL = process.env.BASE_URL ?? "http://127.0.0.1:3200";
+const OUT = path.join(process.env.OUT_DIR ?? "./ui-audit-out", "services");
+mkdirSync(OUT, { recursive: true });
+const GROUPS = ["planning", "dashboards", "automation", "data", "cost", "real-estate", "ai"];
+const report = [];
+let hard = 0;
+const fail = (where, what) => { hard += 1; report.push({ where, fail: what }); console.error(`FAIL ${where}: ${what}`); };
+
+/** Measured in the page: what a reader would trip on. */
+const audit = () => {
+  const box = el => el.getBoundingClientRect();
+  const shown = el => { const r = box(el), s = getComputedStyle(el); return r.width > 1 && r.height > 1 && s.visibility !== "hidden" && s.display !== "none"; };
+  const rgb = text => { const m = text.match(/[\d.]+/g)?.map(Number) ?? []; return { c: m.slice(0, 3), a: m.length > 3 ? m[3] : 1 }; };
+  const light = c => { const [r, g, b] = c.map(v => { const x = v / 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const ground = el => { for (let at = el; at; at = at.parentElement) { const s = getComputedStyle(at); if (s.backgroundImage !== "none") return null; const { c, a } = rgb(s.backgroundColor); if (a === 1 && c.length) return c; if (a > 0) return null; } return null; };
+  const small = [], faint = [], cut = [];
+  for (const el of document.querySelectorAll('[class*="sv-"], [class*="sv-"] *, #services *')) {
+    if (!shown(el) || el.closest("svg, .sl-lead-trap") || ![...el.childNodes].some(node => node.nodeType === 3 && node.textContent.trim())) continue;
+    const s = getComputedStyle(el), px = parseFloat(s.fontSize), text = el.textContent.trim().slice(0, 40);
+    if (px < 12) small.push(`${text} (${px})`);
+    if (el.scrollWidth > el.clientWidth + 2 && s.display !== "inline") cut.push(text);
+    const back = ground(el), front = rgb(s.color).c;
+    if (back) { const [a, b] = [light(front), light(back)].sort((x, y) => y - x); const ratio = (a + 0.05) / (b + 0.05); if (ratio < (px >= 24 || (px >= 18.66 && Number(s.fontWeight) >= 700) ? 3 : 4.5)) faint.push(`${text} (${ratio.toFixed(2)})`); }
+  }
+  return { titles: document.querySelectorAll("h1").length, title: document.querySelector("h1")?.textContent?.trim() ?? "", wide: document.documentElement.scrollWidth - document.documentElement.clientWidth, height: document.documentElement.scrollHeight, small, faint, cut,
+    arabic: [...document.querySelectorAll("#services *, .sv-page *")].filter(el => !el.closest('.sl-top') && [...el.childNodes].some(node => node.nodeType === 3 && /[\u0600-\u06FF]/.test(node.textContent))).map(el => el.textContent.trim().slice(0, 40)).slice(0, 4) };
+};
+
+const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM || undefined });
+await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [360, 1440]) {
+  const phone = width < 500;
+  const context = await browser.newContext({ viewport: { width, height: phone ? 780 : 900 }, locale: lang === "ar" ? "ar-SA" : lang === "ur" ? "ur-PK" : "en-GB", isMobile: phone, hasTouch: phone, deviceScaleFactor: phone ? 2 : 1, reducedMotion: "reduce" });
+  await context.addInitScript(language => { try { window.localStorage.setItem("project-os-language", language); } catch { /* blocked */ } }, lang);
+  await context.route(/storeCommerce\.lead\b/, route => route.fulfill({ contentType: "application/json", body: JSON.stringify([{ result: { data: { json: { received: true } } } }]) }));
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", error => errors.push(String(error).slice(0, 200)));
+  const at = name => `${lang} ${width} ${name}`;
+  const settle = async () => { await page.waitForLoadState("networkidle").catch(() => undefined); await page.evaluate(() => document.fonts.ready); await page.waitForTimeout(400); };
+  const open = async url => { errors.length = 0; await page.goto(`${BASE_URL}${url}`, { waitUntil: "domcontentloaded" }); await settle(); };
+  const file = name => path.join(OUT, `${lang}-${width}-${name}.png`);
+  const look = async (name, titles = 1) => {
+    const facts = await page.evaluate(audit);
+    if (facts.titles !== titles || !facts.title) fail(at(name), `${facts.titles} titles, «${facts.title}»`);
+    if (facts.wide > 1) fail(at(name), `scrolls sideways by ${facts.wide}`);
+    if (facts.small.length) fail(at(name), `text under 12 px: ${facts.small.slice(0, 4).join(" | ")}`);
+    if (facts.faint.length) fail(at(name), `low contrast: ${facts.faint.slice(0, 6).join(" | ")}`);
+    if (facts.cut.length) fail(at(name), `cut words: ${facts.cut.slice(0, 6).join(" | ")}`);
+    if (lang === "en" && facts.arabic.length) fail(at(name), `Arabic on the English page: ${facts.arabic.join(" | ")}`);
+    if (errors.length) fail(at(name), errors.join(" | "));
+    report.push({ where: at(name), title: facts.title, height: facts.height });
+  };
+  const still = () => page.addStyleTag({ content: ".sl-top,.sl-mbar{position:static!important}.sl-mbar{display:none!important}" });
+
+  await open("/products"); await look("store");
+  await page.screenshot({ path: file("01-store-top") });
+  await still();
+  await page.locator("#services img").evaluateAll(images => images.forEach(image => { image.loading = "eager"; })); await settle();
+  await page.locator("#services").screenshot({ path: file("02-section") });
+  const links = await page.locator("#services a[data-service]").evaluateAll(all => all.map(link => link.getAttribute("href")));
+  if (links.length !== 21) fail(at("store"), `${links.length} services on the front, not 21`);
+  const speeds = await page.locator("#services a[data-service] [data-speed]").count(), ai = await page.locator("#services a[data-ai-service] .sv-state").count();
+  if (speeds !== 42 || ai !== 9) fail(at("store"), `${speeds} speeds and ${ai} AI states on the front, not 42 and 9`);
+
+  await open("/services"); await look("all"); await still();
+  await page.locator("img").evaluateAll(images => images.forEach(image => { image.loading = "eager"; })); await settle();
+  await page.screenshot({ path: file("03-all"), fullPage: true });
+  for (const [index, group] of GROUPS.entries()) {
+    await open(`/services/${group}`); await look(group);
+    await page.screenshot({ path: file(`${10 + index}-${group}`) });
+    await still();
+    await page.locator("img").evaluateAll(images => images.forEach(image => { image.loading = "eager"; })); await settle();
+    if (lang === "ar" || group === "planning" || group === "ai") await page.screenshot({ path: file(`${10 + index}-${group}-full`), fullPage: true });
+    await page.locator("[data-sample]").screenshot({ path: file(`${20 + index}-${group}-sample`) });
+  }
+  // a service's own link lands on it, under the header
+  for (const link of links.filter((_, index) => index % 5 === 0)) {
+    await open(link);
+    const top = await page.locator(`#${link.split("#")[1]}`).evaluate(el => el.getBoundingClientRect().top);
+    if (top < 40 || top > 400) fail(at(link), `lands ${Math.round(top)} px from the service`);
+  }
+  // the order: from the service's own button to what the buyer sees after sending
+  const names = { ar: "أحمد", en: "Ahmed", ur: "احمد" }, needs = { ar: "مستخلص 3 لمبنى مكاتب، 40 بنداً", en: "Claim 3 for an office building, 40 lines", ur: "دفتری عمارت کا بل نمبر 3، 40 مدیں" };
+  await open("/services/cost");
+  await page.locator("#claim-review [data-speed=urgent] input").check();
+  await page.locator("#claim-review [data-cta=order-this]").click(); await page.waitForTimeout(500);
+  if (!/\b999\b/.test(await page.locator("[data-order=form] .sv-chosen").innerText().catch(() => ""))) fail(at("order"), "the form does not carry the urgent price");
+  if (!(await page.locator("[data-order=form] .sv-chosen").count())) fail(at("order"), "the service's button did not fill the form");
+  if (phone) await page.screenshot({ path: file("30-order-opened") });
+  await page.locator("[data-order=form] [role=combobox]").click(); await page.waitForTimeout(300);
+  await page.screenshot({ path: file("30-order-list") });
+  await page.keyboard.press("Escape"); await page.waitForTimeout(200);
+  await page.locator("[data-order=form] input[autocomplete=name]").fill(names[lang]);
+  await page.locator("[data-order=form] input[type=tel]").fill("+966 50 000 0000");
+  await page.locator("[data-order=form] textarea").fill(needs[lang]);
+  await still(); await look("order");
+  await page.locator("#order").screenshot({ path: file("31-order-form") });
+  await page.locator("#claim-review").screenshot({ path: file("30-card-urgent") });
+  await page.locator("[data-cta=order-submit]").click();
+  await page.locator("[data-order=sent]").waitFor({ timeout: 10_000 }).catch(() => fail(at("order"), "nothing after sending"));
+  await settle(); await look("order-sent");
+  await page.locator("#order").screenshot({ path: file("32-order-sent") });
+  // an AI service in development: a notice, not an order
+  await open("/services/ai");
+  await page.locator("#branch-closing [data-cta=tell-me]").click(); await page.waitForTimeout(400);
+  await still(); await look("ai-tell-me");
+  await page.locator("#order").screenshot({ path: file("33-ai-tell-me") });
+  await context.close();
+} }));
+await browser.close();
+writeFileSync(path.join(OUT, "report.json"), JSON.stringify({ hard, report }, null, 1));
+console.log(`services: ${report.length} records, ${hard} hard failures`);
+process.exit(hard ? 1 : 0);
