@@ -71,6 +71,14 @@ describe("product page (V4.0 §02)", () => {
     const { container } = render(<ProductDetail />);
     expect((container.querySelector('a[data-cta="ask-tasleem"]') as HTMLAnchorElement).getAttribute("href")).toBe("https://app.tasleemsa.com/en/contact");
     expect(container.querySelector('[data-preview="money-screens"] img')?.getAttribute("alt")).toContain("synthetic data");
+    // its two approved prices, the same as on /for-companies and on TASLEEM; only the other TASLEEM plans are on request (coordinator, 2026-12-25)
+    expect(container.querySelector("[data-money-price]")?.textContent).toBe("TASLEEM Money: SAR 99 a month per project, or SAR 45 per valuation. Other TASLEEM plans are on request.");
+  });
+  it("the other TASLEEM products keep TASLEEM's own price page, with no Money price on them", () => {
+    state.code = "tsl-daily";
+    const { container } = render(<ProductDetail />);
+    expect(container.querySelector('[data-price="tasleem"]')?.textContent).toContain("هذا الحل جزء من اشتراك منصة تسليم");
+    expect(container.querySelector("[data-money-price]")).toBeNull();
   });
 
   it("a done-for-you service shows its approved price and is ordered from the account", async () => {
