@@ -42,6 +42,8 @@ if (document.documentElement.getAttribute('data-own') === 'closed' && typeof Das
   };
   const TITLE = { ar: 'Profit Lens · حاسبة الربح الحقيقي', en: 'Profit Lens · true profit calculator', ur: 'Profit Lens · اصل منافع کا کیلکولیٹر' };
   // Words the script writes. Every function gets numbers already formatted.
+  // coordinator, 2026-12-25: a typed cost of 62 shows as 59.52 when 4% come back; this line under «where the price goes» says why
+  const AVG = { ar: (p) => 'متوسط الطلب الواحد بعد احتساب المرتجعات (' + p + ')', en: (p) => 'The average order, after returns (' + p + ')', ur: (p) => 'واپسیوں کے بعد ایک آرڈر کا اوسط (' + p + ')' };
   const S = {
     ar: {
       vat: 'الضريبة', product: 'تكلفة المنتج', shipping: 'الشحن', packaging: 'التغليف', commission: 'عمولة المنصة', payment: 'بوابة الدفع', payFixed: 'رسوم الدفع الثابتة', ads: 'الإعلان', returns: 'المرتجعات', profit: 'ربحك',
@@ -335,7 +337,7 @@ if (document.documentElement.getAttribute('data-own') === 'closed' && typeof Das
     if (blocked) {
       $('profit').textContent = '—'; shown = 0; $('profit').classList.remove('neg'); $('profitSub').textContent = ''; $('gv').textContent = '—';
       DASH.forEach((i) => { $(i).textContent = '—'; }); $('kAdsWhy').textContent = ''; $('kBreakWhy').textContent = ''; $('arc').setAttribute('stroke-dasharray', '0 302');
-      $('acts').innerHTML = ''; $('bars').innerHTML = ''; $('warns').hidden = true; $('warns').innerHTML = '';
+      $('acts').innerHTML = ''; $('bars').innerHTML = ''; $('avgNote').hidden = true; $('warns').hidden = true; $('warns').innerHTML = '';
       $('badge').textContent = X.badge[lvl]; $('badge').className = 'badge ' + (lvl === 'none' ? 'warn' : 'bad');
       const say = bad.length ? badText : asks.length ? X.waitPick : X.say.empty;
       $('say').textContent = say;
@@ -366,6 +368,7 @@ if (document.documentElement.getAttribute('data-own') === 'closed' && typeof Das
     const max = Math.max(P, 1), ul = $('bars');
     ul.innerHTML = rows.map((x) => '<li class="' + x.cls + '"><span></span><span class="t"><i style="width:' + (Math.max(0, x.v) / max * 100).toFixed(1) + '%"></i></span><span class="v"></span></li>').join('');
     [...ul.children].forEach((li, i) => { li.children[0].textContent = rows[i].k; li.children[2].textContent = fmt(rows[i].v); });
+    $('avgNote').hidden = !(rrate > 0); $('avgNote').textContent = rrate > 0 ? AVG[lang](pct(rrate)) : '';
 
     const be = R.breakEven, lkName = leak ? X[leak.key] : '', lkShare = leak ? pct(leak.share) : '';
     let say;
