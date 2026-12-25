@@ -13,9 +13,9 @@ import { TRYOUT_PAGES, withPageWords } from "./storeTryoutPages";
 import { TRYOUTS } from "./storeTryouts";
 import { buildOffers, shownInStore, stateOf } from "../client/src/components/store/offers";
 
-const engine = <T,>(slug: string, name: string): T => {
-  const context: Record<string, unknown> = {}; context.window = context;
-  runInNewContext(readFileSync(`client/public/tools/${slug}/engine.js`, "utf8"), context, { filename: `${slug}/engine.js` });
+const engine = <T,>(slug: string, name: string, files = ["engine.js"]): T => {
+  const context: Record<string, unknown> = { BigInt }; context.window = context;
+  for (const file of files) runInNewContext(readFileSync(`client/public/tools/${slug}/${file}`, "utf8"), context, { filename: `${slug}/${file}` });
   return context[name] as T;
 };
 const slugOf = (id: string) => id.toLowerCase().replace(/_/g, "-");
@@ -52,14 +52,12 @@ describe("the try-outs in the store", () => {
     }
   });
   // coordinator, 2026-12-25: the frozen version 2026-12-25a (12,169 questions, none wrong) opens for a free try; sale is refused by the server (SALE_HELD)
-  it("opens only the exam builder, whose title says the grade and the four topics it covers", () => {
+  it("opens only the exam builder, which says by its title the grade, how much of the book it covers and whose list of lessons it follows", () => {
     expect(TRYOUTS.filter(item => item.open).map(item => item.id)).toEqual(["EXAM_BUILDER"]);
     const pitch = withPageWords(STORE_PITCHES.find(item => item.id === "EXAM_BUILDER")!), app = readFileSync("client/public/tools/exam-builder/app.js", "utf8");
     expect(pitch.outcome.ar).toContain("رياضيات للصف السادس"); expect(pitch.outcome.en).toMatch(/sixth-grade maths/i);
-    for (const topic of ["الكسور", "النسبة المئوية", "المساحة والمحيط", "المعادلات"]) { expect(pitch.covers!.ar).toContain(topic); expect(app.match(/lead: '([^']+)'/)![1]).toContain(topic); }
-    for (const topic of ["fractions", "percentages", "area and perimeter", "equations"]) expect(pitch.covers!.en).toContain(topic);
-    const sha = (file: string) => createHash("sha256").update(readFileSync(`client/public/tools/exam-builder/${file}`)).digest("hex").slice(0, 12); // the engine and the Word writer that were checked
-    expect([sha("engine.js"), sha("paper.js")]).toEqual(["7b6c870e0289", "c7eada572e9a"]);
+    for (const words of [pitch.covers!.ar, pitch.covers!.en]) { expect(words).toContain("66"); expect(words).toContain("sahl.io"); }
+    expect(app).toContain("sahl.io"); expect(app + pitch.covers!.ar).not.toMatch(/حسب كتاب الوزارة/);
   });
   it("keeps the page's words out of the store's first load", () => {
     expect(Object.keys(TRYOUT_PAGES).sort()).toEqual(TRYOUTS.map(item => item.id).sort());
@@ -307,43 +305,63 @@ describe("CV studio", () => {
   it("finds the seven-month gap and counts the months at work once", () => { expect(E.gaps(cv, now).map(gap => gap.months)).toEqual([7]); expect(E.months(cv, now)).toBe(57 + 26 + 9); });
 });
 
-type Question = { id: string; topic: string; level: string; ar: string; en: string; choices: string[]; why: ({ ar: string; en: string } | null)[]; key: number };
-type Plan3 = { seed: number; versions: number; mix: Record<string, Record<string, number>>; marks?: Record<string, number> };
-type Exam = { code: (x: Plan3) => string; open: (code: string) => Plan3 | null; names: (text: string) => string[]; sample: () => Plan3; build: (x: Plan3) => Question[][] & { short: boolean }; facts: (p: Question[]) => { count: number; marks: number; minutes: number; letters: number[] }; TOPICS: string[]; LEVELS: string[] };
+type Side = { ar: string; en: string };
+type Question = { id: string; lesson: string; level: string; mark: number; ar: string; en: string; fig: object | null; choices: { ar: string[]; en: string[] }; why: (Side | null)[]; key: number };
+type ExamPlan = { seed: number; versions?: number; hard: number; total: number; fit: boolean; marks: Record<string, number>; mix: Record<string, number> };
+type Exam = {
+  code: (x: ExamPlan) => string; open: (code: string) => ExamPlan | null; names: (text: string) => string[]; sample: () => ExamPlan & { versions: number }; build: (x: ExamPlan) => Question[][] & { short: boolean };
+  facts: (p: Question[]) => { count: number; marks: number; letters: number[] }; spread: (chapters: string[], n: number) => Record<string, number>; size: (mix: Record<string, number>) => number;
+  LESSONS: { id: string; ar: string; en: string; extra: boolean; patterns: unknown[] }[]; CHAPTERS: { id: string; term: number; lessons: unknown[] }[]; SCOPES: { id: string; chapters: string[] }[];
+};
 
 describe("exam builder", () => {
-  const E = engine<Exam>("exam-builder", "ExamEngine");
-  const value = (text: string) => { const [top, low] = text.replace("%", "").split("/").map(Number); return low ? top / low : top; };
-  // the answer worked out again from the question's own words, apart from the engine
+  const E = engine<Exam>("exam-builder", "ExamEngine", ["figures.js", "bank-1.js", "bank-2.js", "engine.js"]);
+  const value = (text: string) => { const [top, low] = text.replace(/[%°]/g, "").split("/").map(Number); return low ? top / low : top; };
+  const asked = (q: Question) => q.en + JSON.stringify(q.fig);
+  // the answer worked out again from the question's own words, apart from the engine: the kinds whose words are plain numbers. Every kind, with each wrong
+  // choice's mistake and each drawing, is solved from the finished Word files by the separate program kept with the frozen version
   const SOLVE: Record<string, (...n: number[]) => number> = {
-    "add-same": (a, b, c, d) => a / b + c / d, "sub-same": (b, d, a, e) => a / e - b / d, equal: (a, b) => a / b, "add-related": (a, b, c, d) => a / b + c / d, "of-number": (a, b, n) => n * a / b, times: (a, b, c, d) => a * c / (b * d),
-    "spend-half": (n, one, b) => (n - n * one / b) / 2, "whole-from-rest": (a, b, left) => left / (1 - a / b), "add-unlike": (a, b, c, d) => a / b + c / d, of: (p, n) => p * n / 100, "what-percent": (a, b) => 100 * a / b, decimal: n => n * 100,
-    discount: (n, p) => n * (1 - p / 100), vat: (n, p) => n * (1 + p / 100), increase: (n, p) => n * (1 + p / 100), "before-discount": (p, s) => s / (1 - p / 100), change: (a, b) => 100 * (b - a) / a, "two-discounts": (n, p, q) => n * (1 - p / 100) * (1 - q / 100),
-    rectangle: (b, a) => a * b, parallelogram: (b, h) => b * h, perimeter: (b, a) => 2 * (a + b), triangle: (b, h) => b * h / 2, "missing-side": (s, b) => s / b, tiling: (b, a, c) => a * b * c, pond: (b, a, c) => a * b - c * c, "from-perimeter": (p, b) => (p / 2 - b) * b, "cut-corner": (b, a, m, n) => a * b - m * n / 2,
-    plus: (a, c) => c - a, minus: (a, c) => c + a, multiple: (k, c) => c / k, "times-plus": (k, a, c) => (c - a) / k, "times-minus": (k, a, c) => (c + a) / k, "share-plus": (k, a, c) => (c - a) * k, "two-numbers": (s, k) => s / (k + 1), consecutive: s => s / 3 + 1, "pens-bag": (a, k, t) => (t - a) / k,
+    save: (a, b) => a * b, tickets: (a, b, c, d) => a * c + b * d, budget: (n, p, a, q, b) => n - p * a - q * b, "order-two": (a, b, c) => a + b * c, "order-brackets": (a, b, c, d) => (a + b) * c - d, cars: (n, w) => (w - 2 * n) / 2,
+    plus: (a, c) => c - a, minus: (a, c) => c + a, multiple: (k, c) => c / k, mean: (...n) => n.reduce((a, b) => a + b) / n.length, range: (...n) => Math.max(...n) - Math.min(...n), "dec-add": (a, b) => a + b, "dec-sub": (a, b) => a - b,
+    "dec-times-dec": (a, b) => a * b, "dec-div-whole": (a, b) => a / b, "dec-div-dec": (a, b) => a / b, steps: (a, b) => a * b / 100, "add-same": (a, b, c, d) => a / b + c / d, "add-unlike": (a, b, c, d) => a / b + c / d, "sub-unlike": (a, b, c, d) => a / b - c / d,
+    times: (a, b, c, d) => a * c / (b * d), "frac-div": (a, b, c, d) => a * d / (b * c), "unit-rate": (a, b) => a / b, "ratio-table": (a, b, c) => b / a * c, "solve-proportion": (a, b, c) => a * c / b, "nth-term": (a, d, n) => a + d * (n - 1), "what-percent": (a, b) => 100 * a / b,
+    decimal: n => n * 100, "percent-to-dec": n => n / 100, "complement-event": n => 100 - n, outcomes: (a, b, c) => a * b * c, cuts: (a, b) => a * (b - 1), pairs: n => n * (n - 1) / 2, complement: a => 90 - a, supplement: a => 180 - a, "tri-angle": (a, b) => 180 - a - b,
+    "quad-angle": (a, b, c) => 360 - a - b - c, isosceles: a => (180 - a) / 2, posts: (a, b, c) => 2 * (a + b) / c, "circle-d": (d, pi) => d * pi, "circle-r": (r, pi) => 2 * r * pi, parallelogram: (b, h) => b * h, triangle: (b, h) => b * h / 2, tiling: (a, b, c) => a * b * c,
+    pond: (b, a, c) => a * b - c * c, volume: (a, b, c) => a * b * c, "volume-height": (v, a, b) => v / a / b, surface: (a, b, c) => 2 * (a * b + a * c + b * c), "cube-surface": a => 6 * a * a, of: (p, n) => p * n / 100, discount: (n, p) => n * (1 - p / 100), "times-plus": (k, a, c) => (c - a) / k,
   };
-  const solve = (text: string, id: string) => SOLVE[id.split(".")[2]](...(text.match(/\d+(\.\d+)?/g) ?? []).map(Number));
-  const every = (n: number) => Object.fromEntries(E.TOPICS.map(topic => [topic, { easy: n, mid: n, hard: n }]));
-  it("sixty exams of thirty-six patterns: every answer is right in both languages, no other choice equals it, and no question is repeated across the versions", () => {
-    const met = new Set<string>();
-    for (let seed = 1; seed <= 60; seed++) {
-      const versions = E.build({ seed: seed * 7919, versions: 3, mix: every(3) }), all = versions.flat();
-      expect(new Set(all.map(q => q.en)).size, `seed ${seed}`).toBe(all.length);
-      for (const q of all) { met.add(q.id); const right = solve(q.en, q.id); expect(Math.abs(solve(q.ar, q.id) - right), q.ar).toBeLessThan(1e-9); expect(Math.abs(value(q.choices[q.key]) - right), q.en).toBeLessThan(1e-9); expect(new Set(q.choices.map(choice => value(choice).toFixed(9))).size, q.en).toBe(4); expect(q.why.map(Boolean)).toEqual([0, 1, 2, 3].map(k => k !== q.key)); }
-      for (const paper of versions) { const { letters } = E.facts(paper); expect(Math.max(...letters) - Math.min(...letters)).toBeLessThanOrEqual(1); expect(paper.map(q => q.id).sort()).toEqual(versions[0].map(q => q.id).sort()); }
-    }
-    expect(met.size).toBe(36);
+  const whole = Object.fromEntries(E.LESSONS.map(lesson => [lesson.id, lesson.patterns.length])), base = { seed: 640231, hard: 1, total: 0, fit: false, marks: { easy: 1, mid: 2, hard: 3 }, mix: whole };
+  it("has a kind of question for every one of the 66 lessons, in ten chapters over two semesters, and what goes beyond the book is in no ready plan", () => {
+    const book = E.LESSONS.filter(lesson => !lesson.extra); expect(book.length).toBe(66); expect(E.CHAPTERS.filter(c => c.term).map(c => c.lessons.length)).toEqual([8, 5, 10, 8, 4, 10, 5, 5, 5, 6]); expect(E.CHAPTERS.filter(c => c.term === 1).length).toBe(5);
+    expect(E.LESSONS.every(lesson => lesson.patterns.length > 0)).toBe(true); expect(STAGES.EXAM_BUILDER.paper!.lines![1].value).toBe("66");
+    const all = E.spread(E.SCOPES[0].chapters, 60); expect(E.size(all)).toBe(60); expect(E.SCOPES.flatMap(s => s.chapters)).not.toContain("x"); expect(Object.keys(all).some(id => id.startsWith("x"))).toBe(false);
   });
-  it("a class of forty gets forty papers with nothing repeated, and the exam's number brings the same exam back", () => {
-    const x = { seed: 640231, versions: 40, mix: every(3), marks: { easy: 1, mid: 2, hard: 5 } }, papers = E.build(x);
-    expect([papers.length, papers.short, new Set(papers.flat().map(q => q.en)).size]).toEqual([40, false, 40 * 36]);
-    const back = E.open(` ${E.code(x).toLowerCase()} `)!; expect(back).toEqual({ seed: x.seed, mix: x.mix, marks: x.marks }); expect(E.build({ ...back, versions: 3 }).slice()).toEqual(papers.slice(0, 3));
-    const code = E.code(x); for (let i = 0; i < code.length; i++) if (code[i] !== "-") expect(E.open(code.slice(0, i) + (code[i] === "7" ? "8" : "7") + code.slice(i + 1)), String(i)).toBeNull();
+  it("a class of forty gets forty papers of every kind there is: right answers, four different choices, a named mistake for each wrong one, equal marks, nothing repeated", () => {
+    const papers = E.build({ ...base, versions: 40 }), all = papers.flat(), solved = new Set<string>(); expect([papers.length, papers.short, new Set(all.map(asked)).size]).toEqual([40, false, all.length]);
+    for (const q of all) {
+      const name = q.id.split(".")[1]; expect(new Set(q.choices.en).size, q.en).toBe(4); expect(new Set(q.choices.ar).size, q.ar).toBe(4); expect(q.why.map(Boolean)).toEqual([0, 1, 2, 3].map(k => k !== q.key)); expect(q.ar + q.en + JSON.stringify(q.why)).not.toMatch(/undefined|NaN|خطأ في الحساب الأخير/);
+      if (!SOLVE[name]) continue; solved.add(name); const numbers = (text: string) => (text.match(/\d+(\.\d+)?/g) ?? []).map(Number);
+      for (const lang of ["ar", "en"] as const) expect(Math.abs(value(q.choices[lang][q.key]) - SOLVE[name](...numbers(q[lang]))), q[lang]).toBeLessThan(1e-9);
+    }
+    expect([...solved].sort()).toEqual(Object.keys(SOLVE).sort());
+    for (const paper of papers) { const { letters, marks } = E.facts(paper); expect(Math.max(...letters) - Math.min(...letters)).toBeLessThanOrEqual(1); expect(marks).toBe(E.facts(papers[0]).marks); expect(paper.map(q => q.id).sort()).toEqual(papers[0].map(q => q.id).sort()); }
+  });
+  it("the marks reach the total the teacher asks for, the harder questions first, and no question is under one mark", () => {
+    const mix = E.spread(E.SCOPES[1].chapters, 20), plain = E.build({ ...base, mix, versions: 1 })[0];
+    for (const total of [20, 36, 40, 100]) { const paper = E.build({ ...base, mix, total, fit: true, versions: 2 }); for (const p of paper) { expect(E.facts(p).marks).toBe(total); expect(Math.min(...p.map(q => q.mark))).toBeGreaterThanOrEqual(1); } }
+    expect(E.facts(E.build({ ...base, mix, total: 100, versions: 1 })[0]).marks).toBe(E.facts(plain).marks); // only when asked to
+  });
+  it("the exam's number brings the same exam back, a slip in it is caught, and a paper of the first version still opens with the file that made it", () => {
+    const own = { "2-4": 2, "7-1": 1, "x-2": 3 };
+    for (const mix of [E.spread(E.SCOPES[0].chapters, 25), E.spread(["6"], 9), own]) {
+      const x = { ...base, mix, hard: 2, total: 40, fit: true }, code = E.code(x), back = E.open(` ${code.toLowerCase()} `)!; expect(E.build({ ...back, versions: 3 }).slice()).toEqual(E.build({ ...x, versions: 3 }).slice()); expect([back.total, back.fit, back.hard]).toEqual([40, true, 2]);
+      for (let i = 0; i < code.length; i++) if (code[i] !== "-") expect(E.open(code.slice(0, i) + (code[i] === "7" ? "8" : "7") + code.slice(i + 1)), String(i)).toBeNull();
+    }
+    const first = engine<{ sample: () => object; code: (x: object) => string; open: (code: string) => object | null }>("exam-builder", "ExamEngine25a", ["engine-25a.js"]), old = first.code(first.sample()); expect(old.split("-").length).toBe(2); expect(E.open(old)).toBeNull(); expect(first.open(old)).not.toBeNull();
     expect(E.names("1. Sara\n٢- محمد\n\n  Nora  A ")).toEqual(["Sara", "محمد", "Nora A"]);
   });
   it("the store's picture shows its figures, and every version has the same marks", () => {
     const versions = E.build(E.sample()), marks = versions.map(paper => E.facts(paper).marks); expect(new Set(marks).size).toBe(1);
-    expect(figures("EXAM_BUILDER")).toEqual([String(new Set(versions.flat().map(q => q.en)).size), String(marks[0]), "0"]);
+    expect(figures("EXAM_BUILDER")).toEqual([String(new Set(versions.flat().map(asked)).size), String(marks[0]), "0"]); expect(STAGES.EXAM_BUILDER.paper!.lines![0].value).toBe(String(versions[0].length));
   });
 });
 

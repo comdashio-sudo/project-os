@@ -141,9 +141,9 @@ export const STAGES: Readonly<Record<string, StageSpec>> = {
   },
   EXAM_BUILDER: {
     kind: "ledger", look: "stamp", label: w("مثال متحرك: خطة اختبار تتحول إلى ثلاثة نماذج", "Moving example: an exam plan becomes three versions"),
-    paper: { title: w("خطة الاختبار", "The exam plan"), meta: MADE_UP, lines: [{ label: w("أسئلة", "Questions"), value: "11" }, { label: w("مواضيع", "Topics"), value: "4" }, { label: w("نماذج مختلفة؟", "Different versions?"), value: "?" }] },
+    paper: { title: w("خطة الاختبار", "The exam plan"), meta: MADE_UP, lines: [{ label: w("أسئلة", "Questions"), value: "12" }, { label: w("دروس الكتاب", "Lessons in the book"), value: "66" }, { label: w("نماذج مختلفة؟", "Different versions?"), value: "?" }] },
     title: w("النماذج الثلاثة", "The three versions"), status: [w("يكتب الأسئلة", "Writing the questions"), w("يحسب الإجابات", "Working out the answers"), w("النماذج جاهزة", "The versions are ready")],
-    rows: [{ label: w("أسئلة مختلفة في النماذج", "Different questions in all"), value: "33", tone: "ok" }, { label: w("درجة كل نموذج", "Marks in each version"), value: "21", tone: "ok" }, { label: w("أسئلة مكررة", "Repeated questions"), value: "0", tone: "ok" }],
+    rows: [{ label: w("أسئلة مختلفة في النماذج", "Different questions in all"), value: "36", tone: "ok" }, { label: w("درجة كل نموذج", "Marks in each version"), value: "21", tone: "ok" }, { label: w("أسئلة مكررة", "Repeated questions"), value: "0", tone: "ok" }],
     verdict: { tone: "ok", text: w("الدرجات والوقت نفسها في كل نموذج، والأرقام مختلفة.", "The same marks and time in each version, with different numbers.") },
   },
   TEACHER_KIT: {

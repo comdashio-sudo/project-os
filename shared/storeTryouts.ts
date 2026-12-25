@@ -98,7 +98,7 @@ export const TRYOUTS: readonly Tryout[] = [
     outputs: [w("خط سير كل يوم بالساعة", "Each day's route by the hour"), w("خريطة لكل يوم", "A map for each day"), w("تكلفة التذاكر والتنقل", "Tickets and rides added up")],
   },
   {
-    // frozen version 2026-12-25a: 12,169 questions checked by the quality thread's own solver, none wrong (coordinator, 2026-12-25)
+    // the whole book, version b: 2026-12-25a passed on accuracy but most of its percentage questions were not in the sixth-grade book (coordinator, 2026-12-25)
     id: "EXAM_BUILDER", need: "education", roles: ["operations"], sectors: ["small_business"], open: true,
     name: { ar: "Exam Builder — منشئ الاختبارات", en: "Exam Builder" },
     outcome: w("اختبار رياضيات للصف السادس بنماذج مختلفة، ومفتاح إجابة محسوب", "A sixth-grade maths exam in different versions, with a worked-out answer key"),

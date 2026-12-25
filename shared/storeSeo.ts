@@ -150,7 +150,7 @@ export const STORE_SEO: Readonly<Record<string, SeoEntry>> = {
   },
   EXAM_BUILDER: {
     title: { ar: "اختبار رياضيات سادس بنماذج ومفتاح إجابة | DASHIO", en: "Grade 6 maths exam versions with key | DASHIO", ur: "چھٹی جماعت ریاضی امتحان کے نسخے | DASHIO" },
-    description: { ar: "ورقة Word لكل طالب بأرقام مختلفة ودرجات متساوية، ومفتاح محسوب، لرياضيات الصف السادس: الكسور والنسبة والمساحة والمعادلات.", en: "A Word paper per pupil with different numbers and equal marks, and a worked-out key. Sixth-grade fractions, percentages, area and equations.", ur: "ہر طالب علم کے لیے الگ Word پرچہ، نمبر برابر اور حل شدہ کلید۔ چھٹی جماعت: کسور، فیصد، رقبہ اور مساواتیں۔" },
+    description: { ar: "ورقة Word لكل طالب بأرقام مختلفة ودرجات متساوية، ومفتاح محسوب، لدروس رياضيات الصف السادس في فصولها العشرة.", en: "A Word paper per pupil with different numbers and equal marks, and a worked-out key. Sixth-grade maths, all ten chapters.", ur: "ہر طالب علم کے لیے الگ Word پرچہ، نمبر برابر اور حل شدہ کلید۔ چھٹی جماعت کی ریاضی، تمام دس ابواب۔" },
   },
   TEACHER_KIT: {
     title: { ar: "تحليل درجات الطلاب وخطة علاجية للحصة | DASHIO", en: "Analyse pupils' marks and plan the lesson | DASHIO", ur: "طلبہ کے نمبروں کا تجزیہ اور کل کا سبق | DASHIO" },

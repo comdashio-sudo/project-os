@@ -1,131 +1,121 @@
-/* Exam Builder engine: pure, no document. Questions come from written patterns: the numbers change, the answer is worked out by arithmetic, and each wrong
-   choice is one named mistake pupils make, so a marked paper says what went wrong. Every topic and level has three patterns, so a paper never asks the same
-   thing twice in other numbers, and every version gets the same patterns.
-   x = {seed, versions, mix: {topic: {easy, mid, hard}}, marks: {easy, mid, hard}} */
+/* Exam Builder engine: pure, no document. The questions are written patterns, one or more for every lesson of the sixth-grade book (bank-1.js, bank-2.js):
+   the numbers change, the answer is worked out by arithmetic, and each wrong choice is what one named mistake gives, so a marked paper says what went wrong.
+   Every version gets the same patterns and the same marks. figures.js draws; this file only picks and checks.
+   x = {seed, versions, mix: {lesson: how many}, hard: 0 easier | 1 balanced | 2 harder, marks: {easy, mid, hard}, total: the mark the teacher wants or 0, fit: spread the marks to reach it} */
 (function (root) {
   'use strict';
   function rng(seed) { var s = (seed * 2654435761) >>> 0 || 1; return function () { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
   var int = function (r, a, b) { return a + Math.floor(r() * (b - a + 1)); }, gcd = function (a, b) { return b ? gcd(b, a % b) : a; }, pick = function (r, l) { return l[int(r, 0, l.length - 1)]; };
-  /** One choice: its text, its value (two choices never share one) and, when wrong, the mistake it stands for. */
-  var opt = function (t, v, ar, en) { return { t: t, v: v, ar: ar, en: en }; };
-  var F = function (n, d, ar, en) { var g = gcd(Math.abs(n), Math.abs(d)); return opt(d / g === 1 ? String(n / g) : n / g + '/' + d / g, n / d, ar, en); };
-  var raw = function (n, d, ar, en) { return opt(n + '/' + d, n / d, ar, en); };
-  var tidy = function (v) { return Math.abs(v * 100 - Math.round(v * 100)) < 1e-7; }; // at most two decimals: anything longer is not offered, never rounded
-  var N = function (v, ar, en) { return opt(String(Math.round(v * 100) / 100), tidy(v) ? v : NaN, ar, en); };
-  var P = function (v, ar, en) { return opt(Math.round(v * 100) / 100 + '%', tidy(v) ? v : NaN, ar, en); };
-  // the riyal's form after its number: 5 ريالات, 45 ريالاً, 300 ريال
-  var sar = function (n) { var t = n % 100; return n + (n % 1 === 0 && t >= 3 && t <= 10 ? ' ريالات' : n % 1 === 0 && t >= 11 ? ' ريالاً' : ' ريال'); };
-  var SLIP = ['خطأ في الحساب الأخير', 'A slip in the last step'];
-  var BANK = {
-    fractions: {
-      easy: [
-        function (r) { var d = int(r, 6, 15), a = int(r, 1, d - 3), b = int(r, 1, d - a - 1); return { id: 'add-same', ar: 'ما ناتج ' + a + '/' + d + ' + ' + b + '/' + d + '؟', en: 'What is ' + a + '/' + d + ' + ' + b + '/' + d + '?', right: F(a + b, d), wrong: [F(a + b, 2 * d, 'جمع المقامين أيضاً', 'Added the denominators too'), F(a * b, d, 'ضرب البسطين بدل جمعهما', 'Multiplied the numerators instead of adding'), F(Math.abs(a - b), d, 'طرح بدل أن يجمع', 'Subtracted instead of adding'), F(a + b + 1, d, SLIP[0], SLIP[1])] }; },
-        function (r) { var d = int(r, 6, 15), b = int(r, 1, d - 4), a = int(r, b + 2, d - 1); return { id: 'sub-same', ar: 'اطرح ' + b + '/' + d + ' من ' + a + '/' + d + '. ما الناتج؟', en: 'Subtract ' + b + '/' + d + ' from ' + a + '/' + d + '. What is the result?', right: F(a - b, d), wrong: [F(a + b, d, 'جمع بدل أن يطرح', 'Added instead of subtracting'), F(a - b, 2 * d, 'جمع المقامين بدل أن يبقيهما', 'Added the denominators instead of keeping them'), F(a - b + 1, d, SLIP[0], SLIP[1]), F(b, d, 'كتب العدد المطروح', 'Wrote the fraction being taken away')] }; },
-        function (r) { var b = int(r, 3, 20), a = int(r, 1, b - 1), k = int(r, 2, 6); if (gcd(a, b) > 1) return null; return { id: 'equal', ar: 'أي كسر يساوي ' + a + '/' + b + '؟', en: 'Which fraction is equal to ' + a + '/' + b + '?', right: raw(a * k, b * k), wrong: [raw(a + k, b + k, 'أضاف العدد نفسه إلى البسط والمقام بدل الضرب', 'Added the same number to top and bottom instead of multiplying'), raw(a * k, b, 'ضرب البسط وحده', 'Multiplied the numerator only'), raw(a, b * k, 'ضرب المقام وحده', 'Multiplied the denominator only'), raw(a * k + 1, b * k, SLIP[0], SLIP[1])] }; }
-      ],
-      mid: [
-        function (r) { var b = int(r, 2, 6), k = int(r, 2, 4), d = b * k, a = int(r, 1, b - 1), c = int(r, 1, d - 1); if (gcd(a, b) > 1 || gcd(c, d) > 1) return null; return { id: 'add-related', ar: 'ما ناتج ' + a + '/' + b + ' + ' + c + '/' + d + '؟', en: 'What is ' + a + '/' + b + ' + ' + c + '/' + d + '?', right: F(a * k + c, d), wrong: [F(a + c, b + d, 'جمع البسطين والمقامين', 'Added the tops and the bottoms'), F(a + c, d, 'وحّد المقام ولم يغيّر البسط', 'Changed the denominator but not the numerator'), F(a * k + c, 2 * d, 'جمع المقامين بعد توحيدهما', 'Added the denominators after matching them'), F(a * k + c + 1, d, SLIP[0], SLIP[1])] }; },
-        function (r) { var b = int(r, 3, 9), a = int(r, 2, b - 1), n = b * int(r, 3, 15); if (gcd(a, b) > 1) return null; return { id: 'of-number', ar: 'كم يساوي ' + a + '/' + b + ' من ' + n + '؟', en: 'What is ' + a + '/' + b + ' of ' + n + '?', right: N(n * a / b), wrong: [N(n / b, 'قسم على المقام ونسي الضرب في البسط', 'Divided by the denominator but forgot to multiply by the numerator'), N(n - n * a / b, 'حسب الباقي لا الجزء المطلوب', 'Worked out what is left, not the part asked for'), N(n * b / a, 'قلب الكسر', 'Turned the fraction upside down'), N(n * a, 'ضرب في البسط ونسي القسمة على المقام', 'Multiplied by the numerator but forgot to divide')] }; },
-        function (r) { var b = int(r, 3, 9), a = int(r, 1, b - 1), d = int(r, 3, 9), c = int(r, 1, d - 1); if (gcd(a, b) > 1 || gcd(c, d) > 1 || b === d) return null; return { id: 'times', ar: 'ما ناتج ' + a + '/' + b + ' × ' + c + '/' + d + '؟', en: 'What is ' + a + '/' + b + ' × ' + c + '/' + d + '?', right: F(a * c, b * d), wrong: [F(a * d, b * c, 'ضرب ضرباً تبادلياً كأنها قسمة', 'Cross-multiplied as if dividing'), F(a * d + b * c, b * d, 'جمع الكسرين بدل ضربهما', 'Added the fractions instead of multiplying'), F(a * c, b + d, 'جمع المقامين بدل ضربهما', 'Added the denominators instead of multiplying'), F(a + c, b * d, 'جمع البسطين بدل ضربهما', 'Added the numerators instead of multiplying')] }; }
-      ],
-      hard: [
-        function (r) { var b = pick(r, [3, 4, 5, 6]), n = int(r, 3, 40) * 2 * b; if (n > 400) return null; return { id: 'spend-half', ar: 'مع خالد ' + sar(n) + '. صرف 1/' + b + ' المبلغ، ثم صرف نصف الباقي. كم بقي معه بالريال؟', en: 'Khaled has ' + n + ' riyals. He spends 1/' + b + ' of the money, then half of what is left. How many riyals are left?', right: N((n - n / b) / 2), wrong: [N(n - n / b, 'توقف بعد الصرف الأول', 'Stopped after the first spending'), N(n - n / b - n / 2, 'أخذ نصف المبلغ كله لا نصف الباقي', 'Took half of the whole amount, not of what was left'), N(n / b, 'حسب ما صُرف أولاً لا ما بقي', 'Worked out the first spending, not what is left'), N(n / 2, 'أخذ نصف المبلغ وأهمل الصرف الأول', 'Halved the amount and ignored the first spending')] }; },
-        function (r) { var b = int(r, 3, 8), a = int(r, 1, b - 1), m = int(r, 6, 40); if (gcd(a, b) > 1 || (b - a) * m < 11) return null; var left = (b - a) * m, t = left % 100; return { id: 'whole-from-rest', ar: 'قرأت سارة ' + a + '/' + b + ' كتاب، وبقي لها ' + left + (t >= 3 && t <= 10 ? ' صفحات' : t >= 11 ? ' صفحة' : ' صفحة') + '. كم صفحة في الكتاب كله؟', en: 'Sara has read ' + a + '/' + b + ' of a book and has ' + left + ' pages left. How many pages are in the whole book?', right: N(b * m), wrong: [N(left * b, 'ضرب الباقي في المقام كأنه جزء واحد', 'Multiplied what is left by the denominator as if it were one part'), N(a * m, 'حسب ما قُرئ لا الكتاب كله', 'Worked out what was read, not the whole book'), N(left * b / a, 'قسم الباقي على بسط الجزء المقروء', 'Divided what is left by the part that was read'), N(left + b, 'أضاف المقام إلى الباقي', 'Added the denominator to what is left')] }; },
-        function (r) { var b = int(r, 2, 9), d = int(r, 3, 9), a = int(r, 1, b - 1), c = int(r, 1, d - 1); if (gcd(b, d) > 1 || gcd(a, b) > 1 || gcd(c, d) > 1) return null; return { id: 'add-unlike', ar: 'ما ناتج ' + a + '/' + b + ' + ' + c + '/' + d + '؟', en: 'What is ' + a + '/' + b + ' + ' + c + '/' + d + '?', right: F(a * d + c * b, b * d), wrong: [F(a + c, b + d, 'جمع البسطين والمقامين', 'Added the tops and the bottoms'), F(a + c, b * d, 'وحّد المقام ولم يغيّر البسطين', 'Matched the denominators but not the numerators'), F(a * d + c, b * d, 'غيّر بسط الكسر الأول وحده', 'Changed the first numerator only'), F(a * c, b * d, 'ضرب الكسرين بدل جمعهما', 'Multiplied the fractions instead of adding')] }; }
-      ]
-    },
-    percent: {
-      easy: [
-        function (r) { var p = pick(r, [5, 10, 20, 25, 50]), n = int(r, 2, 30) * 20; return { id: 'of', ar: 'كم يساوي ' + p + '% من ' + n + '؟', en: 'What is ' + p + '% of ' + n + '?', right: N(n * p / 100), wrong: [N(n - n * p / 100, 'حسب الباقي لا النسبة', 'Worked out what is left, not the percentage'), N(n / p, 'قسم العدد على النسبة', 'Divided the number by the percentage'), N(n - p, 'طرح النسبة من العدد', 'Took the percentage away from the number'), N(n * p / 10, 'قسم على 10 بدل 100', 'Divided by 10 instead of 100')] }; },
-        function (r) { var b = pick(r, [20, 25, 40, 50, 200, 300, 400, 500]), p = int(r, 1, 19) * 5, a = b * p / 100; if (a % 1) return null; return { id: 'what-percent', ar: 'أجاب طلاب مدرسة عن استبانة، فاختار ' + a + ' من ' + b + ' كرة القدم. ما نسبتهم المئوية؟', en: 'In a school survey ' + a + ' out of ' + b + ' chose football. What percentage is that?', right: P(p), wrong: [P(100 - p, 'حسب نسبة من لم يختاروها', 'Worked out those who did not choose it'), P(a, 'كتب العدد نفسه نسبة مئوية', 'Wrote the count itself as a percentage'), P(b - a, 'كتب الفرق بين العددين', 'Wrote the difference between the numbers'), P(p + 10, SLIP[0], SLIP[1])] }; },
-        function (r) { var n = int(r, 3, 98); if (n % 10 === 0) return null; return { id: 'decimal', ar: 'اكتب ' + n / 100 + ' نسبة مئوية.', en: 'Write ' + n / 100 + ' as a percentage.', right: P(n), wrong: [P(n / 10, 'نقل الفاصلة منزلة واحدة', 'Moved the decimal point one place'), P(n / 100, 'أضاف علامة النسبة دون تحويل', 'Added the percent sign without converting'), P(n * 10, 'نقل الفاصلة ثلاث منازل', 'Moved the decimal point three places')] }; }
-      ],
-      mid: [
-        function (r) { var p = pick(r, [10, 15, 20, 30, 40]), n = int(r, 3, 30) * 20; return { id: 'discount', ar: 'سعر حذاء ' + sar(n) + ' وعليه خصم ' + p + '%. كم تدفع بالريال؟', en: 'Shoes cost ' + n + ' riyals with ' + p + '% off. How many riyals do you pay?', right: N(n * (100 - p) / 100), wrong: [N(n * p / 100, 'حسب قيمة الخصم لا ما يُدفع', 'Worked out the discount, not what is paid'), N(n - p, 'طرح النسبة كأنها ريالات', 'Took the percentage away as if it were riyals'), N(n * (100 + p) / 100, 'أضاف الخصم بدل طرحه', 'Added the discount instead of taking it off'), N(n * (100 - p) / 100 + 10, SLIP[0], SLIP[1])] }; },
-        function (r) { var n = int(r, 3, 100) * 20; return { id: 'vat', ar: 'سعر جهاز ' + sar(n) + ' قبل ضريبة القيمة المضافة، والضريبة 15%. كم سعره شاملاً الضريبة بالريال؟', en: 'A device costs ' + n + ' riyals before VAT, and VAT is 15%. What is the price with VAT, in riyals?', right: N(n * 1.15), wrong: [N(n * 0.15, 'حسب الضريبة وحدها', 'Worked out the VAT alone'), N(n + 15, 'أضاف 15 ريالاً بدل 15%', 'Added 15 riyals instead of 15%'), N(n * 0.85, 'طرح الضريبة بدل إضافتها', 'Took the VAT off instead of adding it'), N(n * 1.5, 'أضاف النصف: قرأ 15% كأنها 50%', 'Added a half: read 15% as 50%')] }; },
-        function (r) { var p = pick(r, [5, 10, 15, 20, 25]), n = int(r, 5, 50) * 20, t = n % 100; return { id: 'increase', ar: 'كان في مدرسة ' + n + (t === 0 ? ' طالب' : ' طالباً') + '، ثم زاد عددهم ' + p + '%. كم صار عددهم؟', en: 'A school had ' + n + ' pupils, then the number grew by ' + p + '%. How many are there now?', right: N(n * (100 + p) / 100), wrong: [N(n * p / 100, 'حسب الزيادة وحدها', 'Worked out the increase alone'), N(n + p, 'أضاف النسبة كأنها عدد طلاب', 'Added the percentage as if it were pupils'), N(n * (100 - p) / 100, 'طرح الزيادة بدل إضافتها', 'Took the increase off instead of adding it')] }; }
-      ],
-      hard: [
-        function (r) { var p = pick(r, [10, 20, 25, 40]), b = int(r, 4, 40) * 20, s = b * (100 - p) / 100; return { id: 'before-discount', ar: 'بعد خصم ' + p + '% صار سعر حقيبة ' + sar(s) + '. كم كان سعرها قبل الخصم بالريال؟', en: 'After ' + p + '% off, a bag costs ' + s + ' riyals. What was its price before, in riyals?', right: N(b), wrong: [N(s * (100 + p) / 100, 'أضاف النسبة من السعر الجديد', 'Added the percentage of the new price'), N(s + p, 'أضاف النسبة كأنها ريالات', 'Added the percentage as if it were riyals'), N(s * (100 - p) / 100, 'خصم مرة ثانية', 'Took the discount off a second time'), N(s * 100 / p, 'قسم على نسبة الخصم لا نسبة الباقي', 'Divided by the discount, not by what remains')] }; },
-        function (r) { var p = int(r, 1, 12) * 5, a = int(r, 2, 30) * 20, b = a * (100 + p) / 100; if (b % 1) return null; return { id: 'change', ar: 'ارتفع سعر سلعة من ' + sar(a) + ' إلى ' + sar(b) + '. ما نسبة الزيادة؟', en: 'A price rose from ' + a + ' riyals to ' + b + ' riyals. What is the percentage increase?', right: P(p), wrong: [P(b - a, 'كتب الفرق بالريال نسبة مئوية', 'Wrote the difference in riyals as a percentage'), P(100 + p, 'حسب السعر الجديد من القديم لا الزيادة', 'Worked out the new price as a share of the old, not the increase'), P(100 * (b - a) / b, 'قسم على السعر الجديد لا القديم', 'Divided by the new price, not the old one'), P(p + 5, SLIP[0], SLIP[1])] }; },
-        function (r) { var p = pick(r, [10, 20, 30]), q = pick(r, [10, 20, 50]), n = int(r, 2, 20) * 100; return { id: 'two-discounts', ar: 'سعر هاتف ' + sar(n) + '. خُصم منه ' + p + '%، ثم خُصم ' + q + '% من السعر الجديد. كم صار سعره بالريال؟', en: 'A phone costs ' + n + ' riyals. It gets ' + p + '% off, then ' + q + '% off the new price. What does it cost now, in riyals?', right: N(n * (100 - p) * (100 - q) / 10000), wrong: [N(n * (100 - p - q) / 100, 'جمع الخصمين وطرحهما معاً', 'Added the two discounts together'), N(n * (100 - p) / 100, 'توقف بعد الخصم الأول', 'Stopped after the first discount'), N(n * (p + q) / 100, 'حسب قيمة الخصم لا السعر', 'Worked out the discount, not the price'), N(n - p - q, 'طرح النسبتين كأنهما ريالات', 'Took the percentages away as if they were riyals')] }; }
-      ]
-    },
-    area: {
-      easy: [
-        function (r) { var a = int(r, 3, 20), b = a + int(r, 1, 10); return { id: 'rectangle', ar: 'مستطيل طوله ' + b + ' م وعرضه ' + a + ' م. ما مساحته بالمتر المربع؟', en: 'A rectangle is ' + b + ' m long and ' + a + ' m wide. What is its area in square metres?', right: N(a * b), wrong: [N(2 * (a + b), 'حسب المحيط بدل المساحة', 'Worked out the perimeter instead of the area'), N(a + b, 'جمع الطول والعرض', 'Added the length and the width'), N(b * b, 'ضرب الطول في نفسه', 'Multiplied the length by itself'), N(a * b + a, SLIP[0], SLIP[1])] }; },
-        function (r) { var b = int(r, 5, 24), h = int(r, 3, 15); if (b === h) return null; return { id: 'parallelogram', ar: 'متوازي أضلاع طول قاعدته ' + b + ' سم وارتفاعه ' + h + ' سم. ما مساحته بالسنتيمتر المربع؟', en: 'A parallelogram has a base of ' + b + ' cm and a height of ' + h + ' cm. What is its area in square centimetres?', right: N(b * h), wrong: [N(b * h / 2, 'قسم على 2 كأنه مثلث', 'Halved it as if it were a triangle'), N(2 * (b + h), 'جمع القاعدة والارتفاع وضاعفهما كأنه محيط', 'Added the base and the height and doubled them, like a perimeter'), N(b + h, 'جمع القاعدة والارتفاع', 'Added the base and the height'), N(b * h + b, SLIP[0], SLIP[1])] }; },
-        function (r) { var a = int(r, 3, 20), b = a + int(r, 1, 12); return { id: 'perimeter', ar: 'ملعب مستطيل طوله ' + b + ' م وعرضه ' + a + ' م. ما محيطه بالمتر؟', en: 'A rectangular playground is ' + b + ' m long and ' + a + ' m wide. What is its perimeter in metres?', right: N(2 * (a + b)), wrong: [N(a * b, 'حسب المساحة بدل المحيط', 'Worked out the area instead of the perimeter'), N(a + b, 'جمع ضلعين فقط', 'Added two sides only'), N(2 * b + a, 'جمع ثلاثة أضلاع', 'Added three sides'), N(4 * b, 'عدّه مربعاً طول ضلعه هو الطول', 'Treated it as a square with the length as its side')] }; }
-      ],
-      mid: [
-        function (r) { var b = int(r, 3, 15) * 2, h = int(r, 3, 18); return { id: 'triangle', ar: 'مثلث طول قاعدته ' + b + ' سم وارتفاعه ' + h + ' سم. ما مساحته بالسنتيمتر المربع؟', en: 'A triangle has a base of ' + b + ' cm and a height of ' + h + ' cm. What is its area in square centimetres?', right: N(b * h / 2), wrong: [N(b * h, 'نسي القسمة على 2', 'Forgot to halve'), N(b + h, 'جمع القاعدة والارتفاع', 'Added the base and the height'), N((b + h) / 2, 'جمع ثم قسم على 2', 'Added, then halved'), N(b * h / 2 + b, SLIP[0], SLIP[1])] }; },
-        function (r) { var a = int(r, 3, 15), b = a + int(r, 1, 10); return { id: 'missing-side', ar: 'مستطيل مساحته ' + a * b + ' م² وطوله ' + b + ' م. ما عرضه بالمتر؟', en: 'A rectangle has an area of ' + a * b + ' m² and a length of ' + b + ' m. What is its width in metres?', right: N(a), wrong: [N(a * b - b, 'طرح الطول من المساحة', 'Took the length away from the area'), N(a * b / 2 - b, 'عامل المساحة كأنها محيط', 'Treated the area as a perimeter'), N(a + 1, SLIP[0], SLIP[1]), N(b, 'كتب الطول', 'Wrote the length')] }; },
-        function (r) { var a = int(r, 3, 9), b = a + int(r, 1, 6), c = int(r, 4, 12) * 5; return { id: 'tiling', ar: 'أرضية غرفة طولها ' + b + ' م وعرضها ' + a + ' م. تكلفة تبليط المتر المربع ' + sar(c) + '. كم تكلفة تبليطها كلها بالريال؟', en: 'A room is ' + b + ' m long and ' + a + ' m wide. Tiling costs ' + c + ' riyals per square metre. What does the whole floor cost, in riyals?', right: N(a * b * c), wrong: [N(2 * (a + b) * c, 'ضرب المحيط في السعر بدل المساحة', 'Multiplied the perimeter by the price instead of the area'), N(a * b, 'حسب المساحة ونسي السعر', 'Worked out the area and forgot the price'), N((a + b) * c, 'جمع الطول والعرض ثم ضرب في السعر', 'Added the length and the width, then multiplied by the price'), N(a * b + c, 'أضاف السعر إلى المساحة', 'Added the price to the area')] }; }
-      ],
-      hard: [
-        function (r) { var a = int(r, 8, 16), b = a + int(r, 2, 8), c = int(r, 3, 5); return { id: 'pond', ar: 'حديقة مستطيلة طولها ' + b + ' م وعرضها ' + a + ' م، وفي وسطها حوض مربع طول ضلعه ' + c + ' م. ما المساحة المتبقية بالمتر المربع؟', en: 'A rectangular garden is ' + b + ' m by ' + a + ' m, with a square pond of side ' + c + ' m in the middle. What area is left, in square metres?', right: N(a * b - c * c), wrong: [N(a * b, 'نسي طرح الحوض', 'Forgot to take the pond off'), N(a * b - 4 * c, 'طرح محيط الحوض لا مساحته', 'Took off the pond’s perimeter, not its area'), N(a * b + c * c, 'أضاف الحوض بدل طرحه', 'Added the pond instead of taking it off'), N((a - c) * (b - c), 'طرح ضلع الحوض من الطول والعرض', 'Took the pond’s side off the length and the width')] }; },
-        function (r) { var a = int(r, 3, 16), b = a + int(r, 1, 10), p = 2 * (a + b); return { id: 'from-perimeter', ar: 'مستطيل محيطه ' + p + ' م وطوله ' + b + ' م. ما مساحته بالمتر المربع؟', en: 'A rectangle has a perimeter of ' + p + ' m and a length of ' + b + ' m. What is its area in square metres?', right: N(a * b), wrong: [N((p - b) * b, 'طرح طولاً واحداً من المحيط وعدّ الباقي عرضاً', 'Took one length off the perimeter and used the rest as the width'), N(2 * a * b, 'لم يقسم الباقي على 2 لإيجاد العرض', 'Did not halve what was left to find the width'), N(p * b, 'ضرب المحيط في الطول', 'Multiplied the perimeter by the length'), N(a, 'وجد العرض وتوقف', 'Found the width and stopped')] }; },
-        function (r) { var a = int(r, 7, 14), b = a + int(r, 2, 8), m = int(r, 2, 5), n = int(r, 1, 3) * 2; if (m >= a || n >= a) return null; return { id: 'cut-corner', ar: 'لوح مستطيل طوله ' + b + ' سم وعرضه ' + a + ' سم. قُصّ من زاويته مثلث قائم طولا ضلعيه القائمين ' + m + ' سم و' + n + ' سم. ما المساحة الباقية بالسنتيمتر المربع؟', en: 'A rectangular board is ' + b + ' cm by ' + a + ' cm. A right triangle with legs ' + m + ' cm and ' + n + ' cm is cut off one corner. What area is left, in square centimetres?', right: N(a * b - m * n / 2), wrong: [N(a * b - m * n, 'نسي قسمة مساحة المثلث على 2', 'Forgot to halve the triangle'), N(a * b, 'نسي طرح المثلث', 'Forgot to take the triangle off'), N(a * b + m * n / 2, 'أضاف المثلث بدل طرحه', 'Added the triangle instead of taking it off'), N(a * b - m - n, 'طرح طولي الضلعين لا المساحة', 'Took off the two legs, not the area')] }; }
-      ]
-    },
-    equations: {
-      easy: [
-        function (r) { var x = int(r, 3, 40), a = int(r, 4, 30); return { id: 'plus', ar: 'إذا كان س + ' + a + ' = ' + (x + a) + '، فما قيمة س؟', en: 'If x + ' + a + ' = ' + (x + a) + ', what is x?', right: N(x), wrong: [N(x + 2 * a, 'جمع العددين بدل طرحهما', 'Added the numbers instead of subtracting'), N(x + a, 'كتب الطرف الآخر كما هو', 'Wrote the other side as it is'), N(a, 'كتب العدد المضاف', 'Wrote the number being added'), N(x + 1, SLIP[0], SLIP[1])] }; },
-        function (r) { var a = int(r, 4, 25), b = int(r, 3, 40); return { id: 'minus', ar: 'إذا كان س − ' + a + ' = ' + b + '، فما قيمة س؟', en: 'If x − ' + a + ' = ' + b + ', what is x?', right: N(a + b), wrong: [N(Math.abs(b - a), 'طرح العددين بدل جمعهما', 'Subtracted the numbers instead of adding'), N(b, 'كتب الطرف الآخر كما هو', 'Wrote the other side as it is'), N(a * b, 'ضرب العددين', 'Multiplied the numbers'), N(a + b + 1, SLIP[0], SLIP[1])] }; },
-        function (r) { var k = int(r, 2, 12), x = int(r, 3, 20); if (k === x) return null; return { id: 'multiple', ar: 'إذا كان ' + k + ' × س = ' + k * x + '، فما قيمة س؟', en: 'If ' + k + ' × x = ' + k * x + ', what is x?', right: N(x), wrong: [N(k * x - k, 'طرح بدل أن يقسم', 'Subtracted instead of dividing'), N(k * x * k, 'ضرب بدل أن يقسم', 'Multiplied instead of dividing'), N(k * x + k, 'جمع بدل أن يقسم', 'Added instead of dividing'), N(x + 1, SLIP[0], SLIP[1])] }; }
-      ],
-      mid: [
-        function (r) { var x = int(r, 2, 15), k = int(r, 2, 9), a = int(r, 2, 20); return { id: 'times-plus', ar: 'إذا كان ' + k + ' × س + ' + a + ' = ' + (k * x + a) + '، فما قيمة س؟', en: 'If ' + k + ' × x + ' + a + ' = ' + (k * x + a) + ', what is x?', right: N(x), wrong: [N(k * x, 'طرح ونسي القسمة', 'Subtracted but forgot to divide'), N((k * x + 2 * a) / k, 'جمع العدد بدل طرحه ثم قسم', 'Added the number instead of subtracting, then divided'), N(k * x - k, 'طرح المضروب فيه بدل القسمة عليه', 'Subtracted the multiplier instead of dividing by it'), N(x + 1, SLIP[0], SLIP[1])] }; },
-        function (r) { var x = int(r, 3, 15), k = int(r, 2, 9), a = int(r, 2, 20), c = k * x - a; if (c < 2) return null; return { id: 'times-minus', ar: 'إذا كان ' + k + ' × س − ' + a + ' = ' + c + '، فما قيمة س؟', en: 'If ' + k + ' × x − ' + a + ' = ' + c + ', what is x?', right: N(x), wrong: [N(k * x, 'جمع ونسي القسمة', 'Added but forgot to divide'), N((c - a) / k, 'طرح العدد بدل جمعه ثم قسم', 'Subtracted the number instead of adding, then divided'), N(k * x - k, 'طرح المضروب فيه بدل القسمة عليه', 'Subtracted the multiplier instead of dividing by it'), N(x + 1, SLIP[0], SLIP[1])] }; },
-        function (r) { var k = int(r, 2, 9), q = int(r, 2, 14), a = int(r, 2, 15); return { id: 'share-plus', ar: 'إذا كان س ÷ ' + k + ' + ' + a + ' = ' + (q + a) + '، فما قيمة س؟', en: 'If x ÷ ' + k + ' + ' + a + ' = ' + (q + a) + ', what is x?', right: N(k * q), wrong: [N(q, 'طرح ونسي الضرب', 'Subtracted but forgot to multiply'), N(k * (q + a), 'ضرب قبل أن يطرح', 'Multiplied before subtracting'), N(k * (q + 2 * a), 'جمع العدد بدل طرحه ثم ضرب', 'Added the number instead of subtracting, then multiplied'), N(q / k, 'قسم بدل أن يضرب', 'Divided instead of multiplying')] }; }
-      ],
-      hard: [
-        function (r) { var x = int(r, 4, 40), k = int(r, 2, 6), s = x + k * x; return { id: 'two-numbers', ar: 'عددان مجموعهما ' + s + '، والأكبر يساوي ' + k + ' × الأصغر. ما العدد الأصغر؟', en: 'Two numbers add up to ' + s + ', and the larger is ' + k + ' × the smaller. What is the smaller number?', right: N(x), wrong: [N(s / k, 'قسم على ' + k + ' ونسي العدد الأصغر نفسه', 'Divided by ' + k + ' and forgot the smaller number itself'), N(k * x, 'كتب العدد الأكبر', 'Wrote the larger number'), N(s - k, 'طرح ' + k + ' من المجموع', 'Took ' + k + ' away from the total'), N(x + 1, SLIP[0], SLIP[1])] }; },
-        function (r) { var m = int(r, 6, 150); return { id: 'consecutive', ar: 'مجموع ثلاثة أعداد متتالية ' + 3 * m + '. ما أكبرها؟', en: 'Three numbers in a row add up to ' + 3 * m + '. What is the largest?', right: N(m + 1), wrong: [N(m, 'وجد العدد الأوسط وتوقف', 'Found the middle number and stopped'), N(m - 1, 'كتب أصغر الأعداد', 'Wrote the smallest number'), N(m + 2, 'عدّ ناتج القسمة أصغر الأعداد', 'Took the result of the division as the smallest number')] }; },
-        function (r) { var x = int(r, 2, 15), k = int(r, 3, 8), a = int(r, 4, 16) * 5, t = k * x + a; if (t < 11) return null; return { id: 'pens-bag', ar: 'اشترت ليلى حقيبة بسعر ' + sar(a) + ' ومعها ' + k + ' دفاتر متساوية السعر، ودفعت ' + sar(t) + '. كم سعر الدفتر الواحد بالريال؟', en: 'Layla bought a bag for ' + a + ' riyals and ' + k + ' notebooks at one price, and paid ' + t + ' riyals. What does one notebook cost, in riyals?', right: N(x), wrong: [N(t - a, 'حسب سعر الدفاتر كلها', 'Worked out the price of all the notebooks'), N(t / k, 'قسم المبلغ كله ونسي الحقيبة', 'Divided the whole amount and forgot the bag'), N((t + a) / k, 'أضاف سعر الحقيبة بدل طرحه', 'Added the bag’s price instead of taking it off'), N(x + 1, SLIP[0], SLIP[1])] }; }
-      ]
-    }
-  };
   function shuffle(l, r) { l = l.slice(); for (var i = l.length - 1; i > 0; i--) { var j = Math.floor(r() * (i + 1)), t = l[i]; l[i] = l[j]; l[j] = t; } return l; }
+  /* One choice: its text in both languages, its value (two choices never share one) and, when wrong, the mistake it stands for. A choice whose value is NaN
+     cannot be written as it should and is never offered; nothing is rounded to make it fit. */
+  var opt = function (t, v, ar, en, te) { return { t: String(t), te: String(te === undefined ? t : te), v: v, ar: ar, en: en }; };
+  var place = function (i, p) { var s = String(i); while (s.length <= p) s = '0' + s; if (!p) return s; s = s.slice(0, -p) + '.' + s.slice(-p); return s.replace(/\.?0+$/, ''); };
+  /** The whole number i with p decimal places. */
+  var D = function (i, p, ar, en) { return opt(place(i, p), Number.isInteger(i) && i >= 0 && p <= 5 ? i / Math.pow(10, p) : NaN, ar, en); };
+  var hundredths = function (v) { var i = Math.round(v * 100); return Math.abs(v * 100 - i) < 1e-7 ? i : NaN; };
+  var N = function (v, ar, en) { return D(hundredths(v), 2, ar, en); };
+  var P = function (v, ar, en) { var o = N(v, ar, en); o.t += '%'; o.te += '%'; return o; };
+  var F = function (n, d, ar, en) { var g = gcd(Math.abs(n), Math.abs(d)); return opt(d / g === 1 ? n / g : n / g + '/' + d / g, n / d, ar, en); };
+  var raw = function (n, d, ar, en) { return opt(n + '/' + d, d ? n / d : NaN, ar, en); };
+  /** A mixed number in its simplest form: 2_3/4 is two and three quarters. */
+  var M = function (n, d, ar, en) { var g = gcd(Math.abs(n), Math.abs(d)); n /= g; d /= g; var w = Math.floor(n / d), k = n - w * d; return opt(!k ? w : w ? w + '_' + k + '/' + d : k + '/' + d, n / d, ar, en); };
+  /** A choice told apart by how it is written, not by its value: a word, an expression, a fraction not simplified all the way. */
+  var T = function (t, te, ar, en) { return opt(t, 'T' + t, ar, en, te || t); };
+  var same = function (n, d, ar, en, mixed) { return T(mixed ? Math.floor(n / d) + '_' + n % d + '/' + d : n + '/' + d, 0, ar, en); };
+  // a counted thing after its number: 5 أقلام, 15 قلماً, 100 قلم
+  var cn = function (n, few, acc, gen) { var t = n % 100; return n + ' ' + (t >= 3 && t <= 10 ? few : t >= 11 ? acc : gen); };
+  var sar = function (n) { return n % 1 ? n + ' ريال' : cn(n, 'ريالات', 'ريالاً', 'ريال'); };
+  var range = function (a, b) { var l = []; for (; a <= b; a++) l.push(a); return l; };
+
+  var LESSONS = [], BY = {}, now;
+  var h = {
+    int: int, pick: pick, gcd: gcd, lcm: function (a, b) { return a * b / gcd(a, b); }, shuffle: shuffle, N: N, D: D, P: P, F: F, raw: raw, M: M, T: T, same: same, cn: cn, sar: sar, range: range, fig: root.ExamFigures,
+    some: function (r, l, n) { return shuffle(l, r).slice(0, n); }, sorted: function (l) { return l.slice().sort(function (a, b) { return a - b; }); }, sum: function (l) { return l.reduce(function (a, b) { return a + b; }, 0); }, list: function (l, en) { return l.join(en ? ', ' : '، '); },
+    Q: function (id, ar, en, right, wrong, fig) { return { id: id, ar: ar, en: en, right: right, wrong: wrong.filter(Boolean), fig: fig || null }; },
+    lesson: function (id, ar, en, extra) { now = { id: id, chapter: id.split('-')[0], ar: ar, en: en, extra: Boolean(extra), patterns: [] }; LESSONS.push(now); BY[id] = now; },
+    add: function (level, make) { now.patterns.push({ level: level, make: make }); }
+  };
+  (root.ExamBank || []).forEach(function (bank) { bank(h); });
+  var CHAPTERS = [['1', 'الجبر: الأنماط العددية والدوال', 'Algebra: number patterns and functions'], ['2', 'الإحصاء والتمثيلات البيانية', 'Statistics and graphs'], ['3', 'العمليات على الكسور العشرية', 'Operations on decimals'], ['4', 'الكسور الاعتيادية والكسور العشرية', 'Fractions and decimals'], ['5', 'القياس: الطول والكتلة والسعة', 'Measurement: length, mass and capacity'], ['6', 'العمليات على الكسور الاعتيادية', 'Operations on fractions'], ['7', 'النسبة والتناسب', 'Ratio and proportion'], ['8', 'النسبة المئوية والاحتمالات', 'Percent and probability'], ['9', 'الهندسة: الزوايا والمضلعات', 'Geometry: angles and polygons'], ['10', 'القياس: المحيط والمساحة والحجم', 'Measurement: perimeter, area and volume'], ['x', 'إضافي: أبعد من الكتاب', 'Extra: beyond the book']].map(function (c, i) { return { id: c[0], ar: c[1], en: c[2], term: c[0] === 'x' ? 0 : i < 5 ? 1 : 2, lessons: LESSONS.filter(function (l) { return l.chapter === c[0]; }) }; });
+
   /** One question of a pattern with four choices of four values; numbers whose mistakes meet the answer or each other are drawn again. */
-  function make(topic, level, i, r) {
-    for (var k = 0; k < 400; k++) {
-      var q = BANK[topic][level][i](r); if (!q || !(q.right.v > 0)) continue;
-      var w = []; q.wrong.forEach(function (o) { if (w.length < 3 && o.v > 0 && [q.right].concat(w).every(function (e) { return Math.abs(e.v - o.v) > 1e-9; })) w.push(o); });
-      if (w.length === 3) return { id: topic + '.' + level + '.' + q.id, topic: topic, level: level, ar: q.ar, en: q.en, right: q.right, wrong: w };
+  function make(lesson, i, r) {
+    var pat = BY[lesson].patterns[i], ok = function (v) { return typeof v === 'string' || v > 0; }, far = function (a, b) { return a.t !== b.t && (typeof a.v !== 'number' || typeof b.v !== 'number' || Math.abs(a.v - b.v) > 1e-9); };
+    for (var k = 0; k < 3000; k++) {
+      var q = pat.make(r); if (!q || !ok(q.right.v)) continue;
+      var w = []; q.wrong.forEach(function (o) { if (w.length < 3 && ok(o.v) && [q.right].concat(w).every(function (e) { return far(e, o); })) w.push(o); });
+      if (w.length === 3) return { id: lesson + '.' + q.id, lesson: lesson, level: pat.level, ar: q.ar, en: q.en, right: q.right, wrong: w, fig: q.fig };
     }
     return null;
   }
-  var ORDER = ['easy', 'mid', 'hard'], TOPICS = Object.keys(BANK), MOST = 40;
+  var ORDER = ['easy', 'mid', 'hard'], MOST = 40, MARK = { easy: 1, mid: 2, hard: 3 }, MIN = { easy: 1.5, mid: 2.5, hard: 4 }, TOP = 60;
+  var level = function (l) { return ORDER.indexOf(l); };
+  /** Which patterns the exam uses: from each lesson as many as asked, the easier or the harder ones first, or a different mix with each exam. */
+  function slots(x) {
+    var out = [];
+    LESSONS.forEach(function (l, li) {
+      var n = Math.min(x.mix[l.id] || 0, l.patterns.length), idx = l.patterns.map(function (_, i) { return i; }); if (!n) return;
+      if (x.hard === 1) { var turn = (x.seed + li) % idx.length; idx = idx.slice(turn).concat(idx.slice(0, turn)); } else idx.sort(function (a, b) { return (level(l.patterns[a].level) - level(l.patterns[b].level)) * (x.hard ? -1 : 1) || a - b; });
+      idx.slice(0, n).forEach(function (i) { out.push({ lesson: l.id, i: i, level: l.patterns[i].level }); });
+    });
+    out.sort(function (a, b) { return level(a.level) - level(b.level); }); // easy first; within a level each version has its own order
+    var marks = x.marks || MARK; out.forEach(function (s) { s.mark = marks[s.level]; });
+    // the marks reach the total the teacher wants: the harder questions gain first, the easier ones give first, and no question goes under one mark
+    if (x.fit && x.total >= out.length) { var gap = x.total - out.reduce(function (a, s) { return a + s.mark; }, 0), step = gap > 0 ? 1 : -1; for (var g = 0; gap && g < 10000; g++) { var s = out[step > 0 ? out.length - 1 - g % out.length : g % out.length]; if (step > 0 || s.mark > 1) { s.mark += step; gap -= step; } } }
+    return out;
+  }
   /** The versions: the same patterns and marks, other numbers, another order, and the right letter spread evenly over the four. A question that would repeat
       anywhere in the exam is drawn again; if none is left the exam stops there (out.short), it never repeats one quietly. */
   function build(x) {
-    var out = [], used = {}; out.short = false;
+    var out = [], used = {}, plan = slots(x); out.short = false; out.plan = plan;
     for (var v = 0; v < Math.min(x.versions, MOST); v++) {
       var r = rng(x.seed * 97 + v * 13 + 5), list = [];
-      TOPICS.forEach(function (t, ti) { ORDER.forEach(function (l, li) { for (var i = 0; i < ((x.mix[t] || {})[l] || 0); i++) { var q = null; for (var k = 0; k < 400; k++) { q = make(t, l, (x.seed + ti + li + i) % 3, r); if (q && !used[q.en]) break; q = null; } if (!q) { out.short = true; return; } used[q.en] = 1; list.push(q); } }); });
-      if (out.short) return out;
-      list = shuffle(list, r); list = ORDER.reduce(function (a, l) { return a.concat(list.filter(function (q) { return q.level === l; })); }, []); // easy first
+      for (var i = 0; i < plan.length; i++) { var q = null, key; for (var k = 0; k < 400; k++) { q = make(plan[i].lesson, plan[i].i, r); key = q && q.en + (q.fig ? JSON.stringify(q.fig) : ''); if (q && !used[key]) break; q = null; } if (!q) { out.short = true; return out; } used[key] = 1; q.mark = plan[i].mark; list.push(q); }
+      list = shuffle(list, r); list = ORDER.reduce(function (a, l) { return a.concat(list.filter(function (q) { return q.level === l; })); }, []);
       var letters = []; for (var n = 0; n < list.length; n++) letters.push(n % 4); letters = shuffle(letters, r);
-      out.push(list.map(function (q, i) { var c = shuffle(q.wrong, r); c.splice(letters[i], 0, q.right); return { id: q.id, topic: q.topic, level: q.level, ar: q.ar, en: q.en, choices: c.map(function (o) { return o.t; }), why: c.map(function (o, j) { return j === letters[i] ? null : { ar: o.ar, en: o.en }; }), key: letters[i] }; }));
+      out.push(list.map(function (q, i) { var c = shuffle(q.wrong, r); c.splice(letters[i], 0, q.right); return { id: q.id, lesson: q.lesson, level: q.level, mark: q.mark, ar: q.ar, en: q.en, fig: q.fig, choices: { ar: c.map(function (o) { return o.t; }), en: c.map(function (o) { return o.te; }) }, why: c.map(function (o, j) { return j === letters[i] ? null : { ar: o.ar, en: o.en }; }), key: letters[i] }; }));
     }
     return out;
   }
-  var MARK = { easy: 1, mid: 2, hard: 3 }, MIN = { easy: 1, mid: 2, hard: 3.5 };
-  function facts(paper, marks) { marks = marks || MARK; return paper.reduce(function (a, q) { a.marks += marks[q.level]; a.minutes += MIN[q.level]; a.letters[q.key]++; return a; }, { count: paper.length, marks: 0, minutes: 0, letters: [0, 0, 0, 0] }); }
-  /* The exam's number: written on every paper, it brings the same exam and the same key back on any device. Seed, plan and marks, and a letter that catches a slip in typing. */
-  function sum(s) { return s.split('').reduce(function (a, c, i) { return a + parseInt(c, 36) * (i % 7 + 1); }, 0) % 31; }
-  function code(x) { var m = 0; TOPICS.forEach(function (t) { ORDER.forEach(function (l) { m = m * 4 + (x.mix[t][l] || 0); }); }); var k = x.marks || MARK; ORDER.forEach(function (l) { m = m * 5 + k[l] - 1; }); var a = x.seed.toString(36), b = m.toString(36); return (a + '-' + b + sum(a + b).toString(36)).toUpperCase(); }
+  function facts(paper) { return paper.reduce(function (a, q) { a.marks += q.mark; a.minutes += MIN[q.level]; a.letters[q.key]++; return a; }, { count: paper.length, marks: 0, minutes: 0, letters: [0, 0, 0, 0] }); }
+
+  /** A ready plan: n questions spread evenly over the lessons of the chapters asked for. A lesson never gives the same pattern twice, so a short chapter may give fewer. */
+  function spread(chapters, n) {
+    var ls = LESSONS.filter(function (l) { return chapters.indexOf(l.chapter) >= 0; }), mix = {}, left = Math.min(n, TOP, ls.reduce(function (a, l) { return a + l.patterns.length; }, 0));
+    for (var round = 0; left > 0; round++) { var open = ls.filter(function (l) { return l.patterns.length > round; }), take = Math.min(left, open.length); for (var i = 0; i < take; i++) { var id = open[Math.floor(i * open.length / take)].id; mix[id] = (mix[id] || 0) + 1; } left -= take; }
+    return mix;
+  }
+
+  /** The ready scopes: the whole year, a semester, a chapter. What goes beyond the book is in none of them. */
+  var inBook = CHAPTERS.filter(function (c) { return c.term; }), of = function (id, ar, en, l) { return { id: id, ar: ar, en: en, chapters: l.map(function (c) { return c.id; }) }; };
+  var SCOPES = [of('all', 'السنة كلها', 'The whole year', inBook), of('t1', 'الفصل الدراسي الأول', 'First semester', inBook.filter(function (c) { return c.term === 1; })), of('t2', 'الفصل الدراسي الثاني', 'Second semester', inBook.filter(function (c) { return c.term === 2; }))].concat(inBook.map(function (c) { return of('c' + c.id, 'الفصل ' + c.id + ': ' + c.ar, 'Chapter ' + c.id + ': ' + c.en, [c]); }));
+  function size(mix) { return LESSONS.reduce(function (a, l) { return a + (mix[l.id] || 0); }, 0); }
+  /** The ready scope a plan is, or −1 when the teacher picked its lessons. */
+  function scope(mix) { var n = size(mix); return SCOPES.findIndex(function (s) { var m = spread(s.chapters, n); return LESSONS.every(function (l) { return (m[l.id] || 0) === (mix[l.id] || 0); }); }); }
+
+  /* The exam's number: written on every paper, it brings the same exam and the same key back on any device. Its middle part holds the plan, the marks and the
+     total (a ready scope takes a few signs, lessons picked one by one take more); its last two signs catch a slip in typing. The numbers printed by the first version (two parts, not three) are opened by the file that made them. */
+  var big = function (n) { return root.BigInt(n); };
+  function check(s) { var a = 7; for (var i = 0; i < s.length; i++) a = (a * 37 + parseInt(s[i], 36) + 1) % 1291; return ('0' + a.toString(36)).slice(-2); }
+  function code(x) {
+    var n = LESSONS.map(function (l) { return x.mix[l.id] || 0; }), first = n.findIndex(Boolean), last = n.length - 1; if (first < 0) return ''; while (!n[last]) last--;
+    var m = big(0), put = function (v, base) { m = m * big(base) + big(v); }, ready = scope(x.mix);
+    if (ready >= 0) { put(size(x.mix), 61); put(ready, 16); } else { for (var i = last; i >= first; i--) put(n[i], 6); put(last - first, 80); put(first, 80); } put(ready >= 0 ? 1 : 0, 2);
+    ORDER.slice().reverse().forEach(function (l) { put(x.marks[l] - 1, 5); }); put(x.total || 0, 301); put(x.fit ? 1 : 0, 2); put(x.hard, 3); put(1, 2);
+    var a = x.seed.toString(36), b = m.toString(36); return (a + '-' + b + '-' + check(a + b)).toUpperCase();
+  }
   function open(text) {
-    var p = String(text).trim().toLowerCase().replace(/[\u2010-\u2015\u2212]/g, '-').match(/^([0-9a-z]{1,4})-([0-9a-z]{2,8})$/); if (!p) return null;
-    var b = p[2].slice(0, -1); if (sum(p[1] + b).toString(36) !== p[2].slice(-1)) return null;
-    var m = parseInt(b, 36), marks = {}, mix = {}; ORDER.slice().reverse().forEach(function (l) { marks[l] = m % 5 + 1; m = Math.floor(m / 5); });
-    TOPICS.slice().reverse().forEach(function (t) { mix[t] = {}; ORDER.slice().reverse().forEach(function (l) { mix[t][l] = m % 4; m = Math.floor(m / 4); }); });
-    return m ? null : { seed: parseInt(p[1], 36), mix: mix, marks: marks };
+    var p = String(text).trim().toLowerCase().replace(/[\u2010-\u2015\u2212]/g, '-').match(/^([0-9a-z]{1,4})-([0-9a-z]{3,60})-([0-9a-z]{2})$/); if (!p || check(p[1] + p[2]) !== p[3]) return null;
+    var m = p[2].split('').reduce(function (a, c) { return a * big(36) + big(parseInt(c, 36)); }, big(0)), get = function (base) { var v = Number(m % big(base)); m = m / big(base); return v; };
+    if (get(2) !== 1) return null; var x = { seed: parseInt(p[1], 36), hard: get(3), fit: get(2) === 1, total: get(301), marks: {}, mix: {} }; ORDER.forEach(function (l) { x.marks[l] = get(5) + 1; });
+    if (get(2)) { var s = SCOPES[get(16)], n61 = get(61); if (!s || !n61) return null; x.mix = spread(s.chapters, n61); return m === big(0) && size(x.mix) === n61 ? x : null; }
+    var first = get(80), span = get(80); if (first + span >= LESSONS.length) return null; for (var i = first; i <= first + span; i++) { var n = get(6); if (n > LESSONS[i].patterns.length) return null; if (n) x.mix[LESSONS[i].id] = n; }
+    return m === big(0) && x.mix[LESSONS[first].id] ? x : null;
   }
   /** One name to a line: the numbering and the empty lines go, nothing else changes. */
   function names(text) { return String(text || '').split(/\r?\n/).map(function (n) { return n.replace(/^\s*[\d٠-٩]+\s*[.)\-–،]?\s*/, '').replace(/\s+/g, ' ').trim(); }).filter(Boolean); }
-  function sample() { return { seed: 1, versions: 3, marks: { easy: 1, mid: 2, hard: 3 }, mix: { fractions: { easy: 1, mid: 1, hard: 1 }, percent: { easy: 1, mid: 1, hard: 0 }, area: { easy: 1, mid: 1, hard: 1 }, equations: { easy: 1, mid: 1, hard: 1 } } }; }
-  var api = { build: build, facts: facts, make: make, rng: rng, code: code, open: open, names: names, MARK: MARK, MOST: MOST, TOPICS: TOPICS, LEVELS: ORDER, PATTERNS: 3, sample: sample };
+  function sample() { return { seed: 1, versions: 3, hard: 1, total: 0, fit: false, marks: { easy: 1, mid: 2, hard: 3 }, mix: spread(SCOPES[0].chapters, 12) }; }
+  var api = { build: build, slots: slots, facts: facts, make: make, rng: rng, spread: spread, scope: scope, size: size, SCOPES: SCOPES, code: code, open: open, names: names, MARK: MARK, MOST: MOST, TOP: TOP, LESSONS: LESSONS, CHAPTERS: CHAPTERS, LEVELS: ORDER, sample: sample };
   root.ExamEngine = api; if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

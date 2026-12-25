@@ -194,7 +194,7 @@ export const TRYOUTS_UR: Record<string, string> = {
   "Moving example: an exam plan becomes three versions": "متحرک مثال: امتحان کا خاکہ تین نسخے بن جاتا ہے",
   "The exam plan": "امتحان کا خاکہ",
   "Questions": "سوالات",
-  "Topics": "موضوعات",
+  "Lessons in the book": "کتاب کے اسباق",
   "Different versions?": "مختلف نسخے؟",
   "The three versions": "تینوں نسخے",
   "Writing the questions": "سوال لکھے جا رہے ہیں",

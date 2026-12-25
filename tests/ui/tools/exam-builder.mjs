@@ -1,7 +1,10 @@
 export default async (page, { assert }) => {
-  const paper = () => page.locator('#paper').innerText(), a = await paper();
+  const paper = () => page.locator('#paper').innerText(), a = await paper(), count = () => page.locator('#paper li').count();
   await page.locator('[data-version="1"]').click(); assert(await paper() !== a, 'the second version has other numbers');
-  await page.locator('#keyb').click(); assert(await page.locator('#paper [data-right]').count() === 11, 'one right answer for each question');
-  await page.locator('#mix button').nth(1).click(); assert(await page.locator('#paper li').count() === 12, 'one more question');
+  await page.locator('#keyb').click(); assert(await page.locator('#paper [data-right]').count() === 12, 'one right answer for each question');
+  assert(await page.locator('#paper .figbox svg').count() > 0 && await page.locator('#paper .figbox table').count() > 0, 'the paper shows its drawings and tables');
+  await page.locator('#howmany button').last().click(); assert(await count() === 13, 'one more question over the same lessons');
+  await page.locator('#mix summary').nth(6).click(); await page.locator('#mix details[open] button').nth(1).click(); assert(await count() === 14, 'one more question from a lesson the teacher picks');
+  await page.selectOption('#scope', 'c10'); assert(await count() >= 12 && (await page.locator('#paper li').evaluateAll(l => l.every(q => q.dataset.lesson.startsWith('10-')))), 'one chapter alone');
   await page.locator('#again').click();
 };
