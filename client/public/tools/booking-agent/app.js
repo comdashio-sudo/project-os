@@ -1,7 +1,7 @@
 (function () {
   'use strict';
   var E = window.BookingEngine, $ = DK.$, el = TRYOUT.el, money = TRYOUT.money, L = function (ar, en) { return DK.lang === 'en' ? en : ar; };
-  var P = { slug: 'booking-agent', name: { ar: 'وكيل الحجوزات', en: 'Booking Agent' }, tagline: { ar: 'يرد ويحجز ويملأ الفراغ', en: 'Answers, books and fills the gaps' }, status: 'trial', full: { ar: [], en: [] } };
+  var P = { slug: 'booking-agent', name: { ar: 'وكيل الحجوزات', en: 'Booking Agent' }, tagline: { ar: 'مواعيد بلا تعارض، ومكان لا يضيع', en: 'Visits that never clash, no place wasted' }, status: 'trial', full: { ar: [], en: [] } };
   var D = {
     ar: { eyebrow: 'Booking Agent', h1: 'موظف حجوزات <em>لا يحجز موعدين في وقت واحد</em>', lead: 'صالون مثال بثلاث موظفات. احجز كأنك عميلة وشاهد الموعد يدخل الجدول، ثم غيّب موظفة أو ألغِ موعداً وشاهد ما يفعله.', chatT: 'احجز كأنك عميلة', chatS: 'محادثة باختيارات جاهزة، فلا يخمّن ما تقصده.', calT: 'جدول الصالون', calS: 'المس موعداً لتلغيه.', testT: 'أصعب يوم: الخميس', testS: 'ماذا يفعل حين يتغير اليوم فجأة؟', reset: 'أعد الأسبوع كما كان', own: 'أدخل خدماتك وموظفيك',
       howT: 'كيف يعمل؟', how1: 'يعرف قواعدك', how1b: 'مدة كل خدمة، ومن يقدمها، ووقت التنظيف بعدها، والاستراحات.', how2: 'يعرض ما يصلح فقط', how2b: 'أقرب وقت لا يترك فراغاً ضائعاً، وإن امتلأ اليوم يعرض أقرب بديل.', how3: 'يتصرف حين يتغير اليوم', how3b: 'غياب أو إلغاء: ينقل المواعيد ويجهّز الرسالة لكل عميلة.', h1Own: 'دفتر مواعيد <em>لا يحجز وقتاً مرتين</em>', leadOwn: 'اكتب أوقاتك وخدماتك وفريقك مرة واحدة، ثم احجز لكل من يتصل أو يراسل: يعرض عليك ما يصلح فقط، ويجهّز الرسالة.', honestOwn: 'يعمل بقواعد ثابتة داخل متصفحك، بلا تخمين. لا يحجز العملاء بأنفسهم بعد، ولا يقرأ واتساب ولا يرسل شيئاً: أنت تحجز وأنت ترسل. دفترك يبقى على هذا الجهاز ولا يصل إلينا.', honest: 'يعمل بخطوات واختيارات، ولا يفهم الكلام الحر بعد، ولم يُربط بواتساب. الصالون والأسماء مختلقة، ولا تُرسل أي رسالة.' },
@@ -74,6 +74,8 @@
     if (!own) { drawChat(); drawCal(); drawTest(); }
   }
   function start() { week = E.sample(); on = 4; notes = []; hello(); }
+  // open for a free try with its file (Tryout.open): nothing is held back and nothing is on sale, so there is no «full version» to ask for (tryout.css)
+  if (OPEN) document.documentElement.setAttribute('data-free', '');
   DK.init(P, D); start(); draw(); $('#reset').addEventListener('click', function () { start(); draw(); }); document.addEventListener('dk:lang', draw);
   // open to the buyer's own place: their desk is what the page shows first when they have one
   if (OPEN) { $('#toOwn').classList.remove('lock'); OWN = window.BookingOwn({ L: L, el: el, day: day, own: function () { return own; }, daily: daily, show: function () { own = true; draw(); }, example: function () { own = false; draw(); } }); $('#toOwn').addEventListener('click', function () { OWN.show('setup'); $('#views').scrollIntoView({ block: 'start' }); }); if (OWN.has()) OWN.show(OWN.start()); else draw(); }

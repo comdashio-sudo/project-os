@@ -243,6 +243,8 @@
   }
   function start() { W = E.sample(); plan = E.byHand(W); picked = null; onDay = 5; absWho = 'omar'; absDay = 2; }
 
+  // open for a free try with its file (Tryout.open): nothing is held back and nothing is on sale, so there is no «full version» to ask for (tryout.css)
+  if (OPEN) { ['#toXlsx', '#toOwn'].forEach(function (q) { $(q).classList.remove('lock'); }); document.documentElement.setAttribute('data-free', ''); }
   DK.init(P, D);
   var SETUP = window.ShiftSetup ? window.ShiftSetup({ team: function () { return T; }, changed: function (how) { save(); if (how !== 'quiet') SETUP.draw(); drawViews(); }, L: L, el: el, days: DAYS, date: date, today: today, week: function () { tab = 'week'; var now = M.weekStart(T, today()), next = M.add(now, 7); at = T.weeks[now] ? now : T.weeks[next] || today() > M.add(now, 2) ? next : now; draw(); if (!T.weeks[at]) spread(''); $('#views').scrollIntoView({ block: 'start' }); }, first: function (f) { T.first = f; at = M.weekStart(T, today()); } }) : null;
   if (OPEN) { try { T = M.read(localStorage.getItem(KEY)); } catch (e) { T = null; } }
@@ -252,7 +254,7 @@
   $('#hand').addEventListener('click', function () { if (own) { spread(''); return; } start(); draw(); });
   $('#undo').addEventListener('click', function () { var u = undo.pop(); if (!u) return; at = u.at; if (u.plan) T.weeks[at] = JSON.parse(u.plan); else delete T.weeks[at]; u.leave.forEach(function (l) { T.staff.forEach(function (x) { if (x.id === l[0]) x.leave = l[1]; }); }); picked = null; save(); draw(); });
   $('#toOwn').addEventListener('click', function () { if (OPEN) open('setup'); });
-  $('#toXlsx').addEventListener('click', function () { if (OPEN && DK.gate()) excel(); });
+  $('#toXlsx').addEventListener('click', function () { if (OPEN) excel(); else DK.gate(); });
   $('#absWho').addEventListener('change', function () { absWho = this.value; drawAbs(); });
   $('#absDay').addEventListener('change', function () { absDay = +this.value; drawAbs(); });
   document.addEventListener('dk:lang', draw);
