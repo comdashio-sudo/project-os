@@ -6,6 +6,10 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import ProductDetail from "./ProductDetail";
 import { CHOSEN_PRODUCT_KEY } from "@shared/productCatalog";
+import { ALL_SCENES } from "@/components/store/scenes/allScenes";
+import { registerScenes } from "@/components/store/scenes/registry";
+// these tests read the page at once, as the drawing at build time does: every scene is at hand (the browser loads them one at a time, registry.test.ts)
+registerScenes(ALL_SCENES);
 
 const state = vi.hoisted(() => ({ authenticated: false, language: "ar" as "ar" | "en" | "ur", code: "pmo", navigate: vi.fn(), startLogin: vi.fn(), access: undefined as undefined | { state: string } }));
 vi.mock("@/_core/hooks/useAuth", () => ({ useAuth: () => ({ isAuthenticated: state.authenticated, settled: true }) }));
@@ -71,6 +75,14 @@ describe("product page (V4.0 §02)", () => {
     const { container } = render(<ProductDetail />);
     expect((container.querySelector('a[data-cta="ask-tasleem"]') as HTMLAnchorElement).getAttribute("href")).toBe("https://app.tasleemsa.com/en/contact");
     expect(container.querySelector('[data-preview="money-screens"] img')?.getAttribute("alt")).toContain("synthetic data");
+    // its two approved prices, the same as on /for-companies and on TASLEEM; only the other TASLEEM plans are on request (coordinator, 2026-12-25)
+    expect(container.querySelector("[data-money-price]")?.textContent).toBe("TASLEEM Money: SAR 99 a month per project, or SAR 45 per valuation. Other TASLEEM plans are on request.");
+  });
+  it("the other TASLEEM products keep TASLEEM's own price page, with no Money price on them", () => {
+    state.code = "tsl-daily";
+    const { container } = render(<ProductDetail />);
+    expect(container.querySelector('[data-price="tasleem"]')?.textContent).toContain("هذا الحل جزء من اشتراك منصة تسليم");
+    expect(container.querySelector("[data-money-price]")).toBeNull();
   });
 
   it("a done-for-you service shows its approved price, never reads as closed, and is ordered from its own form with no account", async () => {

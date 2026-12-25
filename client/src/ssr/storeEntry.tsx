@@ -27,8 +27,17 @@ import { SAMPLE_PAGE_PATHS, SERVICE_GROUPS, SERVICES_PATH, serviceById, serviceG
 import { SERVICE_PAGE_SEO } from "@shared/storeServiceSeo";
 import { UR } from "@shared/storeMarketingUr";
 import { setStoreUrdu } from "@shared/storeUrdu";
+import { SCENE_FILES, hasScene, registerScenes } from "@/components/store/scenes/registry";
+import { ALL_SCENES } from "@/components/store/scenes/allScenes";
 // the drawing is made at build time, so it holds the whole Urdu dictionary (the browser's first load does not: shared/storeUrdu.ts)
 setStoreUrdu(UR);
+// ... and every offer's working scene, which the browser loads one at a time, each with its own page (components/store/scenes/registry.ts)
+registerScenes(ALL_SCENES);
+/** The Vite manifest key of the working scene on the offer page at this path (none for an offer without one), so its drawn page asks for it at once. */
+export const sceneFileFor = (path: string): string | null => {
+  const offer = buildOffers().find(candidate => offerPath(candidate, "ar") === path);
+  return offer && hasScene(offer.id) ? SCENE_FILES[offer.id] ?? null : null;
+};
 // the build opens a browser-only tool's page only when the one setting does (shared/storeCatalog.ts OWN_FILE_CLOSED)
 export { ownFileOpenSlug } from "@shared/storeCatalog";
 
