@@ -5,6 +5,7 @@ import { trpc } from "@/lib/trpc";
 import React, { useState } from "react";
 import { useLocation } from "wouter";
 import { STORE_CONTACT } from "./contact";
+import { useFirstMissing } from "./useFirstMissing";
 
 // Coordinator's order 2026-12-23 (owner's «ابدأ بما تراه مناسب»): the store's main call to action while online payment is off. A visitor leaves a name and a
 // mobile or WhatsApp number, the server e-mails it to the owner at once (server/storeLeads.ts), and TikTok stays as the second way. The hidden «website»
@@ -27,6 +28,7 @@ export function LeadForm({ product, compact = false, heading: Heading = "h2", cl
   const [website, setWebsite] = useState("");
   // the keys of the errors, not their words: an error shown before a language switch reads in the new language after it (language check 2026-12-23)
   const [errors, setErrors] = useState<{ name?: "errName"; phone?: "errPhone" }>({});
+  const form = useFirstMissing(errors);
   const lead = trpc.storeCommerce.lead.useMutation();
   const digits = phone.replace(/[\s()+-]/g, "");
   const submit = (event: React.FormEvent) => {
@@ -45,7 +47,7 @@ export function LeadForm({ product, compact = false, heading: Heading = "h2", cl
       {lead.isSuccess ? (
         <><p role="status" className="sl-lead-done" data-lead="sent">{t.done}</p><div className="sl-ctas">{tiktok}</div></>
       ) : (
-        <form noValidate onSubmit={submit} className="sl-lead-fields">
+        <form ref={form} noValidate onSubmit={submit} className="sl-lead-fields">
           <Field label={t.name} required error={errors.name ? t[errors.name] : undefined}>{props => <TextInput {...props} autoComplete="name" maxLength={80} value={name} onChange={event => setName(event.target.value)} />}</Field>
           <Field label={t.phone} hint={t.phoneHint} required error={errors.phone ? t[errors.phone] : undefined}>{props => <TextInput {...props} type="tel" inputMode="tel" autoComplete="tel" dir="ltr" maxLength={24} value={phone} onChange={event => setPhone(event.target.value)} />}</Field>
           {compact ? null : <Field label={t.message} optional>{props => <TextArea {...props} maxLength={500} rows={3} value={message} onChange={event => setMessage(event.target.value)} />}</Field>}
