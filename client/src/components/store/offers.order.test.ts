@@ -21,6 +21,9 @@ describe("the store's order", () => {
     expect(off).toEqual(expect.arrayContaining(["AUTOPILOT", "FOLLOW_UP_WHATSAPP", "TSL-MONEY"]));
     expect(off).not.toContain("ZERO_DATA_ENTRY");
   });
+  it("the company platforms the quality check has not covered never read «جاهز»", () => {
+    for (const id of ["TSL-DOCS", "TSL-CONTROL", "PMO"]) expect(stateOf(offers.find(offer => offer.id === id)!), id).toBe("trial");
+  });
   it("in every section, a try-out that runs on ready choices stands after every one that works on the visitor's own answers", () => {
     for (const need of ["agents", "careers"] as const) {
       const states = offers.filter(offer => shownInStore(offer) && offer.pitch.needs.includes(need)).map(stateOf);

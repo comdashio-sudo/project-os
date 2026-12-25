@@ -31,6 +31,7 @@
 .sv-cols>[data-needs] li::before{background:none;border:1.5px solid var(--sl-mute)}
 .sv-outside{margin:16px 0 0;color:var(--sl-mute);font-size:15px;line-height:1.75}
 .sv-outside b{color:var(--sl-soft)}
+.sv-worked{margin:12px 0 0}.sv-worked a{display:inline-flex;align-items:center;min-height:44px;color:var(--sv);font-weight:700;text-decoration:underline;text-underline-offset:5px}
 .sv-condition{margin:14px 0 0;padding:12px 14px;border-radius:10px;background:#3D3218;color:#FBE3A6;line-height:1.75;font-size:15px}
 .sv-buy{display:flex;flex-direction:column;gap:4px;align-self:start;padding:18px;border-radius:12px;background:var(--sl-night)}
 .sv-buy>span{color:var(--sl-mute);font-size:14.5px;line-height:1.7}

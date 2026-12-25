@@ -71,16 +71,28 @@ describe("product page (V4.0 §02)", () => {
     const { container } = render(<ProductDetail />);
     expect((container.querySelector('a[data-cta="ask-tasleem"]') as HTMLAnchorElement).getAttribute("href")).toBe("https://app.tasleemsa.com/en/contact");
     expect(container.querySelector('[data-preview="money-screens"] img')?.getAttribute("alt")).toContain("synthetic data");
+    // its two approved prices, the same as on /for-companies and on TASLEEM; only the other TASLEEM plans are on request (coordinator, 2026-12-25)
+    expect(container.querySelector("[data-money-price]")?.textContent).toBe("TASLEEM Money: SAR 99 a month per project, or SAR 45 per valuation. Other TASLEEM plans are on request.");
+  });
+  it("the other TASLEEM products keep TASLEEM's own price page, with no Money price on them", () => {
+    state.code = "tsl-daily";
+    const { container } = render(<ProductDetail />);
+    expect(container.querySelector('[data-price="tasleem"]')?.textContent).toContain("هذا الحل جزء من اشتراك منصة تسليم");
+    expect(container.querySelector("[data-money-price]")).toBeNull();
   });
 
-  it("a done-for-you service shows its approved price and is ordered from the account", async () => {
+  it("a done-for-you service shows its approved price, never reads as closed, and is ordered from its own form with no account", async () => {
     const user = userEvent.setup();
     state.code = "p6-small";
     const { container } = render(<ProductDetail />);
     expect(container.querySelector('[data-price="P6_SMALL"]')?.textContent).toContain("1,119");
-    expect(container.querySelector('[data-payment="on_request"]')).toBeTruthy();
+    expect(container.querySelector('[data-section="testing"]')).toBeNull();
+    expect(container.textContent).not.toContain("قيد الاختبار");
+    expect(container.querySelector('[data-payment="after-agreement"]')?.textContent).toContain("بتحويل بنكي بعد أن نتفق كتابةً");
+    expect(container.querySelector('[data-cta="service-page"]')?.getAttribute("href")).toBe("/services/planning#p6-small");
     await user.click(container.querySelector('[data-cta="custom-service"]') as HTMLElement);
-    expect(state.startLogin).toHaveBeenCalledTimes(1);
+    expect(state.navigate).toHaveBeenCalledWith("/services/planning#order-p6-small");
+    expect(state.startLogin).not.toHaveBeenCalled();
   });
 
   it("what is coming has a page but no trial or buy button", () => {

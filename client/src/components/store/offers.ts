@@ -31,13 +31,16 @@ export const shownInStore = (offer: Offer) => storeListed(offer.id) && offer.kin
 /** The honest state on a card, in the words of the owner's list (جاهز / تجريبي / قيد التطوير): a tool closed to the buyer's own data runs on its ready example only. */
 /** A try-out that works with choices written beforehand, because its real job (free words, a voice) needs a language model that is not approved yet. */
 const READY_CHOICES = new Set(TRYOUTS.filter(item => item.choices).map(item => item.id));
+/** Company platforms the quality check has not covered yet: they read «تجريبي» like every other product that waits for its check (coordinator, 2026-12-25). One leaves
+ *  this list only with its quality result. */
+export const PLATFORMS_UNCHECKED: ReadonlySet<string> = new Set(["TSL-DOCS", "TSL-CONTROL", "PMO"]);
 export type OfferState = "ready" | "trial" | "choices" | "building" | "request" | "preview" | "soon";
 export const stateOf = (offer: Offer): OfferState =>
   offer.kind === "soon" || offer.pitch.readiness === "soon" ? "soon"
     : offer.item?.platform === "TASLEEM" && offer.item.status !== "ready" ? "building"
     : offer.kind === "service" ? "request"
     : offer.pitch.readiness === "preview" ? "preview"
-    : offer.kind === "tool" && !ownFileOpen(offer.id) ? (READY_CHOICES.has(offer.id) ? "choices" : "trial") : "ready";
+    : offer.kind === "tool" && !ownFileOpen(offer.id) ? (READY_CHOICES.has(offer.id) ? "choices" : "trial") : PLATFORMS_UNCHECKED.has(offer.id) ? "trial" : "ready";
 /** What sells first among what works today (coordinator's order for the owner, 2026-12-23); the rest follow in the store's own order. */
 export const SALES_ORDER: readonly string[] = ["ZERO_DATA_ENTRY", "INSTANT_DASHBOARD", "PROFIT_LENS", "COLLECTIONS", "MENU_PROFIT", "SHOP_STOCK", "QUOTE_BUILDER", "CASHFLOW_SIMULATOR"];
 
