@@ -71,7 +71,7 @@ describe("Instant Dashboard at work on its offer page", () => {
     const en = render(<InstantDashboardScene />);
     expect(plain(en.container.querySelector(".sc-id-kpis")!.textContent)).toContain("Up 3.4%");
     expect(plain(en.container.querySelector(".sc-id-kpis")!.textContent)).toContain(INSTANT_DASHBOARD_SCENE.en.growth.label);
-    expect(en.container.textContent).toContain("Rukn Al Bun cafés");
+    expect(en.container.textContent).toContain("Example Cafés");
     cleanup();
     language.current = "ur";
     const ur = render(<InstantDashboardScene />);
