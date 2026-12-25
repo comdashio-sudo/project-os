@@ -2,7 +2,7 @@
 const fs = require('fs'), app = require('./app-server.js'), express = require('express'), run = require('./tests.js'), { totals } = require('./merge.js');
 const host = express(), seed = JSON.parse(fs.readFileSync(__dirname + '/seed.json', 'utf8'));
 const O = process.env.OWNER_PASSWORD, S = process.env.STAFF_PASSWORD;
-const base = req => 'https://' + req.headers.host, extra = req => ({ cookie: req.headers.cookie || '' });
+const base = req => (/^127\./.test(req.headers.host) ? 'http://' : 'https://') + req.headers.host, extra = req => ({ cookie: req.headers.cookie || '' });
 const login = async (req, password) => (await (await fetch(base(req) + '/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json', ...extra(req) }, body: JSON.stringify({ password }) })).json()).token;
 host.get('/_check', async (req, res) => {
   const t0 = Date.now();
@@ -31,7 +31,7 @@ host.get('/_many', async (req, res) => {
 // يرد حالاً ويكمل في الخلفية، لتعمل النشرتان معاً في الوقت نفسه. النتيجة في سجل التشغيل و/_last
 let last = null;
 host.get('/_start', (req, res) => {
-  const q = new URLSearchParams(req.query).toString(), run = fetch(base(req) + '/_many?' + q, { headers: extra(req) }).then(r => r.json()).then(o => { last = o; console.log('RACE', JSON.stringify(o)); }, e => { last = String(e); });
+  const q = new URLSearchParams(req.query).toString(), run = new Promise(ok => { const l = host.listen(0, '127.0.0.1', () => ok(l.address().port)); }).then(port => fetch(`http://127.0.0.1:${port}/_many?${q}`)).then(r => r.json()).then(o => { last = o; console.log('RACE', JSON.stringify(o)); }, e => { last = String(e); });
   const ctx = globalThis[Symbol.for('@vercel/request-context')]?.get?.(); ctx?.waitUntil?.(run);
   res.json({ background: !!ctx?.waitUntil });
 });
