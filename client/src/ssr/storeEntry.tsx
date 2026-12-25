@@ -14,11 +14,17 @@ import { applyStoreSeed, type StoreSeed } from "@/lib/storeSeed";
 import ProductDetail from "@/pages/ProductDetail";
 import Products from "@/pages/Products";
 import ForCompanies from "@/pages/ForCompanies";
+import Services from "@/pages/Services";
 import StorePolicies from "@/pages/StorePolicies";
 import { PlatformLanding } from "@/pages/Home";
 import { buildOffers, offerPath } from "@/components/store/offers";
 import { OFF_SALE_SKUS, ownFileOpen, storeListed } from "@shared/storeCatalog";
 import { offerSeo, STORE_PAGE_SEO, type OfferState, type SeoEntry } from "@shared/storeSeo";
+<<<<<<< HEAD
+=======
+import { SERVICE_GROUPS, SERVICES_PATH, serviceById, serviceGroupPath, servicePath } from "@shared/storeServices";
+import { SERVICE_PAGE_SEO } from "@shared/storeServiceSeo";
+>>>>>>> fix/store-first-screen-still
 import { UR } from "@shared/storeMarketingUr";
 import { setStoreUrdu } from "@shared/storeUrdu";
 // the drawing is made at build time, so it holds the whole Urdu dictionary (the browser's first load does not: shared/storeUrdu.ts)
@@ -29,6 +35,12 @@ export { ownFileOpenSlug } from "@shared/storeCatalog";
 /** Every offer page of the catalogue (its /products/<slug> path), so each one is drawn, not only those the list shows first (since #951 the list opens on
  *  four best sellers, and the other pages were left as an empty navy screen until the app had started). */
 export const allOfferPaths = (): string[] => Array.from(new Set(buildOffers().map(offer => offerPath(offer, "ar")).filter(path => /^\/products\/[^/]+$/.test(path))));
+
+/** The old pages of the six services that had one (/products/p6-medium and so on), and their place on the services pages (scripts/build-vercel.mjs). */
+export const servicePageMoves = (): { from: string; to: string }[] => buildOffers().flatMap(offer => {
+  const service = offer.kind === "service" ? serviceById(offer.id) : null;
+  return service ? [{ from: offerPath(offer, "ar"), to: servicePath(service) }] : [];
+});
 
 export function renderStorePage(path: string, seed: StoreSeed | null = null): string {
   // nothing is fetched while drawing: a query stays pending and its component shows the placeholder it shows while loading
@@ -41,7 +53,7 @@ export function renderStorePage(path: string, seed: StoreSeed | null = null): st
       <QueryClientProvider client={queryClient}>
         <LanguageProvider>
           <Router ssrPath={path}>
-            <Switch><Route path="/products" component={Products} /><Route path="/products/:code" component={ProductDetail} /><Route path="/for-companies" component={ForCompanies} /><Route path="/dashio" component={PlatformLanding} /><Route path="/policies" component={StorePolicies} /></Switch>
+            <Switch><Route path="/products" component={Products} /><Route path="/products/:code" component={ProductDetail} /><Route path="/for-companies" component={ForCompanies} /><Route path="/dashio" component={PlatformLanding} /><Route path="/policies" component={StorePolicies} /><Route path="/services" component={Services} /><Route path="/services/:group" component={Services} /></Switch>
           </Router>
         </LanguageProvider>
       </QueryClientProvider>
@@ -68,11 +80,13 @@ export function storeSeoPages(storefront: { items?: readonly SeedPrice[] } | nul
   const pages: SeoPage[] = [
     { path: "/", slug: null, seo: STORE_PAGE_SEO["/"], kind: "website", state: "open", prices: [], image: null },
     { path: "/policies", slug: null, seo: STORE_PAGE_SEO["/policies"], kind: "website", state: "open", prices: [], image: null },
+    // the done-for-you services (owner, 2026-12-24): the six groups and a page for each
+    ...[SERVICES_PATH, ...SERVICE_GROUPS.map(group => serviceGroupPath(group.id))].map((path): SeoPage => ({ path, slug: null, seo: SERVICE_PAGE_SEO[path], kind: "website", state: "open", prices: [], image: null })),
   ];
   const seen = new Set<string>();
   for (const offer of buildOffers()) {
     const path = offerPath(offer, "ar");
-    if (!/^\/products\/[^/]+$/.test(path) || seen.has(path)) continue;
+    if (!/^\/products\/[^/]+$/.test(path) || seen.has(path) || (offer.kind === "service" && serviceById(offer.id))) continue; // a service's old page leads to its place on the services pages
     seen.add(path);
     const state = offerState(offer);
     const name = offer.name ?? offer.item?.name ?? offer.pitch.outcome;

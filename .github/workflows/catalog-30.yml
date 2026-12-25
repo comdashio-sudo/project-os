@@ -76,6 +76,9 @@ jobs:
         env:
           BASE_URL: http://127.0.0.1:3200
           OUT_DIR: ${{ runner.temp }}/ui-screenshots
+      - name: How much the first screen moves while it arrives (the live measure, on this build)
+        if: always()
+        run: node scripts/measure-store-live.mjs http://127.0.0.1:3200 "/,/products,/products/zero-data-entry,/products/invest,/products/shift-planner"
       - name: Push the pictures to qa/catalog-30-images (one commit, the branch replaced each run)
         if: always()
         run: |

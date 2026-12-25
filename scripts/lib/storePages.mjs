@@ -102,6 +102,9 @@ export const DRAWN_PAGES = [
   { path: "/dashio", page: "src/pages/Home.tsx", file: "store-pages/_dashio.html" },
   // the store's policies (owner, 2026-12-23 «انشره»): its seller details arrive live; only what he has set shows
   { path: "/policies", page: "src/pages/StorePolicies.tsx", file: "store-pages/_policies.html" },
+  // the done-for-you services (owner, 2026-12-24): the seven groups, then a page for each (shared/storeServices.ts SERVICE_GROUPS; a test keeps them equal)
+  { path: "/services", page: "src/pages/Services.tsx", file: "store-pages/_services.html" },
+  ...["planning", "dashboards", "automation", "data", "cost", "real-estate", "ai"].map(group => ({ path: `/services/${group}`, page: "src/pages/Services.tsx", file: `store-pages/_services-${group}.html` })),
 ];
 
 /** What the browser-only code of the pages reads while they are drawn at build time: an empty storage, no stored language, no motion preference. */

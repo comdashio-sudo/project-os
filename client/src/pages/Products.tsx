@@ -15,6 +15,11 @@ import { StoreOffers, type StoreActions } from "@/components/store/StoreOffers";
 import "./Products.store.css";
 import "@/components/store/liveShift.css";
 import { StoreTitle } from "@/components/store/LiveStage";
+<<<<<<< HEAD
+=======
+import { ServicesLink, ServicesSection } from "@/components/store/ServicesSection";
+import { serviceWords } from "@/components/store/serviceWords";
+>>>>>>> fix/store-first-screen-still
 import { StoreWindow, WINDOW_CLOSED } from "@/components/store/StoreWindow";
 import { useDropFirstPaint } from "@/components/store/firstPaint";
 import { usePageSeo } from "@/components/store/pageSeo";
@@ -74,10 +79,17 @@ export default function Products() {
         <section className="sl-hero sl-hero-window" data-section="hero"><div className="sl-wrap">
           <StoreTitle className="sl-h1 sl-h1-store">{t.storeTitle}</StoreTitle>
           <p className="sl-lead">{WINDOW_CLOSED ? t.windowLede : t.openLede}</p>
+<<<<<<< HEAD
           <div className="sl-ctas sw-hero-cta"><a href="#store-window" className="sl-btn sl-btn-main" data-cta="hero-window">{t.watch}</a></div>
+=======
+          <ServicesLink />
+          <div className="sl-ctas sw-hero-cta"><a href="#store-window" className="sl-btn sl-btn-main" data-cta="hero-window">{t.watch}</a><a href="#services" className="sl-btn sl-btn-ghost" data-cta="hero-services">{serviceWords(language).title}</a></div>
+>>>>>>> fix/store-first-screen-still
           <ul className="sw-proof">{t.proof.map(line => <li key={line}>{line}</li>)}</ul>
           <StoreWindow />
         </div></section>
+        {/* owner, 2026-12-24 («جهّز قسم الخدمات»): the done-for-you services, on a ground of their own between the window and the tools */}
+        <ServicesSection />
         <div className="sl-wrap">
           <StoreOffers actions={actions} />
           <section className="sl-sec" aria-label={t.whyTitle} data-section="why" style={{ paddingTop: 0 }}>

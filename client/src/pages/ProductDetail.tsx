@@ -8,6 +8,10 @@ import { CHOSEN_PRODUCT_KEY, PRODUCTS, PRODUCT_PAGES, modulesOf, productCodeFrom
 import { forBuyers, ownFileOpen, STORE_LISTED, storeListed, toolFromSlug, toolSlug, toolStaticPath, WEEK_TRIAL_TOOLS } from "@shared/storeCatalog";
 import { StoreAccountButton } from "@/components/store/StoreAccountButton";
 import { OwnFileClosed } from "@/components/store/OwnFileClosed";
+<<<<<<< HEAD
+=======
+import { serviceById, servicePath } from "@shared/storeServices";
+>>>>>>> fix/store-first-screen-still
 import { withPageWords } from "@shared/storeTryoutPages";
 import { PAYMENT, STORE_ROLES, STORE_SECTORS, say } from "@shared/storeMarketing";
 import { priceName } from "@shared/storeUrdu";
@@ -173,7 +177,8 @@ export default function ProductDetail() {
           <>
             {/* the result first, then the product's name and brand, its price, the one action and its proof: a moving picture of its own work */}
             {/* owner, 2026-12-23 22:05: an offer not listed (STORE_LISTED) keeps its page for a direct link, says it is being tested, and leads to what is listed */}
-            {!storeListed(offer.id) ? (
+            {/* a done-for-you service is not a tool under test: its scope and its order form are on the services pages (owner, 2026-12-24) */}
+            {serviceById(offer.id) ? <section className="sl-wrap" data-section="service-page" style={{ paddingTop: 16 }}><div className="sl-ctas" style={{ marginTop: 0 }}><Link href={servicePath(serviceById(offer.id)!)} className="sl-btn sl-btn-main" data-cta="service-page">{pickLanguage(language, { ar: "ما تستلمه وكيف تطلبها", en: "What you receive and how to order", ur: "آپ کو کیا ملتا ہے اور آرڈر کیسے دیں" })}</Link></div></section> : !storeListed(offer.id) ? (
               <section className="sl-wrap" data-section="testing" style={{ paddingTop: 16 }}>
                 <div className="sl-panel"><p className="sl-h2-line" style={{ marginTop: 0 }}><b>{t.testing}</b></p>
                   <p className="sl-h2-line">{t.testingNow}</p>
@@ -181,7 +186,11 @@ export default function ProductDetail() {
                 </div>
               </section>
             ) : null}
+<<<<<<< HEAD
             <section className="sl-hero pd-hero" data-section="offer-hero" data-product={offer.id} data-family={familyOf(offer.id)}><div className="sl-wrap">
+=======
+            <section className="sl-hero pd-hero" data-section="offer-hero" data-product={offer.id} data-family={familyOf(offer.id)} data-stage={WORKING_SCENES[offer.id] || hasStage(offer.id) ? "" : undefined}><div className="sl-wrap">
+>>>>>>> fix/store-first-screen-still
               <div className="pd-hero-text">
                 <div className="sl-kicker"><ProductGlyph id={offer.id} size="lg" /><BrandMark brand={offer.brand} language={language} /><ReadinessBadge offer={offer} language={language} /></div>
                 <StoreTitle className="sl-h1">{say(pitch.outcome, lang)}</StoreTitle>

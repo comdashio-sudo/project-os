@@ -1,0 +1,39 @@
+// What search engines and link previews read for the done-for-you services' pages (owner, 2026-12-24), beside shared/storeSeo.ts and under its rules:
+// build time only, a title of about 60 characters, a description of about 155, nothing promised that the page does not do. No price here: it may change.
+import type { SeoEntry } from "./storeSeo";
+
+const e = (title: SeoEntry["title"], description: SeoEntry["description"]): SeoEntry => ({ title, description });
+export const SERVICE_PAGE_SEO: Readonly<Record<string, SeoEntry>> = {
+  "/services": e(
+    { ar: "خدمات تخطيط ولوحات وأتمتة بسعر ثابت | DASHIO", en: "Planning, dashboard and automation services | DASHIO", ur: "پلاننگ، ڈیش بورڈ اور آٹومیشن کی خدمات | DASHIO" },
+    { ar: "ترسل ملفك ونسلّمك العمل جاهزاً: جداول P6، ولوحات Power BI، وأتمتة، وتنظيف بيانات، ومراجعة مستخلصات. سعر ومدة مكتوبان لكل خدمة.", en: "Send your file and get the work finished: P6 schedules, Power BI dashboards, automation, data clean-up and claim reviews, each with a written price and time.", ur: "فائل بھیجیں اور تیار کام لیں: P6 شیڈول، Power BI ڈیش بورڈ، آٹومیشن، ڈیٹا کی صفائی اور بل کا جائزہ۔ ہر سروس کی قیمت اور مدت لکھی ہے۔" },
+  ),
+  "/services/planning": e(
+    { ar: "جدول زمني Primavera P6 ومراجعته قبل التقديم | DASHIO", en: "Primavera P6 schedule, built or checked | DASHIO", ur: "Primavera P6 شیڈول بنوائیں یا جانچیں | DASHIO" },
+    { ar: "جدول أساسي على ترخيص P6 لديك، أو فحص جودة قبل التقديم للاستشاري، أو تحليل تأخير وقيمة مكتسبة، بسعر ومدة مكتوبين.", en: "A baseline schedule on your own P6 licence, a quality check before you submit it, or a delay and earned value analysis, at a written price and time.", ur: "آپ کے P6 لائسنس پر بنیادی شیڈول، جمع کرانے سے پہلے معیار کی جانچ، یا تاخیر اور حاصل شدہ قدر کا تجزیہ، لکھی ہوئی قیمت اور مدت کے ساتھ۔" },
+  ),
+  "/services/dashboards": e(
+    { ar: "تصميم لوحة Power BI أو Excel من ملفك | DASHIO", en: "Power BI or Excel dashboard from your file | DASHIO", ur: "آپ کی فائل سے Power BI یا Excel ڈیش بورڈ | DASHIO" },
+    { ar: "لوحة Power BI أو Excel أو Google Sheets تتحدث من ملفك، أو قالب تقرير أسبوعي وشهري لمشروعك. شاهد مثالاً والسعر والمدة قبل أن تطلب.", en: "A Power BI, Excel or Google Sheets dashboard that refreshes from your file, or a weekly and monthly project report template. See a sample, the price and the time.", ur: "Power BI، Excel یا Google Sheets ڈیش بورڈ جو آپ کی فائل سے تازہ ہوتا ہے، یا ہفتہ وار اور ماہانہ رپورٹ کا سانچہ۔ آرڈر سے پہلے مثال، قیمت اور مدت دیکھیں۔" },
+  ),
+  "/services/automation": e(
+    { ar: "أتمتة العمل وتطبيقات AppSheet ونماذج رقمية | DASHIO", en: "Workflow automation, AppSheet apps, digital forms | DASHIO", ur: "کام کی آٹومیشن، AppSheet ایپ اور ڈیجیٹل فارم | DASHIO" },
+    { ar: "نحوّل استماراتك الورقية وعملك المتكرر إلى نموذج يرقّم ويذكّر ويكتب التقرير، على حساب Google الخاص بك، بسعر ومدة مكتوبين.", en: "Your paper forms and repeated work become a form that numbers, reminds and writes the report, in your own Google account, at a written price and time.", ur: "آپ کے کاغذی فارم اور دہرایا جانے والا کام ایسا فارم بنتا ہے جو نمبر دے، یاد دلائے اور رپورٹ لکھے، آپ کے اپنے Google اکاؤنٹ میں۔" },
+  ),
+  "/services/data": e(
+    { ar: "تحويل المستندات إلى Excel وتنظيف البيانات | DASHIO", en: "Documents to Excel and data clean-up service | DASHIO", ur: "دستاویزات سے Excel اور ڈیٹا کی صفائی | DASHIO" },
+    { ar: "فواتير وتقارير مبعثرة تصير جدولاً واحداً نظيفاً، ونعلّم ما لم نتأكد منه بدل أن نخمّنه. ونترجم المستندات الفنية بين العربية والإنجليزية.", en: "Scattered invoices and reports become one clean table, and what we could not read is marked, not guessed. Technical documents translated, Arabic and English.", ur: "بکھرے انوائس اور رپورٹس ایک صاف جدول بنتے ہیں، اور جو پڑھا نہ جا سکے وہ نشان زد ہوتا ہے، اندازہ نہیں۔ تکنیکی ترجمہ بھی، عربی اور انگریزی۔" },
+  ),
+  "/services/cost": e(
+    { ar: "مراجعة مستخلص مقاول وتدفق نقدي للمشروع | DASHIO", en: "Contractor claim review and project cash flow | DASHIO", ur: "ٹھیکیدار کے بل کا جائزہ اور نقد بہاؤ | DASHIO" },
+    { ar: "فروقات المستخلص بنداً بنداً على العقد والمقيس، ونموذج تدفق نقدي يقول متى يضيق النقد، وسجل مخاطر لكل خطر فيه صاحب.", en: "The claim's differences line by line against the contract and the measured quantities, a cash flow that says when money gets tight, and a risk register.", ur: "معاہدے اور پیمائش کے مقابلے میں بل کے فرق مد بہ مد، نقد بہاؤ کا ماڈل جو بتائے رقم کب تنگ ہوگی، اور خطرات کا رجسٹر۔" },
+  ),
+  "/services/real-estate": e(
+    { ar: "دراسة جدوى مبدئية لمشروع سكني | DASHIO", en: "Preliminary feasibility study, housing project | DASHIO", ur: "رہائشی پروجیکٹ کی ابتدائی فزیبلٹی اسٹڈی | DASHIO" },
+    { ar: "أرقام مشروعك شهراً بشهر: أقصى ثمن للأرض، وأعلى تمويل تحتاجه، ومتى يعود مالك، وماذا يحدث إن نزل السعر أو تأخر البيع.", en: "Your project month by month: the most to pay for the land, the most funding you need, when your money is back, and what a lower price or late sales do.", ur: "آپ کا پروجیکٹ ماہ بہ ماہ: زمین کی زیادہ سے زیادہ قیمت، درکار سرمایہ، رقم کی واپسی کا مہینہ، اور قیمت گرنے یا فروخت میں تاخیر کا اثر۔" },
+  ),
+  "/services/ai": e(
+    { ar: "خدمات الذكاء الاصطناعي للأعمال: أتمتة ومستندات | DASHIO", en: "AI services for business: automation, documents | DASHIO", ur: "کاروبار کے لیے AI خدمات: آٹومیشن، دستاویزات | DASHIO" },
+    { ar: "موظف رقمي لمهمة متكررة، وتحويل مستنداتك إلى جداول، وتطبيقات ومواقع واختبارها بعرض سعر. كل خدمة بحالتها الحقيقية قبل أن تطلب.", en: "A digital employee for a repeated job, documents turned into tables, and apps, websites and their testing on quote. Each service shows its true state first.", ur: "دہرائے جانے والے کام کے لیے ڈیجیٹل ملازم، دستاویزات سے جدول، اور ایپس، ویب سائٹس اور ان کی جانچ قیمت لکھوا کر۔ ہر سروس کی اصل حالت پہلے۔" },
+  ),
+};
