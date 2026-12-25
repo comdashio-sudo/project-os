@@ -18,3 +18,6 @@ export const withVat = (halalas: number, language: Language, vat = storeVat(hala
   en: (money: string) => `${money} with VAT`,
   ur: (money: string) => `${money} ٹیکس سمیت`,
 })(storeMoney(halalas + vat, language));
+/** The words that stand beside a price before VAT: that it is before it, then the total with it («قبل الضريبة، و228.85 ريالاً شامل الضريبة»). */
+export const beforeAndWithVat = (halalas: number, language: Language) =>
+  `${pickLanguage(language, { ar: "قبل الضريبة،", en: "before VAT,", ur: "ٹیکس سے پہلے،" })} ${withVat(halalas, language)}`;

@@ -48,7 +48,7 @@ export function OwnFileClosed({ tool, example = true, framed = true, held = fals
         <h3 className="sl-own-closed-title">{heading}</h3>
         {rest ? <p className="sl-h2-line">{rest}</p> : null}
       </div>
-      <LeadForm product={tool} compact heading="h3" closed bare />
+      <LeadForm product={tool} compact heading="h3" closed={!held} saleClosed={held} bare />
     </section>
   );
 }
