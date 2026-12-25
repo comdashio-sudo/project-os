@@ -206,8 +206,9 @@ describe("the store, arranged by what the customer needs (owner's P0, 2026-12-22
     expect(window_.querySelector('[data-cta="window-try-zde"]')?.getAttribute("href")).toBe("/products/zero-data-entry");
     // NEGATIVE: no price in the window; the dashboard, still closed to the buyer's own file, offers only its example and «tell me when it opens»
     expect(window_.textContent).not.toMatch(/ريال شهرياً|مرة واحدة/);
-    expect(window_.querySelector('[data-pane="dash"]')?.textContent).not.toMatch(/جرّبه/);
-    expect(window_.querySelector('[data-cta="window-notify-dash"]')?.getAttribute("href")).toBe("#store-lead");
+    // Instant Dashboard 7.8 passed 278 files with no wrong total (coordinator, 2026-12-25): a free try on the visitor's own sales file, from its page
+    expect(window_.querySelector('[data-cta="window-try-dash"]')?.getAttribute("href")).toBe("/products/instant-dashboard");
+    expect(window_.querySelector('[data-cta="window-notify-dash"]')).toBeNull();
     // Profit Lens passed its 50 hidden cases (coordinator, 2026-12-25): a free try on the buyer's own figures, from its page, still with no price here
     expect(window_.querySelector('[data-cta="window-try-lens"]')?.getAttribute("href")).toBe("/products/profit-lens");
     // nothing that waits on the app: the window's links are plain links, its tabs plain labels
