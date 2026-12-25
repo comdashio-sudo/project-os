@@ -101,5 +101,7 @@ describe("collections plan: letters and the next file", () => {
     const c = P.today(l, day).customers[0], ar = P.letter(c, "ar", "", day).body, en = P.letter(c, "en", "", day).body;
     expect([c.open, c.overdue, c.credits, c.asked, c.items.length]).toEqual([1000, 600, 50, 550, 3]);
     expect(ar).toContain("الفاتورة 5 وأصلها 1,000.00 ريال، سُدد منها 400.00 ريال والمتبقي 600.00 ريال"); expect(en).toContain("Invoice 5: SAR 1,000.00, of which SAR 400.00 is paid and SAR 600.00 remains"); expect(ar).toContain("يُخصم رصيد لكم: 50.00 ريال");
+    const bare = ledger([item("Alpha", "", 200, "2026-11-01")]); bare.events.push({ type: "paid", id: bare.items[0].id, amount: 50, date: day } as never);
+    expect(P.letter(P.today(bare, day).customers[0], "ar", "", day).body).toContain("• مبلغ أصله 200.00 ريال، سُدد منه 50.00 ريال والمتبقي 150.00 ريال، مستحق منذ");
   });
 });
