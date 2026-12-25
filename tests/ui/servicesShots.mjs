@@ -123,6 +123,21 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
     if (!got.ok() || (await got.body()).length < 15_000) fail(at("documents"), `${href} answers ${got.status()}`);
   }
   if (!/\b199\b/.test(await page.locator("[data-order=form] .sv-chosen").innerText())) fail(at("documents"), "the form does not hold the service");
+  // sending with fields missing: the first one, its label and the words beside it stand on the screen under the header, with the cursor in it, and nothing is sent.
+  // First from a page whose service is chosen already, then from the list page, where the service is the one left to choose
+  const missing = async (step, field) => {
+    await page.locator("[data-cta=order-submit]").click(); await page.waitForTimeout(400);
+    const seen = await page.evaluate(() => { const el = document.querySelector('[data-order=form] [aria-invalid="true"]'); if (!el) return null; const label = document.querySelector(`label[for="${el.id}"]`), says = document.getElementById(`${el.id}-error`), top = Math.max(0, ...[...document.querySelectorAll("header, .sl-top")].map(bar => (/fixed|sticky/.test(getComputedStyle(bar).position) ? bar.getBoundingClientRect().bottom : 0))); const inside = node => { const box = node?.getBoundingClientRect(); return Boolean(box) && box.height > 0 && box.top >= top && box.bottom <= innerHeight; }; return { is: el.getAttribute("autocomplete") ?? el.getAttribute("role"), focused: document.activeElement === el, label: inside(label), field: inside(el), words: inside(says) && says.textContent.trim().length > 5 }; });
+    if (!seen || seen.is !== field || !seen.focused || !seen.label || !seen.field || !seen.words) fail(at(`missing-${step}`), JSON.stringify(seen));
+    await page.screenshot({ path: file(`34-missing-${step}`) });
+  };
+  await open("/services/documents-to-excel");
+  await missing("name", "name");
+  await page.locator("[data-order=form] input[autocomplete=name]").fill("Ahmed"); await missing("phone", "tel");
+  await open("/services");
+  await page.locator("[data-order=form] input[autocomplete=name]").fill("Ahmed"); await page.locator("[data-order=form] input[type=tel]").fill("+966 50 000 0000");
+  await missing("service", "combobox");
+  if (await page.locator("[data-order=sent]").count()) fail(at("missing"), "an incomplete order was sent");
   // a service's own link lands on it, under the header
   for (const link of links.filter((_, index) => index % 5 === 0)) {
     await open(link);

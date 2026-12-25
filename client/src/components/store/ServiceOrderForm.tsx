@@ -35,6 +35,15 @@ export function ServiceOrderForm({ service, onService, speed, onSpeed }: { servi
   // the answer is shorter than the form, so on a phone the page would stay below it and the buyer would not see that the request arrived (seen live 2026-12-25)
   const answer = useRef<HTMLDivElement>(null);
   useEffect(() => { if (lead.isSuccess) answer.current?.scrollIntoView?.({ block: "start" }); }, [lead.isSuccess]);
+  // the button stands under the form, so on a phone the words beside a missing field are above the screen and the press looks dead (seen live 2026-12-25):
+  // every refused press brings the first missing field to the middle of the screen and puts the cursor in it. `errors` is a new object on each press.
+  const fields = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    const missing = fields.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
+    if (!missing) return;
+    missing.scrollIntoView?.({ block: "center" });
+    missing.focus({ preventScroll: true });
+  }, [errors]);
   const priced = serviceById(service), ai = priced ? null : aiServiceById(service);
   const chosen = priced ?? ai, soon = ai?.state === "soon";
   const submit = (event: React.FormEvent) => {
@@ -63,7 +72,7 @@ export function ServiceOrderForm({ service, onService, speed, onSpeed }: { servi
     <div className="sl-lead-form" data-order="form">
       <h2 className="sl-lead-title">{soon ? t.soonTitle : t.title}</h2>
       <p className="sl-lead-line">{soon ? t.soonLine : t.line}</p>
-      <form noValidate onSubmit={submit} className="sl-lead-fields">
+      <form ref={fields} noValidate onSubmit={submit} className="sl-lead-fields">
         <Field label={t.name} required error={errors.name ? t[errors.name] : undefined}>{props => <TextInput {...props} autoComplete="name" maxLength={80} value={name} onChange={event => setName(event.target.value)} />}</Field>
         <Field label={t.phone} hint={t.phoneHint} required error={errors.phone ? t[errors.phone] : undefined}>{props => <TextInput {...props} type="tel" inputMode="tel" autoComplete="tel" dir="ltr" maxLength={24} value={phone} onChange={event => setPhone(event.target.value)} />}</Field>
         <Field label={t.service} required error={errors.service ? t[errors.service] : undefined}>{props => <Select id={props.id} aria-describedby={props["aria-describedby"]} invalid={props["aria-invalid"]} aria-required placeholder={t.pick} value={service ?? undefined} onValueChange={value => { if (value) onService(value); /* the list reports an empty choice while it is still being drawn */ }}
