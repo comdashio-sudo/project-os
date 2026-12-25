@@ -520,7 +520,8 @@ describe("Profit Lens' picture", () => {
   it("shows the figures the open example works out from the boxes it opens with", () => {
     const steps = [order(false, false), order(true, false), order(true, true)].map(input => E.compute(input).profit);
     expect(figures("PROFIT_LENS")).toEqual(steps.map(String));
-    expect(STAGES.PROFIT_LENS.verdict.text.en).toContain(`keep ${steps[2]}, which is ${whole(steps[2] * box("orders"))} a month from ${box("orders")} orders`);
+    // the month is the unrounded profit per order times the orders, as the tool works it out (live check 2026-12-25: the picture said 2,745, the tool 2,744)
+    expect(STAGES.PROFIT_LENS.verdict.text.en).toContain(`keep ${steps[2]}, which is ${whole(E.compute(order(true, true)).profitRaw * box("orders"))} a month from ${box("orders")} orders`);
   });
   // coordinator, 2026-12-25: the frozen version 2026-12-24a passed its 50 hidden cases, so the page takes typed figures; it is not sold yet (SALE_HELD)
   it("is open to typed figures, read by the kit's shared reader, and its full version leads to the form, never to a purchase section", () => {
