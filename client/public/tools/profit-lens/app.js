@@ -2,6 +2,7 @@
 if (document.documentElement.getAttribute('data-own') === 'closed' && typeof DashioOwnLock !== 'function') throw new Error('DASHIO own-data lock missing');
 {
   const EN = {
+    back: 'Back to the store', backShort: 'Store',
     h1: 'You sell a lot… but how much do you <em>actually keep</em>?',
     lead: 'Enter your price and costs. Profit Lens works out your net profit per order and per month, shows where your money leaks, and ranks steps you can take, each with what it earns you.',
     inTitle: 'Product details', gSale: 'Sale', price: 'Selling price to customer', product: 'What the product costs you', orders: 'Orders per month', ord: 'orders', sar: 'SAR',
@@ -22,6 +23,7 @@ if (document.documentElement.getAttribute('data-own') === 'closed' && typeof Das
   };
   // Urdu, for an Urdu-speaking seller in Saudi Arabia (English words Urdu sellers use, such as VAT, stay in Latin letters)
   const UR = {
+    back: 'اسٹور پر واپس', backShort: 'اسٹور',
     h1: 'آپ بہت بیچتے ہیں… مگر آپ کے پاس <em>اصل میں کتنا بچتا</em> ہے؟',
     lead: 'اپنی قیمت اور لاگت لکھیں۔ Profit Lens فی آرڈر اور ماہانہ آپ کا خالص منافع نکالتا ہے، دکھاتا ہے کہ پیسہ کہاں ضائع ہو رہا ہے، اور وہ قدم ترتیب سے بتاتا ہے جو آپ اٹھا سکتے ہیں، ہر قدم کے فائدے کے ساتھ۔',
     inTitle: 'پروڈکٹ کی تفصیل', gSale: 'فروخت', price: 'گاہک کے لیے فروخت کی قیمت', product: 'پروڈکٹ آپ کو کتنے میں پڑتی ہے', orders: 'ماہانہ آرڈرز', ord: 'آرڈر', sar: 'SAR',
@@ -473,6 +475,7 @@ if (document.documentElement.getAttribute('data-own') === 'closed' && typeof Das
     try { c = localStorage.getItem('pl-lang'); } catch (e) {}
     return [a, b, c].filter(isLang)[0] || 'ar';
   }
+  const backEl = document.querySelector('[data-back]'); if (backEl) backEl.addEventListener('click', () => { try { sessionStorage.setItem('dashio.store.restore', '1'); } catch (e) { } });
   function setLang(l, keep) {
     lang = isLang(l) ? l : 'ar';
     document.documentElement.lang = lang; document.documentElement.dir = rtl() ? 'rtl' : 'ltr';
