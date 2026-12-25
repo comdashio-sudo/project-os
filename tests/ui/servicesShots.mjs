@@ -70,10 +70,10 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
   await page.locator("#services img").evaluateAll(images => images.forEach(image => { image.loading = "eager"; })); await settle();
   await page.locator("#services").screenshot({ path: file("02-section") });
   const links = await page.locator("#services a[data-service]").evaluateAll(all => all.map(link => link.getAttribute("href")));
-  if (links.length !== 21) fail(at("store"), `${links.length} services on the front, not 21`);
+  if (links.length !== 22) fail(at("store"), `${links.length} services on the front, not 22`);
   if ((await page.locator("#services a[data-lead]").count()) !== 5) fail(at("store"), "not five leading services");
   const speeds = await page.locator("#services a[data-service] [data-speed]").count(), ai = await page.locator("#services a[data-ai-service] .sv-state").count();
-  if (speeds !== 42 || ai !== 9) fail(at("store"), `${speeds} speeds and ${ai} AI states on the front, not 42 and 9`);
+  if (speeds !== 44 || ai !== 9) fail(at("store"), `${speeds} speeds and ${ai} AI states on the front, not 44 and 9`);
 
   await open("/services"); await look("all"); await still();
   await page.locator("img").evaluateAll(images => images.forEach(image => { image.loading = "eager"; })); await settle();
@@ -100,7 +100,7 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
     const href = await page.locator(`[data-cta=${cta}]`).getAttribute("href"), got = await page.request.get(`${BASE_URL}${href}`);
     if (!got.ok() || (await got.body()).length < 15_000) fail(at("documents"), `${href} answers ${got.status()}`);
   }
-  if (!/\b559\b/.test(await page.locator("[data-order=form] .sv-chosen").innerText())) fail(at("documents"), "the form does not hold the service");
+  if (!/\b199\b/.test(await page.locator("[data-order=form] .sv-chosen").innerText())) fail(at("documents"), "the form does not hold the service");
   // a service's own link lands on it, under the header
   for (const link of links.filter((_, index) => index % 5 === 0)) {
     await open(link);

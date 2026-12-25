@@ -16,13 +16,13 @@ import { Frame, HowAndTerms, ServiceItem, useAnchor, usePageWords } from "./Serv
 import "@/components/store/docsSample.css";
 
 // «تحويل المستندات إلى Excel» on a page of its own (owner, 2026-12-25: «جهّز لكل خدمة ومنتج نموذجاً حقيقياً، وتجربة واضحة، وصفحة احترافية»): the visitor tries a real run,
-// opens the scans and the file it became, then orders. The price and days are the approved ones; the 199 SAR entry offer is not here until he approves it.
+// opens the scans and the file it became, then orders. Two sizes at the approved prices: 100 rows (199 SAR, «نعم، بالسعرين») and 500.
 
-const ID = "DOCS_TO_EXCEL", PATH = SAMPLE_PATHS[ID];
+const ID = "DOCS_TO_EXCEL_100", PATH = SAMPLE_PATHS[ID], SIZES = [ID, "DOCS_TO_EXCEL"].map(id => serviceById(id)!);
 
 export default function ServiceDocuments() {
   const { language } = useLanguage();
-  const page = usePageWords(), words = serviceWords(language), service = serviceById(ID)!;
+  const page = usePageWords(), words = serviceWords(language);
   const t = pickLanguage(language, {
     ar: { title: "أوراقك الممسوحة تصير جدول Excel مطابقاً لمصدره", lead: "فواتير أو سندات أو كشوف: ننقلها صفاً صفاً، ونطابق كل مجموع مع المطبوع في الورقة. وما لا يُقرأ نسألك عنه ولا نخمّنه.", open: "افتح ملف Excel الناتج", scans: "الأوراق الأصلية (PDF)",
       file: "ما في الملف الذي تستلمه", sheets: [["الجدول", "كل صف كما كُتب في ورقته، ومعه رقم صفحته لترجع إليها."], ["يحتاج قرارك", "الناقص وغير المقروء والمكرر وما لا يطابق حسابه، ومع كل واحد سؤال واضح."], ["مطابقة السندات", "مجموع ما نقلناه مقابل المطبوع في كل ورقة، والفرق بينهما."]],
@@ -59,7 +59,7 @@ export default function ServiceDocuments() {
       </div></section>
       <section id="prices" className="sl-sec" style={{ paddingTop: 0 }} data-section="service-list"><div className="sl-wrap">
         <h2 className="sl-h2">{t.price}</h2>
-        <div className="sv-list"><ServiceItem service={service} worked={false} speed={speed} onSpeed={setSpeed} onOrder={() => setChosen(ID)} /></div>
+        <div className="sv-list">{SIZES.map(service => <ServiceItem key={service.id} service={service} worked={false} speed={speed} onSpeed={setSpeed} onOrder={() => setChosen(service.id)} />)}</div>
       </div></section>
       <HowAndTerms />
       <div className="sl-wrap"><section id="order" className="sv-order" data-section="order"><ServiceOrderForm service={chosen} onService={setChosen} speed={speed} onSpeed={setSpeed} /></section></div>

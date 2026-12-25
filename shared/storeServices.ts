@@ -41,6 +41,8 @@ export const STORE_SERVICES: readonly StoreService[] = [
   { id: "APPS_SCRIPT_TASK", group: "automation", halalas: 41900, days: 2, name: w("سكربت Apps Script لمهمة واحدة", "Apps Script for one task", "ایک کام کے لیے Apps Script") },
   { id: "APPSHEET_APP", group: "automation", halalas: 222900, days: 10, name: w("تطبيق AppSheet صغير", "Small AppSheet app", "چھوٹی AppSheet ایپ") },
   { id: "DIGITAL_FORMS", group: "automation", halalas: 55900, days: 3, name: w("تحويل الاستمارات الورقية إلى نماذج رقمية", "Paper forms turned into digital forms", "کاغذی فارم کو ڈیجیٹل فارم میں بدلنا") },
+  // the entry size (owner, 2026-12-25 «نعم، بالسعرين»: 199, and 279 urgent), after its cost was shown on a timed run
+  { id: "DOCS_TO_EXCEL_100", group: "data", halalas: 19900, days: 2, name: w("تحويل المستندات إلى Excel حتى 100 صف", "Documents to Excel, up to 100 rows", "دستاویزات سے Excel، 100 قطاروں تک") },
   { id: "DOCS_TO_EXCEL", group: "data", halalas: 55900, days: 3, name: w("تحويل المستندات إلى Excel حتى 500 صف", "Documents to Excel, up to 500 rows", "دستاویزات سے Excel، 500 قطاروں تک") },
   { id: "DATA_CLEANUP", group: "data", halalas: 55900, days: 2, name: w("تنظيف وتوحيد ملف بيانات", "Data file cleaned and standardised", "ڈیٹا فائل کی صفائی اور یکسانیت") },
   { id: "TECHNICAL_TRANSLATION", group: "data", halalas: 55900, days: 3, name: w("ترجمة مستند فني بين العربية والإنجليزية", "Technical document translated, Arabic and English", "تکنیکی دستاویز کا ترجمہ، عربی اور انگریزی") },
@@ -56,7 +58,7 @@ export type AiState = "open" | "quote" | "soon";
 export type AiService = { id: string; state: AiState; name: ServiceWords; by?: readonly string[] };
 export const AI_SERVICES: readonly AiService[] = [
   { id: "AI_EMPLOYEE", state: "open", by: ["APPS_SCRIPT_TASK", "SMALL_AUTOMATION"], name: w("موظف رقمي ينجز مهمة متكررة", "A digital employee for one repeated job", "دہرائے جانے والے کام کے لیے ڈیجیٹل ملازم") },
-  { id: "AI_DOCUMENTS", state: "open", by: ["DOCS_TO_EXCEL", "DATA_CLEANUP", "POWER_BI_ONE_PAGE", "EXCEL_DASHBOARD"], name: w("تحليل البيانات وتحويل المستندات", "Data analysis and documents turned into tables", "ڈیٹا کا تجزیہ اور دستاویزات کی تبدیلی") },
+  { id: "AI_DOCUMENTS", state: "open", by: ["DOCS_TO_EXCEL_100", "DOCS_TO_EXCEL", "DATA_CLEANUP", "POWER_BI_ONE_PAGE", "EXCEL_DASHBOARD"], name: w("تحليل البيانات وتحويل المستندات", "Data analysis and documents turned into tables", "ڈیٹا کا تجزیہ اور دستاویزات کی تبدیلی") },
   { id: "AI_APPS", state: "quote", name: w("إنشاء تطبيق أو موقع ذكي", "A smart app or website, built for you", "سمارٹ ایپ یا ویب سائٹ کی تیاری") },
   { id: "AI_APP_REPAIR", state: "quote", name: w("إصلاح تطبيق بُني بالذكاء ونشره", "An AI-built app repaired and published", "AI سے بنی ایپ کی مرمت اور اشاعت") },
   { id: "AI_SITE_TEST", state: "quote", name: w("اختبار موقعك أو تطبيقك", "Your website or app tested", "آپ کی ویب سائٹ یا ایپ کی جانچ") },
@@ -74,13 +76,15 @@ export const serviceAnchor = (id: string) => id.toLowerCase().replace(/_/g, "-")
 export const servicePath = (service: Pick<StoreService, "id" | "group">) => `${serviceGroupPath(service.group)}#${serviceAnchor(service.id)}`;
 export const aiServicePath = (service: Pick<AiService, "id">) => `${serviceGroupPath("ai")}#${serviceAnchor(service.id)}`;
 /** The services with a page of their own: a worked sample the buyer can try and open (input beside output). */
-export const SAMPLE_PATHS: Readonly<Record<string, string>> = { DOCS_TO_EXCEL: "/services/documents-to-excel" };
-/** The five services the store leads with, in the owner's order (2026-12-25): automation, documents, dashboards, site testing, repair of AI-built apps. A priced one
+export const SAMPLE_PATHS: Readonly<Record<string, string>> = { DOCS_TO_EXCEL_100: "/services/documents-to-excel", DOCS_TO_EXCEL: "/services/documents-to-excel" };
+export const SAMPLE_PAGE_PATHS: readonly string[] = [...new Set(Object.values(SAMPLE_PATHS))];
+/** The five services the store leads with, chosen by the owner (2026-12-25): documents, whose sample is finished, then automation,
+ *  dashboards, site testing and repair of AI-built apps. A priced one
  *  names the services its lowest price is read from; the other two are on quote until he approves a price. */
 export type LeadService = { id: string; group: ServiceGroupId; from?: readonly string[]; path: string; name: ServiceWords; line: ServiceWords };
 export const LEAD_SERVICES: readonly LeadService[] = [
+  { id: "documents", group: "data", from: ["DOCS_TO_EXCEL_100", "DOCS_TO_EXCEL"], path: SAMPLE_PATHS.DOCS_TO_EXCEL, name: w("تحويل المستندات إلى Excel", "Documents to Excel", "دستاویزات سے Excel"), line: w("فواتير وسندات ممسوحة تصير جدولاً مطابقاً لمصدره.", "Scanned invoices and notes become a table matched to its source.", "اسکین شدہ انوائس اور رسیدیں ماخذ سے ملا ہوا جدول بنتی ہیں۔") },
   { id: "automation", group: "automation", from: ["APPS_SCRIPT_TASK", "SMALL_AUTOMATION"], path: "/services/automation", name: w("أتمتة مهمة متكررة", "A repeated job, automated", "دہرائے جانے والے کام کی آٹومیشن"), line: w("تقرير أو تذكير ينجز نفسه في موعده.", "A report or a reminder that does itself, on time.", "رپورٹ یا یاد دہانی جو خود وقت پر ہو جائے۔") },
-  { id: "documents", group: "data", from: ["DOCS_TO_EXCEL"], path: SAMPLE_PATHS.DOCS_TO_EXCEL, name: w("تحويل المستندات إلى Excel", "Documents to Excel", "دستاویزات سے Excel"), line: w("فواتير وسندات ممسوحة تصير جدولاً مطابقاً لمصدره.", "Scanned invoices and notes become a table matched to its source.", "اسکین شدہ انوائس اور رسیدیں ماخذ سے ملا ہوا جدول بنتی ہیں۔") },
   { id: "dashboards", group: "dashboards", from: ["POWER_BI_ONE_PAGE", "EXCEL_DASHBOARD", "POWER_BI"], path: "/services/dashboards", name: w("لوحة لبياناتك", "A dashboard for your data", "آپ کے ڈیٹا کا ڈیش بورڈ"), line: w("أرقامك في صفحة Power BI أو Excel تُقرأ في دقيقة.", "Your figures on a Power BI or Excel page you read in a minute.", "آپ کے اعداد Power BI یا Excel کے ایک صفحے پر۔") },
   { id: "site-test", group: "ai", path: "/services/ai#ai-site-test", name: w("اختبار موقعك أو تطبيقك", "Your website or app tested", "آپ کی ویب سائٹ یا ایپ کی جانچ"), line: w("قائمة أعطال بصورها قبل أن يصطدم بها عميلك.", "A list of faults with pictures, before your customer meets them.", "تصاویر کے ساتھ خرابیوں کی فہرست، گاہک سے پہلے۔") },
   { id: "app-repair", group: "ai", path: "/services/ai#ai-app-repair", name: w("إصلاح تطبيق بُني بالذكاء", "An AI-built app repaired", "AI سے بنی ایپ کی مرمت"), line: w("تطبيقك يعمل لعملائك أيضاً، لا عندك وحدك.", "Your app works for your customers too, not only for you.", "آپ کی ایپ صرف آپ کے پاس نہیں، گاہکوں کے پاس بھی چلے۔") },
@@ -101,7 +105,7 @@ export function serviceHalalas(service: StoreService, rows: readonly PriceRow[] 
 // starts when the payment and all the files have arrived.
 export type ServiceSpeed = "normal" | "urgent";
 export const SERVICE_SPEEDS: readonly ServiceSpeed[] = ["normal", "urgent"];
-const URGENT_PRICES: Readonly<Record<number, number>> = { 41900: 49900, 55900: 66900, 69900: 83900, 83900: 99900, 111900: 133900, 138900: 166900, 166900: 199900, 222900: 266900, 277900: 332900 };
+const URGENT_PRICES: Readonly<Record<number, number>> = { 19900: 27900, 41900: 49900, 55900: 66900, 69900: 83900, 83900: 99900, 111900: 133900, 138900: 166900, 166900: 199900, 222900: 266900, 277900: 332900 };
 const URGENT_LEAST = 8000;
 export const urgentHalalas = (halalas: number) => URGENT_PRICES[halalas] ?? Math.max(halalas + URGENT_LEAST, (Math.floor((Math.floor((halalas * 12) / 1000) - 9) / 10) * 10 + 9) * 100);
 /** Two or three days become one; five become three, ten become five. */

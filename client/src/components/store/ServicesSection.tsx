@@ -93,6 +93,7 @@ export function LeadServices() {
     <ol className="sv-lead" aria-label={t.leadTitle}>{LEAD_SERVICES.map(lead => {
       const from = lead.from?.map(id => serviceById(id)!), price = from ? storeMoney(lowest(from, rows), language) : "";
       return <li key={lead.id}><Link href={lead.path} data-lead={lead.id} data-service-group={lead.group}>
+        {lead.id === "documents" ? <img src="/store/services/documents-before-after.webp" alt={t.leadPicture} width={960} height={400} loading="lazy" decoding="async" /> : null}
         <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d={LEAD_ART[lead.id]} fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg>
         <span className="sv-lead-text"><strong>{lead.name[language]}</strong><span>{lead.line[language]}</span></span>
         {from ? <span className="sv-from">{language === "ur" ? `${price} ${from.length > 1 ? t.from : ""}`.trim() : `${from.length > 1 ? `${t.from} ` : ""}${price}`} <small>{t.beforeVat}</small></span> : <StateBadge state="quote" />}
