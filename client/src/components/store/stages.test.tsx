@@ -154,10 +154,13 @@ describe("the first screen stays still while the page arrives", () => {
     expect(css.replace(/\/\*[\s\S]*?\*\//g, "")).not.toMatch(/\.sl-h1/); // rules only, not the comments
   });
 
-  it("on a phone the buttons wait for the picture above them, only where there is a picture", async () => {
+  it("on a phone the action stands above the picture, and what stands below the picture waits for it, only where there is one", async () => {
     const { readFileSync } = await import("node:fs");
     const css = readFileSync(`${process.cwd()}/client/src/pages/productPage.css`, "utf8");
-    expect(css).toContain(".pd-hero[data-stage] .pd-hero-text:last-child>:is(.sl-ctas,.pd-facts,.sl-fine){visibility:hidden}");
+    expect(css).toContain(".pd-hero[data-stage] .pd-hero-text:last-child>:is(.pd-facts,.sl-fine){visibility:hidden}");
+    const order = (part: string) => Number(css.match(new RegExp(`${part.replace(/[.>:()*]/g, "\\$&")}\\{order:(\\d)`))?.[1]);
+    expect(order(".pd-hero-text>.pd-price")).toBeLessThan(order(".pd-hero-text>.sl-ctas"));
+    expect(order(".pd-hero-text>.sl-ctas")).toBeLessThan(order(".pd-hero>.sl-wrap>:not(.pd-hero-text)"));
     const page = readFileSync(`${process.cwd()}/client/src/pages/ProductDetail.tsx`, "utf8");
     expect(page).toContain('data-stage={hasScene(offer.id) || hasStage(offer.id) ? "" : undefined}');
   });

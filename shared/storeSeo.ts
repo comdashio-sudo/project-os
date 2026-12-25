@@ -130,7 +130,7 @@ export const STORE_SEO: Readonly<Record<string, SeoEntry>> = {
   },
   INTERVIEW_SIMULATOR: {
     title: { ar: "تدريب على أسئلة المقابلة الشخصية | DASHIO", en: "Practise job interview questions aloud | DASHIO", ur: "نوکری کے انٹرویو کے سوالوں کی مشق | DASHIO" },
-    description: { ar: "أسئلة لثلاث وظائف تجيب عنها بصوتك، وسؤال متابعة عن الجزء الذي نسيته، وتقرير يقول من أين تبدأ.", en: "Questions for three jobs that you answer aloud, a follow-up on the part you forgot, and a report on where to start.", ur: "تین نوکریوں کے سوال جن کا جواب آپ بول کر دیتے ہیں، بھولے ہوئے حصے پر اگلا سوال، اور رپورٹ کہ کہاں سے شروع کریں۔" },
+    description: { ar: "أسئلة لثلاث وظائف تجيب عنها والوقت يعمل، وسؤال متابعة عن الجزء الذي نسيته، وتقرير يقول من أين تبدأ.", en: "Questions for three jobs that you answer against the clock, a follow-up on the part you forgot, and a report on where to start.", ur: "تین نوکریوں کے سوال جن کا جواب آپ وقت کے ساتھ دیتے ہیں، بھولے ہوئے حصے پر اگلا سوال، اور رپورٹ کہ کہاں سے شروع کریں۔" },
   },
   ENGLISH_COACH: {
     title: { ar: "تمارين إنجليزي لأخطاء المتحدث بالعربية | DASHIO", en: "English exercises for Arabic speakers | DASHIO", ur: "عربی بولنے والوں کے لیے انگریزی مشقیں | DASHIO" },

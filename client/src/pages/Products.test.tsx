@@ -132,7 +132,7 @@ describe("the store, arranged by what the customer needs (owner's P0, 2026-12-22
         expect(line.textContent, id).not.toMatch(/\d\s*(ر\.?\s?س|SAR|ريال)/); // no price on the list of what is not for sale yet
       }
       const state_ = (id: string) => container.querySelector(`[data-catalog-item="${id}"]`)?.getAttribute("data-state");
-      expect([state_("SHIFT_PLANNER"), state_("SUPPORT_AGENT"), state_("TSL-MONEY"), state_("PMO")], language).toEqual(["trial", "choices", "building", "trial"]); // PMO: not covered by the quality check yet (2026-12-25)
+      expect([state_("SHIFT_PLANNER"), state_("SUPPORT_AGENT"), state_("TSL-MONEY"), state_("PMO")], language).toEqual(["trial", "choices", "testing", "trial"]); // PMO: not covered by the quality check yet (2026-12-25)
       expect(container.querySelector('[data-section="coming-later"]'), language).toBeNull();
       for (const need of Array.from(container.querySelectorAll("[data-need]"))) expect(Number((need.querySelector("[data-count]")?.textContent ?? "").replace(/\D/g, "")), language).toBeGreaterThan(0);
       for (const hidden of ["COLLECTIONS", "CASHFLOW_SIMULATOR", "AUTOPILOT", "TSL-VALUATIONS"]) expect(container.querySelector(`[data-catalog-item="${hidden}"], article[data-product="${hidden}"]`), `${language} ${hidden}`).toBeNull();
@@ -148,11 +148,12 @@ describe("the store, arranged by what the customer needs (owner's P0, 2026-12-22
     state.language = "en";
     const container = showAll(render(<Products />).container);
     expect((container.querySelector('article[data-product="TSL-DAILY"] a[data-cta="open-tasleem"]') as HTMLAnchorElement).getAttribute("href")).toBe("https://app.tasleemsa.com/en/trial");
-    // Money (not open to visitors yet) is on the owner's list, so it has its card: «being built», and its button asks TASLEEM instead of opening a sign-in
+    // Money (not open to visitors yet) is on the owner's list, so it has its card: «under test», and its button asks TASLEEM instead of opening a sign-in
     const money = container.querySelector('article[data-product="TSL-MONEY"]') as HTMLElement;
-    expect(money.querySelector('[data-readiness="building"]')).toBeTruthy();
+    expect(money.querySelector('[data-readiness="testing"]')?.textContent).toBe("Under test");
+    expect(money.querySelector('[data-price-line="tasleem"]')?.textContent).toContain("Not on sale yet");
     expect(money.querySelector('a[data-cta="open-tasleem"]')).toBeNull();
-    expect(container.querySelector('article[data-product="TSL-DAILY"] [data-readiness="ready"]')).toBeTruthy();
+    expect(container.querySelector('article[data-product="TSL-DAILY"] [data-readiness="trial"]')).toBeTruthy();
     expect((container.querySelector('article[data-product="TSL-DAILY"] a[data-cta="details"]') as HTMLAnchorElement).getAttribute("href")).toBe("/products/tsl-daily");
     for (const link of Array.from(container.querySelectorAll("a[href]"))) expect(link.getAttribute("href")).not.toMatch(/token|key|secret|session/i);
   });
