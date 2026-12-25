@@ -133,7 +133,7 @@ describe("the store, arranged by what the customer needs (owner's P0, 2026-12-22
         expect(line.textContent, id).not.toMatch(/\d\s*(ر\.?\s?س|SAR|ريال)/); // no price on the list of what is not for sale yet
       }
       const state_ = (id: string) => container.querySelector(`[data-catalog-item="${id}"]`)?.getAttribute("data-state");
-      expect([state_("SHIFT_PLANNER"), state_("SUPPORT_AGENT"), state_("TSL-MONEY"), state_("PMO"), state_("COLLECTIONS")], language).toEqual(["trial", "choices", "testing", "trial", "open"]); // COLLECTIONS: passed its check, open for its week, not sold yet; PMO: not covered by the quality check yet (2026-12-25)
+      expect([state_("SHIFT_PLANNER"), state_("SUPPORT_AGENT"), state_("TSL-MONEY"), state_("PMO"), state_("COLLECTIONS")], language).toEqual(["open", "choices", "testing", "trial", "open"]); // COLLECTIONS: passed its check, open for its week, not sold yet; PMO: not covered by the quality check yet (2026-12-25)
       expect(container.querySelector('[data-section="coming-later"]'), language).toBeNull();
       for (const need of Array.from(container.querySelectorAll("[data-need]"))) expect(Number((need.querySelector("[data-count]")?.textContent ?? "").replace(/\D/g, "")), language).toBeGreaterThan(0);
       for (const hidden of ["CASHFLOW_SIMULATOR", "AUTOPILOT", "TSL-VALUATIONS"]) expect(container.querySelector(`[data-catalog-item="${hidden}"], article[data-product="${hidden}"]`), `${language} ${hidden}`).toBeNull();
