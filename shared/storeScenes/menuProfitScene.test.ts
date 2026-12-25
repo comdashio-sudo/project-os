@@ -24,4 +24,14 @@ describe("the Menu Profit scene's figures", () => {
       expect(halalas, `price ${step.price}`).toBe(Math.round(step.price * 100));
     }
   });
+
+  it("show the sample's month from two dated periods that cover it once, and the top five moves of «ماذا أغيّر», largest first", () => {
+    const { month, moves } = MENU_PROFIT_SCENE;
+    expect(month.periods.map(p => p.days)).toEqual([21, 10]);
+    expect(month.days).toBe(31); expect(month.daysInMonth).toBe(31);
+    expect(month.periods[0].end < month.periods[1].start).toBe(true);
+    expect(Math.abs(month.periods[0].profit + month.periods[1].profit - month.profit)).toBeLessThanOrEqual(0.01);
+    expect(moves).toHaveLength(5);
+    for (let k = 1; k < moves.length; k++) expect(moves[k - 1].gain).toBeGreaterThanOrEqual(moves[k].gain);
+  });
 });
