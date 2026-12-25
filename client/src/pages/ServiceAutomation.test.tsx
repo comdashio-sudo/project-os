@@ -39,6 +39,7 @@ describe("one repeated job, automated, on its own page (owner, 2026-12-25)", () 
     expect(container.querySelector('[data-order="form"] .sv-chosen')?.textContent).toContain("419");
     expect(container.querySelector('[data-cta="open-sample"]')?.getAttribute("href")).toBe("/store/samples/invoice-register.xlsx");
     expect(container.querySelector("[data-sample] figcaption")?.textContent).toMatch(/مختلقة.*لم تصل رسالة إلى أحد/);
+    expect(container.querySelector(".dx-honest")?.textContent).toContain("ولم نشغّلها بعد داخل Google نفسه");
   });
 
   it("no Arabic on the English page", () => {
