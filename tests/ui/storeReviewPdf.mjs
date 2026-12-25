@@ -64,7 +64,9 @@ const productLinks = await listPage.evaluate(() => [...new Set([...document.quer
 const catalog = await listPage.evaluate(() => [...document.querySelectorAll("#store-catalog a.sl-cat-item")].map(a => ({ href: a.getAttribute("href"), state: a.dataset.state, name: a.querySelector("b")?.textContent?.trim() ?? "", badge: a.querySelector("[data-readiness]")?.textContent?.trim() ?? "" })));
 await listPage.close();
 const servicesPage = await open(phone, "/services");
-const serviceLinks = await servicesPage.evaluate(() => [...new Set([...document.querySelectorAll("a[data-service], a[data-ai-service]")].map(a => a.getAttribute("href").split("?")[0]))]);
+// each service sits on its group's page (/services/<group>#<service>): one visit per group page shows every service, its two prices and its sample
+const serviceList = await servicesPage.evaluate(() => [...document.querySelectorAll("a[data-service], a[data-ai-service]")].map(a => ({ href: a.getAttribute("href"), name: a.querySelector(".sv-name")?.textContent?.trim() ?? a.textContent.trim() })));
+const serviceLinks = [...new Set(serviceList.map(item => item.href.split(/[?#]/)[0]))];
 await servicesPage.close();
 
 const sections = [];
@@ -125,6 +127,7 @@ const cover = `<section class="cover"><h1>متجر DASHIO كما يراه الم
 <li>مفتوح للتجربة مجاناً: المنتجات بحالة «تجريبي» و«باختيارات جاهزة» تفتح على مثال جاهز ببيانات اصطناعية، بلا تسجيل ولا بطاقة. ملف المشتري نفسه لا يُفتح قبل اجتياز فحص الدقة.</li>
 <li>غير معروض للبيع بعد: لا منتج ولا خدمة يُشترى إلكترونياً اليوم؛ الأسعار المكتوبة أسعار عند الفتح.</li>
 <li>الدفع بالبطاقة مغلق حتى ينجح اختبار الدفع ويوافق المالك.</li>
+<li>الخدمات: ${serviceList.length} خدمة في ${serviceLinks.length} صفحات مجموعات؛ كل خدمة بسعريها (عادي ومستعجل) وعينتها في صفحة مجموعتها، في الجزء الثاني.</li>
 <li>إصدار يُختبر الآن (خمسة طلبات دمج) سيغيّر ثلاث صفحات أدوات؛ هذه الصور قبله.</li>
 <li>رقم جوال المتجر مخفي (•) في الصور والنص. لم يُسجَّل دخول ولم يُرسل أي نموذج، ورُفضت ملفات تعريف الارتباط حيث سُئل عنها.</li>
 </ul>
@@ -152,6 +155,6 @@ const main = sections.filter(s => s.group === "main"), products = sections.filte
 const sizes = {};
 sizes.part1 = await makePdf("store-review-1-front-products.pdf", cover + main.map(sectionHtml).join("") + wideHtml + products.map(sectionHtml).join(""));
 sizes.part2 = await makePdf("store-review-2-services.pdf", `<section class="cover"><h1>متجر DASHIO: صفحات الخدمات</h1><p>الجزء الثاني. وقت التصوير: ${esc(riyadh)}. الالتزام الحي ${esc(LIVE_COMMIT)}. رقم الجوال مخفي.</p></section>` + services.map(sectionHtml).join(""));
-writeFileSync(path.join(OUT, "summary.json"), JSON.stringify({ at: now.toISOString(), riyadh, liveCommit: LIVE_COMMIT, pages: sections.map(s => ({ url: s.url, slices: s.phone.parts.length, height: s.phone.height, cut: s.phone.cut })), wide: wideShots.map(w => w.url), catalog, problems, sizes }, null, 2));
+writeFileSync(path.join(OUT, "summary.json"), JSON.stringify({ services: serviceList, at: now.toISOString(), riyadh, liveCommit: LIVE_COMMIT, pages: sections.map(s => ({ url: s.url, slices: s.phone.parts.length, height: s.phone.height, cut: s.phone.cut })), wide: wideShots.map(w => w.url), catalog, problems, sizes }, null, 2));
 await browser.close();
 console.log(`problems: ${problems.length}`);

@@ -35,12 +35,27 @@ jobs:
           LIVE_COMMIT: 0bf52965 (#1011)
       - name: Encrypt and push to qa/store-review-out
         if: always()
+        env:
+          # a public key only: the matching private key never leaves the session that reads the result
+          REVIEW_PUBLIC_KEY: |
+            -----BEGIN PUBLIC KEY-----
+            MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAobqE83FDoEVYgJg3fZ3S
+            ES9kbQtftT9AieFOkp3FbmFOZp5LNmt4CsYUYE3G9X+knx8eYsS3hC4SRwAhQbpL
+            ZSnlnzxbDADu9y4/PNecavo6grkcm1Xlr3Lmc23/8MCp8S9BfDhabLsSCrZ3CKUF
+            YOlMWVVWq8A0NqJNkan1yZ3QPeurYQyT14Df/LkZBDrWtRSI1fvzDQ/DegStDbmZ
+            UWYHXOU7gnOYc9VSqvAz9Maglw3ga1RHJAx1jkgaYoWjlkrh0c4yspzMxZiXfilt
+            VKt5yzeEzmEXSI7cRY20KYTmPpQeKQ+QPNCNHsPiF+yh7f6V+8naOYBXWH/Tdf09
+            ycIsz9h6ZqnnGAJUcrXKMD0Bpz1sIHq1xItGywmEsIkihY9MyaRvw7dxU//wpvuC
+            P76pBAz+su7HrRY108aYRusdFWjwB94F+9riu/KxguzwHCkGIac0/glSiJRy4KJ4
+            tTzVwX2D72YW5yB3S72P8RqdXVRoJ7+W0u3oAM6fX3yPAgMBAAE=
+            -----END PUBLIC KEY-----
         run: |
           cd "$RUNNER_TEMP"
           tar -czf review.tgz -C review .
           openssl rand -hex 32 > k.txt
           openssl enc -aes-256-cbc -pbkdf2 -salt -in review.tgz -out review.tgz.enc -pass file:k.txt
-          openssl pkeyutl -encrypt -pubin -inkey "$GITHUB_WORKSPACE/tests/ui/store-review-pub.pem" -in k.txt -out k.enc
+          printf '%s\n' "$REVIEW_PUBLIC_KEY" > pub.pem
+          openssl pkeyutl -encrypt -pubin -inkey pub.pem -in k.txt -out k.enc
           rm -f k.txt review.tgz
           mkdir out && mv review.tgz.enc k.enc out/ && cd out
           printf '{"git":{"deploymentEnabled":false}}\n' > vercel.json
