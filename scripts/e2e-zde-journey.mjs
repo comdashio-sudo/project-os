@@ -22,6 +22,7 @@ import pg from "pg";
 import { sdk } from "../server/_core/sdk.ts";
 import { openIdForEmail } from "../server/_core/auth/emailCode.ts";
 import { ownFileOpen, storeListed } from "../shared/storeCatalog.ts";
+import { zatcaInvoice } from "./zatca-generate.ts";
 import { projectErrorMessages } from "../shared/projectErrors.ts";
 // the server answers in the visitor's language, so the refusal is known by its code or by one of that code's messages
 const isOwnFileClosed = error => typeof error === "string" && (error === "PROJECT_OS_OWN_FILE_CLOSED" || Object.values(projectErrorMessages.PROJECT_OS_OWN_FILE_CLOSED).includes(error));
@@ -104,15 +105,28 @@ const closedJourney = async (size, me) => {
   await shot(visitor.page, `${v}-1-store`);
   await card.locator('[data-cta="details"]').first().click();
   await visitor.page.waitForURL(/\/products\/zero-data-entry$/);
-  const closedPanel = visitor.page.locator('[data-own-file="closed"]');
-  check(`${v}: the tool's page says it is closed to the buyer's own file, with the form to leave a number`, await waitFor(() => closedPanel.isVisible()) && (await closedPanel.locator("form").count()) === 1);
-  const lead = visitor.page.locator('[data-cta="own-file-lead"]').first();
-  check(`${v}: the page's button leads to that form, not to a sign-in or a payment`, (await lead.getAttribute("href")) === "#lead" && (await visitor.page.locator('[data-cta="try-tool"], [data-cta="subscribe"], [data-cta="product-trial"]').count()) === 0);
+  // coordinator 2026-12-25 (#1014): the page offers the e-invoice month checker (its own gate ZDE_XML, open, not on sale); the PDF and Word reader stays
+  // closed (ZERO_DATA_ENTRY), so the page keeps the form to leave a number and no way to pay
+  const XML_OPEN = ownFileOpen("ZDE_XML");
+  check(`${v}: the e-invoice checker is open to try and the reader stays closed, as the catalogue says`, XML_OPEN && !OPEN);
+  const heldPanel = visitor.page.locator('[data-own-file="held"]');
+  check(`${v}: the tool's page keeps the form to leave a number`, await waitFor(() => heldPanel.isVisible()) && (await heldPanel.locator("form").count()) === 1);
+  const lead = visitor.page.locator('[data-cta="sale-held-lead"]').first();
+  check(`${v}: the page's second button leads to that form, not to a sign-in or a payment`, (await lead.getAttribute("href")) === "#lead");
+  const tryXml = visitor.page.locator('[data-cta="try-tool"]').first();
+  check(`${v}: the main button offers the free try on the visitor's month's files, with no timer`, (await tryXml.innerText()).trim() === "جرّبه مجاناً على ملفات شهرك" && (await visitor.page.locator('[data-cta="subscribe"], [data-cta="product-trial"]').count()) === 0, await tryXml.innerText());
+  // near the start, what it takes, what it doesn't check and where the files go (coordinator, 2026-12-25)
+  const tryLine = await visitor.page.locator("[data-try-line]").innerText().catch(() => "");
+  check(`${v}: under the button, what it takes, what it doesn't check and where the files go`, /XML/.test(tryLine) && /التوقيع الرقمي/.test(tryLine) && /ترتيب العناصر/.test(tryLine) && /لا تُحفظ/.test(tryLine), tryLine);
+  check(`${v}: the page promises no reading of PDFs or photos`, !/من PDF وWord|يقرأ الفاتورة/.test(await visitor.page.locator("main").innerText()));
   check(`${v}: no bank account or IBAN on the page`, (await visitor.page.locator("[data-iban], [data-bank-account]").count()) === 0 && !/SA84/.test(await visitor.page.locator("main").innerText()));
-  // a closed tool is not sold: no «Payment and activation» panel and no pay button on its page (the server refuses too: PROJECT_OS_OWN_FILE_CLOSED)
-  check(`${v}: the closed tool's page offers no payment`, (await visitor.page.locator('[data-payment], [data-cta="request-subscription"], [data-cta="subscribe"]').count()) === 0);
+  // not sold: no «Payment and activation» panel and no pay button on its page (the server refuses too: PROJECT_OS_SALE_HELD)
+  check(`${v}: the tool's page offers no payment`, (await visitor.page.locator('[data-payment], [data-cta="request-subscription"], [data-cta="subscribe"]').count()) === 0);
   check(`${v}: the tool's page fits the screen`, (await overflow(visitor.page)) <= 1, await overflow(visitor.page));
   await shot(visitor.page, `${v}-2-tool-page`);
+  // a visitor's press goes to sign-in, which returns to the checker
+  await tryXml.click();
+  check(`${v}: a visitor's press opens the sign-in, which returns to the e-invoice checker`, await waitFor(async () => /\/login/.test(visitor.page.url()) && /zero-data-entry%2Fxml|zero-data-entry\/xml/.test(visitor.page.url())), visitor.page.url());
   for (const way of ["/try/zero-data-entry", "/zero-data-entry/try"]) {
     await visitor.page.goto(`${BASE_URL}${way}`);
     check(`${v}: a visitor opening ${way} lands on the tool's form, before any sign-in`, await waitFor(async () => /\/products\/zero-data-entry#lead$/.test(visitor.page.url())), visitor.page.url());
@@ -124,6 +138,19 @@ const closedJourney = async (size, me) => {
     await signedIn.page.goto(`${BASE_URL}${way}`);
     check(`${v}: signed in, ${way} also lands on the form, and no file field is shown`, await waitFor(async () => /\/products\/zero-data-entry#lead$/.test(signedIn.page.url())) && (await signedIn.page.locator('input[type="file"]').count()) === 0, signedIn.page.url());
   }
+  // signed in: the checker takes the person's own XML month in the browser, answers it, holds the workbook back, and starts no try-out
+  await signedIn.page.goto(`${BASE_URL}/products/zero-data-entry`);
+  await signedIn.page.locator('[data-cta="try-tool"]').first().click();
+  check(`${v}: signed in, the press opens the e-invoice checker`, await waitFor(async () => /\/zero-data-entry\/xml$/.test(signedIn.page.url())), signedIn.page.url());
+  const where = signedIn.page.locator("[data-takes]");
+  check(`${v}: the checker says what it takes and where the files go, before the upload`, /لا يتحقق من صحة التوقيع الرقمي/.test(await where.innerText()) && /ولا تُحفظ/.test(await where.innerText()));
+  const month = [100, 101, 102].map(n => ({ name: `310000000000003_2026_T-${n}.xml`, mimeType: "application/xml", buffer: Buffer.from(zatcaInvoice(n === 101 ? "vatAmount" : null, n, { seller: "مؤسسة الاختبار", sellerVat: "310000000000003", buyerVat: "300000000000003", icv: n, id: `T-${n}` }).xml) }));
+  await signedIn.page.locator('[data-cta="zx-own"] input[type="file"]').setInputFiles(month);
+  check(`${v}: the person's own month is answered: the invoice with a wrong VAT goes back to the supplier`, await waitFor(async () => (await signedIn.page.locator("[data-counts]").count()) === 1 && /T-101/.test(await signedIn.page.locator("[data-faults]").innerText())));
+  check(`${v}: without a subscription the month's Excel file is held back`, (await signedIn.page.locator("[data-workbook-held]").count()) === 1 && (await signedIn.page.locator('[data-cta="zx-workbook"]').count()) === 0);
+  check(`${v}: the checker fits the screen`, (await overflow(signedIn.page)) <= 1, await overflow(signedIn.page));
+  await shot(signedIn.page, `${v}-3-xml-month`);
+  check(`${v}: no page error in the checker`, signedIn.errors.length === 0, signedIn.errors);
   await signedIn.context.close();
   const pdf = readFileSync(fixture("daily-report-ar-libreoffice.pdf")).toString("base64");
   for (const procedure of ["zeroDataEntry.preview", "zeroDataEntry.export"]) {

@@ -13,6 +13,10 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans
 .wrap{max-width:1240px;margin:0 auto;padding:0 20px}
 header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 0}
 .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px}
+/* owner 2026-12-23 («لم اعرف كيف اعود للقائمة»): the same way back to the store as the other tools */
+.back{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px 0 10px;border-radius:999px;background:var(--tq);color:var(--bg);font-weight:700;font-size:14px;text-decoration:none}
+.back svg{width:16px;height:16px;flex:none}[dir=ltr] .back svg{transform:scaleX(-1)}.back .bs{display:none}
+@media(max-width:520px){.back .bl{display:none}.back .bs{display:inline}header .brand{display:none}header .back{margin-inline-end:auto}}
 .brand svg{width:36px;height:36px;flex:none}
 button{font:inherit;font-size:15px;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
 button:focus-visible,input:focus-visible{outline:3px solid var(--tq);outline-offset:2px}
@@ -140,6 +144,7 @@ input:disabled,select:disabled{opacity:.55;cursor:not-allowed}
 <body>
 <div class="wrap">
   <header>
+    <a class="back" href="/products" data-back><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M7 4l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="bl" data-t="back">رجوع للمتجر</span><span class="bs" data-t="backShort">المتجر</span></a>
     <div class="brand"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#123A63"/><path d="M19 15h11a17 17 0 0 1 0 34H19z" fill="none" stroke="#fff" stroke-width="7" stroke-linejoin="round"/><rect x="35" y="37" width="15" height="6" rx="3" fill="#2ED3C6"/></svg><span>DASHIO · Profit Lens</span></div>
     <select id="lang" aria-label="Language · اللغة · زبان"><option value="ar">العربية</option><option value="en">English</option><option value="ur">اردو</option></select>
   </header>

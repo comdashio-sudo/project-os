@@ -462,7 +462,7 @@
     DK.lang = DK.pickLang(a, b, c);
   })();
   var BASE = {
-    ar: { lang: 'English', langAria: 'Switch to English', buy: 'النسخة الكاملة', trial: 'تجربة مجانية', ready: 'جاهز', dev: 'قيد التطوير',
+    ar: { back: 'رجوع للمتجر', backShort: 'المتجر', lang: 'English', langAria: 'Switch to English', buy: 'النسخة الكاملة', trial: 'تجربة مجانية', ready: 'جاهز', dev: 'قيد التطوير',
       sample: 'بيانات تجريبية للتوضيح', gateTitle: 'هذه من مزايا النسخة الكاملة', gateLead: 'أنت الآن في التجربة المجانية. جرّب كل شيء على البيانات التجريبية، وعند الشراء تُفتح لك:',
       gatePay: 'السعر لمرة واحدة وطريقة الدفع في صفحة المنتج. بعد تأكيد الدفع سجّل الدخول بالبريد الذي اشتريت به، فتُفتح النسخة الكاملة هنا.', gateGo: 'اطلب النسخة الكاملة', gateStay: 'أكمل التجربة',
       footA: 'من DASHIO · حلول رقمية جاهزة', footB: 'الحساب يجري في متصفحك ولا تُرسل بياناتك إلى أي جهة.', copied: 'نُسخ', copyFail: 'تعذّر النسخ، حدّد النص وانسخه يدوياً',
@@ -484,7 +484,7 @@
       rcScaleUndo: 'لا، المبالغ كما هي',
       rcMerge: function (col, n) { return 'في «' + col + '» ' + n + ' أسماء مكتوبة بأكثر من شكل، مثل:'; }, rcMergeYes: 'اجمع كل اسم في واحد', rcMergeNo: 'اتركها منفصلة', rcMerged: 'جمعت الأسماء المتشابهة.',
       rcChecks: 'ما فحصته في ملفك:', rcNotChecked: 'ما لم أفحصه:', rcTemplate: 'قالبنا الجاهز (Excel)' },
-    en: { lang: 'العربية', langAria: 'التبديل إلى العربية', buy: 'Full version', trial: 'Free trial', ready: 'Ready', dev: 'In development',
+    en: { back: 'Back to the store', backShort: 'Store', lang: 'العربية', langAria: 'التبديل إلى العربية', buy: 'Full version', trial: 'Free trial', ready: 'Ready', dev: 'In development',
       sample: 'Sample data for illustration', gateTitle: 'This is part of the full version', gateLead: 'You are in the free trial. Try everything on the sample data; buying unlocks:',
       gatePay: 'The one-time price and how to pay are on the product page. Once the payment is confirmed, sign in with the e-mail you bought with and the full version opens here.', gateGo: 'Ask for the full version', gateStay: 'Keep trying',
       footA: 'By DASHIO · ready digital solutions', footB: 'Everything is calculated in your browser; your data is not sent anywhere.', copied: 'Copied', copyFail: 'Copy failed. Select the text and copy it by hand',
@@ -506,7 +506,7 @@
       rcScaleUndo: 'No, the amounts are as they are',
       rcMerge: function (col, n) { return 'In “' + col + '”, ' + n + ' names are written more than one way, like:'; }, rcMergeYes: 'Merge each into one', rcMergeNo: 'Keep them apart', rcMerged: 'Merged the similar names.',
       rcChecks: 'What I checked in your file:', rcNotChecked: 'What I didn’t check:', rcTemplate: 'Our ready template (Excel)' },
-    ur: { lang: 'العربية', langAria: 'زبان', buy: 'مکمل ورژن', trial: 'مفت ٹرائل', ready: 'تیار', dev: 'زیر تعمیر',
+    ur: { back: 'اسٹور پر واپس', backShort: 'اسٹور', lang: 'العربية', langAria: 'زبان', buy: 'مکمل ورژن', trial: 'مفت ٹرائل', ready: 'تیار', dev: 'زیر تعمیر',
       sample: 'وضاحت کے لیے فرضی ڈیٹا', gateTitle: 'یہ مکمل ورژن کا حصہ ہے', gateLead: 'آپ مفت ٹرائل میں ہیں۔ فرضی ڈیٹا پر سب کچھ آزمائیں؛ خریداری کے بعد یہ کھل جاتا ہے:',
       gatePay: 'ایک بار کی قیمت اور ادائیگی کا طریقہ پروڈکٹ کے صفحے پر ہے۔ ادائیگی کی تصدیق کے بعد اسی ای میل سے سائن اِن کریں جس سے خریدا، تو مکمل ورژن یہیں کھل جائے گا۔', gateGo: 'مکمل ورژن مانگیں', gateStay: 'ٹرائل جاری رکھیں',
       footA: 'DASHIO کی طرف سے · تیار ڈیجیٹل حل', footB: 'سارا حساب آپ کے براؤزر میں ہوتا ہے؛ آپ کا ڈیٹا کہیں نہیں بھیجا جاتا۔', copied: 'کاپی ہو گیا', copyFail: 'کاپی نہیں ہو سکا۔ متن منتخب کر کے خود کاپی کریں',
@@ -808,10 +808,11 @@
     var top = document.getElementById('dk-top');
     if (top) {
       top.className = 'dk-top';
-      top.innerHTML = '<div class="wrap"><a class="dk-brand" href="' + STORE_URL + '">' + LOGO + '<span><span data-dk-name></span><small data-dk-tag></small></span></a>' +
+      top.innerHTML = '<div class="wrap"><a class="dk-back" href="' + STORE_URL + '" data-dk-back><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M7 4l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="dk-back-long" data-t="back"></span><span class="dk-back-short" data-t="backShort"></span></a><a class="dk-brand" href="' + STORE_URL + '">' + LOGO + '<span><span data-dk-name></span><small data-dk-tag></small></span></a>' +
         '<span class="dk-status" data-s="' + DK.esc(p.status || 'trial') + '" data-dk-status></span>' +
         '<select class="sm dk-langsel" id="dk-lang" aria-label="Language · اللغة · زبان">' + LANGS.map(function (l) { return '<option value="' + l + '">' + LANG_NAMES[l] + '</option>'; }).join('') + '</select>' +
         '<button type="button" class="primary sm lock" id="dk-buy"></button></div>';
+      top.querySelector('[data-dk-back]').addEventListener('click', function () { try { sessionStorage.setItem('dashio.store.restore', '1'); } catch (e) { } });
       top.querySelector('#dk-lang').addEventListener('change', function (e) { DK.setLang(e.target.value); });
       top.querySelector('#dk-buy').addEventListener('click', function () { DK.gate(); });
     }

@@ -238,6 +238,7 @@ const X3 = {
     addOwn: 'اپنی ڈیلیوری شامل کریں', addDine: 'ہال شامل کریں', lastCh: 'کم از کم ایک چینل رہتا ہے', mxPrice: 'ہال کی قیمت' }
 };
 Object.keys(X).forEach((l) => Object.assign(D[l], X[l], X3[l]));
+D.ar.perAria = 'المبيعات المكتوبة عن شهر أم أسبوع'; D.en.perAria = 'Sales typed for a month or a week'; D.ur.perAria = 'لکھی گئی فروخت مہینے کی ہے یا ہفتے کی';
 DK.init(P, D);
 
 /* ---------- state (kept only in this browser) ---------- */
@@ -253,12 +254,13 @@ let imp = { text: '', picks: {}, confirmed: null, res: null };
 let saveTimer; function persist() { if (closed) return; clearTimeout(saveTimer); saveTimer = setTimeout(() => DK.save('draft', { v: 2, S: S, sel: sel }), 300); }
 
 /* ---------- helpers ---------- */
-const $ = DK.$, esc = DK.esc, L = () => DK.lang, T = (...a) => DK.t(...a);
+const NOT_PERIOD = new Set(['bookLead', 'bookNew', 'bookNewDone']); // the price book's «last month» is a real month
+const $ = DK.$, esc = DK.esc, L = () => DK.lang, T = (k, ...a) => { const t = DK.t(k, ...a); return S && S.period === 'week' && !NOT_PERIOD.has(k) ? E.weekly(L(), t) : t; };
 const nm = (x) => E.name(x, L());
 const M = (n, d) => E.money(L(), n, d);
 const pc = (x, d) => E.pct(x, d);
 const val = (v) => v === null || v === undefined ? '' : String(v);
-const ET = () => E.TXT[L()] || E.TXT.ar;
+const ET = () => E.txtFor(L(), S);
 const CLS_COLOR = { star: '#2ED3C6', workhorse: '#7FB2FF', puzzle: '#FFC857', dead: '#FF7A7A' };
 // Lines the engine shows net of VAT when the restaurant is VAT-registered (the input VAT is reclaimed), and the fee lines it shows with VAT added
 // on top when it is not (a rate typed before VAT). The card names each, so the printed lines add up to the profit for a reader with a calculator.
@@ -379,7 +381,7 @@ function drawDishbar() {
 }
 function drawDishForm() {
   const d = curDish(); if (!d) { $('#dishForm').innerHTML = ''; return; }
-  const f = (key, label, unit) => '<label' + (key === 'name' ? ' class="wide"' : '') + '><span>' + esc(T(label)) + '</span><div class="field">' + (key === 'name' ? '<input data-d="name" type="text" placeholder="' + esc(T('phDish')) + '" value="' + esc(nm(d.name)) + '">' : box(pDish(sel, key), d[key], ' data-d="' + key + '"')) + (unit ? '<span>' + esc(T(unit)) + '</span>' : '') + '</div>' + (key === 'name' ? '' : after(pDish(sel, key))) + '</label>';
+  const f = (key, label, unit) => '<label' + (key === 'name' ? ' class="wide"' : '') + '><span>' + esc(T(label)) + '</span><div class="field">' + (key === 'name' ? '<input data-d="name" type="text" placeholder="' + esc(T('phDish')) + '" value="' + esc(nm(d.name)) + '">' : box(pDish(sel, key), d[key], ' data-d="' + key + '"')) + (key === 'qty' ? '<select id="perSel" class="per" aria-label="' + esc(T('perAria')) + '"><option value="month"' + (S.period === 'week' ? '' : ' selected') + '>' + esc(DK.t('perMonth')) + '</option><option value="week"' + (S.period === 'week' ? ' selected' : '') + '>' + esc(E.weekly(L(), DK.t('perMonth'))) + '</option></select>' : unit ? '<span>' + esc(T(unit)) + '</span>' : '') + '</div>' + (key === 'name' ? '' : after(pDish(sel, key))) + '</label>';
   const sold = '<fieldset class="soldon"><legend>' + esc(T('soldOn')) + '</legend>' + S.channels.map((c) => '<label class="toggle"><input type="checkbox" data-off="' + esc(c.id) + '"' + (d.off && d.off[c.id] ? '' : ' checked') + '><span>' + esc(nm(c.name)) + '</span></label>').join('') + '</fieldset>';
   $('#dishForm').innerHTML = '<div class="dishform">' + f('name', 'dishName') + f('price', 'price', 'sar') + f('qty', 'qty', 'perMonth') + f('packaging', 'pack', 'sar') + f('labour', 'labour', 'sar') + '</div>' + sold +
     '<p class="dmsg" id="dishMsg" hidden></p>' + (S.dishes.length > 1 ? '<div class="row" style="margin-top:10px"><button type="button" class="sm ghost" id="delDish">' + esc(T('delDish')) + '</button></div>' : '');
@@ -601,7 +603,8 @@ function drawTab() {
   if (tab === 'book') drawBook();
   paintFields(); lockIfClosed();
 }
-function drawAll() { compute(); drawBar(); drawKpis(); drawMatrix(); drawReading(); drawTab(); }
+function perStatic() { if (!S) return; document.querySelectorAll('main [data-t]').forEach((el) => { el.textContent = T(el.getAttribute('data-t')); }); }
+function drawAll() { perStatic(); compute(); drawBar(); drawKpis(); drawMatrix(); drawReading(); drawTab(); }
 let raf = 0;
 function refresh(full) { // after typing: recompute and redraw outputs, never the field being typed in
   cancelAnimationFrame(raf); raf = requestAnimationFrame(() => {
@@ -685,6 +688,7 @@ document.querySelector('main').addEventListener('input', (e) => {
 });
 document.querySelector('main').addEventListener('change', (e) => {
   const el = e.target; if (closed) return;
+  if (el.id === 'perSel') { change(() => { if (el.value === 'week') S.period = 'week'; else delete S.period; }); return; }
   if (el.tagName === 'SELECT' && el.dataset.i !== undefined) { curDish().ingredients[+el.dataset.i][el.dataset.k] = el.value; prev = null; refresh(true); }
   if (el.type === 'checkbox' && el.dataset.c) { chById(el.dataset.c).packaging = el.checked; prev = null; compute(); drawTab(); refresh(); }
   if (el.type === 'checkbox' && el.dataset.off) { const d = curDish(); d.off = d.off || {}; if (el.checked) delete d.off[el.dataset.off]; else d.off[el.dataset.off] = true; prev = null; refresh(); }
