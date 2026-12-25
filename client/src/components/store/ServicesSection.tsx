@@ -1,7 +1,7 @@
 import { useLanguage } from "@/contexts/LanguageContext";
 import { trpc } from "@/lib/trpc";
 import { forBuyers } from "@shared/storeCatalog";
-import { AI_SERVICES, aiServicePath, SERVICE_GROUPS, SERVICE_SPEEDS, SERVICES_PATH, STORE_SERVICES, serviceGroupPath, serviceHalalas, servicePath, servicesOf, speedDays, speedHalalas, workingDays, type AiState, type ServiceGroupId, type ServiceSpeed, type StoreService } from "@shared/storeServices";
+import { AI_SERVICES, aiServicePath, LEAD_SERVICES, SERVICE_GROUPS, SERVICE_SPEEDS, SERVICES_PATH, STORE_SERVICES, serviceById, serviceGroupPath, serviceHalalas, servicePath, servicesOf, speedDays, speedHalalas, workingDays, type AiState, type ServiceGroupId, type ServiceSpeed, type StoreService } from "@shared/storeServices";
 import React from "react";
 import { Link } from "wouter";
 import { storeMoney, withVat } from "./money";
@@ -76,6 +76,31 @@ export function ServiceGroups({ except }: { except?: ServiceGroupId }) {
   );
 }
 
+// one still line drawing per leading service, in its group's colour
+const LEAD_ART: Record<string, string> = {
+  automation: "M5 8h6M5 14h4M20 5v5h-5M20 10a8 8 0 1 0 1 6",
+  documents: "M4 3h8l4 4v5M4 3v18h6M7 9h5M7 13h3M13 14h9v7h-9zM13 17.5h9M17.5 14v7",
+  dashboards: "M3 4h20v15H3zM8 15v-4M13 15V8M18 15v-5M9 22h8",
+  "site-test": "M3 4h20v12h-7M3 4v12h5M3 8h20M12 18a4 4 0 1 0 0-.1M15 21l3 3",
+  "app-repair": "M7 2h12v22H7zM11 21h4M10 11l2.5 2.5L17 9",
+};
+/** The five services the store leads with: what comes out of each, and its lowest price before VAT or that it is priced on request. */
+export function LeadServices() {
+  const { language } = useLanguage();
+  const t = serviceWords(language);
+  const rows = useServiceRows();
+  return (
+    <ol className="sv-lead" aria-label={t.leadTitle}>{LEAD_SERVICES.map(lead => {
+      const from = lead.from?.map(id => serviceById(id)!), price = from ? storeMoney(lowest(from, rows), language) : "";
+      return <li key={lead.id}><Link href={lead.path} data-lead={lead.id} data-service-group={lead.group}>
+        <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d={LEAD_ART[lead.id]} fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        <span className="sv-lead-text"><strong>{lead.name[language]}</strong><span>{lead.line[language]}</span></span>
+        {from ? <span className="sv-from">{language === "ur" ? `${price} ${from.length > 1 ? t.from : ""}`.trim() : `${from.length > 1 ? `${t.from} ` : ""}${price}`} <small>{t.beforeVat}</small></span> : <StateBadge state="quote" />}
+      </Link></li>;
+    })}</ol>
+  );
+}
+
 const CHECK = <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 9.5l4 4 8-9" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 export function ServiceFacts() {
   const { language } = useLanguage();
@@ -101,6 +126,8 @@ export function ServicesSection() {
         <Link href={`${SERVICES_PATH}#order`} className="sl-btn sl-btn-main" data-cta="order-service">{t.order}</Link>
       </div>
       <ServiceFacts />
+      <LeadServices />
+      <h3 className="sv-all">{t.everything}</h3>
       <ServiceGroups />
     </div></section>
   );

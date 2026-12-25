@@ -14,15 +14,16 @@ export type ServiceGroup = { id: ServiceGroupId; title: ServiceWords; line: Serv
 
 const w = (ar: string, en: string, ur: string): ServiceWords => ({ ar, en, ur });
 
+// The groups any business can use come first, the engineering ones after them (owner, 2026-12-25 «ابدأ فوراً بالخدمات الخمس»).
 export const SERVICE_GROUPS: readonly ServiceGroup[] = [
-  { id: "planning", title: w("التخطيط والجدولة", "Planning and scheduling", "منصوبہ بندی اور شیڈول"), line: w("جدول مشروعك يُبنى أو يُفحص أو يُحلَّل، على Primavera P6.", "Your project schedule built, checked or analysed, in Primavera P6.", "آپ کے پروجیکٹ کا شیڈول Primavera P6 میں بنایا، جانچا یا تجزیہ کیا جاتا ہے۔") },
-  { id: "dashboards", title: w("اللوحات والتقارير", "Dashboards and reports", "ڈیش بورڈز اور رپورٹس"), line: w("أرقامك في صفحة تُقرأ في دقيقة.", "Your figures on a page you read in a minute.", "آپ کے اعداد ایک صفحے پر، ایک منٹ میں پڑھیں۔") },
   { id: "automation", title: w("الأتمتة والتطبيقات", "Automation and apps", "آٹومیشن اور ایپس"), line: w("العمل الذي يتكرر كل أسبوع ينجز نفسه.", "The work you repeat every week does itself.", "ہر ہفتے دہرایا جانے والا کام خود ہو جاتا ہے۔") },
   { id: "data", title: w("البيانات والمستندات", "Data and documents", "ڈیٹا اور دستاویزات"), line: w("ملفات مبعثرة تصير جدولاً واحداً نظيفاً.", "Scattered files become one clean table.", "بکھری فائلیں ایک صاف جدول بن جاتی ہیں۔") },
-  { id: "cost", title: w("التكلفة والمستخلصات", "Cost and payment claims", "لاگت اور ادائیگی کے بل"), line: w("تعرف الفرق بالريال قبل أن توقّع.", "Know the difference in riyals before you sign.", "دستخط سے پہلے ریال میں فرق جانیں۔") },
-  { id: "real-estate", title: w("التطوير العقاري", "Real-estate development", "رئیل اسٹیٹ ڈیولپمنٹ"), line: w("كم تدفع في الأرض، ومتى يعود مالك.", "What to pay for the land, and when your money comes back.", "زمین کی کتنی قیمت دیں، اور رقم کب واپس آئے گی۔") },
+  { id: "dashboards", title: w("اللوحات والتقارير", "Dashboards and reports", "ڈیش بورڈز اور رپورٹس"), line: w("أرقامك في صفحة تُقرأ في دقيقة.", "Your figures on a page you read in a minute.", "آپ کے اعداد ایک صفحے پر، ایک منٹ میں پڑھیں۔") },
   // the owner's order of 2026-12-23 («اريد ان تكون لدي هذه الخدمات»): its services are in AI_SERVICES below, each with its own state
   { id: "ai", title: w("خدمات الذكاء الاصطناعي", "AI services", "مصنوعی ذہانت کی خدمات"), line: w("كل خدمة بحالتها الحقيقية: ما تطلبه اليوم، وما نسعّره لك، وما نعمل عليه.", "Each service in its true state: what you can order today, what we price for you, and what we are working on.", "ہر سروس اپنی اصل حالت کے ساتھ: جو آج منگوا سکتے ہیں، جس کی قیمت لکھ کر دیتے ہیں، اور جس پر کام جاری ہے۔") },
+  { id: "planning", title: w("التخطيط والجدولة", "Planning and scheduling", "منصوبہ بندی اور شیڈول"), line: w("جدول مشروعك يُبنى أو يُفحص أو يُحلَّل، على Primavera P6.", "Your project schedule built, checked or analysed, in Primavera P6.", "آپ کے پروجیکٹ کا شیڈول Primavera P6 میں بنایا، جانچا یا تجزیہ کیا جاتا ہے۔") },
+  { id: "cost", title: w("التكلفة والمستخلصات", "Cost and payment claims", "لاگت اور ادائیگی کے بل"), line: w("تعرف الفرق بالريال قبل أن توقّع.", "Know the difference in riyals before you sign.", "دستخط سے پہلے ریال میں فرق جانیں۔") },
+  { id: "real-estate", title: w("التطوير العقاري", "Real-estate development", "رئیل اسٹیٹ ڈیولپمنٹ"), line: w("كم تدفع في الأرض، ومتى يعود مالك.", "What to pay for the land, and when your money comes back.", "زمین کی کتنی قیمت دیں، اور رقم کب واپس آئے گی۔") },
 ];
 
 export const STORE_SERVICES: readonly StoreService[] = [
@@ -72,6 +73,18 @@ export const serviceGroupPath = (group: ServiceGroupId) => `${SERVICES_PATH}/${g
 export const serviceAnchor = (id: string) => id.toLowerCase().replace(/_/g, "-");
 export const servicePath = (service: Pick<StoreService, "id" | "group">) => `${serviceGroupPath(service.group)}#${serviceAnchor(service.id)}`;
 export const aiServicePath = (service: Pick<AiService, "id">) => `${serviceGroupPath("ai")}#${serviceAnchor(service.id)}`;
+/** The services with a page of their own: a worked sample the buyer can try and open (input beside output). */
+export const SAMPLE_PATHS: Readonly<Record<string, string>> = { DOCS_TO_EXCEL: "/services/documents-to-excel" };
+/** The five services the store leads with, in the owner's order (2026-12-25): automation, documents, dashboards, site testing, repair of AI-built apps. A priced one
+ *  names the services its lowest price is read from; the other two are on quote until he approves a price. */
+export type LeadService = { id: string; group: ServiceGroupId; from?: readonly string[]; path: string; name: ServiceWords; line: ServiceWords };
+export const LEAD_SERVICES: readonly LeadService[] = [
+  { id: "automation", group: "automation", from: ["APPS_SCRIPT_TASK", "SMALL_AUTOMATION"], path: "/services/automation", name: w("أتمتة مهمة متكررة", "A repeated job, automated", "دہرائے جانے والے کام کی آٹومیشن"), line: w("تقرير أو تذكير ينجز نفسه في موعده.", "A report or a reminder that does itself, on time.", "رپورٹ یا یاد دہانی جو خود وقت پر ہو جائے۔") },
+  { id: "documents", group: "data", from: ["DOCS_TO_EXCEL"], path: SAMPLE_PATHS.DOCS_TO_EXCEL, name: w("تحويل المستندات إلى Excel", "Documents to Excel", "دستاویزات سے Excel"), line: w("فواتير وسندات ممسوحة تصير جدولاً مطابقاً لمصدره.", "Scanned invoices and notes become a table matched to its source.", "اسکین شدہ انوائس اور رسیدیں ماخذ سے ملا ہوا جدول بنتی ہیں۔") },
+  { id: "dashboards", group: "dashboards", from: ["POWER_BI_ONE_PAGE", "EXCEL_DASHBOARD", "POWER_BI"], path: "/services/dashboards", name: w("لوحة لبياناتك", "A dashboard for your data", "آپ کے ڈیٹا کا ڈیش بورڈ"), line: w("أرقامك في صفحة Power BI أو Excel تُقرأ في دقيقة.", "Your figures on a Power BI or Excel page you read in a minute.", "آپ کے اعداد Power BI یا Excel کے ایک صفحے پر۔") },
+  { id: "site-test", group: "ai", path: "/services/ai#ai-site-test", name: w("اختبار موقعك أو تطبيقك", "Your website or app tested", "آپ کی ویب سائٹ یا ایپ کی جانچ"), line: w("قائمة أعطال بصورها قبل أن يصطدم بها عميلك.", "A list of faults with pictures, before your customer meets them.", "تصاویر کے ساتھ خرابیوں کی فہرست، گاہک سے پہلے۔") },
+  { id: "app-repair", group: "ai", path: "/services/ai#ai-app-repair", name: w("إصلاح تطبيق بُني بالذكاء", "An AI-built app repaired", "AI سے بنی ایپ کی مرمت"), line: w("تطبيقك يعمل لعملائك أيضاً، لا عندك وحدك.", "Your app works for your customers too, not only for you.", "آپ کی ایپ صرف آپ کے پاس نہیں، گاہکوں کے پاس بھی چلے۔") },
+];
 export const serviceById = (id: string | null | undefined) => STORE_SERVICES.find(service => service.id === id) ?? null;
 export const servicesOf = (group: ServiceGroupId) => STORE_SERVICES.filter(service => service.group === group);
 
