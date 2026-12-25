@@ -61,7 +61,7 @@
 /* The reminders' worked sample (ReminderSample.tsx, pages/ServiceAutomation.tsx) stands on the same white page. */
 .rm-day b{min-width:190px}
 .db-tiles>div[data-ask]{background:#FFF3D6;border-top-color:#A86A00}
-.rm-pair{display:grid;gap:22px;grid-template-columns:minmax(0,1fr)}
+.rm-pair{display:grid;gap:22px;margin-top:20px;grid-template-columns:minmax(0,1fr)}
 .rm-pair h3{margin:0 0 10px;font:800 18px/1.5 var(--sl-display)}
 .rm-mails{display:grid;gap:10px;margin:0;padding:0;list-style:none}
 .rm-mails li{padding:12px 16px;border:1px solid #C6D0DC;border-radius:4px 14px 14px 14px}

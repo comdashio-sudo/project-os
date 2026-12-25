@@ -44,7 +44,7 @@ describe("a dashboard from your data, on its own page (owner, 2026-12-25)", () =
     [["839", "999"], ["559", "669"], ["1,669", "1,999"]].forEach((prices, index) => { for (const price of prices) expect(boxes[index], price).toContain(price); });
     expect(container.querySelector('[data-order="form"] .sv-chosen')?.textContent).toContain("839");
     expect(container.querySelector('[data-cta="open-sample"]')?.getAttribute("href")).toBe("/store/samples/sales-dashboard.xlsx");
-    expect(container.querySelector(".dx-honest")?.textContent).toMatch(/Power BI.*ليست في هذا المثال/);
+    expect(container.querySelector(".dx-honest")?.textContent).toMatch(/ولم نفتحه بعد في برنامج Excel نفسه.*Power BI.*ليست في هذا المثال/);
     expect(container.querySelector("[data-sample]")?.textContent).toContain("مختلق");
   });
 
