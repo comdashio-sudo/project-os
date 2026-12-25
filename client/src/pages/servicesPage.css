@@ -9,6 +9,12 @@
 .sv-crumbs{display:flex;flex-wrap:wrap;gap:4px 18px;margin-bottom:6px}
 .sv-crumbs a{display:inline-flex;align-items:center;min-height:44px;color:var(--sl-soft);font-size:15px}
 .sv-hero-count{margin-top:14px;color:var(--sv);font-weight:700}
+/* the price right under the title (ServicePriceTop.tsx) */
+.sv-top{max-width:560px;margin:16px 0 0}
+.sv-top-name{margin:0 0 8px;color:var(--sl-soft);font-size:15px;line-height:1.7}.sv-top-name b{color:#fff}
+.sv-top .sv-speeds>span{padding:10px 12px;background:var(--sl-night)}
+.sv-top .sv-speeds b{font-size:clamp(20px,1.8vw,25px)}
+.sv-top-note{margin:10px 0 0;color:var(--sl-soft);font-size:14.5px;line-height:1.75}
 @media (min-width:1000px){.sv-hero>.sl-wrap{grid-template-columns:minmax(0,1fr) minmax(0,1.08fr)}}
 .sv-page[data-group=planning] .sv-hero{background:#0F2F52 linear-gradient(180deg,transparent 40%,#0B2341)}
 .sv-page[data-group=dashboards] .sv-hero{background:linear-gradient(100deg,#0B1A2E 30%,#0F4A55)}

@@ -21,6 +21,21 @@ beforeAll(() => {
 });
 afterEach(() => { cleanup(); state.language = "ar"; state.group = undefined; state.items = []; state.isSuccess = false; state.error = null; state.mutate.mockClear(); window.location.hash = ""; }); // a press on an «#order» link leaves its anchor in the address, which the next page would scroll to
 
+describe("the price stands right under the title of every page a service is ordered from (critic's walk, 26 Dec 2026)", () => {
+  it.each(SERVICE_GROUPS.filter(group => group.id !== "ai").map(group => group.id))("%s: its lowest-priced service by name, both totals with VAT as the large figures", id => {
+    state.group = id;
+    const { container } = render(<Services />);
+    const top = container.querySelector(".sl-h1")?.nextElementSibling as HTMLElement;
+    const lowest = servicesOf(id).reduce((low, service) => (service.halalas < low.halalas ? service : low));
+    expect(top.dataset.priceTop).toBe(lowest.id);
+    expect(top.textContent).toContain(lowest.name.ar);
+    const total = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2 }).format((lowest.halalas * 1.15) / 100);
+    expect(top.querySelector('[data-speed="normal"] b')?.textContent).toContain(total);
+    expect(top.querySelectorAll(".sv-speeds em")).toHaveLength(2);
+    expect(top.textContent).toMatch(/من وصول دفعك وملفاتك.*واتساب/);
+  });
+});
+
 describe("the services on the store's front (owner, 2026-12-24 «جهّز قسم الخدمات»)", () => {
   it("shows the seven groups with every service, its two speeds side by side with the price before and with VAT and the days, and the way to its own place", () => {
     const { container } = render(<ServicesSection />);
