@@ -8,6 +8,7 @@ import { PageGate, PermissionProvider } from "./lib/permissions";
 import { IMPORT_HUB_READERS, REPORTS_HUB_READERS, SITE_HUB_READERS, type PageKey } from "@shared/pageAccess";
 import { RouteBoundary } from "./components/RouteBoundary";
 import { useDropFirstPaint } from "./components/store/firstPaint";
+import { preloadAllScenes, preloadScene } from "./components/store/scenes/preload";
 import { isFramedPath } from "./components/framedPath";
 import { ClosedTry } from "./components/store/ClosedTry";
 import { ownFileOpen, ownFileOpenSlug } from "@shared/storeCatalog";
@@ -50,9 +51,12 @@ const LazyProductDetail = storePage(lazy(() => loadProductDetail().then(module =
 function ProductDetail(props: any) { const Ready = productDetailModule?.default; return Ready ? <Suspense fallback={<StoreSkeleton />}><Ready {...props} /></Suspense> : <LazyProductDetail {...props} />; }
 function useProductDetailPreload() {
   useEffect(() => {
-    const toProduct = (target: EventTarget | null) => target instanceof Element && Boolean(target.closest('a[href^="/products/"]'));
-    const onIntent = (event: Event) => { if (toProduct(event.target)) void preloadProductDetail(); };
-    const onHover = (event: PointerEvent) => { if (event.pointerType === "mouse" && toProduct(event.target)) void preloadProductDetail(); };
+    // the offer's own working scene comes with it (components/store/scenes/registry.ts): after a tap the page waits for that file too, and
+    // nothing drawn at build time covers the wait then (live 2026-12-25: the first tap on a computer stayed at 939 ms with the page's code alone)
+    const productOf = (target: EventTarget | null) => target instanceof Element ? target.closest<HTMLAnchorElement>('a[href^="/products/"]') : null;
+    const preload = (link: HTMLAnchorElement) => { void preloadProductDetail(); void preloadScene(link.getAttribute("href")); };
+    const onIntent = (event: Event) => { const link = productOf(event.target); if (link) preload(link); };
+    const onHover = (event: PointerEvent) => { const link = productOf(event.target); if (event.pointerType === "mouse" && link) preload(link); };
     document.addEventListener("pointerdown", onIntent, { capture: true, passive: true });
     document.addEventListener("touchstart", onIntent, { capture: true, passive: true });
     document.addEventListener("focusin", onIntent, { capture: true });
@@ -63,7 +67,7 @@ function useProductDetailPreload() {
       // the idle load is for a computer only: on a phone it would add the product page's code to every first visit on a weak line (the release check
       // counts those bytes), so a phone loads it on the touch itself
       if (saveData || !window.matchMedia?.("(pointer: fine)").matches || !["/", "/products"].includes(window.location.pathname)) return;
-      const run = () => void preloadProductDetail();
+      const run = () => { void preloadProductDetail(); void preloadAllScenes(); };
       idle = typeof window.requestIdleCallback === "function" ? window.requestIdleCallback(run, { timeout: 4000 }) : globalThis.setTimeout(run, 2000) as unknown as number;
     };
     if (document.readyState === "complete") whenIdle(); else window.addEventListener("load", whenIdle, { once: true });
