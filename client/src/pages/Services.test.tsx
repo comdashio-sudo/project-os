@@ -36,13 +36,13 @@ describe("the services on the store's front (owner, 2026-12-24 «جهّز قسم
     expect(container.querySelector('[data-cta="order-service"]')?.getAttribute("href")).toBe("/services#order");
   });
 
-  it("leads with the owner's five, in his order, before the groups; a priced one shows its lowest price and a quoted one no price (2026-12-25)", () => {
+  it("leads with the owner's five, documents first, before the groups; a priced one shows its lowest price and a quoted one no price (2026-12-25)", () => {
     for (const page of [<ServicesSection key="front" />, <Services key="page" />]) {
       const { container } = render(page);
       const five = Array.from(container.querySelectorAll("a[data-lead]"));
-      expect(five.map(link => link.getAttribute("data-lead"))).toEqual(["automation", "documents", "dashboards", "site-test", "app-repair"]);
+      expect(five.map(link => link.getAttribute("data-lead"))).toEqual(["documents", "automation", "dashboards", "site-test", "app-repair"]);
       expect(five.map(link => link.getAttribute("href"))).toEqual(LEAD_SERVICES.map(lead => lead.path));
-      ["419", "559", "559"].forEach((price, index) => expect(five[index].textContent, String(index)).toContain(price));
+      ["199", "419", "559"].forEach((price, index) => expect(five[index].textContent, String(index)).toContain(price));
       for (const link of five.slice(3)) { expect(link.textContent).toContain("بعرض سعر"); expect(link.textContent).not.toMatch(/ريال|\d/); }
       expect(five[4].compareDocumentPosition(container.querySelector("article[data-service-group]")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
       cleanup();
@@ -195,7 +195,8 @@ describe("ordering a service", () => {
         for (const group of [undefined, ...SERVICE_GROUPS.map(item => item.id)]) {
           state.group = group;
           const { container } = render(<><ServicesSection /><Services /></>);
-          const text = container.textContent ?? "";
+          // each text by itself, so figures drawn side by side do not read as one long number
+          const text = Array.from(container.querySelectorAll("*")).flatMap(node => Array.from(node.childNodes).filter(child => child.nodeType === Node.TEXT_NODE).map(child => child.textContent ?? "")).join("\n");
           for (const part of paid[language]) expect(text, `${language} ${group}`).toContain(part);
           expect(text, `${language} ${group}`).not.toMatch(/\bIBAN\b|آيبان|\bSA\d{2}|\d{10,}|visa|mastercard|\bmada\b|apple pay/i);
           cleanup();

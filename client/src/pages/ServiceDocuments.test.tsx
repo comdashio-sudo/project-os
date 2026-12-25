@@ -38,15 +38,21 @@ describe("documents to Excel, on its own page (owner, 2026-12-25)", () => {
     expect(container.querySelector(".dx-copy")?.textContent).toContain("نسخة من الصفحة 3");
   });
 
-  it("holds the approved price at both speeds, the order form filled, both files, and no word of an offer the owner has not approved", () => {
+  it("holds both sizes at their approved prices and speeds, opens the form on the smaller one, and says when we answer with a price instead (owner, 2026-12-25 «نعم، بالسعرين»)", () => {
     const { container } = render(<ServiceDocuments />);
-    const text = container.textContent ?? "";
-    for (const part of ["559", "669"]) expect(container.querySelector(".sv-buy")?.textContent).toContain(part);
-    expect(container.querySelector('[data-order="form"] .sv-chosen')?.textContent).toContain("559");
+    const [small, large] = Array.from(container.querySelectorAll(".sv-buy")).map(box => box.textContent ?? "");
+    for (const part of ["199", "228.85", "279", "320.85", "يوما عمل", "يوم عمل واحد"]) expect(small, part).toContain(part);
+    for (const part of ["559", "669"]) expect(large, part).toContain(part);
+    const form = container.querySelector('[data-order="form"]') as HTMLElement;
+    expect(form.querySelector(".sv-chosen")?.textContent).toContain("199");
+    expect(form.querySelector("[data-quote-instead]")?.textContent).toMatch(/خط اليد.*بسعر/);
+    fireEvent.click(container.querySelectorAll('[data-cta="order-this"]')[1]);
+    expect(form.querySelector(".sv-chosen")?.textContent).toContain("559");
+    expect(container.querySelector("#docs-to-excel-100 .sv-outside")?.textContent).toMatch(/خط اليد.*الترجمة/);
     expect(container.querySelector('[data-cta="open-sample"]')?.getAttribute("href")).toBe("/store/samples/documents-to-excel.xlsx");
     expect(container.querySelector('[data-cta="open-scans"]')?.getAttribute("href")).toBe("/store/samples/documents-scans.pdf");
-    expect(text).not.toMatch(/\b199\b|100%|نضمن/);
-    expect(text).toContain("خط اليد");
+    expect(container.textContent).not.toMatch(/100%|نضمن/);
+    expect(container.querySelector("[data-sample]")?.textContent).toContain("مختلق");
   });
 
   it("no Arabic on the English page but the names copied from the paper", () => {
