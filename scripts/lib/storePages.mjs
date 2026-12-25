@@ -20,7 +20,9 @@ export function pageAssets(manifest, key) {
     for (const css of chunk.css ?? []) styles.push(css);
     for (const imported of chunk.imports ?? []) walk(imported);
   };
-  walk(key);
+  // a page that another page imports too is a shared chunk, keyed by its name and not its source path (manifestKey); live 2026-12-25: #993's documents
+  // page imports Services.tsx, and the release stopped at "src/pages/Services.tsx is not in the Vite manifest"
+  walk(manifest[key] ? key : manifestKey(manifest, key));
   if (!scripts.length) throw new Error(`storePages: ${key} is not in the Vite manifest`);
   return { scripts: [...new Set(scripts)], styles: [...new Set(styles)] };
 }

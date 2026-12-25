@@ -30,7 +30,7 @@ export const TRYOUTS_UR: Record<string, string> = {
   "A CV in three looks and two languages": "سی وی تین انداز اور دو زبانوں میں",
   "What your CV proves and what it lacks": "آپ کی سی وی کیا ثابت کرتی ہے اور کیا کم ہے",
   "A check for gaps and figures": "خالی وقفوں اور اعداد کی جانچ",
-  "Practise the interview aloud, with a follow-up on every part you forgot": "انٹرویو کی بول کر مشق، اور ہر بھولے ہوئے حصے پر اگلا سوال",
+  "Practise interview questions against the clock, judge your own answer, then complete every part you forgot": "وقت کے ساتھ انٹرویو کے سوالوں کی مشق کریں، اپنا جواب خود جانچیں، پھر ہر بھولا ہوا حصہ مکمل کریں",
   "Questions for three jobs": "تین نوکریوں کے سوال",
   "The time of each answer": "ہر جواب کا وقت",
   "A report on where to start": "رپورٹ کہ کہاں سے شروع کریں",

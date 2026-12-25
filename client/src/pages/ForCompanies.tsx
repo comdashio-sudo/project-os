@@ -11,8 +11,9 @@ import "./Products.store.css";
 import "@/components/store/liveShift.css";
 
 // The store's place for companies (owner, 2026-12-23: «لا أضيع صفقة كبيرة»). A company owner sees in seconds what each full platform does, its modules, how
-// it is priced, and asks for a quote or a demo. Only prices already approved and live are written (TASLEEM Money: 99 a project a month or 45 a valuation);
-// everything else says «on request». The request reaches the owner by e-mail at once (server/storeLeads.ts submitCompanyQuote), and two signs of serious
+// it is priced, and asks for a quote or a demo. Only prices already approved and published are written: TASLEEM's plans as its own pricing page states them
+// (read 2026-12-25: list price, founders' price and set-up fee, for a project of 51 to 200 units), and TASLEEM Money's, which is under test and not on sale yet.
+// DASHIO's own subscription says «on request». The request reaches the owner by e-mail at once (server/storeLeads.ts submitCompanyQuote), and two signs of serious
 // interest with nothing personal in them are sent once each: the prices seen again, and the form started and left unsent.
 export const FOR_COMPANIES_PATH = "/for-companies";
 const VIEWS_KEY = "dashio.companies.views";
@@ -165,8 +166,8 @@ const WORDS = {
         modules: ["الموقع والجودة والتوريد والعقود في منصة واحدة", "التقارير الأسبوعية والشهرية والجدول الحي", "الربحية لكل مشروع", "لوحة المحفظة وسجل المخاطر لمكتب إدارة المشاريع", "اللوحة التنفيذية والاستراتيجية للإدارة العليا", "كل شركة معزولة عن غيرها في قاعدة البيانات"],
         prices: [["الاشتراك", "لكل شركة"], ["السعر", "بعرض سعر"]], priceNote: "يُحسب على عدد المشاريع والمستخدمين والوحدات التي تحتاجها، ويُفعَّل بعد الاتفاق." },
       { title: "تسليم: تسليمات المشروع ومستخلصاته", line: "منصة تسليمات المشاريع في السعودية: طلبات الفحص وتقارير عدم المطابقة والتعليمات والاعتمادات والتقرير اليومي والإغلاق، ومراجعة المستخلصات قبل اعتمادها.",
-        modules: ["طلبات الفحص (WIR) وتقارير عدم المطابقة (NCR) والتعليمات (SI)", "مسار الاعتمادات بين المقاول والاستشاري والمالك", "التقرير اليومي ومتابعة الموقع", "ملفات الإغلاق والتسليم", "Money: مراجعة المستخلص مقابل العقد قبل اعتماده"],
-        prices: [["Money لكل مشروع", "99 ريالاً شهرياً"], ["Money لكل مستخلص", "45 ريالاً"], ["باقات تسليم الأخرى", "بعرض سعر"]], priceNote: "سعرا Money معتمدان ومعمول بهما على تسليم. بقية الباقات على قدر مشاريعك." },
+        modules: ["طلبات الفحص (WIR) وتقارير عدم المطابقة (NCR) والتعليمات (SI)", "مسار الاعتمادات بين المقاول والاستشاري والمالك", "التقرير اليومي ومتابعة الموقع", "ملفات الإغلاق والتسليم", "Money (قيد الاختبار): مراجعة المستخلص مقابل العقد قبل اعتماده"],
+        prices: [["باقة التسليمات", "4,000 ريال شهرياً، وللمؤسسين 2,000"], ["باقة التحكم", "6,000 ريال شهرياً، وللمؤسسين 3,000"], ["باقة المستخلصات", "9,000 ريال شهرياً، وللمؤسسين 4,500"], ["التأسيس، مرة واحدة", "10,000 ريال، وللمستخلصات 15,000"], ["Money، قيد الاختبار ولا يُباع بعد", "99 ريالاً شهرياً للمشروع، أو 45 ريالاً للمستخلص"]], priceNote: "أسعار الباقات لمشروع من 51 إلى 200 وحدة، قبل ضريبة القيمة المضافة 15%. سعر المؤسسين نصف السعر لأول 12 شهراً، لعشرة مقاعد، وينتهي في 31 ديسمبر 2026. بقية الأحجام والشروط على موقع تسليم." },
     ],
     howTitle: "كيف يُسعَّر اشتراك شركتك", how: [["أخبرنا عن شركتك", "عدد المشاريع والفريق وما تحتاجه، في دقيقتين."], ["نرسل لك العرض", "سعراً مكتوباً على قدر مشاريعك، مع عرض توضيحي إن أردت."], ["نفعّل منصتك", "بعد الاتفاق، ونهيّئ مشروعك الأول معك."]] as [string, string][],
     formTitle: "اطلب عرض سعر أو عرضاً توضيحياً", formLine: "نتواصل معك على واتساب أو بالاتصال، عادة في اليوم نفسه.",
@@ -186,8 +187,8 @@ const WORDS = {
         modules: ["Site, quality, supply and contracts on one platform", "Weekly and monthly reports and the live schedule", "Profitability per project", "The portfolio board and the risk register for the PMO", "The executive and strategy boards for senior management", "Each company is kept apart from the others in the database"],
         prices: [["Subscription", "Per company"], ["Price", "On request"]], priceNote: "Priced on the projects, users and modules you need, and activated once agreed." },
       { title: "TASLEEM: project deliverables and valuations", line: "The project deliverables platform in Saudi Arabia: inspection requests, non-conformance reports, site instructions, approvals, daily reports and closeout, and valuations checked before approval.",
-        modules: ["Inspection requests (WIR), non-conformance reports (NCR) and site instructions (SI)", "The approval path between contractor, consultant and owner", "The daily report and site follow-up", "Closeout and handover files", "Money: a valuation checked against the contract before approval"],
-        prices: [["Money per project", "SAR 99 a month"], ["Money per valuation", "SAR 45"], ["Other TASLEEM plans", "On request"]], priceNote: "Both Money prices are approved and live on TASLEEM. The other plans are sized to your projects." },
+        modules: ["Inspection requests (WIR), non-conformance reports (NCR) and site instructions (SI)", "The approval path between contractor, consultant and owner", "The daily report and site follow-up", "Closeout and handover files", "Money (under test): a valuation checked against the contract before approval"],
+        prices: [["Deliverables plan", "SAR 4,000 a month, founders 2,000"], ["Control plan", "SAR 6,000 a month, founders 3,000"], ["Valuations plan", "SAR 9,000 a month, founders 4,500"], ["Set-up, once", "SAR 10,000, or 15,000 for Valuations"], ["Money, under test and not on sale yet", "SAR 99 a month per project, or SAR 45 per valuation"]], priceNote: "Plan prices are for a project of 51 to 200 units, before the 15% VAT. The founders' price is half the list price for the first 12 months, for ten seats, and ends on 31 December 2026. Other sizes and the terms are on TASLEEM's site." },
     ],
     howTitle: "How your company's subscription is priced", how: [["Tell us about your company", "Projects, team and what you need, in two minutes."], ["We send you the quote", "A written price sized to your projects, with a demo if you like."], ["We activate your platform", "Once agreed, and set up your first project with you."]] as [string, string][],
     formTitle: "Request a quote or a demo", formLine: "We contact you on WhatsApp or by phone, usually the same day.",
@@ -207,8 +208,8 @@ const WORDS = {
         modules: ["سائٹ، کوالٹی، سپلائی اور معاہدے ایک پلیٹ فارم پر", "ہفتہ وار اور ماہانہ رپورٹس اور لائیو شیڈول", "ہر پروجیکٹ کا منافع", "PMO کے لیے پورٹ فولیو بورڈ اور رسک رجسٹر", "اعلیٰ انتظامیہ کے لیے ایگزیکٹو اور حکمت عملی بورڈ", "ہر کمپنی ڈیٹا بیس میں الگ"],
         prices: [["سبسکرپشن", "فی کمپنی"], ["قیمت", "درخواست پر"]], priceNote: "پروجیکٹس، صارفین اور ماڈیولز کے مطابق، معاہدے کے بعد فعال۔" },
       { title: "تسلیم: پروجیکٹ ڈیلیوریبلز اور بل", line: "سعودی عرب میں پروجیکٹ ڈیلیوریبلز کا پلیٹ فارم: معائنے کی درخواستیں، عدم مطابقت رپورٹس، ہدایات، منظوریاں، روزانہ رپورٹ اور اختتام، اور منظوری سے پہلے بلوں کی جانچ۔",
-        modules: ["معائنے کی درخواستیں (WIR)، عدم مطابقت رپورٹس (NCR) اور ہدایات (SI)", "ٹھیکیدار، کنسلٹنٹ اور مالک کے درمیان منظوری کا راستہ", "روزانہ رپورٹ اور سائٹ کی پیروی", "اختتام اور حوالگی کی فائلیں", "Money: منظوری سے پہلے بل کی معاہدے سے جانچ"],
-        prices: [["Money فی پروجیکٹ", "99 ریال ماہانہ"], ["Money فی بل", "45 ریال"], ["تسلیم کے دیگر پلان", "درخواست پر"]], priceNote: "Money کی دونوں قیمتیں منظور شدہ اور تسلیم پر رائج ہیں۔ دیگر پلان آپ کے پروجیکٹس کے مطابق۔" },
+        modules: ["معائنے کی درخواستیں (WIR)، عدم مطابقت رپورٹس (NCR) اور ہدایات (SI)", "ٹھیکیدار، کنسلٹنٹ اور مالک کے درمیان منظوری کا راستہ", "روزانہ رپورٹ اور سائٹ کی پیروی", "اختتام اور حوالگی کی فائلیں", "Money (جانچ میں): منظوری سے پہلے بل کی معاہدے سے جانچ"],
+        prices: [["ڈیلیوریبلز پلان", "4,000 ریال ماہانہ، بانیوں کے لیے 2,000"], ["کنٹرول پلان", "6,000 ریال ماہانہ، بانیوں کے لیے 3,000"], ["بلوں کا پلان", "9,000 ریال ماہانہ، بانیوں کے لیے 4,500"], ["سیٹ اپ، ایک بار", "10,000 ریال، بلوں کے پلان کے لیے 15,000"], ["Money، جانچ میں، ابھی فروخت نہیں", "99 ریال ماہانہ فی پروجیکٹ، یا 45 ریال فی بل"]], priceNote: "پلان کی قیمتیں 51 سے 200 یونٹ کے پروجیکٹ کے لیے، 15% VAT سے پہلے۔ بانیوں کی قیمت پہلے 12 ماہ کے لیے آدھی ہے، دس نشستوں کے لیے، اور 31 دسمبر 2026 کو ختم ہوتی ہے۔ دیگر سائز اور شرائط تسلیم کی سائٹ پر۔" },
     ],
     howTitle: "آپ کی کمپنی کی سبسکرپشن کی قیمت کیسے طے ہوتی ہے", how: [["اپنی کمپنی کے بارے میں بتائیں", "پروجیکٹس، ٹیم اور ضرورت، دو منٹ میں۔"], ["ہم پیشکش بھیجتے ہیں", "آپ کے پروجیکٹس کے مطابق تحریری قیمت، اور چاہیں تو ڈیمو۔"], ["ہم پلیٹ فارم فعال کرتے ہیں", "معاہدے کے بعد، اور آپ کے ساتھ پہلا پروجیکٹ ترتیب دیتے ہیں۔"]] as [string, string][],
     formTitle: "قیمت کی پیشکش یا ڈیمو مانگیں", formLine: "ہم واٹس ایپ یا کال پر رابطہ کرتے ہیں، عموماً اسی دن۔",

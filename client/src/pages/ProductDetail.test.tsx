@@ -75,8 +75,32 @@ describe("product page (V4.0 §02)", () => {
     const { container } = render(<ProductDetail />);
     expect((container.querySelector('a[data-cta="ask-tasleem"]') as HTMLAnchorElement).getAttribute("href")).toBe("https://app.tasleemsa.com/en/contact");
     expect(container.querySelector('[data-preview="money-screens"] img')?.getAttribute("alt")).toContain("synthetic data");
-    // its two approved prices, the same as on /for-companies and on TASLEEM; only the other TASLEEM plans are on request (coordinator, 2026-12-25)
-    expect(container.querySelector("[data-money-price]")?.textContent).toBe("TASLEEM Money: SAR 99 a month per project, or SAR 45 per valuation. Other TASLEEM plans are on request.");
+    // its two approved prices, the same as on /for-companies, and one state everywhere on the page: under test, not on sale yet (site check, 2026-12-25)
+    expect(container.querySelector("[data-money-price]")?.textContent).toBe("TASLEEM Money is under test and not on sale yet. Its price when it opens: SAR 99 a month per project, or SAR 45 per valuation. TASLEEM's plan prices are on its site.");
+    expect(container.querySelector("[data-readiness]")?.textContent).toBe("Under test");
+    expect(container.querySelector('[data-price-line="tasleem"]')?.textContent).toContain("Not on sale yet");
+    expect(container.querySelector('[data-section="hero-facts"]')?.textContent).not.toContain("Part of a TASLEEM subscription");
+  });
+  it.each(["project", "executive", "tsl-valuations", "tsl-daily", "tsl-itp", "tsl-closeout"])("%s: a platform the quality check has not covered never reads «جاهز» beside a line that says otherwise", slug => {
+    state.code = slug;
+    const { container } = render(<ProductDetail />);
+    expect(container.querySelector("[data-readiness]")?.textContent).toBe("تجريبي");
+    const banner = container.querySelector('[data-section="testing"]')?.textContent ?? "";
+    expect(banner).toContain("لم يكتمل فحص جودته بعد");
+    expect(banner).not.toMatch(/لا تُعرض في المتجر|ولا تُباع/);
+    // the list of what can be tried today stands after the page's own words: above them it filled two phone screens before the product's name
+    const page = container.innerHTML;
+    expect(page.indexOf('data-section="offer-hero"')).toBeLessThan(page.indexOf('data-section="elsewhere"'));
+    expect(container.querySelector('[data-section="testing"] a')).toBeNull();
+    expect(container.querySelectorAll('[data-section="elsewhere"] [data-cta="listed-tool"]').length).toBeGreaterThan(3);
+    // a platform has no ready example to open (TASLEEM Money is not even on sale), so it is not named under «available now to try on a ready example»
+    expect(container.querySelector('[data-section="elsewhere"]')?.textContent).not.toMatch(/TASLEEM|مكتب إدارة المشاريع/);
+  });
+  it("what is still being built says that, not that it is under test", () => {
+    state.code = "follow-up-whatsapp";
+    const { container } = render(<ProductDetail />);
+    expect(container.querySelector('[data-section="testing"]')?.textContent).toContain("قيد البناء");
+    expect(container.querySelector('[data-section="testing"]')?.textContent).not.toContain("قيد الاختبار");
   });
   it("the other TASLEEM products keep TASLEEM's own price page, with no Money price on them", () => {
     state.code = "tsl-daily";

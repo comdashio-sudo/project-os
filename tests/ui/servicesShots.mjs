@@ -149,6 +149,10 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
   await page.locator("[data-cta=order-submit]").click();
   await page.locator("[data-order=sent]").waitFor({ timeout: 10_000 }).catch(() => fail(at("order"), "nothing after sending"));
   await settle(); await look("order-sent");
+  // the buyer sees that the request arrived without scrolling, and not under the header
+  const answered = await page.locator("[data-order=sent] h2").evaluate(el => { const box = el.getBoundingClientRect(); return { top: box.top, bottom: box.bottom, screen: innerHeight }; });
+  if (answered.top < 60 || answered.bottom > answered.screen) fail(at("order"), `the answer stands outside the screen: ${Math.round(answered.top)} of ${answered.screen} px`);
+  await page.screenshot({ path: file("33-order-sent-screen") });
   await page.locator("#order").screenshot({ path: file("32-order-sent") });
   // an AI service in development: a notice, not an order
   await open("/services/ai");
