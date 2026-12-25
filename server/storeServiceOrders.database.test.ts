@@ -26,7 +26,8 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("a service or
   const ids = {} as Record<Name, number>;
   const email = (name: Name) => `svc-${name}-${stamp}@example.test`;
   const ctx = (name: Name) => ({ user: { id: ids[name], openId: `svc-${name}-${stamp}`, name, email: email(name), loginMethod: "test", role: name === "admin" ? "admin" : "user" } }) as unknown as TrpcContext;
-  const store = (name: Name) => appRouter.createCaller(ctx(name)).storeCommerce;
+  // the real router, called as `caller(name).storeCommerce.<procedure>(` so the tRPC coverage check sees each procedure tested
+  const caller = (name: Name) => appRouter.createCaller(ctx(name));
   const code = (promise: Promise<unknown>) => promise.then(() => "no error", (error: { message?: string }) => error.message ?? "error");
   const saved: Record<string, string | undefined> = {};
   const later = new Date(Date.now() + 10 * 86_400_000).toISOString().slice(0, 10);
@@ -44,7 +45,7 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("a service or
   const intent = (id: string) => one<{ status: string; review_reason: string | null; total_halalas: number; service_order_id: string | null }>(sql`SELECT status, review_reason, total_halalas, service_order_id FROM store_payment_intents WHERE id = ${id}`);
   const invoices = async (intentId: string) => (((await (await getDb())!.execute(sql`SELECT kind, item_en, total_halalas FROM store_invoices WHERE intent_id = ${intentId} ORDER BY kind DESC`)) as unknown as { rows: Record<string, unknown>[] }).rows);
   const create = (name: Name, over: Partial<{ sku: string; speed: "normal" | "urgent"; scope: string; deliverBy: string; quoteHalalas: number | null; buyerEmail: string }> = {}) =>
-    store(name).serviceOrderCreate({ buyerEmail: email("buyer"), sku: PRICED, speed: "normal", scope: "Five-page Power BI dashboard from one Excel source, two revision rounds.", deliverBy: later, ...over });
+    caller(name).storeCommerce.serviceOrderCreate({ buyerEmail: email("buyer"), sku: PRICED, speed: "normal", scope: "Five-page Power BI dashboard from one Excel source, two revision rounds.", deliverBy: later, ...over });
 
   beforeAll(async () => {
     for (const key of ["MOYASAR_LIVE_ENABLED", "MOYASAR_LIVE_PUBLISHABLE_KEY", "STORE_SERVICE_PAYMENTS", "MOYASAR_TEST_PUBLISHABLE_KEY", "MOYASAR_WEBHOOK_SECRET", "VERCEL_ENV", "STORE_SELLER_NAME", "STORE_SELLER_VAT", "STORE_SELLER_ADDRESS", "OWNER_EMAIL"]) saved[key] = process.env[key];
@@ -76,7 +77,7 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("a service or
 
   it("is off by default: nothing can be ordered or paid until STORE_SERVICE_PAYMENTS=1", async () => {
     expect(await code(create("admin"))).toBe("PROJECT_OS_SERVICE_PAYMENTS_OFF");
-    expect(await code(store("admin").serviceOrders())).toBe("PROJECT_OS_SERVICE_PAYMENTS_OFF");
+    expect(await code(caller("admin").storeCommerce.serviceOrders())).toBe("PROJECT_OS_SERVICE_PAYMENTS_OFF");
     process.env.STORE_SERVICE_PAYMENTS = "1";
   });
 
@@ -100,15 +101,15 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("a service or
 
   it("the buyer sees their own order only, and pays exactly its amount; the webhook turns it paid with its invoice, opens no tool, and a repeated notice records nothing", async () => {
     const fixed = await create("admin");
-    expect(await code(store("other").serviceOrder({ id: fixed.orderId }))).toBe("PROJECT_OS_SERVICE_ORDER_NOT_FOUND");
-    const seen = await store("buyer").serviceOrder({ id: fixed.orderId });
+    expect(await code(caller("other").storeCommerce.serviceOrder({ id: fixed.orderId }))).toBe("PROJECT_OS_SERVICE_ORDER_NOT_FOUND");
+    const seen = await caller("buyer").storeCommerce.serviceOrder({ id: fixed.orderId });
     expect([seen.status, seen.totalHalalas, seen.deliverBy, seen.payable]).toEqual(["awaiting_payment", 48185, later, true]);
-    expect(await code(store("other").serviceOrderPay({ id: fixed.orderId, consent: false }))).toBe("PROJECT_OS_SERVICE_ORDER_NOT_FOUND");
-    const pay = await store("buyer").serviceOrderPay({ id: fixed.orderId, consent: false });
+    expect(await code(caller("other").storeCommerce.serviceOrderPay({ id: fixed.orderId, consent: false }))).toBe("PROJECT_OS_SERVICE_ORDER_NOT_FOUND");
+    const pay = await caller("buyer").storeCommerce.serviceOrderPay({ id: fixed.orderId, consent: false });
     expect(pay.totalHalalas).toBe(48185);
     expect((await intent(pay.intentId))?.service_order_id).toBe(fixed.orderId);
     // the pay page shows the order's amount and the service's name, with Moyasar's form for that total
-    const page = await store("buyer").moyasarIntent({ id: pay.intentId });
+    const page = await caller("buyer").storeCommerce.moyasarIntent({ id: pay.intentId });
     expect([page.totalHalalas, page.name.en, page.form?.amount]).toEqual([48185, "Priced service", 48185]);
     expect((await hook({ ...notice("payment_paid", pay.intentId, `pay_${stamp}_1`, 48185), secret_token: "wrong" })).status).toBe(401);
     expect((await order(fixed.orderId))?.status).toBe("awaiting_payment");
@@ -120,14 +121,14 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("a service or
     expect(await hook(notice("payment_paid", pay.intentId, `pay_${stamp}_1`, 48185))).toMatchObject({ status: 200, outcome: "duplicate" });
     expect(await invoices(pay.intentId)).toHaveLength(1);
     // paid once: no new payment can start, and the owner cannot cancel it (a refund is made in Moyasar's dashboard)
-    expect(await code(store("buyer").serviceOrderPay({ id: fixed.orderId, consent: false }))).toBe("PROJECT_OS_SERVICE_ORDER_NOT_PAYABLE");
-    expect(await code(store("admin").serviceOrderCancel({ id: fixed.orderId }))).toBe("PROJECT_OS_SERVICE_ORDER_NOT_CANCELLABLE");
+    expect(await code(caller("buyer").storeCommerce.serviceOrderPay({ id: fixed.orderId, consent: false }))).toBe("PROJECT_OS_SERVICE_ORDER_NOT_PAYABLE");
+    expect(await code(caller("admin").storeCommerce.serviceOrderCancel({ id: fixed.orderId }))).toBe("PROJECT_OS_SERVICE_ORDER_NOT_CANCELLABLE");
   });
 
   it("a second payment for an order already paid, a wrong amount, a declined card and a cancelled order: nothing is marked paid twice, and each is kept for the owner", async () => {
     const fixed = await create("admin");
-    const first = await store("buyer").serviceOrderPay({ id: fixed.orderId, consent: false });
-    const second = await store("buyer").serviceOrderPay({ id: fixed.orderId, consent: false });
+    const first = await caller("buyer").storeCommerce.serviceOrderPay({ id: fixed.orderId, consent: false });
+    const second = await caller("buyer").storeCommerce.serviceOrderPay({ id: fixed.orderId, consent: false });
     // a declined card fails its intent only; the order still waits
     expect(await hook(notice("payment_failed", first.intentId, `pay_${stamp}_f`, 48185))).toMatchObject({ status: 200, outcome: "failed" });
     expect([(await intent(first.intentId))?.status, (await order(fixed.orderId))?.status]).toEqual(["failed", "awaiting_payment"]);
@@ -138,8 +139,8 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("a service or
     expect(await hook(notice("payment_paid", second.intentId, `pay_${stamp}_2`, 48185))).toMatchObject({ outcome: "paid" });
     // the older intent paid afterwards (a second tab): kept for the owner to refund, the order stays paid once
     const third = await create("admin");
-    const a = await store("buyer").serviceOrderPay({ id: third.orderId, consent: false });
-    const b = await store("buyer").serviceOrderPay({ id: third.orderId, consent: false });
+    const a = await caller("buyer").storeCommerce.serviceOrderPay({ id: third.orderId, consent: false });
+    const b = await caller("buyer").storeCommerce.serviceOrderPay({ id: third.orderId, consent: false });
     expect(await hook(notice("payment_paid", a.intentId, `pay_${stamp}_a`, 48185))).toMatchObject({ outcome: "paid" });
     expect(await hook(notice("payment_paid", b.intentId, `pay_${stamp}_b`, 48185))).toMatchObject({ outcome: "needs_review" });
     expect((await intent(b.intentId))?.review_reason).toBe("order_paid");
@@ -147,9 +148,9 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("a service or
     expect(await invoices(b.intentId)).toHaveLength(0);
     // the owner stops an unpaid order; a payment that still arrives for it opens nothing
     const stopped = await create("admin");
-    const late = await store("buyer").serviceOrderPay({ id: stopped.orderId, consent: false });
-    expect(await code(store("admin").serviceOrderCancel({ id: stopped.orderId }))).toBe("no error");
-    expect(await code(store("buyer").serviceOrderPay({ id: stopped.orderId, consent: false }))).toBe("PROJECT_OS_SERVICE_ORDER_NOT_PAYABLE");
+    const late = await caller("buyer").storeCommerce.serviceOrderPay({ id: stopped.orderId, consent: false });
+    expect(await code(caller("admin").storeCommerce.serviceOrderCancel({ id: stopped.orderId }))).toBe("no error");
+    expect(await code(caller("buyer").storeCommerce.serviceOrderPay({ id: stopped.orderId, consent: false }))).toBe("PROJECT_OS_SERVICE_ORDER_NOT_PAYABLE");
     expect(await hook(notice("payment_paid", late.intentId, `pay_${stamp}_c`, 48185))).toMatchObject({ outcome: "needs_review" });
     expect((await intent(late.intentId))?.review_reason).toBe("order_cancelled");
     expect((await order(stopped.orderId))?.status).toBe("cancelled");
@@ -158,7 +159,7 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("a service or
   it("a full refund turns the order refunded with a credit note; the receipt says when work starts and the delivery date, and the owner is told the order is paid", async () => {
     process.env.OWNER_EMAIL = `owner-${stamp}@example.test`;
     const fixed = await create("admin", { speed: "urgent" });
-    const pay = await store("buyer").serviceOrderPay({ id: fixed.orderId, consent: false });
+    const pay = await caller("buyer").storeCommerce.serviceOrderPay({ id: fixed.orderId, consent: false });
     const sent: { to: string; subject: string; text: string }[] = [];
     const mailer = { send: async (mail: { to: string; subject: string; text: string }) => { sent.push(mail); } };
     expect(await hook(notice("payment_paid", pay.intentId, `pay_${stamp}_r`, 57385))).toMatchObject({ outcome: "paid" });
@@ -177,8 +178,8 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("a service or
   });
 
   it("the owner's list shows every order with its buyer, newest first; nobody else sees it", async () => {
-    expect(await code(store("buyer").serviceOrders())).toBe("PROJECT_OS_STORE_ADMIN_REQUIRED");
-    const list = (await store("admin").serviceOrders()).filter(row => row.buyerEmail === email("buyer"));
+    expect(await code(caller("buyer").storeCommerce.serviceOrders())).toBe("PROJECT_OS_STORE_ADMIN_REQUIRED");
+    const list = (await caller("admin").storeCommerce.serviceOrders()).filter(row => row.buyerEmail === email("buyer"));
     expect(list.length).toBeGreaterThanOrEqual(5);
     expect(new Set(list.map(row => row.status))).toEqual(new Set(["awaiting_payment", "paid", "cancelled", "refunded"]));
   });
@@ -188,55 +189,55 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("a service or
   it("until Moyasar is live a service may be paid by transfer: the owner saves the account himself, the buyer sees it on their own unpaid order only, and the owner records the transfer", async () => {
     expect(saudiIbanValid(IBAN)).toBe(true);
     expect(saudiIbanValid("SA9580000000000000000001")).toBe(false);
-    expect(await code(store("buyer").transferAccountSet({ holder: "x", bank: "y", iban: IBAN }))).not.toBe("no error");
-    expect(await code(store("admin").transferAccountSet({ holder: "صاحب الحساب", bank: "مصرف تجريبي", iban: "SA9580000000000000000001" }))).toBe("PROJECT_OS_SERVICE_TRANSFER_IBAN_INVALID");
+    expect(await code(caller("buyer").storeCommerce.transferAccountSet({ holder: "x", bank: "y", iban: IBAN }))).not.toBe("no error");
+    expect(await code(caller("admin").storeCommerce.transferAccountSet({ holder: "صاحب الحساب", bank: "مصرف تجريبي", iban: "SA9580000000000000000001" }))).toBe("PROJECT_OS_SERVICE_TRANSFER_IBAN_INVALID");
     const fixed = await create("admin");
     // no account saved yet: the order shows no transfer
-    expect((await store("buyer").serviceOrder({ id: fixed.orderId })).transfer).toBeNull();
-    const saved = await store("admin").transferAccountSet({ holder: "  Account Holder Name  ", bank: "مصرف تجريبي", iban: "SA94 8000 0000 0000 0000 0001" });
+    expect((await caller("buyer").storeCommerce.serviceOrder({ id: fixed.orderId })).transfer).toBeNull();
+    const saved = await caller("admin").storeCommerce.transferAccountSet({ holder: "  Account Holder Name  ", bank: "مصرف تجريبي", iban: "SA94 8000 0000 0000 0000 0001" });
     expect([saved.holder, saved.ibanLast4]).toEqual(["Account Holder Name", "0001"]);
-    expect((await store("admin").transferAccount()).account).toMatchObject({ holder: "Account Holder Name", ibanLast4: "0001" });
-    const seen = await store("buyer").serviceOrder({ id: fixed.orderId });
+    expect((await caller("admin").storeCommerce.transferAccount()).account).toMatchObject({ holder: "Account Holder Name", ibanLast4: "0001" });
+    const seen = await caller("buyer").storeCommerce.serviceOrder({ id: fixed.orderId });
     expect(seen.transfer).toEqual({ holder: "Account Holder Name", bank: "مصرف تجريبي", iban: IBAN, reference: `DASHIO-${fixed.orderId.slice(0, 8).toUpperCase()}` });
-    expect(await code(store("other").serviceOrder({ id: fixed.orderId }))).toBe("PROJECT_OS_SERVICE_ORDER_NOT_FOUND");
+    expect(await code(caller("other").storeCommerce.serviceOrder({ id: fixed.orderId }))).toBe("PROJECT_OS_SERVICE_ORDER_NOT_FOUND");
     // the admin log says only that the account changed, never the number
     const logged = await one<{ after: unknown }>(sql`SELECT after FROM store_admin_log WHERE entity = 'transfer_account' AND actor_user_id = ${ids.admin} ORDER BY created_at DESC LIMIT 1`);
     expect(JSON.stringify(logged?.after)).not.toContain("0001");
-    expect(await code(store("buyer").serviceTransferRecord({ id: fixed.orderId, bankRef: "BANKREF1" }))).toBe("PROJECT_OS_STORE_ADMIN_REQUIRED");
+    expect(await code(caller("buyer").storeCommerce.serviceTransferRecord({ id: fixed.orderId, bankRef: "BANKREF1" }))).toBe("PROJECT_OS_STORE_ADMIN_REQUIRED");
     // no transfer is recorded while the invoice cannot name its seller
     const sellerName = process.env.STORE_SELLER_NAME;
     delete process.env.STORE_SELLER_NAME;
-    expect(await code(store("admin").serviceTransferRecord({ id: fixed.orderId, bankRef: "BANKREF1" }))).toBe("PROJECT_OS_STORE_SELLER_NOT_SET");
+    expect(await code(caller("admin").storeCommerce.serviceTransferRecord({ id: fixed.orderId, bankRef: "BANKREF1" }))).toBe("PROJECT_OS_STORE_SELLER_NOT_SET");
     process.env.STORE_SELLER_NAME = sellerName;
-    expect((await store("admin").transferAccount()).sellerName).toBe("بائع اختبار");
-    expect(await code(store("admin").serviceTransferRecord({ id: fixed.orderId, bankRef: "BANKREF1" }))).toBe("no error");
+    expect((await caller("admin").storeCommerce.transferAccount()).sellerName).toBe("بائع اختبار");
+    expect(await code(caller("admin").storeCommerce.serviceTransferRecord({ id: fixed.orderId, bankRef: "BANKREF1" }))).toBe("no error");
     const paid = await one<{ status: string; paid_by: string; transfer_ref: string }>(sql`SELECT status, paid_by, transfer_ref FROM store_service_orders WHERE id = ${fixed.orderId}`);
     expect(paid).toEqual({ status: "paid", paid_by: "transfer", transfer_ref: "BANKREF1" });
     // its simplified tax invoice, issued with the record (no sale without one): the order's amount and service, the seller as set
     const invoice = (((await (await getDb())!.execute(sql`SELECT kind, item_en, total_halalas, seller_name, intent_id FROM store_invoices WHERE service_order_id = ${fixed.orderId}`)) as unknown as { rows: Record<string, unknown>[] }).rows);
     expect(invoice).toEqual([{ kind: "invoice", item_en: "Priced service", total_halalas: 48185, seller_name: "بائع اختبار", intent_id: null }]);
-    expect((await store("buyer").myInvoices()).some(row => row.totalHalalas === 48185 && row.item.en === "Priced service")).toBe(true);
+    expect((await caller("buyer").storeCommerce.myInvoices()).some(row => row.totalHalalas === 48185 && row.item.en === "Priced service")).toBe(true);
     // a paid order shows no account any more, and cannot be paid again by card or transfer
-    expect((await store("buyer").serviceOrder({ id: fixed.orderId })).transfer).toBeNull();
-    expect(await code(store("buyer").serviceOrderPay({ id: fixed.orderId, consent: false }))).toBe("PROJECT_OS_SERVICE_ORDER_NOT_PAYABLE");
-    expect(await code(store("admin").serviceTransferRecord({ id: fixed.orderId, bankRef: "BANKREF2" }))).toBe("PROJECT_OS_SERVICE_ORDER_NOT_PAYABLE");
+    expect((await caller("buyer").storeCommerce.serviceOrder({ id: fixed.orderId })).transfer).toBeNull();
+    expect(await code(caller("buyer").storeCommerce.serviceOrderPay({ id: fixed.orderId, consent: false }))).toBe("PROJECT_OS_SERVICE_ORDER_NOT_PAYABLE");
+    expect(await code(caller("admin").storeCommerce.serviceTransferRecord({ id: fixed.orderId, bankRef: "BANKREF2" }))).toBe("PROJECT_OS_SERVICE_ORDER_NOT_PAYABLE");
   });
 
   it("NEGATIVE: once Moyasar is live the transfer is gone from everywhere: no account on any order, none in the admin, nothing saved or recorded, and the policies say Moyasar only", async () => {
     const fixed = await create("admin");
-    expect((await store("buyer").serviceOrder({ id: fixed.orderId })).transfer).not.toBeNull();
+    expect((await caller("buyer").storeCommerce.serviceOrder({ id: fixed.orderId })).transfer).not.toBeNull();
     process.env.MOYASAR_LIVE_ENABLED = "1"; process.env.MOYASAR_LIVE_PUBLISHABLE_KEY = "pk_live_dashiotest"; process.env.VERCEL_ENV = "production";
     try {
-      const seen = await store("buyer").serviceOrder({ id: fixed.orderId });
+      const seen = await caller("buyer").storeCommerce.serviceOrder({ id: fixed.orderId });
       expect(seen.transfer).toBeNull();
       expect(JSON.stringify(seen)).not.toMatch(/SA\d{22}|Account Holder Name/);
-      expect(await store("admin").transferAccount()).toEqual({ transfer: false, account: null, sellerName: null });
-      expect(await code(store("admin").transferAccountSet({ holder: "Someone", bank: "Bank", iban: IBAN }))).toBe("PROJECT_OS_SERVICE_TRANSFER_OFF");
-      expect(await code(store("admin").serviceTransferRecord({ id: fixed.orderId, bankRef: "BANKREF3" }))).toBe("PROJECT_OS_SERVICE_TRANSFER_OFF");
-      expect((await store("buyer").seller()).servicesByTransfer).toBe(false);
+      expect(await caller("admin").storeCommerce.transferAccount()).toEqual({ transfer: false, account: null, sellerName: null });
+      expect(await code(caller("admin").storeCommerce.transferAccountSet({ holder: "Someone", bank: "Bank", iban: IBAN }))).toBe("PROJECT_OS_SERVICE_TRANSFER_OFF");
+      expect(await code(caller("admin").storeCommerce.serviceTransferRecord({ id: fixed.orderId, bankRef: "BANKREF3" }))).toBe("PROJECT_OS_SERVICE_TRANSFER_OFF");
+      expect((await caller("buyer").storeCommerce.seller()).servicesByTransfer).toBe(false);
     } finally {
       delete process.env.MOYASAR_LIVE_ENABLED; delete process.env.MOYASAR_LIVE_PUBLISHABLE_KEY; delete process.env.VERCEL_ENV;
     }
-    expect((await store("buyer").seller()).servicesByTransfer).toBe(true);
+    expect((await caller("buyer").storeCommerce.seller()).servicesByTransfer).toBe(true);
   });
 });
