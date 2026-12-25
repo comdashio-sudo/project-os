@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import type { TrpcContext } from "./_core/context";
 import { appRouter } from "./routers";
 import { OWN_FILE_CLOSED, ownFileOpen, saleOpen } from "../shared/storeCatalog";
+import { heldTrial } from "../shared/storeHeldTrial";
 import { sampleInvestInput } from "../shared/investFeasibility";
 
 // Owner, 2026-12-23 («لا يوجد قبول لاي خطأ»): a tool in OWN_FILE_CLOSED reads no buyer's own file or figures on the server either, so the closed page cannot
@@ -13,19 +14,20 @@ const file = { fileName: "report.docx", fileBase64: Buffer.from("PK not a real f
 const closedError = { message: "PROJECT_OS_OWN_FILE_CLOSED" };
 
 describe("a tool closed to the buyer's own data refuses it on the server", () => {
-  it("the setting holds the ten tools the quality gate lists, and Profit Lens, which passed it, is open but not sold", () => {
+  it("the setting holds the tools the quality gate lists; Profit Lens and the collections agent passed it and are open but not sold", () => {
     expect(ownFileOpen("PROFIT_LENS")).toBe(true);
     expect(saleOpen("PROFIT_LENS")).toBe(false);
-    for (const id of ["ZERO_DATA_ENTRY", "QUOTE_BUILDER", "INSTANT_DASHBOARD", "MENU_PROFIT", "SHOP_STOCK", "REPORT_FACTORY", "SMART_COMPARE", "CASHFLOW_SIMULATOR", "INVEST", "COLLECTIONS"]) expect(OWN_FILE_CLOSED).toContain(id);
+    for (const id of ["ZERO_DATA_ENTRY", "QUOTE_BUILDER", "INSTANT_DASHBOARD", "MENU_PROFIT", "SHOP_STOCK", "REPORT_FACTORY", "SMART_COMPARE", "CASHFLOW_SIMULATOR", "INVEST"]) expect(OWN_FILE_CLOSED).toContain(id);
+    // the collections agent opened on 2026-12-25, after its new reader passed the hidden files; it is tried for a week and not sold yet
+    expect(ownFileOpen("COLLECTIONS")).toBe(true); expect(heldTrial("COLLECTIONS")).toBe(true); expect(saleOpen("COLLECTIONS")).toBe(false);
   });
   it("NEGATIVE: the store owner is refused as well when his code cannot be looked up (no database here): the tool stays closed, never open by accident", async () => {
     const owner = appRouter.createCaller({ user: { id: 1, openId: "own-file-closed", name: "t", email: "t@example.test", loginMethod: "test", role: "admin", createdAt: new Date(), updatedAt: new Date() } } as unknown as TrpcContext);
     await expect(owner.zeroDataEntry.preview(file)).rejects.toMatchObject(closedError);
   });
-  it("NEGATIVE: Zero Data Entry, Collections and Autopilot refuse a file, before reading it", async () => {
+  it("NEGATIVE: Zero Data Entry and Autopilot refuse a file, before reading it", async () => {
     await expect(caller.zeroDataEntry.preview(file)).rejects.toMatchObject(closedError);
     await expect(caller.zeroDataEntry.export(file)).rejects.toMatchObject(closedError);
-    await expect(caller.collections.preview({ fileName: "invoices.xlsx", fileBase64: file.fileBase64 } as never)).rejects.toMatchObject(closedError);
     await expect(caller.autopilot.preview({ fileName: "a.docx", fileBase64: file.fileBase64 })).rejects.toMatchObject(closedError);
   });
   it("NEGATIVE: Dashio Invest refuses the buyer's own figures and every reading of a study; only its labelled sample passes the gate", async () => {
@@ -47,9 +49,10 @@ describe("a tool closed to the buyer's own data refuses it on the server", () =>
       const gate = line.match(/^    ([a-zA-Z]+): ownFile\("([A-Z_]+)"/);
       if (gate) gated.push([group, gate[1], gate[2]]);
     }
-    expect(gated.length).toBe(12);
-    for (const [group, name, tool] of gated) {
-      expect(ownFileOpen(tool)).toBe(false);
+    expect(gated.length).toBe(13);
+    const open = gated.filter(([, , tool]) => ownFileOpen(tool)); // held by the same gate, and let through while the catalogue says so
+    expect(open.map(([group, name]) => `${group}.${name}`).sort()).toEqual(["collections.export", "collections.preview", "collections.start"]);
+    for (const [group, name] of gated.filter(([, , tool]) => !ownFileOpen(tool))) {
       const procedure = (caller as unknown as Record<string, Record<string, (input: unknown) => Promise<unknown>>>)[group][name];
       await expect(procedure({}), `${group}.${name}`).rejects.toMatchObject(closedError);
     }

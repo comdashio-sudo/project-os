@@ -5,14 +5,16 @@ import { OWN_FILE_CLOSED } from "@shared/storeCatalog";
 import { users } from "../drizzle/schema";
 import type { TrpcContext } from "./_core/context";
 import { getDb } from "./db";
-import { TOOL_CODES } from "./productTrials";
+import { TOOL_CODES, getToolAccess, previewThroughTrial } from "./productTrials";
 import { appRouter } from "./routers";
 import { isTestDatabaseUrl } from "./testing/testDatabase";
 // the store's own list (shared/storeCatalog.ts) unless a test opens one tool for a moment, to show that an open tool still sells
-const gate = vi.hoisted(() => ({ opened: [] as string[] }));
+// (`opened`), or holds one from sale while it is open to try (`held`, as SALE_HELD does: coordinator, 2026-12-25)
+const gate = vi.hoisted(() => ({ opened: [] as string[], held: [] as string[] }));
 vi.mock("@shared/storeCatalog", async importOriginal => {
   const real = await importOriginal<typeof import("@shared/storeCatalog")>();
-  return { ...real, ownFileOpen: (id: string) => gate.opened.includes(id) || real.ownFileOpen(id) };
+  const ownFileOpen = (id: string) => gate.opened.includes(id) || real.ownFileOpen(id);
+  return { ...real, ownFileOpen, saleOpen: (id: string) => ownFileOpen(id) && !gate.held.includes(id) && (gate.opened.includes(id) || real.saleOpen(id)) };
 });
 
 // Owner, 2026-12-23 («لا يوجد قبول لاي خطأ»): a tool closed to buyers' own files (OWN_FILE_CLOSED) is not sold or delivered by any route, with one exception for
@@ -56,6 +58,10 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("the DASHIO s
     const db = await getDb();
     if (!db) return;
     await db.execute(sql`DELETE FROM product_tool_purchases WHERE user_id IN (${ids.buyer}, ${ids.admin})`);
+    await db.execute(sql`DELETE FROM product_trials WHERE started_by_user_id IN (${ids.buyer}, ${ids.admin})`);
+    const identities = await db.execute(sql`SELECT DISTINCT identity_id FROM product_trial_accounts WHERE user_id IN (${ids.buyer}, ${ids.admin})`);
+    await db.execute(sql`DELETE FROM product_trial_accounts WHERE user_id IN (${ids.buyer}, ${ids.admin})`);
+    for (const row of (identities as unknown as { rows: { identity_id: string }[] }).rows) await db.execute(sql`DELETE FROM product_trial_identities WHERE id = ${row.identity_id}`);
     await db.execute(sql`DELETE FROM store_prices WHERE sku LIKE ${`G${tag}%`}`);
   });
 
@@ -78,6 +84,29 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("the DASHIO s
       expect(await purchases()).toEqual([{ product_code: closed[0] }]);
       expect(await code(caller("buyer").storeCommerce.testCheckout({ sku: skuOf(closed[1]), consent: false }))).toBe("PROJECT_OS_OWN_FILE_CLOSED");
     } finally { gate.opened = []; }
+  });
+
+  it("a tool open to try on the buyer's own figures but held from sale is refused by checkout and by the owner's transfer record, with its own line, and opens nothing", async () => {
+    gate.opened = [closed[4]]; gate.held = [closed[4]];
+    try {
+      expect(await code(caller("buyer").storeCommerce.testCheckout({ sku: skuOf(closed[4]), consent: false }))).toBe("PROJECT_OS_SALE_HELD");
+      expect(await code(caller("admin").storeCommerce.recordBankTransfer({ email: email("buyer"), sku: skuOf(closed[4]), transferRef: `TS-${tag}` }))).toBe("PROJECT_OS_SALE_HELD");
+      expect(await purchases()).toEqual([{ product_code: closed[0] }]);
+      gate.held = [];
+      expect(await code(caller("buyer").storeCommerce.testCheckout({ sku: skuOf(closed[4]), consent: false }))).toBe("no error");
+    } finally { gate.opened = []; gate.held = []; }
+  });
+
+  it("Collections opens its trial week while its sale is held: the trial starts on a first result, and checkout and the transfer record are still refused", async () => {
+    gate.opened = ["COLLECTIONS"]; gate.held = ["COLLECTIONS"];
+    try {
+      await caller("buyer").productTrials.registerIdentity({ phone: `05${String(Date.now()).slice(-8)}` });
+      expect((await getToolAccess(ids.buyer, "COLLECTIONS")).state).toBe("trial_available");
+      await previewThroughTrial(ids.buyer, "COLLECTIONS", async () => ({ success: true, preview: "synthetic" }));
+      expect((await getToolAccess(ids.buyer, "COLLECTIONS")).state).toBe("trial_active");
+      expect(await code(caller("buyer").storeCommerce.testCheckout({ sku: skuOf("COLLECTIONS"), consent: false }))).toBe("PROJECT_OS_SALE_HELD");
+      expect(await code(caller("admin").storeCommerce.recordBankTransfer({ email: email("buyer"), sku: skuOf("COLLECTIONS"), transferRef: `TC-${tag}` }))).toBe("PROJECT_OS_SALE_HELD");
+    } finally { gate.opened = []; gate.held = []; }
   });
 
   it("on the test copy alone (a staging Preview with its switch on) the payment test may buy a closed tool; the owner's record never takes the exception", async () => {

@@ -180,6 +180,16 @@ export async function previewCollections(input: CollectionsInput) {
   return { access: accessOut(access), import: { imported: read.items.length, skipped: read.skipped, files: read.files }, plan: read.items.length ? planView(read.items, input.events ?? [], today, input.sender ?? "") : null };
 }
 
+/** collections.start: the browser agent (client/public/tools/collections) read a sheet and the person confirmed it. The week starts here, at the server's clock;
+ *  the call carries how many lines were read and nothing of the sheet. A running week or a purchase is answered as it is, so confirming a second file uses nothing. */
+export async function startCollections(input: { userId: number; lines: number; now?: Date }) {
+  const now = input.now ?? new Date(Date.now());
+  const access = await accessOf(input.userId, now);
+  if (access.state === "trial_ended") throw refuse("FORBIDDEN", "PROJECT_OS_COLLECTIONS_TRIAL_ENDED");
+  if (input.lines < 1) throw refuse("BAD_REQUEST", "PROJECT_OS_COLLECTIONS_NOTHING_TO_READ");
+  return accessOut(access.state === "none" ? await provider!.startTrial({ userId: input.userId, product: COLLECTIONS_PRODUCT, now }) : access);
+}
+
 /** collections.access: the person's state, for the timer and the locked export. */
 export async function collectionsAccess(input: { userId: number; now?: Date }) {
   if (!provider) return { state: "unavailable" as const, trialEndsAt: null, exportAllowed: false };
