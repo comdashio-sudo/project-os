@@ -64,9 +64,5 @@ jobs:
           nohup node tests/drawnCompare/serve.mjs "$RUNNER_TEMP/main" 8100 > /dev/null 2>&1 &
           nohup node tests/drawnCompare/serve.mjs "$RUNNER_TEMP/branch" 8101 > /dev/null 2>&1 &
           sleep 2
-          echo "=== TRACE MAIN"; node tests/drawnCompare/trace.mjs http://127.0.0.1:8100 || true
-          echo "=== TRACE BRANCH"; node tests/drawnCompare/trace.mjs http://127.0.0.1:8101 || true
-          for round in 1 2; do
-            echo "=== MAIN round $round"; STORE_ASSERT=0 node scripts/measure-store-live.mjs http://127.0.0.1:8100 "/,/products,/products/zero-data-entry,/products/collections,/products/invest" || true
-            echo "=== BRANCH round $round"; STORE_ASSERT=0 node scripts/measure-store-live.mjs http://127.0.0.1:8101 "/,/products,/products/zero-data-entry,/products/collections,/products/invest" || true
-          done
+          echo "=== LCP LIVE"; node tests/drawnCompare/lcp.mjs https://dashio.tasleemsa.com || true
+          echo "=== LCP LOCAL MAIN"; node tests/drawnCompare/lcp.mjs http://127.0.0.1:8100 || true
