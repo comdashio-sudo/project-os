@@ -112,3 +112,32 @@ describe("customers of one name, month after month", () => {
     });
   });
 });
+
+// A generated family: two or three customers of one name who are open, paid in full, or only on record, over four months, with codes left out here and there.
+it("no line without a code is ever placed silently while its name has two owners, and every total is the truth", () => {
+  let s = 7; const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }, int = (a: number, b: number) => a + Math.floor(rnd() * (b - a + 1)), yes = (p: number) => rnd() < p;
+  let met = 0, byRecord = 0, asked = 0;
+  for (let t = 0; t < 250; t++) {
+    let led: any = { items: [], events: [], imports: [] }, seen: any = { apart: { 0: "split" } }, n = 0; const open: any[] = [], key: Record<string, string> = {}, onRecord = new Set<string>(), people = ["C1", "C2", ...(yes(0.5) ? ["C3"] : [])];
+    for (let m = 0; m < 4; m++) {
+      const day = P.addDays("2026-09-30", m * 30), rows: any[] = [];
+      for (let i = open.length; i--;) if (yes(0.5)) { const x = open.splice(i, 1)[0]; if (yes(0.6)) rows.push({ ...x, st: "Paid" }); }
+      for (const p of people) { if (yes(m ? 0.4 : 0.6)) open.push({ p, num: `INV-${++n}`, v: int(5000, 90000) / 100, due: P.addDays(day, int(-60, 20)) }); if (yes(0.25)) rows.push({ p, num: `INV-${++n}`, v: int(5000, 90000) / 100, due: P.addDays(day, -20), st: "Paid" }); }
+      rows.push(...open.map(x => ({ ...x, st: "Open" }))); if (!open.length) continue;
+      const start = !led.imports.length; if (start) for (const p of people) if (!rows.some(r => r.p === p)) rows.push({ p, num: `INV-${++n}`, v: 100, due: day, st: "Paid" });
+      rows.forEach(r => { r.bare = (!start || rows.filter(o => o.p === r.p && !o.bare).length > 1) && yes(0.35); });
+      const grid = R.delimited(["Cust Code,Customer,Invoice No,Due Date,Balance,Status", ...rows.map(r => [r.bare ? "" : r.p, "Sample Noor", r.num, r.due, r.v, r.st].join())].join("\n"));
+      const a: any = { rows: {}, same: {}, order: { 3: "ymd" }, swap: {}, who: 1, num: 2, date: { col: 3, kind: "due" }, owe: { col: 4, minus: -1 }, status: 5, words: ["open", "paid"], closed: ["paid"], cur: "SAR", rest: [], ...seen, record: Object.values(P.people(led)).map((p: any) => ({ who: p.who, tags: p.tags })) };
+      const told = new Set<number>(); let r: any;
+      for (let k = 0; k < 40; k++) { r = R.read(grid, a, day); if (r.ready) break; expect(r.questions).toEqual([]); const p = r.problems[0]; expect(p.code).toBe("whose"); const v = p.values.find((x: any) => x.text === rows[p.row - 1].p); expect(v, `${rows[p.row - 1].p} is offered`).toBeTruthy(); a.rows[p.row] = { whose: { 0: v.key } }; told.add(p.row); }
+      const alias: any = { ...led.alias }, no: any = {}; let p: any;
+      for (let k = 0; k < 20; k++) { p = P.place(led, r.items, r.settled, R.close, { alias, no }, r.split, r.flat); const q = p.asks[0]; if (!q) break; const mine = p.items.filter((i: any) => i.key === q.now.key), who = rows[mine[0].row - 1].p, to = q.was.find((o: any) => o.mark === who || o.key === key[who]); expect(to, `${who} is offered`).toBeTruthy(); mine.forEach((i: any) => told.add(i.row)); alias[q.id] = to.key; }
+      rows.forEach((x, i) => { if (!x.bare || x.st === "Paid") return; const owners = new Set([...onRecord, ...rows.filter(o => !o.bare).map(o => o.p)]); if (owners.size < 2) return; met++; const known = Object.values(P.people(led)).some((o: any) => `SAR|n:${x.num.toLowerCase()}` in o.nums); if (told.has(i + 1)) asked++; else { expect(known, `month ${m}, ${x.num}: placed without a question`).toBe(true); byRecord++; } });
+      rows.forEach(x => { if (!x.bare) onRecord.add(x.p); }); for (const i of p.items) { const who = rows[i.row - 1].p; expect(key[who] ?? i.key).toBe(i.key); key[who] = i.key; }
+      const d = P.compare(led, p.items, day, p.settled); led = P.take(led, p.items, day, { settled: p.settled, alias, people: p.people, split: p.split, flat: p.flat, gone: Object.fromEntries(d.gone.map((o: any) => [o.id, o.state === "paid" ? "drop" : "paid"])) });
+      const want: Record<string, number> = {}; open.forEach(x => { want[key[x.p]] = Math.round(((want[key[x.p]] ?? 0) + x.v) * 100) / 100; });
+      expect(Object.fromEntries(P.today(led, day).customers.filter((c: any) => c.open > 0).map((c: any) => [c.key, c.open]))).toEqual(want);
+    }
+  }
+  expect(met).toBeGreaterThan(150); expect(asked).toBeGreaterThan(100); expect(asked + byRecord).toBe(met);
+});

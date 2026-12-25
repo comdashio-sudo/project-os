@@ -96,4 +96,10 @@ describe("collections plan: letters and the next file", () => {
       expect(S.paper!.lines[0].value).toBe(P.money(T.totals[0].open, "SAR", "en").replace("SAR ", "")); expect(S.verdict!.text[lang]).toContain(String(T.remind.length));
     }
   });
+  it("a payment on a line of its own under an invoice's number is that invoice's: paid and remaining, never a credit, and never taken off another invoice", () => {
+    const l = ledger([item("Alpha", "5", 1000, "2026-11-01"), item("Alpha", "5", -400, "2026-11-01"), item("Alpha", "6", 500, "2027-03-01"), item("Alpha", "6", -100, "2027-03-01"), item("Alpha", "CN-1", -50, "2026-11-01")]);
+    const c = P.today(l, day).customers[0], ar = P.letter(c, "ar", "", day).body, en = P.letter(c, "en", "", day).body;
+    expect([c.open, c.overdue, c.credits, c.asked, c.items.length]).toEqual([1000, 600, 50, 550, 3]);
+    expect(ar).toContain("الفاتورة 5 وأصلها 1,000.00 ريال، سُدد منها 400.00 ريال والمتبقي 600.00 ريال"); expect(en).toContain("Invoice 5: SAR 1,000.00, of which SAR 400.00 is paid and SAR 600.00 remains"); expect(ar).toContain("يُخصم رصيد لكم: 50.00 ريال");
+  });
 });

@@ -213,11 +213,12 @@ for (const size of SIZES) {
   await shot(a.page, `${v}-3-board`);
 
   // 5. the week ends: new runs and sending lock, what was read stays with the way to subscribe, and the server refuses a new plan
+  // sixty days back, so that the week is over before the days the tool was closed: a week that met them gets that time back (OWN_FILE_CLOSED_PERIODS)
   // the trial's start and end are fixed by a trigger in production; the test lifts it for this one row, as the database owner, and puts it straight back
   const db = await pool.connect();
   try {
     await db.query("BEGIN"); await db.query("ALTER TABLE product_trials DISABLE TRIGGER product_trials_start_is_fixed");
-    await db.query("UPDATE product_trials SET first_result_at = first_result_at - interval '7 days 1 minute', expires_at = expires_at - interval '7 days 1 minute' WHERE started_by_user_id = $1 AND product_code = 'COLLECTIONS'", [people[me].id]);
+    await db.query("UPDATE product_trials SET first_result_at = first_result_at - interval '60 days', expires_at = expires_at - interval '60 days' WHERE started_by_user_id = $1 AND product_code = 'COLLECTIONS'", [people[me].id]);
     await db.query("ALTER TABLE product_trials ENABLE TRIGGER product_trials_start_is_fixed"); await db.query("COMMIT");
   } finally { db.release(); }
   await a.page.reload();

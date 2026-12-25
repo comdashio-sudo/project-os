@@ -210,3 +210,32 @@ describe("collections reader: many random sheets", () => {
     for (const lang of ["ar", "en"]) { const o = R.read(X.grid(lang, false), X.answers(R, lang), X.day); expect(o.ready).toBe(true); expect(o.sums).toMatchObject([{ cur: "SAR", n: 9, sum: 156912.5, credits: -1150, who: 5 }]); expect(o.totals[0].ok).toBe(true); }
   });
 });
+
+// Quality's file on 92bf467 (2026-12-25): one of two customers of a name had paid in full, and a line without a code went to the other one without a question.
+describe("who the customers are: from every line, paid or not, and from the record", () => {
+  const HEAD = "Code,Customer,Invoice,Due Date,Total,Paid", ANS = { rows: {}, same: {}, order: {}, swap: {}, who: 1, num: 2, owe: { col: 4, minus: [5] }, date: { col: 3, kind: "due" }, cur: "SAR" };
+  const rows = ["R1,Sample Rana,INV-1,2026-11-01,800,0", "R2,Sample Rana,INV-2,2026-10-01,300,300", ",Sample Rana,INV-3,2026-11-10,450,0", "K2,Example Bay,INV-9,2026-11-10,70,0"];
+  const run = (lines: string[], more: any = {}) => R.read(R.delimited([HEAD, ...lines].join("\n")), { ...ANS, ...more }, "2026-12-25"), list = (r: any) => r.items.map((i: any) => `${i.key} ${i.v}`);
+  it("a customer with only paid lines is still a customer: the column is asked about, and the line without a code lists them both", () => {
+    expect(run(rows).questions.map((q: any) => q.id)).toEqual(["apart"]);
+    const r = run(rows, { apart: { 0: "split" } }); expect(r.ready).toBe(false); expect(r.problems.map((p: any) => [p.row, p.code, p.values.map((v: any) => v.text)])).toEqual([[3, "whose", ["R1", "R2"]]]);
+    expect(list(run(rows, { apart: { 0: "split" }, rows: { 3: { whose: { 0: "r2" } } } }))).toEqual(["samplerana#r1 800", "samplerana#r2 450", "examplebay 70"]);
+  });
+  it("a code typed where a name is asked for picks the customer who has it, of this name or another, and never makes a customer called by the code", () => {
+    const typed = (who: string) => list(run(rows, { apart: { 0: "split" }, rows: { 3: { who } } }));
+    expect(typed("R2")).toEqual(["samplerana#r1 800", "samplerana#r2 450", "examplebay 70"]); expect(typed("r2")).toEqual(typed("R2"));
+    expect(typed("K2")).toEqual(["samplerana#r1 800", "examplebay 450", "examplebay 70"]); expect(typed("Example Cedar")).toEqual(["samplerana#r1 800", "examplecedar 450", "examplebay 70"]);
+  });
+  it("one who is only on record is listed and can be typed as well", () => {
+    const more = { apart: { 0: "split" }, record: [{ who: "Sample Rana", tags: { code: { r7: "R7" } } }] };
+    expect(run(rows, more).problems[0].values.map((v: any) => v.text)).toEqual(["R1", "R2", "R7"]);
+    for (const fix of [{ who: "R7" }, { whose: { 0: "r7" } }]) expect(list(run(rows, { ...more, rows: { 3: fix } }))[1]).toBe("samplerana#r7 450");
+  });
+  it("with two such columns, a line that lacks one is filled in from its own code alone, and asked about otherwise", () => {
+    const two = (l: string[], fix: any = {}) => R.read(R.delimited(["Code,Customer,Invoice,Due Date,Total,City", ...l].join("\n")), { ...ANS, owe: { col: 4, minus: -1 }, apart: { 0: "split", 5: "split" }, rows: fix }, "2026-12-25");
+    const base = ["R1,Sample Rana,INV-1,2026-11-01,800,Riyadh", "R2,Sample Rana,INV-2,2026-11-01,300,Jeddah"];
+    expect(list(two([...base, "R2,Sample Rana,INV-3,2026-11-10,450,"]))[2]).toBe("samplerana#r2#jeddah 450");
+    const r = two([...base, ",Sample Rana,INV-3,2026-11-10,450,Jeddah"]); expect(r.problems.map((p: any) => [p.code, p.col, p.values.map((v: any) => v.text)])).toEqual([["whose", 0, ["R2"]]]);
+    expect(list(two([...base, ",Sample Rana,INV-3,2026-11-10,450,Jeddah"], { 3: { whose: { 0: "r2" } } }))[2]).toBe("samplerana#r2#jeddah 450");
+  });
+});
