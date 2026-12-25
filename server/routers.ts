@@ -82,6 +82,7 @@ import { READY_SOLUTION_CODES, TOOL_CODES, getToolAccess, recordFirstPaidUse, li
 import { storeBaseUrl } from "./storeMoyasar";
 import { listMyStoreInvoices, storeInvoicePdfForUser } from "./storeInvoices";
 import { TRANSFER_REF, createStoreOffer, moyasarIntentForUser, startMoyasarCheckout, listBankTransfers, myMarketingConsent, previewStoreCampaign, quoteStoreItem, recordBankTransfer, sendStoreCampaign, setMarketingConsent, setStorePrice, storeAdminOverview, storePaymentMode, storeSellerDetails, storefront, testCheckout, unsubscribeByToken, updateStoreOffer } from "./storeCommerce";
+import { cancelServiceOrder, createServiceOrder, listServiceOrders, recordServiceTransfer, serviceOrderForUser, setTransferAccount, startServiceOrderCheckout, transferAccountForAdmin } from "./storeServiceOrders";
 import { ACCESS_LENGTH_UNITS, ACCESS_PEOPLE_MAX, accessCodesOverview, createAccessCode, endFreeAccess, redeemAccessCode, revealAccessCode, setAccessCodeActive } from "./storeAccessCodes";
 import { mailerFromEnv } from "./emailNotifications";
 import { getAccountLanguage, setAccountLanguage } from "./userLanguage";
@@ -380,6 +381,19 @@ export const appRouter = router({
     // (the caller's own intent only); the tools open from Moyasar's verified webhook alone (POST /api/payments/moyasar/webhook), never from the browser.
     moyasarStart: protectedProcedure.input(z.object({ sku: z.string().regex(/^[A-Z0-9_]{2,40}$/), code: z.string().trim().max(40).nullish(), consent: z.boolean() }).strict()).mutation(({ ctx, input }) => startMoyasarCheckout(ctx.user.id, input, storeBaseUrl())),
     moyasarIntent: protectedProcedure.input(z.object({ id: z.string().uuid() }).strict()).query(({ ctx, input }) => moyasarIntentForUser(ctx.user.id, input.id, storeBaseUrl())),
+    // a done-for-you service paid by card (owner, 2026-12-25: Moyasar only): the owner fixes the agreed order, the buyer pays it in their own account
+    serviceOrderCreate: protectedProcedure.input(z.object({ buyerEmail: z.string().trim().email().max(200), sku: z.string().regex(/^[A-Z0-9_]{2,40}$/), speed: z.enum(["normal", "urgent"]),
+      scope: z.string().trim().min(10).max(2000), deliverBy: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), quoteHalalas: z.number().int().positive().nullish() }).strict())
+      .mutation(({ ctx, input }) => createServiceOrder(ctx.user.id, input)),
+    serviceOrderCancel: protectedProcedure.input(z.object({ id: z.string().uuid() }).strict()).mutation(({ ctx, input }) => cancelServiceOrder(ctx.user.id, input.id)),
+    serviceOrders: protectedProcedure.query(({ ctx }) => listServiceOrders(ctx.user.id)),
+    serviceOrder: protectedProcedure.input(z.object({ id: z.string().uuid() }).strict()).query(({ ctx, input }) => serviceOrderForUser(ctx.user.id, input.id)),
+    // the services' bank transfer, only until Moyasar is live (servicesByTransfer): the owner saves the account himself and records each transfer that arrives
+    transferAccount: protectedProcedure.query(({ ctx }) => transferAccountForAdmin(ctx.user.id)),
+    transferAccountSet: protectedProcedure.input(z.object({ holder: z.string().trim().min(2).max(120), bank: z.string().trim().min(2).max(80), iban: z.string().trim().min(24).max(40) }).strict())
+      .mutation(({ ctx, input }) => setTransferAccount(ctx.user.id, input)),
+    serviceTransferRecord: protectedProcedure.input(z.object({ id: z.string().uuid(), bankRef: z.string().trim().min(3).max(60) }).strict()).mutation(({ ctx, input }) => recordServiceTransfer(ctx.user.id, { orderId: input.id, bankRef: input.bankRef })),
+    serviceOrderPay: protectedProcedure.input(z.object({ id: z.string().uuid(), consent: z.boolean() }).strict()).mutation(({ ctx, input }) => startServiceOrderCheckout(ctx.user.id, { orderId: input.id, consent: input.consent })),
     myConsent: protectedProcedure.query(({ ctx }) => myMarketingConsent(ctx.user.id)),
     setConsent: protectedProcedure.input(z.object({ optIn: z.boolean() }).strict()).mutation(({ ctx, input }) => setMarketingConsent(ctx.user.id, input.optIn)),
     unsubscribe: publicProcedure.input(z.object({ token: z.string().max(64) }).strict()).mutation(({ input }) => unsubscribeByToken(input.token)),

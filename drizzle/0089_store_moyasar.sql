@@ -11,11 +11,64 @@
 --   · product_tool_purchases gains first_used_at (nullable): when the buyer first used what they paid for, written once by the server. The store's refund
 --     rule reads it (7 days only if unused); an empty value counts as unused.
 --   · store_invoices: the simplified tax invoice of each card sale and the credit note of a full refund, append-only, numbered by one counter (STORE_INVOICE).
+--   · store_service_orders: one done-for-you service the owner agreed with a buyer in writing (owner, 2026-12-25 00:18: services paid online through Moyasar
+--     only, no bank transfer). The owner fixes it on the server: the buyer's account, the service, its speed, the scope, the delivery date and the amount (the
+--     store's price for the speed, or his quote for a service without one). The buyer pays exactly that amount through the same intent and webhook; the order
+--     turns 'paid' (or 'refunded') in the webhook's transaction, and one order has at most one paid payment. Off unless STORE_SERVICE_PAYMENTS=1. Until
+--     Moyasar is live the buyer may instead transfer to store_transfer_account, and the owner records the transfer (paid_by 'transfer').
 -- The intent is a person's record, not a company's: a global table in project_os_apply_conventions() (like product_tool_purchases).
--- Impact: expand-only. One new, empty table; two CHECKs re-added wider in the same transaction; no existing row changes.
--- Rollback (only while no row names 'moyasar' or 'refunded'): DROP TABLE store_payment_intents; ALTER TABLE product_tool_purchases DROP COLUMN first_used_at; DROP TABLE store_invoices; DROP FUNCTION store_invoices_append_only(); DELETE FROM invoice_counters WHERE id = 'STORE_INVOICE'; put back the two CHECKs as drizzle/0080 wrote them; and
+-- Impact: expand-only. Four new, empty tables (intents, invoices, service orders, the services' transfer account); three CHECKs re-added wider in the same transaction; no existing row changes.
+-- Rollback (only while no row names 'moyasar' or 'refunded'): DROP TABLE store_payment_intents; DROP TABLE store_service_orders; DROP TABLE store_transfer_account; put back store_admin_log_entity_check as drizzle/0088 wrote it; ALTER TABLE product_tool_purchases DROP COLUMN first_used_at; DROP TABLE store_invoices; DROP FUNCTION store_invoices_append_only(); DELETE FROM invoice_counters WHERE id = 'STORE_INVOICE'; put back the two CHECKs as drizzle/0080 wrote them; and
 --   re-create project_os_apply_conventions() from drizzle/0088_store_access_codes.sql.
 SET LOCAL lock_timeout = '5s';
+--> statement-breakpoint
+CREATE TABLE IF NOT EXISTS "store_service_orders" (
+	"id" varchar(36) PRIMARY KEY NOT NULL,
+	"user_id" integer NOT NULL,
+	"sku" varchar(40) NOT NULL,
+	"speed" varchar(10) NOT NULL,
+	"scope" varchar(2000) NOT NULL,
+	"deliver_by" date NOT NULL,
+	"net_halalas" integer NOT NULL,
+	"vat_halalas" integer NOT NULL,
+	"total_halalas" integer NOT NULL,
+	"status" varchar(20) DEFAULT 'awaiting_payment' NOT NULL,
+	"created_by_user_id" integer NOT NULL,
+	"paid_at" timestamp with time zone,
+	"paid_by" varchar(10),
+	"transfer_ref" varchar(60),
+	"cancelled_at" timestamp with time zone,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "store_service_orders_user_fk" FOREIGN KEY ("user_id") REFERENCES "users"("id"),
+	CONSTRAINT "store_service_orders_creator_fk" FOREIGN KEY ("created_by_user_id") REFERENCES "users"("id"),
+	CONSTRAINT "store_service_orders_sku_fk" FOREIGN KEY ("sku") REFERENCES "store_prices"("sku"),
+	CONSTRAINT "store_service_orders_speed_check" CHECK ("speed" IN ('normal', 'urgent')),
+	CONSTRAINT "store_service_orders_scope_check" CHECK (length(btrim("scope")) >= 10),
+	CONSTRAINT "store_service_orders_status_check" CHECK ("status" IN ('awaiting_payment', 'paid', 'refunded', 'cancelled')),
+	CONSTRAINT "store_service_orders_amounts_check" CHECK ("net_halalas" >= 100 AND "vat_halalas" >= 0 AND "total_halalas" = "net_halalas" + "vat_halalas"),
+	CONSTRAINT "store_service_orders_paid_check" CHECK ("status" NOT IN ('paid', 'refunded') OR ("paid_at" IS NOT NULL AND "paid_by" IS NOT NULL)),
+	CONSTRAINT "store_service_orders_paid_by_check" CHECK ("paid_by" IS NULL OR "paid_by" IN ('card', 'transfer')),
+	CONSTRAINT "store_service_orders_transfer_check" CHECK ("paid_by" IS DISTINCT FROM 'transfer' OR length(btrim(coalesce("transfer_ref", ''))) >= 3)
+);
+--> statement-breakpoint
+-- The bank account a service buyer transfers to, ONLY until card payment through Moyasar is live (owner, 2026-12-25: «نعم، للخدمات فقط»، «وعند تفعيل ميسر
+-- الغيه من كل مكان»). One row, typed by the store's owner himself in the store's admin; shown only on the buyer's own unpaid order page, never on a public
+-- page, in a mail, a log or the admin log (which records only that it changed). Once Moyasar is live the server neither shows, accepts nor changes it.
+CREATE TABLE IF NOT EXISTS "store_transfer_account" (
+	"id" smallint PRIMARY KEY DEFAULT 1 NOT NULL,
+	"holder" varchar(120) NOT NULL,
+	"bank" varchar(80) NOT NULL,
+	"iban" varchar(24) NOT NULL,
+	"updated_by_user_id" integer NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "store_transfer_account_one_row" CHECK ("id" = 1),
+	CONSTRAINT "store_transfer_account_iban_check" CHECK ("iban" ~ '^SA[0-9]{22}$'),
+	CONSTRAINT "store_transfer_account_holder_check" CHECK (length(btrim("holder")) >= 2 AND length(btrim("bank")) >= 2),
+	CONSTRAINT "store_transfer_account_user_fk" FOREIGN KEY ("updated_by_user_id") REFERENCES "users"("id")
+);
+--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "store_service_orders_user_idx" ON "store_service_orders" ("user_id", "created_at");
 --> statement-breakpoint
 CREATE TABLE IF NOT EXISTS "store_payment_intents" (
 	"id" varchar(36) PRIMARY KEY NOT NULL,
@@ -33,8 +86,10 @@ CREATE TABLE IF NOT EXISTS "store_payment_intents" (
 	"review_reason" varchar(60),
 	"expires_at" timestamp with time zone NOT NULL,
 	"paid_at" timestamp with time zone,
+	"service_order_id" varchar(36),
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "store_payment_intents_order_fk" FOREIGN KEY ("service_order_id") REFERENCES "store_service_orders"("id"),
 	CONSTRAINT "store_payment_intents_user_fk" FOREIGN KEY ("user_id") REFERENCES "users"("id"),
 	CONSTRAINT "store_payment_intents_status_check" CHECK ("status" IN ('pending', 'paid', 'failed', 'expired', 'refunded', 'needs_review')),
 	CONSTRAINT "store_payment_intents_amounts_check" CHECK ("net_halalas" > 0 AND "vat_halalas" >= 0 AND "total_halalas" = "net_halalas" + "vat_halalas"),
@@ -45,6 +100,9 @@ CREATE TABLE IF NOT EXISTS "store_payment_intents" (
 CREATE UNIQUE INDEX IF NOT EXISTS "store_payment_intents_payment_unique" ON "store_payment_intents" ("moyasar_payment_id") WHERE "moyasar_payment_id" IS NOT NULL;
 --> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "store_payment_intents_user_idx" ON "store_payment_intents" ("user_id", "created_at");
+--> statement-breakpoint
+-- one service order is paid once: a second payment for the same order is kept for the owner (needs_review), never a second paid sale
+CREATE UNIQUE INDEX IF NOT EXISTS "store_payment_intents_order_paid_unique" ON "store_payment_intents" ("service_order_id") WHERE "service_order_id" IS NOT NULL AND "status" IN ('paid', 'refunded');
 --> statement-breakpoint
 ALTER TABLE "product_tool_purchases" DROP CONSTRAINT IF EXISTS "product_tool_purchases_provider_check";
 --> statement-breakpoint
@@ -106,10 +164,15 @@ ALTER TABLE "store_invoices" ENABLE ALWAYS TRIGGER store_invoices_append_only;
 -- the store's own counter (invoices and credit notes together), apart from the platform's subscription invoices (SALES_INVOICE)
 INSERT INTO "invoice_counters" ("id", "next_number") VALUES ('STORE_INVOICE', 1) ON CONFLICT ("id") DO NOTHING;
 --> statement-breakpoint
+-- the owner's service orders are written to the store's append-only admin log (who fixed or stopped which order), as prices, offers and free codes are
+ALTER TABLE "store_admin_log" DROP CONSTRAINT IF EXISTS "store_admin_log_entity_check";
+--> statement-breakpoint
+ALTER TABLE "store_admin_log" ADD CONSTRAINT "store_admin_log_entity_check" CHECK ("entity" IN ('price', 'offer', 'campaign', 'access_code', 'service_order', 'transfer_account'));
+--> statement-breakpoint
 CREATE OR REPLACE FUNCTION project_os_apply_conventions() RETURNS integer LANGUAGE plpgsql AS $fn$
 DECLARE
   t record;
-  global_tables constant text[] := ARRAY['users', 'auth_sessions', 'user_language_preferences', 'user_profile_details', 'product_trial_identities', 'product_trial_accounts', 'product_trials', 'product_tool_purchases', 'store_prices', 'store_offers', 'store_offer_redemptions', 'store_admin_log', 'store_marketing_consents', 'store_campaigns', 'store_campaign_recipients', 'invest_studies', 'invest_study_checks', 'store_access_codes', 'store_access_grants', 'store_payment_intents', 'store_invoices', 'permissions', 'commercial_features', 'commercial_plans', 'plan_feature_entitlements', 'scheduled_jobs', 'self_service_signup_attempts', 'invoice_counters', 'auth_code_attempts', 'user_mfa'];
+  global_tables constant text[] := ARRAY['users', 'auth_sessions', 'user_language_preferences', 'user_profile_details', 'product_trial_identities', 'product_trial_accounts', 'product_trials', 'product_tool_purchases', 'store_prices', 'store_offers', 'store_offer_redemptions', 'store_admin_log', 'store_marketing_consents', 'store_campaigns', 'store_campaign_recipients', 'invest_studies', 'invest_study_checks', 'store_access_codes', 'store_access_grants', 'store_payment_intents', 'store_invoices', 'store_service_orders', 'store_transfer_account', 'permissions', 'commercial_features', 'commercial_plans', 'plan_feature_entitlements', 'scheduled_jobs', 'self_service_signup_attempts', 'invoice_counters', 'auth_code_attempts', 'user_mfa'];
   child_tables constant jsonb := '{
     "data_import_errors":            ["import_id",         "data_imports"],
     "data_import_row_results":       ["import_id",         "data_imports"],

@@ -198,19 +198,51 @@ export async function sendStoreReceipt(intentId: string, deps: { mailer: import(
       WHERE i.intent_id = ${intentId} AND i.kind = 'invoice'`));
     if (!row?.email) return "no_invoice";
     const link = `${deps.baseUrl.replace(/\/$/, "")}/pay/${encodeURIComponent(intentId)}`;
+    // a done-for-you service: the receipt also says when work starts and the delivery date agreed in writing (server/storeServiceOrders.ts)
+    const [order] = rowsOf<{ deliver_by: string | Date }>(await db.execute(sql`SELECT o.deliver_by FROM store_payment_intents i JOIN store_service_orders o ON o.id = i.service_order_id
+      WHERE i.id = ${intentId}`));
+    const deliverBy = order ? (typeof order.deliver_by === "string" ? order.deliver_by.slice(0, 10) : order.deliver_by.toISOString().slice(0, 10)) : null;
+    const serviceAr = deliverBy ? `نبدأ العمل بعد استلام ملفاتك، وموعد التسليم المتفق عليه ${deliverBy}.` : null;
+    const serviceEn = deliverBy ? `We start once we have your files; the agreed delivery date is ${deliverBy}.` : null;
     const number = label("invoice", row.number);
     const subject = `DASHIO: فاتورتك ${number} | Your invoice ${number}`;
-    const text = [`شكراً لشرائك ${row.item_ar}.`, `الفاتورة الضريبية المبسطة ${number} بمبلغ ${riyals(row.total_halalas)} ريال شامل ضريبة القيمة المضافة.`,
-      `حمّل الفاتورة وابدأ من هنا: ${link}`, "", `Thank you for buying ${row.item_en}.`, `Simplified tax invoice ${number}, SAR ${riyals(row.total_halalas)} including VAT.`,
+    const text = [`شكراً لشرائك ${row.item_ar}.`, `الفاتورة الضريبية المبسطة ${number} بمبلغ ${riyals(row.total_halalas)} ريال شامل ضريبة القيمة المضافة.`, ...(serviceAr ? [serviceAr] : []),
+      `حمّل الفاتورة وابدأ من هنا: ${link}`, "", `Thank you for buying ${row.item_en}.`, `Simplified tax invoice ${number}, SAR ${riyals(row.total_halalas)} including VAT.`, ...(serviceEn ? [serviceEn] : []),
       `Download it and start here: ${link}`, ...(contactLine(storeContact()) ? ["", `للتواصل | Contact: ${contactLine(storeContact())}`] : [])].join("\n");
     const escape = (value: string) => value.replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]!);
-    const html = `<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;color:#0E2238"><p>شكراً لشرائك ${escape(row.item_ar)}.</p><p>الفاتورة الضريبية المبسطة <b>${number}</b> بمبلغ ${riyals(row.total_halalas)} ريال شامل ضريبة القيمة المضافة.</p><p><a href="${escape(link)}">حمّل الفاتورة وابدأ</a></p></div><div dir="ltr" style="font-family:Arial,sans-serif;color:#0E2238"><p>Thank you for buying ${escape(row.item_en)}. Simplified tax invoice <b>${number}</b>, SAR ${riyals(row.total_halalas)} including VAT.</p><p><a href="${escape(link)}">Download it and start</a></p>${contactLine(storeContact()) ? `<p dir="ltr">${escape(contactLine(storeContact()))}</p>` : ""}</div>`;
+    const html = `<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;color:#0E2238"><p>شكراً لشرائك ${escape(row.item_ar)}.</p><p>الفاتورة الضريبية المبسطة <b>${number}</b> بمبلغ ${riyals(row.total_halalas)} ريال شامل ضريبة القيمة المضافة.</p>${serviceAr ? `<p>${escape(serviceAr)}</p>` : ""}<p><a href="${escape(link)}">حمّل الفاتورة وابدأ</a></p></div><div dir="ltr" style="font-family:Arial,sans-serif;color:#0E2238"><p>Thank you for buying ${escape(row.item_en)}. Simplified tax invoice <b>${number}</b>, SAR ${riyals(row.total_halalas)} including VAT.</p>${serviceEn ? `<p>${escape(serviceEn)}</p>` : ""}<p><a href="${escape(link)}">Download it and start</a></p>${contactLine(storeContact()) ? `<p dir="ltr">${escape(contactLine(storeContact()))}</p>` : ""}</div>`;
     await deps.mailer.send({ to: row.email, subject, text, html });
     return "sent";
   } catch (error) {
     // only the intent and the error's stage: never the address
     const { logError } = await import("./_core/logger");
     logError("store.receipt.not_sent", error, { intent: intentId });
+    return "failed";
+  }
+}
+
+/**
+ * The owner's notice of a paid service order, so the work can start (OWNER_EMAIL): which service, the speed, the amount, the agreed delivery date, and the
+ * buyer's account e-mail (he is the seller and replies to them). Sent once, after the payment's transaction has committed, best-effort, like the receipt.
+ */
+export async function sendServiceOrderPaidNotice(intentId: string, deps: { mailer: import("./_core/auth/mailer").Mailer | null; ownerEmail: string | null }): Promise<"sent" | "no_mailer" | "not_a_service" | "failed"> {
+  if (!deps.mailer || !deps.ownerEmail) return "no_mailer";
+  try {
+    const db = await database();
+    const [row] = rowsOf<{ id: string; speed: string; deliver_by: string | Date; total_halalas: number; name_ar: string; name_en: string; email: string | null }>(await db.execute(sql`
+      SELECT o.id, o.speed, o.deliver_by, o.total_halalas, p.name_ar, p.name_en, u.email FROM store_payment_intents i JOIN store_service_orders o ON o.id = i.service_order_id
+      JOIN store_prices p ON p.sku = o.sku JOIN users u ON u.id = o.user_id WHERE i.id = ${intentId} AND o.status = 'paid'`));
+    if (!row) return "not_a_service";
+    const day = typeof row.deliver_by === "string" ? row.deliver_by.slice(0, 10) : row.deliver_by.toISOString().slice(0, 10);
+    const speed = row.speed === "urgent" ? "مستعجل | urgent" : "عادي | normal";
+    const subject = `DASHIO: طلب خدمة مدفوع: ${row.name_ar} | Paid service order`;
+    const text = [`دُفع طلب الخدمة «${row.name_ar}» (${speed}) بمبلغ ${riyals(row.total_halalas)} ريال شامل الضريبة.`, `موعد التسليم المتفق عليه: ${day}.`,
+      `حساب المشتري: ${row.email ?? "-"}`, `رقم الطلب: ${row.id}`, "", `Service order «${row.name_en}» (${speed}) paid, SAR ${riyals(row.total_halalas)} including VAT. Agreed delivery: ${day}.`].join("\n");
+    await deps.mailer.send({ to: deps.ownerEmail, subject, text, html: `<pre style="font-family:Tahoma,Arial,sans-serif;white-space:pre-wrap">${text.replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]!)}</pre>` });
+    return "sent";
+  } catch (error) {
+    const { logError } = await import("./_core/logger");
+    logError("store.service_notice.not_sent", error, { intent: intentId });
     return "failed";
   }
 }

@@ -22,6 +22,13 @@ export function moyasarStoreConfig(env: NodeJS.ProcessEnv = process.env): Moyasa
   return /^pk_live_[A-Za-z0-9]+$/.test(key) ? { publishableKey: key, webhookSecret, live: true } : null;
 }
 
+/**
+ * The ONE switch for the services' bank transfer (owner, 2026-12-25: «نعم، للخدمات فقط»، then «وعند تفعيل ميسر الغيه من كل مكان»): while card payment
+ * through Moyasar is not live here, a service may be paid by transfer; once it is live, the transfer is gone from everywhere: the policies line, the order
+ * page, the owner's admin, and the server refuses to show, save or record it. Tools are never paid by transfer.
+ */
+export const servicesByTransfer = (env: NodeJS.ProcessEnv = process.env) => moyasarStoreConfig(env)?.live !== true;
+
 export const MOYASAR_PLATFORM = "dashio";
 export const MOYASAR_SCRIPT = "https://cdn.moyasar.com/mpf/1.15.0/moyasar.js";
 export const MOYASAR_STYLE = "https://cdn.moyasar.com/mpf/1.15.0/moyasar.css";

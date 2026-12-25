@@ -17,7 +17,7 @@ import { TRPCError } from "@trpc/server";
 import { getDb } from "./_core/database";
 import type { Mailer } from "./_core/auth/mailer";
 import { TOOL_CODES, testPaymentAllowed, type ToolCode } from "./productTrials";
-import { moyasarFormSettings, moyasarStoreConfig, type MoyasarDecision, type MoyasarStoreConfig } from "./storeMoyasar";
+import { moyasarFormSettings, moyasarStoreConfig, servicesByTransfer, type MoyasarDecision, type MoyasarStoreConfig } from "./storeMoyasar";
 import { issueStoreCreditNote, issueStoreInvoice, storeInvoiceSeller } from "./storeInvoices";
 import { logError } from "./_core/logger";
 import { OFF_SALE_SKUS, PREVIEW_ONLY_TOOLS, SALE_NAMES } from "../shared/storeCatalog";
@@ -487,7 +487,8 @@ export async function startMoyasarCheckout(userId: number, input: { sku: string;
 }
 
 type IntentRow = { id: string; user_id: number; sku: string; offer_id: string | null; net_halalas: number; vat_halalas: number; total_halalas: number; currency: string;
-  live: boolean; consent: boolean; status: string; moyasar_payment_id: string | null; review_reason: string | null; expires_at: Date; paid_at: Date | null };
+  live: boolean; consent: boolean; status: string; moyasar_payment_id: string | null; review_reason: string | null; expires_at: Date; paid_at: Date | null;
+  service_order_id: string | null };
 
 /** One intent of the signed-in person, with the settings the pay page starts Moyasar.js with while it is still payable. Another person's intent is not found. */
 export async function moyasarIntentForUser(userId: number, intentId: string, baseUrl: string, env: NodeJS.ProcessEnv = process.env, clock: Clock = serverClock) {
@@ -541,6 +542,7 @@ export async function recordMoyasarEvent(decision: Exclude<MoyasarDecision, { ki
       if (decision.refunded < intent.total_halalas) return review("partial_refund");
       await tx.execute(sql`UPDATE product_tool_purchases SET status = 'refunded' WHERE provider = 'moyasar' AND (provider_ref = ${decision.paymentId} OR provider_ref LIKE ${`${decision.paymentId}-%`})`);
       await tx.execute(sql`UPDATE store_payment_intents SET status = 'refunded' WHERE id = ${intent.id}`);
+      if (intent.service_order_id) await tx.execute(sql`UPDATE store_service_orders SET status = 'refunded', updated_at = now() WHERE id = ${intent.service_order_id} AND status = 'paid'`);
       // the refund's credit note, naming the invoice it cancels (ZATCA: a note references its invoice)
       await issueStoreCreditNote(tx, intent.id, now);
       return { outcome: "refunded" } as MoyasarRecordResult;
@@ -552,15 +554,24 @@ export async function recordMoyasarEvent(decision: Exclude<MoyasarDecision, { ki
     if (decision.currency !== intent.currency) return review("currency_mismatch");
     if (decision.amount !== intent.total_halalas) return review("amount_mismatch");
     if (new Date(intent.expires_at).getTime() <= now.getTime()) return review("paid_after_expiry");
-    const [price] = rowsOf<{ tools: string[] }>(await tx.execute(sql`SELECT tools FROM store_prices WHERE sku = ${intent.sku}`));
-    const tools = (price?.tools ?? []).filter((tool): tool is ToolCode => (TOOL_CODES as readonly string[]).includes(tool));
-    if (!tools.length) return review("no_tools");
-    // a tool closed after the order started opens nothing: the payment is kept for the owner, who refunds it
-    if (saleBlocked(tools, env)) return review("tool_closed");
-    for (let index = 0; index < tools.length; index++) {
-      await tx.execute(sql`INSERT INTO product_tool_purchases (id, user_id, product_code, provider, provider_ref, status, sku, amount_halalas, vat_halalas, offer_id)
-        VALUES (${randomUUID()}, ${intent.user_id}, ${tools[index]}, 'moyasar', ${index === 0 ? decision.paymentId : `${decision.paymentId}-${index}`}, 'paid', ${intent.sku},
-          ${index === 0 ? intent.net_halalas : null}, ${index === 0 ? intent.vat_halalas : null}, ${index === 0 ? intent.offer_id : null})`);
+    if (intent.service_order_id) {
+      // a done-for-you service (server/storeServiceOrders.ts): the order the owner fixed is paid once, at its own amount; it opens no tool
+      const [order] = rowsOf<{ status: string; total_halalas: number }>(await tx.execute(sql`SELECT status, total_halalas FROM store_service_orders WHERE id = ${intent.service_order_id} FOR UPDATE`));
+      if (!order) return review("order_missing");
+      if (order.status !== "awaiting_payment") return review(`order_${order.status}`);
+      if (order.total_halalas !== intent.total_halalas) return review("order_amount_changed");
+      await tx.execute(sql`UPDATE store_service_orders SET status = 'paid', paid_by = 'card', paid_at = ${now.toISOString()}::timestamptz, updated_at = now() WHERE id = ${intent.service_order_id}`);
+    } else {
+      const [price] = rowsOf<{ tools: string[] }>(await tx.execute(sql`SELECT tools FROM store_prices WHERE sku = ${intent.sku}`));
+      const tools = (price?.tools ?? []).filter((tool): tool is ToolCode => (TOOL_CODES as readonly string[]).includes(tool));
+      if (!tools.length) return review("no_tools");
+      // a tool closed after the order started opens nothing: the payment is kept for the owner, who refunds it
+      if (saleBlocked(tools, env)) return review("tool_closed");
+      for (let index = 0; index < tools.length; index++) {
+        await tx.execute(sql`INSERT INTO product_tool_purchases (id, user_id, product_code, provider, provider_ref, status, sku, amount_halalas, vat_halalas, offer_id)
+          VALUES (${randomUUID()}, ${intent.user_id}, ${tools[index]}, 'moyasar', ${index === 0 ? decision.paymentId : `${decision.paymentId}-${index}`}, 'paid', ${intent.sku},
+            ${index === 0 ? intent.net_halalas : null}, ${index === 0 ? intent.vat_halalas : null}, ${index === 0 ? intent.offer_id : null})`);
+      }
     }
     let reason: string | undefined;
     if (intent.offer_id) {
@@ -598,5 +609,7 @@ export const storeSellerDetails = (env: NodeJS.ProcessEnv = process.env) => {
     vat: pick("STORE_SELLER_VAT", /^3\d{13}3$/, 15),
     email: pick("STORE_CONTACT_EMAIL", /^[^\s@]+@[^\s@]+\.[^\s@]+$/, 200),
     phone: pick("STORE_CONTACT_PHONE", /^\+?[0-9 ]{8,20}$/, 20),
+    // the policies page's services line: a bank transfer only while Moyasar is not live (server/storeMoyasar.ts servicesByTransfer)
+    servicesByTransfer: servicesByTransfer(env),
   };
 };

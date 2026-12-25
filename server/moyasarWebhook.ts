@@ -2,7 +2,7 @@ import type { Request, Response } from "express";
 import { createHash } from "node:crypto";
 import { logError, logInfo } from "./_core/logger";
 import { recordMoyasarEvent } from "./storeCommerce";
-import { sendStoreReceipt } from "./storeInvoices";
+import { sendServiceOrderPaidNotice, sendStoreReceipt } from "./storeInvoices";
 import { mailerFromEnv } from "./emailNotifications";
 import { decideMoyasarWebhook, moyasarStoreConfig, storeBaseUrl, type MoyasarWebhookPayload } from "./storeMoyasar";
 
@@ -25,7 +25,12 @@ export async function moyasarWebhookHandler(req: Request, res: Response) {
     logInfo("payments.moyasar_webhook", { digest, kind: decision.kind, outcome: result.outcome, reason: result.reason ?? "-" });
     // the receipt mail, after the sale is recorded (a serverless function may stop once it has answered, so it is sent before the answer); it never throws,
     // and a repeated notice is a duplicate that sends nothing again
-    if (result.outcome === "paid") await sendStoreReceipt(decision.intentId, { mailer: mailerFromEnv(), baseUrl: storeBaseUrl() || null });
+    if (result.outcome === "paid") {
+      const mailer = mailerFromEnv();
+      await sendStoreReceipt(decision.intentId, { mailer, baseUrl: storeBaseUrl() || null });
+      // a paid done-for-you service also tells the owner, so the work starts (nothing is sent for a tool)
+      await sendServiceOrderPaidNotice(decision.intentId, { mailer, ownerEmail: process.env.OWNER_EMAIL?.trim() || null });
+    }
     res.status(200).json({ ok: true, outcome: result.outcome });
   } catch (error) {
     logError("payments.moyasar_webhook_failed", error, { digest });
