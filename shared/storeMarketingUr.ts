@@ -57,6 +57,23 @@ export const UR: Record<string, string> = {
   "Move the margin and the price and watch the effect": "مارجن اور قیمت بدلیں اور اثر دیکھیں",
   "Export the report in the full version": "مکمل ورژن میں رپورٹ ایکسپورٹ کریں",
 
+  // ── Profit Lens' picture (shared/storeStages.ts)
+  "Moving example: what is left of the selling price after every cost": "متحرک مثال: ہر خرچ کے بعد فروخت کی قیمت میں سے کیا بچتا ہے",
+  "A product in a sample store": "ایک مثالی اسٹور کی چیز",
+  "Selling price": "فروخت کی قیمت",
+  "Product cost": "چیز کی لاگت",
+  "Shipping and packaging": "شپنگ اور پیکنگ",
+  "Ads per order": "ہر آرڈر پر اشتہار",
+  "What you keep per order": "ہر آرڈر پر آپ کی بچت",
+  "Taking off the costs": "اخراجات نکال رہا ہے",
+  "Working out fees and returns": "فیس اور واپسیاں نکال رہا ہے",
+  "Before payment fees and returns": "ادائیگی کی فیس اور واپسیوں سے پہلے",
+  "After payment fees": "ادائیگی کی فیس کے بعد",
+  "After 5% returns": "5% واپسیوں کے بعد",
+  "Of every 100 you keep 9.15, which is 2,745 a month from 300 orders.": "ہر 100 میں سے آپ کے پاس 9.15 بچتے ہیں، یعنی 300 آرڈرز سے مہینے میں 2,745۔",
+  "The example's result": "مثال کا نتیجہ",
+  "What you get": "آپ کو کیا ملتا ہے",
+
   // ── TASLEEM Money
   "Catch what a valuation would cost you before it is approved": "بل کی منظوری سے پہلے پکڑیں کہ وہ آپ کو کتنا مہنگا پڑے گا",
   "A valuation of hundreds of lines is checked by eye: a quantity over the contract or a different rate slips through.": "سیکڑوں آئٹمز والا بل آنکھ سے جانچا جاتا ہے: معاہدے سے زیادہ مقدار یا مختلف ریٹ نظر سے نکل جاتا ہے۔",
@@ -67,7 +84,13 @@ export const UR: Record<string, string> = {
   "Fill the Excel template: contract, items and the valuation": "Excel ٹیمپلیٹ بھریں: معاہدہ، آئٹمز اور بل",
   "13 review rules run at once": "جائزے کے 13 اصول فوراً چلتے ہیں",
   "Approve, or send it back with the reasons": "منظور کریں، یا وجوہات کے ساتھ واپس بھیجیں",
-  "Its trial is not open to visitors yet: its screens are shown here with synthetic data, and TASLEEM turns it on for you on request.": "اس کا ٹرائل ابھی زائرین کے لیے نہیں کھلا: اس کی اسکرینیں یہاں فرضی ڈیٹا کے ساتھ دکھائی گئی ہیں، اور درخواست پر تسلیم اسے آپ کے لیے چالو کرتا ہے۔",
+  "Under test, and not on sale yet. Its screens are shown here with synthetic data, and its trial is not open to visitors.": "جانچ میں ہے، اور ابھی فروخت نہیں۔ اس کی اسکرینیں یہاں فرضی ڈیٹا کے ساتھ دکھائی گئی ہیں، اور ٹرائل ابھی زائرین کے لیے نہیں کھلا۔",
+  "Can I buy it today?": "کیا میں اسے آج خرید سکتا ہوں؟",
+  "Not yet. It is under test, and goes on sale once it passes. Leave your number in the form and we will tell you.": "ابھی نہیں۔ یہ جانچ میں ہے، اور کامیاب ہونے پر فروخت کے لیے کھلے گا۔ فارم میں اپنا نمبر چھوڑیں، ہم آپ کو بتائیں گے۔",
+  "What will it cost?": "اس کی قیمت کیا ہوگی؟",
+  "SAR 99 a month per project, or SAR 45 per valuation.": "فی پروجیکٹ 99 ریال ماہانہ، یا فی بل 45 ریال۔",
+  "Where will it run?": "یہ کہاں چلے گا؟",
+  "On the TASLEEM platform, with your company's account there.": "تسلیم پلیٹ فارم پر، وہاں آپ کی کمپنی کے اکاؤنٹ سے۔",
 
   // ── TASLEEM valuations
   "A valuation built from approved work and stamped without back and forth": "منظور شدہ کام سے بنا بل، جو بار بار کی واپسی کے بغیر مہر لگ کر منظور ہوتا ہے",

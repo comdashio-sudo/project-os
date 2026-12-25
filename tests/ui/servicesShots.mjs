@@ -86,6 +86,22 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
     if (lang === "ar" || group === "planning" || group === "ai") await page.screenshot({ path: file(`${10 + index}-${group}-full`), fullPage: true });
     await page.locator("[data-sample]").screenshot({ path: file(`${20 + index}-${group}-sample`) });
   }
+  // the worked dashboard: a month pressed on its chart, a branch far below its target, and the rows it came from
+  await open("/services/sales-dashboard"); await look("dashboard"); await still();
+  await page.screenshot({ path: file("50-dashboard-full"), fullPage: true });
+  await page.locator("[data-sample=dashboard]").screenshot({ path: file("51-dashboard") });
+  await page.locator(".db-branches button").nth(3).click(); await page.locator(".db-bars button").nth(9).click(); await settle(); await look("dashboard-branch");
+  if (!/139,|138,/.test(await page.locator(".db-tiles dd").first().innerText())) fail(at("dashboard"), `Al-Olaya in October reads ${await page.locator(".db-tiles dd").first().innerText()}`);
+  await page.locator("[data-sample=dashboard]").screenshot({ path: file("52-dashboard-branch") });
+  await page.locator("[data-sample=dashboard] .dx-tabs button").first().click(); await settle(); await look("dashboard-rows");
+  await page.locator("[data-sample=dashboard]").screenshot({ path: file("53-dashboard-rows") });
+  // the worked reminders: a morning of three, then one with nothing new
+  await open("/services/invoice-reminders"); await look("reminders"); await still();
+  await page.screenshot({ path: file("60-reminders-full"), fullPage: true });
+  await page.locator("[data-sample=reminders]").screenshot({ path: file("61-reminders") });
+  if (await page.locator(".rm-mails li").count() !== 3) fail(at("reminders"), "the first morning does not show its three messages");
+  await page.locator("[data-sample=reminders] .dx-tabs button").nth(1).click(); await settle(); await look("reminders-quiet");
+  await page.locator("[data-sample=reminders]").screenshot({ path: file("62-reminders-quiet") });
   // a service's older page: open, and one press from the form with the service chosen
   await open("/products/p6-small"); await look("old-page"); await page.screenshot({ path: file("35-old-page") });
   if (await page.locator('[data-section="testing"]').count()) fail(at("old-page"), "a service reads as a tool under test");
@@ -133,6 +149,10 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
   await page.locator("[data-cta=order-submit]").click();
   await page.locator("[data-order=sent]").waitFor({ timeout: 10_000 }).catch(() => fail(at("order"), "nothing after sending"));
   await settle(); await look("order-sent");
+  // the buyer sees that the request arrived without scrolling, and not under the header
+  const answered = await page.locator("[data-order=sent] h2").evaluate(el => { const box = el.getBoundingClientRect(); return { top: box.top, bottom: box.bottom, screen: innerHeight }; });
+  if (answered.top < 60 || answered.bottom > answered.screen) fail(at("order"), `the answer stands outside the screen: ${Math.round(answered.top)} of ${answered.screen} px`);
+  await page.screenshot({ path: file("33-order-sent-screen") });
   await page.locator("#order").screenshot({ path: file("32-order-sent") });
   // an AI service in development: a notice, not an order
   await open("/services/ai");

@@ -67,6 +67,15 @@ export const STAGES: Readonly<Record<string, StageSpec>> = {
     kpis: [{ label: w("الربح كما هو", "Profit as planned"), value: "7.5M" }, { label: w("لو ساءت الأمور", "If things go wrong"), value: "−1.3M", tone: "bad" }, { label: w("أقصى ثمن للأرض", "Most for the land"), value: "16.0M" }],
     verdict: { tone: "warn", text: w("بهامش 15%، لا تدفع أكثر من 16.0 مليون للأرض.", "At a 15% margin, pay no more than 16.0 million for the land.") },
   },
+  // the open example's own product (client/public/tools/profit-lens), worked out by its engine and held to it by shared/storeTryouts.test.ts: 100 less the
+  // product 44, shipping 20, packaging 3 and ads 17 is 16; less the payment fees with their VAT, 12.32; averaged over all orders with 5% returned, 9.15
+  PROFIT_LENS: {
+    kind: "ledger", label: w("مثال متحرك: كم يبقى من سعر البيع بعد كل التكاليف", "Moving example: what is left of the selling price after every cost"),
+    paper: { title: w("منتج في متجر مثال", "A product in a sample store"), meta: MADE_UP, lines: [{ label: w("سعر البيع", "Selling price"), value: "100" }, { label: w("تكلفة المنتج", "Product cost"), value: "44" }, { label: w("الشحن والتغليف", "Shipping and packaging"), value: "23" }, { label: w("الإعلان لكل طلب", "Ads per order"), value: "17" }] },
+    title: w("ما يبقى لك من الطلب", "What you keep per order"), status: [w("يطرح التكاليف", "Taking off the costs"), w("يحسب الرسوم والمرتجعات", "Working out fees and returns"), w("نتيجة المثال", "The example's result")],
+    rows: [{ label: w("قبل رسوم الدفع والمرتجعات", "Before payment fees and returns"), value: "16" }, { label: w("بعد رسوم الدفع", "After payment fees"), value: "12.32", tone: "warn" }, { label: w("بعد مرتجعات 5%", "After 5% returns"), value: "9.15", tone: "bad" }],
+    verdict: { tone: "warn", text: w("من كل 100 يبقى لك 9.15، أي 2,745 في الشهر من 300 طلب.", "Of every 100 you keep 9.15, which is 2,745 a month from 300 orders.") },
+  },
   // the figures of each tool's own ready example (client/public/tools/<slug>/engine.js sample()), held to it by shared/storeTryouts.test.ts
   SHIFT_PLANNER: {
     kind: "ledger", look: "alerts", label: w("مثال متحرك: تعارضات جدول مكتوب باليد تُحل", "Moving example: a hand-written week's clashes get solved"),
@@ -327,8 +336,9 @@ export const STAGES: Readonly<Record<string, StageSpec>> = {
  * out as the result's lines, and its outcome as the verdict. It says only what its page already says. */
 export const fallbackStage = (pitch: StorePitch): StageSpec => ({
   kind: "flow", label: pitch.outcome, title: pitch.outcome,
-  // coordinator, 2026-12-23: no «جاهز» on a picture of a tool that has not passed its quality card; the picture is an example and says so
-  status: [w("يقرأ المثال", "Reading the example"), w("يحسب", "Working it out"), w("نتيجة المثال", "The example's result")],
+  // coordinator, 2026-12-23: no «جاهز» on a picture of a tool that has not passed its quality card; the picture is an example and says so. Its rows
+  // are what comes out, with no figure, so it never calls them a result (site check, 2026-12-25)
+  status: [w("يقرأ المثال", "Reading the example"), w("يحسب", "Working it out"), w("ما تستلمه", "What you get")],
   nodes: pitch.how.slice(0, 3), rows: pitch.outputs.slice(0, 3).map(output => ({ label: output, value: "✓", tone: "ok" as const })),
   verdict: { tone: pitch.readiness === "live" ? "ok" : "warn", text: pitch.limits && pitch.readiness !== "live" ? pitch.limits : pitch.solution },
 });

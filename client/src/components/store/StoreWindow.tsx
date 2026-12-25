@@ -4,6 +4,7 @@ import { pickLanguage } from "@/lib/language";
 import { ownFileOpen, storeListed } from "@shared/storeCatalog";
 import { ZERO_DATA_ENTRY_SCENE as S } from "@shared/storeScenes/zeroDataEntry";
 import React from "react";
+import { ProductStage } from "./ProductStage";
 import { InstantDashboardScene } from "./scenes/InstantDashboardScene";
 import { ZeroDataEntryScene } from "./scenes/ZeroDataEntryScene";
 import "./storeWindow.css";
@@ -99,7 +100,8 @@ export function StoreWindow() {
           {open ? null : <span className="sw-tag">{t.example}</span>}
           {action}
         </div>
-        {key === "lens" ? <a className="sl-btn sl-btn-ghost sw-see" href={`/products/${slug}`} data-cta="window-see-lens">{t.seeExample}</a> : (
+        {/* the example's own figures (site check, 2026-12-25: this tab promised to show the profit and showed an empty space) */}
+        {key === "lens" ? <div className="sw-lens"><ProductStage id={id} compact /><a className="sl-btn sl-btn-ghost" href={`/products/${slug}`} data-cta="window-see-lens">{t.seeExample}</a></div> : (
           <div className="sw-scene">
             {key === "zde" ? <ZeroDataEntryScene /> : <InstantDashboardScene />}
             <a className="sw-more" href={`/products/${slug}`} data-cta={`window-whole-${key}`}>{t.whole}</a>

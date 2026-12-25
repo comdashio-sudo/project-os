@@ -139,7 +139,12 @@ export const STORE_PITCHES: readonly StorePitch[] = [
     outputs: [{ ar: "تقرير مراجعة بالبنود المعلّمة وسبب كل منها", en: "A review report of flagged lines, each with its reason" }, { ar: "المبلغ الموصى باعتماده مقابل المُطالَب به", en: "The amount recommended for approval against the amount claimed" }, { ar: "شهادة دفع PDF وExcel باللغتين بعد الاشتراك", en: "A payment certificate as PDF and Excel, in both languages, once subscribed" }],
     how: [{ ar: "املأ قالب Excel: العقد والبنود والمستخلص", en: "Fill the Excel template: contract, items and the valuation" }, { ar: "تعمل 13 قاعدة مراجعة فوراً", en: "13 review rules run at once" }, { ar: "اعتمد أو أعد المستخلص بالأسباب", en: "Approve, or send it back with the reasons" }],
     priceSkus: [], preview: "money-screens",
-    limits: { ar: "لم تُفتح تجربته للزوار بعد: شاشاته هنا ببيانات اصطناعية، ويُطلب تفعيله من تسليم.", en: "Its trial is not open to visitors yet: its screens are shown here with synthetic data, and TASLEEM turns it on for you on request." },
+    limits: { ar: "قيد الاختبار ولا يُباع بعد. شاشاته هنا ببيانات اصطناعية، وتجربته لم تُفتح للزوار.", en: "Under test, and not on sale yet. Its screens are shown here with synthetic data, and its trial is not open to visitors." },
+    faq: [
+      { q: { ar: "هل أستطيع شراءه اليوم؟", en: "Can I buy it today?" }, a: { ar: "ليس بعد. هو قيد الاختبار، ويُفتح للبيع بعد أن يجتازه. اترك رقمك في النموذج ونخبرك.", en: "Not yet. It is under test, and goes on sale once it passes. Leave your number in the form and we will tell you." } },
+      { q: { ar: "كم سيكون سعره؟", en: "What will it cost?" }, a: { ar: "99 ريالاً شهرياً لكل مشروع، أو 45 ريالاً لكل مستخلص.", en: "SAR 99 a month per project, or SAR 45 per valuation." } },
+      { q: { ar: "أين سيعمل؟", en: "Where will it run?" }, a: { ar: "على منصة تسليم، بحساب شركتك هناك.", en: "On the TASLEEM platform, with your company's account there." } },
+    ],
   },
   {
     id: "TSL-VALUATIONS", needs: ["engineering"], roles: ["finance", "operations"], sectors: ["contracting", "consulting"], readiness: "live",

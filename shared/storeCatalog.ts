@@ -122,7 +122,7 @@ export const TASLEEM_PRODUCTS: readonly StoreItem[] = [
   tasleem("TSL-CLOSEOUT", ["quality"], { ar: "التسليم النهائي وقائمة الملاحظات", en: "Closeout and snag list", ur: "حتمی حوالگی اور نوٹس" },
     { ar: "الملاحظات المفتوحة وعدم المطابقة مجمّعة قبل التسليم للمالك.", en: "Open snags and non-conformances gathered before handover to the owner.", ur: "حوالگی سے پہلے کھلے نوٹس جمع۔" }),
   tasleem("TSL-MONEY", ["money"], { ar: "TASLEEM Money — مراجعة المستخلصات", en: "TASLEEM Money — valuation review", ur: "TASLEEM Money — بل کا جائزہ" },
-    { ar: "يكشف الأعمال غير المفوترة والتكرار وفروق الكميات والأسعار قبل الاعتماد. لم يُفتح للزوار بعد: اطلبه من تسليم.", en: "Finds unbilled work, duplicates and quantity or rate differences before approval. Not open to visitors yet: ask TASLEEM for it.", ur: "غیر بل شدہ کام، تکرار اور فرق منظوری سے پہلے۔ ابھی زائرین کے لیے نہیں کھلا: تسلیم سے مانگیں۔" }, "preparing"),
+    { ar: "يكشف الأعمال غير المفوترة والتكرار وفروق الكميات والأسعار قبل الاعتماد. قيد الاختبار ولا يُباع بعد.", en: "Finds unbilled work, duplicates and quantity or rate differences before approval. Under test, and not on sale yet.", ur: "غیر بل شدہ کام، تکرار اور فرق منظوری سے پہلے۔ ابھی زائرین کے لیے نہیں کھلا: تسلیم سے مانگیں۔" }, "preparing"),
 ];
 
 export const STORE_ITEMS: readonly StoreItem[] = [...DASHIO_TOOLS, ...DASHIO_TRYOUTS, ...DASHIO_PACKAGES, ...TASLEEM_PRODUCTS];
