@@ -184,6 +184,8 @@ export const XML_TRY_LINE: Readonly<Record<"ar" | "en" | "ur", string>> = {
   ur: "اپنے مہینے کی ای انوائسز پر مفت آزمائیں: XML فائلیں، اندر XML والی PDF/A-3، اور QR رسیدیں۔ یہ ڈیجیٹل دستخط کی درستگی اور عناصر کی ترتیب نہیں جانچتا۔ فائلیں ہمارے سرور پر بھیجی جاتی ہیں، میموری میں پڑھی جاتی ہیں اور محفوظ نہیں کی جاتیں۔",
 };
 export const PAGE_GATE: Readonly<Record<string, { gate: string; path: string }>> = { ZERO_DATA_ENTRY: { gate: "ZDE_XML", path: "/zero-data-entry/xml" } };
+/** The gate a product page's try runs under: Zero Data Entry's page offers the e-invoice checker while ZDE_XML is open, and its own reader otherwise. */
+export const pageGate = (toolId: string) => (PAGE_GATE[toolId] && ownFileOpen(PAGE_GATE[toolId].gate) ? PAGE_GATE[toolId].gate : toolId);
 /** True when a tool may be offered for sale: open to the buyer's own data and not held. */
 export const saleOpen = (toolId: string) => ownFileOpen(toolId) && !SALE_HELD.includes(toolId);
 /** What the product page of a held tool says above the form (SALE_HELD). */
