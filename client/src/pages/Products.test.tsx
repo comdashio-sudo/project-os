@@ -55,7 +55,7 @@ describe("the store, arranged by what the customer needs (owner's P0, 2026-12-22
     // the opening (owner's pick «نافذة حية», 2026-12-24): «متجر» in the one title, who it is for, one button to the window, never a trial on the buyer's data
     expect(container.querySelectorAll("h1")).toHaveLength(1);
     expect(container.querySelector('[data-section="hero"] h1')?.textContent).toBe("متجر داشيو: موظفون رقميون ينجزون شغلك");
-    expect(container.querySelector('[data-section="hero"] .sl-lead')?.textContent).toMatch(/^لأصحاب المحلات ومحاسبيهم: أدوات تراها تعمل الآن على أمثلة/);
+    expect(container.querySelector('[data-section="hero"] .sl-lead')?.textContent).toMatch(/^لأصحاب المحلات ومحاسبيهم: تعطيه ملفاً أو بضعة أرقام فيسلّمك نتيجة جاهزة/); // all three window tools open to the visitor's own data (#1012, #1014)
     expect(container.querySelector('[data-cta="hero-window"]')?.getAttribute("href")).toBe("#store-window");
     expect(container.querySelector('[data-cta="hero-trial"]')).toBeNull();
     expect(container.querySelector('[data-section="trial"] [data-cta="hero-free-template"]')?.getAttribute("href")).toBe("/free/vat-invoice-check");
@@ -204,7 +204,7 @@ describe("the store, arranged by what the customer needs (owner's P0, 2026-12-22
     expect(window_.querySelector('[data-pane="zde"] [data-scene="zero-data-entry-xml"]')).toBeTruthy();
     expect(window_.querySelector('[data-pane="zde"]')?.textContent).toContain("ارفع ملفات XML لفواتير الشهر");
     expect(window_.querySelector('[data-cta="window-try-zde"]')?.getAttribute("href")).toBe("/products/zero-data-entry");
-    // NEGATIVE: no price in the window; the dashboard, still closed to the buyer's own file, offers only its example and «tell me when it opens»
+    // NEGATIVE: no price in the window
     expect(window_.textContent).not.toMatch(/ريال شهرياً|مرة واحدة/);
     // Instant Dashboard 7.8 passed 278 files with no wrong total (coordinator, 2026-12-25): a free try on the visitor's own sales file, from its page
     expect(window_.querySelector('[data-cta="window-try-dash"]')?.getAttribute("href")).toBe("/products/instant-dashboard");
