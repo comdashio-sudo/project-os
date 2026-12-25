@@ -14,7 +14,7 @@
 -- The intent is a person's record, not a company's: a global table in project_os_apply_conventions() (like product_tool_purchases).
 -- Impact: expand-only. One new, empty table; two CHECKs re-added wider in the same transaction; no existing row changes.
 -- Rollback (only while no row names 'moyasar' or 'refunded'): DROP TABLE store_payment_intents; ALTER TABLE product_tool_purchases DROP COLUMN first_used_at; DROP TABLE store_invoices; DROP FUNCTION store_invoices_append_only(); DELETE FROM invoice_counters WHERE id = 'STORE_INVOICE'; put back the two CHECKs as drizzle/0080 wrote them; and
---   re-create project_os_apply_conventions() from drizzle/0082_invest_studies.sql.
+--   re-create project_os_apply_conventions() from drizzle/0088_store_access_codes.sql.
 SET LOCAL lock_timeout = '5s';
 --> statement-breakpoint
 CREATE TABLE IF NOT EXISTS "store_payment_intents" (
@@ -109,7 +109,7 @@ INSERT INTO "invoice_counters" ("id", "next_number") VALUES ('STORE_INVOICE', 1)
 CREATE OR REPLACE FUNCTION project_os_apply_conventions() RETURNS integer LANGUAGE plpgsql AS $fn$
 DECLARE
   t record;
-  global_tables constant text[] := ARRAY['users', 'auth_sessions', 'user_language_preferences', 'user_profile_details', 'product_trial_identities', 'product_trial_accounts', 'product_trials', 'product_tool_purchases', 'store_prices', 'store_offers', 'store_offer_redemptions', 'store_admin_log', 'store_marketing_consents', 'store_campaigns', 'store_campaign_recipients', 'invest_studies', 'invest_study_checks', 'store_payment_intents', 'store_invoices', 'permissions', 'commercial_features', 'commercial_plans', 'plan_feature_entitlements', 'scheduled_jobs', 'self_service_signup_attempts', 'invoice_counters', 'auth_code_attempts', 'user_mfa'];
+  global_tables constant text[] := ARRAY['users', 'auth_sessions', 'user_language_preferences', 'user_profile_details', 'product_trial_identities', 'product_trial_accounts', 'product_trials', 'product_tool_purchases', 'store_prices', 'store_offers', 'store_offer_redemptions', 'store_admin_log', 'store_marketing_consents', 'store_campaigns', 'store_campaign_recipients', 'invest_studies', 'invest_study_checks', 'store_access_codes', 'store_access_grants', 'store_payment_intents', 'store_invoices', 'permissions', 'commercial_features', 'commercial_plans', 'plan_feature_entitlements', 'scheduled_jobs', 'self_service_signup_attempts', 'invoice_counters', 'auth_code_attempts', 'user_mfa'];
   child_tables constant jsonb := '{
     "data_import_errors":            ["import_id",         "data_imports"],
     "data_import_row_results":       ["import_id",         "data_imports"],
