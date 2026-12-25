@@ -22,9 +22,9 @@
   // critic 2026-12-25: the price where the buyer is convinced, under the figures, from the store's own price list (storeCommerce.storefront) and never typed
   // here; while sale is held it says so. Nothing shows if the store does not answer.
   var P = {
-    ar: function (a, b) { return 'النسخة الكاملة ' + a + '، أو ' + b + ' شامل الضريبة، تدفعها مرة واحدة: ملفات Excel، وأطباق بلا حد، وحفظ نسخ المنيو، وطباعة بطاقات الوصفات. البيع لم يُفتح بعد، وتجربتها على أرقامك مجانية الآن.'; },
-    en: function (a, b) { return 'The full version is ' + a + ', or ' + b + ' with VAT, paid once: Excel files, unlimited dishes, saved menu versions and printed recipe cards. Sale has not opened yet; trying it on your own figures is free now.'; },
-    ur: function (a, b) { return 'مکمل ورژن ' + a + '، یا VAT سمیت ' + b + '، ایک بار ادائیگی: Excel فائلیں، لامحدود ڈشیں، مینو کے محفوظ ورژن اور ترکیب کارڈ پرنٹ۔ فروخت ابھی شروع نہیں ہوئی؛ اپنے اعداد پر آزمانا ابھی مفت ہے۔'; }
+    ar: function (a, b) { return 'النسخة الكاملة ' + b + ' شامل الضريبة (' + a + ' قبل الضريبة)، تدفعها مرة واحدة: ملفات Excel، وأطباق بلا حد، وحفظ نسخ المنيو، وطباعة بطاقات الوصفات. البيع لم يُفتح بعد، وتجربتها على أرقامك مجانية الآن.'; },
+    en: function (a, b) { return 'The full version is ' + b + ' with VAT (' + a + ' before VAT), paid once: Excel files, unlimited dishes, saved menu versions and printed recipe cards. Sale has not opened yet; trying it on your own figures is free now.'; },
+    ur: function (a, b) { return 'مکمل ورژن VAT سمیت ' + b + ' (VAT سے پہلے ' + a + ')، ایک بار ادائیگی: Excel فائلیں، لامحدود ڈشیں، مینو کے محفوظ ورژن اور ترکیب کارڈ پرنٹ۔ فروخت ابھی شروع نہیں ہوئی؛ اپنے اعداد پر آزمانا ابھی مفت ہے۔'; }
   };
   var price = null;
   function sar(h) { var v = h / 100, t = (Math.round(v * 100) % 100 === 0 ? String(Math.round(v)) : v.toFixed(2)); return lang() === 'ar' ? t + ' ر.س' : 'SAR ' + t; }
