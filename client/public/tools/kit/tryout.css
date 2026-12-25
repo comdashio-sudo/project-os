@@ -24,3 +24,4 @@ html[data-family="education"]{--fam:#7CC8FF}
 .stp-row span{color:var(--mut);font-size:13px;white-space:nowrap;padding-inline-end:4px}
 .dk-ai{border-color:color-mix(in srgb,var(--fam,var(--tq)) 40%,transparent)}
 .kpi b.bad{color:var(--bad)}.kpi b.warn{color:var(--warn)}.kpi b.good{color:var(--good)}
+[data-free] #dk-buy{display:none}
