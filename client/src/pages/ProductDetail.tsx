@@ -183,7 +183,7 @@ export default function ProductDetail() {
                 </div>
               </section>
             ) : null}
-            <section className="sl-hero pd-hero" data-section="offer-hero" data-product={offer.id} data-family={familyOf(offer.id)}><div className="sl-wrap">
+            <section className="sl-hero pd-hero" data-section="offer-hero" data-product={offer.id} data-family={familyOf(offer.id)} data-stage={WORKING_SCENES[offer.id] || hasStage(offer.id) ? "" : undefined}><div className="sl-wrap">
               <div className="pd-hero-text">
                 <div className="sl-kicker"><ProductGlyph id={offer.id} size="lg" /><BrandMark brand={offer.brand} language={language} /><ReadinessBadge offer={offer} language={language} /></div>
                 <StoreTitle className="sl-h1">{say(pitch.outcome, lang)}</StoreTitle>
