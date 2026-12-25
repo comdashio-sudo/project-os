@@ -22,6 +22,8 @@ for (const path of ["/products/zero-data-entry", "/products/zero-data-entry", "/
       const r = document.getElementById("root"); if (!root && r && r.childElementCount) { root = true; mark("app rendered into #root"); }
     }).observe(document, { childList: true, subtree: true });
     document.fonts && document.fonts.addEventListener && document.fonts.addEventListener("loadingdone", () => mark("fonts loaded"));
+    addEventListener("securitypolicyviolation", e => mark("CSP " + e.violatedDirective + " " + String(e.blockedURI).slice(0, 30)));
+    setTimeout(() => { const d = document.querySelector("#store-first-paint .pd-hero"); if (!d) { mark("no drawn hero"); return; } const r = d.getBoundingClientRect(); const a = getComputedStyle(d, "::after"); mark(`drawn hero ${Math.round(r.width)}x${Math.round(r.height)} family=${d.dataset.family} after=${a.width}x${a.height} top=${a.top} op=${a.opacity} bg=${a.backgroundImage.slice(0, 24)} mask=${a.maskImage.slice(0,40)}`); }, 1300);
     addEventListener("DOMContentLoaded", () => mark("DOMContentLoaded")); addEventListener("load", () => mark("load"));
   });
   await page.goto(`${base}${path}`, { waitUntil: "load", timeout: 60000 });
