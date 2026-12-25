@@ -159,7 +159,8 @@ export const OWN_FILE_CLOSED: readonly string[] = [
 export const ownFileOpen = (toolId: string) => !OWN_FILE_CLOSED.includes(toolId);
 /** Tools open to the buyer's own figures that are not on sale yet (coordinator, 2026-12-25: «No sale yet: a free try, the price shown as it is»): the page
  *  works on what the buyer types, free; the product page shows the price as the opening price, with no payment panel and the form to leave a number. */
-export const SALE_HELD: readonly string[] = ["PROFIT_LENS"];
+// COLLECTIONS: open for its one-week trial on the buyer's own file (#994), not sold until card payment through Moyasar works (coordinator, 2026-12-25)
+export const SALE_HELD: readonly string[] = ["PROFIT_LENS", "COLLECTIONS"];
 /** True when a tool may be offered for sale: open to the buyer's own data and not held. */
 export const saleOpen = (toolId: string) => ownFileOpen(toolId) && !SALE_HELD.includes(toolId);
 /** When each tool was closed to buyers' own files on the live site, and opened again (shared/ownFilePause.ts): the days of a try-out or of paid access

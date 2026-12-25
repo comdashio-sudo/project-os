@@ -1780,11 +1780,11 @@ export const projectErrorMessages = {
     en: "We are checking the tool's accuracy on more files, and will open the trial on your own file soon. Leave your number and we will tell you.",
     ur: "ہم ٹول کی درستگی مزید فائلوں پر جانچ رہے ہیں، اور جلد آپ کی اپنی فائل پر ٹرائل کھولیں گے۔ اپنا نمبر چھوڑیں، ہم آپ کو بتائیں گے۔",
   },
-  // coordinator, 2026-12-25: a tool open to try on the buyer's own figures but not on sale yet (shared/storeCatalog.ts SALE_HELD)
+  // coordinator, 2026-12-25: a tool open to try on the buyer's own data but not on sale yet (shared/storeCatalog.ts SALE_HELD)
   PROJECT_OS_SALE_HELD: {
-    ar: "البيع لم يُفتح بعد لهذه الأداة. جرّبها الآن مجاناً على أرقامك، واترك رقمك ونخبرك حين يُفتح.",
-    en: "Sale has not opened yet for this tool. Try it now on your own figures, free, and leave your number: we will tell you when it opens.",
-    ur: "اس ٹول کی فروخت ابھی شروع نہیں ہوئی۔ اسے ابھی اپنے اعداد پر مفت آزمائیں، اور اپنا نمبر چھوڑیں، فروخت شروع ہونے پر ہم آپ کو بتائیں گے۔",
+    ar: "البيع لم يُفتح بعد لهذه الأداة. جرّبها الآن مجاناً، واترك رقمك ونخبرك حين يُفتح.",
+    en: "Sale has not opened yet for this tool. Try it now, free, and leave your number: we will tell you when it opens.",
+    ur: "اس ٹول کی فروخت ابھی شروع نہیں ہوئی۔ اسے ابھی مفت آزمائیں، اور اپنا نمبر چھوڑیں، فروخت شروع ہونے پر ہم آپ کو بتائیں گے۔",
   },
   // server/experimentalExport.ts: a file kind that cannot carry the notice «تجريبي» is held back
   PROJECT_OS_EXPERIMENTAL_KIND_UNKNOWN: {

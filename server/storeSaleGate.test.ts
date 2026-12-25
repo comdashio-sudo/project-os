@@ -34,7 +34,7 @@ describe("the closed-tool gate", () => {
     expect(saleRefusal(["AUTOPILOT"], none, { open: sale, fileOpen })).toBeNull();
   });
   it("uses the store's own hold list: every tool on SALE_HELD is refused, with the held line once it is open to try", () => {
-    expect(SALE_HELD.length).toBeGreaterThan(0);
+    expect(SALE_HELD).toEqual(expect.arrayContaining(["PROFIT_LENS", "COLLECTIONS"]));
     for (const tool of SALE_HELD) expect(saleRefusal([tool], {} as NodeJS.ProcessEnv), tool).toBe(ownFileOpen(tool) ? "PROJECT_OS_SALE_HELD" : "PROJECT_OS_OWN_FILE_CLOSED");
   });
 });
