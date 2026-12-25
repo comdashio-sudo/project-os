@@ -224,7 +224,7 @@ for (const size of SIZES) {
   await a.page.reload();
   check(`${v}: after the week the screen says the try-out ended, with nothing charged`, await waitFor(async () => (await a.page.locator('#door[data-state="trial_ended"]').count()) === 1) && /لم يُخصم/.test(await a.page.locator("#door").innerText()));
   check(`${v}: and no reminder can be opened after the end`, (await a.page.locator("#jobs, .letter").count()) === 0);
-  // not sold yet (shared/storeTrialOnly.ts): the way on is to leave a number, on the agent's page and on its try-out page, and no checkout shows anywhere
+  // not sold yet (shared/storeHeldTrial.ts): the way on is to leave a number, on the agent's page and on its try-out page, and no checkout shows anywhere
   await a.page.locator("#door a.btn").click();
   check(`${v}: the end is not a dead end: a number can be left to be told when subscriptions open`, await waitFor(async () => (await a.page.locator('[data-sale="not-open"] form').count()) === 1) && (await a.page.locator('[data-checkout], [data-cta="subscribe"]').count()) === 0);
   await a.page.goto(`${BASE_URL}/try/collections`);

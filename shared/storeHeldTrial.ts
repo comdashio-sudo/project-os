@@ -1,16 +1,13 @@
 // Owner, 2026-12-23 20:37 («موافق», via the coordinator: a one-week trial of the collections agent) and 2026-12-25 («لا تقبل أموالاً قبل اجتياز الجودة واعتماد المتجر
-// واختبار الدفع والتسليم»): a tool that passed its accuracy check opens to the buyer's own file for its trial week before anything can be bought. While its id is in
-// this list no route sells it (server/storeSaleGate.ts), its page shows the price as the one it opens with, and the buyer leaves a number to be told. Take the id
-// out when card payment is live and tested; nothing else changes.
-import { ownFileOpen } from "./storeCatalog";
+// واختبار الدفع والتسليم»): a tool that passed its accuracy check opens to the buyer's own file for its trial week before anything can be bought. The sale itself is held
+// by one list, SALE_HELD in shared/storeCatalog.ts (server/storeSaleGate.ts refuses it by every route); this file holds only the words of the pages of such a tool.
+import { ownFileOpen, SALE_HELD, WEEK_TRIAL_TOOLS } from "./storeCatalog";
 
-export const TRIAL_ONLY: readonly string[] = ["COLLECTIONS"];
-export const trialOnly = (toolId: string) => TRIAL_ONLY.includes(toolId) && ownFileOpen(toolId);
-/** May this tool be sold today: open to the buyer's own file, and past the trial-only stage. */
-export const saleOpen = (toolId: string) => ownFileOpen(toolId) && !TRIAL_ONLY.includes(toolId);
+/** Open to the buyer's own file for a trial week, and held from sale. */
+export const heldTrial = (toolId: string) => ownFileOpen(toolId) && SALE_HELD.includes(toolId) && WEEK_TRIAL_TOOLS.includes(toolId);
 
 type Say = Readonly<Record<"ar" | "en" | "ur", string>>;
-export const TRIAL_ONLY_WORDS = {
+export const HELD_TRIAL_WORDS = {
   title: { ar: "الاشتراك لم يُفتح بعد", en: "Subscriptions are not open yet", ur: "سبسکرپشن ابھی نہیں کھلی" },
   line: { ar: "جرّبه أسبوعاً على ملفك الآن بلا بطاقة، واترك رقمك لنخبرك حين يُفتح الاشتراك.", en: "Try it on your own file for a week now, with no card, and leave your number so we can tell you when subscriptions open.", ur: "ابھی بغیر کارڈ اپنی فائل پر ایک ہفتہ آزمائیں، اور اپنا نمبر چھوڑیں تاکہ سبسکرپشن کھلنے پر ہم آپ کو بتائیں۔" },
   ended: { ar: "انتهى أسبوع التجربة، ولم يُخصم منك شيء. الاشتراك لم يُفتح بعد، وسجلك باقٍ على جهازك.", en: "Your trial week has ended and nothing was charged. Subscriptions are not open yet, and your record is still on your device.", ur: "آپ کا ٹرائل ہفتہ ختم ہو گیا اور کچھ نہیں کٹا۔ سبسکرپشن ابھی نہیں کھلی، اور آپ کا ریکارڈ آپ کے آلے پر موجود ہے۔" },

@@ -17,7 +17,7 @@ import { ZeroDataEntryExample } from "./ZeroDataEntryExample";
 import { ZeroDataEntryScope } from "@/components/store/ZeroDataEntryScope";
 import { ContactToBuy } from "@/components/store/ContactToBuy";
 import { LeadForm } from "@/components/store/LeadForm";
-import { TRIAL_ONLY_WORDS, trialOnly } from "@shared/storeTrialOnly";
+import { HELD_TRIAL_WORDS, heldTrial } from "@shared/storeHeldTrial";
 import { STORE_CONTACT } from "@/components/store/contact";
 import { trpc } from "@/lib/trpc";
 import { storeMoney, unitLabel, withVat } from "@/components/store/money";
@@ -72,9 +72,9 @@ export default function ProductDetail() {
   const inBrowser = Boolean(tool && toolStaticPath(tool.id));
   // owner, 2026-12-23: a tool in OWN_FILE_CLOSED takes no buyer's own file or figures yet; its page shows the ready example and the form, and promises no result on the buyer's file
   const closed = Boolean(tool && !ownFileOpen(tool.id));
-  // open to the buyer's own file for its trial week, and not sold yet (shared/storeTrialOnly.ts): the week and the ready example, no payment panel, and a number to be told
-  const trying = Boolean(tool && trialOnly(tool.id));
-  const W = TRIAL_ONLY_WORDS;
+  // open to the buyer's own file for its trial week, and not sold yet (shared/storeHeldTrial.ts): the week and the ready example, no payment panel, and a number to be told
+  const trying = Boolean(tool && heldTrial(tool.id));
+  const W = HELD_TRIAL_WORDS;
   const offers = useMemo(() => buildOffers(), []);
   // every offer has its page here: a DASHIO package or tool, a TASLEEM product, a done-for-you service, or what is coming
   const offer: Offer | null = product ? offers.find(candidate => candidate.id === product.code) ?? null : tool ? offers.find(candidate => candidate.id === tool.id) ?? null : offerFromSlug(slug);

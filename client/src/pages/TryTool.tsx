@@ -8,7 +8,7 @@ import { trpc } from "@/lib/trpc";
 import { CheckedForm } from "@/components/CheckedForm";
 import { SourceNotice } from "@/components/SectionResilience";
 import { TOOL_SKU, WEEK_TRIAL_TOOLS, toolFromSlug, toolSlug, type StoreItem } from "@shared/storeCatalog";
-import { TRIAL_ONLY_WORDS, trialOnly } from "@shared/storeTrialOnly";
+import { HELD_TRIAL_WORDS, heldTrial } from "@shared/storeHeldTrial";
 import { CheckoutPanel } from "@/components/store/CheckoutPanel";
 import { TryBar } from "@/components/store/StoreNav";
 import React, { useEffect, useState } from "react";
@@ -31,8 +31,8 @@ export default function TryTool() {
   });
   const product = (item?.id ?? "ZERO_DATA_ENTRY") as keyof typeof TOOL_SKU;
   // open for its trial week and not sold yet: no checkout, a way to be told instead
-  const trying = Boolean(item && trialOnly(item.id));
-  const W = TRIAL_ONLY_WORDS;
+  const trying = Boolean(item && heldTrial(item.id));
+  const W = HELD_TRIAL_WORDS;
   // a ready solution runs in the browser on made-up data with no server trial (drizzle/0086): its own page is the trial
   useEffect(() => { if (item?.staticPath) window.location.replace(item.staticPath); }, [item?.staticPath]);
   const access = trpc.productTrials.access.useQuery({ product }, { enabled: Boolean(item), refetchInterval: 30_000 });

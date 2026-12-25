@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { OWN_FILE_CLOSED } from "@shared/storeCatalog";
-import { TRIAL_ONLY } from "@shared/storeTrialOnly";
-import { closedTools, OWN_FILE_CLOSED_SALE, SALE_NOT_OPEN, saleBlocked, saleRefusal, stagingSellsClosedTools } from "./storeSaleGate";
+import { OWN_FILE_CLOSED, ownFileOpen, SALE_HELD } from "@shared/storeCatalog";
+import { closedTools, saleBlocked, saleRefusal, stagingSellsClosedTools } from "./storeSaleGate";
 
 describe("the closed-tool gate", () => {
   const open = (id: string) => id !== "ZERO_DATA_ENTRY";
@@ -22,11 +21,25 @@ describe("the closed-tool gate", () => {
     expect(saleBlocked(["ZERO_DATA_ENTRY"], staging, { open, manual: true })).toBe(true);
   });
   it("NEGATIVE: a tool open for its trial week only is not sold by any route, alone or in a bundle, and the buyer reads why", () => {
-    expect(TRIAL_ONLY).toContain("COLLECTIONS");
-    for (const tool of TRIAL_ONLY) for (const manual of [false, true]) expect(saleBlocked([tool], { VERCEL_ENV: "production" } as NodeJS.ProcessEnv, { manual }), tool).toBe(true);
-    expect(saleRefusal(["COLLECTIONS"])).toBe(SALE_NOT_OPEN); expect(saleRefusal(["COLLECTIONS", "ZERO_DATA_ENTRY"])).toBe(OWN_FILE_CLOSED_SALE);
+    expect(SALE_HELD).toContain("COLLECTIONS"); expect(ownFileOpen("COLLECTIONS")).toBe(true);
+    for (const tool of SALE_HELD) for (const manual of [false, true]) expect(saleBlocked([tool], { VERCEL_ENV: "production" } as NodeJS.ProcessEnv, { manual }), tool).toBe(true);
+    expect(saleRefusal(["COLLECTIONS"], {} as NodeJS.ProcessEnv)).toBe("PROJECT_OS_SALE_HELD"); expect(saleRefusal(["COLLECTIONS", "ZERO_DATA_ENTRY"], {} as NodeJS.ProcessEnv)).toBe("PROJECT_OS_OWN_FILE_CLOSED");
   });
   it("uses the store's own list: every tool on OWN_FILE_CLOSED is refused", () => {
     for (const tool of OWN_FILE_CLOSED) expect(saleBlocked([tool], {} as NodeJS.ProcessEnv)).toBe(true);
+  });
+  it("a tool open to try but held from sale (SALE_HELD) is refused by every route, with its own line; a closed one keeps the closed line", () => {
+    const fileOpen = (id: string) => id !== "ZERO_DATA_ENTRY";
+    const sale = (id: string) => fileOpen(id) && id !== "PROFIT_LENS";
+    const none = {} as NodeJS.ProcessEnv;
+    expect(saleRefusal(["PROFIT_LENS"], none, { open: sale, fileOpen })).toBe("PROJECT_OS_SALE_HELD");
+    expect(saleRefusal(["PROFIT_LENS"], none, { open: sale, fileOpen, manual: true })).toBe("PROJECT_OS_SALE_HELD");
+    expect(saleRefusal(["PROFIT_LENS"], { VERCEL_ENV: "production", STORE_TEST_SELL_CLOSED_TOOLS: "1" } as NodeJS.ProcessEnv, { open: sale, fileOpen })).toBe("PROJECT_OS_SALE_HELD");
+    expect(saleRefusal(["PROFIT_LENS", "ZERO_DATA_ENTRY"], none, { open: sale, fileOpen })).toBe("PROJECT_OS_OWN_FILE_CLOSED");
+    expect(saleRefusal(["AUTOPILOT"], none, { open: sale, fileOpen })).toBeNull();
+  });
+  it("uses the store's own hold list: every tool on SALE_HELD is refused, with the held line once it is open to try", () => {
+    expect(SALE_HELD).toEqual(expect.arrayContaining(["PROFIT_LENS", "COLLECTIONS"]));
+    for (const tool of SALE_HELD) expect(saleRefusal([tool], {} as NodeJS.ProcessEnv), tool).toBe(ownFileOpen(tool) ? "PROJECT_OS_SALE_HELD" : "PROJECT_OS_OWN_FILE_CLOSED");
   });
 });
