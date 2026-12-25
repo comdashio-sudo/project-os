@@ -1,0 +1,58 @@
+import { describe, expect, it } from "vitest";
+import "../client/public/tools/collections/plan.js";
+import { collectionsPlan } from "../server/domain/collections";
+
+// The day's work in the browser is the server engine's: same stages, same next dates, same totals. Made-up names only.
+const P = (globalThis as any).CollectPlan;
+const item = (who: string, num: string, v: number, due: string, more: any = {}) => ({ who, key: who.toLowerCase(), num, v, cur: "SAR", due, credit: v < 0, phone: null, email: null, ...more });
+const ledger = (items: any[], events: any[] = []) => ({ items: P.identify(items), events, imports: [] });
+
+describe("collections plan against the server's engine", () => {
+  it("1,000 random ledgers give the same customers, stages, dates and totals", () => {
+    let seed = 5, n = 0; const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }, int = (a: number, b: number) => a + Math.floor(rnd() * (b - a + 1));
+    for (let t = 0; t < 1000; t++) {
+      const day = P.addDays("2026-12-20", int(0, 14)), items: any[] = [], mine: any[] = [], theirs: any[] = [];
+      for (let d = 0, D = int(1, 5); d < D; d++) for (let i = 0, I = int(1, 4); i < I; i++) {
+        const id = `d${d}|SAR|n:${i}`, v = int(100, 9_000_000) / 100, due = P.addDays(day, int(-120, 20)); items.push({ id, key: `d${d}`, who: `D${d}`, num: `I${d}${i}`, v, cur: "SAR", due });
+        if (rnd() < 0.2) { const on = P.addDays(day, int(P.between(due, day) < -3 ? 0 : -10, 10)); mine.push({ type: "promise", id, on, date: P.addDays(day, -12) }); theirs.push({ type: "promise", itemId: id, date: on, at: "2026-12-01" }); }
+        if (rnd() < 0.2) { const amount = int(1, Math.floor(v * 100)) / 100; mine.push({ type: "paid", id, amount, date: day }); theirs.push({ type: "paid", itemId: id, amount, date: day }); }
+        if (rnd() < 0.1) { mine.push({ type: "dispute", id, date: day }); theirs.push({ type: "dispute", itemId: id, date: day }); }
+      }
+      const sent = Array.from({ length: int(0, 5) }, () => ({ d: int(0, 4), stage: ["polite", "firm", "final"][int(0, 2)], date: P.addDays(day, -int(0, 20)) })).sort((a, b) => a.date.localeCompare(b.date));
+      sent.forEach(e => { mine.push({ type: "reminded", group: `d${e.d}|SAR`, stage: e.stage, date: e.date }); theirs.push({ type: "reminded", debtor: `D${e.d}`, stage: e.stage, channel: "email", date: e.date }); });
+      const a = P.today({ items, events: mine }, day);
+      const b = collectionsPlan(items.map(i => ({ id: i.id, kind: "invoice", number: i.num, debtor: i.who, email: null, phone: null, issueDate: null, dueDate: i.due, amount: i.v, paid: 0, currency: "SAR", government: false, submittedDate: null, row: 1 })) as any, theirs as any, { today: day });
+      const sorted = (l: any[]) => l.sort((x, y) => (x[0] < y[0] ? -1 : 1));
+      expect(sorted(a.customers.map((c: any) => [c.who, c.open, c.overdue, c.stage, c.next, c.decide, Object.values(c.ages)]))).toEqual(sorted(b.debtors.map(d => [d.debtor, d.open, d.overdue, d.stage, d.nextReminder, d.needsDecision, Object.values(d.buckets)])));
+      n += a.customers.length;
+    }
+    expect(n).toBeGreaterThan(2000);
+  });
+});
+
+describe("collections plan: letters and the next file", () => {
+  const day = "2026-12-27";
+  it("writes the day in words and keeps the number apart from the amount", () => {
+    const c = P.today(ledger([item("Alpha", "INV-1", 1000, "2026-11-05")]), day).remind[0];
+    expect(P.letter(c, "ar", "مثال", day).body).toContain("الفاتورة INV-1 بمبلغ 1,000.00 ريال، مستحقة منذ 5 نوفمبر 2026"); expect(P.letter(c, "en", "Example", day).body).toContain("Invoice INV-1: SAR 1,000.00, due 5 November 2026 (52 days ago)");
+  });
+  it("a first message never claims an earlier one and is never called final, however late", () => {
+    const m = P.letter(P.today(ledger([item("Alpha", "1", 1000, "2026-06-01")]), day).remind[0], "en", "", day); expect(m.voice).toBe("very"); expect(m.body).not.toMatch(/final|earlier reminder/i);
+  });
+  it("no reminder falls on a Friday or a Saturday", () => {
+    for (let k = 0; k < 14; k++) { const d = P.addDays(day, k), T = P.today(ledger([item("Alpha", "1", 1000, "2026-11-05")]), d); if ([5, 6].includes(new Date(`${d}T00:00:00Z`).getUTCDay())) expect(T.remind).toHaveLength(0); }
+  });
+  it("takes a credit off what is asked, and never mixes currencies", () => {
+    const T = P.today(ledger([item("Alpha", "1", 1000, "2026-11-05"), item("Alpha", "CN", -400, "2026-11-05"), item("Alpha", "2", 50, "2026-11-05", { cur: "USD" })]), day);
+    expect(T.remind.map((c: any) => [c.cur, c.asked]).sort()).toEqual([["SAR", 600], ["USD", 50]]); expect(T.totals).toHaveLength(2);
+  });
+  it("tells what went down, moved, disappeared and arrived in the next file", () => {
+    const a = ledger([item("Alpha", "1", 100, "2026-11-01"), item("Alpha", "2", 200, "2026-11-01"), item("Bravo", "3", 300, "2026-11-01")]);
+    const d = P.compare(a, P.identify([item("Alpha", "1", 60, "2026-11-01"), item("Alpha", "2", 200, "2026-11-15"), item("Bravo", "4", 9, "2026-11-01")]), day);
+    expect([d.less.length, d.moved.length, d.gone.length, d.added.length]).toEqual([1, 1, 1, 1]); expect(d.gone[0].num).toBe("3");
+  });
+  it("a payment recorded here that the next file doesn't show is asked about, not lost", () => {
+    const l = ledger([item("Alpha", "1", 100, "2026-11-01")]); l.events.push({ type: "paid", id: l.items[0].id, amount: 40, date: day } as never);
+    const d = P.compare(l, P.identify([item("Alpha", "1", 100, "2026-11-01")]), day); expect(d.kept).toMatchObject([{ paid: 40, file: 100 }]);
+  });
+});
