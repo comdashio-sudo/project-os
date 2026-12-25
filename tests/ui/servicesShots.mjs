@@ -49,7 +49,7 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
   page.on("pageerror", error => errors.push(String(error).slice(0, 200)));
   const at = name => `${lang} ${width} ${name}`;
   const settle = async () => { await page.waitForLoadState("networkidle").catch(() => undefined); await page.evaluate(() => document.fonts.ready); await page.waitForTimeout(400); };
-  const open = async url => { errors.length = 0; await page.goto(`${BASE_URL}${url}`, { waitUntil: "domcontentloaded" }); await settle(); };
+  const open = async url => { errors.length = 0; await page.mouse.move(0, 0); /* a button under the pointer of the last press would be measured in its hover colour */ await page.goto(`${BASE_URL}${url}`, { waitUntil: "domcontentloaded" }); await settle(); };
   const file = name => path.join(OUT, `${lang}-${width}-${name}.png`);
   const look = async (name, titles = 1) => {
     const facts = await page.evaluate(audit);
