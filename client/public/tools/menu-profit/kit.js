@@ -578,8 +578,19 @@
       There is no client-side bypass: a preview build is always the trial. */
   DK.entitled = function () { try { return !!(root.DASHIO_ENTITLEMENT && root.DASHIO_ENTITLEMENT[product.slug] === true); } catch (e) { return false; } };
   /** Call before a full-version action. Returns true to go ahead, or shows the purchase sheet and returns false. */
+  /** The full version's first action on this page tells the store's server once (productTrials.usedFullVersion): the store's refund rule is 7 days only
+      if nothing was used. Fire and forget: it never waits, and a failure changes nothing for the buyer (the same call as tools/kit/kit.js on the payment
+      thread's release branch, #1026). */
+  var toldFirstUse = false;
+  function tellFirstUse() {
+    if (toldFirstUse || !IN_STORE) return; toldFirstUse = true;
+    try {
+      var code = product.code || product.slug.toUpperCase().replace(/-/g, '_');
+      fetch('/api/trpc/productTrials.usedFullVersion', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ json: { product: code } }) }).catch(function () { });
+    } catch (e) { }
+  }
   DK.gate = function (featureKey) {
-    if (DK.entitled()) return true;
+    if (DK.entitled()) { tellFirstUse(); return true; }
     var m = document.getElementById('dk-modal'); if (!m) return false;
     var feats = (product.full && DK.pick(product.full)) || [];
     m.querySelector('h2').textContent = t('gateTitle');
