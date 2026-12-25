@@ -23,3 +23,17 @@ describe("the one action stands on a laptop's first screen", () => {
     expect(css).not.toContain("min(100%,640px)");
   });
 });
+
+// Live, 2026-12-25 (db9097c3): the phone's ZDE page had its largest paint at 3,500 ms, on the hero's line drawing painted as a background picture once
+// the app replaced the drawn page. A mask is never a page's largest paint, so the drawing is shown through one.
+describe("the hero's drawing never becomes the page's largest paint", () => {
+  it("each family's drawing is a mask over its colour, faded the same way", () => {
+    expect(css.match(/::after\{--pd-art:url\("data:image\/svg\+xml,/g)?.length).toBe(3);
+    expect(css.match(/--pd-ink:#[0-9A-F]{6}/gi)?.length).toBe(3);
+    expect(css).toContain("mask:var(--pd-art) center/contain no-repeat intersect,var(--pd-fade)");
+    expect(css).toContain("--pd-fade:linear-gradient(to bottom,#000 25%,transparent 72%)");
+  });
+  it("NEGATIVE: no drawing behind a hero is a background picture", () => {
+    expect(css).not.toMatch(/pd-hero[^{]*::after\{[^}]*background-image:url\(/);
+  });
+});
