@@ -1,0 +1,967 @@
+{
+ "base": "https://dashio.tasleemsa.com",
+ "when": "2026-12-25T10:47:04.919Z",
+ "pages": [
+  {
+   "path": "/",
+   "width": 360,
+   "status": 200,
+   "errors": [],
+   "title": "متجر DASHIO | أدوات عربية لاستخراج البيانات إلى Excel وحساب الربح",
+   "h1": [
+    "متجر داشيو: موظفون رقميون ينجزون شغلك"
+   ],
+   "wide": 0,
+   "out": [],
+   "cut": [],
+   "firstScreenActions": [
+    "خدمات ننفذها لك، من ⁧⁦419⁩ ريال⁩",
+    "أخبرني حين يُفتح لملفي"
+   ],
+   "smallTargets": [],
+   "faint": [],
+   "small": [
+    "فاتورة-2.docx (11.5)",
+    "خانة C2، ثقة عالية (10.5)",
+    "خانة C3، ثقة عالية (10.5)",
+    "خانة C4، ثقة عالية (10.5)",
+    "خانة C5، ثقة عالية (10.5)",
+    "خانة C6، للمراجعة (10.5)",
+    "خانة C7، للمراجعة (10.5)",
+    "خانة C8، للمراجعة (10.5)",
+    "بجانب كل قيمة عنوان خانتها في الملف (11.5)",
+    "في النسخة الكاملة (11)",
+    "B (10.5)",
+    "C (10.5)"
+   ],
+   "deadAnchors": [],
+   "height": 14553
+  },
+  {
+   "path": "/products",
+   "width": 360,
+   "status": 200,
+   "errors": [],
+   "title": "متجر DASHIO | أدوات عربية لاستخراج البيانات إلى Excel وحساب الربح",
+   "h1": [
+    "متجر داشيو: موظفون رقميون ينجزون شغلك"
+   ],
+   "wide": 0,
+   "out": [],
+   "cut": [],
+   "firstScreenActions": [
+    "خدمات ننفذها لك، من ⁧⁦419⁩ ريال⁩",
+    "أخبرني حين يُفتح لملفي"
+   ],
+   "smallTargets": [],
+   "faint": [],
+   "small": [
+    "فاتورة-2.docx (11.5)",
+    "خانة C2، ثقة عالية (10.5)",
+    "خانة C3، ثقة عالية (10.5)",
+    "خانة C4، ثقة عالية (10.5)",
+    "خانة C5، ثقة عالية (10.5)",
+    "خانة C6، للمراجعة (10.5)",
+    "خانة C7، للمراجعة (10.5)",
+    "خانة C8، للمراجعة (10.5)",
+    "بجانب كل قيمة عنوان خانتها في الملف (11.5)",
+    "في النسخة الكاملة (11)",
+    "B (10.5)",
+    "C (10.5)"
+   ],
+   "deadAnchors": [],
+   "height": 14530
+  },
+  {
+   "path": "/products/profit-lens",
+   "width": 360,
+   "status": 200,
+   "errors": [],
+   "title": "حساب صافي ربح الطلب بعد عمولة المنصة والشحن والضريبة (تجربة على مثال) | DASHIO",
+   "h1": [
+    "اعرف كم يبقى لك فعلاً من كل طلب في متجرك"
+   ],
+   "wide": 0,
+   "out": [],
+   "cut": [],
+   "firstScreenActions": [],
+   "smallTargets": [],
+   "faint": [
+    "مطلوب (3.13)"
+   ],
+   "small": [],
+   "deadAnchors": [],
+   "height": 6224
+  },
+  {
+   "path": "/products/zero-data-entry",
+   "width": 360,
+   "status": 200,
+   "errors": [],
+   "title": "استخراج بيانات الفواتير إلى Excel من PDF وWord (تجربة على مثال) | DASHIO",
+   "h1": [
+    "فواتيرك وتقاريرك جدولٌ مراجَع في دقيقة، بلا كتابة "
+   ],
+   "wide": 0,
+   "out": [],
+   "cut": [],
+   "firstScreenActions": [],
+   "smallTargets": [],
+   "faint": [
+    "مطلوب (3.13)"
+   ],
+   "small": [
+    "فاتورة-2.docx (11.5)",
+    "خانة C2، ثقة عالية (10.5)",
+    "خانة C3، ثقة عالية (10.5)",
+    "خانة C4، ثقة عالية (10.5)",
+    "خانة C5، ثقة عالية (10.5)",
+    "خانة C6، للمراجعة (10.5)",
+    "خانة C7، للمراجعة (10.5)",
+    "خانة C8، للمراجعة (10.5)",
+    "بجانب كل قيمة عنوان خانتها في الملف (11.5)",
+    "في النسخة الكاملة (11)",
+    "B (10.5)",
+    "C (10.5)"
+   ],
+   "deadAnchors": [],
+   "height": 8763
+  },
+  {
+   "path": "/products/instant-dashboard",
+   "width": 360,
+   "status": 200,
+   "errors": [],
+   "title": "داشبورد مبيعات من ملف Excel بلا قوالب (تجربة على مثال) | DASHIO",
+   "h1": [
+    "داشبورد مبيعات من ملفك في ثوانٍ، بلا قوالب"
+   ],
+   "wide": 0,
+   "out": [],
+   "cut": [],
+   "firstScreenActions": [],
+   "smallTargets": [],
+   "faint": [
+    "مطلوب (3.13)"
+   ],
+   "small": [
+    "يوليو 25 (11.5)",
+    "ديسمبر 26 (11.5)",
+    "1 (11)",
+    "تقرير المبيعات التفصيلي — مقاهي ركن البن (11)",
+    "عنوان وليس بيعاً — تخطّته الأداة (11.5)",
+    "4 (11)",
+    "التاريخ (11)",
+    "الفرع (11)",
+    "المنتج (11)",
+    "الإجمالي (11)",
+    "5 (11)",
+    "45839 (11)"
+   ],
+   "deadAnchors": [],
+   "height": 6995
+  },
+  {
+   "path": "/products/tsl-money",
+   "width": 360,
+   "status": 200,
+   "errors": [],
+   "title": "TASLEEM Money — مراجعة المستخلصات (معاينة) | DASHIO",
+   "h1": [
+    "اكتشف ما سيكلفك في المستخلص قبل اعتماده"
+   ],
+   "wide": 0,
+   "out": [],
+   "cut": [],
+   "firstScreenActions": [],
+   "smallTargets": [],
+   "faint": [],
+   "small": [
+    "اليوم عندك (11.5)",
+    "بيانات اصطناعية (11.5)"
+   ],
+   "deadAnchors": [],
+   "height": 5810
+  },
+  {
+   "path": "/products/tsl-daily",
+   "width": 360,
+   "status": 200,
+   "errors": [],
+   "title": "التقرير اليومي للموقع (قيد الاختبار) | DASHIO",
+   "h1": [
+    "تقرير يومي يُعتمد ويُجمع أسبوعياً وشهرياً وحده"
+   ],
+   "wide": 0,
+   "out": [],
+   "cut": [
+    "Smart Compare — مقارنة عروض الموردين",
+    "Stock Intelligence — مخزون وأرباح المحل",
+    "Customer Support Agent — وكيل خدمة العملاء",
+    "Recruitment Assistant — مساعد التوظيف",
+    "Meeting to Action — من الاجتماع إلى المهام",
+    "Feasibility Builder — دراسة جدوى لمشروعك",
+    "Interactive 3D Viewer — العارض ثلاثي الأبعاد",
+    "Investment Risk Simulator — محاكي مخاطر الاستثمار ",
+    "TASLEEM Project Controls — لوحة التحكم والتقارير",
+    "TASLEEM Money — مراجعة المستخلصات"
+   ],
+   "firstScreenActions": [
+    "Zero Data Entry — بلا إدخال يدوي",
+    "Instant Dashboard — الداشبورد الفوري",
+    "Smart Compare — مقارنة عروض الموردين",
+    "Report Factory — مصنع التقارير",
+    "Profit Lens — الربح الحقيقي للمتجر",
+    "Menu Profit — ربح المنيو",
+    "Stock Intelligence — مخزون وأرباح المحل",
+    "Quote Builder — منشئ عروض الأسعار"
+   ],
+   "smallTargets": [],
+   "faint": [],
+   "small": [
+    "اليوم عندك (11.5)",
+    "بيانات اصطناعية (11.5)",
+    "السبت (11.5)",
+    "✓ (11)",
+    "الأحد (11.5)",
+    "الاثنين (11.5)",
+    "الثلاثاء (11.5)",
+    "الأربعاء (11.5)"
+   ],
+   "deadAnchors": [],
+   "height": 7034
+  },
+  {
+   "path": "/products/project",
+   "width": 360,
+   "status": 200,
+   "errors": [],
+   "title": "إدارة المشروع والموقع (قيد الاختبار) | DASHIO",
+   "h1": [
+    "الموقع والجودة والتوريد والعقود في منصة واحدة"
+   ],
+   "wide": 0,
+   "out": [],
+   "cut": [
+    "Smart Compare — مقارنة عروض الموردين",
+    "Stock Intelligence — مخزون وأرباح المحل",
+    "Customer Support Agent — وكيل خدمة العملاء",
+    "Recruitment Assistant — مساعد التوظيف",
+    "Meeting to Action — من الاجتماع إلى المهام",
+    "Feasibility Builder — دراسة جدوى لمشروعك",
+    "Interactive 3D Viewer — العارض ثلاثي الأبعاد",
+    "Investment Risk Simulator — محاكي مخاطر الاستثمار ",
+    "TASLEEM Project Controls — لوحة التحكم والتقارير",
+    "TASLEEM Money — مراجعة المستخلصات"
+   ],
+   "firstScreenActions": [
+    "Zero Data Entry — بلا إدخال يدوي",
+    "Instant Dashboard — الداشبورد الفوري",
+    "Smart Compare — مقارنة عروض الموردين",
+    "Report Factory — مصنع التقارير",
+    "Profit Lens — الربح الحقيقي للمتجر",
+    "Menu Profit — ربح المنيو",
+    "Stock Intelligence — مخزون وأرباح المحل",
+    "Quote Builder — منشئ عروض الأسعار"
+   ],
+   "smallTargets": [
+    "مكتب إدارة المشاريع 111×22",
+    "الإدارة التنفيذية 80×22"
+   ],
+   "faint": [],
+   "small": [
+    "اليوم عندك (11.5)",
+    "بيانات اصطناعية (11.5)"
+   ],
+   "deadAnchors": [],
+   "height": 8948
+  },
+  {
+   "path": "/products/interview-simulator",
+   "width": 360,
+   "status": 200,
+   "errors": [],
+   "title": "تدريب على أسئلة المقابلة الشخصية (تجربة على مثال) | DASHIO",
+   "h1": [
+    "تدرّب على المقابلة بصوتك، بسؤال متابعة عن كل جزء ن"
+   ],
+   "wide": 0,
+   "out": [],
+   "cut": [],
+   "firstScreenActions": [],
+   "smallTargets": [],
+   "faint": [
+    "مطلوب (3.13)"
+   ],
+   "small": [
+    "اليوم عندك (11.5)",
+    "بيانات اصطناعية (11.5)"
+   ],
+   "deadAnchors": [],
+   "height": 4805
+  },
+  {
+   "path": "/for-companies",
+   "width": 360,
+   "status": 200,
+   "errors": [],
+   "title": "Dashio",
+   "h1": [
+    "منصة كاملة لشركتك: داشيو وتسليم"
+   ],
+   "wide": 0,
+   "out": [],
+   "cut": [],
+   "firstScreenActions": [
+    "اطلب عرض سعر",
+    "احجز عرضاً توضيحياً"
+   ],
+   "smallTargets": [],
+   "faint": [],
+   "small": [],
+   "deadAnchors": [],
+   "height": 4434
+  },
+  {
+   "path": "/policies",
+   "width": 360,
+   "status": 200,
+   "errors": [],
+   "title": "سياسات متجر DASHIO | الاسترجاع والتجربة والخصوصية",
+   "h1": [
+    "سياسات المتجر"
+   ],
+   "wide": 0,
+   "out": [],
+   "cut": [],
+   "firstScreenActions": [],
+   "smallTargets": [],
+   "faint": [],
+   "small": [],
+   "deadAnchors": [],
+   "height": 1843
+  },
+  {
+   "path": "/services",
+   "width": 360,
+   "status": 200,
+   "errors": [],
+   "title": "خدمات تخطيط ولوحات وأتمتة بسعر ثابت | DASHIO",
+   "h1": [
+    "خدمات ننفذها لك"
+   ],
+   "wide": 0,
+   "out": [],
+   "cut": [],
+   "firstScreenActions": [
+    "التخطيط والجدولةجدول مشروعك يُبنى أو يُفحص أو يُحل",
+    "اللوحات والتقاريرأرقامك في صفحة تُقرأ في دقيقة.4 خ"
+   ],
+   "smallTargets": [],
+   "faint": [],
+   "small": [],
+   "deadAnchors": [],
+   "height": 4169
+  },
+  {
+   "path": "/services/dashboards",
+   "width": 360,
+   "status": 200,
+   "errors": [],
+   "title": "تصميم لوحة Power BI أو Excel من ملفك | DASHIO",
+   "h1": [
+    "إدارتك ترى الوضع كله في صفحة"
+   ],
+   "wide": 0,
+   "out": [],
+   "cut": [],
+   "firstScreenActions": [
+    "اطلب الخدمة",
+    "شاهد الأسعار"
+   ],
+   "smallTargets": [],
+   "faint": [],
+   "small": [],
+   "deadAnchors": [],
+   "height": 7772
+  },
+  {
+   "path": "/services/automation",
+   "width": 360,
+   "status": 200,
+   "errors": [],
+   "title": "أتمتة العمل وتطبيقات AppSheet ونماذج رقمية | DASHIO",
+   "h1": [
+    "العمل المتكرر ينجز نفسه، وفريقك يتابع"
+   ],
+   "wide": 0,
+   "out": [],
+   "cut": [],
+   "firstScreenActions": [
+    "اطلب الخدمة",
+    "شاهد الأسعار"
+   ],
+   "smallTargets": [],
+   "faint": [],
+   "small": [],
+   "deadAnchors": [],
+   "height": 7897
+  },
+  {
+   "path": "/services/documents-to-excel",
+   "width": 360,
+   "status": 200,
+   "errors": [],
+   "title": "خدمات ننفذها لك | DASHIO",
+   "h1": [
+    "خدمات ننفذها لك"
+   ],
+   "wide": 0,
+   "out": [],
+   "cut": [],
+   "firstScreenActions": [
+    "كل الخدمات"
+   ],
+   "smallTargets": [],
+   "faint": [],
+   "small": [],
+   "deadAnchors": [],
+   "height": 780
+  },
+  {
+   "path": "/tools/profit-lens/index.html",
+   "width": 360,
+   "status": 200,
+   "errors": [],
+   "title": "Profit Lens · حاسبة الربح الحقيقي",
+   "h1": [
+    "تبيع كثيراً… فكم يبقى لك فعلاً؟"
+   ],
+   "wide": 0,
+   "out": [],
+   "cut": [],
+   "firstScreenActions": [],
+   "smallTargets": [
+    "INPUT 22×22"
+   ],
+   "faint": [],
+   "small": [],
+   "deadAnchors": [],
+   "height": 4869
+  },
+  {
+   "path": "/",
+   "width": 390,
+   "status": 200,
+   "errors": [],
+   "title": "متجر DASHIO | أدوات عربية لاستخراج البيانات إلى Excel وحساب الربح",
+   "h1": [
+    "متجر داشيو: موظفون رقميون ينجزون شغلك"
+   ],
+   "wide": 0,
+   "out": [],
+   "cut": [],
+   "firstScreenActions": [
+    "خدمات ننفذها لك، من ⁧⁦419⁩ ريال⁩",
+    "أخبرني حين يُفتح لملفي"
+   ],
+   "smallTargets": [],
+   "faint": [],
+   "small": [
+    "فاتورة-2.docx (11.5)",
+    "خانة C2، ثقة عالية (10.5)",
+    "خانة C3، ثقة عالية (10.5)",
+    "خانة C4، ثقة عالية (10.5)",
+    "خانة C5، ثقة عالية (10.5)",
+    "خانة C6، للمراجعة (10.5)",
+    "خانة C7، للمراجعة (10.5)",
+    "خانة C8، للمراجعة (10.5)",
+    "بجانب كل قيمة عنوان خانتها في الملف (11.5)",
+    "في النسخة الكاملة (11)",
+    "B (10.5)",
+    "C (10.5)"
+   ],
+   "deadAnchors": [],
+   "height": 14240
+  },
+  {
+   "path": "/products",
+   "width": 390,
+   "status": 200,
+   "errors": [],
+   "title": "متجر DASHIO | أدوات عربية لاستخراج البيانات إلى Excel وحساب الربح",
+   "h1": [
+    "متجر داشيو: موظفون رقميون ينجزون شغلك"
+   ],
+   "wide": 0,
+   "out": [],
+   "cut": [],
+   "firstScreenActions": [
+    "خدمات ننفذها لك، من ⁧⁦419⁩ ريال⁩",
+    "أخبرني حين يُفتح لملفي"
+   ],
+   "smallTargets": [],
+   "faint": [],
+   "small": [
+    "فاتورة-2.docx (11.5)",
+    "خانة C2، ثقة عالية (10.5)",
+    "خانة C3، ثقة عالية (10.5)",
+    "خانة C4، ثقة عالية (10.5)",
+    "خانة C5، ثقة عالية (10.5)",
+    "خانة C6، للمراجعة (10.5)",
+    "خانة C7، للمراجعة (10.5)",
+    "خانة C8، للمراجعة (10.5)",
+    "بجانب كل قيمة عنوان خانتها في الملف (11.5)",
+    "في النسخة الكاملة (11)",
+    "B (10.5)",
+    "C (10.5)"
+   ],
+   "deadAnchors": [],
+   "height": 14217
+  },
+  {
+   "path": "/products/profit-lens",
+   "width": 390,
+   "status": 200,
+   "errors": [],
+   "title": "حساب صافي ربح الطلب بعد عمولة المنصة والشحن والضريبة (تجربة على مثال) | DASHIO",
+   "h1": [
+    "اعرف كم يبقى لك فعلاً من كل طلب في متجرك"
+   ],
+   "wide": 0,
+   "out": [],
+   "cut": [],
+   "firstScreenActions": [],
+   "smallTargets": [],
+   "faint": [
+    "مطلوب (3.13)"
+   ],
+   "small": [],
+   "deadAnchors": [],
+   "height": 6072
+  },
+  {
+   "path": "/products/zero-data-entry",
+   "width": 390,
+   "status": 200,
+   "errors": [],
+   "title": "استخراج بيانات الفواتير إلى Excel من PDF وWord (تجربة على مثال) | DASHIO",
+   "h1": [
+    "فواتيرك وتقاريرك جدولٌ مراجَع في دقيقة، بلا كتابة "
+   ],
+   "wide": 0,
+   "out": [],
+   "cut": [],
+   "firstScreenActions": [],
+   "smallTargets": [],
+   "faint": [
+    "مطلوب (3.13)"
+   ],
+   "small": [
+    "فاتورة-2.docx (11.5)",
+    "خانة C2، ثقة عالية (10.5)",
+    "خانة C3، ثقة عالية (10.5)",
+    "خانة C4، ثقة عالية (10.5)",
+    "خانة C5، ثقة عالية (10.5)",
+    "خانة C6، للمراجعة (10.5)",
+    "خانة C7، للمراجعة (10.5)",
+    "خانة C8، للمراجعة (10.5)",
+    "بجانب كل قيمة عنوان خانتها في الملف (11.5)",
+    "في النسخة الكاملة (11)",
+    "B (10.5)",
+    "C (10.5)"
+   ],
+   "deadAnchors": [],
+   "height": 8413
+  },
+  {
+   "path": "/products/instant-dashboard",
+   "width": 390,
+   "status": 200,
+   "errors": [],
+   "title": "داشبورد مبيعات من ملف Excel بلا قوالب (تجربة على مثال) | DASHIO",
+   "h1": [
+    "داشبورد مبيعات من ملفك في ثوانٍ، بلا قوالب"
+   ],
+   "wide": 0,
+   "out": [],
+   "cut": [],
+   "firstScreenActions": [],
+   "smallTargets": [],
+   "faint": [
+    "مطلوب (3.13)"
+   ],
+   "small": [
+    "يوليو 25 (11.5)",
+    "ديسمبر 26 (11.5)",
+    "1 (11)",
+    "تقرير المبيعات التفصيلي — مقاهي ركن البن (11)",
+    "عنوان وليس بيعاً — تخطّته الأداة (11.5)",
+    "4 (11)",
+    "التاريخ (11)",
+    "الفرع (11)",
+    "المنتج (11)",
+    "الإجمالي (11)",
+    "5 (11)",
+    "45839 (11)"
+   ],
+   "deadAnchors": [],
+   "height": 6790
+  },
+  {
+   "path": "/products/tsl-money",
+   "width": 390,
+   "status": 200,
+   "errors": [],
+   "title": "TASLEEM Money — مراجعة المستخلصات (معاينة) | DASHIO",
+   "h1": [
+    "اكتشف ما سيكلفك في المستخلص قبل اعتماده"
+   ],
+   "wide": 0,
+   "out": [],
+   "cut": [],
+   "firstScreenActions": [],
+   "smallTargets": [],
+   "faint": [],
+   "small": [
+    "اليوم عندك (11.5)",
+    "بيانات اصطناعية (11.5)"
+   ],
+   "deadAnchors": [],
+   "height": 5660
+  },
+  {
+   "path": "/products/tsl-daily",
+   "width": 390,
+   "status": 200,
+   "errors": [],
+   "title": "التقرير اليومي للموقع (قيد الاختبار) | DASHIO",
+   "h1": [
+    "تقرير يومي يُعتمد ويُجمع أسبوعياً وشهرياً وحده"
+   ],
+   "wide": 0,
+   "out": [],
+   "cut": [
+    "Customer Support Agent — وكيل خدمة العملاء",
+    "Feasibility Builder — دراسة جدوى لمشروعك",
+    "Interactive 3D Viewer — العارض ثلاثي الأبعاد",
+    "Investment Risk Simulator — محاكي مخاطر الاستثمار ",
+    "TASLEEM Project Controls — لوحة التحكم والتقارير"
+   ],
+   "firstScreenActions": [
+    "Zero Data Entry — بلا إدخال يدوي",
+    "Instant Dashboard — الداشبورد الفوري",
+    "Smart Compare — مقارنة عروض الموردين",
+    "Report Factory — مصنع التقارير",
+    "Profit Lens — الربح الحقيقي للمتجر",
+    "Menu Profit — ربح المنيو",
+    "Stock Intelligence — مخزون وأرباح المحل",
+    "Quote Builder — منشئ عروض الأسعار",
+    "Booking Agent — وكيل الحجوزات"
+   ],
+   "smallTargets": [],
+   "faint": [],
+   "small": [
+    "اليوم عندك (11.5)",
+    "بيانات اصطناعية (11.5)",
+    "السبت (11.5)",
+    "✓ (11)",
+    "الأحد (11.5)",
+    "الاثنين (11.5)",
+    "الثلاثاء (11.5)",
+    "الأربعاء (11.5)"
+   ],
+   "deadAnchors": [],
+   "height": 6973
+  },
+  {
+   "path": "/products/project",
+   "width": 390,
+   "status": 200,
+   "errors": [],
+   "title": "إدارة المشروع والموقع (قيد الاختبار) | DASHIO",
+   "h1": [
+    "الموقع والجودة والتوريد والعقود في منصة واحدة"
+   ],
+   "wide": 0,
+   "out": [],
+   "cut": [
+    "Customer Support Agent — وكيل خدمة العملاء",
+    "Feasibility Builder — دراسة جدوى لمشروعك",
+    "Interactive 3D Viewer — العارض ثلاثي الأبعاد",
+    "Investment Risk Simulator — محاكي مخاطر الاستثمار ",
+    "TASLEEM Project Controls — لوحة التحكم والتقارير"
+   ],
+   "firstScreenActions": [
+    "Zero Data Entry — بلا إدخال يدوي",
+    "Instant Dashboard — الداشبورد الفوري",
+    "Smart Compare — مقارنة عروض الموردين",
+    "Report Factory — مصنع التقارير",
+    "Profit Lens — الربح الحقيقي للمتجر",
+    "Menu Profit — ربح المنيو",
+    "Stock Intelligence — مخزون وأرباح المحل",
+    "Quote Builder — منشئ عروض الأسعار",
+    "Booking Agent — وكيل الحجوزات"
+   ],
+   "smallTargets": [
+    "مكتب إدارة المشاريع 111×22",
+    "الإدارة التنفيذية 80×22"
+   ],
+   "faint": [],
+   "small": [
+    "اليوم عندك (11.5)",
+    "بيانات اصطناعية (11.5)"
+   ],
+   "deadAnchors": [],
+   "height": 8635
+  },
+  {
+   "path": "/products/interview-simulator",
+   "width": 390,
+   "status": 200,
+   "errors": [],
+   "title": "تدريب على أسئلة المقابلة الشخصية (تجربة على مثال) | DASHIO",
+   "h1": [
+    "تدرّب على المقابلة بصوتك، بسؤال متابعة عن كل جزء ن"
+   ],
+   "wide": 0,
+   "out": [],
+   "cut": [],
+   "firstScreenActions": [],
+   "smallTargets": [],
+   "faint": [
+    "مطلوب (3.13)"
+   ],
+   "small": [
+    "اليوم عندك (11.5)",
+    "بيانات اصطناعية (11.5)"
+   ],
+   "deadAnchors": [],
+   "height": 4779
+  },
+  {
+   "path": "/for-companies",
+   "width": 390,
+   "status": 200,
+   "errors": [],
+   "title": "Dashio",
+   "h1": [
+    "منصة كاملة لشركتك: داشيو وتسليم"
+   ],
+   "wide": 0,
+   "out": [],
+   "cut": [],
+   "firstScreenActions": [
+    "اطلب عرض سعر",
+    "احجز عرضاً توضيحياً"
+   ],
+   "smallTargets": [],
+   "faint": [],
+   "small": [],
+   "deadAnchors": [],
+   "height": 4341
+  },
+  {
+   "path": "/policies",
+   "width": 390,
+   "status": 200,
+   "errors": [],
+   "title": "سياسات متجر DASHIO | الاسترجاع والتجربة والخصوصية",
+   "h1": [
+    "سياسات المتجر"
+   ],
+   "wide": 0,
+   "out": [],
+   "cut": [],
+   "firstScreenActions": [],
+   "smallTargets": [],
+   "faint": [],
+   "small": [],
+   "deadAnchors": [],
+   "height": 1734
+  },
+  {
+   "path": "/services",
+   "width": 390,
+   "status": 200,
+   "errors": [],
+   "title": "خدمات تخطيط ولوحات وأتمتة بسعر ثابت | DASHIO",
+   "h1": [
+    "خدمات ننفذها لك"
+   ],
+   "wide": 0,
+   "out": [],
+   "cut": [],
+   "firstScreenActions": [
+    "التخطيط والجدولةجدول مشروعك يُبنى أو يُفحص أو يُحل",
+    "اللوحات والتقاريرأرقامك في صفحة تُقرأ في دقيقة.4 خ"
+   ],
+   "smallTargets": [],
+   "faint": [],
+   "small": [],
+   "deadAnchors": [],
+   "height": 4111
+  },
+  {
+   "path": "/services/dashboards",
+   "width": 390,
+   "status": 200,
+   "errors": [],
+   "title": "تصميم لوحة Power BI أو Excel من ملفك | DASHIO",
+   "h1": [
+    "إدارتك ترى الوضع كله في صفحة"
+   ],
+   "wide": 0,
+   "out": [],
+   "cut": [],
+   "firstScreenActions": [
+    "اطلب الخدمة",
+    "شاهد الأسعار"
+   ],
+   "smallTargets": [],
+   "faint": [],
+   "small": [],
+   "deadAnchors": [],
+   "height": 7733
+  },
+  {
+   "path": "/services/automation",
+   "width": 390,
+   "status": 200,
+   "errors": [],
+   "title": "أتمتة العمل وتطبيقات AppSheet ونماذج رقمية | DASHIO",
+   "h1": [
+    "العمل المتكرر ينجز نفسه، وفريقك يتابع"
+   ],
+   "wide": 0,
+   "out": [],
+   "cut": [],
+   "firstScreenActions": [
+    "اطلب الخدمة",
+    "شاهد الأسعار"
+   ],
+   "smallTargets": [],
+   "faint": [],
+   "small": [],
+   "deadAnchors": [],
+   "height": 7763
+  },
+  {
+   "path": "/services/documents-to-excel",
+   "width": 390,
+   "status": 200,
+   "errors": [],
+   "title": "خدمات ننفذها لك | DASHIO",
+   "h1": [
+    "خدمات ننفذها لك"
+   ],
+   "wide": 0,
+   "out": [],
+   "cut": [],
+   "firstScreenActions": [
+    "كل الخدمات"
+   ],
+   "smallTargets": [],
+   "faint": [],
+   "small": [],
+   "deadAnchors": [],
+   "height": 844
+  },
+  {
+   "path": "/tools/profit-lens/index.html",
+   "width": 390,
+   "status": 200,
+   "errors": [],
+   "title": "Profit Lens · حاسبة الربح الحقيقي",
+   "h1": [
+    "تبيع كثيراً… فكم يبقى لك فعلاً؟"
+   ],
+   "wide": 0,
+   "out": [],
+   "cut": [],
+   "firstScreenActions": [],
+   "smallTargets": [
+    "INPUT 22×22"
+   ],
+   "faint": [],
+   "small": [],
+   "deadAnchors": [],
+   "height": 4751
+  }
+ ],
+ "scenes": [
+  {
+   "key": "home-profit-tab",
+   "width": 360,
+   "text": "الربح الحقيقي للمتجر\n\nشاهد كيف يُحسب ربح متجر مثال بعد العمولة والشحن والإعلان.\n\nمثال تفاعلي\nأخبرني حين يُفتح لملفي\n\nاليوم مثال فقط. ملفك يُفتح حين تجتاز الأداة فحص الدقة.\n\nشاهد المثال"
+  },
+  {
+   "key": "form-error",
+   "width": 360,
+   "alerts": [
+    "اكتب اسمك (حرفان على الأقل).",
+    "اكتب رقم جوال صحيحاً مع رمز الدولة، مثل ⁦+966 5x xxx xxxx⁩ أو ⁦+44 7xxx xxxxxx⁩."
+   ],
+   "colour": "rgb(214, 40, 57)"
+  },
+  {
+   "key": "invoice-comma",
+   "width": 360,
+   "verdict": "اكتب أرقاماً"
+  },
+  {
+   "key": "profit-tool",
+   "width": 360,
+   "typed": "100",
+   "stepper": false,
+   "price": "100",
+   "profit": "٩٫١٥",
+   "full": "/products/profit-lens#buy"
+  },
+  {
+   "key": "profit-tool-link",
+   "width": 360,
+   "url": "https://dashio.tasleemsa.com/products/profit-lens#buy",
+   "scroll": 0,
+   "at": null
+  },
+  {
+   "key": "home-profit-tab",
+   "width": 390,
+   "text": "الربح الحقيقي للمتجر\n\nشاهد كيف يُحسب ربح متجر مثال بعد العمولة والشحن والإعلان.\n\nمثال تفاعلي\nأخبرني حين يُفتح لملفي\n\nاليوم مثال فقط. ملفك يُفتح حين تجتاز الأداة فحص الدقة.\n\nشاهد المثال"
+  },
+  {
+   "key": "form-error",
+   "width": 390,
+   "alerts": [
+    "اكتب اسمك (حرفان على الأقل).",
+    "اكتب رقم جوال صحيحاً مع رمز الدولة، مثل ⁦+966 5x xxx xxxx⁩ أو ⁦+44 7xxx xxxxxx⁩."
+   ],
+   "colour": "rgb(214, 40, 57)"
+  },
+  {
+   "key": "invoice-comma",
+   "width": 390,
+   "verdict": "اكتب أرقاماً"
+  },
+  {
+   "key": "profit-tool",
+   "width": 390,
+   "typed": "100",
+   "stepper": false,
+   "price": "100",
+   "profit": "٩٫١٥",
+   "full": "/products/profit-lens#buy"
+  },
+  {
+   "key": "profit-tool-link",
+   "width": 390,
+   "url": "https://dashio.tasleemsa.com/products/profit-lens#buy",
+   "scroll": 0,
+   "at": null
+  }
+ ],
+ "sent": [],
+ "brokenLinks": [],
+ "linksChecked": 51
+}
