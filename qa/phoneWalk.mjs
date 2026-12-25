@@ -37,8 +37,8 @@ const audit = () => {
 
 const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM || undefined });
 const links = new Set();
-for (const [width, height] of [[360, 780], [390, 844]]) {
-  const context = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, locale: LANG === "ar" ? "ar-SA" : "en-GB", reducedMotion: "reduce", userAgent: "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Mobile Safari/537.36" });
+for (const [width, height] of [[360, 780], [1440, 900]]) {
+  const context = await browser.newContext({ viewport: { width, height }, isMobile: width < 700, hasTouch: true, deviceScaleFactor: width < 700 ? 2 : 1, locale: LANG === "ar" ? "ar-SA" : "en-GB", reducedMotion: "reduce", ...(width < 700 ? { userAgent: "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Mobile Safari/537.36" } : {}) });
   // nothing is ever sent: a write is answered here and noted
   await context.route("**/*", route => { const r = route.request(); if (r.method() === "GET" || r.method() === "HEAD" || r.method() === "OPTIONS") return route.continue(); report.sent.push(`${r.method()} ${new URL(r.url()).pathname}`); return route.fulfill({ status: 503, contentType: "application/json", body: "[]" }); });
   const page = await context.newPage(); const errors = []; page.on("pageerror", e => errors.push(String(e).slice(0, 200)));

@@ -26,7 +26,7 @@ jobs:
           BASE_URL: https://dashio.tasleemsa.com
           OUT_DIR: ${{ runner.temp }}/shots
           SCENES: qa/liveScenes.mjs
-          PATHS: "/products,/products/profit-lens,/products/project,/products/executive,/products/tsl-daily,/products/tsl-money,/for-companies,/free/vat-invoice-check,/services/documents-to-excel,/services"
+          PATHS: "/services/website-test,/services/app-repair"
       - name: Push the pictures
         if: always()
         run: |
