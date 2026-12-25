@@ -169,6 +169,39 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("the trial an
     await expect(db!.execute(sql`INSERT INTO product_trials (id, identity_id, product_code, started_by_user_id, first_result_at, expires_at) SELECT ${randomUUID()}, identity_id, 'INVEST', ${ids.payer}, now(), now() + interval '7 days' FROM product_trial_accounts WHERE user_id = ${ids.payer}`)).rejects.toThrow();
   });
 
+  it("an early 30-minute Collections trial has its week from the first result, once: it moves for nothing and nobody starts it again (coordinator, 2026-12-25)", async () => {
+    const db = await getDb();
+    const start = new Date(Date.now() - 2 * 86_400_000), week = start.getTime() + WEEK_TRIAL_MS;
+    const seed = (user: number, end: number, used = 1) => db!.execute(sql`INSERT INTO product_trials (id, identity_id, product_code, started_by_user_id, first_result_at, expires_at, results_used) SELECT ${randomUUID()}, identity_id, 'COLLECTIONS', ${user}, ${start.toISOString()}::timestamptz, ${new Date(end).toISOString()}::timestamptz, ${used} FROM product_trial_accounts WHERE user_id = ${user}`);
+    const stored = async (user: number) => ((await db!.execute(sql`SELECT first_result_at, expires_at, results_used FROM product_trials WHERE started_by_user_id = ${user} AND product_code = 'COLLECTIONS'`)) as unknown as { rows: { first_result_at: Date; expires_at: Date; results_used: number }[] }).rows;
+    // netC tried it when it lasted 30 minutes; today it runs, and ends seven days after that first result
+    await seed(ids.netC, start.getTime() + TRIAL_MS);
+    const running = await getToolAccess(ids.netC, "COLLECTIONS", undefined, {});
+    expect(running).toMatchObject({ state: "trial_active", trialEndsAt: new Date(week).toISOString(), resultsLeft: TRIAL_RESULT_LIMIT - 1 });
+    expect(running.allowed).toMatchObject({ preview: true, export: false });
+    // using it moves neither the start nor the end, and the row keeps the 30 minutes it was written with
+    await previewThroughTrial(ids.netC, "COLLECTIONS", success("file 2"));
+    expect((await getToolAccess(ids.netC, "COLLECTIONS", undefined, {})).trialEndsAt).toBe(new Date(week).toISOString());
+    const [row, ...others] = await stored(ids.netC);
+    expect(others).toHaveLength(0);
+    expect(new Date(row!.first_result_at).getTime()).toBe(start.getTime());
+    expect(new Date(row!.expires_at).getTime()).toBe(start.getTime() + TRIAL_MS);
+    // NEGATIVE: over a second after the week, and a month later nothing starts it again
+    expect((await getToolAccess(ids.netC, "COLLECTIONS", () => new Date(week - 1000), {})).state).toBe("trial_active");
+    expect((await getToolAccess(ids.netC, "COLLECTIONS", () => new Date(week + 1000), {})).state).toBe("trial_expired");
+    const monthLater = () => new Date(week + 30 * 86_400_000);
+    await expect(previewThroughTrial(ids.netC, "COLLECTIONS", success("again"), monthLater)).rejects.toThrow("PROJECT_OS_TRIAL_EXPIRED");
+    expect(await stored(ids.netC)).toHaveLength(1);
+    // NEGATIVE: netD had the full week, and gets nothing on top of it
+    await seed(ids.netD, week);
+    expect((await getToolAccess(ids.netD, "COLLECTIONS", undefined, {})).trialEndsAt).toBe(new Date(week).toISOString());
+    expect((await getToolAccess(ids.netD, "COLLECTIONS", () => new Date(week + 1000), {})).state).toBe("trial_expired");
+    // NEGATIVE: an early trial that used its 25 readings is told that, not that its week is over, and the week opens no more of them
+    await seed(ids.payer, start.getTime() + TRIAL_MS, TRIAL_RESULT_LIMIT);
+    expect(await getToolAccess(ids.payer, "COLLECTIONS", undefined, {})).toMatchObject({ state: "trial_limit_reached", resultsLeft: 0 });
+    await expect(previewThroughTrial(ids.payer, "COLLECTIONS", success("file 26"))).rejects.toThrow("PROJECT_OS_TRIAL_RESULT_LIMIT");
+  });
+
   it("opens every operation after a purchase the server recorded (test provider, test environment only), and refuses the test provider in production", async () => {
     await expect(recordTestPurchase(ids.payer, "AUTOPILOT", { NODE_ENV: "production" } as NodeJS.ProcessEnv)).rejects.toThrow("PROJECT_OS_TEST_PAYMENT_DISABLED");
     await expect(recordTestPurchase(ids.payer, "AUTOPILOT", { VERCEL_ENV: "production" } as NodeJS.ProcessEnv)).rejects.toThrow("PROJECT_OS_TEST_PAYMENT_DISABLED");
