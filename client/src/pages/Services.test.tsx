@@ -80,7 +80,8 @@ describe("a group's page", () => {
     const { container } = render(<Services />);
     expect(container.querySelectorAll("[data-condition]")).toHaveLength(2);
     expect(container.querySelector('input[type="file"], [data-cta="pay"], [data-payment]')).toBeNull();
-    expect(container.textContent).toContain("الدفع بالبطاقة لم يُفتح بعد");
+    expect(container.textContent).toContain("إلكتروني عبر ميسر");
+    expect(container.textContent).toContain("ولا يلزمك بشيء");
     expect(container.textContent).not.toMatch(/IBAN|آيبان|linkedin/i);
   });
 
@@ -170,6 +171,24 @@ describe("ordering a service", () => {
     expect(done.querySelectorAll("ol li")).toHaveLength(3);
     expect(done.textContent).toContain("لم تدفع شيئاً");
     expect(done.querySelector("form")).toBeNull();
+  });
+
+  it("NEGATIVE: no services page, form or thank-you names a bank transfer, a card brand or a date for payment, in any language (owner, 2026-12-25: Moyasar, not bank transfer)", () => {
+    const paid = { ar: "ميسر", en: "Moyasar", ur: "Moyasar" };
+    for (const language of ["ar", "en", "ur"] as const) {
+      state.language = language;
+      for (const isSuccess of [false, true]) {
+        state.isSuccess = isSuccess;
+        for (const group of [undefined, ...SERVICE_GROUPS.map(item => item.id)]) {
+          state.group = group;
+          const { container } = render(<><ServicesSection /><Services /></>);
+          const text = container.textContent ?? "";
+          expect(text, `${language} ${group}`).toContain(paid[language]);
+          expect(text, `${language} ${group}`).not.toMatch(/تحويل بنكي|التحويل البنكي|بالتحويل|حوالة|bank transfer|wire transfer|بینک ٹرانسفر|بینک منتقلی|\bIBAN\b|آيبان|visa|mastercard|\bmada\b|apple pay/i);
+          cleanup();
+        }
+      }
+    }
   });
 
   it("NEGATIVE: an order that did not arrive says so and offers TikTok, never «it arrived»", () => {
