@@ -332,7 +332,14 @@ describe("CV studio", () => {
   });
   it("answers a pasted advert with the person's own lines, and never counts too few years or another degree as proof", () => {
     const ad = E.wants("المتطلبات:\n- بكالوريوس محاسبة\n- خبرة 5 سنوات في إعداد الإقرارات الضريبية\n- خبرة 15 سنة في الإقفال الشهري\n- ماجستير في المالية\nيفضل: Power BI"); expect(ad.map(want => want.must)).toEqual([true, true, true, true, false]);
-    const { rows, must } = E.match(cv, { wants: ad }, {}, now); expect(rows.map(row => [row.kind, row.line?.id ?? null])).toEqual([["shown", "e1"], ["shown", "p2"], ["said", "p1"], ["missing", null], ["said", "s4"]]); expect(rows[2].short).toBe(true); expect(must).toEqual(["w3"]);
+    const { rows, must } = E.match(cv, { wants: ad }, {}, now); expect(rows.map(row => [row.kind, row.line?.id ?? null])).toEqual([["shown", "e1"], ["ask", "p2"], ["said", "p1"], ["missing", null], ["said", "s4"]]); expect(rows[2].short).toBe(true); expect(must).toEqual(["w3"]);
+  });
+  it("calls a need proved only when it is certain, and asks the person about the rest", () => {
+    const says = (line: string, need: string) => { const own = { ...cv, summary: ["", ""] as Pair, studies: [], skills: [], jobs: [{ id: "j", title: ["", ""] as Pair, from: now - 24, to: null, points: [{ id: "p", t: [line, ""] as Pair }] }] }; return (["", "p"] as const).map(pick => E.match(own, { wants: E.wants(need) }, pick ? { [need]: pick } : {}, now).rows[0].kind); };
+    expect(says("أدرت فريقاً من 3 محاسبين", "قيادة فريق")).toEqual(["shown", "shown"]);
+    // help is not the work, Odoo is not SAP, a course is not experience, drawings are not accounts: each is a question, and the person's own yes settles it
+    for (const [line, need] of [["ساعدت في إعداد القوائم المالية", "إعداد القوائم المالية"], ["سجلت الفواتير في نظام Odoo", "خبرة في نظام SAP"], ["حضرت تدريباً على Power BI", "Power BI"], ["أشرفت على تنفيذ 3 مبانٍ", "قيادة فريق"], ["Built the shop pages in React", "Node.js"]]) expect(says(line, need)).toEqual(["ask", "shown"]);
+    expect(E.match(cv, { wants: E.wants("بكالوريوس هندسة") }, {}, now).rows[0].kind).toBe("missing");
   });
   it("offers a stronger opening only when nothing else changes, and never makes a smaller part bigger", () => {
     expect(E.tidy("قمت بإعداد كشوف الرواتب لـ 40 موظفاً ومتابعة العملاء", 0)).toBe("أعددت كشوف الرواتب لـ 40 موظفاً وتابعت العملاء"); expect(E.tidy("Responsible for managing 3 branches", 1)).toBe("Managed 3 branches");
