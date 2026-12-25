@@ -5,10 +5,13 @@
 // The log is public (a public repository), so it names no count: it says how many tables kept their count, and for each table whose count moved, the
 // table and the signed difference only. The comparison fails when any existing table LOST rows or was dropped (a migration of this project never deletes a
 // row). Rows that grew between the two counts are named (live traffic can add a session or a log line meanwhile), and so is each new table, empty or seeded.
+// Three tables empty themselves as part of normal work (an expired sign-in session, a used sign-in code attempt, a passed rate-limit window), so a row they
+// lose between the two counts is reported, not failed: SELF_CLEANING below.
 // The connection is the release's own (DATABASE_URL and DATABASE_SSL_CA from scripts/bootstrap/run.ts direct).
 import { readFile, writeFile } from "node:fs/promises";
 import pg from "pg";
 
+const SELF_CLEANING = new Set(["auth_sessions", "auth_code_attempts", "api_rate_windows"]);
 const [mode, file] = process.argv.slice(2);
 if (!["snapshot", "compare"].includes(mode) || !file) {
   console.error("usage: row-counts.mjs snapshot|compare <file>");
@@ -46,10 +49,10 @@ try {
     for (const name of Object.keys(before)) if (!(name in now)) gone.push(name);
     console.log(`tables with the same count: ${kept.length} of ${Object.keys(before).length}`);
     for (const [name, d] of grew) console.log(`grew: ${name} +${d}`);
-    for (const [name, d] of lost) console.log(`LOST ROWS: ${name} ${d}`);
+    for (const [name, d] of lost) console.log(SELF_CLEANING.has(name) ? `fewer (empties itself in normal work): ${name} ${d}` : `LOST ROWS: ${name} ${d}`);
     for (const [name, n] of created) console.log(`new table: ${name} (${n === 0 ? "empty" : "seeded"})`);
     for (const name of gone) console.log(`TABLE GONE: ${name}`);
-    if (lost.length || gone.length) {
+    if (lost.some(([name]) => !SELF_CLEANING.has(name)) || gone.length) {
       console.error("::error::an existing table lost rows or was dropped: production keeps its previous release");
       process.exitCode = 1;
     }
