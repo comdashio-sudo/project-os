@@ -74,7 +74,7 @@
 .sv-order [role=combobox]>span:first-child{white-space:normal;text-align:start}
 .sv-order [role=combobox]{height:auto}
 html:has(.sv-page) [role=listbox]{--popover:#102440;--popover-foreground:#fff;--border:#2A4C7A;--background:#0B1A2E;--foreground:#fff;--muted-foreground:#AFC3DD;--accent:#17325A;--accent-foreground:#fff;--muted:#17325A;--secondary:#17325A;--primary:#2ED3C6;--ring:#2ED3C6;color:#fff}
-.sv-order{max-width:860px;margin-inline:auto;scroll-margin-top:84px}
+.sv-order{max-width:860px;margin-inline:auto;scroll-margin-top:84px}.sv-done{scroll-margin-top:92px}
 .sv-chosen{display:grid;gap:2px;margin:0;padding:12px 14px;border-radius:10px;border-inline-start:3px solid var(--sv);background:var(--sl-night);color:var(--sl-soft);font-size:15px;line-height:1.7}
 .sv-chosen b{color:#fff}
 .sv-chosen small{color:var(--sl-mute);font-size:13px}

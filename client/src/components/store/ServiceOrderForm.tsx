@@ -3,7 +3,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
 import { trpc } from "@/lib/trpc";
 import { AI_SERVICES, SERVICE_GROUPS, STORE_SERVICES, aiServiceById, serviceById, serviceHalalas, speedDays, speedHalalas, workingDays, type ServiceSpeed } from "@shared/storeServices";
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { STORE_CONTACT } from "./contact";
 import { storeMoney, withVat } from "./money";
@@ -32,6 +32,9 @@ export function ServiceOrderForm({ service, onService, speed, onSpeed }: { servi
   // the keys of the errors, not their words, so an error follows a language switch
   const [errors, setErrors] = useState<{ name?: "errName"; phone?: "errPhone"; service?: "errService" }>({});
   const lead = trpc.storeCommerce.lead.useMutation();
+  // the answer is shorter than the form, so on a phone the page would stay below it and the buyer would not see that the request arrived (seen live 2026-12-25)
+  const answer = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (lead.isSuccess) answer.current?.scrollIntoView?.({ block: "start" }); }, [lead.isSuccess]);
   const priced = serviceById(service), ai = priced ? null : aiServiceById(service);
   const chosen = priced ?? ai, soon = ai?.state === "soon";
   const submit = (event: React.FormEvent) => {
@@ -47,7 +50,7 @@ export function ServiceOrderForm({ service, onService, speed, onSpeed }: { servi
   const cost = priced ? speedHalalas(priced, speed, rows) : 0;
   const summary = chosen ? <><b>{chosen.name[language]}</b>{priced ? <><span>{words.speeds[speed]}{comma}{storeMoney(cost, language)} {words.beforeVat}{comma}{withVat(cost, language)}</span><span>{workingDays(speedDays(priced, speed), language)}</span></> : <span>{state}{soon ? null : <>{comma}{words.speeds[speed]}{comma}{t.quoteLine}</>}</span>}</> : null;
   if (lead.isSuccess) return (
-    <div className="sl-lead-form sv-done" data-order="sent">
+    <div ref={answer} className="sl-lead-form sv-done" data-order="sent">
       <h2 className="sl-lead-title" role="status">{soon ? t.soonDone : t.done}</h2>
       <p className="sv-done-reply">{soon ? t.soonReply : t.reply}</p>
       {summary ? <p className="sv-chosen"><small>{t.yours}</small>{summary}</p> : null}
