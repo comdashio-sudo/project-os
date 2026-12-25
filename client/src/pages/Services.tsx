@@ -5,6 +5,7 @@ import { StoreTitle } from "@/components/store/LiveStage";
 import { usePageSeo } from "@/components/store/pageSeo";
 import { PoliciesLink } from "@/components/store/PoliciesLink";
 import { storeMoney } from "@/components/store/money";
+import { DeliverySample } from "@/components/store/DeliverySample";
 import { ServiceOrderForm } from "@/components/store/ServiceOrderForm";
 import { ServiceSample } from "@/components/store/ServiceSample";
 import { LeadServices, ServiceFacts, ServiceGroups, StateBadge, useServiceRows } from "@/components/store/ServicesSection";
@@ -60,6 +61,7 @@ export function ServiceItem({ service, speed, onSpeed, onOrder, worked = true }:
         {page.condition ? <p className="sv-condition" data-condition="">{page.condition[language]}</p> : null}
         <p className="sv-outside"><b>{t.outside}</b> {page.outside[language]}</p>
         {worked && SAMPLE_PATHS[service.id] ? <p className="sv-worked"><Link href={SAMPLE_PATHS[service.id]} data-cta="worked-sample">{t.worked}</Link></p> : null}
+        <DeliverySample service={service.id} name={service.name[language]} />
       </div>
       <div className="sv-buy" data-service-price={service.id}>
         <SpeedChoice name={`speed-${serviceAnchor(service.id)}`} service={service} speed={speed} onSpeed={onSpeed} />
