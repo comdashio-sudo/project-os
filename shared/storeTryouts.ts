@@ -17,6 +17,8 @@ export type Tryout = {
   outputs: readonly Words[];
   /** its real job needs a language model that is not approved yet: until then it works with choices written beforehand, and its card says so */
   choices?: true;
+  /** its frozen version passed the quality thread's hidden check: open to use, free, with no price and refused by the server for sale (SALE_HELD) */
+  open?: true;
 };
 
 const w = (ar: string, en: string): Words => ({ ar, en });
@@ -96,10 +98,11 @@ export const TRYOUTS: readonly Tryout[] = [
     outputs: [w("خط سير كل يوم بالساعة", "Each day's route by the hour"), w("خريطة لكل يوم", "A map for each day"), w("تكلفة التذاكر والتنقل", "Tickets and rides added up")],
   },
   {
-    id: "EXAM_BUILDER", need: "education", roles: ["operations"], sectors: ["small_business"],
+    // frozen version 2026-12-25a: 12,169 questions checked by the quality thread's own solver, none wrong (coordinator, 2026-12-25)
+    id: "EXAM_BUILDER", need: "education", roles: ["operations"], sectors: ["small_business"], open: true,
     name: { ar: "Exam Builder — منشئ الاختبارات", en: "Exam Builder" },
-    outcome: w("نماذج مختلفة للاختبار نفسه، بمفتاح إجابة محسوب ودرجات متساوية", "Different versions of one exam, with a worked-out answer key and equal marks"),
-    outputs: [w("ثلاثة نماذج بأرقام مختلفة", "Three versions with different numbers"), w("مفتاح إجابة لكل نموذج", "An answer key for each"), w("الدرجات والوقت المتوقع", "Marks and expected time")],
+    outcome: w("اختبار رياضيات للصف السادس بنماذج مختلفة، ومفتاح إجابة محسوب", "A sixth-grade maths exam in different versions, with a worked-out answer key"),
+    outputs: [w("ورقة Word لكل طالب بأرقام مختلفة", "A Word paper for each pupil, with different numbers"), w("ملف للمعلم فيه المفتاح ومعنى كل خطأ", "A teacher's file with the key and what each mistake means"), w("الدرجات والوقت المتوقع", "Marks and expected time")],
   },
   {
     id: "TEACHER_KIT", need: "education", roles: ["operations"], sectors: ["small_business"],

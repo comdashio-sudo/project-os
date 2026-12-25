@@ -149,8 +149,8 @@ export const STORE_SEO: Readonly<Record<string, SeoEntry>> = {
     description: { ar: "يرتب أماكن رحلتك على الأيام بأقل تنقل، ويراعي ساعات عمل كل مكان ويوم إغلاقه، ويجمع التذاكر والمواصلات.", en: "Puts your places into days with the least travel, keeps each one inside its opening hours and closing day, and adds up tickets and rides.", ur: "آپ کی جگہوں کو کم سے کم سفر کے ساتھ دنوں میں ترتیب دیتا ہے، کھلنے کے اوقات کا خیال رکھتا ہے، اور ٹکٹوں کا خرچ جوڑتا ہے۔" },
   },
   EXAM_BUILDER: {
-    title: { ar: "عمل نماذج اختبار مختلفة مع مفتاح الإجابة | DASHIO", en: "Exam versions with a worked answer key | DASHIO", ur: "امتحان کے مختلف نسخے جوابی کلید کے ساتھ | DASHIO" },
-    description: { ar: "يصنع ثلاثة نماذج رياضيات بأرقام مختلفة ودرجات ووقت متساويين، ومع كل نموذج مفتاح إجابة محسوب خطوة بخطوة.", en: "Makes three maths versions with different numbers but equal marks and time, each with an answer key worked out step by step.", ur: "ریاضی کے تین نسخے بناتا ہے: اعداد مختلف، نمبر اور وقت برابر، اور ہر ایک کے ساتھ حل شدہ جوابی کلید۔" },
+    title: { ar: "اختبار رياضيات سادس بنماذج ومفتاح إجابة | DASHIO", en: "Grade 6 maths exam versions with key | DASHIO", ur: "چھٹی جماعت ریاضی امتحان کے نسخے | DASHIO" },
+    description: { ar: "ورقة Word لكل طالب بأرقام مختلفة ودرجات متساوية، ومفتاح محسوب، لرياضيات الصف السادس: الكسور والنسبة والمساحة والمعادلات.", en: "A Word paper per pupil with different numbers and equal marks, and a worked-out key. Sixth-grade fractions, percentages, area and equations.", ur: "ہر طالب علم کے لیے الگ Word پرچہ، نمبر برابر اور حل شدہ کلید۔ چھٹی جماعت: کسور، فیصد، رقبہ اور مساواتیں۔" },
   },
   TEACHER_KIT: {
     title: { ar: "تحليل درجات الطلاب وخطة علاجية للحصة | DASHIO", en: "Analyse pupils' marks and plan the lesson | DASHIO", ur: "طلبہ کے نمبروں کا تجزیہ اور کل کا سبق | DASHIO" },

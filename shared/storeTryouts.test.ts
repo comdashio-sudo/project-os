@@ -1,11 +1,12 @@
 // The browser try-outs of the owner's list of thirty (shared/storeTryouts.ts): each is a real page on made-up data, closed to buyers' own data, with no price,
 // and the picture on its store page shows the very figures its own example gives.
+import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import { describe, expect, it } from "vitest";
 import { buildCashflow } from "./investCashflow";
 import { sampleInvestInput } from "./investFeasibility";
-import { OWN_FILE_CLOSED, saleOpen, ownFileOpen, STORE_LISTED, toolStaticPath } from "./storeCatalog";
+import { OWN_FILE_CLOSED, SALE_HELD, saleOpen, ownFileOpen, STORE_LISTED, toolStaticPath } from "./storeCatalog";
 import { STORE_PITCHES } from "./storeMarketing";
 import { STAGES } from "./storeStages";
 import { TRYOUT_PAGES, withPageWords } from "./storeTryoutPages";
@@ -22,13 +23,14 @@ const figures = (id: string) => STAGES[id].rows!.map(row => row.value);
 const whole = (value: number) => `${value < 0 ? "−" : ""}${Math.abs(Math.round(value)).toLocaleString("en-US")}`;
 
 describe("the try-outs in the store", () => {
-  it.each(TRYOUTS.map(item => [item.id] as const))("%s: a page, a card, its words in both languages, closed and with no price", id => {
+  it.each(TRYOUTS.map(item => [item.id] as const))("%s: a page, a card, its words in both languages, closed (or open and held from sale) and with no price", id => {
     const item = TRYOUTS.find(entry => entry.id === id)!;
     const page = `client/public/tools/${slugOf(id)}/index.html`, html = existsSync(page) ? readFileSync(page, "utf8") : "";
     expect(html, page).toContain('data-own="closed"');
     expect(html).not.toMatch(/<script(?![^>]*\bsrc=)/); // the site's policy runs no inline script
     expect(toolStaticPath(id)).toContain(slugOf(id));
-    expect(([...OWN_FILE_CLOSED] as string[]).includes(id)).toBe(true);
+    // the page is committed closed; the build opens only one whose version passed (Tryout.open), and that one is never sold
+    expect(([...OWN_FILE_CLOSED] as string[]).includes(id)).toBe(!item.open); expect(SALE_HELD.includes(id)).toBe(Boolean(item.open)); expect(saleOpen(id)).toBe(false);
     expect(([...STORE_LISTED] as string[]).includes(id)).toBe(true);
     const pitch = STORE_PITCHES.find(item => item.id === id)!;
     expect(pitch.priceSkus ?? []).toEqual([]);
@@ -48,6 +50,16 @@ describe("the try-outs in the store", () => {
       const states = buildOffers().filter(offer => offer.pitch.needs.includes(need) && shownInStore(offer)).map(stateOf);
       expect(states.lastIndexOf("trial"), need).toBeLessThan(states.indexOf("choices"));
     }
+  });
+  // coordinator, 2026-12-25: the frozen version 2026-12-25a (12,169 questions, none wrong) opens for a free try; sale is refused by the server (SALE_HELD)
+  it("opens only the exam builder, whose title says the grade and the four topics it covers", () => {
+    expect(TRYOUTS.filter(item => item.open).map(item => item.id)).toEqual(["EXAM_BUILDER"]);
+    const pitch = withPageWords(STORE_PITCHES.find(item => item.id === "EXAM_BUILDER")!), app = readFileSync("client/public/tools/exam-builder/app.js", "utf8");
+    expect(pitch.outcome.ar).toContain("رياضيات للصف السادس"); expect(pitch.outcome.en).toMatch(/sixth-grade maths/i);
+    for (const topic of ["الكسور", "النسبة المئوية", "المساحة والمحيط", "المعادلات"]) { expect(pitch.covers!.ar).toContain(topic); expect(app.match(/lead: '([^']+)'/)![1]).toContain(topic); }
+    for (const topic of ["fractions", "percentages", "area and perimeter", "equations"]) expect(pitch.covers!.en).toContain(topic);
+    const sha = (file: string) => createHash("sha256").update(readFileSync(`client/public/tools/exam-builder/${file}`)).digest("hex").slice(0, 12); // the engine and the Word writer that were checked
+    expect([sha("engine.js"), sha("paper.js")]).toEqual(["7b6c870e0289", "c7eada572e9a"]);
   });
   it("keeps the page's words out of the store's first load", () => {
     expect(Object.keys(TRYOUT_PAGES).sort()).toEqual(TRYOUTS.map(item => item.id).sort());
