@@ -89,7 +89,7 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
     for (const sample of await page.locator("[data-delivery]").all()) {
       const id = await sample.getAttribute("data-delivery");
       if (!(await sample.locator("img").evaluate(image => image.complete && image.naturalWidth > 0))) fail(at(group), `${id}: no picture`);
-      for (const link of await sample.locator("p a").all()) { const href = await link.getAttribute("href"), got = await page.request.get(`${BASE_URL}${href}`); if (!got.ok() || (await got.body()).length < 5_000) fail(at(group), `${href} answers ${got.status()}`); }
+      for (const link of await sample.locator("figcaption a").all()) { const href = await link.getAttribute("href"), got = await page.request.get(`${BASE_URL}${href}`); if (!got.ok() || (await got.body()).length < 5_000) fail(at(group), `${href} answers ${got.status()}`); }
     }
   }
   // the worked dashboard: a month pressed on its chart, a branch far below its target, and the rows it came from

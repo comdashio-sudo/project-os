@@ -1,6 +1,6 @@
 // A sample of what the buyer receives, shown on the service's own card (client/src/components/store/DeliverySample.tsx): one picture that opens the whole
 // file. Every project, name and figure in the files is made up, and the figures are worked out by a script from one made-up schedule, never typed. Each
-// line says what the file is not: not a P6 file, not a screenshot of Power BI. Files: client/public/store/samples/delivery/<file>-<ar|en>.{webp,pdf,xlsx};
+// line says what the file is not: not a P6 file, not a screenshot of Power BI, not run inside Google. Files: client/public/store/samples/delivery/<file>-<ar|en>.{webp,pdf,xlsx};
 // Urdu readers get the English file. A service whose sample has a page of its own is in SAMPLE_PATHS (storeServices.ts) instead.
 import type { ServiceWords } from "./storeServices";
 
@@ -33,5 +33,13 @@ export const DELIVERIES: Readonly<Record<string, Delivery>> = {
     "تصميم صفحة لمقهى مختلق بثلاثة فروع: أي فرع تحت هدفه، وأين ارتفعت التكلفة. ليس لقطة من Power BI، وملف PBIX يُبنى على ملفك.",
     "A page design for a made-up café with three branches: which one is under its target and where a cost went up. Not a screenshot of Power BI; the PBIX file is built on your file.",
     "تین شاخوں والے ایک فرضی کیفے کے لیے صفحے کا ڈیزائن: کون سی شاخ ہدف سے نیچے ہے اور کہاں لاگت بڑھی۔ یہ Power BI کا اسکرین شاٹ نہیں؛ PBIX فائل آپ کی فائل پر بنتی ہے۔") },
+  DATA_CLEANUP: { file: "data-cleanup", size: REPORT, xlsx: true, line: w(
+    "ملف عملاء مختلق من 162 صفاً صار 110 عملاء: المكرر مدموج، وكل تصحيح مكتوب قبل وبعد، و12 عميلاً يحتاجون قرارك. طابقنا الناتج بالأصل: 550 خانة بلا خطأ في هذا الملف.",
+    "A made-up customer file of 162 rows became 110 customers: repeats merged, every correction listed before and after, and 12 customers left for your decision. Compared with the original: 550 cells, none wrong in this file.",
+    "162 سطروں کی ایک فرضی کسٹمر فائل 110 کسٹمرز بن گئی: دہرائے گئے نام یکجا، ہر درستی پہلے اور بعد کے ساتھ، اور 12 کسٹمرز آپ کے فیصلے کے لیے۔ اصل سے موازنہ: اس فائل کے 550 خانوں میں کوئی غلطی نہیں۔") },
+  SMALL_AUTOMATION: { file: "workflow-requests", size: REPORT, xlsx: true, line: w(
+    "طلبات صيانة لشركة مختلقة خلال 35 يوماً: ترقيم آلي، وتنبيه لكل مسؤول بما تأخر عنده، وتقرير كل أحد. شغّلنا السكربت أمام بدائل لخدمات Google كتبناها، ولم يعمل داخل Google بعد.",
+    "Maintenance requests of a made-up company over 35 days: automatic numbers, an alert to each owner about what is late, and a report every Sunday. We ran the script on stand-ins for Google's services that we wrote; it has not run inside Google yet.",
+    "ایک فرضی کمپنی کی 35 دن کی مرمت کی درخواستیں: خودکار نمبر، ہر ذمہ دار کو تاخیر کی اطلاع، اور ہر اتوار رپورٹ۔ ہم نے اسکرپٹ کو Google کی سروسز کے اپنے بنائے متبادل پر چلایا؛ یہ ابھی Google کے اندر نہیں چلا۔") },
 };
 export const deliveryFile = (delivery: Delivery, language: "ar" | "en" | "ur", kind: "webp" | "pdf" | "xlsx") => `/store/samples/delivery/${delivery.file}-${language === "ar" ? "ar" : "en"}.${kind}`;

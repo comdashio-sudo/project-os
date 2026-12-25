@@ -61,13 +61,13 @@ export function ServiceItem({ service, speed, onSpeed, onOrder, worked = true }:
         {page.condition ? <p className="sv-condition" data-condition="">{page.condition[language]}</p> : null}
         <p className="sv-outside"><b>{t.outside}</b> {page.outside[language]}</p>
         {worked && SAMPLE_PATHS[service.id] ? <p className="sv-worked"><Link href={SAMPLE_PATHS[service.id]} data-cta="worked-sample">{t.worked}</Link></p> : null}
-        <DeliverySample service={service.id} name={service.name[language]} />
       </div>
       <div className="sv-buy" data-service-price={service.id}>
         <SpeedChoice name={`speed-${serviceAnchor(service.id)}`} service={service} speed={speed} onSpeed={onSpeed} />
         <span>{t.withVatDays}</span>
         <a href="#order" className="sl-btn sl-btn-main" data-cta="order-this" onClick={onOrder}>{t.orderThis}</a>
       </div>
+      <DeliverySample service={service.id} name={service.name[language]} />
     </article>
   );
 }
