@@ -23,6 +23,9 @@
 --   re-create project_os_apply_conventions() from drizzle/0088_store_access_codes.sql.
 SET LOCAL lock_timeout = '5s';
 --> statement-breakpoint
+-- rows this session has written so far, to compare at the end (the last statement of this file)
+SELECT set_config('project_os.m0089_rows', (SELECT coalesce(sum(n_tup_ins + n_tup_upd + n_tup_del), 0)::text FROM pg_stat_xact_user_tables WHERE schemaname = 'public'), true);
+--> statement-breakpoint
 CREATE TABLE IF NOT EXISTS "store_service_orders" (
 	"id" varchar(36) PRIMARY KEY NOT NULL,
 	"user_id" integer NOT NULL,
@@ -323,3 +326,12 @@ BEGIN
   RAISE NOTICE 'project_os_apply_conventions: % tables, % applied, % already matched', swept, reapplied, swept - reapplied;
   RETURN swept;
 END $fn$;
+--> statement-breakpoint
+-- The proof that this file changes no existing row, made by the database itself inside the release: the only row it may write is the store invoice counter's
+-- own new row (STORE_INVOICE, one insert, or none when it is already there). Anything else stops it here, and nothing of it is kept.
+DO $c$
+DECLARE written numeric;
+BEGIN
+  SELECT coalesce(sum(n_tup_ins + n_tup_upd + n_tup_del), 0) - current_setting('project_os.m0089_rows')::numeric INTO written FROM pg_stat_xact_user_tables WHERE schemaname = 'public';
+  IF written > 1 THEN RAISE EXCEPTION 'PROJECT_OS_0089_TOUCHED_ROWS: %', written; END IF;
+END $c$;
