@@ -1,8 +1,11 @@
+// owner, 2026-12-23: a closed page (<html data-own="closed">) runs only with its lock (../kit/own-lock.js); without it the tool stays shut, not open
+if (document.documentElement.getAttribute('data-own') === 'closed' && typeof DashioOwnLock !== 'function') throw new Error('DASHIO own-data lock missing');
 {
 const E = window.MenuEngine;
-const P = { slug: 'menu-profit', name: { ar: 'ربح المنيو', en: 'Menu Profit' }, tagline: { ar: 'تكلفة الوجبة وتسعير المنيو', en: 'Recipe costing & menu pricing' }, status: 'trial',
+const P = { slug: 'menu-profit', name: { ar: 'ربح المنيو', en: 'Menu Profit', ur: 'مینو کا منافع' }, tagline: { ar: 'تكلفة الوجبة وتسعير المنيو', en: 'Recipe costing & menu pricing', ur: 'ترکیب کی لاگت اور مینو کی قیمتیں' }, status: 'trial',
   full: { ar: ['تصدير بطاقات التكلفة والربح حسب القناة إلى Excel', 'أطباق غير محدودة لمنيو مطعمك', 'حفظ أكثر من منيو والرجوع لأي نسخة', 'طباعة بطاقات الوصفات للمطبخ'],
-    en: ['Excel export of costing cards and profit by channel', 'Unlimited dishes for your own menu', 'Save several menus and go back to any version', 'Print recipe cards for the kitchen'] } };
+    en: ['Excel export of costing cards and profit by channel', 'Unlimited dishes for your own menu', 'Save several menus and go back to any version', 'Print recipe cards for the kitchen'],
+    ur: ['لاگت کارڈز اور چینل کے حساب سے منافع کی Excel ایکسپورٹ', 'اپنے مینو کے لیے لامحدود ڈشیں', 'کئی مینو محفوظ کریں اور کسی بھی ورژن پر واپس جائیں', 'کچن کے لیے ترکیب کارڈز پرنٹ کریں'] } };
 const OWN_MAX = 5, SAMPLE_MAX = 10;
 const D = {
   ar: {
@@ -98,126 +101,341 @@ const D = {
     saved: 'Menu saved', gExport: 'Excel export of costing cards', gSave: 'Saving menus and versions', gPrint: 'Printing recipe cards', gUnlimited: 'Unlimited dishes',
     xDish: 'Dish', xIng: 'Ingredient', xPackPrice: 'Pack price', xPackSize: 'Pack size', xUnit: 'Unit', xQty: 'Quantity', xWaste: 'Waste %', xCost: 'Cost', xShare: 'Share of food cost', xTotal: 'Food cost', xPrice: 'Hall price', xFc: 'Food-cost %',
     xSheet1: 'Costing cards', xSheet2: 'Profit by channel', xSheet3: 'Menu engineering', xMonthly: 'per month'
+  },
+  ur: {
+    eyebrow: 'ترکیب کی لاگت اور مینو کی قیمتیں', h1: 'وہ برگر اصل میں کتنا کماتا ہے… <em>ہال میں اور ہر ڈیلیوری ایپ پر؟</em>',
+    lead: 'ہر ڈش کے اجزاء اپنی خریداری کی قیمت پر اور ہر ایپ کا کمیشن اپنے معاہدے سے لکھیں۔ ہر چینل پر فوڈ کاسٹ اور فی ڈش منافع، ہر آرڈر پر نقصان دینے والی ڈشیں، درست قیمت، اور وہ 3 اقدامات دیکھیں جو آپ کا ماہانہ منافع سب سے زیادہ بڑھاتے ہیں۔',
+    c1: 'ہر ڈش کی فوڈ کاسٹ اور اس کا فیصد', c2: 'ہال، اپنی ڈیلیوری اور ایپس ساتھ ساتھ', c3: 'مینو انجینئرنگ: اسٹار اور پزل', c4: 'تجویز کردہ قیمت، ایک کلک میں لاگو',
+    modeSample: 'ایک فرضی ریسٹورنٹ کا نمونہ مینو · کوئی بھی عدد بدلیں', modeOwn: (n) => 'آپ کا مینو · ٹرائل: ' + OWN_MAX + ' میں سے ' + n + ' ڈشیں', ownName: 'میرے ریسٹورنٹ کا مینو',
+    btnOwn: 'اپنا مینو شروع کریں', btnSample: 'نمونہ مینو پر واپس جائیں', apply: 'بہترین 3 اقدامات لاگو کریں', undo: 'واپس کریں', export: 'لاگت کارڈز Excel میں', save: 'مینو محفوظ کریں', print: 'ترکیب کارڈز پرنٹ کریں',
+    kMonth: 'مینو کا ماہانہ منافع', kMonthSub: 'کمیشن اور درج کردہ لاگت کے بعد', kLoss: 'ڈیلیوری پر ماہانہ نقصان', kLossSub: (n) => n ? 'ڈش × چینل کے ' + n + ' جوڑوں میں' : 'کسی چینل پر نقصان نہیں',
+    kFc: 'اوسط فوڈ کاسٹ', kFcSub: (t) => 'ہدف ' + t, kTop: 'بہترین 3 اقدامات', kTopSub: (x) => 'ان کے بعد مینو کا منافع ' + x,
+    mTitle: 'ہر چینل پر فی ڈش منافع', mSub: 'کھانے، پیکنگ، کمیشن، ڈسکاؤنٹ اور ادائیگی کی فیس کے بعد، فی ڈش SAR میں۔ ترکیب کھولنے کے لیے ڈش کے نام پر ٹیپ کریں۔',
+    colDish: 'ڈش', colPrice: 'ہال کی قیمت', colFc: 'فوڈ کاسٹ', colMonth: 'ماہانہ منافع', colClass: 'درجہ', total: 'چینل کا ماہانہ منافع',
+    legNeg: 'نقصان', legLow: 'کم منافع', legMid: 'مناسب', legHi: 'اچھا منافع', perMonthQty: (q) => q + ' ماہانہ فروخت',
+    star: 'اسٹار', workhorse: 'ورک ہارس', puzzle: 'پزل', dead: 'بوجھ',
+    starL: 'اسٹار', workhorseL: 'ورک ہارس', puzzleL: 'پزل', deadL: 'مینو پر بوجھ',
+    starD: 'زیادہ فروخت اور زیادہ منافع۔ معیار اور نمایاں جگہ برقرار رکھیں؛ قیمت کم نہ کریں۔', workhorseD: 'مقبول، مگر منافع اوسط سے کم۔ قیمت تھوڑی بڑھائیں یا مقدار یا لاگت کم کریں۔',
+    puzzleD: 'منافع اچھا، فروخت کم۔ مینو اور ایپ پر نمایاں کریں یا کسی ڈیل میں شامل کریں۔', deadD: 'فروخت کم اور منافع کمزور۔ نئے انداز سے پیش کریں یا ہٹا کر کچن آسان بنائیں۔',
+    tRecipe: 'ترکیب اور لاگت', tChannels: 'چینلز اور فیس', tEng: 'مینو انجینئرنگ', tPrice: 'قیمتیں',
+    dishName: 'ڈش کا نام', price: 'ہال میں فروخت کی قیمت', qty: 'ماہانہ فروخت (تمام چینلز)', pack: 'ڈیلیوری کی پیکنگ', labour: 'فی ڈش مزدوری اور اخراجات (اختیاری)',
+    sar: 'SAR', perMonth: 'ماہانہ', ingTitle: 'اجزاء', ingCount: (n) => n + ' اجزاء', iName: 'جزو', iPackPrice: 'پیک کی قیمت', iPackSize: 'پیک کا سائز', iUnit: 'پیک کی اکائی',
+    iQty: 'ڈش میں مقدار', iUseUnit: 'اکائی', iWaste: 'ضیاع %', iCost: 'ڈش میں لاگت', addIng: 'جزو شامل کریں', del: 'جزو ہٹائیں', delDish: 'ڈش ہٹائیں',
+    addDish: (n, m) => 'ڈش شامل کریں (' + m + ' میں سے ' + n + ')', phIng: 'مثلاً: بیف قیمہ', phDish: 'مثلاً: کلاسک برگر',
+    foodCost: 'فی ڈش فوڈ کاسٹ', fcPct: 'ہال کی قیمت کا', driver: 'لاگت کی سب سے بڑی مد', unitErr: 'استعمال کی اکائی پیک کی اکائی (وزن، حجم یا عدد) سے میل نہیں کھاتی، اس لیے لاگت صفر گنی گئی ہے۔',
+    side: 'ایک ہی ڈش ہر چینل پر', sideSub: 'ترکیب وہی، چینل کے حساب سے منافع مختلف', perDish: 'فی ڈش منافع', margin: (m) => 'مارجن ' + m, loses: 'نقصان', breakeven: (p) => 'اس چینل پر بریک ایون قیمت ' + p,
+    sold: (q) => q + ' ماہانہ', monthP: 'ماہانہ منافع', priceOn: 'قیمت', cutVat: 'VAT', cutFood: 'کھانا', cutPack: 'پیکنگ', cutLab: 'مزدوری', cutComm: 'کمیشن اور فیس', cutPromo: 'آپ کے دیے ڈسکاؤنٹ', cutPay: 'ادائیگی کی فیس', cutDel: 'ڈیلیوری', cutProfit: 'آپ کا منافع', priceMark: 'سفید لکیر = فروخت کی قیمت',
+    units: { kg: 'کلو', g: 'گرام', l: 'لیٹر', ml: 'ملی لیٹر', pc: 'عدد' },
+    chNote: 'مثالی شرحیں، اپنے معاہدے کی شرح لکھیں', chLead: 'دکھائے گئے کمیشن اور فیس صرف مثال ہیں، کسی حقیقی ایپ کی شرحیں نہیں۔ ہر چینل کا نام اپنی ایپ کے نام پر رکھیں اور کمیشن، فیس اور ڈسکاؤنٹ اپنے معاہدے سے لکھیں۔',
+    vat: 'میرا کاروبار VAT میں رجسٹرڈ ہے (15%)', chName: 'چینل کا نام', commission: 'کمیشن %', fixedFee: 'فی آرڈر مقررہ فیس', promo: 'آپ کے دیے ڈسکاؤنٹ %', payment: 'ادائیگی کی فیس %',
+    delivery: 'فی آرڈر ڈیلیوری', items: 'فی آرڈر ڈشیں', share: 'فروخت میں حصہ %', uplift: 'ہال سے زیادہ قیمت %', packOn: 'اس چینل پر ڈشیں پیک ہوتی ہیں', addApp: 'ڈیلیوری ایپ شامل کریں', delCh: 'چینل ہٹائیں',
+    kind_dine: 'ہال', kind_own: 'اپنی ڈیلیوری', kind_app: 'ڈیلیوری ایپ', chRes: (p, u) => 'چینل کا ماہانہ منافع ' + p + ' · فی ڈش ' + u, newApp: (n) => 'ڈیلیوری ایپ (' + n + ')',
+    sharesNote: 'ہر ڈش کی ماہانہ فروخت ان حصوں کے مطابق چینلز میں بانٹی جاتی ہے، اور اگر مجموعہ 100% نہ ہو تو خود بخود برابر کر دی جاتی ہے۔ قیمتیں اور لاگت ویسے لکھیں جیسے آپ ادا کرتے ہیں (جہاں لگے VAT سمیت)۔',
+    eLead: 'ہر نقطہ ایک ڈش ہے: افقی طور پر فروخت میں اس کا حصہ، عمودی طور پر فی ڈش منافع۔ ٹوٹی لکیریں منصفانہ حصے کا 70% اور فروخت کے حساب سے اوسط منافع ہیں۔',
+    mTrue: 'چینلز کے بعد اصل منافع', mKitchen: 'کچن مارجن (قیمت − کھانا)', axisX: 'فروخت میں حصہ ←', axisY: 'فی ڈش منافع', none: 'کوئی نہیں',
+    qtyTitle: 'ماہانہ مقداریں', qtySub: 'مقدار بدلیں اور درجہ بدلتا دیکھیں', mix: 'فروخت میں حصہ', unitP: 'فی ڈش منافع', cls: 'درجہ',
+    pDish: 'ڈش', tFc: 'فوڈ کاسٹ کا ہدف', tMargin: 'منافع کے مارجن کا ہدف',
+    pFcT: (t) => 'ہال کی وہ قیمت جس پر کھانا قیمت کا ' + t + ' ہو', pNow: (p, f) => 'ابھی ' + p + ' · فوڈ کاسٹ ' + f, applyPrice: 'اسے ہال کی قیمت بنائیں', applied: 'قیمت لاگو ہو گئی اور تجزیہ بدل گیا',
+    colCh: 'چینل', colNowP: 'موجودہ قیمت', colProfit: 'فی ڈش منافع', colBE: 'بریک ایون قیمت', colMargin: (t) => t + ' مارجن کی قیمت', colMatch: 'ہال جتنا منافع دینے والی قیمت', applyBtn: 'لاگو کریں', impossible: 'کوئی قیمت یہ شرحیں پوری نہیں کرتی', same: 'حوالے کا چینل',
+    upTitle: 'ہر ڈیلیوری مینو ہال سے کتنا مہنگا ہونا چاہیے؟', upMargin: (t) => t + ' مارجن کے لیے', upHall: 'ہال جتنا کمانے کے لیے', upNa: 'ان شرحوں پر ممکن نہیں', upNone: 'اضافے کی ضرورت نہیں', upApply: (u) => 'اس چینل پر ' + E.plus('ur', u + '%') + ' لاگو کریں',
+    pNote: 'قیمتیں اگلے پورے ریال تک بڑھا کر دکھائی گئی ہیں۔ “لاگو کریں” صرف اسی ڈش کے لیے اس چینل کے مینو پر قیمت لکھتا ہے، اور تجزیہ فوراً بدل جاتا ہے۔ حساب یہ مانتا ہے کہ قیمت بدلنے کے بعد مقداریں وہی رہتی ہیں۔',
+    howT: 'یہ کیسے کام کرتا ہے', how1t: '1 · ترکیب لکھیں', how1: 'ہر جزو: جو پیک آپ خریدتے ہیں، اس کا سائز، ڈش میں مقدار اور تیاری کا ضیاع۔',
+    how2t: '2 · اپنے چینلز کی شرحیں لکھیں', how2: 'ہر ایپ کا کمیشن اور فیس، آپ کے دیے ڈسکاؤنٹ اور آپ کی ڈیلیوری کی لاگت، اپنے معاہدے اور بلوں سے۔',
+    how3t: '3 · تجزیے پر عمل کریں', how3: 'نقصان والی ڈشیں اور انہیں ٹھیک کرنے والی قیمت، لاگت بڑھانے والی مد، اور ہر قدم کا ماہانہ اثر۔',
+    honest: 'واضح اصولوں پر خودکار تجزیہ جو آپ کے براؤزر میں چلتا ہے؛ یہ کوئی لسانی AI ماڈل نہیں، نہ ہی اکاؤنٹنگ یا ٹیکس کا مشورہ۔ نمونے کے اعداد ایک فرضی ریسٹورنٹ کے ہیں۔',
+    tApplied: (g) => 'اقدامات لاگو ہو گئے: ' + E.plus('ur', g) + ' ماہانہ۔ آپ واپس جا سکتے ہیں۔', tUndone: 'مینو اقدامات سے پہلے والی حالت پر واپس آ گیا', tOwn: 'آپ کا مینو شروع ہو گیا۔ پہلی ڈش اور اس کے اجزاء لکھیں۔', tSample: 'نمونہ مینو پر واپس آ گئے', tNoAct: 'ابھی کوئی واضح فائدے والا قدم نہیں', tUplift: 'چینل کے مینو پر اضافہ لاگو ہو گیا',
+    confirmOwn: 'اس صفحے کا نمونہ مینو آپ کے ریسٹورنٹ کے خالی مینو سے بدل دیا جائے گا۔ جاری رکھیں؟',
+    saved: 'مینو محفوظ ہو گیا', gExport: 'لاگت کارڈز کی Excel ایکسپورٹ', gSave: 'مینو اور ان کے ورژن محفوظ کرنا', gPrint: 'ترکیب کارڈز پرنٹ کرنا', gUnlimited: 'لامحدود ڈشیں',
+    xDish: 'ڈش', xIng: 'جزو', xPackPrice: 'پیک کی قیمت', xPackSize: 'پیک کا سائز', xUnit: 'اکائی', xQty: 'مقدار', xWaste: 'ضیاع %', xCost: 'لاگت', xShare: 'فوڈ کاسٹ میں حصہ', xTotal: 'فوڈ کاسٹ', xPrice: 'ہال کی قیمت', xFc: 'فوڈ کاسٹ %',
+    xSheet1: 'لاگت کارڈز', xSheet2: 'چینل کے حساب سے منافع', xSheet3: 'مینو انجینئرنگ', xMonthly: 'ماہانہ'
   }
 };
+// added 2026-12-24: every typed value shown as understood, questions before figures, gaps named, import, supplier prices, price list
+const X = {
+  ar: {
+    und: 'فهمتُ: ', undPick: ' (اختيارك)', change: 'غيّر', zeroed: 'فارغ: يُحسب 0', required: 'مطلوب',
+    askQ: (raw, a, b) => '«' + raw + '» تُقرأ بطريقتين: ' + a + ' أو ' + b + '. أيهما تقصد؟', askWait: 'الأرقام التي تعتمد على هذا الحقل تظهر «—» حتى تختار.',
+    perUnit: (p, u) => p + ' لكل ' + u, zeroYes: 'نعم، بلا تكلفة', susKeep: 'الأرقام صحيحة', susFix: (u) => 'قصدتُ ' + u,
+    kWait: 'بانتظار بياناتك', kWaitSub: (n) => n === 1 ? 'بيان واحد يحتاج إكمالاً أو تأكيداً' : n === 2 ? 'بيانان يحتاجان إكمالاً أو تأكيداً' : n + (n <= 10 ? ' بيانات تحتاج' : ' بياناً يحتاج') + ' إكمالاً أو تأكيداً', kNoLoss: 'لا خسارة على أي قناة', kTopNone: 'بعد كتابة الأهداف',
+    incomplete: 'ناقص: أكمل الوصفة', dishWait: 'أكمل بيانات هذا الطبق المعلَّمة بالأحمر لتظهر أرقامه.', allWait: 'يظهر هذا بعد إكمال البيانات المعلَّمة بالأحمر.',
+    soldOn: 'يُباع على', bag: 'تغليف لكل طلب', notSold: 'غير معروض',
+    sharesBad: (s) => 'مجموع حصص القنوات ' + s + '، ويجب أن يكون 100%. لا أوزّع المبيعات قبل تصحيحه.', sharesFix: 'اجعل المجموع 100% بنفس النسب',
+    sharesNote: 'تُوزَّع المبيعات الشهرية لكل طبق على القنوات التي يُباع عليها بهذه الحصص. الأسعار والتكاليف تُكتب كما تدفعها (شاملة الضريبة إن وُجدت). الحقل الفارغ من الرسوم يُحسب صفراً ويُكتب ذلك تحته.',
+    pNote: 'الأسعار المقترحة مقرّبة لأعلى ريال، وسعر التعادل لأعلى هللة. زر «طبّق» يكتب السعر في منيو تلك القناة لهذا الطبق فقط، وتتحدّث القراءة فوراً. تفترض الحسابات ثبات الكميات بعد تغيير السعر.',
+    upFrom: 'زيادة عن أسعاره اليوم', upNow: (m) => 'هامشه اليوم ' + m, upApplyR: (u) => 'ارفع أسعاره ' + u + '%', upDone: 'عند الهدف أو فوقه',
+    tBook: 'أسعار الموردين', bookLead: 'كل مكوّن مرة واحدة بسعر عبوته. غيّر السعر هنا فيتغيّر في كل الأطباق التي تستخدمه، فيصبح الشهر القادم تحديث أسعار فقط.',
+    bookIng: 'المكوّن', bookPack: 'العبوة', bookPrice: 'سعر العبوة الآن', bookUses: 'يُستخدم في', bookPrev: 'السعر السابق', bookChg: 'التغيّر', bookTwo: 'سعران مختلفان، اكتب السعر الصحيح ليُطبّق على الكل',
+    bookNew: 'احفظ الأسعار الحالية كأسعار الشهر السابق', bookSaved: (d) => 'الأسعار السابقة محفوظة من ' + d, bookNewDone: 'حُفظت الأسعار الحالية للمقارنة الشهر القادم',
+    device: 'وصفاتك وأسعار مورديك وعقود التطبيقات محفوظة على هذا الجهاز فقط (هذا المتصفح)، ولا تُرسل لأي جهة.', forget: 'امسح بيانات مطعمي من هذا الجهاز', forgetQ: 'سيُمسح منيو مطعمك وأسعارك من هذا المتصفح. متابعة؟', forgot: 'مُسحت بياناتك من هذا الجهاز',
+    btnImport: 'الصق منيو كاملاً', impT: 'الصق جدول الوصفات أو ملف CSV', impLead: 'صف لكل مكوّن: الطبق، سعر الصالة، المبيعات الشهرية، التغليف، المكوّن، سعر العبوة، حجمها، وحدتها، الكمية في الطبق، وحدتها، الهدر. انسخه من Excel كما هو.',
+    impRead: 'اقرأ الجدول', impGo: 'استبدل المنيو بالجدول', impTpl: 'نموذج CSV', impDone: (n, g) => 'استُورد ' + n + ' طبق و' + g + ' مكوّن. راجع ما هو معلَّم بالأحمر.', impCap: (n) => 'التجربة تستورد أول ' + n + ' أطباق؛ النسخة الكاملة تستورد المنيو كله.', impClose: 'أغلق',
+    impWait: 'أجب عن الأسئلة أعلاه وأكّد المجموع قبل الاستيراد.', impCols: { dish: 'الطبق', price: 'سعر الصالة', qty: 'المبيعات الشهرية', packaging: 'التغليف', labour: 'العمالة', ingredient: 'المكوّن', packPrice: 'سعر العبوة', packSize: 'حجم العبوة', packUnit: 'وحدة العبوة', use: 'الكمية في الطبق', unit: 'الوحدة', waste: 'الهدر' },
+    impP: { empty: () => 'الصق الجدول أولاً.', width: (o) => 'السطر ' + o.row + ' فيه ' + o.cells + ' خانات والعناوين ' + o.width + (o.delim === ',' ? '؛ يبدو أن الفاصلة تفصل الأعمدة وتظهر داخل الأرقام. انسخ من Excel مباشرة أو احفظ الملف بفاصلة منقوطة.' : '.'),
+      noCol: (o, c) => 'لا أجد عمود «' + c + '».', text: (o, c) => 'السطر ' + o.row + '، «' + c + '»: «' + o.raw + '» ليس رقماً.', neg: (o, c) => 'السطر ' + o.row + '، «' + c + '»: رقم سالب.', pct: (o, c) => 'السطر ' + o.row + '، «' + c + '»: نسبة في عمود مبلغ.',
+      unit: (o, c) => 'السطر ' + o.row + '، «' + c + '»: ' + (o.raw ? '«' + o.raw + '» وحدة لا أعرفها' : 'الوحدة فارغة') + ' (كغ، غ، لتر، مل، حبة).', noDish: (o) => 'السطر ' + o.row + ': مكوّن بلا طبق قبله.', twice: (o, c) => 'السطر ' + o.row + ': «' + o.dish + '» له قيمتان في «' + c + '»: ' + o.a + ' و' + o.b + '.' },
+    btnPL: 'قائمة الأسعار لكل قناة', gPL: 'تصدير قائمة الأسعار لكل قناة', xSheetPL: 'قائمة الأسعار', xPLNote: 'الأسعار شاملة الضريبة كما يدفعها العميل',
+    ownOff: 'إدخال أرقام مطعمك متوقف مؤقتاً في هذه الصفحة. يمكنك تصفح المنيو التجريبي وكل الحسابات عليه.',
+    xBE: 'سعر التعادل', xNA: '—'
+  },
+  en: {
+    und: 'Understood as ', undPick: ' (your choice)', change: 'Change', zeroed: 'Empty: counts as 0', required: 'Required',
+    askQ: (raw, a, b) => '“' + raw + '” can be read two ways: ' + a + ' or ' + b + '. Which do you mean?', askWait: 'Figures that rest on this box show “—” until you choose.',
+    perUnit: (p, u) => p + ' per ' + u, zeroYes: 'Yes, it costs nothing', susKeep: 'The numbers are right', susFix: (u) => 'I meant ' + u,
+    kWait: 'Waiting for your data', kWaitSub: (n) => n === 1 ? 'One entry to fill in or confirm' : n + ' entries to fill in or confirm', kNoLoss: 'No loss on any channel', kTopNone: 'After the targets',
+    incomplete: 'Incomplete: finish the recipe', dishWait: 'Finish this dish’s entries marked in red to see its figures.', allWait: 'This appears once the entries marked in red are done.',
+    soldOn: 'Sold on', bag: 'Packaging per order', notSold: 'Not sold',
+    sharesBad: (s) => 'Channel shares add up to ' + s + ', not 100%. Sales are not split until this is fixed.', sharesFix: 'Make it 100% at the same proportions',
+    sharesNote: 'Each dish’s monthly sales are split across the channels it is sold on by these shares. Prices and costs are entered as you pay them (VAT included where charged). An empty fee box counts as zero, and says so under it.',
+    pNote: 'Suggested prices are rounded up to the next riyal, break-even prices to the next halala. “Apply” writes the price on that channel’s menu for this dish only, and the reading updates at once. The maths assumes quantities stay the same after a price change.',
+    upFrom: 'above today’s prices', upNow: (m) => 'Margin today ' + m, upApplyR: (u) => 'Raise its prices ' + u + '%', upDone: 'At or above target',
+    tBook: 'Supplier prices', bookLead: 'Each ingredient once, at its pack price. Change a price here and every dish that uses it changes, so next month is a price update, not a re-type.',
+    bookIng: 'Ingredient', bookPack: 'Pack', bookPrice: 'Pack price now', bookUses: 'Used in', bookPrev: 'Previous price', bookChg: 'Change', bookTwo: 'Two different prices: type the right one to apply it everywhere',
+    bookNew: 'Keep today’s prices as last month’s', bookSaved: (d) => 'Previous prices kept from ' + d, bookNewDone: 'Today’s prices kept for next month’s comparison',
+    device: 'Your recipes, supplier prices and app contracts are stored only on this device (this browser) and sent nowhere.', forget: 'Erase my restaurant’s data from this device', forgetQ: 'Your menu and prices will be erased from this browser. Continue?', forgot: 'Your data was erased from this device',
+    btnImport: 'Paste a whole menu', impT: 'Paste a recipe table or a CSV file', impLead: 'One row per ingredient: dish, hall price, monthly sales, packaging, ingredient, pack price, pack size, pack unit, amount per dish, unit, waste. Copy it from Excel as it is.',
+    impRead: 'Read the table', impGo: 'Replace the menu with the table', impTpl: 'CSV template', impDone: (n, g) => n + ' dishes and ' + g + ' ingredients imported. Check anything marked in red.', impCap: (n) => 'The trial imports the first ' + n + ' dishes; the full version imports the whole menu.', impClose: 'Close',
+    impWait: 'Answer the questions above and confirm the total before importing.', impCols: { dish: 'Dish', price: 'Hall price', qty: 'Monthly sales', packaging: 'Packaging', labour: 'Labour', ingredient: 'Ingredient', packPrice: 'Pack price', packSize: 'Pack size', packUnit: 'Pack unit', use: 'Amount per dish', unit: 'Unit', waste: 'Waste' },
+    impP: { empty: () => 'Paste the table first.', width: (o) => 'Row ' + o.row + ' has ' + o.cells + ' cells and the headings ' + o.width + (o.delim === ',' ? '; commas seem to separate the columns and appear inside numbers too. Copy straight from Excel, or save the file with semicolons.' : '.'),
+      noCol: (o, c) => 'No “' + c + '” column found.', text: (o, c) => 'Row ' + o.row + ', “' + c + '”: “' + o.raw + '” is not a number.', neg: (o, c) => 'Row ' + o.row + ', “' + c + '”: a negative number.', pct: (o, c) => 'Row ' + o.row + ', “' + c + '”: a percentage in an amount column.',
+      unit: (o, c) => 'Row ' + o.row + ', “' + c + '”: ' + (o.raw ? '“' + o.raw + '” is not a unit I know' : 'the unit is empty') + ' (kg, g, L, ml, pc).', noDish: (o) => 'Row ' + o.row + ': an ingredient with no dish before it.', twice: (o, c) => 'Row ' + o.row + ': “' + o.dish + '” has two values for “' + c + '”: ' + o.a + ' and ' + o.b + '.' },
+    btnPL: 'Price list per channel', gPL: 'Export the price list per channel', xSheetPL: 'Price list', xPLNote: 'Prices include VAT, as the guest pays them',
+    ownOff: 'Entering your restaurant’s numbers is paused on this page. You can browse the sample menu and every calculation on it.',
+    xBE: 'Break-even price', xNA: '—'
+  },
+  ur: {
+    und: 'سمجھا گیا: ', undPick: ' (آپ کا انتخاب)', change: 'بدلیں', zeroed: 'خالی: 0 گنا جاتا ہے', required: 'ضروری',
+    askQ: (raw, a, b) => '“' + raw + '” کو دو طرح پڑھا جا سکتا ہے: ' + a + ' یا ' + b + '۔ آپ کا مطلب کون سا ہے؟', askWait: 'اس خانے پر منحصر اعداد آپ کے انتخاب تک “—” دکھائیں گے۔',
+    perUnit: (p, u) => p + ' فی ' + u, zeroYes: 'ہاں، اس کی کوئی لاگت نہیں', susKeep: 'اعداد درست ہیں', susFix: (u) => 'میرا مطلب ' + u + ' تھا',
+    kWait: 'آپ کے اعداد کا انتظار', kWaitSub: (n) => n === 1 ? 'ایک اندراج مکمل یا تصدیق کرنا ہے' : n + ' اندراجات مکمل یا تصدیق کرنے ہیں', kNoLoss: 'کسی چینل پر نقصان نہیں', kTopNone: 'ہدف لکھنے کے بعد',
+    incomplete: 'نامکمل: ترکیب مکمل کریں', dishWait: 'اس ڈش کے سرخ نشان والے اندراجات مکمل کریں تاکہ اس کے اعداد نظر آئیں۔', allWait: 'یہ سرخ نشان والے اندراجات مکمل ہونے کے بعد نظر آئے گا۔',
+    soldOn: 'فروخت ہوتی ہے', bag: 'فی آرڈر پیکنگ', notSold: 'فروخت نہیں',
+    sharesBad: (s) => 'چینلز کے حصوں کا مجموعہ ' + s + ' ہے، 100% ہونا چاہیے۔ اسے درست کرنے تک فروخت تقسیم نہیں ہوتی۔', sharesFix: 'انہی تناسبوں سے مجموعہ 100% کریں',
+    sharesNote: 'ہر ڈش کی ماہانہ فروخت ان چینلز میں جہاں وہ بکتی ہے، ان حصوں کے مطابق بانٹی جاتی ہے۔ قیمتیں اور لاگت ویسے لکھیں جیسے آپ ادا کرتے ہیں (جہاں لگے VAT سمیت)۔ فیس کا خالی خانہ صفر گنا جاتا ہے، اور اس کے نیچے یہ لکھا ہوتا ہے۔',
+    pNote: 'تجویز کردہ قیمتیں اگلے پورے ریال تک اور بریک ایون قیمتیں اگلے ہللے تک بڑھا کر دکھائی گئی ہیں۔ “لاگو کریں” صرف اسی ڈش کے لیے اس چینل کے مینو پر قیمت لکھتا ہے، اور تجزیہ فوراً بدل جاتا ہے۔ حساب یہ مانتا ہے کہ قیمت بدلنے کے بعد مقداریں وہی رہتی ہیں۔',
+    upFrom: 'آج کی قیمتوں سے زیادہ', upNow: (m) => 'آج کا مارجن ' + m, upApplyR: (u) => 'قیمتیں ' + u + '% بڑھائیں', upDone: 'ہدف پر یا اس سے اوپر',
+    tBook: 'سپلائر کی قیمتیں', bookLead: 'ہر جزو ایک بار، اپنے پیک کی قیمت کے ساتھ۔ یہاں قیمت بدلیں تو اسے استعمال کرنے والی ہر ڈش بدل جاتی ہے، یوں اگلا مہینہ صرف قیمتوں کی تازہ کاری ہے۔',
+    bookIng: 'جزو', bookPack: 'پیک', bookPrice: 'پیک کی موجودہ قیمت', bookUses: 'استعمال', bookPrev: 'پچھلی قیمت', bookChg: 'تبدیلی', bookTwo: 'دو مختلف قیمتیں: درست قیمت لکھیں تاکہ ہر جگہ لاگو ہو',
+    bookNew: 'آج کی قیمتیں پچھلے مہینے کی قیمتوں کے طور پر رکھیں', bookSaved: (d) => 'پچھلی قیمتیں ' + d + ' سے محفوظ ہیں', bookNewDone: 'آج کی قیمتیں اگلے مہینے کے موازنے کے لیے محفوظ ہو گئیں',
+    device: 'آپ کی ترکیبیں، سپلائر کی قیمتیں اور ایپس کے معاہدے صرف اسی ڈیوائس (اس براؤزر) میں محفوظ ہیں اور کہیں نہیں بھیجے جاتے۔', forget: 'میرے ریسٹورنٹ کا ڈیٹا اس ڈیوائس سے مٹا دیں', forgetQ: 'آپ کا مینو اور قیمتیں اس براؤزر سے مٹ جائیں گی۔ جاری رکھیں؟', forgot: 'آپ کا ڈیٹا اس ڈیوائس سے مٹ گیا',
+    btnImport: 'پورا مینو پیسٹ کریں', impT: 'ترکیبوں کی جدول یا CSV فائل پیسٹ کریں', impLead: 'ہر جزو کی ایک قطار: ڈش، ہال کی قیمت، ماہانہ فروخت، پیکنگ، جزو، پیک کی قیمت، پیک کا سائز، پیک کی اکائی، ڈش میں مقدار، اکائی، ضیاع۔ Excel سے جوں کا توں کاپی کریں۔',
+    impRead: 'جدول پڑھیں', impGo: 'مینو کو جدول سے بدل دیں', impTpl: 'CSV نمونہ', impDone: (n, g) => n + ' ڈشیں اور ' + g + ' اجزاء درآمد ہو گئے۔ سرخ نشان والی چیزیں دیکھیں۔', impCap: (n) => 'ٹرائل پہلی ' + n + ' ڈشیں درآمد کرتا ہے؛ مکمل ورژن پورا مینو۔', impClose: 'بند کریں',
+    impWait: 'درآمد سے پہلے اوپر کے سوالوں کا جواب دیں اور مجموعے کی تصدیق کریں۔', impCols: { dish: 'ڈش', price: 'ہال کی قیمت', qty: 'ماہانہ فروخت', packaging: 'پیکنگ', labour: 'مزدوری', ingredient: 'جزو', packPrice: 'پیک کی قیمت', packSize: 'پیک کا سائز', packUnit: 'پیک کی اکائی', use: 'ڈش میں مقدار', unit: 'اکائی', waste: 'ضیاع' },
+    impP: { empty: () => 'پہلے جدول پیسٹ کریں۔', width: (o) => 'قطار ' + o.row + ' میں ' + o.cells + ' خانے ہیں اور عنوانات ' + o.width + (o.delim === ',' ? '؛ لگتا ہے کوما کالم بھی الگ کر رہا ہے اور اعداد میں بھی ہے۔ سیدھا Excel سے کاپی کریں یا فائل سیمی کولن کے ساتھ محفوظ کریں۔' : '۔'),
+      noCol: (o, c) => '“' + c + '” کا کالم نہیں ملا۔', text: (o, c) => 'قطار ' + o.row + '، “' + c + '”: “' + o.raw + '” عدد نہیں۔', neg: (o, c) => 'قطار ' + o.row + '، “' + c + '”: منفی عدد۔', pct: (o, c) => 'قطار ' + o.row + '، “' + c + '”: رقم کے کالم میں فیصد۔',
+      unit: (o, c) => 'قطار ' + o.row + '، “' + c + '”: ' + (o.raw ? '“' + o.raw + '” نامعلوم اکائی ہے' : 'اکائی خالی ہے') + ' (کلو، گرام، لیٹر، ملی لیٹر، عدد)۔', noDish: (o) => 'قطار ' + o.row + ': جزو جس سے پہلے کوئی ڈش نہیں۔', twice: (o, c) => 'قطار ' + o.row + ': “' + o.dish + '” کی “' + c + '” میں دو قیمتیں ہیں: ' + o.a + ' اور ' + o.b + '۔' },
+    btnPL: 'ہر چینل کی قیمتوں کی فہرست', gPL: 'ہر چینل کی قیمتوں کی فہرست ایکسپورٹ کرنا', xSheetPL: 'قیمتوں کی فہرست', xPLNote: 'قیمتیں VAT سمیت، جیسے گاہک ادا کرتا ہے',
+    ownOff: 'اس صفحے پر اپنے ریسٹورنٹ کے اعداد لکھنا عارضی طور پر بند ہے۔ آپ نمونہ مینو اور اس کے تمام حساب دیکھ سکتے ہیں۔',
+    xBE: 'بریک ایون قیمت', xNA: '—'
+  }
+};
+// v3 page (2026-12-24): empty own menu, every channel can be removed but one, the profit table as cards when it doesn't fit
+const X3 = {
+  ar: { tOwn: 'بدأ منيو فارغ لمطعمك: الصالة فقط وطبق واحد فارغ، بلا ضريبة ولا أهداف. اكتب أول طبق، وأضف قنواتك من «القنوات والعمولات».',
+    addOwn: 'أضف توصيلك الذاتي', addDine: 'أضف الصالة', lastCh: 'تبقى قناة واحدة على الأقل', mxPrice: 'سعر الصالة' },
+  en: { tOwn: 'An empty menu for your restaurant: the hall only and one blank dish, no VAT and no targets. Type your first dish, and add your channels under “Channels & fees”.',
+    addOwn: 'Add own delivery', addDine: 'Add the hall', lastCh: 'At least one channel stays', mxPrice: 'Hall price' },
+  ur: { tOwn: 'آپ کے ریسٹورنٹ کا خالی مینو: صرف ہال اور ایک خالی ڈش، نہ VAT نہ ہدف۔ پہلی ڈش لکھیں، اور اپنے چینلز “چینلز اور فیس” میں شامل کریں۔',
+    addOwn: 'اپنی ڈیلیوری شامل کریں', addDine: 'ہال شامل کریں', lastCh: 'کم از کم ایک چینل رہتا ہے', mxPrice: 'ہال کی قیمت' }
+};
+Object.keys(X).forEach((l) => Object.assign(D[l], X[l], X3[l]));
 DK.init(P, D);
 
-/* ---------- state ---------- */
+/* ---------- state (kept only in this browser) ---------- */
 const clone = (o) => JSON.parse(JSON.stringify(o));
 function fresh() { const m = E.sample(); m.mode = 'sample'; return m; }
-let S = fresh(), prev = null, sel = 0, tab = 'recipe', measure = 'true';
-const saved = DK.load('draft', null);
-if (saved && saved.v === 1 && saved.S && Array.isArray(saved.S.dishes) && Array.isArray(saved.S.channels)) { S = saved.S; sel = Math.min(saved.sel || 0, Math.max(S.dishes.length - 1, 0)); }
-let saveTimer; function persist() { clearTimeout(saveTimer); saveTimer = setTimeout(() => DK.save('draft', { v: 1, S: S, sel: sel }), 400); }
+const isClosed = () => document.documentElement.getAttribute('data-own') === 'closed';
+let S = fresh(), prev = null, sel = 0, tab = 'recipe', measure = 'true', closed = isClosed();
+let imp = { text: '', picks: {}, confirmed: null, res: null };
+{
+  const saved = closed ? null : DK.load('draft', null);
+  if (saved && (saved.v === 1 || saved.v === 2) && saved.S && Array.isArray(saved.S.dishes) && Array.isArray(saved.S.channels)) { S = E.withIds(saved.S); sel = Math.min(saved.sel || 0, Math.max(S.dishes.length - 1, 0)); }
+}
+let saveTimer; function persist() { if (closed) return; clearTimeout(saveTimer); saveTimer = setTimeout(() => DK.save('draft', { v: 2, S: S, sel: sel }), 300); }
 
 /* ---------- helpers ---------- */
-const $ = DK.$, esc = DK.esc, L = () => DK.lang, T = (k, a, b) => DK.t(k, a, b);
+const $ = DK.$, esc = DK.esc, L = () => DK.lang, T = (...a) => DK.t(...a);
 const nm = (x) => E.name(x, L());
 const M = (n, d) => E.money(L(), n, d);
 const pc = (x, d) => E.pct(x, d);
 const val = (v) => v === null || v === undefined ? '' : String(v);
+const ET = () => E.TXT[L()] || E.TXT.ar;
 const CLS_COLOR = { star: '#2ED3C6', workhorse: '#7FB2FF', puzzle: '#FFC857', dead: '#FF7A7A' };
 const CUTS = [['vat', 'cutVat', '#28507A'], ['food', 'cutFood', '#7FB2FF'], ['packaging', 'cutPack', '#9DB3C8'], ['labour', 'cutLab', '#4E7BA6'], ['commission', 'cutComm', '#FF9F7A'], ['promo', 'cutPromo', '#FFC857'], ['payment', 'cutPay', '#B8E986'], ['delivery', 'cutDel', '#5AE0A8']];
-function tone(p, price) { if (p < -0.004) return 'neg'; const m = price > 0 ? p / price : 0; return m < 0.08 ? 'low' : m < 0.25 ? 'mid' : 'hi'; }
-function fcTone(fc) { const t = (DK.num(S.targetFc) || 30) / 100; return fc === null ? '' : fc > t + 0.05 ? 'bad' : fc > t + 0.01 ? 'warn' : 'good'; }
 const ICON_X = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
 function chById(id) { return S.channels.find((c) => c.id === id); }
-let A = null, R = null;
-function compute() { R = E.read(S, L()); A = R.A; }
+const dkey = (i) => S.dishes[i].id || '#' + i;
+const pDish = (i, f) => dkey(i) + '.' + f;
+const pIng = (i, j, f) => dkey(i) + '.' + (S.dishes[i].ingredients[j].id || '#' + j) + '.' + f;
+const pCh = (id, f) => 'c:' + id + '.' + f;
+let O = null, A = null, R = null, N = null, byPath = {};
+function compute() {
+  O = E.evaluate(S, L()); A = O.A; R = O.R; N = R.N; byPath = {};
+  R.issues.forEach((it) => { (byPath[it.path] = byPath[it.path] || []).push(it); });
+}
+const ready = () => R.ready.total;
+function tone(p, price) { if (p === null) return ''; if (E.halala(p) <= -0.01) return 'neg'; const m = price > 0 ? p / price : 0; return m < 0.08 ? 'low' : m < 0.25 ? 'mid' : 'hi'; }
+function fcTone(fc) { if (fc === null || fc === undefined || !R.ready.targets) return ''; const t = N.targetFc / 100; return fc > t + 0.05 ? 'bad' : fc > t + 0.01 ? 'warn' : 'good'; }
+const isPctKind = (k) => k === 'pct' || k === 'waste' || k === 'uplift' || k === 'target';
+
+/* ---------- every box: the number as understood, a question when it reads two ways, the reason when it can't be used ---------- */
+function box(path, value, attrs) { return '<input data-path="' + esc(path) + '" inputmode="decimal" value="' + esc(val(value)) + '"' + (attrs || '') + '>'; }
+const after = (path) => '<small class="und" data-und="' + esc(path) + '" hidden></small><div class="ask" data-askp="' + esc(path) + '" role="group" hidden></div>';
+let bookPaths = {};
+const realPath = (path) => path.indexOf('book:') === 0 ? (bookPaths[path] || [])[0] : path;
+function paintField(path, u, a, inp) {
+  if (u === undefined) { u = document.querySelector('[data-und="' + CSS.escape(path) + '"]'); a = document.querySelector('[data-askp="' + CSS.escape(path) + '"]'); inp = document.querySelector('input[data-path="' + CSS.escape(path) + '"]'); }
+  if (!u || !a) return;
+  const fp = realPath(path), f = R.fields[fp], iss = byPath[fp] || [], sx = f && isPctKind(f.kind) ? '%' : '';
+  const bad = iss.some((x) => x.type === 'missing' || x.type === 'err' || x.type === 'ask');
+  if (inp) inp.setAttribute('aria-invalid', bad ? 'true' : 'false');
+  if (f && f.ask) {
+    u.hidden = true; a.hidden = false;
+    const da = E.plain(f.ask.dot) + sx, ca = E.plain(f.ask.comma) + sx, k = L() + '|' + f.raw;
+    if (a.dataset.k !== k) { a.dataset.k = k; a.innerHTML = '<p>' + esc(T('askQ', String(f.raw).trim(), da, ca)) + '</p><div class="opts"><button type="button" class="sm" data-pick="dot" data-pp="' + esc(path) + '">' + esc(da) + '</button><button type="button" class="sm" data-pick="comma" data-pp="' + esc(path) + '">' + esc(ca) + '</button></div><p class="w">' + esc(T('askWait')) + '</p>'; }
+    return;
+  }
+  a.hidden = true; a.dataset.k = '';
+  let txt = '', cls = '';
+  if (f && f.err) { txt = ET().E[f.err] || f.err; cls = 'bad'; }
+  else if (iss.some((x) => x.type === 'missing')) { txt = T('required'); cls = 'bad'; }
+  else if (f && f.value !== undefined && !f.empty) {
+    const typed = String(f.raw).replace(/[%٪]/g, '').trim(), shown = E.plain(f.value);
+    if (typeof f.raw !== 'number' && typed !== shown && typed !== String(f.value)) txt = T('und') + shown + sx;
+    if (f.picked) txt = T('und') + shown + sx + T('undPick');
+  } else if (f && f.zeroed) txt = T('zeroed');
+  if (u.dataset.k !== L() + '|' + txt + '|' + cls) {
+    u.dataset.k = L() + '|' + txt + '|' + cls; u.className = 'und' + (cls ? ' ' + cls : ''); u.textContent = txt;
+    if (f && f.picked) { const b = document.createElement('button'); b.type = 'button'; b.className = 'lnk'; b.dataset.unpick = path; b.textContent = T('change'); u.append(' ', b); }
+  }
+  u.hidden = !txt;
+}
+function paintFields() {
+  const asks = {}, inps = {};
+  DK.$$('[data-askp]').forEach((a) => { asks[a.dataset.askp] = a; }); DK.$$('input[data-path]').forEach((i) => { inps[i.dataset.path] = i; });
+  DK.$$('[data-und]').forEach((u) => paintField(u.dataset.und, u, asks[u.dataset.und] || null, inps[u.dataset.und] || null));
+}
 
 /* ---------- top: KPIs, matrix, reading ---------- */
 function drawKpis() {
-  const lossM = A.losses.reduce((s, l) => s + l.monthly, 0), t = R.top || { gain: 0, after: A.total.monthly, actions: [] };
+  const gaps = R.issues.filter((x) => x.scope !== 'targets').length;
+  if (!ready()) {
+    const w = { c: 'warn', v: '—', s: T('kWaitSub', gaps) };
+    $('#kpis').innerHTML = [['kMonth'], ['kLoss'], ['kFc'], ['kTop']].map((k) => '<div class="kpi ' + w.c + '"><span>' + esc(T(k[0])) + '</span><b data-fig="' + k[0] + '">—</b><i>' + esc(w.s) + '</i></div>').join('');
+    return;
+  }
+  const lossM = A.losses.reduce((s, l) => s + l.monthly, 0), t = O.top, noLoss = DK.allClear([{ label: 'menu', read: ready() }], T('kNoLoss'));
   const k = [
-    { c: A.total.monthly < 0 ? 'bad' : 'good', l: T('kMonth'), v: M(A.total.monthly, 0), s: T('kMonthSub') },
-    { c: A.losses.length ? 'bad' : 'good', l: T('kLoss'), v: M(-lossM, 0), s: T('kLossSub', A.losses.length) },
-    { c: fcTone(A.fcAvg) === 'bad' ? 'warn' : '', l: T('kFc'), v: pc(A.fcAvg), s: T('kFcSub', pc((DK.num(S.targetFc) || 30) / 100)) },
-    { c: 'good', l: T('kTop'), v: t.gain > 0.5 ? '+' + M(t.gain, 0) : '—', s: T('kTopSub', M(t.after, 0)) }
+    { f: 'kMonth', c: A.total.monthly < 0 ? 'bad' : 'good', l: T('kMonth'), v: M(A.total.monthly, 0), s: T('kMonthSub') },
+    { f: 'kLoss', c: A.losses.length ? 'bad' : 'good', l: T('kLoss'), v: M(-lossM, 0), s: A.losses.length ? T('kLossSub', A.losses.length) : noLoss.text },
+    { f: 'kFc', c: fcTone(A.fcAvg) === 'bad' ? 'warn' : '', l: T('kFc'), v: pc(A.fcAvg), s: R.ready.targets ? T('kFcSub', pc(N.targetFc / 100)) : T('kTopNone') },
+    { f: 'kTop', c: 'good', l: T('kTop'), v: R.ready.targets && t.gain > 0.5 ? E.plus(L(), M(t.gain, 0)) : '—', s: R.ready.targets ? T('kTopSub', M(t.after, 0)) : T('kTopNone') }
   ];
-  $('#kpis').innerHTML = k.map((x) => '<div class="kpi ' + x.c + '"><span>' + esc(x.l) + '</span><b>' + esc(x.v) + '</b><i>' + esc(x.s) + '</i></div>').join('');
+  $('#kpis').innerHTML = k.map((x) => '<div class="kpi ' + x.c + '"><span>' + esc(x.l) + '</span><b data-fig="' + x.f + '">' + esc(x.v) + '</b><i>' + esc(x.s) + '</i></div>').join('');
 }
 function drawMatrix() {
-  const en = E.engineering(S, 'true', A), cls = {}; en.points.forEach((p) => { cls[p.i] = p.cls; });
-  let h = '<thead><tr><th class="dish">' + esc(T('colDish')) + '</th><th class="n hm">' + esc(T('colPrice')) + '</th><th class="n hm">' + esc(T('colFc')) + '</th>' +
-    A.channels.map((c) => '<th class="chh">' + esc(nm(c.name)) + '</th>').join('') + '<th class="n hm">' + esc(T('colMonth')) + '</th><th class="hm">' + esc(T('colClass')) + '</th></tr></thead><tbody>';
+  // One row per dish: name, monthly quantity, hall price, food cost and class in the dish cell (not three more columns), the profit per
+  // dish on every channel, the dish's monthly profit; the foot holds each channel's monthly profit and the menu's. fitAll() shows the
+  // same rows as cards when the table is wider than its box. data-* hooks are what tests/buyer/run.mjs reads.
+  const cls = {}; O.eng.points.forEach((p) => { cls[p.i] = p.cls; });
+  let h = '<thead><tr><th class="dish">' + esc(T('colDish')) + '</th>' +
+    A.channels.map((c) => '<th class="chh">' + esc(nm(c.name)) + '</th>').join('') + '<th class="n mon">' + esc(T('colMonth')) + '</th></tr></thead><tbody>';
   A.dishes.forEach((x) => {
-    const c = cls[x.i];
-    h += '<tr' + (x.i === sel ? ' class="sel"' : '') + '><td class="dish"><button type="button" class="dbtn" data-open="' + x.i + '">' + esc(nm(x.name) || '—') + '<small>' + esc(T('perMonthQty', DK.fmt(x.qty, 0))) + '</small></button></td>' +
-      '<td class="n hm">' + esc(x.price ? M(x.price) : '—') + '</td><td class="n hm"><span class="pill ' + (fcTone(x.cost.fc) || 'mut') + '">' + esc(pc(x.cost.fc)) + '</span></td>' +
-      x.cells.map((cell) => '<td class="cellp ' + (x.incomplete ? '' : tone(cell.profit, cell.price)) + '">' + (x.incomplete ? '—' : '<span class="ltr">' + esc(DK.fmt(cell.profit, 2)) + '</span>') + '</td>').join('') +
-      '<td class="n hm"><b>' + esc(x.incomplete ? '—' : M(x.monthly, 0)) + '</b></td><td class="hm">' + (c ? '<span class="pill" style="color:' + CLS_COLOR[c] + '">' + esc(T(c)) + '</span>' : '') + '</td></tr>';
+    const c = cls[x.i], sub = x.ok ? T('perMonthQty', E.fmt(x.qty, 0)) : T('incomplete');
+    const price = '<span data-price>' + esc(T('mxPrice')) + ' <b>' + esc(x.price ? M(x.price) : '—') + '</b></span>';
+    const meta = '<span class="meta"><span class="pill ' + (fcTone(x.cost.fc) || 'mut') + '" data-fc>' + esc(T('colFc')) + ' ' + esc(pc(x.cost.fc)) + '</span>' + (c ? '<span class="pill" style="color:' + CLS_COLOR[c] + '">' + esc(T(c)) + '</span>' : '') + '</span>';
+    h += '<tr' + (x.i === sel ? ' class="sel"' : '') + '><td class="dish"><button type="button" class="dbtn" data-open="' + x.i + '">' + esc(nm(x.name) || ET().dishN(x.i + 1)) + '<small><span' + (x.ok ? '' : ' class="badt"') + '>' + esc(sub) + '</span> · ' + price + '</small></button>' + meta + '</td>' +
+      A.channels.map((ch, ci) => { const cell = x.ok ? x.cells[ci] : null; return '<td class="cellp ' + (cell && !cell.off ? tone(cell.profit, cell.price) : '') + '" data-l="' + esc(nm(ch.name)) + '">' + (!cell ? '—' : cell.off ? '<span class="sub">' + esc(T('notSold')) + '</span>' : '<span class="ltr">' + esc(E.fmt(E.halala(cell.profit), 2)) + '</span>') + '</td>'; }).join('') +
+      '<td class="n mon" data-l="' + esc(T('colMonth')) + '" data-monthly><b>' + esc(x.ok ? M(x.monthly, 0) : '—') + '</b></td></tr>';
   });
-  h += '</tbody><tfoot><tr><td class="dish">' + esc(T('total')) + '</td><td class="hm"></td><td class="hm"></td>' + A.channels.map((c) => '<td class="n" style="text-align:center"><span class="dsk">' + esc(M(A.perCh[c.id].monthly, 0)) + '</span><span class="mob ltr">' + esc(DK.compact(A.perCh[c.id].monthly)) + '</span></td>').join('') + '<td class="n hm">' + esc(M(A.total.monthly, 0)) + '</td><td class="hm"></td></tr></tfoot>';
-  $('#matrix').innerHTML = h;
+  h += '</tbody><tfoot><tr><td class="dish">' + esc(T('total')) + '</td>' + A.channels.map((c) => '<td class="n" style="text-align:center" data-l="' + esc(nm(c.name)) + '" data-chtotal="' + esc(c.id) + '" data-fig="ch-' + esc(c.id) + '">' + esc(ready() ? M(A.perCh[c.id].monthly, 0) : '—') + '</td>').join('') +
+    '<td class="n mon" data-l="' + esc(T('kMonth')) + '" data-menutotal data-fig="menu-total">' + esc(ready() ? M(A.total.monthly, 0) : '—') + '</td></tr></tfoot>';
+  $('#matrix').innerHTML = h; fit($('#mxBox'));
   $('#mxLeg').innerHTML = [['neg', 'rgba(255,122,122,.5)', 'legNeg'], ['low', 'rgba(255,200,87,.4)', 'legLow'], ['mid', 'rgba(46,211,198,.25)', 'legMid'], ['hi', 'rgba(46,211,198,.6)', 'legHi']].map((l) => '<li><i style="background:' + l[1] + '"></i>' + esc(T(l[2])) + '</li>').join('');
 }
-function drawReading() { DK.analyst($('#ai'), { summary: R.summary, insights: R.insights }); }
+function drawReading() { DK.analyst($('#ai'), { summary: O.summary, insights: O.insights }); }
 function drawBar() {
   const own = S.mode === 'own';
   $('#menuName').textContent = own ? (nm(S.name) || T('ownName')) : nm(S.name);
   $('#menuMode').textContent = own ? T('modeOwn', S.dishes.length) : T('modeSample');
   $('#btnMode').textContent = own ? T('btnSample') : T('btnOwn');
   $('#btnApply').textContent = T('apply');
-  $('#btnApply').disabled = !(R.top && R.top.actions.length);
+  $('#btnApply').disabled = closed || !(O.top && O.top.actions.length);
   $('#btnUndo').hidden = !prev;
   $('#sampleBadge').hidden = own;
+  $('#deviceNote').hidden = closed;
 }
 
 /* ---------- recipe tab ---------- */
 function curDish() { return S.dishes[sel]; }
 function drawDishbar() {
   const own = S.mode === 'own';
-  let h = A.dishes.map((x) => '<button type="button" data-sel="' + x.i + '" aria-pressed="' + (x.i === sel) + '">' + esc(nm(x.name) || '—') + '<span class="fcd ' + fcTone(x.cost.fc) + '">' + esc(pc(x.cost.fc)) + '</span></button>').join('');
-  h += own ? '<button type="button" id="addDish" class="' + (S.dishes.length >= OWN_MAX ? 'lock' : '') + '">' + esc(T('addDish', S.dishes.length, OWN_MAX)) + '</button>' : '';
+  let h = A.dishes.map((x) => '<button type="button" data-sel="' + x.i + '" aria-pressed="' + (x.i === sel) + '">' + esc(nm(x.name) || ET().dishN(x.i + 1)) + '<span class="fcd ' + (x.ok ? fcTone(x.cost.fc) : 'bad') + '">' + esc(x.ok ? pc(x.cost.fc) : '!') + '</span></button>').join('');
+  h += own ? '<button type="button" id="addDish" class="' + (S.dishes.length >= OWN_MAX && !DK.entitled() ? 'lock' : '') + '">' + esc(T('addDish', S.dishes.length, OWN_MAX)) + '</button>' : '';
   $('#dishbar').innerHTML = h;
-  const sc = $('#dishbar').parentElement, b = $('#dishbar [aria-pressed="true"]');
-  if (b) { const r = b.getBoundingClientRect(), c = sc.getBoundingClientRect(); if (r.left < c.left || r.right > c.right) sc.scrollLeft += (r.left - c.left) - (c.width - r.width) / 2; }
 }
 function drawDishForm() {
   const d = curDish(); if (!d) { $('#dishForm').innerHTML = ''; return; }
-  const f = (key, label, unit, ph) => '<label' + (key === 'name' ? ' class="wide"' : '') + '><span>' + esc(T(label)) + '</span><div class="field"><input data-d="' + key + '" ' + (key === 'name' ? 'type="text" placeholder="' + esc(T(ph || 'phDish')) + '"' : 'inputmode="decimal"') + ' value="' + esc(key === 'name' ? nm(d.name) : val(d[key])) + '">' + (unit ? '<span>' + esc(T(unit)) + '</span>' : '') + '</div></label>';
-  $('#dishForm').innerHTML = '<div class="dishform">' + f('name', 'dishName') + f('price', 'price', 'sar') + f('qty', 'qty', 'perMonth') + f('packaging', 'pack', 'sar') + f('labour', 'labour', 'sar') + '</div>' +
-    (S.dishes.length > 1 ? '<div class="row" style="margin-top:10px"><button type="button" class="sm ghost" id="delDish">' + esc(T('delDish')) + '</button></div>' : '');
+  const f = (key, label, unit) => '<label' + (key === 'name' ? ' class="wide"' : '') + '><span>' + esc(T(label)) + '</span><div class="field">' + (key === 'name' ? '<input data-d="name" type="text" placeholder="' + esc(T('phDish')) + '" value="' + esc(nm(d.name)) + '">' : box(pDish(sel, key), d[key], ' data-d="' + key + '"')) + (unit ? '<span>' + esc(T(unit)) + '</span>' : '') + '</div>' + (key === 'name' ? '' : after(pDish(sel, key))) + '</label>';
+  const sold = '<fieldset class="soldon"><legend>' + esc(T('soldOn')) + '</legend>' + S.channels.map((c) => '<label class="toggle"><input type="checkbox" data-off="' + esc(c.id) + '"' + (d.off && d.off[c.id] ? '' : ' checked') + '><span>' + esc(nm(c.name)) + '</span></label>').join('') + '</fieldset>';
+  $('#dishForm').innerHTML = '<div class="dishform">' + f('name', 'dishName') + f('price', 'price', 'sar') + f('qty', 'qty', 'perMonth') + f('packaging', 'pack', 'sar') + f('labour', 'labour', 'sar') + '</div>' + sold +
+    '<p class="dmsg" id="dishMsg" hidden></p>' + (S.dishes.length > 1 ? '<div class="row" style="margin-top:10px"><button type="button" class="sm ghost" id="delDish">' + esc(T('delDish')) + '</button></div>' : '');
 }
 function unitOpts(v) { const U = T('units'); return Object.keys(E.UNITS).map((u) => '<option value="' + u + '"' + (u === v ? ' selected' : '') + '>' + esc(U[u]) + '</option>').join(''); }
 function drawIngs() {
   const d = curDish(); if (!d) { $('#ings').innerHTML = ''; return; }
-  const box = (j, key, label, ph) => '<label' + (key === 'name' ? ' class="nm"' : '') + '><span>' + esc(T(label)) + '</span><input class="plain" data-i="' + j + '" data-k="' + key + '" ' + (key === 'name' ? 'type="text" placeholder="' + esc(T('phIng')) + '"' : 'inputmode="decimal"') + ' value="' + esc(key === 'name' ? nm(d.ingredients[j].name) : val(d.ingredients[j][key])) + '"></label>';
+  const bx = (j, key, label) => '<label' + (key === 'name' ? ' class="nm"' : '') + '><span>' + esc(T(label)) + '</span>' + (key === 'name' ? '<input class="plain" data-i="' + j + '" data-k="name" type="text" placeholder="' + esc(T('phIng')) + '" value="' + esc(nm(d.ingredients[j].name)) + '">' : box(pIng(sel, j, key), d.ingredients[j][key], ' class="plain" data-i="' + j + '" data-k="' + key + '"') + after(pIng(sel, j, key))) + '</label>';
   const sel2 = (j, key, label) => '<label><span>' + esc(T(label)) + '</span><select class="plain" data-i="' + j + '" data-k="' + key + '">' + unitOpts(d.ingredients[j][key]) + '</select></label>';
-  $('#ings').innerHTML = d.ingredients.map((g, j) => '<div class="ing" id="ing-' + j + '">' + box(j, 'name', 'iName') + box(j, 'packPrice', 'iPackPrice') + box(j, 'packSize', 'iPackSize') + sel2(j, 'packUnit', 'iUnit') +
-    box(j, 'qty', 'iQty') + sel2(j, 'unit', 'iUseUnit') + box(j, 'waste', 'iWaste') + '<div class="cost"><span class="sub" style="font-size:12px">' + esc(T('iCost')) + '</span><b data-cost="' + j + '"></b><span class="sh"><i data-sh="' + j + '"></i></span></div>' +
+  $('#ings').innerHTML = d.ingredients.map((g, j) => '<div class="ing" id="ing-' + j + '">' + bx(j, 'name', 'iName') + bx(j, 'packPrice', 'iPackPrice') + bx(j, 'packSize', 'iPackSize') + sel2(j, 'packUnit', 'iUnit') +
+    bx(j, 'qty', 'iQty') + sel2(j, 'unit', 'iUseUnit') + bx(j, 'waste', 'iWaste') + '<div class="cost"><span class="sub" style="font-size:12px">' + esc(T('iCost')) + '</span><b data-cost="' + j + '"></b><span class="sh"><i data-sh="' + j + '"></i></span><small class="pu" data-pu="' + j + '"></small></div>' +
     '<button type="button" class="rm" data-rm="' + j + '" aria-label="' + esc(T('del')) + '" title="' + esc(T('del')) + '">' + ICON_X + '</button><div class="msg" data-msg="' + j + '" hidden></div></div>').join('');
   updateIngOutputs();
 }
+function ingIssues(j) { const d = curDish(), pre = dkey(sel) + '.' + (d.ingredients[j].id || '#' + j) + '.'; return R.issues.filter((x) => x.dish === sel && x.ing === j && ['unit', 'zero', 'suspect'].includes(x.type) && x.path.indexOf(pre) === 0); }
 function updateIngOutputs() {
-  const x = A.dishes[sel]; if (!x) return;
+  const x = A.dishes[sel], d = curDish(), n = N.dishes[sel]; if (!x || !d) return;
   $('#ingCount').textContent = T('ingCount', x.cost.lines.length);
-  x.cost.lines.forEach((l) => {
-    const b = document.querySelector('[data-cost="' + l.j + '"]'); if (!b) return;
-    b.textContent = M(l.cost); document.querySelector('[data-sh="' + l.j + '"]').style.width = (l.share * 100).toFixed(1) + '%';
-    const row = $('#ing-' + l.j); row.classList.toggle('top', !!(x.cost.top && x.cost.top.j === l.j)); row.classList.toggle('err', l.error === 'unit');
-    const msg = document.querySelector('[data-msg="' + l.j + '"]'); msg.hidden = l.error !== 'unit'; msg.textContent = T('unitErr');
+  const U = T('units');
+  d.ingredients.forEach((g, j) => {
+    const b = document.querySelector('[data-cost="' + j + '"]'); if (!b) return;
+    const l = x.cost.lines.filter((y) => y.j === j)[0], gn = n.ingredients.filter((y) => y.j === j)[0];
+    b.textContent = l && l.cost !== null ? M(l.cost) : '—';
+    document.querySelector('[data-sh="' + j + '"]').style.width = l && l.share ? (l.share * 100).toFixed(1) + '%' : '0';
+    const pu = document.querySelector('[data-pu="' + j + '"]'); pu.textContent = gn && gn.ok !== undefined && gn.packPrice !== null && gn.packSize > 0 ? T('perUnit', M(gn.packPrice / gn.packSize), U[g.packUnit] || g.packUnit) : '';
+    const iss = ingIssues(j), row = $('#ing-' + j), msg = document.querySelector('[data-msg="' + j + '"]');
+    row.classList.toggle('top', !!(x.cost.top && x.cost.top.j === j)); row.classList.toggle('err', iss.length > 0);
+    msg.hidden = !iss.length;
+    const k = L() + '|' + iss.map((it) => it.type + it.why + it.sig).join(',');
+    if (msg.dataset.k !== k) {
+      msg.dataset.k = k;
+      msg.innerHTML = iss.map((it) => '<div>' + esc(E.issueText(S, it, L()).split(': ').slice(1).join(': ') || E.issueText(S, it, L())) + (it.type === 'zero' ? ' <button type="button" class="sm" data-ok="' + esc(it.path) + '" data-sig="' + esc(it.sig) + '">' + esc(T('zeroYes')) + '</button>' : '') +
+        (it.type === 'suspect' ? ' <button type="button" class="sm" data-ok="' + esc(it.path) + '" data-sig="' + esc(it.sig) + '">' + esc(T('susKeep')) + '</button>' + (it.fix ? ' <button type="button" class="sm" data-fixu="' + j + '" data-fk="' + it.fix.k + '" data-fto="' + it.fix.to + '">' + esc(T('susFix', E.plain(it.fix.k === 'unit' ? +R.fields[pIng(sel, j, 'qty')].value : +R.fields[pIng(sel, j, 'packSize')].value) + ' ' + U[it.fix.to])) + '</button>' : '') : '') + '</div>').join('');
+    }
   });
-  const fc = x.cost.fc, t = (DK.num(S.targetFc) || 30) / 100, col = fcTone(fc) === 'bad' ? 'var(--bad)' : fcTone(fc) === 'warn' ? 'var(--warn)' : 'var(--tq)', C = 2 * Math.PI * 26;
-  $('#costsum').innerHTML = '<div class="kpi"><span>' + esc(T('foodCost')) + '</span><b>' + esc(M(x.cost.food)) + '</b><i>' + esc(T('kFcSub', pc(t))) + '</i></div>' +
+  const dm = $('#dishMsg'); if (dm) { const di = R.issues.filter((it) => it.dish === sel && ['noIng', 'noChannel', 'noShare'].includes(it.type)); dm.hidden = !di.length; dm.textContent = di.map((it) => E.issueText(S, it, L())).join(' · '); }
+  const fc = x.cost.fc, col = fcTone(fc) === 'bad' ? 'var(--bad)' : fcTone(fc) === 'warn' ? 'var(--warn)' : 'var(--tq)', C = 2 * Math.PI * 26;
+  $('#costsum').innerHTML = '<div class="kpi"><span>' + esc(T('foodCost')) + '</span><b>' + esc(M(x.cost.food)) + '</b><i>' + esc(R.ready.targets ? T('kFcSub', pc(N.targetFc / 100)) : '') + '</i></div>' +
     '<div class="kpi gaugew"><svg class="gauge" viewBox="0 0 64 64" aria-hidden="true"><circle class="bgc" cx="32" cy="32" r="26"/><circle class="fg" cx="32" cy="32" r="26" stroke="' + col + '" stroke-dasharray="' + (C * Math.min(fc || 0, 1)).toFixed(1) + ' ' + C.toFixed(1) + '"/></svg><div><span>' + esc(T('fcPct')) + '</span><b style="color:' + col + '">' + esc(pc(fc)) + '</b></div></div>' +
     '<div class="kpi"><span>' + esc(T('driver')) + '</span><b style="font-size:18px">' + esc(x.cost.top ? nm(x.cost.top.name) || '—' : '—') + '</b><i>' + esc(x.cost.top ? pc(x.cost.top.share) + ' · ' + M(x.cost.top.cost) : '') + '</i></div>';
 }
 function drawSide() {
-  const x = A.dishes[sel], d = curDish(); if (!x) { $('#chs').innerHTML = ''; return; }
+  const x = A.dishes[sel]; if (!x) { $('#chs').innerHTML = ''; return; }
+  if (!x.ok) { $('#chs').innerHTML = '<p class="note bad">' + esc(T('dishWait')) + '</p>'; $('#chLeg').innerHTML = ''; return; }
+  const n = N.dishes[sel];
   $('#chs').innerHTML = x.cells.map((c, ci) => {
-    const ch = A.channels[ci], neg = !x.incomplete && c.profit < -0.004, costs = CUTS.map((k) => [k, Math.max(c.parts[k[0]] || 0, 0) + (k[0] === 'commission' ? Math.max(c.parts.appFee || 0, 0) : 0)]);
+    const ch = A.channels[ci];
+    if (c.off) return '<div class="chc"><div class="t"><b>' + esc(nm(ch.name)) + '</b><span class="pill mut">' + esc(T('notSold')) + '</span></div></div>';
+    const neg = E.halala(c.profit) <= -0.01, costs = CUTS.map((k) => [k, Math.max(c.parts[k[0]] || 0, 0) + (k[0] === 'commission' ? Math.max(c.parts.appFee || 0, 0) : 0) + (k[0] === 'packaging' ? Math.max(c.parts.bag || 0, 0) : 0)]);
     const sumCost = costs.reduce((s, k) => s + k[1], 0), scale = Math.max(c.price, sumCost, 0.01);
     const segs = costs.map((k) => k[1] > 0 ? '<i style="width:' + (k[1] / scale * 100).toFixed(2) + '%;background:' + k[0][2] + '" title="' + esc(T(k[0][1])) + '"></i>' : '').join('') + (c.profit > 0 ? '<i style="width:' + (c.profit / scale * 100).toFixed(2) + '%;background:#2ED3C6"></i>' : '');
     const mark = '<span class="pm" style="inset-inline-start:calc(' + (c.price / scale * 100).toFixed(2) + '% - 1px)"></span>';
     const big3 = costs.filter((k) => k[0][0] !== 'vat' && k[1] > 0.004).sort((a, b) => b[1] - a[1]).slice(0, 3);
-    const be = neg ? E.priceForProfit(S, d, ch, 0) : null;
+    const be = neg ? E.breakEven(N, n, ch, x.cost.food) : null;
     return '<div class="chc' + (neg ? ' neg' : '') + '"><div class="t"><b>' + esc(nm(ch.name)) + '</b>' + (neg ? '<span class="pill bad">' + esc(T('loses')) + '</span>' : '<span class="pill mut">' + esc(T('kind_' + ch.kind)) + '</span>') + '</div>' +
-      '<div class="pr"><strong>' + esc(x.incomplete ? '—' : M(c.profit)) + '</strong><span>' + esc(T('perDish')) + ' · ' + esc(T('margin', pc(c.margin))) + '</span></div>' +
+      '<div class="pr"><strong>' + esc(M(c.profit)) + '</strong><span>' + esc(T('perDish')) + ' · ' + esc(T('margin', pc(c.margin))) + '</span></div>' +
       '<div class="stk" role="img" aria-label="' + esc(T('priceMark')) + '">' + segs + mark + '</div>' +
       '<dl><dt>' + esc(T('priceOn')) + '</dt><dd>' + esc(M(c.price)) + '</dd>' + big3.map((k) => '<dt>' + esc(T(k[0][1])) + '</dt><dd>−' + esc(M(k[1])) + '</dd>').join('') +
-      '<dt>' + esc(T('monthP')) + '</dt><dd><b>' + esc(M(c.monthly, 0)) + '</b> · ' + esc(T('sold', DK.fmt(c.qty, 0))) + '</dd></dl>' +
-      (be !== null && neg ? '<div class="fix">' + esc(T('breakeven', M(E.ceilTo(be, 0.5)))) + '</div>' : '') + '</div>';
+      '<dt>' + esc(T('monthP')) + '</dt><dd><b>' + esc(M(c.monthly, 0)) + '</b> · ' + esc(T('sold', E.fmt(E.clean12(c.qty), Number.isInteger(E.clean12(c.qty)) ? 0 : 1))) + '</dd></dl>' +
+      (be !== null && neg ? '<div class="fix">' + esc(T('breakeven', M(be))) + '</div>' : '') + '</div>';
   }).join('');
   $('#chLeg').innerHTML = CUTS.map((k) => '<li><i style="background:' + k[2] + '"></i>' + esc(T(k[1])) + '</li>').join('') + '<li><i style="background:#2ED3C6"></i>' + esc(T('cutProfit')) + '</li><li><i style="background:#fff;width:3px"></i>' + esc(T('priceMark')) + '</li>';
 }
@@ -225,28 +443,31 @@ function drawSide() {
 /* ---------- channels tab ---------- */
 function drawChannels() {
   $('#vatReg').checked = !!S.vatRegistered;
-  const fld = (c, key, label, unit) => '<label><span>' + esc(T(label)) + '</span><div class="field"><input data-c="' + c.id + '" data-k="' + key + '" inputmode="decimal" value="' + esc(val(c[key])) + '">' + (unit ? '<span>' + esc(unit) + '</span>' : '') + '</div></label>';
+  const fld = (c, key, label, unit) => '<label><span>' + esc(T(label)) + '</span><div class="field">' + box(pCh(c.id, key), c[key], ' data-c="' + esc(c.id) + '" data-k="' + key + '"') + (unit ? '<span>' + esc(unit) + '</span>' : '') + '</div>' + after(pCh(c.id, key)) + '</label>';
   $('#cheds').innerHTML = S.channels.map((c) => {
     const app = c.kind === 'app', own = c.kind === 'own';
-    return '<div class="ched"><div class="hd"><span class="pill ' + (app ? 'warn' : 'info') + '">' + esc(T('kind_' + c.kind)) + '</span>' + (app && S.channels.filter((x) => x.kind === 'app').length > 1 ? '<button type="button" class="sm ghost grow" data-delch="' + c.id + '">' + esc(T('delCh')) + '</button>' : '') + '</div>' +
+    return '<div class="ched"><div class="hd"><span class="pill ' + (app ? 'warn' : 'info') + '">' + esc(T('kind_' + c.kind)) + '</span>' + (S.channels.length > 1 ? '<button type="button" class="sm ghost grow" data-delch="' + esc(c.id) + '">' + esc(T('delCh')) + '</button>' : '<span class="sub grow">' + esc(T('lastCh')) + '</span>') + '</div>' +
       '<label><span>' + esc(T('chName')) + '</span><div class="field"><input data-c="' + c.id + '" data-k="name" type="text" value="' + esc(nm(c.name)) + '"></div></label>' +
       '<div class="grid2">' + (app ? fld(c, 'commission', 'commission', '%') + fld(c, 'fixedFee', 'fixedFee', T('sar')) + fld(c, 'promo', 'promo', '%') : '') +
-      fld(c, 'payment', 'payment', '%') + (own ? fld(c, 'delivery', 'delivery', T('sar')) : '') + fld(c, 'items', 'items', '') + fld(c, 'share', 'share', '%') + (c.kind !== 'dine' ? fld(c, 'uplift', 'uplift', '%') : '') + '</div>' +
+      fld(c, 'payment', 'payment', '%') + (own ? fld(c, 'delivery', 'delivery', T('sar')) : '') + fld(c, 'items', 'items', '') + fld(c, 'share', 'share', '%') + (c.kind !== 'dine' ? fld(c, 'uplift', 'uplift', '%') : '') + (c.packaging ? fld(c, 'bag', 'bag', T('sar')) : '') + '</div>' +
       '<label class="toggle"><input type="checkbox" data-c="' + c.id + '" data-k="packaging"' + (c.packaging ? ' checked' : '') + '><span>' + esc(T('packOn')) + '</span></label>' +
       '<div class="res" data-res="' + c.id + '"></div></div>';
   }).join('');
+  $('#addOwn').hidden = S.channels.some((c) => c.kind === 'own'); $('#addDine').hidden = S.channels.some((c) => c.kind === 'dine');
   updateChannelOutputs();
 }
 function updateChannelOutputs() {
-  S.channels.forEach((c) => { const el = document.querySelector('[data-res="' + c.id + '"]'); if (!el) return; const p = A.perCh[c.id]; el.innerHTML = T('chRes', '<b>' + esc(M(p.monthly, 0)) + '</b>', '<b>' + esc(M(p.qty > 0 ? p.monthly / p.qty : 0)) + '</b>'); }); // template is a fixed dictionary string
+  S.channels.forEach((c) => { const el = document.querySelector('[data-res="' + c.id + '"]'); if (!el) return; if (!ready()) { el.textContent = T('allWait'); return; } const p = A.perCh[c.id]; el.innerHTML = T('chRes', '<b>' + esc(M(p.monthly, 0)) + '</b>', '<b>' + esc(p.qty > 0 ? M(p.monthly / p.qty) : '—') + '</b>'); }); // template is a fixed dictionary string
+  const sh = R.issues.filter((x) => x.type === 'shares')[0], el = $('#shareMsg');
+  el.hidden = !sh; if (sh) el.innerHTML = '<span>' + esc(T('sharesBad', E.fmt(E.clean12(sh.sum), Number.isInteger(E.clean12(sh.sum)) ? 0 : 2) + '%')) + '</span> <button type="button" class="sm" id="shareFix">' + esc(T('sharesFix')) + '</button>';
 }
 
 /* ---------- menu engineering tab ---------- */
 function drawEngineering() {
   DK.$$('#measure button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === measure)));
-  const en = E.engineering(S, measure, A), holder = $('#scatter'), W = Math.max(holder.clientWidth || 600, 280), H = W < 500 ? 280 : 340, rtl = L() === 'ar';
+  const en = E.engineering(A, measure), holder = $('#scatter'), W = Math.max(holder.clientWidth || 600, 280), H = W < 500 ? 280 : 340, rtl = DK.rtl();
   const pad = { l: 56, r: 14, t: 16, b: 34 };
-  const pts = en.points; if (!pts.length) { holder.innerHTML = ''; $('#quads').innerHTML = ''; drawQty(en); return; }
+  const pts = en.points; if (!pts.length) { holder.innerHTML = en.ready ? '' : '<p class="note bad">' + esc(T('allWait')) + '</p>'; $('#quads').innerHTML = ''; drawQty(en); return; }
   const xMax = Math.max(...pts.map((p) => p.mix), en.popT) * 1.15, ys = pts.map((p) => p.margin).concat([en.marT]);
   let yMin = Math.min(0, ...ys), yMax = Math.max(...ys); const span = (yMax - yMin) || 1; yMax += span * 0.12; yMin -= yMin < 0 ? span * 0.08 : 0;
   const X = (v) => { const x = pad.l + v / xMax * (W - pad.l - pad.r); return rtl ? W - x : x; }, Y = (v) => pad.t + (yMax - v) / (yMax - yMin) * (H - pad.t - pad.b);
@@ -254,14 +475,14 @@ function drawEngineering() {
   const rect = (xa, xb, ya, yb, col) => '<rect x="' + Math.min(xa, xb) + '" y="' + Math.min(ya, yb) + '" width="' + Math.abs(xb - xa) + '" height="' + Math.abs(yb - ya) + '" fill="' + col + '" opacity=".07"/>';
   let s = '<svg direction="ltr" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" aria-label="' + esc(T('tEng')) + '">';
   s += rect(xp, x1, pad.t, yp, CLS_COLOR.star) + rect(xp, x1, yp, H - pad.b, CLS_COLOR.workhorse) + rect(x0, xp, pad.t, yp, CLS_COLOR.puzzle) + rect(x0, xp, yp, H - pad.b, CLS_COLOR.dead);
-  for (let k = 0; k <= 4; k++) { const v = yMin + (yMax - yMin) * k / 4, y = Y(v); s += '<line x1="' + x0 + '" x2="' + x1 + '" y1="' + y + '" y2="' + y + '" stroke="#1E3A5C"/><text x="' + (rtl ? W - 6 : 6) + '" y="' + (y + 4) + '" text-anchor="' + (rtl ? 'end' : 'start') + '">' + esc(DK.fmt(v, Math.abs(yMax - yMin) < 10 ? 1 : 0)) + '</text>'; }
+  for (let k = 0; k <= 4; k++) { const v = yMin + (yMax - yMin) * k / 4, y = Y(v); s += '<line x1="' + x0 + '" x2="' + x1 + '" y1="' + y + '" y2="' + y + '" stroke="#1E3A5C"/><text x="' + (rtl ? W - 6 : 6) + '" y="' + (y + 4) + '" text-anchor="' + (rtl ? 'end' : 'start') + '">' + esc(E.fmt(v, Math.abs(yMax - yMin) < 10 ? 1 : 0)) + '</text>'; }
   if (yMin < 0) s += '<line x1="' + x0 + '" x2="' + x1 + '" y1="' + Y(0) + '" y2="' + Y(0) + '" stroke="#FF7A7A" stroke-opacity=".6"/>';
   s += '<line x1="' + xp + '" x2="' + xp + '" y1="' + pad.t + '" y2="' + (H - pad.b) + '" stroke="#9DB3C8" stroke-dasharray="5 4"/><line x1="' + x0 + '" x2="' + x1 + '" y1="' + yp + '" y2="' + yp + '" stroke="#9DB3C8" stroke-dasharray="5 4"/>';
   const ql = (cls, x, y, anchor) => '<text class="ql" x="' + x + '" y="' + y + '" text-anchor="' + anchor + '" fill="' + CLS_COLOR[cls] + '">' + esc(T(cls + 'L')) + '</text>';
   const endA = rtl ? 'start' : 'end', startA = rtl ? 'end' : 'start';
   s += ql('star', x1 + (rtl ? 6 : -6), pad.t + 14, endA) + ql('workhorse', x1 + (rtl ? 6 : -6), H - pad.b - 8, endA) + ql('puzzle', x0 + (rtl ? -6 : 6), pad.t + 14, startA) + ql('dead', x0 + (rtl ? -6 : 6), H - pad.b - 8, startA);
   s += '<text x="' + (W / 2) + '" y="' + (H - 8) + '" text-anchor="middle">' + esc(T('axisX')) + '</text>';
-  pts.forEach((p, k) => { const r = W < 500 ? 11 : 13; s += '<g><circle cx="' + X(p.mix).toFixed(1) + '" cy="' + Y(p.margin).toFixed(1) + '" r="' + r + '" fill="' + CLS_COLOR[p.cls] + '"' + (p.losing ? ' stroke="#FF7A7A" stroke-width="3"' : ' stroke="#0B1A2E" stroke-width="2"') + '><title>' + esc(nm(S.dishes[p.i].name)) + '</title></circle><text class="dn" x="' + X(p.mix).toFixed(1) + '" y="' + (Y(p.margin) + 4).toFixed(1) + '" text-anchor="middle">' + (p.i + 1) + '</text></g>'; });
+  pts.forEach((p) => { const r = W < 500 ? 11 : 13; s += '<g><circle cx="' + X(p.mix).toFixed(1) + '" cy="' + Y(p.margin).toFixed(1) + '" r="' + r + '" fill="' + CLS_COLOR[p.cls] + '"' + (p.losing ? ' stroke="#FF7A7A" stroke-width="3"' : ' stroke="#0B1A2E" stroke-width="2"') + '><title>' + esc(nm(S.dishes[p.i].name)) + '</title></circle><text class="dn" x="' + X(p.mix).toFixed(1) + '" y="' + (Y(p.margin) + 4).toFixed(1) + '" text-anchor="middle">' + (p.i + 1) + '</text></g>'; });
   s += '</svg>';
   holder.innerHTML = s; holder.setAttribute('aria-label', T('tEng'));
   $('#quads').innerHTML = ['star', 'workhorse', 'puzzle', 'dead'].map((c) => {
@@ -273,43 +494,95 @@ function drawEngineering() {
 }
 function drawQty(en) {
   const t = $('#qtbl'), cls = {}; en.points.forEach((p) => { cls[p.i] = p; });
-  if (!t.dataset.built || +t.dataset.n !== S.dishes.length || t.dataset.lang !== L()) {
-    t.innerHTML = '<thead><tr><th>#</th><th>' + esc(T('colDish')) + '</th><th>' + esc(T('qty')) + '</th><th class="n">' + esc(T('mix')) + '</th><th class="n">' + esc(T('unitP')) + '</th><th>' + esc(T('cls')) + '</th></tr></thead><tbody>' +
-      S.dishes.map((d, i) => '<tr><td>' + (i + 1) + '</td><td>' + esc(nm(d.name)) + '</td><td><input class="plain" inputmode="decimal" data-qty="' + i + '" value="' + esc(val(d.qty)) + '" aria-label="' + esc(T('qty') + ' ' + nm(d.name)) + '"></td><td class="n" data-mix="' + i + '"></td><td class="n" data-up="' + i + '"></td><td data-cl="' + i + '"></td></tr>').join('') + '</tbody>';
-    t.dataset.built = '1'; t.dataset.n = S.dishes.length; t.dataset.lang = L();
+  const sig = S.dishes.map((d) => d.id).join(',') + '|' + L();
+  if (t.dataset.sig !== sig) {
+    t.innerHTML = '<thead><tr><th>' + esc(T('colDish')) + '</th><th>' + esc(T('qty')) + '</th><th class="n">' + esc(T('mix')) + '</th><th class="n">' + esc(T('unitP')) + '</th><th>' + esc(T('cls')) + '</th></tr></thead><tbody>' +
+      S.dishes.map((d, i) => '<tr><td class="dn"><b>' + (i + 1) + '</b> · ' + esc(nm(d.name)) + '</td><td data-l="' + esc(T('qty')) + '">' + box(pDish(i, 'qty'), d.qty, ' class="plain" data-qty="' + i + '" aria-label="' + esc(T('qty') + ' ' + nm(d.name)) + '"').replace('data-path=', 'data-qpath=') + '</td><td class="n" data-l="' + esc(T('mix')) + '" data-mix="' + i + '"></td><td class="n" data-l="' + esc(T('unitP')) + '" data-up="' + i + '"></td><td data-l="' + esc(T('cls')) + '" data-cl="' + i + '"></td></tr>').join('') + '</tbody>';
+    t.dataset.sig = sig;
   }
-  S.dishes.forEach((d, i) => { const p = cls[i]; const a = t.querySelector('[data-mix="' + i + '"]'); if (!a) return; a.textContent = p ? pc(p.mix) : '—'; t.querySelector('[data-up="' + i + '"]').textContent = p ? M(p.margin) : '—'; t.querySelector('[data-cl="' + i + '"]').innerHTML = p ? '<span class="pill" style="color:' + CLS_COLOR[p.cls] + '">' + esc(T(p.cls)) + '</span>' : ''; });
+  fit(t.parentElement);
+  S.dishes.forEach((d, i) => { const p = cls[i]; const a = t.querySelector('[data-mix="' + i + '"]'); if (!a) return; a.textContent = p ? pc(p.mix) : '—'; t.querySelector('[data-up="' + i + '"]').textContent = p ? M(p.margin) : '—'; t.querySelector('[data-cl="' + i + '"]').innerHTML = p ? '<span class="pill" style="color:' + CLS_COLOR[p.cls] + '">' + esc(T(p.cls)) + '</span>' : ''; const q = t.querySelector('[data-qty="' + i + '"]'); if (q && document.activeElement !== q) q.value = val(d.qty); if (q) q.setAttribute('aria-invalid', (byPath[pDish(i, 'qty')] || []).length ? 'true' : 'false'); });
 }
 
 /* ---------- pricing tab ---------- */
 function drawPricing() {
-  $('#pDish').innerHTML = S.dishes.map((d, i) => '<option value="' + i + '"' + (i === sel ? ' selected' : '') + '>' + esc(nm(d.name) || '—') + '</option>').join('');
-  if (document.activeElement !== $('#tFc')) $('#tFc').value = val(S.targetFc);
-  if (document.activeElement !== $('#tMargin')) $('#tMargin').value = val(S.targetMargin);
+  $('#pDish').innerHTML = S.dishes.map((d, i) => '<option value="' + i + '"' + (i === sel ? ' selected' : '') + '>' + esc(nm(d.name) || ET().dishN(i + 1)) + '</option>').join('');
+  ['targetFc', 'targetMargin'].forEach((k) => { const el = document.querySelector('input[data-path="m.' + k + '"]'); if (el && document.activeElement !== el) el.value = val(S[k]); });
   updatePricing();
 }
 function updatePricing() {
   const d = curDish(), x = A.dishes[sel]; if (!d || !x) { $('#fcprice').innerHTML = ''; $('#ptbl').innerHTML = ''; $('#ups').innerHTML = ''; return; }
-  const tFc = DK.num(S.targetFc) || 30, tM = DK.num(S.targetMargin) || 12, pf = E.priceForFc(d, tFc), pfR = pf === null ? null : E.ceilTo(pf, 1);
-  $('#fcprice').innerHTML = '<div><span class="sub">' + esc(T('pFcT', pc(tFc / 100))) + '</span><div class="big">' + esc(pfR === null ? '—' : M(pfR)) + '</div><span class="sub">' + esc(T('pNow', M(x.price), pc(x.cost.fc))) + '</span></div>' +
-    (pfR !== null && Math.abs(pfR - x.price) > 0.004 ? '<button type="button" class="primary grow" data-setprice="' + pfR + '">' + esc(T('applyPrice')) + '</button>' : '');
-  const dineCell = A.dine ? x.cells[A.channels.indexOf(A.dine)] : null;
-  let h = '<thead><tr><th>' + esc(T('colCh')) + '</th><th class="n">' + esc(T('colNowP')) + '</th><th class="n">' + esc(T('colProfit')) + '</th><th class="n">' + esc(T('colBE')) + '</th><th class="n">' + esc(T('colMargin', pc(tM / 100))) + '</th><th class="n">' + esc(T('colMatch')) + '</th></tr></thead><tbody>';
-  A.channels.forEach((ch, ci) => {
-    const c = x.cells[ci], be = E.priceForProfit(S, d, ch, 0), pm = E.priceForMargin(S, d, ch, tM), isDine = ch.kind === 'dine';
-    const match = !isDine && dineCell ? E.priceForProfit(S, d, ch, Math.max(dineCell.profit, 0)) : null;
-    const cellBtn = (p) => p === null ? '<span class="sub">' + esc(T('impossible')) + '</span>' : '<div class="row" style="justify-content:flex-end"><span>' + esc(M(E.ceilTo(p, 1))) + '</span>' + (isDine ? '' : '<button type="button" class="sm" data-chp="' + ch.id + '" data-v="' + E.ceilTo(p, 1) + '">' + esc(T('applyBtn')) + '</button>') + '</div>';
-    const dl = (k, a) => ' data-l="' + esc(T(k, a)) + '"';
-    h += '<tr' + (c.profit < -0.004 ? ' class="bad"' : '') + '><td><b>' + esc(nm(ch.name)) + '</b></td><td class="n"' + dl('colNowP') + '>' + esc(M(c.price)) + '</td><td class="n"' + dl('colProfit') + ' style="color:' + (c.profit < 0 ? 'var(--bad)' : 'var(--tq)') + '"><b>' + esc(M(c.profit)) + '</b></td>' +
-      '<td class="n"' + dl('colBE') + '>' + esc(be === null ? '—' : M(E.ceilTo(be, 0.5))) + '</td><td class="n"' + dl('colMargin', pc(tM / 100)) + '>' + cellBtn(pm) + '</td><td class="n"' + dl('colMatch') + '>' + (isDine ? '<span class="sub">' + esc(T('same')) + '</span>' : cellBtn(match)) + '</td></tr>';
-  });
-  $('#ptbl').innerHTML = h + '</tbody>';
+  if (!x.ok) { $('#fcprice').innerHTML = '<p class="note bad">' + esc(T('dishWait')) + '</p>'; $('#ptbl').innerHTML = ''; }
+  else {
+    const n = N.dishes[sel], tg = R.ready.targets, tFc = tg ? N.targetFc : null, tM = tg ? N.targetMargin : null, pfR = tg && x.cost.food > 0 ? E.ceilTo(x.cost.food / (tFc / 100), 1) : null;
+    $('#fcprice').innerHTML = '<div><span class="sub">' + esc(tg ? T('pFcT', pc(tFc / 100)) : T('kTopNone')) + '</span><div class="big">' + esc(pfR === null ? '—' : M(pfR)) + '</div><span class="sub">' + esc(T('pNow', M(x.price), pc(x.cost.fc))) + '</span></div>' +
+      (pfR !== null && Math.abs(pfR - x.price) > 0.004 && !closed ? '<button type="button" class="primary grow" data-setprice="' + pfR + '">' + esc(T('applyPrice')) + '</button>' : '');
+    const dineI = A.dine ? A.channels.indexOf(A.dine) : -1, dineCell = dineI >= 0 ? x.cells[dineI] : null;
+    let h = '<thead><tr><th>' + esc(T('colCh')) + '</th><th class="n">' + esc(T('colNowP')) + '</th><th class="n">' + esc(T('colProfit')) + '</th><th class="n">' + esc(T('colBE')) + '</th><th class="n">' + esc(tg ? T('colMargin', pc(tM / 100)) : T('tMargin')) + '</th><th class="n">' + esc(T('colMatch')) + '</th></tr></thead><tbody>';
+    A.channels.forEach((ch, ci) => {
+      const c = x.cells[ci], dl = (k, a) => ' data-l="' + esc(T(k, a)) + '"';
+      if (c.off) { h += '<tr><td><b>' + esc(nm(ch.name)) + '</b></td><td class="n" colspan="5"><span class="sub">' + esc(T('notSold')) + '</span></td></tr>'; return; }
+      const be = E.breakEven(N, n, ch, x.cost.food), pmRaw = tg ? E.priceForMarginRaw(N, n, ch, x.cost.food, tM) : null, pm = pmRaw === null ? null : E.ceilTo(pmRaw, 1), isDine = ch.kind === 'dine';
+      const mRaw = !isDine && dineCell && !dineCell.off ? E.priceForProfitRaw(N, n, ch, x.cost.food, Math.max(dineCell.profit, 0)) : null, match = mRaw === null ? null : E.ceilTo(mRaw, 1);
+      const cellBtn = (p, ok) => !ok ? '<span class="sub">—</span>' : p === null ? '<span class="sub">' + esc(T('impossible')) + '</span>' : '<div class="row" style="justify-content:flex-end"><span>' + esc(M(p)) + '</span>' + (isDine || closed ? '' : '<button type="button" class="sm" data-chp="' + ch.id + '" data-v="' + p + '">' + esc(T('applyBtn')) + '</button>') + '</div>';
+      h += '<tr' + (E.halala(c.profit) <= -0.01 ? ' class="bad"' : '') + '><td><b>' + esc(nm(ch.name)) + '</b></td><td class="n"' + dl('colNowP') + '>' + esc(M(c.price)) + '</td><td class="n"' + dl('colProfit') + ' style="color:' + (c.profit < 0 ? 'var(--bad)' : 'var(--tq)') + '"><b>' + esc(M(c.profit)) + '</b></td>' +
+        '<td class="n"' + dl('colBE') + '>' + esc(be === null ? T('impossible') : M(be)) + '</td><td class="n"' + (tg ? dl('colMargin', pc(tM / 100)) : dl('tMargin')) + '>' + cellBtn(pm, tg) + '</td><td class="n"' + dl('colMatch') + '>' + (isDine ? '<span class="sub">' + esc(T('same')) + '</span>' : cellBtn(match, true)) + '</td></tr>';
+    });
+    $('#ptbl').innerHTML = h + '</tbody>'; fit($('#ptbl').parentElement);
+  }
+  if (!ready()) { $('#ups').innerHTML = '<p class="note bad">' + esc(T('allWait')) + '</p>'; return; }
   $('#ups').innerHTML = S.channels.filter((c) => c.kind !== 'dine').map((c) => {
-    const um = E.upliftTo(S, c.id, 'margin'), uh = E.upliftTo(S, c.id, 'hall');
-    return '<div class="kpi"><span>' + esc(nm(c.name)) + '</span><b>' + esc(um === null ? T('upNa') : um === 0 ? T('upNone') : '+' + um + '%') + '</b><i>' + esc(T('upMargin', pc(tM / 100))) + ' · ' + esc(T('upHall')) + ': ' + esc(uh === null ? T('upNa') : '+' + uh + '%') + '</i>' +
-      (um ? '<button type="button" class="sm" style="margin-top:8px" data-uplift="' + c.id + '" data-v="' + um + '">' + esc(T('upApply', um)) + '</button>' : '') + '</div>';
+    const a = O.advice[c.id]; if (!a || !a.sold) return '<div class="kpi"><span>' + esc(nm(c.name)) + '</span><b>—</b></div>';
+    const um = a.toMargin, uh = a.toHall, fm = (u) => u === null ? T('upNa') : u === 0 ? T('upDone') : E.plus(L(), u + '%');
+    return '<div class="kpi" data-up-ch="' + c.id + '" data-up-m="' + (um === undefined ? '' : um === null ? 'null' : um) + '" data-up-h="' + (uh === undefined ? '' : uh === null ? 'null' : uh) + '"><span>' + esc(nm(c.name)) + ' · ' + esc(T('upNow', pc(a.margin))) + '</span><b>' + esc(um === undefined ? '—' : um === 0 ? T('upDone') : fm(um)) + '</b><i>' + esc(R.ready.targets ? T('upMargin', pc(N.targetMargin / 100)) + ' (' + T('upFrom') + ')' : T('kTopNone')) + ' · ' + esc(T('upHall')) + ': ' + esc(uh === undefined ? '—' : uh === 0 ? T('upNone') : fm(uh)) + '</i>' +
+      (um && !closed ? '<button type="button" class="sm" style="margin-top:8px" data-raise="' + c.id + '" data-v="' + um + '">' + esc(T('upApplyR', um)) + '</button>' : '') + '</div>';
   }).join('');
 }
+
+/* ---------- supplier prices (one price per ingredient for every dish), stored on this device ---------- */
+function drawBook() {
+  const U = T('units'), book = E.priceBook(S), prevP = S.prevPrices || {};
+  bookPaths = {}; book.forEach((e, k) => { bookPaths['book:' + k] = e.uses.map((u) => pIng(u.dish, u.ing, 'packPrice')); });
+  $('#bookSaved').textContent = S.prevAt ? T('bookSaved', S.prevAt) : '';
+  let h = '<thead><tr><th>' + esc(T('bookIng')) + '</th><th>' + esc(T('bookPack')) + '</th><th>' + esc(T('bookPrice')) + '</th><th class="n">' + esc(T('bookUses')) + '</th><th class="n">' + esc(T('bookPrev')) + '</th><th class="n">' + esc(T('bookChg')) + '</th></tr></thead><tbody>';
+  book.forEach((e, k) => {
+    const paths = e.uses.map((u) => pIng(u.dish, u.ing, 'packPrice')), f = R.fields[paths[0]], bp = 'book:' + k, two = e.prices.length > 1, pv = prevP[e.key];
+    const now = !two && f && f.value !== undefined && !f.err ? f.value : null, chg = now !== null && pv && pv.price > 0 ? (now - pv.price) / pv.price : null;
+    h += '<tr' + (two ? ' class="bad"' : '') + '><td><b>' + esc(nm(e.name)) + '</b></td><td data-l="' + esc(T('bookPack')) + '">' + esc(E.plain(+R.fields[pIng(e.uses[0].dish, e.uses[0].ing, 'packSize')].value || 0) + ' ' + (U[e.packUnit] || e.packUnit)) + '</td>' +
+      '<td data-l="' + esc(T('bookPrice')) + '"><input class="plain" inputmode="decimal" data-book="' + k + '" data-bpath="' + esc(bp) + '" value="' + esc(two ? '' : val(S.dishes[e.uses[0].dish].ingredients[e.uses[0].ing].packPrice)) + '" placeholder="' + esc(two ? e.uses.map((u) => val(S.dishes[u.dish].ingredients[u.ing].packPrice)).filter((v, i, a) => a.indexOf(v) === i).join(' / ') : '') + '" aria-label="' + esc(T('bookPrice') + ' ' + nm(e.name)) + '">' + (two ? '<small class="und bad">' + esc(T('bookTwo')) + '</small>' : after(bp)) + '</td>' +
+      '<td class="n" data-l="' + esc(T('bookUses')) + '">' + esc(e.uses.length) + '</td><td class="n" data-l="' + esc(T('bookPrev')) + '">' + esc(pv ? M(pv.price) : '—') + '</td><td class="n" data-l="' + esc(T('bookChg')) + '">' + esc(chg === null ? '—' : (chg > 0 ? '+' : '') + pc(chg, 1)) + '</td></tr>';
+  });
+  $('#btbl').innerHTML = h + '</tbody>'; fit($('#btbl').parentElement);
+}
+
+/* ---------- import a whole menu ---------- */
+function drawImport() {
+  const res = imp.res, holder = $('#impCheck'), prob = $('#impProb'), go = $('#impGo');
+  if (!res) { holder.hidden = true; prob.hidden = true; go.disabled = true; $('#impNote').textContent = ''; return; }
+  const C = T('impCols'), colName = (c) => C[c] || c, P2 = T('impP');
+  prob.hidden = !res.problems.length;
+  prob.innerHTML = res.problems.slice(0, 12).map((p) => '<li>' + esc(P2[p.type] ? P2[p.type](p, colName(p.col)) : p.type) + '</li>').join('') + (res.problems.length > 12 ? '<li>…</li>' : '');
+  let okRead = false;
+  if (!res.problems.length || res.asks.length || res.conflicts.length) {
+    okRead = DK.readCheck(holder, { rows: res.rows, total: res.total, totalLabel: colName('packPrice'), fmtTotal: (v) => M(v),
+      asks: res.asks.map((a) => ({ key: a.key, column: colName(a.col), raw: a.raw, dot: a.dot, comma: a.comma })), conflicts: res.conflicts.map((c) => ({ column: colName(c.col), a: c.a, b: c.b })),
+      confirmed: imp.confirmed, onStyle: (k, s) => { imp.picks[k] = s; imp.confirmed = null; readImport(); }, onConfirm: (y) => { imp.confirmed = y; drawImport(); } });
+  } else holder.hidden = true;
+  const can = okRead && imp.confirmed === true && !res.problems.length && res.dishes && res.dishes.length > 0;
+  go.disabled = !can || closed;
+  $('#impNote').textContent = can ? (res.dishes.length > OWN_MAX && !DK.entitled() ? T('impCap', OWN_MAX) : '') : T('impWait');
+}
+function readImport() { imp.text = $('#impText').value; imp.res = E.parseTable(imp.text, imp.picks); drawImport(); }
+
+/* ---------- fit: a table is shown as a table only when it fits its box; otherwise as cards (measured, never guessed) ---------- */
+function fit(box) {
+  if (!box || !box.firstElementChild || !box.offsetParent) return;
+  box.classList.remove('cards');
+  if (box.firstElementChild.getBoundingClientRect().width > box.clientWidth + 0.5) box.classList.add('cards');
+  box.dataset.w = box.clientWidth;
+}
+const fitRO = new ResizeObserver((es) => es.forEach((e) => { const b = e.target; if (String(b.clientWidth) !== b.dataset.w) fit(b); }));
+DK.$$('.fit').forEach((b) => fitRO.observe(b));
 
 /* ---------- orchestration ---------- */
 function drawTab() {
@@ -318,96 +591,161 @@ function drawTab() {
   if (tab === 'channels') drawChannels();
   if (tab === 'eng') drawEngineering();
   if (tab === 'price') drawPricing();
+  if (tab === 'book') drawBook();
+  paintFields(); lockIfClosed();
 }
 function drawAll() { compute(); drawBar(); drawKpis(); drawMatrix(); drawReading(); drawTab(); }
 let raf = 0;
-function refresh() { // after typing: recompute and redraw outputs, never the field being typed in
+function refresh(full) { // after typing: recompute and redraw outputs, never the field being typed in
   cancelAnimationFrame(raf); raf = requestAnimationFrame(() => {
     compute(); drawBar(); drawKpis(); drawMatrix(); drawReading();
-    if (tab === 'recipe') { drawDishbar(); updateIngOutputs(); drawSide(); }
-    if (tab === 'channels') updateChannelOutputs();
-    if (tab === 'eng') drawEngineering();
-    if (tab === 'price') { const dsel = $('#pDish'); DK.$$('option', dsel).forEach((o, i) => { o.textContent = nm(S.dishes[i].name) || '—'; }); updatePricing(); }
+    if (full) drawTab();
+    else {
+      if (tab === 'recipe') { drawDishbar(); updateIngOutputs(); drawSide(); }
+      if (tab === 'channels') updateChannelOutputs();
+      if (tab === 'eng') drawEngineering();
+      if (tab === 'price') { DK.$$('option', $('#pDish')).forEach((o, i) => { o.textContent = nm(S.dishes[i].name) || ET().dishN(i + 1); }); updatePricing(); }
+      if (tab === 'book') { const a = document.activeElement; if (!a || !a.dataset.book) drawBook(); }
+      paintFields();
+    }
     persist();
   });
 }
 function selectDish(i, go) { sel = Math.max(0, Math.min(i, S.dishes.length - 1)); if (go) tab = 'recipe'; drawAll(); persist(); }
-function change(mut, msg) { prev = null; mut(); drawAll(); persist(); if (msg) DK.toast(msg); }
+function change(mut, msg) { if (closed) return; prev = null; mut(); S = E.withIds(S); drawAll(); persist(); if (msg) DK.toast(msg); }
+function lockIfClosed() {
+  $('#ownOff').hidden = !closed;
+  if (!closed) return;
+  DK.$$('main input, main select, main textarea').forEach((e) => { e.disabled = true; });
+  DK.$$('#btnApply,#btnMode,#btnImport,#addIng,#addApp,#addOwn,#addDine,#addDish,#bookNew,#forget,#delDish,#shareFix,[data-rm],[data-delch],[data-pick],[data-ok],[data-fixu],[data-unpick]').forEach((b) => { b.disabled = true; });
+}
+function applyOwn() {
+  const was = closed; closed = isClosed();
+  if (closed && !was) { S = fresh(); prev = null; sel = 0; $('#impPanel').hidden = true; }
+  if (!closed && was) { DK.$$('main input, main select, main textarea, main button').forEach((e) => { e.disabled = false; }); }
+  drawAll();
+}
 
 /* ---------- events ---------- */
-document.addEventListener('dk:lang', () => { $('#qtbl').dataset.built = ''; drawAll(); });
+document.addEventListener('dk:lang', () => { drawAll(); if (imp.res) drawImport(); });
 $('#tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) { tab = b.dataset.tab; drawTab(); } });
 $('#tabs').addEventListener('keydown', (e) => {
   if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return; const bs = DK.$$('#tabs button'), i = bs.findIndex((b) => b.dataset.tab === tab);
-  const fwd = (e.key === 'ArrowLeft') === (L() === 'ar'); let n = e.key === 'Home' ? 0 : e.key === 'End' ? bs.length - 1 : (i + (fwd ? 1 : -1) + bs.length) % bs.length;
+  const fwd = (e.key === 'ArrowLeft') === DK.rtl(); let n = e.key === 'Home' ? 0 : e.key === 'End' ? bs.length - 1 : (i + (fwd ? 1 : -1) + bs.length) % bs.length;
   e.preventDefault(); tab = bs[n].dataset.tab; drawTab(); bs[n].focus();
 });
 $('#matrix').addEventListener('click', (e) => { const b = e.target.closest('[data-open]'); if (!b) return; selectDish(+b.dataset.open, true); $('.work').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
 $('#dishbar').addEventListener('click', (e) => {
   const b = e.target.closest('[data-sel]'); if (b) { selectDish(+b.dataset.sel); return; }
   if (e.target.closest('#addDish')) {
+    if (closed) return;
     if (S.dishes.length >= OWN_MAX && !DK.gate('gUnlimited')) return;
     change(() => { S.dishes.push(E.blankDish(L())); sel = S.dishes.length - 1; });
     const n = document.querySelector('[data-d="name"]'); if (n) { n.focus(); n.select(); }
   }
 });
 document.addEventListener('click', (e) => {
+  const pk = e.target.closest('[data-pick]'); if (pk && !closed) { const p = pk.dataset.pp, ps = p.indexOf('book:') === 0 ? bookPaths[p] || [] : [p]; S.picks = S.picks || {}; ps.forEach((q) => { const f = R.fields[q]; if (f) S.picks[q] = { raw: String(f.raw), style: pk.dataset.pick }; }); prev = null; refresh(true); return; }
+  const up0 = e.target.closest('[data-unpick]'); if (up0 && !closed) { const p = up0.dataset.unpick; (p.indexOf('book:') === 0 ? bookPaths[p] || [] : [p]).forEach((q) => { delete S.picks[q]; }); refresh(true); return; }
+  const okb = e.target.closest('[data-ok]'); if (okb && !closed) { S.oks = S.oks || {}; S.oks[okb.dataset.ok] = okb.dataset.sig; prev = null; refresh(true); return; }
+  const fx = e.target.closest('[data-fixu]'); if (fx && !closed) { change(() => { curDish().ingredients[+fx.dataset.fixu][fx.dataset.fk] = fx.dataset.fto; }); return; }
+  if (e.target.closest('#shareFix')) { change(() => { const sum = R.N.channels.reduce((s, c) => s + (c.share || 0), 0); if (sum > 0) S.channels.forEach((c, k) => { c.share = E.clean12(R.N.channels[k].share / sum * 100); }); }); return; }
   if (e.target.closest('#delDish')) { change(() => { S.dishes.splice(sel, 1); sel = Math.max(0, sel - 1); }); return; }
-  const rm = e.target.closest('[data-rm]'); if (rm) { const d = curDish(); change(() => { d.ingredients.splice(+rm.dataset.rm, 1); if (!d.ingredients.length) d.ingredients.push(E.blankDish(L()).ingredients[0]); }); return; }
+  const rm = e.target.closest('[data-rm]'); if (rm) { const d = curDish(); change(() => { d.ingredients.splice(+rm.dataset.rm, 1); if (!d.ingredients.length) d.ingredients.push(E.blankIng()); }); return; }
   const sp = e.target.closest('[data-setprice]'); if (sp) { change(() => { curDish().price = +sp.dataset.setprice; }, T('applied')); return; }
   const cp = e.target.closest('[data-chp]'); if (cp) { change(() => { const d = curDish(); d.chPrice = d.chPrice || {}; d.chPrice[cp.dataset.chp] = +cp.dataset.v; }, T('applied')); return; }
-  const up = e.target.closest('[data-uplift]'); if (up) { change(() => { const c = chById(up.dataset.uplift); c.uplift = +up.dataset.v; S.dishes.forEach((d) => { if (d.chPrice) delete d.chPrice[c.id]; }); }, T('tUplift')); return; }
-  const dc = e.target.closest('[data-delch]'); if (dc) { change(() => { S.channels = S.channels.filter((c) => c.id !== dc.dataset.delch); }); return; }
+  const ra = e.target.closest('[data-raise]'); if (ra) { change(() => { S = Object.assign(E.applyRaise(S, ra.dataset.raise, +ra.dataset.v), { mode: S.mode }); }, T('tUplift')); return; }
+  const dc = e.target.closest('[data-delch]'); if (dc) { if (S.channels.length <= 1) return; const id = dc.dataset.delch; change(() => { S.channels = S.channels.filter((c) => c.id !== id); S.dishes.forEach((d) => { if (d.off) delete d.off[id]; if (d.chPrice) delete d.chPrice[id]; }); }); return; }
 });
-$('#addIng').addEventListener('click', () => { const d = curDish(); if (!d) return; change(() => { d.ingredients.push({ name: '', packPrice: '', packSize: '', packUnit: 'kg', qty: '', unit: 'g', waste: '' }); }); const last = DK.$$('#ings [data-k="name"]').pop(); if (last) last.focus(); });
-$('#addApp').addEventListener('click', () => { change(() => { const n = S.channels.filter((c) => c.kind === 'app').length + 1; S.channels.push({ id: 'app' + Date.now().toString(36), kind: 'app', name: { ar: D.ar.newApp(n), en: D.en.newApp(n) }, commission: 20, fixedFee: 0, promo: 0, payment: 0, delivery: 0, packaging: true, items: 2, share: 10, uplift: 0 }); }); });
+$('#addIng').addEventListener('click', () => { const d = curDish(); if (!d) return; change(() => { d.ingredients.push(E.blankIng()); }); const last = DK.$$('#ings [data-k="name"]').pop(); if (last) last.focus(); });
+$('#addApp').addEventListener('click', () => { change(() => { const n = S.channels.filter((c) => c.kind === 'app').length + 1; S.channels.push(E.blankChannel('app', { ar: D.ar.newApp(n), en: D.en.newApp(n), ur: D.ur.newApp(n) })); }); tab = 'channels'; drawTab(); });
+$('#addOwn').addEventListener('click', () => { if (S.channels.some((c) => c.kind === 'own')) return; change(() => { S.channels.push(E.blankChannel('own')); }); tab = 'channels'; drawTab(); });
+$('#addDine').addEventListener('click', () => { if (S.channels.some((c) => c.kind === 'dine')) return; change(() => { S.channels.unshift(E.blankChannel('dine')); }); tab = 'channels'; drawTab(); });
 $('#measure').addEventListener('click', (e) => { const b = e.target.closest('[data-m]'); if (b) { measure = b.dataset.m; drawEngineering(); } });
 $('#pDish').addEventListener('change', (e) => { sel = +e.target.value; compute(); drawMatrix(); updatePricing(); persist(); });
-$('#vatReg').addEventListener('change', (e) => { S.vatRegistered = e.target.checked; refresh(); });
+$('#vatReg').addEventListener('change', (e) => { if (closed) return; S.vatRegistered = e.target.checked; refresh(); });
 document.querySelector('main').addEventListener('input', (e) => {
   const el = e.target, v = el.type === 'checkbox' ? el.checked : el.value;
+  if (closed || el.id === 'impText') return;
+  prev = null;
   if (el.dataset.d) { const d = curDish(); d[el.dataset.d] = v; refresh(); return; }
   if (el.dataset.i !== undefined && el.dataset.k) { curDish().ingredients[+el.dataset.i][el.dataset.k] = v; refresh(); return; }
-  if (el.dataset.c && el.dataset.k) { chById(el.dataset.c)[el.dataset.k] = v; refresh(); return; }
+  if (el.dataset.c && el.dataset.k && el.type !== 'checkbox') { chById(el.dataset.c)[el.dataset.k] = v; refresh(); return; }
   if (el.dataset.qty !== undefined) { S.dishes[+el.dataset.qty].qty = v; refresh(); return; }
-  if (el.id === 'tFc') { S.targetFc = v; refresh(); return; }
-  if (el.id === 'tMargin') { S.targetMargin = v; refresh(); return; }
+  if (el.dataset.book !== undefined) { const e2 = E.priceBook(S)[+el.dataset.book]; if (e2) e2.uses.forEach((u) => { S.dishes[u.dish].ingredients[u.ing].packPrice = v; }); refresh(); return; }
+  if (el.dataset.path === 'm.targetFc') { S.targetFc = v; refresh(); return; }
+  if (el.dataset.path === 'm.targetMargin') { S.targetMargin = v; refresh(); return; }
 });
-document.querySelector('main').addEventListener('change', (e) => { const el = e.target; if (el.tagName === 'SELECT' && el.dataset.i !== undefined) { curDish().ingredients[+el.dataset.i][el.dataset.k] = el.value; refresh(); } if (el.type === 'checkbox' && el.dataset.c) { chById(el.dataset.c).packaging = el.checked; refresh(); } });
+document.querySelector('main').addEventListener('change', (e) => {
+  const el = e.target; if (closed) return;
+  if (el.tagName === 'SELECT' && el.dataset.i !== undefined) { curDish().ingredients[+el.dataset.i][el.dataset.k] = el.value; prev = null; refresh(true); }
+  if (el.type === 'checkbox' && el.dataset.c) { chById(el.dataset.c).packaging = el.checked; prev = null; compute(); drawTab(); refresh(); }
+  if (el.type === 'checkbox' && el.dataset.off) { const d = curDish(); d.off = d.off || {}; if (el.checked) delete d.off[el.dataset.off]; else d.off[el.dataset.off] = true; prev = null; refresh(); }
+});
 $('#btnApply').addEventListener('click', () => {
-  const t = R.top; if (!t || !t.actions.length) { DK.toast(T('tNoAct')); return; }
+  const t = O.top; if (closed || !t || !t.actions.length) { DK.toast(T('tNoAct')); return; }
   const g = t.gain, keep = clone(S); S = Object.assign(clone(t.menu), { mode: S.mode }); prev = keep; drawAll(); persist(); DK.toast(T('tApplied', M(g, 0)));
 });
 $('#btnUndo').addEventListener('click', () => { if (!prev) return; S = prev; prev = null; drawAll(); persist(); DK.toast(T('tUndone')); });
 $('#btnMode').addEventListener('click', () => {
+  if (closed) return;
   if (S.mode === 'own') { change(() => { S = fresh(); sel = 0; }, T('tSample')); return; }
-  change(() => { const chs = clone(S.channels); S = { mode: 'own', name: '', vatRegistered: S.vatRegistered, targetFc: S.targetFc, targetMargin: S.targetMargin, channels: chs, dishes: [E.blankDish(L())] }; sel = 0; tab = 'recipe'; }, T('tOwn'));
+  change(() => { S = E.blankMenu(L()); sel = 0; tab = 'recipe'; }, T('tOwn'));
   const n = document.querySelector('[data-d="name"]'); if (n) { n.focus(); n.select(); }
 });
-$('#btnExport').addEventListener('click', () => { if (!DK.gate('gExport')) return; exportXlsx(); });
+$('#btnImport').addEventListener('click', () => { if (closed) return; $('#impPanel').hidden = !$('#impPanel').hidden; if (!$('#impPanel').hidden) $('#impText').focus(); });
+$('#impClose').addEventListener('click', () => { $('#impPanel').hidden = true; });
+$('#impText').addEventListener('input', () => { imp.picks = {}; imp.confirmed = null; imp.res = null; drawImport(); });
+$('#impRead').addEventListener('click', () => { imp.confirmed = null; readImport(); });
+$('#impTpl').addEventListener('click', () => { const rows = E.templateRows(L()); DK.downloadBlob('menu-profit-template.csv', new Blob(['\uFEFF' + rows.map((r) => r.map((c) => /[",;\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' })); });
+$('#impGo').addEventListener('click', () => {
+  const res = imp.res; if (closed || !res || !res.dishes || imp.confirmed !== true) return;
+  const dishes = DK.entitled() ? res.dishes : res.dishes.slice(0, OWN_MAX), g = dishes.reduce((s, d) => s + d.ingredients.length, 0);
+  change(() => { const base = S.mode === 'own' ? S : E.blankMenu(L()); S = E.withIds({ mode: 'own', name: '', vatRegistered: base.vatRegistered, targetFc: base.targetFc, targetMargin: base.targetMargin, channels: clone(base.channels), dishes: clone(dishes), prevPrices: base.prevPrices, prevAt: base.prevAt }); sel = 0; tab = 'recipe'; }, T('impDone', dishes.length, g));
+  $('#impPanel').hidden = true; imp = { text: '', picks: {}, confirmed: null, res: null }; $('#impText').value = '';
+});
+$('#bookNew').addEventListener('click', () => { change(() => { const p = {}; E.priceBook(S).forEach((e) => { const f = R.fields[pIng(e.uses[0].dish, e.uses[0].ing, 'packPrice')]; if (e.prices.length === 1 && f && f.value !== undefined && !f.err) p[e.key] = { price: f.value }; }); S.prevPrices = p; S.prevAt = new Date().toISOString().slice(0, 10); }, T('bookNewDone')); });
+$('#forget').addEventListener('click', () => { if (closed || !confirm(T('forgetQ'))) return; DK.save('draft', null); S = fresh(); prev = null; sel = 0; drawAll(); DK.toast(T('forgot')); });
+$('#btnExport').addEventListener('click', () => { if (!DK.gate('gExport')) return; exportXlsx(false); });
+$('#btnPL').addEventListener('click', () => { if (!DK.gate('gPL')) return; exportXlsx(true); });
 $('#btnSave').addEventListener('click', () => { if (!DK.gate('gSave')) return; const list = DK.load('menus', []); list.push({ at: new Date().toISOString(), S: clone(S) }); DK.save('menus', list); DK.toast(T('saved')); });
 $('#btnPrint').addEventListener('click', () => { if (!DK.gate('gPrint')) return; printCards(); });
+new MutationObserver(applyOwn).observe(document.documentElement, { attributes: true, attributeFilter: ['data-own'] });
 
-/* ---------- full version: Excel and print (reached only after DK.gate allows it) ---------- */
-function exportXlsx() {
-  const U = T('units'), rows1 = [[T('xDish'), T('xIng'), T('xPackPrice'), T('xPackSize'), T('xUnit'), T('xQty'), T('xUnit'), T('xWaste'), T('xCost'), T('xShare')]];
-  A.dishes.forEach((x) => {
-    const d = S.dishes[x.i];
-    x.cost.lines.forEach((l) => { const g = d.ingredients[l.j]; rows1.push([nm(d.name), nm(g.name), DK.num(g.packPrice), DK.num(g.packSize), U[g.packUnit], DK.num(g.qty), U[g.unit], DK.num(g.waste), DK.r2(l.cost), DK.r2(l.share * 100) / 100]); });
-    rows1.push([nm(d.name), T('xTotal'), '', '', '', '', '', '', DK.r2(x.cost.food), '']); rows1.push([nm(d.name), T('xPrice'), '', '', '', '', '', '', x.price, x.cost.fc === null ? '' : DK.r2(x.cost.fc * 100) / 100]); rows1.push([]);
-  });
-  const rows2 = [[T('xDish'), T('colPrice'), T('xFc')].concat(A.channels.map((c) => nm(c.name))).concat(A.channels.map((c) => nm(c.name) + ' · ' + T('xMonthly'))).concat([T('colMonth')])];
-  A.dishes.forEach((x) => rows2.push([nm(x.name), x.price, x.cost.fc === null ? '' : DK.r2(x.cost.fc * 100) / 100].concat(x.cells.map((c) => DK.r2(c.profit))).concat(x.cells.map((c) => Math.round(c.monthly))).concat([Math.round(x.monthly)])));
-  const en = E.engineering(S, measure, A), rows3 = [[T('xDish'), T('mix'), T('unitP'), T('cls')]];
-  en.points.forEach((p) => rows3.push([nm(S.dishes[p.i].name), DK.r2(p.mix * 100) / 100, DK.r2(p.margin), T(p.cls)]));
-  DK.exportXlsx('menu-profit-' + new Date().toISOString().slice(0, 10) + '.xlsx', [{ name: T('xSheet1'), rows: rows1 }, { name: T('xSheet2'), rows: rows2 }, { name: T('xSheet3'), rows: rows3 }]);
+/* ---------- full version: Excel (full precision; only the cell format rounds what is shown) and print ---------- */
+const XN = (v, z) => v === null || v === undefined || !isFinite(v) ? '' : { v: v, t: 'n', z: z || '0.00' };
+const XP = (v) => XN(v, '0.0%');
+function exportXlsx(onlyPrices) {
+  const U = T('units'), sheets = [];
+  const pl = E.priceList(R), plRows = [[T('xDish')].concat(A.channels.map((c) => nm(c.name))).concat([T('xPLNote')])];
+  pl.forEach((p) => plRows.push([nm(p.name) || ET().dishN(p.i + 1)].concat(A.channels.map((c) => p.prices[c.id] === null ? (N.dishes[p.i].off[c.id] ? T('notSold') : T('xNA')) : XN(p.prices[c.id])))));
+  if (!onlyPrices) {
+    const rows1 = [[T('xDish'), T('xIng'), T('xPackPrice'), T('xPackSize'), T('xUnit'), T('xQty'), T('xUnit'), T('xWaste'), T('xCost'), T('xShare')]];
+    A.dishes.forEach((x) => {
+      const d = S.dishes[x.i], n = N.dishes[x.i];
+      n.ingredients.forEach((g) => { const l = x.cost.lines.filter((y) => y.j === g.j)[0], gd = d.ingredients[g.j]; rows1.push([nm(d.name), nm(gd.name), XN(g.packPrice), XN(g.packSize, 'General'), U[gd.packUnit], XN(g.qty, 'General'), U[gd.unit], XN(g.waste, 'General'), XN(l ? l.cost : null), XP(l ? l.share : null)]); });
+      rows1.push([nm(d.name), T('xTotal'), '', '', '', '', '', '', XN(x.cost.food), '']); rows1.push([nm(d.name), T('xPrice'), '', '', '', '', '', '', XN(x.price), XP(x.cost.fc)]); rows1.push([]);
+    });
+    const rows2 = [[T('xDish'), T('colPrice'), T('xFc')].concat(A.channels.map((c) => nm(c.name))).concat(A.channels.map((c) => nm(c.name) + ' · ' + T('xMonthly'))).concat([T('colMonth')])];
+    A.dishes.forEach((x) => rows2.push([nm(x.name), XN(x.price), XP(x.cost.fc)].concat(A.channels.map((c, ci) => !x.ok ? T('xNA') : x.cells[ci].off ? T('notSold') : XN(x.cells[ci].profit))).concat(A.channels.map((c, ci) => !x.ok ? T('xNA') : XN(x.cells[ci].monthly, '#,##0'))).concat([x.ok ? XN(x.monthly, '#,##0') : T('xNA')])));
+    if (ready()) rows2.push([T('total'), '', ''].concat(A.channels.map(() => '')).concat(A.channels.map((c) => XN(A.perCh[c.id].monthly, '#,##0'))).concat([XN(A.total.monthly, '#,##0')]));
+    sheets.push({ name: T('xSheet1'), rows: rows1 }, { name: T('xSheet2'), rows: rows2 });
+    const en = E.engineering(A, measure), rows3 = [[T('xDish'), T('mix'), T('unitP'), T('cls')]];
+    en.points.forEach((p) => rows3.push([nm(S.dishes[p.i].name), XP(p.mix), XN(p.margin), T(p.cls)]));
+    sheets.push({ name: T('xSheet3'), rows: rows3 });
+  }
+  sheets.push({ name: T('xSheetPL'), rows: plRows });
+  DK.exportXlsx('menu-profit-' + (onlyPrices ? 'prices-' : '') + new Date().toISOString().slice(0, 10) + '.xlsx', sheets);
 }
 function printCards() {
   const U = T('units');
-  $('#printArea').innerHTML = '<h1>' + esc(nm(S.name) || T('ownName')) + '</h1>' + A.dishes.map((x) => { const d = S.dishes[x.i]; return '<div class="rc"><h2>' + esc(nm(d.name)) + ' — ' + esc(M(x.price)) + ' · ' + esc(T('xFc')) + ' ' + esc(pc(x.cost.fc)) + '</h2><table><tr><th>' + esc(T('xIng')) + '</th><th>' + esc(T('xQty')) + '</th><th>' + esc(T('xWaste')) + '</th><th>' + esc(T('xCost')) + '</th></tr>' +
-    d.ingredients.map((g, j) => '<tr><td>' + esc(nm(g.name)) + '</td><td>' + esc(val(g.qty)) + ' ' + esc(U[g.unit]) + '</td><td>' + esc(val(g.waste)) + '</td><td>' + esc(M(x.cost.lines[j].cost)) + '</td></tr>').join('') + '<tr><td colspan="3"><b>' + esc(T('xTotal')) + '</b></td><td><b>' + esc(M(x.cost.food)) + '</b></td></tr></table></div>'; }).join('');
+  $('#printArea').innerHTML = '<h1>' + esc(nm(S.name) || T('ownName')) + '</h1>' + A.dishes.map((x) => { const d = S.dishes[x.i], n = N.dishes[x.i]; return '<div class="rc"><h2>' + esc(nm(d.name)) + ' — ' + esc(M(x.price)) + ' · ' + esc(T('xFc')) + ' ' + esc(pc(x.cost.fc)) + '</h2><table><tr><th>' + esc(T('xIng')) + '</th><th>' + esc(T('xQty')) + '</th><th>' + esc(T('xWaste')) + '</th><th>' + esc(T('xCost')) + '</th></tr>' +
+    n.ingredients.map((g) => { const l = x.cost.lines.filter((y) => y.j === g.j)[0], gd = d.ingredients[g.j]; return '<tr><td>' + esc(nm(gd.name)) + '</td><td>' + esc(g.qty === null ? '—' : E.plain(g.qty)) + ' ' + esc(U[gd.unit]) + '</td><td>' + esc(g.waste === null ? '—' : E.plain(g.waste)) + '</td><td>' + esc(l ? M(l.cost) : '—') + '</td></tr>'; }).join('') + '<tr><td colspan="3"><b>' + esc(T('xTotal')) + '</b></td><td><b>' + esc(M(x.cost.food)) + '</b></td></tr></table></div>'; }).join('');
   window.print();
 }
 
+// for the tests: what the page understood and shows (read-only)
+window.MenuProfitPage = { evaluate: () => O, state: () => clone(S) };
 drawAll();
+if (closed) applyOwn();
 }

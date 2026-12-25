@@ -153,14 +153,16 @@ export const OWN_FILE_CLOSED: readonly string[] = [
   // Profit Lens is open to typed figures: its frozen version 2026-12-24a passed 50 hidden cases with no wrong figure (coordinator, 2026-12-25); it is not sold yet (SALE_HELD)
   "ZERO_DATA_ENTRY", "QUOTE_BUILDER", "INSTANT_DASHBOARD",
   // every other tool that computes numbers from what the buyer types or uploads
-  "MENU_PROFIT", "SHOP_STOCK", "REPORT_FACTORY", "SMART_COMPARE", "CASHFLOW_SIMULATOR", "INVEST", "COLLECTIONS", "AUTOPILOT",
+  // Menu Profit's dish part is open to typed figures: its frozen version 2026-12-24f passed 83 of 83 menus and the page check (coordinator, 2026-12-25);
+  // the monthly part (reading the month's sales files) is not on this page, and it is not sold yet (SALE_HELD)
+  "SHOP_STOCK", "REPORT_FACTORY", "SMART_COMPARE", "CASHFLOW_SIMULATOR", "INVEST", "COLLECTIONS", "AUTOPILOT",
   // the newer try-outs: closed from their first day, each opened by its own quality card
   ...TRYOUTS.map(item => item.id),
 ];
 export const ownFileOpen = (toolId: string) => !OWN_FILE_CLOSED.includes(toolId);
 /** Tools open to the buyer's own figures that are not on sale yet (coordinator, 2026-12-25: «No sale yet: a free try, the price shown as it is»): the page
  *  works on what the buyer types, free; the product page shows the price as the opening price, with no payment panel and the form to leave a number. */
-export const SALE_HELD: readonly string[] = ["PROFIT_LENS"];
+export const SALE_HELD: readonly string[] = ["PROFIT_LENS", "MENU_PROFIT"];
 /** True when a tool may be offered for sale: open to the buyer's own data and not held. */
 export const saleOpen = (toolId: string) => ownFileOpen(toolId) && !SALE_HELD.includes(toolId);
 /** What the product page of a held tool says above the form (SALE_HELD). */
