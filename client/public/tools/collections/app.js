@@ -6,8 +6,8 @@
   var KEY = 'dashio.collect.v1', OWN = false, CAP = 300; // OWN: the page takes a person's own file (set in boot)
   var PR = { slug: 'collections', name: { ar: 'وكيل التحصيل', en: 'Collections Agent' }, tagline: { ar: 'من يدين لك اليوم، ورسالته جاهزة', en: 'Who owes you today, with the message ready' }, status: 'trial', full: { ar: ['ملف Excel بالمتأخرات والعملاء وما سُجل', 'حتى 300 عميل في الشهر', 'ملفك التالي يُقارن بما قبله'], en: ['An Excel file of what is late, your customers and the record', 'Up to 300 customers a month', 'Your next file is compared with the last one'] } };
   var D = {
-    ar: { eyebrow: 'وكيل التحصيل', h1: 'من يدين لك اليوم، <em>ورسالته جاهزة</em>', lead: 'يقرأ كشف الذمم كما هو، ويسألك عما لا يتضح فيه بدل أن يخمّن. ثم يقول لك كل يوم من تذكّر، وبكم، وبأي كلام.', howT: 'كيف يعمل؟', how1: 'تعطيه كشف الذمم', how1b: 'ملف Excel أو CSV كما يخرج من برنامجك.', how2: 'تجيب بلمسة', how2b: 'أي عمود هو المستحق؟ وهل 05/11 مايو أم نوفمبر؟ لا يظهر أي رقم قبل أن تؤكد ما قُرئ.', how3: 'تعمل كل يوم من قائمة واحدة', how3b: 'رسالة لكل عميل تفتحها في واتسابك أو بريدك وترسلها أنت. ويتذكر من وعد ومن سدد.', honest: 'حساب بقواعد ثابتة داخل متصفحك، ولا يخرج ملفك من جهازك. لا يُرسل شيء من DASHIO. الأسماء والأرقام هنا مختلقة.' },
-    en: { eyebrow: 'Collections agent', h1: 'Who owes you today, <em>with the message ready</em>', lead: 'It reads your receivables sheet as it is, and asks about what isn’t clear instead of guessing. Then every day it tells you who to remind, for how much, and in what words.', howT: 'How it works', how1: 'Give it your receivables', how1b: 'An Excel or CSV file, just as your system exports it.', how2: 'Answer with a tap', how2b: 'Which column is what they owe? Is 05/11 May or November? No figure shows before you confirm what was read.', how3: 'Work from one list each day', how3b: 'One message per customer, opened in your own WhatsApp or email and sent by you. It remembers who promised and who paid.', honest: 'Worked out by fixed rules inside your browser, and your file never leaves your device. Nothing is sent from DASHIO. The names and figures here are made up.' }
+    ar: { eyebrow: 'وكيل التحصيل', h1: 'من يدين لك اليوم، <em>ورسالته جاهزة</em>', lead: 'يقرأ كشف الذمم كما هو، ويسألك عما لا يتضح فيه بدل أن يخمّن. ثم يقول لك كل يوم من تذكّر، وبكم، وبأي كلام.', howT: 'كيف يعمل؟', how1: 'تعطيه كشف الذمم', how1b: 'ملف Excel أو CSV كما يخرج من برنامجك.', how2: 'تجيب بلمسة', how2b: 'أي عمود هو المستحق؟ وهل 05/11 مايو أم نوفمبر؟ لا يظهر أي رقم قبل أن تؤكد ما قُرئ.', how3: 'تعمل كل يوم من قائمة واحدة', how3b: 'رسالة لكل عميل تفتحها في واتسابك أو بريدك وترسلها أنت. ويتذكر من وعد ومن سدد.', honest: 'حساب بقواعد ثابتة داخل متصفحك، ولا يخرج ملفك من جهازك. لا يُرسل شيء من DASHIO.', made: 'الأسماء والأرقام هنا مختلقة.' },
+    en: { eyebrow: 'Collections agent', h1: 'Who owes you today, <em>with the message ready</em>', lead: 'It reads your receivables sheet as it is, and asks about what isn’t clear instead of guessing. Then every day it tells you who to remind, for how much, and in what words.', howT: 'How it works', how1: 'Give it your receivables', how1b: 'An Excel or CSV file, just as your system exports it.', how2: 'Answer with a tap', how2b: 'Which column is what they owe? Is 05/11 May or November? No figure shows before you confirm what was read.', how3: 'Work from one list each day', how3b: 'One message per customer, opened in your own WhatsApp or email and sent by you. It remembers who promised and who paid.', honest: 'Worked out by fixed rules inside your browser, and your file never leaves your device. Nothing is sent from DASHIO.', made: 'The names and figures here are made up.' }
   };
   var ex = true, view = 'today', day, led, me, F = null, open = {}, tongue = {}, notes = [];
 
@@ -34,7 +34,7 @@
     ex = true; day = X.day; me = L(X.me.ar, X.me.en); open = {}; F = null; var r = R.read(X.grid(DK.lang, false), X.answers(R, DK.lang), day), items = P.identify(r.items);
     led = { items: items, events: X.events(items, P), imports: [{ date: day, n: items.length }] }; led.base = led.events.length;
   }
-  function own() { ex = false; day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Riyadh' }).format(new Date()); led = P.empty(); me = ''; F = null; open = {}; try { var s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && s.led && Array.isArray(s.led.items)) { led = s.led; me = s.me || ''; notes.seen = s.seen || {}; } } catch (e) { } led.base = led.events.length; view = led.items.length ? 'today' : 'file'; }
+  function own() { if (!MAY[A.state]) askAccess().then(function () { if (!ex) draw(); }); ex = false; day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Riyadh' }).format(new Date()); led = P.empty(); me = ''; F = null; open = {}; try { var s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && s.led && Array.isArray(s.led.items)) { led = s.led; me = s.me || ''; notes.seen = s.seen || {}; } } catch (e) { } led.base = led.events.length; view = led.items.length ? 'today' : 'file'; }
 
   // ── today ──
   function drawToday() {
@@ -47,6 +47,7 @@
       var bar = el('div', 'ages'), ul = el('ul', 'agel'); if (T.totals.length > 1) right.appendChild(el('p', 'sub', t.cur));
       P.BUCKETS.forEach(function (b) { var v = t.ages[b]; if (v > 0) { var i = el('i'); i.style.setProperty('--c', AGE[b][2]); i.style.flex = v; bar.appendChild(i); } var li = el('li'), dot = el('i'); dot.style.setProperty('--c', AGE[b][2]); add(li, dot); li.appendChild(document.createTextNode(L(AGE[b][0], AGE[b][1]))); li.appendChild(el('b', '', fig(v, t.cur))); ul.appendChild(li); }); add(right, bar, ul);
     });
+    if (!ex) { var nm = el('label', 'sender', L('الاسم الذي تُوقَّع به رسائلك', 'The name your messages are signed with')), ni = el('input', 'plain'); ni.type = 'text'; ni.id = 'me'; ni.value = me; ni.maxLength = 80; ni.dir = 'auto'; ni.addEventListener('change', function () { me = ni.value.trim(); store(); draw(); }); nm.appendChild(ni); head.appendChild(nm); }
     if (led.events.length > (led.base || 0)) add(head, el('div', 'row')).lastChild.appendChild(btn(L('تراجع عن آخر تسجيل', 'Undo the last record'), undo));
 
     var jobs = card(T.remind.length ? L('ذكّر هؤلاء اليوم', 'Remind these today') : L('التذكير التالي', 'Next reminders')); box.appendChild(jobs); var ul = el('ul', 'jobs'); ul.id = 'jobs'; jobs.appendChild(ul);
@@ -67,7 +68,7 @@
       var d = el('details'); if (open['all' + c.id]) d.open = true; d.addEventListener('toggle', function () { open['all' + c.id] = d.open; }); add(d, el('summary', '', L('الفواتير والتسجيل', 'Invoices and records')), lines(c)); li.appendChild(d); u2.appendChild(li); }); add(all, u2); box.appendChild(all);
 
     var out = card(L('خذها معك', 'Take it with you')), r = el('div', 'row'); var x = btn(L('صدّر إلى Excel', 'Export to Excel'), function () { if (DK.gate()) excel(T); }, 'lock'); x.id = 'xlsx'; r.appendChild(x);
-    if (!ex) { r.appendChild(btn(L('نزّل نسخة من سجلك', 'Download a copy of your record'), function () { DK.downloadBlob('dashio-collections-' + day + '.json', new Blob([JSON.stringify({ kind: 'dashio-collections', led: led, me: me, seen: notes.seen || {} })], { type: 'application/json' })); })); r.appendChild(btn(L('امسح كل شيء من هذا الجهاز', 'Erase everything from this device'), function () { if (window.confirm(L('يُمسح كل ما قُرئ وسُجل على هذا الجهاز، ولا يمكن استرجاعه. هل تمسحه؟', 'Everything read and recorded on this device is erased and cannot be brought back. Erase it?'))) { try { localStorage.removeItem(KEY); } catch (e) { } own(); draw(); } })); }
+    if (!ex) { r.appendChild(copyBtn()); r.appendChild(btn(L('امسح كل شيء من هذا الجهاز', 'Erase everything from this device'), function () { if (window.confirm(L('يُمسح كل ما قُرئ وسُجل على هذا الجهاز، ولا يمكن استرجاعه. هل تمسحه؟', 'Everything read and recorded on this device is erased and cannot be brought back. Erase it?'))) { try { localStorage.removeItem(KEY); } catch (e) { } own(); draw(); } })); }
     else r.appendChild(btn(L('جرّب: جاء ملف الأسبوع التالي', 'Try it: next week’s file arrives'), function () { day = X.nextDay; load(X.grid(DK.lang, true), L('كشف-الذمم-يناير.xlsx', 'receivables-january.xlsx'), X.answers(R, DK.lang)); view = 'file'; draw(); scrollTo(0, 0); }));
     add(out, r, el('p', 'note', ex ? L('كل ما تسجله هنا على المثال فقط.', 'What you record here stays on the example.') : L('سجلك محفوظ على هذا الجهاز وحده. نزّل نسخة قبل أن تغيّر جهازك أو تمسح المتصفح.', 'Your record is kept on this device only. Download a copy before you change device or clear your browser.'))); box.appendChild(out);
   }
@@ -77,7 +78,7 @@
   }
   function tone(c) { var v = P.letter(c, DK.lang, me, day).voice; return v === 'very' ? L('مهم', 'Important') : v === 'first' ? stage('firm') : stage(v); } // the word on the card is the tone of the message under it: a first message is never called final
   function job(c, now) {
-    var li = el('li', 'job'), h = el('header'); li.style.setProperty('--c', now ? TONE[c.stage] : 'var(--line2)'); li.dataset.who = c.id; add(h, el('h3', '', c.who), el('span', 'tag', now ? tone(c) : weekday(c.next) + ' ' + date(c.next, true)), el('span', 'sum', fig(c.asked, c.cur))); add(li, h, el('p', '', why(c)));
+    var li = el('li', 'job'), h = el('header'); li.style.setProperty('--c', now ? TONE[c.stage] : 'var(--line2)'); li.dataset.who = c.id; if (!now) li.dataset.later = ''; add(h, el('h3', '', c.who), el('span', 'tag', now ? tone(c) : weekday(c.next) + ' ' + date(c.next, true)), el('span', 'sum', fig(c.asked, c.cur))); add(li, h, el('p', '', why(c)));
     if (!now) return li; var row = el('div', 'row'), shown = open[c.id]; row.appendChild(btn(shown ? L('أخفِ الرسالة', 'Hide the message') : L('اعرض الرسالة', 'Show the message'), function () { open[c.id] = !shown; draw(); }, shown ? 'sm' : 'primary')); li.appendChild(row);
     if (shown) {
       var lg = tongue[c.id] || DK.lang, m = P.letter(c, lg, me, day), box = el('div', 'letter'), seg = el('div', 'seg'); [['ar', 'العربية'], ['en', 'English']].forEach(function (k) { var b = btn(k[1], function () { tongue[c.id] = k[0]; draw(); }, ''); b.setAttribute('aria-pressed', String(lg === k[0])); if (DK.lang === 'en' && k[0] === 'ar') { b.textContent = 'Arabic'; } seg.appendChild(b); });
@@ -192,7 +193,7 @@
     r.notes.forEach(function (n) { var k = el('p', 'check', L('الرقم ' + n.num + ' عند أكثر من عميل: ', 'Number ' + n.num + ' appears with more than one customer: ') + n.lines.map(function (l) { return rowNo(l.row); }).join(L('، ', ', ')) + '.'); k.dataset.tone = 'warn'; c.appendChild(k); });
     var names = {}; r.items.forEach(function (i) { names[i.key] = 1; }); if (Object.keys(names).length > CAP) { c.appendChild(el('p', 'check', L('في ملفك أكثر من ' + CAP + ' عميل، والاشتراك يغطي ' + CAP + '. قسّم الملف.', 'Your file has more than ' + CAP + ' customers and the plan covers ' + CAP + '. Split the file.'))).dataset.tone = 'warn'; return c; }
     if (r.aside.length) { var d = el('details'), u = el('ul', 'asidel'); add(d, el('summary', '', L(count(r.aside.length, LINE[0], LINE[1]) + ' خارج الحساب، والسبب', count(r.aside.length, LINE[0], LINE[1]) + ' left out, and why')), u); r.aside.forEach(function (a) { u.appendChild(el('li', '', rowNo(a.row) + ': ' + L(ASIDE[a.why][0], ASIDE[a.why][1]))); }); c.appendChild(d); }
-    var row = el('div', 'row'); row.style.marginTop = '14px'; var y = btn(L('نعم، صحيح', 'Yes, that’s right'), function () { F.step = 3; if (!led.items.length || !hasDiff(r)) finish(r); else { draw(); $('#changes').scrollIntoView({ block: 'start', behavior: 'smooth' }); } }, 'primary'); y.id = 'yes'; row.appendChild(y); row.appendChild(btn(L('لا، غيّر الأعمدة', 'No, change the columns'), function () { F.ans = {}; F.done = []; F.known = false; F.closed = null; draw(); })); c.appendChild(row); return c;
+    var row = el('div', 'row'); row.style.marginTop = '14px'; var y = btn(L('نعم، صحيح', 'Yes, that’s right'), function () { y.disabled = true; (ex ? Promise.resolve() : start(r.items.length)).then(go).catch(function () { DK.toast(L('لم تبدأ التجربة. أعد المحاولة.', 'Your try-out did not start. Try again.')); askAccess().then(draw); }); }, 'primary'), go = function () { F.step = 3; if (!led.items.length || !hasDiff(r)) finish(r); else { draw(); $('#changes').scrollIntoView({ block: 'start', behavior: 'smooth' }); } }; y.id = 'yes'; row.appendChild(y); row.appendChild(btn(L('لا، غيّر الأعمدة', 'No, change the columns'), function () { F.ans = {}; F.done = []; F.known = false; F.closed = null; draw(); })); c.appendChild(row); return c;
   }
   function hasDiff(r) { var d = P.compare(led, P.identify(r.items), day); return d.gone.length || d.kept.length || d.less.length || d.more.length || d.added.length || d.moved.length; }
   function changes(r) {
@@ -224,11 +225,36 @@
     DK.exportXlsx('dashio-collections-' + day + '.xlsx', [{ name: i1, rows: rows }, { name: L('العملاء', 'Customers'), rows: cs }, { name: L('السجل', 'Record'), rows: rec }]);
   }
 
+  // ── the week's try-out on a person's own file: the store's server says who may (collections.access) and starts the week at the first confirmed file
+  //    (collections.start, which carries only how many lines were read). The file itself never leaves this page. ──
+  var A = { state: 'wait' }, STORE = /^https?:$/.test(location.protocol) && /^\/tools\//.test(location.pathname), MAY = { open: 1, none: 1, trial_running: 1, paid: 1 };
+  function server(path, body) {
+    return fetch('/api/trpc/' + path, body ? { method: 'POST', credentials: 'same-origin', headers: { accept: 'application/json', 'content-type': 'application/json' }, body: JSON.stringify({ json: body }) } : { credentials: 'same-origin', headers: { accept: 'application/json' } })
+      .then(function (x) { return x.json(); }).then(function (b) { if (!b || !b.result) throw new Error('refused'); return b.result.data.json; });
+  }
+  function askAccess() { if (!STORE) { A = { state: 'open' }; return Promise.resolve(); } A = { state: 'wait' }; return server('auth.me').then(function (m) { return m ? server('collections.access') : { state: 'out' }; }).then(function (a) { A = a; }).catch(function () { A = { state: 'error' }; }); }
+  function start(n) { if (A.state !== 'none') return Promise.resolve(); return server('collections.start', { lines: n }).then(function (a) { A = a; }); }
+  function drawDoor() {
+    var box = $(view === 'today' ? '#today' : '#file'), W = {
+      wait: [L('لحظة، نتأكد من حسابك', 'One moment, checking your account'), ''],
+      error: [L('لم نستطع التأكد من حسابك', 'We could not check your account'), L('تأكد من الاتصال ثم أعد المحاولة. لم يُفقد شيء من سجلك.', 'Check your connection and try again. Nothing in your record is lost.')],
+      out: [L('سجّل الدخول لتبدأ أسبوع التجربة', 'Sign in to start your week'), L('يبدأ الأسبوع عندما تؤكد أول ملف، لا الآن. ملفك يبقى على جهازك.', 'The week starts when you confirm your first file, not now. Your file stays on your device.')],
+      trial_ended: [L('انتهى أسبوع التجربة', 'Your week has ended'), L('لم يُخصم منك شيء. قائمتك وسجلك باقيان على هذا الجهاز، ويعودان عندما تشترك.', 'Nothing was charged. Your list and your record are still on this device, and come back when you subscribe.')]
+    }[A.state] || [L('بقيت خطوة قبل ملفك', 'One step before your file'), L('أكمل رقم جوالك في صفحة التجربة: تجربة واحدة لكل شخص.', 'Finish your mobile number on the try-out page: one try-out for each person.')], c = card(W[0]), row = el('div', 'row');
+    c.id = 'door'; c.dataset.state = A.state; c.setAttribute('role', 'status'); if (W[1]) c.appendChild(el('p', 'sub', W[1]));
+    if (A.state === 'error') row.appendChild(btn(L('أعد المحاولة', 'Try again'), function () { askAccess().then(draw); draw(); }, 'primary'));
+    else if (A.state !== 'wait') { var a = el('a', 'btn primary', A.state === 'out' ? L('سجّل الدخول', 'Sign in') : A.state === 'trial_ended' ? L('اشترك', 'Subscribe') : L('أكمل الخطوة', 'Finish the step')); a.href = '/try/collections'; row.appendChild(a); }
+    if (A.state === 'trial_ended' && led.items.length) row.appendChild(copyBtn()); row.style.marginTop = '14px'; c.appendChild(row); box.replaceChildren(c);
+  }
+  function copyBtn() { return btn(L('نزّل نسخة من سجلك', 'Download a copy of your record'), function () { DK.downloadBlob('dashio-collections-' + day + '.json', new Blob([JSON.stringify({ kind: 'dashio-collections', led: led, me: me, seen: notes.seen || {} })], { type: 'application/json' })); }); }
+  function leftLine() { if (ex || A.state !== 'trial_running' || !A.trialEndsAt) return ''; var h = Math.max(0, Math.floor((Date.parse(A.trialEndsAt) - Date.now()) / 36e5)), d = Math.floor(h / 24); return d > 0 ? L('باقٍ من تجربتك ' + P.daysAr(d), d + (d === 1 ? ' day' : ' days') + ' left in your try-out') : L('ينتهي أسبوع تجربتك اليوم', 'Your try-out ends today'); }
+
   // ── the frame ──
   function draw() {
     var v = $('#views'); v.replaceChildren(); [['today', L('قائمة اليوم', 'Today’s list')], ['file', L('الملف وكيف قُرئ', 'The file and how it was read')]].forEach(function (k) { var b = btn(k[1], function () { view = k[0]; draw(); }, ''); b.dataset.view = k[0]; b.setAttribute('aria-pressed', String(view === k[0])); v.appendChild(b); });
     var d = $('#days'); d.replaceChildren(); d.appendChild(el('span', '', weekday(day) + '، '.replace('، ', L('، ', ', ')) + date(day))); if (ex && view === 'today') { d.appendChild(btn(L('اليوم التالي', 'Next day'), function () { day = P.addDays(day, 1); draw(); })); if (day !== X.day || led.events.length > led.base || led.imports.length > 1) d.appendChild(btn(L('أعد المثال', 'Reset the example'), function () { example(); draw(); })); } if (OWN) d.appendChild(btn(ex ? L('ابدأ بملفي', 'Start with my file') : L('شاهد المثال', 'See the example'), function () { if (ex) own(); else { example(); view = 'today'; } draw(); }, ex ? 'primary' : 'sm'));
-    $('#today').hidden = view !== 'today'; $('#file').hidden = view !== 'file'; if (view === 'today') drawToday(); drawFile();
+    $('#made').hidden = !ex; $('#today').hidden = view !== 'today'; $('#file').hidden = view !== 'file'; if (!ex && !MAY[A.state]) { drawDoor(); return; } if (leftLine()) d.insertBefore(el('span', '', leftLine()), d.firstChild);
+    if (view === 'today') drawToday(); drawFile();
   }
   // after kit.js's own lock ran: it says whether this page is open, or opened for the store owner alone by a code of theirs (DASHIO_EXPERIMENTAL)
   function boot() {

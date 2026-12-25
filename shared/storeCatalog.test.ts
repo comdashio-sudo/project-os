@@ -25,10 +25,8 @@ describe("the shared store catalogue (D121 / D126)", () => {
     expect(ownFileOpen("INVEST")).toBe(false);
     expect(toolStaticPath("INVEST")).toBe("/tools/invest/index.html");
     expect(existsSync(new URL("../client/public/tools/invest/index.html", import.meta.url))).toBe(true);
-    // the collections agent the same way (2026-12-25). Its first screen (/collections/try) guessed at a sheet's columns and is not to be opened again: this
-    // stops a release that only takes COLLECTIONS out of OWN_FILE_CLOSED, until «try it» leads a signed-in buyer to the new reader
-    expect(ownFileOpen("COLLECTIONS")).toBe(false);
-    expect(toolStaticPath("COLLECTIONS")).toBe("/tools/collections/index.html");
+    // the collections agent the same way (2026-12-25); once it is open, «try it» goes to the account's step and from there to the same page (CollectionsTry.test.tsx)
+    expect(toolStaticPath("COLLECTIONS")).toBe(ownFileOpen("COLLECTIONS") ? null : "/tools/collections/index.html");
     const page = readFileSync(new URL("../client/public/tools/collections/index.html", import.meta.url), "utf8"); expect(page).toContain('data-own="closed"'); expect(page).not.toMatch(/<script(?![^>]*\bsrc=)/);
   });
   it("ships no inline script in a ready solution: the site's CSP is script-src 'self'", () => {

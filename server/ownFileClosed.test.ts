@@ -23,6 +23,7 @@ describe("a tool closed to the buyer's own data refuses it on the server", () =>
   it("NEGATIVE: Zero Data Entry, Collections and Autopilot refuse a file, before reading it", async () => {
     await expect(caller.zeroDataEntry.preview(file)).rejects.toMatchObject(closedError);
     await expect(caller.zeroDataEntry.export(file)).rejects.toMatchObject(closedError);
+    await expect(caller.collections.start({ lines: 3 })).rejects.toMatchObject(closedError);
     await expect(caller.collections.preview({ fileName: "invoices.xlsx", fileBase64: file.fileBase64 } as never)).rejects.toMatchObject(closedError);
     await expect(caller.autopilot.preview({ fileName: "a.docx", fileBase64: file.fileBase64 })).rejects.toMatchObject(closedError);
   });
