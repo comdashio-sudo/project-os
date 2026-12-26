@@ -32,10 +32,30 @@ for (const width of [390, 1280]) {
   check(`${width}: a dollar difference is shown in dollars, never beside «ريال»`, /USD/.test(got.u722 ?? "") && !/ريال/.test(got.u722 ?? "") && (got.u722o?.nums ?? []).length > 0 && got.u722o.nums.every(n => /USD/.test(n)) && /USD/.test(got.u722o.msg) && !/ريال/.test(got.u722o.msg), [got.u722, got.u722o]);
   check(`${width}: a rate off its category is «النسبة تحتاج تحققاً», with the VAT at 15% beside it`, got.r730 === "النسبة تحتاج تحققاً" && got.r731 === "النسبة تحتاج تحققاً" && /بنسبة 15% تكون الضريبة والمبلغ المستحق أكثر بـ 1,439.21 ريال/.test(got.r730o?.compare ?? ""), [got.r730, got.r731, got.r730o]);
   check(`${width}: a prepayment deducted with no details is «المبلغ غير مؤكد»`, got.p740 === "المبلغ غير مؤكد", got.p740);
-  check(`${width}: no «المبلغ صحيح» among these files; 7 to send back, 1 fine`, got.right === 0 && got.back === "7" && got.fine === "1", { right: got.right, back: got.back, fine: got.fine });
+  check(`${width}: no «المبلغ صحيح» among these files; 8 to send back (N-610 is two files), 1 fine`, got.right === 0 && got.back === "8" && got.fine === "1", { right: got.right, back: got.back, fine: got.fine });
   await page.goto("about:blank").catch(() => undefined); await new Promise(r => setTimeout(r, 1500)); watch = false;
   check(`${width}: nothing sent but page-speed numbers; no file left the browser`, out.length === 0, out);
   check(`${width}: no page error, no sideways scroll`, !errs.length && !got.wide, { errs, wide: got.wide });
+  await ctx.close();
+}
+// after #1060: months whose suppliers' numbers jump, in each language: the jump takes no invoice out of the clean count, and the groups add up
+const months = JSON.parse(fs.readFileSync(new URL("./gap-months.json", import.meta.url), "utf8"));
+for (const lang of ["ar", "en", "ur"]) for (const [name, m] of Object.entries(months)) {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: lang === "ar" ? "ar-SA" : lang === "en" ? "en-US" : "ur-PK" });
+  const page = await ctx.newPage(); page.setDefaultTimeout(30000); const errs = []; page.on("pageerror", e => errs.push(String(e.message).slice(0, 160)));
+  await page.goto(`${base}/products/zero-data-entry?lang=${lang}`, { waitUntil: "domcontentloaded" });
+  await page.waitForSelector("#store-first-paint", { state: "detached", timeout: 30000 }).catch(() => undefined);
+  await page.locator('[data-cta="try-tool"]').first().click(); await page.waitForURL(/zero-data-entry\/xml(\?|$)/);
+  await page.waitForSelector('[data-cta="zx-own"] input[type="file"]', { state: "attached" });
+  await page.setInputFiles('[data-cta="zx-own"] input[type="file"]', m.files.map(f => ({ name: f.name, mimeType: "application/xml", buffer: Buffer.from(f.base64, "base64") })));
+  await page.waitForSelector("[data-counts]", { timeout: 60000 });
+  const got = await page.evaluate(() => { const fig = k => Number(document.querySelector(`[data-fig="${k}"] b`)?.textContent);
+    return { fine: fig("fine"), back: fig("back"), ask: fig("ask"), rounding: document.querySelectorAll("[data-rounding] .zx-row").length, copies: document.querySelectorAll("[data-duplicates] [data-duplicate]").length,
+      jump: /يقفز/.test(document.querySelector("main")?.textContent ?? ""), note: Boolean(document.querySelector("[data-arabic-only]")) }; });
+  console.log(lang, name, JSON.stringify(got));
+  check(`${lang} ${name}: ${m.expect.fine} fine, ${m.expect.back} sent back, ${m.expect.ask} with a question`, got.fine === m.expect.fine && got.back === m.expect.back && got.ask === m.expect.ask, got);
+  check(`${lang} ${name}: the groups add up to the ${m.files.length} invoices, and no counter jump is shown`, got.fine + got.back + got.ask + got.rounding + got.copies === m.files.length && !got.jump && !errs.length, { got, errs });
+  check(`${lang} ${name}: the Arabic-for-now note only for English and Urdu`, got.note === (lang !== "ar"), got.note);
   await ctx.close();
 }
 await browser.close();
