@@ -167,6 +167,7 @@ const X = {
     bookIng: 'المكوّن', bookPack: 'العبوة', bookPrice: 'سعر العبوة الآن', bookUses: 'يُستخدم في', bookPrev: 'السعر السابق', bookChg: 'التغيّر', bookTwo: 'سعران مختلفان، اكتب السعر الصحيح ليُطبّق على الكل',
     bookNew: 'احفظ الأسعار الحالية كأسعار الشهر السابق', bookSaved: (d) => 'الأسعار السابقة محفوظة من ' + d, bookNewDone: 'حُفظت الأسعار الحالية للمقارنة الشهر القادم',
     device: 'وصفاتك وأسعار مورديك وعقود التطبيقات محفوظة على هذا الجهاز فقط (هذا المتصفح)، ولا تُرسل لأي جهة.', forget: 'امسح بيانات مطعمي من هذا الجهاز', forgetQ: 'سيُمسح منيو مطعمك وأسعارك من هذا المتصفح. متابعة؟', forgot: 'مُسحت بياناتك من هذا الجهاز',
+    impSkip: (r, x) => 'السطر ' + r + ' «' + x + '» مجموع وليس طبقاً، فتركته.',
     btnImport: 'الصق منيو كاملاً', impT: 'الصق جدول الوصفات أو ملف CSV', impLead: 'صف لكل مكوّن: الطبق، سعر الصالة، المبيعات الشهرية، التغليف، المكوّن، سعر العبوة، حجمها، وحدتها، الكمية في الطبق، وحدتها، الهدر. انسخه من Excel كما هو.',
     impRead: 'اقرأ الجدول', impGo: 'استبدل المنيو بالجدول', impTpl: 'نموذج CSV', impDone: (n, g) => 'استُورد ' + n + ' طبق و' + g + ' مكوّن. راجع ما هو معلَّم بالأحمر.', impCap: (n) => 'التجربة تستورد أول ' + n + ' أطباق؛ النسخة الكاملة تستورد المنيو كله.', impClose: 'أغلق',
     impWait: 'أجب عن الأسئلة أعلاه وأكّد المجموع قبل الاستيراد.', impCols: { dish: 'الطبق', price: 'سعر الصالة', qty: 'المبيعات الشهرية', packaging: 'التغليف', labour: 'العمالة', ingredient: 'المكوّن', packPrice: 'سعر العبوة', packSize: 'حجم العبوة', packUnit: 'وحدة العبوة', use: 'الكمية في الطبق', unit: 'الوحدة', waste: 'الهدر' },
@@ -192,6 +193,7 @@ const X = {
     bookIng: 'Ingredient', bookPack: 'Pack', bookPrice: 'Pack price now', bookUses: 'Used in', bookPrev: 'Previous price', bookChg: 'Change', bookTwo: 'Two different prices: type the right one to apply it everywhere',
     bookNew: 'Keep today’s prices as last month’s', bookSaved: (d) => 'Previous prices kept from ' + d, bookNewDone: 'Today’s prices kept for next month’s comparison',
     device: 'Your recipes, supplier prices and app contracts are stored only on this device (this browser) and sent nowhere.', forget: 'Erase my restaurant’s data from this device', forgetQ: 'Your menu and prices will be erased from this browser. Continue?', forgot: 'Your data was erased from this device',
+    impSkip: (r, x) => 'Row ' + r + ' “' + x + '” is a total, not a dish, so it was left out.',
     btnImport: 'Paste a whole menu', impT: 'Paste a recipe table or a CSV file', impLead: 'One row per ingredient: dish, hall price, monthly sales, packaging, ingredient, pack price, pack size, pack unit, amount per dish, unit, waste. Copy it from Excel as it is.',
     impRead: 'Read the table', impGo: 'Replace the menu with the table', impTpl: 'CSV template', impDone: (n, g) => n + ' dishes and ' + g + ' ingredients imported. Check anything marked in red.', impCap: (n) => 'The trial imports the first ' + n + ' dishes; the full version imports the whole menu.', impClose: 'Close',
     impWait: 'Answer the questions above and confirm the total before importing.', impCols: { dish: 'Dish', price: 'Hall price', qty: 'Monthly sales', packaging: 'Packaging', labour: 'Labour', ingredient: 'Ingredient', packPrice: 'Pack price', packSize: 'Pack size', packUnit: 'Pack unit', use: 'Amount per dish', unit: 'Unit', waste: 'Waste' },
@@ -217,6 +219,7 @@ const X = {
     bookIng: 'جزو', bookPack: 'پیک', bookPrice: 'پیک کی موجودہ قیمت', bookUses: 'استعمال', bookPrev: 'پچھلی قیمت', bookChg: 'تبدیلی', bookTwo: 'دو مختلف قیمتیں: درست قیمت لکھیں تاکہ ہر جگہ لاگو ہو',
     bookNew: 'آج کی قیمتیں پچھلے مہینے کی قیمتوں کے طور پر رکھیں', bookSaved: (d) => 'پچھلی قیمتیں ' + d + ' سے محفوظ ہیں', bookNewDone: 'آج کی قیمتیں اگلے مہینے کے موازنے کے لیے محفوظ ہو گئیں',
     device: 'آپ کی ترکیبیں، سپلائر کی قیمتیں اور ایپس کے معاہدے صرف اسی ڈیوائس (اس براؤزر) میں محفوظ ہیں اور کہیں نہیں بھیجے جاتے۔', forget: 'میرے ریسٹورنٹ کا ڈیٹا اس ڈیوائس سے مٹا دیں', forgetQ: 'آپ کا مینو اور قیمتیں اس براؤزر سے مٹ جائیں گی۔ جاری رکھیں؟', forgot: 'آپ کا ڈیٹا اس ڈیوائس سے مٹ گیا',
+    impSkip: (r, x) => 'قطار ' + r + ' «' + x + '» مجموعہ ہے، ڈش نہیں، اس لیے چھوڑ دی گئی۔',
     btnImport: 'پورا مینو پیسٹ کریں', impT: 'ترکیبوں کی جدول یا CSV فائل پیسٹ کریں', impLead: 'ہر جزو کی ایک قطار: ڈش، ہال کی قیمت، ماہانہ فروخت، پیکنگ، جزو، پیک کی قیمت، پیک کا سائز، پیک کی اکائی، ڈش میں مقدار، اکائی، ضیاع۔ Excel سے جوں کا توں کاپی کریں۔',
     impRead: 'جدول پڑھیں', impGo: 'مینو کو جدول سے بدل دیں', impTpl: 'CSV نمونہ', impDone: (n, g) => n + ' ڈشیں اور ' + g + ' اجزاء درآمد ہو گئے۔ سرخ نشان والی چیزیں دیکھیں۔', impCap: (n) => 'ٹرائل پہلی ' + n + ' ڈشیں درآمد کرتا ہے؛ مکمل ورژن پورا مینو۔', impClose: 'بند کریں',
     impWait: 'درآمد سے پہلے اوپر کے سوالوں کا جواب دیں اور مجموعے کی تصدیق کریں۔', impCols: { dish: 'ڈش', price: 'ہال کی قیمت', qty: 'ماہانہ فروخت', packaging: 'پیکنگ', labour: 'مزدوری', ingredient: 'جزو', packPrice: 'پیک کی قیمت', packSize: 'پیک کا سائز', packUnit: 'پیک کی اکائی', use: 'ڈش میں مقدار', unit: 'اکائی', waste: 'ضیاع' },
@@ -247,7 +250,7 @@ const X6 = {
     sZero: (n) => n === 1 ? 'طبق واحد من المنيو ليس في القائمة: كميته صفر.' : n + ' أطباق من المنيو ليست في القائمة: كميتها صفر.',
     sApplyM: 'طبّق كمبيعات هذا الشهر', sApplyW: 'احفظها كأسبوع يبدأ في', sDone: 'طُبّقت الكميات. يمكنك التراجع.', sWait: 'أجب عن الأسطر التي تحتاجك أولاً.',
     sPeriod: 'فترة الكميات تختارها بجانب خانة المبيعات في الوصفة (طبق/شهر أو طبق/أسبوع).',
-    moTitle: 'الشهر من أسابيعه', moLead: 'كل أسبوع محفوظ يُحسب بأسعار الموردين يوم بدايته، ويُعدّ في الشهر الذي يبدأ فيه.', mPick: 'الشهر',
+    moTitle: 'الشهر من أسابيعه', moLead: 'كل فترة محفوظة تبقى بالمنيو كما كان يوم حفظها: الأسعار والوصفات والقنوات والضريبة، وبأسعار الموردين يوم بدايتها. تعديلك اللاحق لا يغيّرها، وتُعدّ في الشهر الذي تبدأ فيه.', mPick: 'الشهر',
     mWeek: (a, b) => a + ' إلى ' + b, mTotal: 'ربح الشهر من أسابيعه', mDays: (d, m) => 'الأسابيع تغطي ' + d + ' يوماً من ' + m + '.', mGap: (a, b) => 'لا أسبوع محفوظ بين ' + a + ' و' + b + '.',
     mNone: 'لا أسابيع محفوظة بعد. الصق مبيعات أسبوع واحفظها.', mExact: (v) => 'بالضبط ' + v, mDel: 'احذف الأسبوع', mPrices: (list) => list ? 'بسعر يوم بدايته: ' + list : 'بأسعار اليوم',
     vLead: 'ما تستطيع تغييره، مرتباً بالريال على مبيعاتك المكتوبة الآن. الأرقام لا تعد بربح: حين يرتفع السعر قد تقل الطلبات. ولا تُجمع: رفع السعر وإيقاف الطبق جوابان للخسارة نفسها، وارتفاع سعر المكوّن داخل أكثر من طبق.',
@@ -264,7 +267,7 @@ const X6 = {
     sZero: (n) => n === 1 ? 'One dish of the menu is not on the list: its quantity is zero.' : n + ' dishes of the menu are not on the list: their quantity is zero.',
     sApplyM: 'Use as this month’s sales', sApplyW: 'Save as the week starting', sDone: 'Quantities applied. You can undo.', sWait: 'Answer the lines that need you first.',
     sPeriod: 'You choose the period beside the sales box in the recipe (per month or per week).',
-    moTitle: 'The month from its weeks', moLead: 'Each saved week is priced with the supplier prices of its first day, and counts in the month it starts in.', mPick: 'Month',
+    moTitle: 'The month from its weeks', moLead: 'Each saved period keeps the menu as it was the day you saved it: prices, recipes, channels and VAT, with the supplier prices of its first day. Later edits never change it, and it counts in the month it starts in.', mPick: 'Month',
     mWeek: (a, b) => a + ' to ' + b, mTotal: 'Month’s profit from its weeks', mDays: (d, m) => 'The weeks cover ' + d + ' days of ' + m + '.', mGap: (a, b) => 'No saved week between ' + a + ' and ' + b + '.',
     mNone: 'No saved weeks yet. Paste a week’s sales and save it.', mExact: (v) => 'exactly ' + v, mDel: 'Delete the week', mPrices: (list) => list ? 'at its first day’s price: ' + list : 'with today’s prices',
     vLead: 'What you can change, ranked in riyals on the sales you have typed now. The figures promise nothing: when a price rises, orders can fall. They do not add up: raising a price and stopping a dish are two answers to the same loss, and an ingredient’s rise sits inside several dishes.',
@@ -281,7 +284,7 @@ const X6 = {
     sZero: (n) => n + ' ڈشیں فہرست میں نہیں: ان کی مقدار صفر۔',
     sApplyM: 'اس مہینے کی فروخت کے طور پر لگائیں', sApplyW: 'ہفتے کے طور پر محفوظ کریں جو شروع ہوتا ہے', sDone: 'مقداریں لگ گئیں۔ واپس کر سکتے ہیں۔', sWait: 'پہلے ان سطروں کا جواب دیں جنہیں آپ کی ضرورت ہے۔',
     sPeriod: 'مدت آپ ترکیب میں فروخت کے خانے کے ساتھ چنتے ہیں (ماہانہ یا ہفتہ وار)۔',
-    moTitle: 'ہفتوں سے مہینہ', moLead: 'ہر محفوظ ہفتہ اپنے پہلے دن کی سپلائر قیمتوں پر گنا جاتا ہے، اور اسی مہینے میں جس میں شروع ہو۔', mPick: 'مہینہ',
+    moTitle: 'ہفتوں سے مہینہ', moLead: 'ہر محفوظ مدت اسی مینو پر رہتی ہے جو محفوظ کرنے کے دن تھا: قیمتیں، ترکیبیں، چینلز اور VAT، اور اپنے پہلے دن کی سپلائر قیمتیں۔ بعد کی تبدیلی اسے نہیں بدلتی، اور یہ اسی مہینے میں گنی جاتی ہے جس میں شروع ہو۔', mPick: 'مہینہ',
     mWeek: (a, b) => a + ' سے ' + b, mTotal: 'ہفتوں سے مہینے کا منافع', mDays: (d, m) => 'ہفتے ' + m + ' میں سے ' + d + ' دن کا احاطہ کرتے ہیں۔', mGap: (a, b) => a + ' اور ' + b + ' کے درمیان کوئی ہفتہ محفوظ نہیں۔',
     mNone: 'ابھی کوئی ہفتہ محفوظ نہیں۔ ایک ہفتے کی فروخت پیسٹ کر کے محفوظ کریں۔', mExact: (v) => 'ٹھیک ' + v, mDel: 'ہفتہ حذف کریں', mPrices: (list) => list ? 'پہلے دن کی قیمت پر: ' + list : 'آج کی قیمتوں پر',
     vLead: 'جو آپ بدل سکتے ہیں، ابھی لکھی فروخت پر ریال کے حساب سے ترتیب میں۔ یہ اعداد منافع کا وعدہ نہیں: قیمت بڑھے تو آرڈر کم ہو سکتے ہیں۔ اور انہیں جوڑا نہیں جاتا: قیمت بڑھانا اور ڈش روکنا ایک ہی نقصان کے دو جواب ہیں، اور جزو کی قیمت کئی ڈشوں میں ہے۔',
@@ -302,6 +305,7 @@ const X7 = {
     mWeek: (a, b, n) => a + ' إلى ' + b + ' (' + dayW.ar(n) + ')', mTotal: 'ربح الشهر من فتراته', mDays: (d, m) => 'الفترات تغطي ' + dayW.ar(d) + ' من ' + m + '.', mGap: (a, b) => 'لا فترة محفوظة بين ' + a + ' و' + b + '.',
     mNone: 'لا فترات محفوظة بعد. الصق مبيعات فترة واكتب تاريخيها.', mDel: 'احذف الفترة',
     mInside: (g, a, b, d) => 'تغيّر سعر ' + g + ' من ' + a + ' إلى ' + b + ' في ' + d + ' داخل هذه الفترة، وحُسبت كلها بسعر ' + a + '. لتحسب كل جزء بسعره، احذفها واحفظ قائمة كل جزء وحدها: إلى ما قبل ' + d + '، ومن ' + d + '.',
+    mHeld: (d) => 'محفوظة كما كانت يوم ' + d + '، ولا يغيّرها تعديلك اللاحق.', mLegacy: 'حُفظت قبل أن يحفظ الأداة المنيو مع الفترة، فلا سجل لأسعارها يومها: تُحسب بمنيو اليوم، وقد تختلف عما رأيته حين حفظتها. احذفها واحفظها من جديد إن أردت تثبيتها.', mOverlap: (a, b, c, d) => 'الفترة ' + a + ' إلى ' + b + ' تشترك في أيام مع الفترة ' + c + ' إلى ' + d + '. لا أجمع الشهر حتى تحذف إحداهما، كي لا يُحسب يوم مرتين.',
     mSpill: (n, m) => 'فترة تمتد ' + dayW.ar(n) + ' بعد نهاية الشهر، وربحها كله محسوب في ' + m + '.',
     vLead: 'ما تستطيع تغييره، مرتباً بالريال على مبيعاتك المكتوبة الآن. الأرقام لا تعد بربح: حين يرتفع السعر قد تقل الطلبات. ولا تُجمع: رفع السعر وإيقاف الطبق جوابان للخسارة نفسها، ورفع كل أسعار تطبيق يشمل رفع أطباقه وحدها، وارتفاع سعر المكوّن داخل أكثر من طبق.',
     vPromo: (ch) => 'الخصومات التي تموّلها على ' + ch, vPromoN: (p) => 'تموّل ' + p + ' من سعر كل طلب. هذا ما تأخذه من ربحك على الطلبات الحالية: قلّلها أو أوقفها إن لم تجلب طلبات جديدة. قد تقل الطلبات بدونها.',
@@ -312,7 +316,7 @@ const X7 = {
     vMore: (n) => 'اعرض الباقي (' + n + ')', vLess: 'اعرض أقل', vPushH: 'أطباق تستحق الترويج',
     stMonth: (v) => 'ربح المنيو شهرياً ' + v, stDish: (d, v) => d + ': يبقى ' + v + ' للطبق في المتوسط', stWait: 'أكمل الأرقام الناقصة ليظهر الربح', stLoss: (d, v) => d + ': يخسر ' + v + ' للطبق في المتوسط',
     fNote: 'أشهرك المحفوظة ومنيوك باقية في هذا المتصفح فقط حتى تحفظها في ملف. احفظ الملف لتفتحها على جهاز آخر أو بعد مسح المتصفح.', fSave: 'احفظ في ملف', fLoad: 'افتح ملفاً محفوظاً',
-    fSaved: (n) => 'حُفظ الملف: المنيو وفترات تغطي ' + dayW.ar(n) + '.', fLoaded: (n) => 'فُتح الملف: المنيو و' + n + ' فترة محفوظة. يمكنك التراجع.', fBad: 'هذا ليس ملفاً محفوظاً من ربح المنيو، ولم يتغير شيء.' },
+    fSaved: (n) => 'حُفظ الملف: المنيو وفترات تغطي ' + dayW.ar(n) + '.', fLoaded: (n) => 'فُتح الملف: المنيو و' + n + ' فترة محفوظة. يمكنك التراجع.', fBad: 'هذا ليس ملفاً محفوظاً من ربح المنيو، ولم يتغير شيء.', fOverlap: 'في الملف فترتان تشتركان في أيام، فلم أفتحه كي لا يُحسب يوم مرتين. لم يتغير شيء.' },
   en: { sDates: 'Dates of the list, to keep it in the month', sFrom: 'From', sTo: 'To', bSaveP: 'Save the period', sApplyOnly: 'Use in the recipe only, with no dates',
     sOverlap: (list) => 'These days are already saved: ' + list + '. Change the dates or delete that period from the month.', sBadRange: 'The end is before the start.',
     sKept: (n, per) => 'Period saved (' + dayW.en(n) + '). The recipe’s quantities stay as they are, since they are per ' + per + '.', sDoneP: (n) => 'Period saved (' + dayW.en(n) + ') and its quantities used in the recipe. You can undo.', perM: 'month', perW: 'week',
@@ -320,6 +324,7 @@ const X7 = {
     mWeek: (a, b, n) => a + ' to ' + b + ' (' + dayW.en(n) + ')', mTotal: 'Month’s profit from its periods', mDays: (d, m) => 'The periods cover ' + dayW.en(d) + ' of ' + m + '.', mGap: (a, b) => 'No saved period between ' + a + ' and ' + b + '.',
     mNone: 'No saved periods yet. Paste a period’s sales and type its dates.', mDel: 'Delete the period',
     mInside: (g, a, b, d) => g + ' went from ' + a + ' to ' + b + ' on ' + d + ', inside this period; all of it is priced at ' + a + '. To price each part at its own price, delete it and save each part’s list on its own: up to the day before ' + d + ', and from ' + d + '.',
+    mHeld: (d) => 'Kept as it was on ' + d + '; later edits do not change it.', mLegacy: 'Saved before the tool kept the menu with each period, so there is no record of its prices that day: it is counted with today’s menu and may differ from what you saw when you saved it. Delete it and save it again to fix it.', mOverlap: (a, b, c, d) => 'The period ' + a + ' to ' + b + ' shares days with ' + c + ' to ' + d + '. The month has no total until you delete one, so no day counts twice.',
     mSpill: (n, m) => 'A period runs ' + dayW.en(n) + ' past the month’s end; all its profit counts in ' + m + '.',
     vLead: 'What you can change, ranked in riyals on the sales you have typed now. The figures promise nothing: when a price rises, orders can fall. They do not add up: raising a price and stopping a dish are two answers to the same loss, raising a whole app includes raising its single dishes, and an ingredient’s rise sits inside several dishes.',
     vPromo: (ch) => 'The discounts you fund on ' + ch, vPromoN: (p) => 'You fund ' + p + ' of each order’s price. This is what they take from your profit on today’s orders: cut or stop them if they bring no new orders. Orders can fall without them.',
@@ -330,7 +335,7 @@ const X7 = {
     vMore: (n) => 'Show the rest (' + n + ')', vLess: 'Show fewer', vPushH: 'Dishes worth pushing',
     stMonth: (v) => 'Menu profit a month ' + v, stDish: (d, v) => d + ': keeps ' + v + ' a dish on average', stWait: 'Fill in the missing figures to see the profit', stLoss: (d, v) => d + ': loses ' + v + ' a dish on average',
     fNote: 'Your saved months and your menu stay in this browser only until you save them to a file. Save the file to open them on another device or after clearing the browser.', fSave: 'Save to a file', fLoad: 'Open a saved file',
-    fSaved: (n) => 'File saved: the menu and ' + dayW.en(n) + ' of periods.', fLoaded: (n) => 'File opened: the menu and ' + n + (n === 1 ? ' saved period' : ' saved periods') + '. You can undo.', fBad: 'This is not a file saved from Menu Profit; nothing changed.' },
+    fSaved: (n) => 'File saved: the menu and ' + dayW.en(n) + ' of periods.', fLoaded: (n) => 'File opened: the menu and ' + n + (n === 1 ? ' saved period' : ' saved periods') + '. You can undo.', fBad: 'This is not a file saved from Menu Profit; nothing changed.', fOverlap: 'Two periods in the file share days, so it was not opened: no day may count twice. Nothing changed.' },
   ur: { sDates: 'فہرست کی تاریخیں، تاکہ مہینے میں محفوظ ہو', sFrom: 'سے', sTo: 'تک', bSaveP: 'مدت محفوظ کریں', sApplyOnly: 'صرف ترکیب میں لگائیں، بغیر تاریخ',
     sOverlap: (list) => 'یہ دن پہلے سے محفوظ ہیں: ' + list + '۔ تاریخیں بدلیں یا وہ مدت مہینے سے حذف کریں۔', sBadRange: 'اختتام کی تاریخ آغاز سے پہلے ہے۔',
     sKept: (n, per) => 'مدت محفوظ ہو گئی (' + dayW.ur(n) + ')۔ ترکیب کی مقداریں ویسی ہی رہیں کیونکہ وہ فی ' + per + ' ہیں۔', sDoneP: (n) => 'مدت محفوظ ہو گئی (' + dayW.ur(n) + ') اور اس کی مقداریں ترکیب میں لگ گئیں۔ واپس کر سکتے ہیں۔', perM: 'مہینہ', perW: 'ہفتہ',
@@ -338,6 +343,7 @@ const X7 = {
     mWeek: (a, b, n) => a + ' سے ' + b + ' (' + dayW.ur(n) + ')', mTotal: 'مدتوں سے مہینے کا منافع', mDays: (d, m) => 'مدتیں ' + m + ' میں سے ' + dayW.ur(d) + ' کا احاطہ کرتی ہیں۔', mGap: (a, b) => a + ' اور ' + b + ' کے درمیان کوئی مدت محفوظ نہیں۔',
     mNone: 'ابھی کوئی مدت محفوظ نہیں۔ ایک مدت کی فروخت پیسٹ کریں اور تاریخیں لکھیں۔', mDel: 'مدت حذف کریں',
     mInside: (g, a, b, d) => g + ' کی قیمت ' + d + ' کو ' + a + ' سے ' + b + ' ہوئی، اسی مدت کے اندر؛ پوری مدت ' + a + ' پر گنی گئی۔ ہر حصہ اپنی قیمت پر گننے کے لیے اسے حذف کریں اور ہر حصے کی فہرست الگ محفوظ کریں: ' + d + ' سے پہلے تک، اور ' + d + ' سے۔',
+    mHeld: (d) => d + ' کو جیسی تھی ویسی محفوظ؛ بعد کی تبدیلی اسے نہیں بدلتی۔', mLegacy: 'یہ اس سے پہلے محفوظ ہوئی جب ٹول ہر مدت کے ساتھ مینو رکھتا تھا، اس لیے اس دن کی قیمتوں کا ریکارڈ نہیں: یہ آج کے مینو سے گنی جاتی ہے اور محفوظ کرتے وقت دیکھے گئے سے مختلف ہو سکتی ہے۔ ٹھیک کرنے کے لیے اسے حذف کر کے دوبارہ محفوظ کریں۔', mOverlap: (a, b, c, d) => 'مدت ' + a + ' سے ' + b + ' کے کچھ دن ' + c + ' سے ' + d + ' والی مدت میں بھی ہیں۔ ایک حذف کرنے تک مہینے کا کل نہیں، تاکہ کوئی دن دو بار نہ گنا جائے۔',
     mSpill: (n, m) => 'ایک مدت مہینے کے بعد ' + dayW.ur(n) + ' چلتی ہے؛ اس کا پورا منافع ' + m + ' میں گنا گیا۔',
     vLead: 'جو آپ بدل سکتے ہیں، ابھی لکھی فروخت پر ریال کے حساب سے ترتیب میں۔ یہ اعداد منافع کا وعدہ نہیں: قیمت بڑھے تو آرڈر کم ہو سکتے ہیں۔ اور انہیں جوڑا نہیں جاتا: قیمت بڑھانا اور ڈش روکنا ایک ہی نقصان کے دو جواب ہیں، پوری ایپ کی قیمتیں بڑھانے میں اس کی الگ ڈشیں شامل ہیں، اور جزو کی قیمت کئی ڈشوں میں ہے۔',
     vPromo: (ch) => ch + ' پر آپ کے دیے ڈسکاؤنٹ', vPromoN: (p) => 'آپ ہر آرڈر کی قیمت کا ' + p + ' دیتے ہیں۔ موجودہ آرڈروں پر یہ آپ کے منافع سے اتنا لیتے ہیں: نئے آرڈر نہ لائیں تو کم یا بند کریں۔ ان کے بغیر آرڈر کم ہو سکتے ہیں۔',
@@ -348,7 +354,7 @@ const X7 = {
     vMore: (n) => 'باقی دکھائیں (' + n + ')', vLess: 'کم دکھائیں', vPushH: 'آگے بڑھانے کے لائق ڈشیں',
     stMonth: (v) => 'مینو کا ماہانہ منافع ' + v, stDish: (d, v) => d + ': اوسطاً فی ڈش ' + v + ' بچتا ہے', stWait: 'منافع دیکھنے کے لیے کمی والے اعداد پورے کریں', stLoss: (d, v) => d + ': اوسطاً فی ڈش ' + v + ' نقصان',
     fNote: 'آپ کے محفوظ مہینے اور مینو صرف اسی براؤزر میں ہیں جب تک آپ انہیں فائل میں محفوظ نہ کریں۔ دوسرے آلے پر یا براؤزر صاف کرنے کے بعد کھولنے کے لیے فائل محفوظ کریں۔', fSave: 'فائل میں محفوظ کریں', fLoad: 'محفوظ فائل کھولیں',
-    fSaved: (n) => 'فائل محفوظ ہو گئی: مینو اور ' + dayW.ur(n) + ' کی مدتیں۔', fLoaded: (n) => 'فائل کھل گئی: مینو اور ' + n + ' محفوظ مدتیں۔ واپس کر سکتے ہیں۔', fBad: 'یہ مینو کا منافع سے محفوظ فائل نہیں؛ کچھ نہیں بدلا۔' }
+    fSaved: (n) => 'فائل محفوظ ہو گئی: مینو اور ' + dayW.ur(n) + ' کی مدتیں۔', fLoaded: (n) => 'فائل کھل گئی: مینو اور ' + n + ' محفوظ مدتیں۔ واپس کر سکتے ہیں۔', fBad: 'یہ مینو کا منافع سے محفوظ فائل نہیں؛ کچھ نہیں بدلا۔', fOverlap: 'فائل میں دو مدتوں کے کچھ دن ایک ہی ہیں، اس لیے نہیں کھولی گئی: کوئی دن دو بار نہیں گنا جا سکتا۔ کچھ نہیں بدلا۔' }
 };
 Object.keys(X).forEach((l) => Object.assign(D[l], X[l], X3[l], X6[l], X7[l]));
 D.ar.perAria = 'المبيعات المكتوبة عن شهر أم أسبوع'; D.en.perAria = 'Sales typed for a month or a week'; D.ur.perAria = 'لکھی گئی فروخت مہینے کی ہے یا ہفتے کی';
@@ -705,12 +711,12 @@ function drawImport() {
   let okRead = false;
   if (!res.problems.length || res.asks.length || res.conflicts.length) {
     okRead = DK.readCheck(holder, { rows: res.rows, total: res.total, totalLabel: colName('packPrice'), fmtTotal: (v) => M(v),
-      asks: res.asks.map((a) => ({ key: a.key, column: colName(a.col), raw: a.raw, dot: a.dot, comma: a.comma })), conflicts: res.conflicts.map((c) => ({ column: colName(c.col), a: c.a, b: c.b })),
+      asks: res.asks.map((a) => ({ key: a.key, kind: a.kind, column: colName(a.col), raw: a.raw, dot: a.dot, comma: a.comma, frac: a.frac, pct: a.pct })), conflicts: res.conflicts.map((c) => ({ column: colName(c.col), a: c.a, b: c.b })),
       confirmed: imp.confirmed, onStyle: (k, s) => { imp.picks[k] = s; imp.confirmed = null; readImport(); }, onConfirm: (y) => { imp.confirmed = y; drawImport(); } });
   } else holder.hidden = true;
   const can = okRead && imp.confirmed === true && !res.problems.length && res.dishes && res.dishes.length > 0;
   go.disabled = !can || closed;
-  $('#impNote').textContent = can ? (res.dishes.length > OWN_MAX && !DK.entitled() ? T('impCap', OWN_MAX) : '') : T('impWait');
+  $('#impNote').textContent = (can ? (res.dishes.length > OWN_MAX && !DK.entitled() ? T('impCap', OWN_MAX) : '') : T('impWait')) + (res.skipped || []).map((x) => ' ' + T('impSkip', x.row, x.raw)).join('');
 }
 function readImport() { imp.text = $('#impText').value; imp.res = E.parseTable(imp.text, imp.picks); drawImport(); }
 
@@ -958,7 +964,7 @@ function applySales(dated) {
   let msg = T('sDone');
   if (dated) {
     const a = sales.start, b = sales.end, n = E.daysIn(a, b), fit = fitsRecipe(a, b);
-    S.weeks = (S.weeks || []).concat([{ id: 'p' + a + '_' + b, start: a, end: b, qty: q }]); monthSel = a.slice(0, 7);
+    S.weeks = (S.weeks || []).concat([{ id: 'p' + a + '_' + b, start: a, end: b, qty: q, menu: E.snapMenu(S), saved: todayIso() }]); monthSel = a.slice(0, 7);
     if (fit) S.dishes.forEach((d) => { d.qty = q[d.id]; });
     msg = fit ? T('sDoneP', n) : T('sKept', n, T(S.period === 'week' ? 'perW' : 'perM'));
   } else S.dishes.forEach((d) => { d.qty = q[d.id]; });
@@ -971,8 +977,9 @@ function drawMonth() {
   const m = E.monthResult(S, monthSel), X = (v) => esc(T('mExact', E.money(L(), v, 2)));
   let h = '<label class="sub">' + esc(T('mPick')) + ' <select class="plain" id="monthSel">' + months.map((x) => '<option value="' + x + '"' + (x === monthSel ? ' selected' : '') + '>' + esc(mShow(x)) + '</option>').join('') + '</select></label><ul class="weeks">';
   m.weeks.forEach((w) => { const ins = w.inside.map((g) => T('mInside', nm(g.name), M(g.used), M(g.price), dShow(g.from))).join(' ');
-    h += '<li><span>' + esc(T('mWeek', dShow(w.start), dShow(w.end), w.days)) + (ins ? '<small class="need" style="display:block">' + esc(ins) + '</small>' : '') + '<small style="display:block">' + esc(T('mPrices', w.prices.filter((p) => (S.priceLog || []).some((e) => e.key === p.key)).map((p) => nm(p.name) + ' ' + M(p.price) + ' ' + T('vPack', E.plain(p.packSize), (T('units') || {})[p.packUnit] || p.packUnit)).join('، '))) + '</small></span><span class="v">' + (w.ok ? esc(M(w.profit, 0)) + '<small style="display:block">' + X(w.profit) + '</small>' : '—') + '</span><span><button type="button" class="sm ghost" data-wdel="' + esc(w.id || w.start) + '">' + esc(T('mDel')) + '</button></span></li>'; });
+    h += '<li><span>' + esc(T('mWeek', dShow(w.start), dShow(w.end), w.days)) + (ins ? '<small class="need" style="display:block">' + esc(ins) + '</small>' : '') + (w.held ? (w.saved ? '<small style="display:block" data-held>' + esc(T('mHeld', dShow(w.saved))) + '</small>' : '') : '<small class="need" style="display:block" data-legacy>' + esc(T('mLegacy')) + '</small>') + '<small style="display:block">' + esc(T('mPrices', w.prices.filter((p) => (S.priceLog || []).some((e) => e.key === p.key)).map((p) => nm(p.name) + ' ' + M(p.price) + ' ' + T('vPack', E.plain(p.packSize), (T('units') || {})[p.packUnit] || p.packUnit)).join('، '))) + '</small></span><span class="v">' + (w.ok ? esc(M(w.profit, 0)) + '<small style="display:block">' + X(w.profit) + '</small>' : '—') + '</span><span><button type="button" class="sm ghost" data-wdel="' + esc(w.id || w.start) + '">' + esc(T('mDel')) + '</button></span></li>'; });
   h += '</ul>';
+  m.overlap.forEach((o) => { h += '<p class="need" role="alert" data-overlap>' + esc(T('mOverlap', dShow(o.start), dShow(o.end), dShow(o.other.start), dShow(o.other.end))) + '</p>'; });
   if (m.ok) h += '<div class="mtot"><b>' + esc(T('mTotal')) + '</b><span class="v">' + esc(M(m.profit, 0)) + '<small style="display:block">' + X(m.profit) + '</small></span></div>';
   h += '<p class="note">' + esc(T('mDays', m.days, m.daysInMonth)) + (m.gaps.map((g) => ' ' + T('mGap', dShow(g.after), dShow(g.before))).join('')) + m.spill.map((x) => ' ' + T('mSpill', x.out, mShow(monthSel))).join('') + '</p>';
   out.innerHTML = h; lockIfClosed();
@@ -1015,13 +1022,15 @@ const fileState = (o) => {
   const isDay = (x) => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x);
   if (o.S.weeks !== undefined && (!Array.isArray(o.S.weeks) || !o.S.weeks.every((w) => w && isDay(w.start) && (w.end === undefined || isDay(w.end)) && w.qty && typeof w.qty === 'object'))) return null;
   if (o.S.priceLog !== undefined && (!Array.isArray(o.S.priceLog) || !o.S.priceLog.every((l) => l && isDay(l.from) && typeof l.key === 'string'))) return null;
+  if ((o.S.weeks || []).some((w) => w.menu !== undefined && !E.heldMenu(w))) return null;
+  const W = o.S.weeks || []; if (W.some((w, i) => E.overlaps({ weeks: W.filter((x, j) => j !== i) }, w.start, E.periodEnd(w)).length)) return 'overlap';
   return o.S;
 };
 $('#fileLoad').addEventListener('change', (e) => {
   const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f || closed) return;
   f.text().then((txt) => {
     let st = null; try { st = fileState(JSON.parse(txt)); } catch (err) { st = null; }
-    if (!st) { $('#fileMsg').textContent = T('fBad'); return; }
+    if (!st || st === 'overlap') { $('#fileMsg').textContent = T(st === 'overlap' ? 'fOverlap' : 'fBad'); return; }
     const before = clone(S); S = E.withIds(st); sel = 0; prev = before; drawAll(); persist(); $('#fileMsg').textContent = T('fLoaded', (S.weeks || []).length);
   }).catch(() => { $('#fileMsg').textContent = T('fBad'); });
 });
