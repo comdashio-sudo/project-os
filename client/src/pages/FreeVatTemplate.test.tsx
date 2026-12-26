@@ -6,7 +6,7 @@ import path from "node:path";
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import FreeVatTemplate, { FREE_VAT_TEMPLATE_FILE } from "./FreeVatTemplate";
-import { ownFileOpen } from "@shared/storeCatalog";
+import { pageGate } from "@shared/storeCatalog";
 
 const state = vi.hoisted(() => ({ language: "ar" as "ar" | "en" | "ur" }));
 vi.mock("@/components/LanguageToggle", () => ({ LanguageToggle: () => <button type="button">Language</button> }));
@@ -28,13 +28,15 @@ describe("the free VAT invoice-check template page (owner, 2026-12-23)", () => {
     expect(container.textContent).not.toMatch(/تسجيل الدخول|sign in/i);
   });
 
-  it("while Zero Data Entry is closed to the buyer's own file, offers its sample, never a week on the buyer's files (coordinator, 2026-12-24)", () => {
-    expect(ownFileOpen("ZERO_DATA_ENTRY")).toBe(false); // when it opens, the page says «a week on your files» again: turn this test round then
+  it("while Zero Data Entry's page offers the e-invoice checker, says so: XML files free now, sale not open, never a sample only or a week (coordinator, 2026-12-25)", () => {
+    expect(pageGate("ZERO_DATA_ENTRY")).toBe("ZDE_XML"); // when that gate closes, the page goes back to its reader's words: turn this test round then
     for (const language of ["ar", "en", "ur"] as const) {
       state.language = language;
       const { container, unmount } = render(<FreeVatTemplate />);
-      expect(container.textContent).not.toMatch(/جرّبه أسبوعاً على ملفاتك|for a week on your files|ایک ہفتہ آزمائیں/);
-      expect(container.textContent).toMatch(/مثال جاهز|ready sample|تیار نمونے/);
+      const line = container.querySelector("[data-zde-line]")?.textContent ?? "";
+      expect(line).toMatch(/XML/);
+      expect(line).toMatch(/البيع لم يُفتح بعد|sale has not opened yet|فروخت ابھی شروع نہیں ہوئی/);
+      expect(line).not.toMatch(/مثال جاهز|ready sample|تیار نمونے|قريباً|opens soon|جلد کھلے|أسبوعاً|for a week|ایک ہفتہ|PDF|Word/);
       unmount();
     }
   });
