@@ -2,7 +2,7 @@
 // one line per invoice that needs sending back, its cause in plain words, the other differences that follow from it folded under it, the riyals at
 // stake, sorted largest first, with differences of a halala or two at the end. Nothing here changes a figure: every number is the engine's.
 import { formatNumber } from "@/components/ds/format";
-export type Finding = { level: "fault" | "question"; code: string; files: string[]; seller?: string; invoice?: string; ar: string; says?: string; should?: string };
+export type Finding = { level: "fault" | "question"; notice?: true; more?: string[]; code: string; files: string[]; seller?: string; invoice?: string; ar: string; says?: string; should?: string };
 export type Cause = { lead: Finding; follows: Finding[] };
 export type InvoiceRow = { key: string; invoice?: string; seller?: string; files: string[]; causes: Cause[]; amount: number; vat: number; rounding: boolean; withVat: boolean; message: string };
 
