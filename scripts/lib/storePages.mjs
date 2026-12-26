@@ -135,7 +135,6 @@ export const DRAWN_PAGES = [
   { path: "/services/website-test", page: "src/pages/ServiceSiteTest.tsx", file: "store-pages/_services-website-test.html" },
   { path: "/services/app-repair", page: "src/pages/ServiceAppRepair.tsx", file: "store-pages/_services-app-repair.html" },
   { path: "/services/cv", page: "src/pages/ServiceCv.tsx", file: "store-pages/_services-cv.html" },
-  { path: "/services/company-and-investor-decks", page: "src/pages/ServiceDecks.tsx", file: "store-pages/_services-company-and-investor-decks.html" },
 ];
 
 /** What the browser-only code of the pages reads while they are drawn at build time: an empty storage, no stored language, no motion preference. */

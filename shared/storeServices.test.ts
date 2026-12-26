@@ -38,7 +38,7 @@ describe("the done-for-you services (owner, 2026-12-24)", () => {
   });
 
   it("the AI services: all eight the owner asked for, the branch closing and the three he added on 2026-12-26, each in its true state, with a price only through a service that has an approved one", () => {
-    expect(Object.fromEntries(AI_SERVICES.map(item => [item.id, item.state]))).toEqual({ AI_EMPLOYEE: "open", AI_DOCUMENTS: "open", AI_APPS: "quote", AI_APP_REPAIR: "quote", AI_SITE_TEST: "quote", BRANCH_CLOSING: "soon", AI_ADS: "soon", PRESENTATIONS: "open", PRODUCT_PICTURES: "soon", CV_WRITING: "open", AI_SUPPORT: "soon", AI_VISIBILITY: "soon" });
+    expect(Object.fromEntries(AI_SERVICES.map(item => [item.id, item.state]))).toEqual({ AI_EMPLOYEE: "open", AI_DOCUMENTS: "open", AI_APPS: "quote", AI_APP_REPAIR: "quote", AI_SITE_TEST: "quote", BRANCH_CLOSING: "soon", AI_ADS: "soon", PRESENTATIONS: "soon", PRODUCT_PICTURES: "soon", CV_WRITING: "open", AI_SUPPORT: "soon", AI_VISIBILITY: "soon" });
     expect(Object.keys(AI_PAGES).sort()).toEqual(AI_SERVICES.map(item => item.id).sort());
     for (const item of AI_SERVICES) {
       const page = AI_PAGES[item.id];
@@ -54,17 +54,15 @@ describe("the done-for-you services (owner, 2026-12-24)", () => {
     expect(words(AI_PAGES).join(" ")).not.toMatch(/ريال|SAR|\d{3,}/);
   });
 
-  it("the CV and the two decks cost what the owner approved with the VAT in it, and nothing adds to it (2026-12-26: 79, 129 and 344)", () => {
-    expect(FLAT_SERVICES.map(item => [item.id, item.of, item.totalHalalas, item.days])).toEqual([["CV_ONE_LANGUAGE", "CV_WRITING", 7900, 2], ["CV_TWO_LANGUAGES", "CV_WRITING", 12900, 2], ["COMPANY_PROFILE", "PRESENTATIONS", 34400, 4], ["INVESTOR_DECK", "PRESENTATIONS", 34400, 4]]);
+  it("the CV costs what the owner approved with the VAT in it, and nothing adds to it (2026-12-26: 79 and 129)", () => {
+    expect(FLAT_SERVICES.map(item => [item.id, item.of, item.totalHalalas, item.days])).toEqual([["CV_ONE_LANGUAGE", "CV_WRITING", 7900, 2], ["CV_TWO_LANGUAGES", "CV_WRITING", 12900, 2]]);
     // the part before the VAT and the VAT on it make the total to the halala
-    expect(FLAT_SERVICES.map(flatBefore)).toEqual([6870, 11217, 29913, 29913]);
+    expect(FLAT_SERVICES.map(flatBefore)).toEqual([6870, 11217]);
     for (const item of FLAT_SERVICES) {
       expect(Math.abs(item.totalHalalas - flatBefore(item) * 1.15)).toBeLessThan(1);
       expect(serviceById(item.id)).toBeNull(); expect(flatById(item.id)).toBe(item);
       for (const lang of ["ar", "en", "ur"] as const) { expect(item.name[lang].length).toBeGreaterThan(3); expect(item.kind[lang].length).toBeGreaterThan(3); }
     }
-    // the decks are for these two kinds only: nothing invites a trainer or a teacher to order one
-    expect(words([AI_PAGES.PRESENTATIONS, LEAD_SERVICES.find(item => item.id === "presentations"), AI_SERVICES.find(item => item.id === "PRESENTATIONS")]).join(" ")).not.toMatch(/مدرب|معلم|درس|دورة|trainer|teacher|lesson|course|استاد|ٹرینر|سبق/i);
   });
 
   it("takes the store's own price row only where the service has one, an open offer included", () => {

@@ -60,8 +60,4 @@ export const SERVICE_PAGE_SEO: Readonly<Record<string, SeoEntry>> = {
     { ar: "كتابة سيرة ذاتية بالعربية والإنجليزية | DASHIO", en: "CV writing in Arabic and English | DASHIO", ur: "عربی اور انگریزی میں سی وی لکھوائیں | DASHIO" },
     { ar: "نسألك عن عملك ونكتب خبرتك بأرقامك أنت، بلا خبرة لم تذكرها. شاهد سيرة موظف وسيرة معلمة قبل وبعد، واستلم ملف Word تعدّله ونسخة PDF.", en: "We ask about your work and write your experience with your own figures, and add nothing you did not say. See two CVs before and after. Word and PDF files.", ur: "ہم آپ کے کام کے بارے میں پوچھ کر تجربہ آپ کے اپنے اعداد سے لکھتے ہیں، اپنی طرف سے کچھ نہیں جوڑتے۔ دو سی وی پہلے اور بعد دیکھیں۔ Word اور PDF فائل۔" },
   ),
-  "/services/company-and-investor-decks": e(
-    { ar: "ملف تعريفي لشركة وعرض مستثمرين PowerPoint | DASHIO", en: "Company profile and investor deck, PowerPoint | DASHIO", ur: "کمپنی پروفائل اور سرمایہ کاروں کی پریزنٹیشن | DASHIO" },
-    { ar: "نراجع أرقامك مع بعضها قبل التصميم ونسألك عمّا لا يتفق، ثم تستلم ملف PowerPoint تعدّله ونسخة PDF للجوال. شاهد عينتين وافتح ملف العينة.", en: "We check your figures against each other before the design and ask about any that disagree. You get an editable PowerPoint and a PDF. See two samples.", ur: "ڈیزائن سے پہلے ہم آپ کے اعداد آپس میں ملاتے اور فرق پر پوچھتے ہیں، پھر قابلِ ترمیم PowerPoint اور PDF دیتے ہیں۔ دو نمونے دیکھیں۔" },
-  ),
 };

@@ -10,7 +10,6 @@ vi.mock("@/components/LanguageToggle", () => ({ LanguageToggle: () => <button ty
 vi.mock("wouter", () => ({ Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a>, useParams: () => ({}), useLocation: () => ["/services/cv", vi.fn()] }));
 vi.mock("@/lib/trpc", () => ({ trpc: { storeCommerce: { storefront: { useQuery: () => ({ data: { items: [] }, isError: false }) }, lead: { useMutation: () => ({ mutate: state.mutate, isPending: false, isSuccess: state.sent, error: null }) } } } }));
 import ServiceCv from "./ServiceCv";
-import ServiceDecks from "./ServiceDecks";
 
 afterEach(() => { cleanup(); state.language = "ar"; state.sent = false; state.mutate.mockClear(); });
 const LANGUAGES = ["ar", "en", "ur"] as const;
@@ -51,20 +50,8 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
     expect(container.textContent).toContain("لا يوجد طلب مستعجل لهذه الخدمة الآن");
   });
 
-  it("the decks: 344 everywhere, two kinds only, both samples open slide by slide, and the figures check is shown on the sample", () => {
-    const { container } = render(<ServiceDecks />);
-    expect(Array.from(container.querySelectorAll("[data-flat] b")).map(price => price.textContent?.replace(/\D/g, ""))).toEqual(["344", "344", "344"]);
-    expect(container.querySelector("main")?.textContent).not.toMatch(/مدرب|معلم|درس |دورة/);
-    fireEvent.click(container.querySelectorAll(".dx-tabs button")[1]); fireEvent.click(container.querySelectorAll(".fl-strip button")[2]);
-    expect(container.querySelector(".fl-deck figure img")?.getAttribute("src")).toBe("/store/samples/decks/investor-05.webp");
-    expect(container.querySelector(".fl-deck figcaption")?.textContent).toBe("شريحة 5: المبيعات كل ربع");
-    expect(container.querySelectorAll("[data-checks] > li")).toHaveLength(2);
-    fireEvent.click(container.querySelectorAll('[data-cta="order-this"]')[1]);
-    expect(form(container).querySelector(".sv-chosen")?.textContent).toMatch(/عرض للمستثمرين.*344.*شامل الضريبة.*4 أيام عمل/);
-  });
-
-  it("every picture and file on both pages is there, in the three languages, and no Arabic is left on the English pages", () => {
-    for (const Page of [ServiceCv, ServiceDecks]) for (const language of LANGUAGES) {
+  it("every picture and file on the page is there, in the three languages, and no Arabic is left on the English page", () => {
+    for (const Page of [ServiceCv]) for (const language of LANGUAGES) {
       state.language = language;
       const { container } = render(<Page />);
       for (const tab of [0, 1]) {
