@@ -119,7 +119,7 @@ describe("the done-for-you services (owner, 2026-12-24)", () => {
   });
 
   it("writes the days as each language does", () => {
-    expect([2, 3, 10].map(days => workingDays(days, "ar"))).toEqual(["يوما عمل", "3 أيام عمل", "10 أيام عمل"]);
+    expect([2, 3, 10].map(days => workingDays(days, "ar"))).toEqual(["يومان (2) من أيام العمل", "3 أيام عمل", "10 أيام عمل"]);
     expect([1, 5].map(days => workingDays(days, "en"))).toEqual(["1 working day", "5 working days"]);
     expect(workingDays(5, "ur")).toBe("5 کاروباری دن");
   });

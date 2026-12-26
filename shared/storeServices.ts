@@ -27,7 +27,7 @@ export const SERVICE_GROUPS: readonly ServiceGroup[] = [
 ];
 
 export const STORE_SERVICES: readonly StoreService[] = [
-  { id: "SCHEDULE_CHECK", group: "planning", halalas: 41900, days: 2, name: w("مراجعة جودة الجدول قبل التقديم", "Schedule quality check before you submit", "جمع کرانے سے پہلے شیڈول کے معیار کی جانچ") },
+  { id: "SCHEDULE_CHECK", group: "planning", halalas: 41900, days: 2, name: w("مراجعة جودة الجدول الزمني (P6) قبل التقديم", "Project schedule (P6) quality check before you submit", "جمع کرانے سے پہلے پروجیکٹ شیڈول (P6) کے معیار کی جانچ") },
   { id: "P6_MONTHLY_UPDATE", group: "planning", halalas: 41900, days: 3, priced: true, name: w("تحليل الجدول وتقرير التقدم والتأخير", "Schedule analysis with a progress and delay report", "شیڈول کا تجزیہ اور پیش رفت و تاخیر کی رپورٹ") },
   { id: "P6_SMALL", group: "planning", halalas: 111900, days: 5, priced: true, name: w("جدول P6 أساسي حتى 300 نشاط", "P6 baseline schedule, up to 300 activities", "P6 بنیادی شیڈول، 300 سرگرمیوں تک") },
   { id: "P6_MEDIUM", group: "planning", halalas: 277900, days: 10, priced: true, name: w("جدول P6 حتى 1,000 نشاط بالموارد والتكلفة", "P6 schedule up to 1,000 activities, with resources and cost", "P6 شیڈول 1,000 سرگرمیوں تک، وسائل اور لاگت کے ساتھ") },
@@ -120,5 +120,5 @@ export const speedDays = (service: Pick<StoreService, "days">, speed: ServiceSpe
 export function workingDays(days: number, language: CatalogLanguage): string {
   if (language === "en") return `${days} working ${days === 1 ? "day" : "days"}`;
   if (language === "ur") return `${days} کاروباری دن`;
-  return days === 1 ? "يوم عمل واحد" : days === 2 ? "يوما عمل" : days <= 10 ? `${days} أيام عمل` : `${days} يوم عمل`;
+  return days === 1 ? "يوم عمل واحد" : days === 2 ? "يومان (2) من أيام العمل" : days <= 10 ? `${days} أيام عمل` : `${days} يوم عمل`;
 }

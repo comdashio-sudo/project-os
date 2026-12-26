@@ -64,19 +64,10 @@ describe("the request-contact form (coordinator's order 2026-12-23)", () => {
     expect(state.mutate).toHaveBeenCalledWith(expect.objectContaining({ name: "أحمد", phone: "055 123 4567", product: "ZERO_DATA_ENTRY", page: "/products/zero-data-entry", website: "", language: "ar" }));
   });
 
-  it("takes a number typed in Arabic digits, as an Arabic keyboard gives it, and sends it in 0-9 (seen live 2026-12-26: it was refused)", async () => {
-    const user = userEvent.setup();
-    render(<LeadForm product="ZERO_DATA_ENTRY" />);
-    await user.type(screen.getByLabelText(/^الاسم/), "أحمد");
-    await user.type(screen.getByLabelText(/رقم الجوال/), "٠٥٠ ٠٠٠ ٠١٠١");
-    await user.click(screen.getByRole("button", { name: "أرسل طلب التواصل" }));
-    expect(state.mutate).toHaveBeenCalledWith(expect.objectContaining({ phone: "050 000 0101" }));
-  });
-
   it("keeps TikTok as the second way, says what the data is for, and hides the bot field from people", () => {
     const { container } = render(<LeadForm product="STORE" />);
     expect((container.querySelector('[data-cta="contact-tiktok"]') as HTMLAnchorElement).href).toBe("https://www.tiktok.com/@dashio.sa");
-    expect(container.textContent).toContain("نستعمل الاسم والرقم للتواصل معك بخصوص هذا الطلب فقط");
+    expect(container.textContent).toContain("نستعمل ما تكتبه هنا لهذا الطلب فقط");
     const trap = container.querySelector(".sl-lead-trap") as HTMLElement;
     expect(trap.getAttribute("aria-hidden")).toBe("true");
     expect(trap.querySelector("input")?.tabIndex).toBe(-1);

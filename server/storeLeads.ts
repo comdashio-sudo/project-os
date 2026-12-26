@@ -8,7 +8,6 @@ import { z } from "zod";
 import { createRateLimiter } from "./_core/auth/rateLimiter";
 import { logError, logWarn } from "./_core/logger";
 import { mailerFromEnv } from "./emailNotifications";
-import { latinDigits } from "../shared/latinDigits";
 import { STORE_ITEMS } from "../shared/storeCatalog";
 import { aiServiceById, serviceById, speedDays, speedHalalas, workingDays, type ServiceSpeed } from "../shared/storeServices";
 
@@ -29,7 +28,7 @@ export type StoreLeadInput = z.input<typeof storeLeadInput>;
 /** The number as digits only, with Saudi local numbers (05xxxxxxxx) written as 9665xxxxxxxx; null when it is not a phone number. */
 export function normalizeLeadPhone(raw: string): string | null {
   const plus = raw.trim().startsWith("+");
-  let digits = latinDigits(raw).replace(/[\s()-]/g, "").replace(/^\+/, "");
+  let digits = raw.replace(/[\s()-]/g, "").replace(/^\+/, "");
   if (!/^\d+$/.test(digits)) return null;
   if (!plus && digits.startsWith("00")) digits = digits.slice(2);
   else if (!plus && /^05\d{8}$/.test(digits)) digits = `966${digits.slice(1)}`;

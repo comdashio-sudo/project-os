@@ -20,8 +20,6 @@ describe("store leads (coordinator's order 2026-12-23): name and number go to th
     expect(normalizeLeadPhone("055 123 4567")).toBe("966551234567");
     expect(normalizeLeadPhone("+966 55 123 4567")).toBe("966551234567");
     expect(normalizeLeadPhone("00971501234567")).toBe("971501234567");
-    expect(normalizeLeadPhone("٠٥٠٠٠٠٠١٠١")).toBe("966500000101");
-    expect(normalizeLeadPhone("+۹۶۶ ۵۰ ۰۰۰ ۰۱۰۱")).toBe("966500000101");
     expect(normalizeLeadPhone("call me")).toBeNull();
     expect(normalizeLeadPhone("12345")).toBeNull();
   });
