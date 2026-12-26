@@ -14,11 +14,12 @@ export const CLOSING_DAY = "2026-12-21";
 export const CLOSING_REPORT = "/store/samples/branch-closing-report.xlsx";
 /** What the held branch wrote as its total, against what its own lines add up to. */
 export const HELD = { branch: "jeddah", written: 17680, adds: 17180 } as const;
-/** Run on real Windows machines on 2026-12-26: evenings that matched to the halala, and files tried on the reader, a quarter clean and the rest damaged, none accepted wrong. */
-export const CLOSING_RUN = { evenings: 13, tried: 3000, wrong: 0 } as const;
+/** Run on real Windows machines on 2026-12-26: evenings that matched to the halala, and files tried on the reader, 750 clean and 1,979 changed
+ *  on purpose, none accepted wrong. (The run draws 3,000; in 271 the damage changed nothing, so they are not counted.) */
+export const CLOSING_RUN = { evenings: 13, tried: 2729, wrong: 0 } as const;
 
 export const CLOSING_BRANCHES: readonly ClosingBranch[] = [
-  { id: "olaya", name: w("العليا", "Olaya", "العلیا"), kind: "sheet", file: "olaya-2026-12-21.xlsx", lines: [
+  { id: "olaya", name: w("العليا", "Olaya", "العلیا"), kind: "sheet", file: "اغلاق العليا 2026-12-21.xlsx", lines: [
     { says: w("إغلاق فرع العليا", "Olaya branch closing", "العلیا شاخ کی کلوزنگ") },
     { says: w("نقد", "Cash", "نقد"), feeds: "cash", amount: 2975, shown: "2975" },
     { says: w("شبكة", "Card", "کارڈ"), feeds: "card", amount: 5950, shown: "5950" },
@@ -26,21 +27,21 @@ export const CLOSING_BRANCHES: readonly ClosingBranch[] = [
     { says: w("الإجمالي", "Total", "کل"), total: true, amount: 11570, shown: "11570" },
     { says: w("عدد الطلبات", "Orders", "آرڈرز"), feeds: "orders", amount: 255, shown: "255" },
     { says: w("النقد الموجود في الدرج", "Cash in the drawer", "دراز میں نقد"), feeds: "drawer", amount: 2975, shown: "2975" } ] },
-  { id: "malaz", name: w("الملز", "Malaz", "الملز"), kind: "csv", file: "malaz-2026-12-21.csv", lines: [
+  { id: "malaz", name: w("الملز", "Malaz", "الملز"), kind: "csv", file: "malaz_2026-12-21.csv", lines: [
     { says: w("الفرع;الملز", "Branch;Malaz", "شاخ;الملز") },
     { says: w("مبيعات نقدية;", "Cash sales;", "نقد فروخت;"), feeds: "cash", amount: 2140, shown: "2,140.00" },
     { says: w("مدى وبطاقات;", "Mada and cards;", "مدیٰ اور کارڈ;"), feeds: "card", amount: 4700, shown: "4,700.00" },
     { says: w("هنقرستيشن وجاهز;", "HungerStation and Jahez;", "HungerStation اور Jahez;"), feeds: "apps", amount: 2150, shown: "2,150.00" },
     { says: w("الطلبات;", "Orders;", "آرڈرز;"), feeds: "orders", amount: 218, shown: "218" },
     { says: w("عد الدرج;", "Drawer count;", "دراز کی گنتی;"), feeds: "drawer", amount: 1955, shown: "1,955.00" } ] },
-  { id: "khobar", name: w("الخبر", "Khobar", "الخبر"), kind: "chat", file: "khobar-2026-12-21.txt", lines: [
+  { id: "khobar", name: w("الخبر", "Khobar", "الخبر"), kind: "chat", file: "واتساب الخبر 2026-12-21.txt", lines: [
     { says: w("مساء الخير، إغلاق الخبر", "Good evening, Khobar closing", "شام بخیر، الخبر کی کلوزنگ") },
     { says: w("كاش", "Cash", "کیش"), feeds: "cash", amount: 2935, shown: "2,935" },
     { says: w("شبكه", "Card", "کارڈ"), feeds: "card", amount: 5375, shown: "5,375" },
     { says: w("توصيل", "Delivery", "ڈیلیوری"), feeds: "apps", amount: 2190, shown: "2,190" },
     { says: w("عدد الطلبات", "Orders", "آرڈرز"), feeds: "orders", amount: 267, shown: "267" },
     { says: w("الدرج فيه", "In the drawer", "دراز میں"), feeds: "drawer", amount: 2935, shown: "2,935" } ] },
-  { id: "jeddah", name: w("جدة الكورنيش", "Jeddah Corniche", "جدہ کورنیش"), kind: "shifts", file: "jeddah-2026-12-21.xlsx", lines: [
+  { id: "jeddah", name: w("جدة الكورنيش", "Jeddah Corniche", "جدہ کورنیش"), kind: "shifts", file: "Jeddah 2026-12-21.xlsx", lines: [
     { says: w("الصباح، نقد", "Morning, cash", "صبح، نقد"), feeds: "cash", amount: 1757.4, shown: "1757.40" },
     { says: w("الصباح، شبكة", "Morning, card", "صبح، کارڈ"), feeds: "card", amount: 5038.52, shown: "5038.52" },
     { says: w("تطبيقات التوصيل", "Delivery apps", "ڈیلیوری ایپس"), feeds: "apps", amount: 4460, shown: "4460" },
