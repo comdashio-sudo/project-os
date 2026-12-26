@@ -42,8 +42,8 @@ describe("the AI group's first screen (critic's page scores, 26 Dec 2026)", () =
     state.group = "ai";
     const { container } = render(<Services />);
     const top = container.querySelector("[data-price-top]") as HTMLElement;
-    expect(top.dataset.priceTop).toBe("DOCS_TO_EXCEL_100");
-    expect(top.textContent).toMatch(/المتاح اليوم.*228\.85.*بعرض سعر/);
+    expect(top.dataset.priceTop).toBe("CV_ONE_LANGUAGE");
+    expect(top.textContent).toMatch(/المتاح اليوم.*سيرة ذاتية بلغة واحدة.*79.*شامل الضريبة.*بعرض سعر/);
     expect(Array.from(container.querySelectorAll('[data-state="open"] [data-cta="worked-sample"]')).map(link => link.getAttribute("href"))).toEqual(["/services/invoice-reminders", "/services/documents-to-excel", "/services/company-and-investor-decks", "/services/cv"]);
     expect(container.querySelector('[data-service-item="AI_APPS"] .sv-buy')?.textContent).toContain("عدد الشاشات");
   });
@@ -54,8 +54,8 @@ describe("the AI group's list (critic's lowest page score, 26 Dec 2026)", () => 
     state.group = "ai";
     const { container } = render(<Services />);
     const parts = Array.from(container.querySelectorAll("[data-stage]"));
-    expect(parts.map(part => [part.getAttribute("data-stage"), part.querySelectorAll("[data-service-item]").length])).toEqual([["open", 2], ["quote", 3], ["soon", 7]]);
-    expect(container.querySelector(".sv-hero-count")?.textContent).toContain("2 متاحة، 3 بعرض سعر، 7 قيد التطوير");
+    expect(parts.map(part => [part.getAttribute("data-stage"), part.querySelectorAll("[data-service-item]").length])).toEqual([["open", 4], ["quote", 3], ["soon", 5]]);
+    expect(container.querySelector(".sv-hero-count")?.textContent).toContain("4 متاحة، 3 بعرض سعر، 5 قيد التطوير");
     for (const link of Array.from(container.querySelectorAll(".sv-by a"))) expect(link.querySelector("small")?.textContent).toMatch(/شامل الضريبة.*قبلها/);
   });
   it("puts the service whose sample is a drawing last among the automation services", () => {
