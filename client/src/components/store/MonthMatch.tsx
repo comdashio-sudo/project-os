@@ -4,7 +4,6 @@ import { pickLanguage } from "@/lib/language";
 import { SAMPLE_PATHS, serviceById, serviceHalalas } from "@shared/storeServices";
 import React from "react";
 import { Link } from "wouter";
-import "./docsSample.css";
 
 /** The till, bank and delivery-app example of «one workflow automated» on /services/automation (coordinator, 2026-12-26). The figures are those of the report the tool made from
  *  a made-up restaurant's month. It runs in the browser with nothing sent; it has not run on a real business's files, and the page says so. No hours saved are promised. */
@@ -17,7 +16,7 @@ export function MonthMatch({ onOrder }: { onOrder: () => void }) {
     ur: { title: "کیش کاؤنٹر، بینک اور ڈیلیوری ایپ کا ہر ماہ ملاپ", what: "آپ مہینے کی تین فائلیں ڈالتے ہیں اور ایک رپورٹ نکلتی ہے: کیا کارڈ کا ہر دن پورا پہنچا؟ کیا جمع کرایا گیا نقد کاؤنٹر کے نقد کے برابر ہے؟ کیا ایپ کے آرڈر آپ کے برابر ہیں؟ ہر فرق اپنی تاریخ اور رقم کے ساتھ۔", self: "آپ اسے ہر ماہ اپنے کمپیوٹر کے براؤزر میں خود چلاتے ہیں، کچھ انسٹال نہیں کرنا، اور آپ کی فائلیں کسی کو نہیں بھیجی جاتیں۔", setup: "حوالے کرنے سے پہلے ہم اسے آپ کی فائلوں کی شکل پر سیٹ کرتے ہیں اور آپ کے ایک گزشتہ مہینے پر آزماتے ہیں۔", honest: "تصویر کے اعداد ایک فرضی ریستوران کے فرضی مہینے کے ہیں۔ ابھی کسی حقیقی کاروبار کی فائلوں پر نہیں آزمایا۔", price: "اس سروس کے تحت:", order: "ایسی آٹومیشن کا آرڈر دیں", other: "ایک اور مثال: سپلائرز کی انوائس ہر ہفتے ایک جدول میں", alt: "پہلے اور بعد: کاؤنٹر، بینک اور ڈیلیوری ایپ کی فائلیں، اور رپورٹ نے جو فرق پکڑے" },
   });
   return (
-    <section id="month-match" className="sl-sec" data-section="month-match"><div className="sl-wrap dx-ba">
+    <section id="month-match" className="sl-sec" data-section="month-match"><div className="sl-wrap sv-match">
       <div>
         <h2 className="sl-h2">{t.title}</h2>
         <p>{t.what}</p>
@@ -26,7 +25,7 @@ export function MonthMatch({ onOrder }: { onOrder: () => void }) {
         <p data-limits="">{t.honest}</p>
         <p className="sv-from" data-match-price="">{t.price} {language === "ar" ? `«${service.name.ar}»: ` : `${service.name[language]}: `}<FromPrice halalas={serviceHalalas(service, rows)} one /></p>
         <div className="sl-ctas"><a href="#order" className="sl-btn sl-btn-main" data-cta="order-match" onClick={onOrder}>{t.order}</a></div>
-        <p><Link href={SAMPLE_PATHS.APPS_SCRIPT_TASK} className="dx-link" data-cta="other-example">{t.other}</Link></p>
+        <p className="sv-worked"><Link href={SAMPLE_PATHS.APPS_SCRIPT_TASK} data-cta="other-example">{t.other}</Link></p>
       </div>
       <img src={`/store/samples/before-after/month-match-${language === "ar" ? "ar" : "en"}.webp`} alt={t.alt} width={1080} height={1350} loading="lazy" decoding="async" />
     </div></section>
