@@ -21,6 +21,34 @@ beforeAll(() => {
 });
 afterEach(() => { cleanup(); state.language = "ar"; state.group = undefined; state.items = []; state.isSuccess = false; state.error = null; state.mutate.mockClear(); window.location.hash = ""; }); // a press on an «#order» link leaves its anchor in the address, which the next page would scroll to
 
+describe("the price stands right under the title of every page a service is ordered from (critic's walk, 26 Dec 2026)", () => {
+  it.each(SERVICE_GROUPS.filter(group => group.id !== "ai").map(group => group.id))("%s: its lowest-priced service by name, both totals with VAT as the large figures", id => {
+    state.group = id;
+    const { container } = render(<Services />);
+    const top = container.querySelector(".sl-h1")?.nextElementSibling as HTMLElement;
+    const lowest = servicesOf(id).reduce((low, service) => (service.halalas < low.halalas ? service : low));
+    expect(top.dataset.priceTop).toBe(lowest.id);
+    expect(top.textContent).toContain(lowest.name.ar);
+    const total = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2 }).format((lowest.halalas * 1.15) / 100);
+    expect(top.querySelector('[data-speed="normal"] b')?.textContent).toContain(total);
+    expect(top.querySelectorAll(".sv-speeds em")).toHaveLength(2);
+    expect(top.textContent).toMatch(/من وصول دفعك وملفاتك/);
+    expect(container.querySelector("[data-order-how]")?.textContent).toContain("واتساب");
+  });
+});
+
+describe("the AI group's first screen (critic's page scores, 26 Dec 2026)", () => {
+  it("gives the lowest price that can be ordered today, says the rest is on quote, and leads the open services to their worked samples", () => {
+    state.group = "ai";
+    const { container } = render(<Services />);
+    const top = container.querySelector("[data-price-top]") as HTMLElement;
+    expect(top.dataset.priceTop).toBe("DOCS_TO_EXCEL_100");
+    expect(top.textContent).toMatch(/المتاح اليوم.*228\.85.*بعرض سعر/);
+    expect(Array.from(container.querySelectorAll('[data-state="open"] [data-cta="worked-sample"]')).map(link => link.getAttribute("href"))).toEqual(["/services/invoice-reminders", "/services/documents-to-excel"]);
+    expect(container.querySelector('[data-service-item="AI_APPS"] .sv-buy')?.textContent).toContain("عدد الشاشات");
+  });
+});
+
 describe("the services on the store's front (owner, 2026-12-24 «جهّز قسم الخدمات»)", () => {
   it("shows the seven groups with every service, its two speeds side by side with the price before and with VAT and the days, and the way to its own place", () => {
     const { container } = render(<ServicesSection />);
@@ -86,7 +114,8 @@ describe("a group's page", () => {
     for (const language of ["ar", "en", "ur"] as const) for (const group of SERVICE_GROUPS) {
       state.language = language; state.group = group.id;
       const { container } = render(<Services />);
-      expect(Array.from(container.querySelectorAll("[data-ways]")).map(box => box.getAttribute("data-ways"))).toEqual(servicesOf(group.id).map(service => service.id).filter(id => SERVICE_WAYS[id]));
+      expect(Array.from(container.querySelectorAll("[data-ways]")).map(box => box.getAttribute("data-ways")).sort()).toEqual(servicesOf(group.id).map(service => service.id).filter(id => SERVICE_WAYS[id]).sort());
+      if (group.id === "dashboards") expect(container.querySelector("[data-service-item]")?.getAttribute("data-service-item")).toBe("EXCEL_DASHBOARD");
       for (const box of Array.from(container.querySelectorAll<HTMLElement>("[data-ways]"))) {
         const way = SERVICE_WAYS[box.getAttribute("data-ways")!];
         expect(box.querySelectorAll("li")).toHaveLength(way.auto ? 3 : 2);

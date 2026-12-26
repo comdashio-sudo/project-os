@@ -14,6 +14,14 @@ afterEach(() => { cleanup(); state.language = "ar"; });
 const tiles = (box: HTMLElement) => Array.from(box.querySelectorAll(".db-tiles dd")).map(node => node.textContent ?? "");
 
 describe("a dashboard from your data, on its own page (owner, 2026-12-25)", () => {
+  it("says its own service's price under the title, and names the cheaper one on the page", () => {
+    const { container } = render(<ServiceDashboard />);
+    const top = container.querySelector("[data-price-top]") as HTMLElement;
+    expect(top.dataset.priceTop).toBe("EXCEL_DASHBOARD");
+    expect(top.textContent).toContain("964.85");
+    expect(container.querySelector("[data-order-how]")?.textContent).toMatch(/لوحة Power BI من صفحة واحدة.*642\.85/);
+  });
+
   it("opens on the branch whose sales hide a problem, with the figures of the Excel file", () => {
     const { container } = render(<ServiceDashboard />);
     expect(container.querySelectorAll("h1")).toHaveLength(1);
