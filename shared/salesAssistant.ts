@@ -4,18 +4,21 @@
 // conversation. Everything it says about an item (state, price, days, scope) is read from the store's own lists (shared/storeServices.ts, storeServicePages.ts,
 // storeCatalog.ts), so it cannot quote a price the store does not show, and an item closed for sale is never led to an order.
 // A language model can take the place of `understand` later (the same input and the same Understanding out); nothing else here would change.
+import { FREE_SAMPLE } from "./freeSample";
 import { latinDigits } from "./latinDigits";
 import { fold } from "./storeSearch";
 import { aiServiceById, serviceById, type ServiceWords } from "./storeServices";
 
 export type Target =
-  | { kind: "service"; id: string } // STORE_SERVICES: priced, ordered today
+  | { kind: "service"; id: string; page?: ServiceJob } // STORE_SERVICES: priced, ordered today; `page`: one job sold under it, with a page and a scope of its own
   | { kind: "ai"; id: string } // AI_SERVICES on quote or in development
   | { kind: "tool"; id: string } // a tool of the store, in its own state
   | { kind: "need"; id: NeedId } // understood, one question away from a service
   | { kind: "company" }; // the DASHIO and TASLEEM platforms, on a company's quote
+/** «Every branch's closing in one report» is ordered as SMALL_AUTOMATION, at its approved price (shared/storeClosingSample.ts holds its scope). */
+export type ServiceJob = "BRANCH_CLOSING";
 export type NeedId = "docs" | "automation" | "dashboard" | "digital" | "engineering" | "schedule" | "feasibility" | "more";
-export type AnswerId = "price" | "pay" | "refund" | "time" | "privacy" | "discount" | "human" | "bot" | "samples" | "revisions" | "files" | "order" | "hello" | "thanks";
+export type AnswerId = "price" | "pay" | "refund" | "time" | "privacy" | "discount" | "human" | "bot" | "samples" | "revisions" | "files" | "order" | "hello" | "thanks" | "free";
 /** `sure`: the words named the item; otherwise they only leaned towards it, and the visitor is asked «do you mean…?» before anything else. */
 export type Understanding = { targets: Target[]; sure: boolean; answer: AnswerId | null; urgent: boolean };
 
@@ -25,8 +28,9 @@ export const INSTEAD: Readonly<Record<string, Target>> = {
   COLLECTIONS: { kind: "service", id: "APPS_SCRIPT_TASK" }, FOLLOW_UP_MANAGER: { kind: "service", id: "APPS_SCRIPT_TASK" }, ZERO_DATA_ENTRY: { kind: "service", id: "DOCS_TO_EXCEL_100" },
   INSTANT_DASHBOARD: { kind: "service", id: "EXCEL_DASHBOARD" }, SHOP_STOCK: { kind: "service", id: "EXCEL_DASHBOARD" }, CV_WRITING: { kind: "tool", id: "CV_STUDIO" },
 };
-export const sameTarget = (a: Target, b: Target) => a.kind === b.kind && ("id" in a ? a.id : "") === ("id" in b ? b.id : "");
+export const sameTarget = (a: Target, b: Target) => a.kind === b.kind && ("id" in a ? a.id : "") === ("id" in b ? b.id : "") && ("page" in a ? a.page : undefined) === ("page" in b ? b.page : undefined);
 const service = (id: string): Target => ({ kind: "service", id }), ai = (id: string): Target => ({ kind: "ai", id }), tool = (id: string): Target => ({ kind: "tool", id }), need = (id: NeedId): Target => ({ kind: "need", id });
+const CLOSING: Target = { kind: "service", id: "SMALL_AUTOMATION", page: "BRANCH_CLOSING" };
 
 // ── What the words mean ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 // Each topic: the words that name it (3 points), that belong to it (2) and that only lean towards it (1). A word of two parts is found as it is written.
@@ -66,7 +70,7 @@ const TOPICS: readonly Topic[] = [
   { to: ai("CV_WRITING"), names: ["وظايف", "وظائف", "بقدم على", "أقدم على وظيفة", "خبراتي", "applying for jobs", "job applications", "سيرة ذاتية", "السيرة الذاتية", "سيرتي", "سي في", "cv", "resume"], leans: ["وظيفة", "job"] },
   { to: ai("AI_SUPPORT"), names: ["شات ذكي", "شات على موقعنا", "يرد على استفسارات", "استفسارات العملاء", "live chat", "يجاوبهم", "يجاوب الزباين", "يجاوب العملاء", "يرد على الزباين", "يرد على العملاء", "نفس الأسئلة", "same questions", "answers my customers", "answer customers", "reply to customers", "روبوت", "شات بوت", "شات بوتات", "بوت", "chatbot", "chat bot", "الرد على العملاء", "رد على العملاء", "رد آلي", "رد تلقائي", "customer service bot", "auto reply", "خدمة العملاء", "customer support"], leans: ["واتساب", "whatsapp"] },
   { to: ai("AI_VISIBILITY"), names: ["geo", "الظهور في chatgpt", "الظهور في إجابات", "appear in chatgpt", "ai search", "إجابات الذكاء"], leans: ["chatgpt", "seo"] },
-  { to: service("SMALL_AUTOMATION"), names: ["إغلاق الفروع", "إغلاق الفروع", "تقفيل الفروع", "تقفيلة الفروع", "إغلاق الفرع", "branch closing", "branches closing", "close of day"], belongs: ["فروعي", "الفروع", "branches"], leans: ["تقفيل", "إغلاق"] },
+  { to: CLOSING, names: ["إغلاق الفروع", "كل فرع يرسل", "ملفات الفروع", "تقرير الفروع", "موحد للفروع", "كل الفروع في", "every branch", "تقفيل الفروع", "تقفيلة الفروع", "إغلاق الفرع", "branch closing", "branches closing", "close of day"], belongs: ["فروعي", "الفروع", "branches"], leans: ["تقفيل", "إغلاق"] },
   // the store's own tools: the visitor does it alone, free where the tool is open
   { to: tool("MENU_PROFIT"), names: ["أصناف نبيعها بخسارة", "تكلفة الوجبة", "المنيو", "منيو", "ربح الطبق", "تكلفة الطبق", "تكلفة الأطباق", "dish cost", "food cost", "menu profit", "menu pricing"], belongs: ["المطعم", "مطعم", "خسارة", "وجبة", "burger", "menu", "طبق", "أطباق", "وصفات", "dish", "dishes", "recipe"], leans: ["مطعم", "مقهى", "كافيه", "restaurant", "cafe"] },
   { to: tool("PROFIT_LENS"), names: ["المرتجعات", "رسوم المنصة", "platform fees", "after fees", "ربح المتجر", "صافي الربح", "الربح الحقيقي", "net profit", "true profit", "كم أربح", "كم اربح", "هل أنا رابح"], belongs: ["اونلاين", "أونلاين", "online store", "online shop", "الشحن", "shipping", "returns", "سلة", "زد", "عمولة", "عمولات", "salla", "zid", "commission"], leans: ["ربح", "أربح", "profit", "شحن", "متجري"] },
@@ -85,6 +89,7 @@ const TOPICS: readonly Topic[] = [
 ];
 
 const ANSWERS: readonly { id: AnswerId; words: readonly string[] }[] = [
+  { id: "free", words: ["مجاناً", "مجاني", "مجانية", "ببلاش", "بلاش", "for free", "free sample", "free invoices", "5 free", "مفت"] },
   { id: "refund", words: ["استرداد", "استرجاع", "ترجعون", "ارجع فلوسي", "أسترد", "استرد", "refund", "money back", "cancel", "ألغي", "إلغاء", "إلغاء"] },
   { id: "discount", words: ["سعر أحسن", "سعر افضل", "better price", "best price", "أكثر من خدمة", "اكتر من خدمة", "خصم", "تخفيض", "كوبون", "كود خصم", "أرخص", "ارخص", "غالي", "discount", "coupon", "cheaper", "promo", "too expensive", "نزل السعر"] },
   { id: "pay", words: ["ادفع", "أدفع", "الدفع", "طريقة الدفع", "تحويل بنكي", "مدى", "فيزا", "ابل باي", "تقسيط", "تابي", "تمارا", "pay", "payment", "bank transfer", "visa", "apple pay", "installments"] },
@@ -147,7 +152,7 @@ export function understand(text: string): Understanding {
 // ── The questions ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 /** An answer to tap. `to`: where it leads; `facts`: the counts it gives, which decide the size and whether a written price holds (LIMITS). */
 /** What a written price depends on. Every one is a count; a yes or no is 1 or 0. */
-export type Measure = "pages" | "rows" | "columns" | "layouts" | "handwritten" | "recurring" | "activities" | "loaded" | "extension" | "views" | "files" | "systems" | "forms" | "jobs" | "stamped";
+export type Measure = "pages" | "rows" | "columns" | "layouts" | "handwritten" | "recurring" | "activities" | "loaded" | "extension" | "views" | "files" | "systems" | "forms" | "jobs" | "stamped" | "pictures";
 export type Facts = Partial<Record<Measure, number>>;
 export type Choice = { id: string; say: ServiceWords; to?: Target; facts?: Facts };
 export type Question = { id: string; ask: ServiceWords; choices: readonly Choice[] };
@@ -173,6 +178,7 @@ export const NEEDS: Readonly<Record<NeedId, Question>> = {
   ] },
   automation: { id: "automation-what", ask: w("أي هذه أقرب إلى عملك؟", "Which of these is closest to your work?", "ان میں سے کون سا آپ کے کام کے قریب ہے؟"), choices: [
     { id: "flow", say: w("عمل كامل: فواتير أو طلبات أو مطابقة شهرية", "A whole job: invoices, requests or a monthly match", "پورا کام: انوائس، درخواستیں یا ماہانہ ملاپ"), to: service("SMALL_AUTOMATION") },
+    { id: "branches", say: w("أرقام فروعي كل ليلة في تقرير واحد", "My branches' figures in one report each night", "ہر رات میری شاخوں کے اعداد ایک رپورٹ میں"), to: CLOSING },
     { id: "task", say: w("مهمة واحدة في Google Sheets، مثل إرسال تقرير", "One task in Google Sheets, such as sending a report", "Google Sheets میں ایک کام، جیسے رپورٹ بھیجنا"), to: service("APPS_SCRIPT_TASK") },
     { id: "forms", say: w("استمارات ورقية تصير رقمية", "Paper forms made digital", "کاغذی فارم ڈیجیٹل بنیں"), to: service("DIGITAL_FORMS") },
     { id: "field", say: w("تطبيق جوال يسجل منه فريقي", "A phone app my team records with", "موبائل ایپ جس سے میری ٹیم اندراج کرے"), to: service("APPSHEET_APP") },
@@ -248,6 +254,12 @@ const STAMP: Question = { id: "translation-stamp", ask: w("هل تحتاجها �
   { id: "no-stamp", say: w("لا", "No", "نہیں"), facts: { stamped: 0 } }, { id: "stamp", say: w("نعم", "Yes", "جی ہاں"), facts: { stamped: 1 } },
 ] };
 
+const BRANCH_FILES: Question = { id: "branch-files", ask: w("كيف تصلك أرقام الفروع كل يوم؟", "How do the branches' figures reach you each day?", "شاخوں کے اعداد روز آپ تک کیسے پہنچتے ہیں؟"), choices: [
+  { id: "branch-4", say: w("ملفات Excel أو CSV أو نص رسائل، حتى 4 أشكال", "Excel or CSV files or message text, up to 4 layouts", "Excel یا CSV فائلیں یا پیغام کا متن، 4 شکلوں تک"), facts: { layouts: 4, pictures: 0 } },
+  { id: "branch-over", say: w("ملفات بأكثر من 4 أشكال", "Files in more than 4 layouts", "4 سے زیادہ شکلوں کی فائلیں"), facts: { layouts: 5, pictures: 0 } },
+  { id: "branch-pictures", say: w("صور أو أوراق ممسوحة", "Pictures or scanned papers", "تصاویر یا اسکین شدہ کاغذ"), facts: { layouts: 1, pictures: 1 } },
+] };
+
 /** The most each written price covers, as the store's own pages say it (shared/storeServicePages.ts gets, needs and outside; storeServices.ts name; the line under the order
  *  form for documents). A test finds every number here in those words, so a page that changes its scope fails until this follows. A priced service that is missing here has no count written in the store. */
 export const LIMITS: Readonly<Record<string, Facts>> = {
@@ -256,12 +268,13 @@ export const LIMITS: Readonly<Record<string, Facts>> = {
   P6_SMALL: { activities: 300, loaded: 0 }, P6_MEDIUM: { activities: 1000 }, P6_MONTHLY_UPDATE: { activities: 300, extension: 0 },
   POWER_BI_ONE_PAGE: { views: 1, files: 1, systems: 0 }, POWER_BI: { views: 5, files: 1, systems: 0 }, EXCEL_DASHBOARD: { files: 1, systems: 0 },
   DIGITAL_FORMS: { forms: 3 }, SMALL_AUTOMATION: { jobs: 1 }, APPS_SCRIPT_TASK: { jobs: 1 }, TECHNICAL_TRANSLATION: { pages: 10, stamped: 0 },
+  BRANCH_CLOSING: { layouts: 4, pictures: 0 },
 };
 /** One work sold in two sizes, smaller first: the first size that covers everything the visitor said is the one shown. */
 const SIZES: readonly (readonly string[])[] = [["DOCS_TO_EXCEL_100", "DOCS_TO_EXCEL"], ["P6_SMALL", "P6_MEDIUM"], ["POWER_BI_ONE_PAGE", "POWER_BI"]];
 const ASKS: Readonly<Record<string, readonly Question[]>> = {
   DOCS_TO_EXCEL_100: [NEEDS.docs, ROWS, SOURCE], P6_SMALL: [ACTIVITIES, LOADED], P6_MONTHLY_UPDATE: [ACTIVITIES], POWER_BI_ONE_PAGE: [VIEWS, DATA], EXCEL_DASHBOARD: [DATA],
-  DIGITAL_FORMS: [FORMS], SMALL_AUTOMATION: [JOBS], APPS_SCRIPT_TASK: [JOBS], TECHNICAL_TRANSLATION: [TEXT_PAGES, STAMP],
+  DIGITAL_FORMS: [FORMS], SMALL_AUTOMATION: [JOBS], APPS_SCRIPT_TASK: [JOBS], TECHNICAL_TRANSLATION: [TEXT_PAGES, STAMP], BRANCH_CLOSING: [BRANCH_FILES],
 };
 const sizesOf = (id: string) => SIZES.find(sizes => sizes.includes(id)) ?? [id];
 const over = (id: string, facts: Facts) => (Object.entries(LIMITS[id] ?? {}) as [Measure, number][]).filter(([measure, most]) => (facts[measure] ?? 0) > most).map(([measure]) => measure);
@@ -321,15 +334,25 @@ function factsOf(talk: Talk, id: string): Facts {
 }
 
 /** The item the talk has reached: the size that covers what they said; `over`: the counts no written price covers, so we write one; `cannot`: a thing we do not do. */
+/** The key of a service target in LIMITS and ASKS: a job with a page of its own has its own limits. */
+const scopeOf = (target: Extract<Target, { kind: "service" }>) => target.page ?? target.id;
 export type Outcome = { target: Target; over: readonly Measure[]; cannot: boolean };
 export function outcome(talk: Talk): Outcome | null {
   const target = talk.target && talk.target.kind === "need" && talk.target.id === "docs" ? service("DOCS_TO_EXCEL") : talk.target;
   if (!target || target.kind === "need") return null;
   if (target.kind !== "service") return { target, over: [], cannot: false };
-  const facts = factsOf(talk, target.id), sizes = sizesOf(target.id);
+  const facts = factsOf(talk, scopeOf(target)), sizes = sizesOf(scopeOf(target));
   const fits = sizes.find(id => !over(id, facts).length);
   const beyond = fits ? [] : over(sizes[sizes.length - 1], facts);
-  return { target: service(fits ?? sizes[sizes.length - 1]), over: beyond, cannot: beyond.includes("stamped") };
+  return { target: target.page ? target : service(fits ?? sizes[sizes.length - 1]), over: beyond, cannot: beyond.includes("stamped") };
+}
+
+/** The free sample (shared/freeSample.ts) may be offered: they want papers in Excel and have not said that these are handwritten or of several layouts. Whether it is on is not decided here. */
+export function freeSampleFits(talk: Talk): boolean {
+  const reached = talk.custom ? null : outcome(talk);
+  if (reached?.target.kind !== "service" || !sizesOf(reached.target.id).includes(FREE_SAMPLE.service)) return false;
+  const facts = factsOf(talk, reached.target.id);
+  return (facts.layouts ?? 1) <= 1 && !facts.handwritten;
 }
 
 // ── The conversation ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -345,7 +368,7 @@ export function nextQuestion(talk: Talk): Question | null {
   if (target.kind === "need" && target.id !== "docs") return NEEDS[target.id];
   const reached = outcome(talk);
   if (!reached || reached.target.kind !== "service" || reached.over.length) return null; // no written price covers it already: nothing more to ask, we write one
-  const id = reached.target.id, facts = factsOf(talk, id);
+  const id = scopeOf(reached.target), facts = factsOf(talk, id);
   return (ASKS[sizesOf(id)[0]] ?? []).find(question => !talk.picks.some(pick => pick.question === question.id) && question.choices.some(choice => Object.keys(choice.facts ?? {}).some(measure => facts[measure as Measure] === undefined))) ?? null;
 }
 export function pick(talk: Talk, question: Question, choiceId: string): Talk {
@@ -364,7 +387,7 @@ export function numberFor(question: Question, words: string): string | null {
 /** A new need in the visitor's own words replaces the item, and keeps what they already wrote. */
 export const aim = (talk: Talk, target: Target): Talk => ({ ...talk, target, custom: false, picks: [], facts: {} });
 export const describe = (talk: Talk): Talk => ({ ...talk, target: null, custom: true });
-export const QUESTIONS: readonly Question[] = [FIRST, ...Object.values(NEEDS), ROWS, SOURCE, ACTIVITIES, LOADED, VIEWS, DATA, FORMS, JOBS, TEXT_PAGES, STAMP];
+export const QUESTIONS: readonly Question[] = [FIRST, ...Object.values(NEEDS), ROWS, SOURCE, ACTIVITIES, LOADED, VIEWS, DATA, FORMS, JOBS, TEXT_PAGES, STAMP, BRANCH_FILES];
 
 /** The order's note, in the visitor's language: their own words first, then their taps, so the owner reads the whole request in one place. Never over the form's 500 letters. */
 export function noteOf(talk: Talk, language: keyof ServiceWords, sayQuote = ""): string {

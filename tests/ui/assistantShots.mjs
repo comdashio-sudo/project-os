@@ -16,9 +16,9 @@ const report = [];
 let hard = 0;
 const fail = (where, what) => { hard += 1; report.push({ where, fail: what }); console.error(`FAIL ${where}: ${what}`); };
 const SAY = {
-  ar: { own: "أبي أحد يفرغ لي 80 فاتورة pdf في اكسل", none: "أحتاج مصمم شعار لمحلي", soon: "فيديو إعلاني لمطعمي", discount: "فيه خصم؟" },
-  en: { own: "I have 80 PDF invoices to put in Excel", none: "I need a logo for my shop", soon: "an ad video for my restaurant", discount: "any discount?" },
-  ur: { own: "80 انوائس PDF کو Excel میں چاہییں", none: "مجھے دکان کا لوگو چاہیے", soon: "AI ads video", discount: "discount?" },
+  ar: { own: "أبي أحد يفرغ لي 80 فاتورة pdf في اكسل", none: "أحتاج مصمم شعار لمحلي", soon: "فيديو إعلاني لمطعمي", discount: "فيه خصم؟", branches: "إغلاق الفروع كل ليلة", check: "بناء جدول زمني بريمافيرا" },
+  en: { own: "I have 80 PDF invoices to put in Excel", none: "I need a logo for my shop", soon: "an ad video for my restaurant", discount: "any discount?", branches: "branch closing every night", check: "build a Primavera project schedule" },
+  ur: { own: "80 انوائس PDF کو Excel میں چاہییں", none: "مجھے دکان کا لوگو چاہیے", soon: "AI ads video", discount: "discount?", branches: "branch closing", check: "Primavera P6 schedule" },
 };
 
 const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM || undefined });
@@ -81,6 +81,15 @@ for (const lang of ["ar", "en", "ur"]) for (const width of [360, 1440]) {
   await open(); await write(SAY[lang].soon); if (await page.locator("[data-result]").count()) { await says("7-soon", "soon"); await look("7-soon"); }
   await open(); await write(SAY[lang].none); await page.locator('[data-choice="as-written"]').click(); await page.waitForTimeout(300); await says("8-custom", "custom"); await look("8-custom");
   await open(); await write(SAY[lang].own); await page.locator('[data-choice="500"]').click(); await page.locator('[data-choice="shapes"]').click(); await page.waitForTimeout(300); await says("5-eighty-suppliers", "custom"); await look("5-eighty-suppliers");
+  // the free sample beside a result (until January 4, 2027), its form without a price, branch closing under its own name, and a service in its final check
+  await open(); await write(SAY[lang].own); await tapOn();
+  if (await page.locator('[data-cta="assistant-free-sample"]').count()) {
+    await page.locator('[data-cta="assistant-free-sample"]').click(); await settle(); await look("12-free-sample");
+    if (!(await page.locator("[data-sample-terms]").count()) || (await page.locator('.sa-order [data-speed]').count())) fail(at("12-free-sample"), "the sample's form has no conditions, or still has a price");
+  } else if (Date.now() < Date.parse("2027-01-04T21:00:00Z")) fail(at("12-free-sample"), "no free sample beside 80 invoices of one layout");
+  await open(); await write(SAY[lang].branches); if (await page.locator('[data-choice="service-SMALL_AUTOMATION"]').count()) await page.locator('[data-choice="service-SMALL_AUTOMATION"]').first().click(); await tapOn(); await says("13-branches", "order"); await look("13-branches");
+  if ((await page.locator('[data-cta="assistant-sample"]').getAttribute("href").catch(() => null)) !== "/services/branch-closing") fail(at("13-branches"), "no link to the branch closing page");
+  await open(); await write(SAY[lang].check); await tapOn(); await look("14-final-check"); if (!(await page.locator("[data-under-check]").count())) fail(at("14-final-check"), "the final check is not said");
   await open("/assistant?need=dashboard"); await look("9-link", false);
   if (lang === "ar") for (const [name, url] of [["10-services", "/services"], ["11-store", "/products"]]) { await page.goto(`${BASE_URL}${url}`); await settle(); if (!(await page.locator('#root [data-cta="assistant"]').count())) fail(at(name), "no link to the assistant"); await page.screenshot({ path: path.join(OUT, `${lang}-${width}-${name}.png`) }); }
   await context.close();
