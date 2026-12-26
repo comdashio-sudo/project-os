@@ -356,7 +356,7 @@ export function pick(talk: Talk, question: Question, choiceId: string): Talk {
 /** A bare number typed at a question that asks «how many», as the answer it falls in: «200» or «٢٠٠ صف» at the rows. Any other question or longer words: null. */
 export function numberFor(question: Question, words: string): string | null {
   const measure = Object.keys(question.choices[0].facts ?? {})[0] as Measure | undefined;
-  const found = measure && !["layouts", "loaded", "stamped", "files"].includes(measure) ? /^\D{0,8}(\d[\d,]*)\s*\p{L}{0,10}\D{0,3}$/u.exec(latinDigits(words).trim()) : null;
+  const found = measure && !["layouts", "loaded", "stamped", "files"].includes(measure) ? /^\D{0,8}(\d[\d,]*)\s*[^\d\s]{0,10}\D{0,3}$/.exec(latinDigits(words).trim()) : null;
   if (!found || !measure) return null;
   const count = Number(found[1].replace(/,/g, ""));
   return count <= 0 ? null : question.choices.find(choice => Number.isFinite(choice.facts?.[measure]) && count <= choice.facts![measure]!)?.id ?? question.choices.filter(choice => Number.isFinite(choice.facts?.[measure])).at(-1)!.id;
