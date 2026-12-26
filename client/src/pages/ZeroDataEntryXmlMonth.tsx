@@ -262,7 +262,8 @@ export default function ZeroDataEntryXmlMonth({ promiseLang = "ar" }: { promiseL
                 <p className="zx-small" data-workbook-sends>لبناء ملف Excel تُرسل ملفات الشهر إلى خادمنا، وتُقرأ في الذاكرة ولا تُحفظ.</p>
                 {(sampleBook.isError || ownBook.isError) && <p className="zx-err" role="alert">لم يُبنَ الملف. حاول مرة أخرى.</p>}
               </>
-            ) : <p data-workbook-held>ملف Excel للشهر في النسخة الكاملة. البيع لم يُفتح بعد.</p>}
+            ) : user && access.isError ? <p data-workbook-unknown role="status">لم نستطع الآن معرفة إن كان اشتراكك يشمل ملف Excel. أعد فتح الصفحة بعد قليل، والفحص نفسه لا يتأثر.</p>
+              : <p data-workbook-held>ملف Excel للشهر في النسخة الكاملة. البيع لم يُفتح بعد.</p>}
             <p className="zx-small">إجماليات الملف تشمل الفواتير الـ{view.counts.exact} التي فُحصت فقط، وليست مبالغ جاهزة لإقرار ضريبي.</p>
           </section>
         </>
