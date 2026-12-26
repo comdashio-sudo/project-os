@@ -73,7 +73,7 @@ describe("the services on the store's front (owner, 2026-12-24 «جهّز قسم
     const rows = Array.from(container.querySelectorAll("a[data-service]"));
     expect(rows.map(row => row.getAttribute("href"))).toEqual(SERVICE_GROUPS.flatMap(group => servicesOf(group.id).map(servicePath)));
     const check = container.querySelector('a[data-service="SCHEDULE_CHECK"]')?.textContent ?? "";
-    expect(check).toContain("419"); expect(check).toContain("481.85"); expect(check).toContain("يوما عمل");
+    expect(check).toContain("419"); expect(check).toContain("481.85"); expect(check).toContain("يومان (2) من أيام العمل");
     const urgent = container.querySelector('a[data-service="SCHEDULE_CHECK"] [data-speed="urgent"]')?.textContent ?? "";
     for (const part of ["مستعجل", "499", "573.85", "يوم عمل واحد"]) expect(urgent).toContain(part);
     // the AI services: a state, never a price
@@ -137,7 +137,9 @@ describe("a group's page", () => {
         const way = SERVICE_WAYS[box.getAttribute("data-ways")!];
         expect(box.querySelectorAll("li")).toHaveLength(way.auto ? 3 : 2);
         expect(box.querySelector('[data-cta="way-tool"]')?.getAttribute("href")).toBe(wayTool(way.tool).path);
-        if (!wayTool(way.tool).own && language === "en") expect(box.querySelector('[data-way="self"]')?.textContent).toContain("ready example");
+        const tool = wayTool(way.tool), self = box.querySelector('[data-way="self"]')?.textContent;
+        if (tool.xml && language === "en") { expect(self).toContain("XML"); expect(self).toContain("does not read scanned paper"); }
+        else if (!tool.own && language === "en") expect(self).toContain("ready example");
         if (way.auto) expect(box.querySelector('[data-cta="way-auto"]')?.getAttribute("href")).toBe("/services/automation#small-automation");
       }
       cleanup();
