@@ -27,7 +27,7 @@ for (const lang of ["ar", "en", "ur"]) for (const width of [360, 1440]) {
   const context = await browser.newContext({ viewport: { width, height: phone ? 780 : 900 }, isMobile: phone, hasTouch: phone, deviceScaleFactor: phone ? 2 : 1, reducedMotion: "reduce" });
   await context.addInitScript(language => { try { window.localStorage.setItem("project-os-language", language); } catch { /* blocked */ } }, lang);
   const orders = [];
-  await context.route(/storeCommerce\.lead\b/, route => { orders.push(route.request().postDataJSON()); return route.fulfill({ contentType: "application/json", body: JSON.stringify([{ result: { data: { json: { received: true } } } }]) }); });
+  await context.route(/storeCommerce\.lead\b/, route => { orders.push(route.request().postDataJSON()); return route.fulfill({ contentType: "application/json", body: JSON.stringify([{ result: { data: { json: { received: true, ref: "D-261226-K7QX", mailed: true } } } }]) }); });
   const page = await context.newPage();
   const errors = [];
   page.on("pageerror", error => errors.push(String(error).slice(0, 200)));
@@ -71,9 +71,11 @@ for (const lang of ["ar", "en", "ur"]) for (const width of [360, 1440]) {
   await page.locator('[data-cta="assistant-order"]').click(); await settle();
   const form = page.locator('.sa-order form');
   await form.locator("input[autocomplete=name]").fill("اختبار داشيو"); await form.locator("input[type=tel]").fill("0500000000");
+  await form.locator("input[type=email]").fill("buyer@example.com");
   await form.locator("button[type=submit]").click(); await settle(); await look("6-sent");
   const sent = JSON.stringify(orders.at(-1) ?? null);
   if (!sent.includes(SAY[lang].own)) fail(at("6-sent"), `the order does not carry what they wrote: ${sent.slice(0, 200)}`);
+  if (!(await page.locator("[data-lead-ref]").textContent().catch(() => ""))?.includes("D-261226-K7QX")) fail(at("6-sent"), "no request number on the screen");
   await open(); await write(SAY[lang].soon); if (await page.locator("[data-result]").count()) { await says("7-soon", "soon"); await look("7-soon"); }
   await open(); await write(SAY[lang].none); await page.locator('[data-choice="as-written"]').click(); await page.waitForTimeout(300); await says("8-custom", "custom"); await look("8-custom");
   await open("/assistant?need=dashboard"); await look("9-link", false);
