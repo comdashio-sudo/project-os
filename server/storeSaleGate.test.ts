@@ -21,7 +21,7 @@ describe("the closed-tool gate", () => {
     expect(saleBlocked(["ZERO_DATA_ENTRY"], staging, { open, manual: true })).toBe(true);
   });
   it("NEGATIVE: a tool open for its trial week only is not sold by any route, alone or in a bundle, and the buyer reads why", () => {
-    for (const id of ["BOOKING_AGENT", "SHIFT_PLANNER", "EXAM_BUILDER", "CV_STUDIO"]) { expect(SALE_HELD).toContain(id); expect(ownFileOpen(id)).toBe(true); expect(saleRefusal([id], {} as NodeJS.ProcessEnv)).toBe("PROJECT_OS_SALE_HELD"); }
+    for (const id of ["BOOKING_AGENT", "SHIFT_PLANNER", "EXAM_BUILDER", "CV_STUDIO", "FEASIBILITY_BUILDER"]) { expect(SALE_HELD).toContain(id); expect(ownFileOpen(id)).toBe(true); expect(saleRefusal([id], {} as NodeJS.ProcessEnv)).toBe("PROJECT_OS_SALE_HELD"); }
     expect(SALE_HELD).toContain("LIFE_BUDGET"); expect(ownFileOpen("LIFE_BUDGET")).toBe(true); expect(saleRefusal(["LIFE_BUDGET"], {} as NodeJS.ProcessEnv)).toBe("PROJECT_OS_SALE_HELD");
     expect(SALE_HELD).toContain("COLLECTIONS"); expect(ownFileOpen("COLLECTIONS")).toBe(true);
     for (const tool of SALE_HELD) for (const manual of [false, true]) expect(saleBlocked([tool], { VERCEL_ENV: "production" } as NodeJS.ProcessEnv, { manual }), tool).toBe(true);
