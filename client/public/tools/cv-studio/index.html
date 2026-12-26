@@ -34,7 +34,7 @@
 .want select{margin-top:6px;font-size:14px;min-height:40px}
 .own{display:grid;gap:14px;margin-bottom:18px}.own>*{min-width:0}#begin{min-height:52px;padding-inline:26px;font-size:17px}[hidden]{display:none!important}#form,#adcard,#filecard,#lettercard{scroll-margin-top:72px}#tones button::before{content:"";display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--dot);border:1.5px solid #fff;margin-inline-end:7px;vertical-align:-2px}
 .top[data-mine] .own{margin-bottom:0}
-@media screen and (min-width:961px){.top[data-mine]{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}.top[data-mine] :is(#form,#adcard){grid-column:1}.top[data-mine] .paperbox{grid-column:2;grid-row:1/span 2;position:sticky;top:76px;max-height:calc(100vh - 92px);overflow:auto;border-radius:var(--r-m)}.top[data-mine] .when{grid-template-columns:repeat(2,minmax(0,1fr))}}.own .note{margin:0}.own[hidden]{display:none}.own h3{margin:8px 0 0;font-size:17px}
+@media screen and (min-width:961px){.top[data-mine]{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}.top[data-mine] :is(#form,#adcard){grid-column:1}.top[data-mine] .paperbox{grid-column:2;grid-row:1/span 2;position:sticky;top:var(--stick,76px);max-height:calc(100vh - var(--stick,76px) - 16px);overflow:auto;border-radius:var(--r-m)}.top[data-mine] .when{grid-template-columns:repeat(2,minmax(0,1fr))}}.own .note{margin:0}.own[hidden]{display:none}.own h3{margin:8px 0 0;font-size:17px}
 .own label{display:grid;gap:4px;min-width:0;font-size:13px;color:var(--mut)}
 .own textarea{resize:vertical;min-height:64px;line-height:1.6}
 .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.pair.one{grid-template-columns:minmax(0,1fr)}

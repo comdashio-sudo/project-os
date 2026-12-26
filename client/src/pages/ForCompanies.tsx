@@ -6,7 +6,9 @@ import { trpc } from "@/lib/trpc";
 import { STORE_CONTACT } from "@/components/store/contact";
 import { StoreTitle } from "@/components/store/LiveStage";
 import { useFirstMissing } from "@/components/store/useFirstMissing";
+import { latinDigits } from "@shared/latinDigits";
 import React, { useEffect, useRef, useState } from "react";
+import { StoreWay } from "@/components/store/StoreWay";
 import { Link } from "wouter";
 import "./Products.store.css";
 import "@/components/store/liveShift.css";
@@ -66,8 +68,8 @@ export default function ForCompanies() {
   const set = (key: keyof typeof fields) => (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => { started.current = true; setFields(current => ({ ...current, [key]: event.target.value })); };
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
-    const digits = fields.phone.replace(/[\s()+-]/g, "");
-    const projects = fields.projects.trim() === "" ? undefined : Number(fields.projects);
+    const digits = latinDigits(fields.phone).replace(/[\s()+-]/g, "");
+    const projects = fields.projects.trim() === "" ? undefined : Number(latinDigits(fields.projects));
     const next = {
       company: fields.company.trim().length < 2 ? ("errCompany" as const) : undefined,
       name: fields.name.trim().length < 2 ? ("errName" as const) : undefined,
@@ -77,7 +79,7 @@ export default function ForCompanies() {
     };
     setErrors(next);
     if (Object.values(next).some(Boolean)) return;
-    quote.mutate({ platform, intent: kind, company: fields.company.trim(), name: fields.name.trim(), role: fields.role.trim(), phone: fields.phone.trim(), email: fields.email.trim(), teamSize, projects, need: fields.need.trim(), language: lang, page: FOR_COMPANIES_PATH, website: fields.website }, { onSuccess: () => { done.current = true; } });
+    quote.mutate({ platform, intent: kind, company: fields.company.trim(), name: fields.name.trim(), role: fields.role.trim(), phone: latinDigits(fields.phone).trim(), email: fields.email.trim(), teamSize, projects, need: fields.need.trim(), language: lang, page: FOR_COMPANIES_PATH, website: fields.website }, { onSuccess: () => { done.current = true; } });
   };
   const failure = quote.error ? (quote.error.message.includes("TOO_MANY") ? t.errMany : quote.error.message.includes("BAD_PHONE") ? t.errPhone : t.errSend) : null;
   const check = <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 9.5l4 4 8-9" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>;
@@ -88,7 +90,7 @@ export default function ForCompanies() {
         <header className="sl-top"><div className="sl-wrap">
           <Link href="/" aria-label={t.home} className="sl-brand"><img src="/brand/icon-primary.svg" alt="" width={36} height={36} /><span dir="ltr">Dashio</span></Link>
           <div className="sl-actions"><LanguageToggle dark /></div>
-        </div></header>
+        </div><StoreWay back="/products" /></header>
         <section className="sl-hero" data-section="hero"><div className="sl-wrap co-hero">
           <div>
             <Link href="/products" className="sl-crumb">{t.store}</Link>

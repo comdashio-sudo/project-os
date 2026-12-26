@@ -17,7 +17,8 @@ import { pickLanguage } from "@/lib/language";
 import { AI_SERVICES, SAMPLE_PATHS, SERVICE_GROUPS, SERVICES_PATH, orderedBy, serviceAnchor, serviceById, serviceHalalas, servicePath, servicesOf, type AiService, type ServiceGroupId, type ServiceSpeed, type StoreService } from "@shared/storeServices";
 import { AI_PAGES, GROUP_PAGES, SERVICE_PAGES } from "@shared/storeServicePages";
 import React, { useEffect, useRef, useState } from "react";
-import { Link, useParams } from "wouter";
+import { StoreWay } from "@/components/store/StoreWay";
+import { Link, useLocation, useParams } from "wouter";
 import "@/components/store/liveShift.css";
 import "./servicesPage.css";
 
@@ -195,15 +196,23 @@ export default function Services() {
   );
 }
 
+/** Where «رجوع» leads from a services page opened from a link: a service's own page to its group, a group to all services, all services to the store. */
+export function servicesParent(path: string, id: ServiceGroupId | null) {
+  const here = path.replace(/\/+$/, "");
+  if (here === SERVICES_PATH || !id) return here === SERVICES_PATH ? "/products" : SERVICES_PATH;
+  return here === `${SERVICES_PATH}/${id}` ? SERVICES_PATH : `${SERVICES_PATH}/${id}`;
+}
+
 export function Frame({ id, bar, children }: { id: ServiceGroupId | null; bar?: React.ReactNode; children: React.ReactNode }) {
   const t = usePageWords();
+  const [location] = useLocation();
   return (
     <DirectionProvider direction="a">
       <main className="store-live sv-page min-h-screen" data-group={id ?? undefined}>
         <header className="sl-top"><div className="sl-wrap">
           <Link href="/" aria-label={t.home} className="sl-brand"><img src="/brand/icon-primary.svg" alt="" width={36} height={36} /><span dir="ltr">Dashio</span></Link>
           <div className="sl-actions"><LanguageToggle dark /></div>
-        </div></header>
+        </div><StoreWay back={servicesParent(location, id)} /></header>
         {children}
         {bar}
       </main>
