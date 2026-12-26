@@ -120,7 +120,7 @@ export default function ProductDetail() {
   const keep = (id: string) => { try { sessionStorage.setItem(CHOSEN_PRODUCT_KEY, id); } catch { /* no storage: the choice is only a convenience */ } };
   const toAccount = () => { if (isAuthenticated) navigate("/workspace"); else startLogin(); };
   const actions: StoreActions = {
-    tryTool: id => { keep(id); const page = PAGE_GATE[id]?.path; if (page) { if (isAuthenticated) navigate(page); else startLogin(page); return; } const open = toolStaticPath(id); if (open) { window.location.assign(open); return; } if (isAuthenticated) navigate(`/try/${toolSlug(id)}`); else startLogin(`/try/${toolSlug(id)}`); },
+    tryTool: id => { keep(id); const page = PAGE_GATE[id]?.path; if (page) { navigate(page); return; } /* the e-invoice checker runs on the visitor's device, with no account */ const open = toolStaticPath(id); if (open) { window.location.assign(open); return; } if (isAuthenticated) navigate(`/try/${toolSlug(id)}`); else startLogin(`/try/${toolSlug(id)}`); },
     choosePackage: id => { keep(id); toAccount(); },
     // a done-for-you service is ordered from its own form, with no account (coordinator, 2026-12-25: a service we carry out must not look closed)
     requestService: id => { const service = serviceById(id); if (service) navigate(serviceOrderPath(service)); else toAccount(); },
