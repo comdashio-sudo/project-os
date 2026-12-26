@@ -8,9 +8,11 @@ import { z } from "zod";
 import { createRateLimiter } from "./_core/auth/rateLimiter";
 import { logError, logWarn } from "./_core/logger";
 import { mailerFromEnv } from "./emailNotifications";
+import { newLeadRef, sendLeadConfirmation } from "./leadConfirmation";
 import { latinDigits } from "../shared/latinDigits";
+import { FREE_SAMPLE, freeSampleOpen, isFreeSample } from "../shared/freeSample";
 import { STORE_ITEMS } from "../shared/storeCatalog";
-import { aiServiceById, flatById, serviceById, speedDays, speedHalalas, workingDays, type ServiceSpeed } from "../shared/storeServices";
+import { aiServiceById, serviceById, speedDays, speedHalalas, workingDays, type ServiceSpeed } from "../shared/storeServices";
 import { validPostCode } from "../shared/postCode";
 
 export const STORE_LEAD_GENERAL = "STORE";
@@ -56,26 +58,26 @@ type PriceRows = Parameters<typeof speedHalalas>[2];
 const riyals = (halalas: number) => `${halalas % 100 ? (halalas / 100).toFixed(2) : halalas / 100} ريال`;
 const SPEED_LABEL: Record<ServiceSpeed, string> = { normal: "عادي", urgent: "مستعجل" };
 
-export function buildLeadEmail(lead: { name: string; phone?: string | null; email?: string; product: string; message: string; language: string; page?: string; speed?: ServiceSpeed; post?: unknown }, to: string, at: Date, rows: PriceRows = []) {
+export function buildLeadEmail(lead: { name: string; phone?: string | null; email?: string; product: string; message: string; language: string; page?: string; speed?: ServiceSpeed; post?: unknown; ref?: string }, to: string, at: Date, rows: PriceRows = []) {
   // the product's own Arabic name and its code (coordinator's buyer check 2026-12-23: a request from a try-out page arrived as «المتجر عموماً»)
   // a done-for-you service (owner, 2026-12-24, /services) by its Arabic name, the chosen speed first; the price and days of that speed follow, so the answer
   // can be written from the mail. An AI service on quote has no price to state, and one in development only wants to be told when it opens.
-  // a service at one price that holds the VAT (FLAT_SERVICES) has one speed: the mail states the same total as its page and its form, and nothing is added to it
-  const flat = flatById(lead.product);
-  const service = serviceById(lead.product), ai = service || flat ? null : aiServiceById(lead.product), speed = lead.speed ?? "normal";
-  const done = service ?? flat ?? ai, named = done ? `خدمة: ${done.name.ar}` : STORE_ITEMS.find(item => item.id === lead.product)?.name.ar;
+  const service = serviceById(lead.product), ai = service ? null : aiServiceById(lead.product), speed = lead.speed ?? "normal";
+  const free = isFreeSample(lead.product);
+  const named = free ? FREE_SAMPLE.name.ar : service ?? ai ? `خدمة: ${(service ?? ai)!.name.ar}` : STORE_ITEMS.find(item => item.id === lead.product)?.name.ar;
   const product = lead.product === STORE_LEAD_GENERAL ? "المتجر عموماً" : named ? `${named} (${lead.product})` : lead.product;
-  const first = service ? `${SPEED_LABEL[speed]} — ` : ai?.state === "soon" ? "تنبيه عند الفتح — " : ai ? `عرض سعر، ${SPEED_LABEL[speed]} — ` : "";
+  const first = free ? "عينة مجانية — " : service ? `${SPEED_LABEL[speed]} — ` : ai?.state === "soon" ? "تنبيه عند الفتح — " : ai ? `عرض سعر، ${SPEED_LABEL[speed]} — ` : "";
   const subject = oneLine(`مهتم جديد في متجر داشيو: ${first}${product} — ${lead.name}`).slice(0, 180);
   const price = service ? speedHalalas(service, speed, rows) : 0;
   const lines = [
+    lead.ref ? `رقم الطلب: ${lead.ref}` : "",
     `الاسم: ${lead.name}`,
     lead.email ? `البريد: ${lead.email}` : "",
     lead.phone ? `الجوال${lead.email ? "" : " أو واتساب"}: +${lead.phone}` : "",
     `المنتج: ${product}`,
+    free ? `عينة مجانية: بلا سعر ولا التزام، حتى ${FREE_SAMPLE.invoices} فواتير بشكل واحد ونص مطبوع، والنتيجة خلال يومي عمل من وصولها. عينة واحدة لكل منشأة: تأكد أنه لم يأخذها قبل ذلك.` : "",
     service ? `السرعة: ${SPEED_LABEL[speed]}` : "",
     service ? `السعر المعتمد: ${riyals(price)} قبل الضريبة، و${riyals(price + Math.round((price * 15) / 100))} شامل الضريبة، والمدة ${workingDays(speedDays(service, speed), "ar")} من الدفع واكتمال الملفات` : "",
-    flat ? `السعر المعتمد: ${riyals(flat.totalHalalas)} شامل الضريبة، والمدة ${workingDays(flat.days, "ar")} من وصول الدفع وإجاباته كاملة. لا يوجد خيار مستعجل.` : "",
     ai?.state === "soon" ? "الخدمة قيد التطوير: يريد أن نخبره حين تُفتح، ولم يطلب عملاً." : ai ? `السرعة: ${SPEED_LABEL[speed]}. السعر بعرض مكتوب بعد فهم النطاق، ولا سعر معتمد لها.` : "",
     `لغة الصفحة: ${lead.language}`,
     lead.page ? `الصفحة: ${lead.page}` : "",
@@ -91,6 +93,8 @@ export function buildLeadEmail(lead: { name: string; phone?: string | null; emai
 }
 
 export type StoreLeadResult = { received: true };
+/** `ref`: the request's number, on the screen and in both mails; `mailed`: a confirmation went to the e-mail they left. */
+export type LeadAnswer = StoreLeadResult & { ref: string; mailed: boolean };
 
 /** The store's live price of a service that has a price row, so the mail states what the page showed; if it cannot be read, the approved price stands and the
  *  request still goes out. */
@@ -99,18 +103,22 @@ async function priceRowsFor(product: string): Promise<PriceRows> {
   try { return (await (await import("./storeCommerce")).storefront()).items as PriceRows; } catch (error) { logWarn("store lead: live price not read, the approved price is used", { product, reason: error instanceof Error ? error.message.slice(0, 120) : "unknown" }); return []; }
 }
 
-export async function submitStoreLead(raw: StoreLeadInput, address: string, env: NodeJS.ProcessEnv = process.env, now = new Date(), post?: unknown): Promise<StoreLeadResult> {
-  const input = storeLeadInput.parse(raw);
+export async function submitStoreLead(raw: StoreLeadInput, address: string, env: NodeJS.ProcessEnv = process.env, now = new Date(), post?: unknown): Promise<LeadAnswer> {
+  const input = storeLeadInput.parse(raw), ref = newLeadRef(now), email = input.email.toLowerCase();
   // the hidden field: a person never sees it, so whatever fills it is not a person. It is told "received" so it has nothing to learn from.
-  if (input.website) return { received: true };
+  if (input.website) return { received: true, ref, mailed: Boolean(email) };
   const key = address || "unknown";
   if (!limiter.perAddress.hit(key) || !limiter.overall.hit("all")) throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: "PROJECT_OS_STORE_LEAD_TOO_MANY" });
   const phone = input.phone ? normalizeLeadPhone(input.phone) : null;
   // a number that is not one is refused, and so is a request that leaves neither a number nor an address
   if (input.phone ? !phone : !input.email) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_STORE_LEAD_BAD_PHONE" });
+  // a page left open past the offer's end, or after it was closed: said plainly, and nothing is promised by mail
+  if (isFreeSample(input.product) && !freeSampleOpen(now, env as { STORE_FREE_SAMPLE?: string })) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_STORE_SAMPLE_CLOSED" });
   const rows = await priceRowsFor(input.product);
-  await sendToOwner(to => buildLeadEmail({ name: input.name, phone, email: input.email, product: input.product, message: input.message, language: input.language, page: input.page, speed: input.speed, post }, to, now, rows), env, "lead");
-  return { received: true };
+  await sendToOwner(to => buildLeadEmail({ name: input.name, phone, email, product: input.product, message: input.message, language: input.language, page: input.page, speed: input.speed, post, ref }, to, now, rows), env, "lead");
+  // only after the request has reached the store: the visitor is never told «we received it» for one that did not arrive
+  const mailed = await sendLeadConfirmation({ ref, product: input.product, speed: input.speed, language: input.language, email }, key, mailerFromEnv(), rows, env);
+  return { received: true, ref, mailed };
 }
 
 /** The owner's inbox (OWNER_EMAIL) and, for what must never be missed, every address in STORE_ALERT_EMAILS (comma-separated, optional): each gets its own

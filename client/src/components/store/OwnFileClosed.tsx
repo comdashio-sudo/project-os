@@ -13,9 +13,9 @@ const WITH_TRIAL = ["ZERO_DATA_ENTRY", "AUTOPILOT", "INVEST", "COLLECTIONS"] as 
 type ToolWithTrial = (typeof WITH_TRIAL)[number];
 const HAS_DAYS = new Set(["trial_active", "trial_limit_reached", "paid"]);
 export const PAUSED_LINE = {
-  ar: "أوقفنا قراءة الملفات مؤقتاً حتى نتأكد من دقة الأداة. أيامك متوقفة ولا تنقص. راسلنا على TikTok ⁦@dashio.sa⁩ أو اترك رقمك ونتواصل معك.",
-  en: "We've paused reading files until we're sure of the tool's accuracy. Your days are paused and don't run down. Message us on TikTok @dashio.sa, or leave your number and we'll contact you.",
-  ur: "ٹول کی درستگی یقینی ہونے تک ہم نے فائلیں پڑھنا عارضی طور پر روک دیا ہے۔ آپ کے دن رکے ہوئے ہیں اور کم نہیں ہوتے۔ TikTok پر ⁦@dashio.sa⁩ کو پیغام بھیجیں، یا اپنا نمبر چھوڑیں اور ہم آپ سے رابطہ کریں گے۔",
+  ar: "أوقفنا قراءة الملفات مؤقتاً حتى نتأكد من دقة الأداة. أيامك متوقفة ولا تنقص. راسلنا على TikTok ⁦@dashio.sa⁩ أو اترك بريدك ونتواصل معك.",
+  en: "We've paused reading files until we're sure of the tool's accuracy. Your days are paused and don't run down. Message us on TikTok @dashio.sa, or leave your e-mail and we'll contact you.",
+  ur: "ٹول کی درستگی یقینی ہونے تک ہم نے فائلیں پڑھنا عارضی طور پر روک دیا ہے۔ آپ کے دن رکے ہوئے ہیں اور کم نہیں ہوتے۔ TikTok پر ⁦@dashio.sa⁩ کو پیغام بھیجیں، یا اپنی ای میل چھوڑیں اور ہم آپ سے رابطہ کریں گے۔",
 } as const;
 export const SAVED_STUDIES_LINE = { ar: "دراساتك المحفوظة ما زالت هنا.", en: "Your saved studies are still here.", ur: "آپ کی محفوظ اسٹڈیز یہیں موجود ہیں۔" } as const;
 

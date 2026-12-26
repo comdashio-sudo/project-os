@@ -4,12 +4,9 @@
 // on it, words cut inside a card, text under 12 px, text of low contrast on a plain ground, an order button that does not fill the form.
 // No order leaves the browser: the answer to it is written here.
 //   BASE_URL, OUT_DIR, PLAYWRIGHT_MODULE_DIR, PLAYWRIGHT_CHROMIUM   node tests/ui/servicesShots.mjs
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
-// the services at one price that can be ordered (shared/flatOpen.ts); a closed one has no page to look at
-const FLAT_OPEN = readFileSync("shared/flatOpen.ts", "utf8").match(/FLAT_OPEN[^=]*= \[([^\]]*)\]/)[1];
-const FLAT_SHOWN = [["AI_ADS", "video-ad", "249"], ["COMPANY_PROFILES", "company-profile", "344"], ["CV_WRITING", "cv", "129"]].filter(([of]) => FLAT_OPEN.includes(of)).map(([, name, total]) => [name, total]);
 
 const require = createRequire(path.join(process.env.PLAYWRIGHT_MODULE_DIR ?? "/opt/node-tools/node_modules/", "noop.js"));
 const { chromium } = require("playwright");
@@ -82,7 +79,7 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
   if (links.length !== 22) fail(at("all"), `${links.length} services on the list, not 22`);
   if ((await page.locator("a[data-lead]").count()) !== 7) fail(at("all"), "not seven leading services");
   const speeds = await page.locator("a[data-service] [data-speed]").count(), ai = await page.locator("a[data-ai-service] .sv-state").count();
-  if (speeds !== 44 || ai !== 13) fail(at("all"), `${speeds} speeds and ${ai} AI states on the list, not 44 and 13`);
+  if (speeds !== 44 || ai !== 12) fail(at("all"), `${speeds} speeds and ${ai} AI states on the list, not 44 and 12`);
   for (const [index, group] of GROUPS.entries()) {
     await open(`/services/${group}`); await look(group); await priceFirst(group);
     await page.screenshot({ path: file(`${10 + index}-${group}`) });
@@ -115,24 +112,6 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
   if (await page.locator(".rm-mails li").count() !== 3) fail(at("reminders"), "the first morning does not show its three messages");
   await page.locator("[data-sample=reminders] .dx-tabs button").nth(1).click(); await settle(); await look("reminders-quiet");
   await page.locator("[data-sample=reminders]").screenshot({ path: file("62-reminders-quiet") });
-    // the services at one price: the total and the order button on the first screen, the sample, a choice pressed into the form with the same total, and no speed asked
-  for (const [index, [name, total]] of FLAT_SHOWN.entries()) {
-    await open(`/services/${name}`); await look(name); await priceFirst(name); await page.screenshot({ path: file(`${80 + index}-${name}`) }); await still();
-    await page.locator("img").evaluateAll(images => images.forEach(image => { image.loading = "eager"; })); await settle();
-    if (await page.locator("main img").evaluateAll(async all => { const shown = all.filter(image => image.offsetParent); await Promise.all(shown.map(image => image.decode().catch(() => undefined))); return shown.some(image => !image.complete || !image.naturalWidth); })) fail(at(name), "a picture did not load");
-    await page.waitForTimeout(500);
-    await page.screenshot({ path: file(`${80 + index}-${name}-full`), fullPage: true });
-    for (const link of await page.locator('#sample .sl-ctas a').all()) { const href = await link.getAttribute("href"), got = await page.request.get(`${BASE_URL}${href}`); if (!got.ok() || (await got.body()).length < 10_000) fail(at(name), `${href} answers ${got.status()}`); }
-    if (name === "company-profile") { await page.locator("[data-sample=profiles] .dx-tabs button").nth(1).click(); await page.locator(".fl-strip button").nth(4).click(); await settle(); await look(`${name}-second`); await page.locator("#sample").screenshot({ path: file("86-company-profile-second") }); }
-    if (name === "video-ad") for (const ad of [1, 2]) { await page.locator("[data-sample=ads] .dx-tabs button").nth(ad).click(); await settle(); await look(`${name}-${ad}`); await page.locator("#sample").screenshot({ path: file(`${86 + ad}-video-ad-${ad}`) }); const film = await page.request.get(`${BASE_URL}${await page.locator("video").getAttribute("src")}`); if (!film.ok() || film.headers()["content-type"] !== "video/mp4") fail(at(name), `the video answers ${film.status()} ${film.headers()["content-type"]}`); if (width === 360 && lang === "ar") { const played = await page.locator("video").evaluate(async video => { video.muted = true; try { await video.play(); } catch (error) { return String(error); } await new Promise(done => setTimeout(done, 1500)); return video.currentTime > 0.3 && video.videoHeight === 960 ? "" : `stopped at ${video.currentTime}`; }); if (played) console.log(`video ${ad} did not play here: ${played}`); } }
-    await page.locator("[data-cta=order-this]").last().click(); await page.waitForTimeout(500);
-    const [head, bar] = await page.evaluate(() => [document.querySelector("#order h2").getBoundingClientRect().top, document.querySelector(".sl-top").getBoundingClientRect().bottom].map(Math.round));
-    if (head < bar) fail(at(name), `the form's title is under the top bar: ${head} above ${bar}`);
-    const said = await page.locator("[data-order=form] .sv-chosen").innerText();
-    if (!new RegExp(`(^|\\D)${total}(\\D|$)`).test(said) || /\d\.\d/.test(said)) fail(at(name), `the form says «${said}», not ${total}`);
-    if (await page.locator("[data-order=form] input[type=radio]").count()) fail(at(name), "the form asks for a speed");
-    await look(`${name}-form`); await page.locator("#order").screenshot({ path: file(`${84 + index}-${name}-form`) });
-  }
   // the two services on quote: what decides their price and the order button on the first screen
   for (const [index, name] of ["website-test", "app-repair"].entries()) { await open(`/services/${name}`); await look(name); await priceFirst(name); await page.screenshot({ path: file(`${70 + index}-${name}`) }); }
   // a service's older page: open, and one press from the form with the service chosen
@@ -156,6 +135,12 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
     if (!got.ok() || (await got.body()).length < 15_000) fail(at("documents"), `${href} answers ${got.status()}`);
   }
   if (!/\b199\b/.test(await page.locator("[data-order=form] .sv-chosen").innerText())) fail(at("documents"), "the form does not hold the service");
+  // «أول 5 فواتير مجاناً» (shared/freeSample.ts, until January 4, 2027): the offer, the form opened on it, and the page after sending
+  if (await page.locator("[data-cta=free-sample]").count()) {
+    await page.locator("[data-section=free-sample]").screenshot({ path: file("43-free-sample") });
+    await page.locator("[data-cta=free-sample]").click(); await settle(); await look("free-sample-form");
+    await page.locator("[data-order=form]").screenshot({ path: file("44-free-sample-form") });
+  } else if (Date.now() < Date.parse("2027-01-04T21:00:00Z")) fail(at("documents"), "the free sample is not offered");
   // sending with fields missing, on the store's three request forms: the first one, its label and the words beside it stand on the screen under the header,
   // with the cursor in it, and nothing is sent
   const missing = async (step, form, field) => {
@@ -175,7 +160,7 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
   for (const [where, path] of [["store", "/products"], ["product", "/products/zero-data-entry"]]) {
     await open(path);
     const box = await missing(`${where}-name`, "[data-lead-form]", "name");
-    if (box) { await box.locator(name).fill("Ahmed"); await missing(`${where}-phone`, "[data-lead-form]", "tel"); }
+    if (box) { await box.locator(name).fill("Ahmed"); await missing(`${where}-email`, "[data-lead-form]", "email"); }
   }
   const quote = "[data-section=quote] .sl-lead-form";
   await open("/for-companies");

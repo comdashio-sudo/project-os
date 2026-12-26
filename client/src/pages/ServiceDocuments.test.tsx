@@ -1,16 +1,17 @@
 // @vitest-environment jsdom
 import React from "react";
 import { cleanup, fireEvent, render } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const state = vi.hoisted(() => ({ language: "ar" as "ar" | "en" | "ur" }));
+const state = vi.hoisted(() => ({ language: "ar" as "ar" | "en" | "ur", freeSample: undefined as boolean | undefined, sent: false, mailed: true, error: null as null | { message: string }, mutate: vi.fn() }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: state.language, isArabic: state.language === "ar" }) }));
 vi.mock("@/components/LanguageToggle", () => ({ LanguageToggle: () => <button type="button">Language</button> }));
 vi.mock("wouter", () => ({ Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a>, useParams: () => ({}), useLocation: () => ["/services/documents-to-excel", vi.fn()] }));
-vi.mock("@/lib/trpc", () => ({ trpc: { storeCommerce: { storefront: { useQuery: () => ({ data: { items: [] }, isError: false }) }, lead: { useMutation: () => ({ mutate: vi.fn(), isPending: false, isSuccess: false, error: null }) } } } }));
+vi.mock("@/lib/trpc", () => ({ trpc: { storeCommerce: { storefront: { useQuery: () => ({ data: { items: [], freeSample: state.freeSample }, isError: false }) }, lead: { useMutation: () => ({ mutate: state.mutate, isPending: false, isSuccess: state.sent, data: { ref: "D-261227-K7QX", mailed: state.mailed }, error: state.error }) } } } }));
 import ServiceDocuments from "./ServiceDocuments";
 
-afterEach(() => { cleanup(); state.language = "ar"; });
+beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-27T09:00:00Z") }); }); // the free sample ends on January 4, 2027
+afterEach(() => { cleanup(); vi.useRealTimers(); Object.assign(state, { language: "ar", freeSample: undefined, sent: false, mailed: true, error: null }); state.mutate.mockReset(); });
 const said = (box: HTMLElement) => box.querySelector(".dx-close p")?.textContent ?? "";
 
 describe("documents to Excel, on its own page (owner, 2026-12-25)", () => {
@@ -76,5 +77,48 @@ describe("documents to Excel, on its own page (owner, 2026-12-25)", () => {
   it("shows one whole order before and after, marked as made up, in the page's language", () => {
     const box = render(<ServiceDocuments />).container.querySelector('[data-section="before-after"]')!;
     expect(box.querySelector("img")?.getAttribute("src")).toBe("/store/samples/before-after/documents-ar.webp"); expect(box.textContent).toContain("مختلقة"); expect(box.textContent).toContain("645");
+  });
+
+  it("offers the first five invoices free under the price, with every condition, and opens the form on it with no price and no speed (owner, 2026-12-26)", () => {
+    const { container } = render(<ServiceDocuments />);
+    const offer = container.querySelector('[data-section="free-sample"]') as HTMLElement;
+    for (const part of ["أول 5 فواتير مجاناً", "عينة واحدة لكل منشأة", "بشكل واحد", "مطبوع", "خلال يومي عمل", "لا تدفع شيئاً", "4 يناير 2027", "10 منشآت", "228.85"]) expect(offer.textContent, part).toContain(part);
+    expect(offer.textContent).not.toMatch(/بقي|متبقي|سارع|آخر فرصة/); // the limit, never a count or a hurry
+    const form = container.querySelector('[data-order="form"]') as HTMLElement;
+    fireEvent.click(offer.querySelector('[data-cta="free-sample"]')!);
+    expect(form.querySelector(".sv-chosen")?.textContent).toMatch(/عينة مجانية.*مجاناً/);
+    expect(form.querySelector(".sv-chosen")?.textContent).not.toContain("199");
+    expect(form.querySelectorAll("[data-sample-terms] li")).toHaveLength(5);
+    expect(form.querySelector('input[type="radio"]')).toBeNull();
+    const [name, email] = Array.from(form.querySelectorAll("input")).filter(input => input.name !== "website");
+    fireEvent.change(name, { target: { value: "أحمد" } }); fireEvent.change(email, { target: { value: "shop@example.com" } });
+    fireEvent.submit(form.querySelector("form")!);
+    expect(state.mutate).toHaveBeenCalledTimes(1);
+    expect(state.mutate.mock.calls[0][0]).toMatchObject({ product: "DOCS_FREE_SAMPLE", email: "shop@example.com" });
+    expect(state.mutate.mock.calls[0][0]).not.toHaveProperty("speed");
+  });
+
+  it("the offer is gone after January 4 and when the server says ten shops have taken it, and a page left open says it has ended", () => {
+    vi.setSystemTime(new Date("2027-01-04T21:00:00Z"));
+    expect(render(<ServiceDocuments />).container.querySelector('[data-section="free-sample"]')).toBeNull();
+    cleanup(); vi.setSystemTime(new Date("2026-12-28T09:00:00Z")); state.freeSample = false;
+    expect(render(<ServiceDocuments />).container.textContent).not.toMatch(/عينة مجانية|فواتير مجاناً/);
+    cleanup(); state.freeSample = true; state.error = { message: "PROJECT_OS_STORE_SAMPLE_CLOSED" };
+    expect(render(<ServiceDocuments />).container.querySelector('[role="alert"]')?.textContent).toContain("انتهى عرض العينة");
+  });
+
+  it("after sending, says how the invoices reach us: by replying at once when the automatic mail went, else when we answer", () => {
+    state.sent = true;
+    for (const language of ["ar", "en", "ur"] as const) for (const mailed of [true, false]) {
+      state.language = language; state.mailed = mailed;
+      const { container } = render(<ServiceDocuments />);
+      // the page opens on the paid service, so the free sample is chosen first; the answer then follows the choice
+      fireEvent.click(container.querySelector('[data-cta="free-sample"]')!);
+      const done = container.querySelector('[data-order="sent"]') as HTMLElement;
+      expect(done.textContent, language).toContain("D-261227-K7QX");
+      expect(done.querySelector(".sv-done-reply")?.textContent, language).toMatch(mailed ? /15/ : /يوم عمل واحد|one business day|ایک کاروباری دن/);
+      expect(done.textContent, language).not.toMatch(/تحويل بنكي|bank transfer|بینک ٹرانسفر/);
+      cleanup();
+    }
   });
 });

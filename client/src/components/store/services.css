@@ -3,6 +3,8 @@
 .sv-band{background:#12304F;border-block:1px solid var(--sl-line);padding-block:clamp(40px,5vw,76px);scroll-margin-top:72px}
 .sv-band-hd{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:20px 32px}
 .sv-band-hd>div{flex:1 1 420px;min-width:0}
+.sv-ask{margin:14px 0 0;color:var(--sl-soft);line-height:1.8}
+.sv-ask a{display:inline-flex;align-items:center;min-height:44px;color:var(--dashio-aqua);font-weight:800;text-decoration:underline;text-underline-offset:5px}
 .sv-facts{display:flex;flex-wrap:wrap;gap:8px 26px;margin:20px 0 28px;padding:0;list-style:none;color:var(--sl-soft);font-size:15px}
 .sv-facts li{display:flex;align-items:center;gap:8px}
 .sv-facts svg{flex:none;color:var(--dashio-aqua)}

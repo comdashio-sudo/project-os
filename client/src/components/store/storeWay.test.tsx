@@ -44,7 +44,7 @@ describe("every store page has «رجوع» and «الرئيسية»", () => {
   it("puts them on every store route the app serves", () => {
     const app = read("client/src/App.tsx");
     const routes = Array.from(app.matchAll(/<Route path="([^"]+)" component=\{(\w+)\}/g)).map(match => ({ path: match[1], component: match[2] }));
-    const store = routes.filter(route => /^\/($|products|services|policies|for-companies|free\/|pay\/|redeem|try\/|zero-data-entry|collections\/try|login)/.test(route.path));
+    const store = routes.filter(route => /^\/($|products|assistant|services|policies|for-companies|free\/|pay\/|redeem|try\/|zero-data-entry|collections\/try|login)/.test(route.path));
     expect(store.length).toBeGreaterThan(15);
     // each page's file: follow «const X = …(Y)» until an import("./pages/…")
     const fileOf = (name: string, depth = 0): string | null => {
@@ -58,7 +58,7 @@ describe("every store page has «رجوع» and «الرئيسية»", () => {
       const inner = Array.from(line.matchAll(/\b([A-Z]\w+)\b/g)).map(match => match[1]).find(word => word !== name && new RegExp(`const ${word} = `).test(app));
       return inner && depth < 4 ? fileOf(inner, depth + 1) : null;
     };
-    // the store's own frames that draw the two ways (the page's own imports are followed: the services pages' Frame, the front, and the one-price pages' ServiceFlat)
+    // the store's own frames that draw the two ways (one level of the page's own imports is followed: the services pages' Frame, the front)
     const USES = /<StoreWay\b|<TryBar\b|<StoreNav\b|<WayBack\b/;
     // a page that only sends the buyer on to a tool page, whose strip the build draws (scripts/lib/toolWay.mjs)
     const SENDS_ON = new Set(["client/src/pages/CollectionsTry.tsx"]);
@@ -68,8 +68,7 @@ describe("every store page has «رجوع» and «الرئيسية»", () => {
       if (!file) { missing.push(`${route.path}: no page file found for ${route.component}`); continue; }
       if (SENDS_ON.has(file)) continue;
       const text = read(file);
-      const near = (source: string) => Array.from(source.matchAll(/from "(\.\/\w+|@\/components\/store\/StoreFront)"/g)).map(match => match[1].startsWith("@/") ? "client/src/components/store/StoreFront.tsx" : join("client/src/pages", `${match[1].slice(2)}.tsx`));
-      const local = near(text).flatMap(path => { try { return [path, ...near(read(path))]; } catch { return [path]; } });
+      const local = Array.from(text.matchAll(/from "(\.\/\w+|@\/components\/store\/StoreFront)"/g)).map(match => match[1].startsWith("@/") ? "client/src/components/store/StoreFront.tsx" : join("client/src/pages", `${match[1].slice(2)}.tsx`));
       const ok = USES.test(text) || local.some(path => { try { return USES.test(read(path)); } catch { return false; } });
       if (!ok) missing.push(`${route.path} (${file})`);
     }

@@ -1,0 +1,102 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { OutgoingMail } from "./_core/auth/mailer";
+import { useMailerForTests } from "./emailNotifications";
+import { buildLeadConfirmation, newLeadRef, replyAddress, resetConfirmationLimitsForTests } from "./leadConfirmation";
+import { resetStoreLeadLimitsForTests, storeLeadInput, submitStoreLead } from "./storeLeads";
+
+// Owner's order 2026-12-26: an immediate automatic answer to each store request, which can never be used to write to a stranger in our name.
+const sent: OutgoingMail[] = [];
+const env = { OWNER_EMAIL: "owner@example.com" } as NodeJS.ProcessEnv;
+const lead = { name: "عميل http://spam.example", phone: "0500000101", product: "CLAIM_REVIEW", message: "اشترِ الآن http://spam.example", language: "ar" as const, email: "Buyer@Example.com" };
+const toBuyer = () => sent.filter(mail => mail.to === "buyer@example.com");
+
+describe("the automatic confirmation of a store request", () => {
+  beforeEach(() => {
+    sent.length = 0;
+    resetStoreLeadLimitsForTests(); resetConfirmationLimitsForTests();
+    for (const [key, value] of Object.entries({ EMAIL_NOTIFICATIONS_ENABLED: "true", SMTP_HOST: "smtp.example.com", SMTP_PORT: "587", SMTP_USER: "u", SMTP_PASSWORD: "p", EMAIL_FROM: "store@example.com" })) vi.stubEnv(key, value);
+    useMailerForTests({ send: async mail => { sent.push(mail); } });
+  });
+  afterEach(() => { useMailerForTests(undefined); vi.unstubAllEnvs(); });
+
+  it("carries one number in the owner's mail, the visitor's mail and the answer to the page, and the price worked out here", async () => {
+    const answer = await submitStoreLead({ ...lead, speed: "urgent" }, "198.51.100.1", env);
+    expect(answer.ref).toMatch(/^D-\d{6}-[2-9A-HJKMNP-Z]{4}$/);
+    expect(answer.mailed).toBe(true);
+    expect(sent.find(mail => mail.to === "owner@example.com")?.text).toContain(`رقم الطلب: ${answer.ref}`);
+    expect(sent.find(mail => mail.to === "owner@example.com")?.text).toContain("البريد: buyer@example.com");
+    expect(toBuyer()).toHaveLength(1);
+    expect(toBuyer()[0].subject).toContain(answer.ref);
+    expect(toBuyer()[0].text).toContain("1148.85 ريال شامل الضريبة");
+    expect(toBuyer()[0].text).toContain("يوم عمل واحد");
+  });
+
+  it("repeats nothing the visitor typed, so nobody can send their own words or link to a stranger through us", async () => {
+    await submitStoreLead(lead, "198.51.100.2", env);
+    for (const part of [toBuyer()[0].subject, toBuyer()[0].text, toBuyer()[0].html]) expect(part).not.toMatch(/spam|اشترِ|500000101|عميل/);
+    expect(toBuyer()[0].text).not.toMatch(/https?:/);
+    expect(toBuyer()[0].replyTo).toBe("orders@mail.tasleemsa.com");
+  });
+
+  it("writes to one address at most twice a day, and from one source three times an hour, while every request still arrives", async () => {
+    for (let n = 0; n < 4; n++) await submitStoreLead(lead, `198.51.100.${10 + n}`, env);
+    expect(toBuyer()).toHaveLength(2);
+    sent.length = 0;
+    const answers = [];
+    for (let n = 0; n < 4; n++) answers.push(await submitStoreLead({ ...lead, email: `b${n}@example.com` }, "198.51.100.20", env));
+    expect(answers.map(answer => answer.mailed)).toEqual([true, true, true, false]);
+    expect(sent.filter(mail => mail.to === "owner@example.com")).toHaveLength(4);
+  });
+
+  it("no e-mail, no confirmation; a bot is told the same as a person; a refused address does not lose the request", async () => {
+    expect((await submitStoreLead({ ...lead, email: "" }, "198.51.100.30", env)).mailed).toBe(false);
+    expect(sent).toHaveLength(1);
+    const bot = await submitStoreLead({ ...lead, website: "x" }, "198.51.100.31", env);
+    expect(bot).toMatchObject({ received: true, ref: expect.stringMatching(/^D-/) });
+    expect(sent).toHaveLength(1);
+    useMailerForTests({ send: async mail => { if (mail.to !== "owner@example.com") throw new Error("refused"); sent.push(mail); } });
+    await expect(submitStoreLead(lead, "198.51.100.32", env)).resolves.toMatchObject({ received: true, mailed: false });
+    for (const email of ["a@b.com,c@d.com", "a@b.com\nBcc: c@d.com", "not an address"]) expect(storeLeadInput.safeParse({ ...lead, email }).success, email).toBe(false);
+  });
+
+  it("promises no price for a request on quote, and no work for a service that is not open", () => {
+    const base = { ref: "D-261226-K7QX", language: "ar" as const };
+    expect(buildLeadConfirmation({ ...base, product: "STORE" }, "a@example.com").text).toContain("نكتب لك السعر قبل أن تلتزم بشيء");
+    const soon = buildLeadConfirmation({ ...base, product: "BRANCH_CLOSING" }, "a@example.com").text;
+    expect(soon).toContain("لم نفتح بيعها بعد");
+    expect(soon).not.toMatch(/ريال|تدفع/);
+  });
+
+  it("reads whole in each language, and says replies are not read only when they are not", () => {
+    for (const language of ["ar", "en", "ur"] as const) {
+      const mail = buildLeadConfirmation({ ref: "D-261226-K7QX", product: "P6_SMALL", language }, "a@example.com");
+      expect(mail.html).toContain(`lang="${language}"`);
+      if (language === "en") expect(mail.text + mail.html).not.toMatch(/[\u0600-\u06FF]/);
+    }
+    const en = (replyTo: string | null) => buildLeadConfirmation({ ref: "D-1", product: "P6_SMALL", language: "en" }, "a@example.com", [], replyTo);
+    expect(en(null).text).toContain("do not read replies");
+    expect(en(null).text).toContain("https://dashio.tasleemsa.com/services");
+    expect(en("r@example.com").text).toContain("Reply to this message");
+    expect(en("r@example.com").text).not.toContain("do not read replies");
+    expect([{}, { STORE_REPLY_TO: "Other@Example.com" }, { STORE_REPLY_TO: "off" }, { STORE_REPLY_TO: "a@b.com, c@d.com" }].map(env => replyAddress(env as NodeJS.ProcessEnv))).toEqual(["orders@mail.tasleemsa.com", "other@example.com", null, "orders@mail.tasleemsa.com"]);
+  });
+
+  it("dates the number by Riyadh's day", () => { expect(newLeadRef(new Date("2026-12-26T21:30:00Z"))).toMatch(/^D-261227-/); });
+
+  it("the free sample (owner, 2026-12-26): free in both mails, the invoices come as a reply, and nothing about paying", async () => {
+    const day = new Date("2026-12-27T09:00:00Z");
+    await submitStoreLead({ ...lead, product: "DOCS_FREE_SAMPLE" }, "198.51.100.40", env, day);
+    const owner = sent.find(mail => mail.to === "owner@example.com")!;
+    expect(owner.subject).toContain("عينة مجانية"); expect(owner.text).toContain("عينة واحدة لكل منشأة"); expect(owner.text).not.toContain("السعر المعتمد");
+    for (const part of ["عينة مجانية: أول 5 فواتير", "مجاناً", "يومان (2) من أيام العمل من وصول فواتيرك", "رد على هذه الرسالة وأرفق"]) expect(toBuyer()[0].text, part).toContain(part);
+    for (const part of [toBuyer()[0].text, toBuyer()[0].html]) expect(part).not.toMatch(/قبل الضريبة|تدفع|لا تدفع شيئاً قبل/);
+    for (const language of ["ar", "en", "ur"] as const) expect(buildLeadConfirmation({ ref: "D-261227-K7QX", product: "DOCS_FREE_SAMPLE", language }, "b@example.com").text, language).not.toMatch(/15 ميجابايت|15 MB/); // replies not read: we write first
+  });
+
+  it("a sample asked for after its end, or after it was closed, is refused before any mail leaves", async () => {
+    const ask = (at: string, more = {}) => submitStoreLead({ ...lead, product: "DOCS_FREE_SAMPLE" }, "198.51.100.41", { ...env, ...more }, new Date(at));
+    await expect(ask("2027-01-04T21:00:00Z")).rejects.toThrow("PROJECT_OS_STORE_SAMPLE_CLOSED");
+    await expect(ask("2026-12-28T09:00:00Z", { STORE_FREE_SAMPLE: "off" })).rejects.toThrow("PROJECT_OS_STORE_SAMPLE_CLOSED");
+    expect(sent).toHaveLength(0);
+  });
+});
