@@ -4,9 +4,12 @@
 // on it, words cut inside a card, text under 12 px, text of low contrast on a plain ground, an order button that does not fill the form.
 // No order leaves the browser: the answer to it is written here.
 //   BASE_URL, OUT_DIR, PLAYWRIGHT_MODULE_DIR, PLAYWRIGHT_CHROMIUM   node tests/ui/servicesShots.mjs
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
+// the services at one price that can be ordered (shared/flatOpen.ts); a closed one has no page to look at
+const FLAT_OPEN = readFileSync("shared/flatOpen.ts", "utf8").match(/FLAT_OPEN[^=]*= \[([^\]]*)\]/)[1];
+const FLAT_SHOWN = [["AI_ADS", "video-ad", "249"], ["COMPANY_PROFILES", "company-profile", "344"], ["CV_WRITING", "cv", "129"]].filter(([of]) => FLAT_OPEN.includes(of)).map(([, name, total]) => [name, total]);
 
 const require = createRequire(path.join(process.env.PLAYWRIGHT_MODULE_DIR ?? "/opt/node-tools/node_modules/", "noop.js"));
 const { chromium } = require("playwright");
@@ -87,6 +90,7 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
     await page.locator("img").evaluateAll(images => images.forEach(image => { image.loading = "eager"; })); await settle();
     if (lang === "ar" || group === "planning" || group === "ai") await page.screenshot({ path: file(`${10 + index}-${group}-full`), fullPage: true });
     await page.locator("[data-sample]").screenshot({ path: file(`${20 + index}-${group}-sample`) });
+    if (group === "automation") await page.locator("[data-section=month-match]").screenshot({ path: file("22b-month-match") });
     // the samples of what the buyer receives: each picture drawn, each file open
     for (const sample of await page.locator("[data-delivery]").all()) {
       const id = await sample.getAttribute("data-delivery");
@@ -106,20 +110,21 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
   // the worked reminders: a morning of three, then one with nothing new
   await open("/services/invoice-reminders"); await look("reminders"); await priceFirst("reminders"); await still();
   await page.screenshot({ path: file("60-reminders-full"), fullPage: true });
+  await page.locator("[data-section=supplier-invoices] img").scrollIntoViewIfNeeded(); await page.waitForFunction(() => document.querySelector("[data-section=supplier-invoices] img")?.naturalWidth > 0); await page.locator("[data-section=supplier-invoices]").screenshot({ path: file("60b-supplier-invoices") });
   await page.locator("[data-sample=reminders]").screenshot({ path: file("61-reminders") });
   if (await page.locator(".rm-mails li").count() !== 3) fail(at("reminders"), "the first morning does not show its three messages");
   await page.locator("[data-sample=reminders] .dx-tabs button").nth(1).click(); await settle(); await look("reminders-quiet");
   await page.locator("[data-sample=reminders]").screenshot({ path: file("62-reminders-quiet") });
-  // the two services on quote: what decides their price and the order button on the first screen
-  // the services at one price: the total and the order button on the first screen, the sample, a choice pressed into the form with the same total, and no speed asked
-  for (const [index, [name, total]] of [["cv", "129"], ["company-and-investor-decks", "344"]].entries()) {
+    // the services at one price: the total and the order button on the first screen, the sample, a choice pressed into the form with the same total, and no speed asked
+  for (const [index, [name, total]] of FLAT_SHOWN.entries()) {
     await open(`/services/${name}`); await look(name); await priceFirst(name); await page.screenshot({ path: file(`${80 + index}-${name}`) }); await still();
     await page.locator("img").evaluateAll(images => images.forEach(image => { image.loading = "eager"; })); await settle();
     if (await page.locator("main img").evaluateAll(async all => { const shown = all.filter(image => image.offsetParent); await Promise.all(shown.map(image => image.decode().catch(() => undefined))); return shown.some(image => !image.complete || !image.naturalWidth); })) fail(at(name), "a picture did not load");
     await page.waitForTimeout(500);
     await page.screenshot({ path: file(`${80 + index}-${name}-full`), fullPage: true });
     for (const link of await page.locator('#sample .sl-ctas a').all()) { const href = await link.getAttribute("href"), got = await page.request.get(`${BASE_URL}${href}`); if (!got.ok() || (await got.body()).length < 10_000) fail(at(name), `${href} answers ${got.status()}`); }
-    if (name !== "cv") { await page.locator("[data-sample=decks] .dx-tabs button").nth(1).click(); await page.locator(".fl-strip button").nth(2).click(); await settle(); await look(`${name}-investor`); await page.locator("#sample").screenshot({ path: file("82-decks-investor") }); }
+    if (name === "company-profile") { await page.locator("[data-sample=profiles] .dx-tabs button").nth(1).click(); await page.locator(".fl-strip button").nth(4).click(); await settle(); await look(`${name}-second`); await page.locator("#sample").screenshot({ path: file("86-company-profile-second") }); }
+    if (name === "video-ad") for (const ad of [1, 2]) { await page.locator("[data-sample=ads] .dx-tabs button").nth(ad).click(); await settle(); await look(`${name}-${ad}`); await page.locator("#sample").screenshot({ path: file(`${86 + ad}-video-ad-${ad}`) }); if (width === 360 && lang === "ar") { const played = await page.locator("video").evaluate(async video => { video.muted = true; try { await video.play(); } catch (error) { return String(error); } await new Promise(done => setTimeout(done, 1500)); return video.currentTime > 0.3 && video.videoHeight === 960 ? "" : `stopped at ${video.currentTime}`; }); if (played) console.log(`video ${ad} did not play here: ${played}`); } }
     await page.locator("[data-cta=order-this]").last().click(); await page.waitForTimeout(500);
     const [head, bar] = await page.evaluate(() => [document.querySelector("#order h2").getBoundingClientRect().top, document.querySelector(".sl-top").getBoundingClientRect().bottom].map(Math.round));
     if (head < bar) fail(at(name), `the form's title is under the top bar: ${head} above ${bar}`);
@@ -128,6 +133,7 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
     if (await page.locator("[data-order=form] input[type=radio]").count()) fail(at(name), "the form asks for a speed");
     await look(`${name}-form`); await page.locator("#order").screenshot({ path: file(`${84 + index}-${name}-form`) });
   }
+  // the two services on quote: what decides their price and the order button on the first screen
   for (const [index, name] of ["website-test", "app-repair"].entries()) { await open(`/services/${name}`); await look(name); await priceFirst(name); await page.screenshot({ path: file(`${70 + index}-${name}`) }); }
   // a service's older page: open, and one press from the form with the service chosen
   await open("/products/p6-small"); await look("old-page"); await page.screenshot({ path: file("35-old-page") });

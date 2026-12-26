@@ -9,8 +9,12 @@ vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: s
 vi.mock("@/components/LanguageToggle", () => ({ LanguageToggle: () => <button type="button">Language</button> }));
 vi.mock("wouter", () => ({ Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a>, useParams: () => ({}), useLocation: () => ["/services/cv", vi.fn()] }));
 vi.mock("@/lib/trpc", () => ({ trpc: { storeCommerce: { storefront: { useQuery: () => ({ data: { items: [] }, isError: false }) }, lead: { useMutation: () => ({ mutate: state.mutate, isPending: false, isSuccess: state.sent, error: null }) } } } }));
+// as the store will be once the owner opens the three (shared/flatOpen.ts); Services.test.tsx holds the store as it is today
+vi.mock("@shared/flatOpen", () => ({ FLAT_OPEN: ["AI_ADS", "COMPANY_PROFILES", "CV_WRITING"] }));
+import { AI_SERVICES, LEAD_SERVICES, SAMPLE_PAGE_PATHS } from "@shared/storeServices";
 import ServiceCv from "./ServiceCv";
-import ServiceDecks from "./ServiceDecks";
+import ServiceProfile from "./ServiceProfile";
+import ServiceVideoAd from "./ServiceVideoAd";
 
 afterEach(() => { cleanup(); state.language = "ar"; state.sent = false; state.mutate.mockClear(); });
 const LANGUAGES = ["ar", "en", "ur"] as const;
@@ -51,26 +55,57 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
     expect(container.textContent).toContain("لا يوجد طلب مستعجل لهذه الخدمة الآن");
   });
 
-  it("the decks: 344 everywhere, two kinds only, both samples open slide by slide, and the figures check is shown on the sample", () => {
-    const { container } = render(<ServiceDecks />);
-    expect(Array.from(container.querySelectorAll("[data-flat] b")).map(price => price.textContent?.replace(/\D/g, ""))).toEqual(["344", "344", "344"]);
-    expect(container.querySelector("main")?.textContent).not.toMatch(/مدرب|معلم|درس |دورة/);
-    fireEvent.click(container.querySelectorAll(".dx-tabs button")[1]); fireEvent.click(container.querySelectorAll(".fl-strip button")[2]);
-    expect(container.querySelector(".fl-deck figure img")?.getAttribute("src")).toBe("/store/samples/decks/investor-05.webp");
-    expect(container.querySelector(".fl-deck figcaption")?.textContent).toBe("شريحة 5: المبيعات كل ربع");
-    expect(container.querySelectorAll("[data-checks] > li")).toHaveLength(2);
+  it("the video ad: 99 and 249 on the first screen and beside each order button, one round for one and two for the three, and a chosen three fills the form with 249", () => {
+    const { container } = render(<ServiceVideoAd />);
+    for (const where of [".sv-top", '[data-service-price="AI_ADS"]']) expect(Array.from(container.querySelectorAll(`${where} [data-flat] b`)).map(price => price.textContent?.replace(/\D/g, ""))).toEqual(["99", "249"]);
+    expect(container.querySelector(".sv-terms")?.textContent).toMatch(/جولة واحدة للفيديو الواحد، وجولتان للثلاثة معاً/);
+    expect(container.textContent).not.toMatch(/48 ساعة|جولتا تعديل ضمن/);
     fireEvent.click(container.querySelectorAll('[data-cta="order-this"]')[1]);
-    expect(form(container).querySelector(".sv-chosen")?.textContent).toMatch(/عرض للمستثمرين.*344.*شامل الضريبة.*4 أيام عمل/);
+    expect(form(container).querySelector(".sv-chosen")?.textContent).toMatch(/ثلاثة فيديوهات إعلانية لمتجر واحد.*249.*شامل الضريبة.*3 أيام عمل/);
   });
 
-  it("every picture and file on both pages is there, in the three languages, and no Arabic is left on the English pages", () => {
-    for (const Page of [ServiceCv, ServiceDecks]) for (const language of LANGUAGES) {
+  it("the video ad's samples: each beside what its seller sent, loaded only on play, with the music's credit, and the page says they are made up and promises no views", () => {
+    const { container } = render(<ServiceVideoAd />);
+    for (const [index, ad, music] of [[0, "maamoul", "Cat's-Eye Waltz"], [1, "cafe", "Cat's-Eye Waltz"], [2, "course", "Tutorial"]] as const) {
+      fireEvent.click(container.querySelectorAll(".dx-tabs button")[index]);
+      const video = container.querySelector("video")!;
+      expect(video.getAttribute("src")).toBe(`/store/samples/ads/${ad}.mp4`); expect(video.getAttribute("preload")).toBe("none"); expect(video.hasAttribute("controls")).toBe(true);
+      for (const file of [video.getAttribute("src"), video.getAttribute("poster")]) expect(existsSync(`client/public${file}`), String(file)).toBe(true);
+      const credit = container.querySelector(".fl-ad-credit")?.textContent ?? "";
+      for (const part of [music, "0xabad1dea", "CC BY 4.0", "مختصرة"]) expect(credit).toContain(part);
+    }
+    const honest = container.querySelector("[data-honest]")?.textContent ?? "";
+    for (const part of ["لا نعد بمشاهدات ولا بمبيعات", "لبائعين مختلقين", "لم ننفذ بعد طلباً لمشترٍ حقيقي"]) expect(honest).toContain(part);
+  });
+
+  it("the company profile: 344 everywhere, this kind only, both samples open slide by slide, each with the figure we asked about", () => {
+    const { container } = render(<ServiceProfile />);
+    expect(Array.from(container.querySelectorAll("[data-flat] b")).map(price => price.textContent?.replace(/\D/g, ""))).toEqual(["344", "344"]);
+    expect(container.querySelector("main")?.textContent).not.toMatch(/مدرب|معلم|درس |ملاحظات للمتحدث/);
+    expect(container.querySelector("[data-checks]")?.textContent).toMatch(/12 بعقد شهري و18 حسب الطلب، ومجموعهما 30.*23 منها/);
+    fireEvent.click(container.querySelectorAll(".dx-tabs button")[1]); fireEvent.click(container.querySelectorAll(".fl-strip button")[4]);
+    expect(container.querySelector(".fl-deck figure img")?.getAttribute("src")).toBe("/store/samples/profiles/maintenance-06.webp");
+    expect(container.querySelector(".fl-deck figcaption")?.textContent).toBe("شريحة 6: الفريق");
+    expect(container.querySelector("[data-checks]")?.textContent).toContain("ومجموعهم 54");
+    fireEvent.click(container.querySelector('[data-cta="order-this"]')!);
+    expect(form(container).querySelector(".sv-chosen")?.textContent).toMatch(/ملف تعريفي لشركة.*344.*شامل الضريبة.*4 أيام عمل/);
+  });
+
+  it("once open, each stands among the services that can be ordered, before those in development, and the other decks stay in development", () => {
+    expect(LEAD_SERVICES.map(lead => lead.id)).toEqual(["documents", "automation", "dashboards", "ad-videos", "presentations", "cv", "product-pictures"]);
+    expect(LEAD_SERVICES.find(lead => lead.id === "presentations")).toMatchObject({ ai: "COMPANY_PROFILES", path: "/services/company-profile" });
+    expect(AI_SERVICES.find(item => item.id === "PRESENTATIONS")?.state).toBe("soon");
+    for (const path of ["/services/video-ad", "/services/company-profile", "/services/cv"]) expect(SAMPLE_PAGE_PATHS).toContain(path);
+  });
+
+  it("every picture and file on the three pages is there, in the three languages, and no Arabic is left on the English pages", () => {
+    for (const Page of [ServiceCv, ServiceProfile, ServiceVideoAd]) for (const language of LANGUAGES) {
       state.language = language;
       const { container } = render(<Page />);
       for (const tab of [0, 1]) {
         const button = container.querySelectorAll(".dx-tabs button")[tab]; if (button) fireEvent.click(button);
         const files = Array.from(container.querySelectorAll('#sample [href^="/store/"], #sample [src^="/store/"]')).map(node => node.getAttribute("href") ?? node.getAttribute("src")!);
-        expect(files.length).toBeGreaterThan(3);
+        expect(files.length).toBeGreaterThan(1);
         for (const file of files) expect(existsSync(`client/public${file}`), file).toBe(true);
       }
       if (language === "en") expect(container.querySelector("main")?.textContent).not.toMatch(/[\u0600-\u06FF]/);

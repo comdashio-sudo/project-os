@@ -90,7 +90,7 @@ const BROWSER_TOOLS = () => [...DASHIO_TOOLS, ...DASHIO_TRYOUTS];
  *  buyer's own data opens its ready example instead, where it has one; once it is opened again «try it» goes back to its own screen. */
 export const toolStaticPath = (id: string) => { const item = BROWSER_TOOLS().find(entry => entry.id === id); return item?.staticPath ?? (item?.examplePath && !ownFileOpen(id) ? item.examplePath : null); };
 /** Where a bought tool is used: its page in the browser for a ready solution, its screen for the others (null for an id that is not a DASHIO tool). */
-export const toolWorkPath = (id: string) => { const item = DASHIO_TOOLS.find(entry => entry.id === id); return item?.staticPath ?? item?.screenPath ?? null; };
+export const toolWorkPath = (id: string) => { const item = BROWSER_TOOLS().find(entry => entry.id === id); return item?.staticPath ?? item?.screenPath ?? null; };
 
 const PACKAGE_TASKS: Record<CatalogProductCode, StoreTask[]> = { PROJECT: ["planning", "quality", "reports"], PMO: ["management", "reports"], EXECUTIVE: ["management"] };
 export const DASHIO_PACKAGES: readonly StoreItem[] = PRODUCTS.map(product => ({
@@ -172,7 +172,7 @@ export const ownFileOpen = (toolId: string) => !OWN_FILE_CLOSED.includes(toolId)
  *  works on what the buyer types, free; the product page shows the price as the opening price, with no payment panel and the form to leave a number. */
 // COLLECTIONS: open for its one-week trial on the buyer's own file (#994), not sold until card payment through Moyasar works (coordinator, 2026-12-25)
 // INSTANT_DASHBOARD: 7.9 passed 278 files, open to try, not sold yet (#1012). ZDE_XML: Zero Data Entry's e-invoice month checker (ZATCA XML), open after quality passed freeze 365906ac, not sold yet (coordinator, 2026-12-25)
-export const SALE_HELD: readonly string[] = ["PROFIT_LENS", "COLLECTIONS", "MENU_PROFIT", "INSTANT_DASHBOARD", "ZDE_XML", "SMART_COMPARE", ...TRYOUTS.filter(item => item.open).map(item => item.id)];
+export const SALE_HELD: readonly string[] = ["PROFIT_LENS", "COLLECTIONS", "MENU_PROFIT", "INSTANT_DASHBOARD", "ZDE_XML", "SMART_COMPARE", ...TRYOUTS.filter(item => item.open && !item.sold).map(item => item.id)];
 /** A product page whose try is another gate's than the product's own: Zero Data Entry's page offers its e-invoice checker (ZDE_XML, open), while the
  *  reader of PDF and Word files stays closed under ZERO_DATA_ENTRY until its own quality card passes. */
 /** What Zero Data Entry's page says of its free try: what it takes, what it doesn't check, where the files go (server/zatcaTry.ts) */
@@ -207,7 +207,7 @@ export const TRYOUT_OPEN_LINE: Readonly<Record<"ar" | "en" | "ur", string>> = {
   ur: "ٹول ابھی مفت آزمائیں۔ فروخت ابھی شروع نہیں ہوئی، اور قیمت اسی وقت بتائیں گے۔ اپنا نمبر چھوڑیں، ہم آپ کو بتا دیں گے۔",
 };
 /** True for a try-out that is open to use, free, with no price and no sale. */
-export const tryoutOpen = (toolId: string) => TRYOUTS.some(item => item.id === toolId && Boolean(item.open));
+export const tryoutOpen = (toolId: string) => TRYOUTS.some(item => item.id === toolId && Boolean(item.open) && !item.sold);
 /** When each tool was closed to buyers' own files on the live site, and opened again (shared/ownFilePause.ts): the days of a try-out or of paid access
  *  running at the closing stand still for that time. A period is added when a release closes a tool and ends (`to`) when a release opens it again; it is
  *  never removed, so a window that spanned it keeps the days it was owed. `from` is the time the release that closed the tool went live. */
@@ -250,6 +250,8 @@ export const STORE_LISTED: readonly string[] = [
 ];
 export const storeListed = (id: string) => STORE_LISTED.includes(id);
 /** The same setting by a browser-only tool's folder name (client/public/tools/<slug>), for the build. */
+/** The same for sale: a tool page learns from the build alone (scripts/build-vercel.mjs, `data-sale`) that it is sold and may ask for the purchase. */
+export const saleOpenSlug = (slug: string) => saleOpen(slug.toUpperCase().replace(/-/g, "_"));
 export const ownFileOpenSlug = (slug: string) => ownFileOpen(slug.toUpperCase().replace(/-/g, "_"));
 
 /** The buyer's view of a storefront answer, applied wherever one is drawn: on the server, and on the copy the build takes from the live server

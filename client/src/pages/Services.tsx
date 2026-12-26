@@ -5,6 +5,7 @@ import { StoreTitle } from "@/components/store/LiveStage";
 import { usePageSeo } from "@/components/store/pageSeo";
 import { PoliciesLink } from "@/components/store/PoliciesLink";
 import { DeliverySample } from "@/components/store/DeliverySample";
+import { MonthMatch } from "@/components/store/MonthMatch";
 import { ServiceOrderForm } from "@/components/store/ServiceOrderForm";
 import { AI_TODAY, FlatBox, OrderHow, ServicePriceTop } from "@/components/store/ServicePriceTop";
 import { ServiceSample } from "@/components/store/ServiceSample";
@@ -16,7 +17,7 @@ import { SpeedChoice } from "@/components/store/SpeedChoice";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
 import { AI_SERVICES, SAMPLE_PATHS, SERVICE_GROUPS, SERVICES_PATH, flatsOf, orderedBy, serviceAnchor, serviceById, serviceHalalas, servicePath, servicesOf, type AiService, type ServiceGroupId, type ServiceSpeed, type StoreService } from "@shared/storeServices";
-import { AI_PAGES, GROUP_PAGES, SERVICE_PAGES } from "@shared/storeServicePages";
+import { AI_PAGES, GROUP_PAGES, SERVICE_PAGES, type AiPage } from "@shared/storeServicePages";
 import React, { useEffect, useRef, useState } from "react";
 import { StoreWay } from "@/components/store/StoreWay";
 import { Link, useLocation, useParams } from "wouter";
@@ -81,7 +82,9 @@ export function AiItem({ service, onOrder, worked = true }: { service: AiService
   const { language } = useLanguage();
   const t = usePageWords();
   const rows = useServiceRows();
-  const page = AI_PAGES[service.id], flats = flatsOf(service.id);
+  const flats = flatsOf(service.id), words = AI_PAGES[service.id];
+  // in development: what it is and what it waits for; its scope is a promise that shows once it can be ordered
+  const page: AiPage = service.state === "soon" ? { purpose: words.purpose, waits: words.waits } : { ...words, waits: undefined };
   return (
     <article id={serviceAnchor(service.id)} className="sv-item sv-ai-item" data-service-item={service.id} data-state={service.state}>
       <div>
@@ -127,7 +130,7 @@ const provenFirst = <T extends { id: string }>(services: readonly T[]) => [...se
 export function HowAndTerms({ flat }: { flat?: string }) {
   const { language } = useLanguage();
   const page = usePageWords(), own = flat ? flatWords(flat, language) : null;
-  const t = own ? { ...page, steps: page.flatSteps.map((name, index) => [name, own.steps[index]]), rules: page.rules.map(([name, line], index) => [name, index === 2 ? page.oneSpeed : index === 3 ? own.clock : line]) } : page;
+  const t = own ? { ...page, steps: page.flatSteps.map((name, index) => [name, own.steps[index]]), rules: page.rules.map(([name, line], index) => [name, index === 1 ? own.rounds ?? line : index === 2 ? page.oneSpeed : index === 3 ? own.clock : line]) } : page;
   return (
     <section className="sl-sec" style={{ paddingTop: 0 }} data-section="service-how"><div className="sl-wrap sv-how">
       <div><h2 className="sl-h2">{t.how}</h2><ol className="sl-steps">{t.steps.map(([name, line]) => <li key={name}><div><b>{name}</b><span>{line}</span></div></li>)}</ol></div>
@@ -178,6 +181,7 @@ export default function Services() {
           </div>
           <ServiceSample group={group.id} />
         </div></section>
+        {group.id === "automation" ? <MonthMatch onOrder={() => setChosen("SMALL_AUTOMATION")} /> : null}
         <section id="prices" className="sl-sec" data-section="service-list" aria-labelledby="prices-title"><div className="sl-wrap">
           <h2 id="prices-title" className="sl-h2">{group.id === "ai" ? t.aiList : t.list}</h2>
           {/* the AI services by where each stands: what is ordered today first, what is still in development last and short */}

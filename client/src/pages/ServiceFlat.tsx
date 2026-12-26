@@ -8,9 +8,9 @@ import { FlatBox, OrderHow } from "@/components/store/ServicePriceTop";
 import { ServiceGroups } from "@/components/store/ServicesSection";
 import { serviceWords } from "@/components/store/serviceWords";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { aiServiceById, flatsOf, SAMPLE_PATHS, serviceGroupPath, SERVICES_PATH, type ServiceSpeed } from "@shared/storeServices";
+import { aiServiceById, aiServicePath, flatsOf, SAMPLE_PATHS, serviceGroupPath, SERVICES_PATH, type ServiceSpeed } from "@shared/storeServices";
 import React, { useEffect, useState } from "react";
-import { Link } from "wouter";
+import { Link, Redirect } from "wouter";
 import { AiItem, Frame, HowAndTerms, useAnchor, usePageWords } from "./Services";
 import "@/components/store/docsSample.css";
 import "./serviceFlat.css";
@@ -19,7 +19,14 @@ import "./serviceFlat.css";
 // screen, the sample, what is received and needed with each choice's own order button, what we do not do, how it goes, and an order form that holds this service only.
 export type FlatPageWords = { title: string; name: string; lead: string; see: string; price: string; honestTitle: string; honest: readonly string[]; back: string; foot: string };
 
-export function FlatPage({ of, words: t, picture, children }: { of: string; words: FlatPageWords; /** Beside the title on a wide screen; a phone goes straight to the price and does not load it. */ picture: { src: string; width: number; height: number }; children: React.ReactNode }) {
+type FlatPageProps = { of: string; words: FlatPageWords; /** Beside the title on a wide screen; a phone goes straight to the price and does not load it. */ picture: { src: string; width: number; height: number }; children: React.ReactNode };
+
+/** Until the service is opened (shared/flatOpen.ts) its address leads to its line in the list, which says what it waits for. */
+export function FlatPage(props: FlatPageProps) {
+  return SAMPLE_PATHS[props.of] ? <OpenPage {...props} /> : <Redirect to={aiServicePath(aiServiceById(props.of)!)} replace />;
+}
+
+function OpenPage({ of, words: t, picture, children }: FlatPageProps) {
   const { language } = useLanguage();
   const page = usePageWords(), words = serviceWords(language), own = flatWords(of, language);
   const path = SAMPLE_PATHS[of], flats = flatsOf(of), same = flats.every(flat => flat.totalHalalas === flats[0].totalHalalas);
@@ -44,7 +51,7 @@ export function FlatPage({ of, words: t, picture, children }: { of: string; word
           <div className="sl-ctas"><a href="#order" className="sl-btn sl-btn-main" data-cta="order-service">{page.orderThis}</a><a href="#sample" className="sl-btn sl-btn-ghost" data-cta="see-sample">{t.see}</a></div>
           <OrderHow files={false} /><p className="sv-top-note">{own.bring}</p>
         </div>
-        <a href="#sample" className="fl-hero-picture" tabIndex={-1} aria-hidden="true"><img src={picture.src} alt="" width={picture.width} height={picture.height} loading="lazy" decoding="async" /></a>
+        <a href="#sample" className="fl-hero-picture" data-tall={picture.height > picture.width ? "" : undefined} tabIndex={-1} aria-hidden="true"><img src={picture.src} alt="" width={picture.width} height={picture.height} loading="lazy" decoding="async" /></a>
       </div></section>
       <section id="sample" className="sl-sec sf-sample" data-section="sample"><div className="sl-wrap">{children}</div></section>
       <section id="prices" className="sl-sec" style={{ paddingTop: 0 }} data-section="service-list"><div className="sl-wrap">
