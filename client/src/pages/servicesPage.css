@@ -245,3 +245,7 @@ html:has(.sv-page) [role=listbox]{--popover:#102440;--popover-foreground:#fff;--
   .sv-sheets bdi{white-space:nowrap;font-size:12.5px}
   .sv-paper table{font-size:13.5px}.sv-paper th,.sv-paper td{padding:8px 4px}
 }
+/* the monthly match on the automation page (MonthMatch.tsx): its own rules, because loading docsSample.css with this page changes the order of the sample pages' styles */
+.sv-match{display:grid;gap:18px}.sv-match p{margin:10px 0 0;color:var(--sl-soft);line-height:1.9}.sv-match img{display:block;width:100%;max-width:540px;height:auto;border-radius:16px;border:1px solid var(--sl-line)}
+.sv-match .sv-from{color:inherit;font-weight:700}
+@media (min-width:900px){.sv-match{grid-template-columns:minmax(0,.8fr) minmax(0,540px);justify-content:space-between;align-items:center}}
