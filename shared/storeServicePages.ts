@@ -226,7 +226,6 @@ export const AI_PAGES: Record<string, AiPage> = {
   },
   BRANCH_CLOSING: {
     purpose: w("ملفات فروعك كل ليلة، بأشكالها المختلفة، تصير تقريراً واحداً يذكر مصدر كل رقم، ويوقف الملف الذي لا يطابق.", "Your branches' files each night, in their different layouts, become one report that names the source of every figure and holds back the file that does not match.", "ہر رات شاخوں کی مختلف شکل کی فائلیں ایک رپورٹ بنتی ہیں جو ہر عدد کا ماخذ بتائے اور نہ ملنے والی فائل روک لے۔"),
-    waits: w("اجتازت فحص الأرقام على ملفات مختلقة، وبقيت تجربتها على أجهزة ويندوز.", "It passed our figures check on made-up files. Its trial on Windows computers is left.", "فرضی فائلوں پر اعداد کی جانچ پاس کر چکی، ونڈوز کمپیوٹر پر آزمائش باقی ہے۔"),
   },
   AI_ADS: {
     purpose: w("إعلان قصير لمنتجك من صوره ولقطاته، بعبارات عربية وسعره وطريقة طلبه.", "A short ad for your product from its photos and clips, with its words, its price and how to order.", "آپ کی مصنوعات کا مختصر اشتہار، اس کی تصاویر اور کلپس سے، قیمت اور آرڈر کے طریقے کے ساتھ۔"),

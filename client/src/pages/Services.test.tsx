@@ -54,8 +54,8 @@ describe("the AI group's list (critic's lowest page score, 26 Dec 2026)", () => 
     state.group = "ai";
     const { container } = render(<Services />);
     const parts = Array.from(container.querySelectorAll("[data-stage]"));
-    expect(parts.map(part => [part.getAttribute("data-stage"), part.querySelectorAll("[data-service-item]").length])).toEqual([["open", 2], ["quote", 3], ["soon", 4]]);
-    expect(container.querySelector(".sv-hero-count")?.textContent).toContain("2 متاحة، 3 بعرض سعر، 4 قيد التطوير");
+    expect(parts.map(part => [part.getAttribute("data-stage"), part.querySelectorAll("[data-service-item]").length])).toEqual([["open", 3], ["quote", 3], ["soon", 3]]);
+    expect(container.querySelector(".sv-hero-count")?.textContent).toContain("3 متاحة، 3 بعرض سعر، 3 قيد التطوير");
     for (const link of Array.from(container.querySelectorAll(".sv-by a"))) expect(link.querySelector("small")?.textContent).toMatch(/شامل الضريبة.*قبلها/);
   });
   it("puts the service whose sample is a drawing last among the automation services", () => {
@@ -238,13 +238,13 @@ describe("ordering a service", () => {
     state.group = "ai";
     const user = userEvent.setup();
     const { container } = render(<Services />);
-    await user.click((container.querySelector("#branch-closing") as HTMLElement).querySelector('[data-cta="tell-me"]') as HTMLElement);
+    await user.click((container.querySelector("#ai-support") as HTMLElement).querySelector('[data-cta="tell-me"]') as HTMLElement);
     const form = container.querySelector('[data-order="form"]') as HTMLElement;
     expect(form.querySelector("h2")?.textContent).toBe("أخبرني حين تُفتح"); expect(form.querySelector('input[type="radio"]')).toBeNull();
     await user.type(within(form).getByLabelText(/^الاسم/), "أحمد");
     await user.type(within(form).getByLabelText(/رقم الجوال/), "0551234567");
     await user.click(within(form).getByRole("button", { name: "أخبرني" }));
-    expect(state.mutate).toHaveBeenCalledWith({ name: "أحمد", phone: "0551234567", product: "BRANCH_CLOSING", message: "", language: "ar", page: "/services/ai", website: "" });
+    expect(state.mutate).toHaveBeenCalledWith({ name: "أحمد", phone: "0551234567", product: "AI_SUPPORT", message: "", language: "ar", page: "/services/ai", website: "" });
   });
 
   it("sends nothing before a name, a number and a service are there, and says which is missing", async () => {

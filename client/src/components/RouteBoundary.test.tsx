@@ -71,7 +71,7 @@ describe("every signed-in page goes through the boundary", () => {
     expect(routed.length).toBeGreaterThan(15);
     // a tool closed to the buyer's own data (OWN_FILE_CLOSED) sends its page, before any sign-in, to the tool's public page; when open it is the withAuth page
     // the sample pages of two more services (2026-12-25), as ServiceDocuments: made-up data and the public order form only, no tenant read
-    for (const page of ["ServiceDashboard", "ServiceAutomation", "ServiceSiteTest", "ServiceAppRepair"]) publicPages.add(page);
+    for (const page of ["ServiceDashboard", "ServiceAutomation", "ServiceSiteTest", "ServiceAppRepair", "ServiceBranchClosing"]) publicPages.add(page);
     // the e-invoice month check (coordinator 2026-12-26): it runs in the visitor's own browser with no account and reads no tenant, so it is public; it
     // still sits behind its gate (ZDE_XML), and only its paid workbook asks the server, which checks the account itself
     expect(app).toMatch(/const ProtectedZeroDataEntryXml = closedOr\("ZDE_XML", "zero-data-entry", ZeroDataEntryXmlMonth\);/);
