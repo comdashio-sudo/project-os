@@ -38,9 +38,10 @@
 .dx-sheets li{padding:18px 20px;border-radius:14px;background:var(--sl-deep);border:1px solid var(--sl-line)}
 .dx-sheets b{display:block;margin-bottom:4px;font:800 19px/1.5 var(--sl-display);color:var(--sv)}
 .dx-sheets span{color:var(--sl-soft);line-height:1.8}
+.dx-ba{display:grid;gap:18px}.dx-ba p{margin:10px 0 0;color:var(--sl-soft);line-height:1.9}.dx-ba img{display:block;width:100%;max-width:540px;height:auto;border-radius:16px;border:1px solid var(--sl-line)}
 .dx-honest{margin:20px 0 0;color:var(--sl-soft);line-height:1.9;max-width:820px}
 .dx-honest a{display:inline-flex;align-items:center;min-height:44px;color:var(--sv);font-weight:700;text-decoration:underline;text-underline-offset:5px}
-@media (min-width:900px){.dx-pair{grid-template-columns:minmax(0,.86fr) minmax(0,1fr);gap:28px}.dx-sheets{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (min-width:900px){.dx-ba{grid-template-columns:minmax(0,.8fr) minmax(0,540px);justify-content:space-between;align-items:center}.dx-pair{grid-template-columns:minmax(0,.86fr) minmax(0,1fr);gap:28px}.dx-sheets{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:480px){.dx-out th,.dx-out td{padding-inline:7px}.dx-out table{font-size:14px}.dx-tabs button{padding:8px 14px}}
 /* on a phone the three problems sit side by side at one height whatever font has arrived (live 2026-12-25, 360 px: they wrapped to a second row until
    the store font came, then fitted on one, and the paper below jumped 52 px: 0.080) */
