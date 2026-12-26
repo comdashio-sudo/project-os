@@ -472,7 +472,7 @@
     ar: {
       empty: 'اكتب اسم الطبق وسعره ومكوّناته، وستظهر القراءة هنا فوراً.',
       sum: function (monthly) { return 'المنيو يربح ' + monthly + ' شهرياً على الكميات المدخلة'; },
-      sumLoss: function (n, m, w) { return '، و' + n + ' تخسر ' + (w === 'dine' ? 'في الصالة' : w === 'both' ? 'في الصالة وعلى التوصيل' : 'على قنوات التوصيل') + ' بمجموع ' + m + ' شهرياً'; },
+      sumLoss: function (n, m, w, c) { return '، و' + n + ' ' + (c === 1 ? 'يخسر' : c === 2 ? 'يخسران' : 'تخسر') + ' ' + (w === 'dine' ? 'في الصالة' : w === 'both' ? 'في الصالة وعلى التوصيل' : 'على قنوات التوصيل') + ' بمجموع ' + m + ' شهرياً'; },
       sumOk: function (inputs) { return DK.allClear(inputs, '، ولا يوجد طبق يخسر على أي قناة'); },
       sumGain: function (after, g) { return '. أفضل 3 خطوات ترفعه إلى ' + after + ' (+' + g + ').'; },
       dishes: function (n) { return arCount(n, 'طبق واحد', 'طبقان', 'أطباق', 'طبقاً'); },
@@ -756,7 +756,7 @@
     if (drift) ins.push({ key: 'drift', tone: 'info', title: T.driftT(nm(drift.name, lang)), body: T.driftB(drift.uses.slice(0, 4).map(function (u) { var g = R.N.dishes[u.dish].ingredients.filter(function (y) { return y.j === u.ing; })[0]; return T.driftI(dName(u.dish), money(lang, g ? g.packPrice : null)); })), action: T.driftA });
     var lossM = A.losses.reduce(function (s, l) { return s + l.monthly; }, 0), lossDishes = {}; A.losses.forEach(function (l) { lossDishes[l.dish] = 1; });
     var nLoss = Object.keys(lossDishes).length, sOk = T.sumOk(inputs);
-    out.summary = T.sum(money(lang, A.total.monthly, 0)) + (nLoss ? T.sumLoss(T.dishes(nLoss), money(lang, -lossM, 0), lossWhere(A.losses)) : sOk.ok ? sOk.text : '') +
+    out.summary = T.sum(money(lang, A.total.monthly, 0)) + (nLoss ? T.sumLoss(T.dishes(nLoss), money(lang, -lossM, 0), lossWhere(A.losses), nLoss) : sOk.ok ? sOk.text : '') +
       (top.gain > 0.5 ? T.sumGain(money(lang, top.after, 0), A.total.monthly > 0 ? pct(top.gain / A.total.monthly) : money(lang, top.gain, 0)) : (lang === 'ur' ? '۔' : '.'));
     out.insights = ins.slice(0, 6);
     return out;

@@ -61,3 +61,10 @@ describe.each(["ar", "en", "ur"])("menu profit (%s): the reading names only the 
     expect(MPE.lossWhere([])).toBe("delivery");
   });
 });
+
+describe("menu profit (ar): the loss sentence's verb agrees with the count (quality 2026-12-26)", () => {
+  it.each<[number, RegExp]>([[1, /طبق واحد يخسر /], [2, /طبقان يخسران /]])("%i losing dish(es)", (n, re) => {
+    const S = menuOf(["dine"], "ar"); S.dishes = Array.from({ length: n }, (_, k) => Object.assign(JSON.parse(JSON.stringify(S.dishes[0])), { id: "d" + k, name: "X" + k }));
+    expect(MPE.evaluate(MPE.withIds(S), "ar").summary).toMatch(re);
+  });
+});
