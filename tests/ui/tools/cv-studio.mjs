@@ -4,5 +4,11 @@ export default async (page, { assert }) => {
   assert(await line() !== before, 'the line this job asks for comes first');
   assert(/Forecast|التوقعات/.test(await page.locator('#verdict').innerText()), 'the missing main need is named');
   assert(await page.locator('#paper .jb li').count() === 7, 'nothing added, nothing dropped');
-  await page.locator('[data-set="side"]').click();
+  // nothing is proved before a yes: the auditor's need waits as a question, and the answer moves it
+  await page.locator('[data-set="auditor"]').click(); const asks = await page.locator('#want .yes').count(), verdict = await page.locator('#verdict').innerText();
+  assert(asks === 1, 'a need with a line waits for the person');
+  await page.locator('#want .no').first().click(); assert(await page.locator('#want .yes').count() === 0 && await page.locator('#verdict').innerText() !== verdict, 'a no takes the line off the need');
+  await page.locator('[data-set="side"]').click(); await page.locator('[data-set="green"]').click(); assert(await page.locator('#paper').evaluate(p => p.style.getPropertyValue('--a')) === '#1F5C46', 'the colour chosen is the paper\'s');
+  // one tap from the top to the person's own CV, and the letter speaks of the job picked
+  assert(await page.locator('#begin').evaluate(b => b.getBoundingClientRect().bottom + scrollY < 520), '«Enter your CV» is on the first screen'); assert(/مراجع داخلي|Internal auditor/.test(await page.locator('#letter').inputValue()), 'the letter names the job');
 };

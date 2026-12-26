@@ -34,7 +34,7 @@
 .fs>.a-ver{grid-area:ver}.fs>.a-ai{grid-area:ai}.fs>.a-inp{grid-area:inp}.fs>.a-chart{grid-area:chart}.fs>.a-costs{grid-area:costs}.fs>.a-sens{grid-area:sens}
 @media(min-width:1000px){
   .fs{grid-template-columns:minmax(0,.95fr) minmax(0,1.2fr);grid-template-areas:"inp ver" "inp ai" "inp chart" "inp costs" "inp sens";align-items:start}
-  .fs>.a-inp{position:sticky;top:80px;max-height:calc(100vh - 96px);overflow:auto;overscroll-behavior:contain}
+  .fs>.a-inp{position:sticky;top:var(--stick,80px);max-height:calc(100vh - var(--stick,80px) - 16px);overflow:auto;overscroll-behavior:contain}
 }
 /* verdict */
 .verdict{border-width:1px}
