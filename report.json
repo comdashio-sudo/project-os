@@ -1,0 +1,220 @@
+{
+  "failed": 0,
+  "report": [
+    {
+      "w": 390,
+      "lang": "ar",
+      "slug": "menu-profit",
+      "price": {
+        "text": "ربح المنيو: تكلفة الوجبة وتسعيرها⁧⁦67.85⁩ ريال⁩ شامل الضريبة، و⁧⁦59⁩ ريال⁩ قبلها · مرة واحدة",
+        "firstB": "⁧⁦67.85⁩ ريال⁩",
+        "vatFirst": true
+      }
+    },
+    {
+      "w": 390,
+      "lang": "ar",
+      "slug": "menu-profit",
+      "top": {
+        "text": "السعر عند الفتح: ⁧⁦67.85⁩ ريال⁩ شامل الضريبة (⁧⁦59⁩ ريال⁩ قبل الضريبة)، مرة واحدة",
+        "vatFirst": true
+      }
+    },
+    {
+      "w": 390,
+      "lang": "ar",
+      "sceneOverflowPx": -33
+    },
+    {
+      "w": 390,
+      "lang": "ar",
+      "slug": "profit-lens",
+      "price": {
+        "text": "Profit Lens: الربح الحقيقي للمتجر⁧⁦44.85⁩ ريال⁩ شامل الضريبة، و⁧⁦39⁩ ريال⁩ قبلها · مرة واحدة",
+        "firstB": "⁧⁦44.85⁩ ريال⁩",
+        "vatFirst": true
+      }
+    },
+    {
+      "w": 390,
+      "lang": "ar",
+      "slug": "profit-lens",
+      "top": {
+        "text": "السعر عند الفتح: ⁧⁦44.85⁩ ريال⁩ شامل الضريبة (⁧⁦39⁩ ريال⁩ قبل الضريبة)، مرة واحدة",
+        "vatFirst": true
+      }
+    },
+    {
+      "w": 390,
+      "lang": "en",
+      "slug": "menu-profit",
+      "price": {
+        "text": "Menu Profit: dish cost and menu pricing67.85 SAR with VAT, 59 SAR before it · one time",
+        "firstB": "67.85 SAR",
+        "vatFirst": true
+      }
+    },
+    {
+      "w": 390,
+      "lang": "en",
+      "slug": "menu-profit",
+      "top": {
+        "text": "Price when it opens: 67.85 SAR with VAT (59 SAR before VAT), one time",
+        "vatFirst": true
+      }
+    },
+    {
+      "w": 390,
+      "lang": "en",
+      "sceneOverflowPx": -33
+    },
+    {
+      "w": 390,
+      "lang": "en",
+      "slug": "profit-lens",
+      "price": {
+        "text": "Profit Lens: a store's true profit44.85 SAR with VAT, 39 SAR before it · one time",
+        "firstB": "44.85 SAR",
+        "vatFirst": true
+      }
+    },
+    {
+      "w": 390,
+      "lang": "en",
+      "slug": "profit-lens",
+      "top": {
+        "text": "Price when it opens: 44.85 SAR with VAT (39 SAR before VAT), one time",
+        "vatFirst": true
+      }
+    },
+    {
+      "w": 390,
+      "lang": "ur",
+      "slug": "menu-profit",
+      "price": {
+        "text": "مینو منافع: ڈش کی لاگت اور مینو کی قیمتیں⁧⁦67.85⁩ ریال⁩ ٹیکس سمیت، ⁧⁦59⁩ ریال⁩ اس سے پہلے · ایک بار",
+        "firstB": "⁧⁦67.85⁩ ریال⁩",
+        "vatFirst": true
+      }
+    },
+    {
+      "w": 390,
+      "lang": "ur",
+      "slug": "menu-profit",
+      "top": {
+        "text": "کھلنے پر قیمت: ⁧⁦67.85⁩ ریال⁩ ٹیکس سمیت (⁧⁦59⁩ ریال⁩ ٹیکس سے پہلے)، ایک بار",
+        "vatFirst": true
+      }
+    },
+    {
+      "w": 390,
+      "lang": "ur",
+      "sceneOverflowPx": -33
+    },
+    {
+      "w": 390,
+      "lang": "ur",
+      "slug": "profit-lens",
+      "price": {
+        "text": "Profit Lens: اسٹور کا اصل منافع⁧⁦44.85⁩ ریال⁩ ٹیکس سمیت، ⁧⁦39⁩ ریال⁩ اس سے پہلے · ایک بار",
+        "firstB": "⁧⁦44.85⁩ ریال⁩",
+        "vatFirst": true
+      }
+    },
+    {
+      "w": 390,
+      "lang": "ur",
+      "slug": "profit-lens",
+      "top": {
+        "text": "کھلنے پر قیمت: ⁧⁦44.85⁩ ریال⁩ ٹیکس سمیت (⁧⁦39⁩ ریال⁩ ٹیکس سے پہلے)، ایک بار",
+        "vatFirst": true
+      }
+    },
+    {
+      "w": 1440,
+      "lang": "ar",
+      "slug": "menu-profit",
+      "price": {
+        "text": "ربح المنيو: تكلفة الوجبة وتسعيرها⁧⁦67.85⁩ ريال⁩ شامل الضريبة، و⁧⁦59⁩ ريال⁩ قبلها · مرة واحدة",
+        "firstB": "⁧⁦67.85⁩ ريال⁩",
+        "vatFirst": true
+      }
+    },
+    {
+      "w": 1440,
+      "lang": "ar",
+      "slug": "menu-profit",
+      "top": {
+        "text": "السعر عند الفتح: ⁧⁦67.85⁩ ريال⁩ شامل الضريبة (⁧⁦59⁩ ريال⁩ قبل الضريبة)، مرة واحدة",
+        "vatFirst": true
+      }
+    },
+    {
+      "w": 1440,
+      "lang": "ar",
+      "sceneOverflowPx": -781
+    },
+    {
+      "w": 1440,
+      "lang": "ar",
+      "slug": "profit-lens",
+      "price": {
+        "text": "Profit Lens: الربح الحقيقي للمتجر⁧⁦44.85⁩ ريال⁩ شامل الضريبة، و⁧⁦39⁩ ريال⁩ قبلها · مرة واحدة",
+        "firstB": "⁧⁦44.85⁩ ريال⁩",
+        "vatFirst": true
+      }
+    },
+    {
+      "w": 1440,
+      "lang": "ar",
+      "slug": "profit-lens",
+      "top": {
+        "text": "السعر عند الفتح: ⁧⁦44.85⁩ ريال⁩ شامل الضريبة (⁧⁦39⁩ ريال⁩ قبل الضريبة)، مرة واحدة",
+        "vatFirst": true
+      }
+    },
+    {
+      "w": 1440,
+      "lang": "en",
+      "slug": "menu-profit",
+      "price": {
+        "text": "Menu Profit: dish cost and menu pricing67.85 SAR with VAT, 59 SAR before it · one time",
+        "firstB": "67.85 SAR",
+        "vatFirst": true
+      }
+    },
+    {
+      "w": 1440,
+      "lang": "en",
+      "slug": "menu-profit",
+      "top": {
+        "text": "Price when it opens: 67.85 SAR with VAT (59 SAR before VAT), one time",
+        "vatFirst": true
+      }
+    },
+    {
+      "w": 1440,
+      "lang": "en",
+      "sceneOverflowPx": -85
+    },
+    {
+      "w": 1440,
+      "lang": "en",
+      "slug": "profit-lens",
+      "price": {
+        "text": "Profit Lens: a store's true profit44.85 SAR with VAT, 39 SAR before it · one time",
+        "firstB": "44.85 SAR",
+        "vatFirst": true
+      }
+    },
+    {
+      "w": 1440,
+      "lang": "en",
+      "slug": "profit-lens",
+      "top": {
+        "text": "Price when it opens: 44.85 SAR with VAT (39 SAR before VAT), one time",
+        "vatFirst": true
+      }
+    }
+  ]
+}
