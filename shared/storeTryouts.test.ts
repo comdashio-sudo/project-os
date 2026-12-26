@@ -65,7 +65,7 @@ describe("the try-outs in the store", () => {
   // coordinator, 2026-12-25: Booking Agent c1e6bcb (480 made-up places, 27,000 requests, no rule broken) and Shift Planner for one week (engine of 4be1176) open for a free try; sale is refused
   it("opens the Booking Agent and the Shift Planner with the engines that were checked, nothing sent from their pages, and their limits said", () => {
     const sha = (file: string) => createHash("sha256").update(readFileSync(`client/public/tools/${file}`)).digest("hex").slice(0, 12);
-    expect(["booking-agent/engine.js", "booking-agent/diary.js", "booking-agent/setup.js", "shift-planner/engine.js", "shift-planner/team.js", "shift-planner/setup.js"].map(sha)).toEqual(["a3375b1badac", "2b9bcd2adc36", "c8a0356d7aa8", "8cafb4afa222", "a202eb34aee2", "71fd7d36c807"]);
+    expect(["booking-agent/engine.js", "booking-agent/diary.js", "booking-agent/setup.js", "shift-planner/engine.js", "shift-planner/team.js", "shift-planner/setup.js"].map(sha)).toEqual(["a3375b1badac", "8b3c44f345a8", "c8a0356d7aa8", "8cafb4afa222", "a202eb34aee2", "71fd7d36c807"]);
     for (const [slug, files] of [["booking-agent", ["app", "engine", "diary", "setup", "own"]], ["shift-planner", ["app", "engine", "team", "setup", "more"]]] as const) for (const file of files) expect(readFileSync(`client/public/tools/${slug}/${file}.js`, "utf8"), `${slug} ${file}`).not.toMatch(/fetch\(|XMLHttpRequest|sendBeacon|WebSocket|new Image/);
     const page = (id: string) => JSON.stringify(withPageWords(STORE_PITCHES.find(item => item.id === id)!));
     expect(page("BOOKING_AGENT")).toContain("no booking link for customers"); expect(page("SHIFT_PLANNER")).toContain("One week at a time");

@@ -1,8 +1,9 @@
 /* The buyer's own place as they typed it, and everything that follows from it: pure, no document. The page keeps it in this browser and nowhere else.
    place = {v: 1, n: next id, name, step, hours: {weekday: [[from, to]]} (minutes; an end at or before its start is the next day's), closed: ['2027-01-01'],
             services: [{id, name, min, tidy, price}], staff: [{id, name, does, off: [weekday], breaks: [[from, to]], away: ['2026-12-27']}], gone: {id: name},
-            bookings: [{id, date, start, svc: [service], staff, name, phone, state: 'ok'|'ask'|'came'|'missed'|'off', min, tidy, price, made, only?, was?, wait?, told?}],
-            waiting: [{id, name, phone, svc, staff?, date, until, from?, to?, no?: [date]}]}
+            bookings: [{id, date, start, svc: [service], staff, name, phone, state: 'ok'|'ask'|'came'|'missed'|'off', min, tidy, price, made, only?, was?, wait?, told?, early?: booking, nope?: [place]}],
+            waiting: [{id, name, phone, svc, staff?, date, until, from?, to?, no?: [date]}],
+            freed?: [{date, start, staff, min, tidy}]}  (early: a place held while a customer who has a later visit is asked; the later visit stays until they say yes)
    start is minutes from midnight of the date the place opened, so 1500 is one in the morning after it. 'ask' holds a place while the customer is asked. */
 (function (root) {
   'use strict';
@@ -94,15 +95,41 @@
   }
   /** Moves a booking, keeping its length and price. */
   function move(T, bid, p, now, state) {
-    var b = find(T.bookings, bid); if (!b || why(T, p, kept(T, b), now, bid, b)) return null; if (!b.was) b.was = { date: b.date, start: b.start, staff: b.staff };
+    var b = find(T.bookings, bid); if (!b || why(T, p, kept(T, b), now, bid, b)) return null; if (!b.was) b.was = { date: b.date, start: b.start, staff: b.staff }; emptied(T, b); b.nope = (b.nope || []).filter(function (m) { return m !== mark(p); }).concat(mark(b)); // the place they leave can go to someone else, and is not offered back to them
     b.date = p.date; b.start = p.start; b.staff = p.staff; b.state = state || 'ok'; b.told = {}; if (b.was.date === b.date && b.was.start === b.start && b.was.staff === b.staff) { delete b.was; b.state = 'ok'; } return b;
   }
   function kept(T, b) { return b.svc.filter(function (s) { return find(T.services, s); }); }
+  function without(T, bid) { T.bookings = T.bookings.filter(function (x) { return x.id !== bid; }); }
+  function emptied(T, b) { T.freed = (T.freed || []).filter(function (f) { return !(f.date === b.date && f.start === b.start && f.staff === b.staff); }).concat({ date: b.date, start: b.start, staff: b.staff, min: b.min, tidy: b.tidy }); }
+  function mark(p) { return p.date + '|' + p.start + '|' + p.staff; }
+  /** Places a visit has left, still free, not past, and with nobody on the waiting list for them. Soonest first. */
+  function freed(T, now) {
+    var w = world(T, now), next = fits(T, now); return (T.freed || []).filter(function (f) {
+      return !past(f, now) && find(T.staff, f.staff) && !E.blocked(w, f.staff, num(f.date), [], f.start, null, f) && !next.some(function (x) { return x.place.date === f.date && x.place.staff === f.staff && x.place.start < f.start + f.min && x.place.start + E.size(w, x.who.svc).min > f.start; });
+    }).sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : a.start - b.start; });
+  }
+  /** Who has a later visit, that day or in the six days after it, that this place would suit: an hour sooner at least, every rule kept, with the person they asked for when they asked for one, and
+      not already told no. The ones who fill most of the place first, then the ones whose own place is furthest off, because there is more time to fill it. */
+  function earlier(T, f, now) {
+    var from = num(f.date) * DAY + f.start, last = add(f.date, 6), out = []; T.bookings.forEach(function (b) {
+      if (b.state !== 'ok' || b.early || b.date > last || past(b, now) || (b.only && b.only !== f.staff) || T.bookings.some(function (x) { return x.early === b.id; })) return; var svc = kept(T, b), own = num(b.date) * DAY + b.start; if (own <= from || !svc.length) return;
+      for (var t = f.start; t < f.start + f.min; t += T.step) { var p = { date: f.date, start: t, staff: f.staff }; if (own - (num(f.date) * DAY + t) < 60) return; if ((b.nope || []).indexOf(mark(p)) >= 0) return; if (!why(T, p, svc, now, b.id, b)) { out.push({ booking: b, place: p, fills: Math.min(b.min, f.start + f.min - t), at: own }); return; } }
+    }); return out.sort(function (a, b) { return b.fills - a.fills || b.at - a.at; });
+  }
+  /** Holds the place while they are asked. Their own visit stays where it is. */
+  function sooner(T, bid, p, now) { var b = find(T.bookings, bid); if (!b || b.state !== 'ok' || why(T, p, kept(T, b), now, b.id, b)) return null; var h = { id: id(T, 'b'), date: p.date, start: p.start, svc: b.svc.slice(), staff: p.staff, name: b.name, phone: b.phone, state: 'ask', min: b.min, tidy: b.tidy, price: b.price, made: now.date, early: b.id }; T.bookings.push(h); return h; }
+  function forget(T, f) { T.freed = (T.freed || []).filter(function (x) { return mark(x) !== mark(f); }); }
+  /** Lets go of what no longer stands: a place held for someone whose own visit has changed, and freed places that have passed. */
+  function sweep(T, now) {
+    T.bookings = T.bookings.filter(function (h) { if (!h.early) return true; var b = find(T.bookings, h.early); return b && b.state === 'ok' && !past(b, now) && !past(h, now) && !E.blocked(world(T, null, T.bookings.filter(function (x) { return x !== b; })), h.staff, num(h.date), kept(T, h), h.start, h.id, h); });
+    if (T.freed) T.freed = T.freed.filter(function (f) { return !past(f, now); });
+  }
   /** The customer said yes: the place is theirs. */
-  function yes(T, bid) { var b = find(T.bookings, bid); if (!b) return; b.state = 'ok'; delete b.was; delete b.wait; }
+  function yes(T, bid) {
+    var b = find(T.bookings, bid); if (!b) return; if (b.early) { var o = find(T.bookings, b.early); without(T, bid); if (!o) return; emptied(T, o); o.date = b.date; o.start = b.start; o.staff = b.staff; o.told = {}; delete o.was; return o; } b.state = 'ok'; delete b.was; delete b.wait; }
   /** The customer said no to a place from the waiting list: they go back to it in their turn, and that day is not offered to them again. */
-  function no(T, bid) { var b = find(T.bookings, bid); if (!b || !b.wait) return; var q = b.wait; q.no = (q.no || []).concat(b.date); T.bookings = T.bookings.filter(function (x) { return x !== b; }); var i = 0; while (i < T.waiting.length && T.waiting[i].n < q.n) i++; T.waiting.splice(i, 0, q); }
-  function cancel(T, bid) { var b = find(T.bookings, bid); if (b) { b.state = 'off'; delete b.was; delete b.wait; } }
+  function no(T, bid) { var b = find(T.bookings, bid); if (b && b.early) { var o = find(T.bookings, b.early); without(T, bid); if (o) o.nope = (o.nope || []).concat(mark(b)); return o; } if (!b || !b.wait) return; var q = b.wait; q.no = (q.no || []).concat(b.date); T.bookings = T.bookings.filter(function (x) { return x !== b; }); var i = 0; while (i < T.waiting.length && T.waiting[i].n < q.n) i++; T.waiting.splice(i, 0, q); }
+  function cancel(T, bid) { var b = find(T.bookings, bid); if (!b) return; if (b.early) { without(T, bid); return; } if (b.state === 'ok' || b.state === 'ask') emptied(T, b); b.state = 'off'; delete b.was; delete b.wait; T.bookings = T.bookings.filter(function (x) { return x.early !== bid; }); }
   function wait(T, q) { var n = T.n, x = Object.assign({}, q, { id: id(T, 'w'), n: n, name: clean(q.name), phone: digits(q.phone) }); T.waiting.push(x); return x; }
   function leave(T, wid) { T.waiting = T.waiting.filter(function (q) { return q.id !== wid; }); }
   function past(b, now) { return (num(b.date) - num(now.date)) * DAY + b.start < now.min; }
@@ -120,7 +147,7 @@
   /** Coming visits that break a rule as things stand now (someone away, a day closed, hours changed), soonest first, each with its reason. */
   function broken(T, now) {
     var w = world(T, null, T.bookings.filter(function (b) { return b.date >= add(now.date, -2); })), out = [];
-    T.bookings.forEach(function (b) { if ((b.state !== 'ok' && b.state !== 'ask') || past(b, now)) return; var why = E.blocked(w, b.staff, num(b.date), kept(T, b), b.start, b.id, b); if (why) out.push({ booking: b, why: why }); });
+    T.bookings.forEach(function (b) { if ((b.state !== 'ok' && b.state !== 'ask') || b.early || past(b, now)) return; var why = E.blocked(w, b.staff, num(b.date), kept(T, b), b.start, b.id, b); if (why) out.push({ booking: b, why: why }); });
     return out.sort(function (a, b) { return a.booking.date < b.booking.date ? -1 : a.booking.date > b.booking.date ? 1 : a.booking.start - b.booking.start; });
   }
   /** Where a booking could go: the same time with someone else, the same person at their nearest time, and the nearest of all. */
@@ -142,7 +169,7 @@
   function report(T, from, to) {
     var r = { visits: 0, came: 0, missed: 0, off: 0, income: 0, expected: 0, lost: 0, staff: {}, services: {} };
     T.bookings.forEach(function (b) {
-      if (b.date < from || b.date > to) return; if (b.state === 'off') { r.off++; return; } r.visits++; if (b.state === 'came') { r.came++; r.income += b.price; } else if (b.state === 'missed') { r.missed++; r.lost += b.price; } else r.expected += b.price;
+      if (b.date < from || b.date > to || b.early) return; if (b.state === 'off') { r.off++; return; } r.visits++; if (b.state === 'came') { r.came++; r.income += b.price; } else if (b.state === 'missed') { r.missed++; r.lost += b.price; } else r.expected += b.price;
       var s = r.staff[b.staff] = r.staff[b.staff] || { visits: 0, minutes: 0, income: 0, missed: 0 }; s.visits++; if (b.state === 'missed') s.missed++; else s.minutes += b.min; if (b.state === 'came') s.income += b.price; b.svc.forEach(function (x) { r.services[x] = (r.services[x] || 0) + 1; });
     }); return r;
   }
@@ -151,7 +178,7 @@
   /** Each customer's own record, known by their number, or by their name when there is none: every visit they came to, what they missed and what is ahead. */
   function customers(T, now) {
     var m = {}; T.bookings.forEach(function (b) {
-      if (b.state === 'off' || !(b.name || b.phone)) return; var k = phone(b.phone) || 'n:' + key(b.name), c = m[k] = m[k] || { key: k, name: b.name, phone: b.phone, came: [], missed: 0, ahead: 0, last: null, usual: null };
+      if (b.state === 'off' || b.early || !(b.name || b.phone)) return; var k = phone(b.phone) || 'n:' + key(b.name), c = m[k] = m[k] || { key: k, name: b.name, phone: b.phone, came: [], missed: 0, ahead: 0, last: null, usual: null };
       if (b.state === 'came') { c.came.push(b); } else if (b.state === 'missed') c.missed++; else if (!past(b, now)) c.ahead++; if (!c.seen || b.date >= c.seen) { c.seen = b.date; c.name = b.name || c.name; c.phone = b.phone || c.phone; }
     });
     return Object.keys(m).map(function (k) {
@@ -170,8 +197,8 @@
       var T = JSON.parse(text), list = function (l, ok) { return Array.isArray(l) && l.every(ok); }; if (!T || T.v !== 1 || !(T.n > 0) || !T.hours || !(T.step > 0)) return null;
       if (!list(T.services, function (s) { return s.id; }) || !list(T.staff, function (x) { return x.id && Array.isArray(x.does) && Array.isArray(x.off) && Array.isArray(x.breaks) && Array.isArray(x.away); }) || !list(T.closed, function (d) { return /^\d{4}-\d\d-\d\d$/.test(d); })) return null;
       if (!list(T.bookings, function (b) { return b.id && /^\d{4}-\d\d-\d\d$/.test(b.date) && isFinite(b.start) && Array.isArray(b.svc) && b.min > 0 && b.tidy >= 0 && /^(ok|ask|came|missed|off)$/.test(b.state); }) || !list(T.waiting, function (q) { return q.id && Array.isArray(q.svc) && /^\d{4}-\d\d-\d\d$/.test(q.date); })) return null;
-      for (var d = 0; d < 7; d++) if (!Array.isArray(T.hours[d])) return null; T.gone = T.gone || {}; T.name = clean(T.name); return T;
+      for (var d = 0; d < 7; d++) if (!Array.isArray(T.hours[d])) return null; T.gone = T.gone || {}; if (T.freed && !list(T.freed, function (f) { return /^\d{4}-\d\d-\d\d$/.test(f.date) && isFinite(f.start) && f.min > 0; })) T.freed = []; T.name = clean(T.name); return T;
     } catch (e) { return null; }
   }
-  root.BookingDiary = { MAX: MAX, num: num, iso: iso, add: add, weekday: weekday, clean: clean, key: key, find: find, blank: blank, addService: addService, addStaff: addStaff, drop: drop, call: call, open: open, span: span, problems: problems, ready: ready, world: world, at: at, ask: ask, why: why, book: book, move: move, yes: yes, no: no, cancel: cancel, wait: wait, leave: leave, past: past, fits: fits, give: give, broken: broken, options: options, settle: settle, due: due, on: on, report: report, phone: phone, people: people, customers: customers, overdue: overdue, read: read };
+  root.BookingDiary = { MAX: MAX, num: num, iso: iso, add: add, weekday: weekday, clean: clean, key: key, find: find, blank: blank, addService: addService, addStaff: addStaff, drop: drop, call: call, open: open, span: span, problems: problems, ready: ready, world: world, at: at, ask: ask, why: why, book: book, move: move, yes: yes, no: no, cancel: cancel, wait: wait, leave: leave, past: past, fits: fits, give: give, freed: freed, earlier: earlier, sooner: sooner, forget: forget, sweep: sweep, broken: broken, options: options, settle: settle, due: due, on: on, report: report, phone: phone, people: people, customers: customers, overdue: overdue, read: read };
 })(typeof window !== 'undefined' ? window : globalThis);

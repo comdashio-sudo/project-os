@@ -108,3 +108,34 @@ describe("what is typed and what is kept", () => {
   it("a saved copy comes back whole; anything else is refused", () => { fresh(); book(at("2026-12-29", H(14), ana)); expect(M.read(JSON.stringify(T))).toEqual(T); for (const s of ["", "{}", '{"v":1}', JSON.stringify({ ...T, v: 2 }), JSON.stringify({ ...T, bookings: [{ id: "b1" }] }), JSON.stringify({ ...T, hours: {} })]) expect(M.read(s), s.slice(0, 20)).toBeNull(); });
   it("the ready example has no clash, before and after someone is sent home", () => { fresh(); const w = E.sample(); expect(E.clashes(w)).toEqual([]); for (const p of ["layan", "maha", "rana"]) expect(E.clashes(E.away(w, p, 4).week), p).toEqual([]); });
 });
+
+describe("a place that empties with nobody waiting", () => {
+  const freed = () => M.freed(T, now), who = (f: Any) => M.earlier(T, f, now).map((x: Any) => x.booking.name);
+  it("lists those booked later that day or that week whom it suits, and nobody else", () => { fresh();
+    M.find(T.staff, bea).does = [color]; const gone = book(at("2026-12-29", H(14), ana));
+    book(at("2026-12-29", H(18), ana), [cut], "Example Later today"); book(at("2027-01-02", H(12), ana), [cut], "Example Later that week"); book(at("2027-01-05", H(12), ana), [cut], "Example Next week"); book(at("2026-12-29", H(11), ana), [cut], "Example Before it");
+    book(at("2026-12-30", H(12), bea), [color], "Example Two hours"); book(at("2026-12-31", H(12), bea), [color], "Example Asked for Bea", { only: bea }); book(at("2026-12-29", H(15), ana), [cut], "Example Right after"); expect(freed()).toEqual([]);
+    M.cancel(T, gone.id); expect(freed()).toHaveLength(1); expect(who(freed()[0])).toEqual(["Example Later that week", "Example Later today", "Example Right after"]); // two hours do not fit before the next visit; the week after is too far
+  });
+  it("holds the place while they are asked, their own visit untouched; yes moves them and frees their own place, no is not asked twice", () => { fresh();
+    const gone = book(at("2026-12-29", H(14), ana)), a = book(at("2026-12-30", H(12), ana), [cut], "Example A"), b = book(at("2026-12-31", H(12), bea), [cut], "Example B"); M.cancel(T, gone.id); const f = freed()[0]; expect(who(f)).toEqual(["Example B", "Example A"]);
+    const h = M.sooner(T, b.id, M.earlier(T, f, now)[0].place, now); expect(h.state).toBe("ask"); expect([b.date, b.start]).toEqual(["2026-12-31", H(12)]); expect(book(at("2026-12-29", H(14), ana))).toBeNull(); expect(freed()).toEqual([]); expect(M.report(T, "2026-12-01", "2026-12-31").visits).toBe(2);
+    M.no(T, h.id); expect([b.date, b.staff, b.state]).toEqual(["2026-12-31", bea, "ok"]); expect(who(freed()[0])).toEqual(["Example A"]); const k = M.sooner(T, a.id, M.earlier(T, freed()[0], now)[0].place, now), done = M.yes(T, k.id);
+    expect(done.id).toBe(a.id); expect([a.date, a.start, a.staff, a.state]).toEqual(["2026-12-29", H(14), ana, "ok"]); expect(T.bookings.some((x: Any) => x.early)).toBe(false); expect(freed().map((x: Any) => x.date)).toEqual(["2026-12-30"]); expect(who(freed()[0])).toEqual(["Example B"]); expect(clashes()).toBe(0);
+  });
+  it("someone waiting comes first, and a held place is let go when their own visit is cancelled", () => { fresh();
+    const gone = book(at("2026-12-29", H(14), ana)), a = book(at("2026-12-30", H(12), ana), [cut], "Example A"); M.wait(T, { name: "Example Waiting", phone: "", svc: [cut], staff: ana, date: "2026-12-29", until: "2026-12-29", from: H(14), to: H(14) }); M.cancel(T, gone.id); expect(M.fits(T, now)).toHaveLength(1); expect(freed()).toEqual([]);
+    M.leave(T, T.waiting[0].id); const h = M.sooner(T, a.id, at("2026-12-29", H(14), ana), now); expect(h).toBeTruthy(); M.cancel(T, a.id); expect(T.bookings.some((x: Any) => x.early)).toBe(false); expect(M.read(JSON.stringify(T)).freed).toHaveLength(2); T.freed = [{ date: "x" }]; expect(M.read(JSON.stringify(T)).freed).toEqual([]);
+  });
+  it("two thousand made-up steps: never two visits in one minute, and never one offered a place that breaks a rule", () => { fresh();
+    let seed = 11; const R = (n: number) => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return (seed >> 8) % n; }; let offered = 0, moved = 0;
+    for (let i = 0; i < 2000; i++) {
+      const live = T.bookings.filter((b: Any) => b.state === "ok" && !b.early), kind = R(5), day = M.add("2026-12-28", 1 + R(9)); if (kind < 2) book(at(day, H(10) + 15 * R(44), R(2) ? ana : bea), [R(4) ? cut : color], `Example ${i}`, R(4) ? undefined : { only: null }); else if (kind === 2 && live.length > 12) M.cancel(T, live[R(live.length)].id);
+      else for (const f of freed().slice(0, 2)) for (const x of M.earlier(T, f, now).slice(0, 2)) {
+        expect(x.place.date >= f.date && x.place.staff === f.staff && x.place.start >= f.start && x.place.start < f.start + f.min).toBe(true); expect(M.num(x.booking.date) - M.num(f.date)).toBeLessThan(7); offered++;
+        const h = M.sooner(T, x.booking.id, x.place, now); if (!h) continue; if (R(2)) { M.yes(T, h.id); moved++; } else M.no(T, h.id); break;
+      }
+      if (i % 50 === 0) { expect(clashes()).toBe(0); expect(M.broken(T, now)).toEqual([]); }
+    } expect(clashes()).toBe(0); expect(offered).toBeGreaterThan(100); expect(moved).toBeGreaterThan(40);
+  });
+});

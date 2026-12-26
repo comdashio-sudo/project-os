@@ -3,7 +3,7 @@ import React from "react";
 import { cleanup, fireEvent, render, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import Products from "./Products";
-import { STORE_LISTED } from "@shared/storeCatalog";
+import { SALE_HELD, STORE_LISTED, ownFileOpen, pageGate } from "@shared/storeCatalog";
 import { STORE_SERVICES, AI_SERVICES } from "@shared/storeServices";
 
 const state = vi.hoisted(() => ({ pricesPending: false, authenticated: false, language: "ar" as "ar" | "en" | "ur", startLogin: vi.fn() }));
@@ -39,6 +39,9 @@ describe("the store's front", () => {
     expect(offer.querySelector(".sf-price b")?.textContent).toContain("228.85");
     expect(offer.querySelector(".sf-price small")?.textContent).toContain("199");
     expect(offer.querySelector("img")?.getAttribute("src")).toBe("/store/samples/thumbs/documents-to-excel.webp");
+    // the first screen's picture is its largest paint on a phone: asked for first (storePages.mjs preloads it), never lazily
+    expect(offer.querySelector("img")?.getAttribute("fetchpriority")).toBe("high");
+    expect(offer.querySelector("img")?.getAttribute("loading")).toBeNull();
     // no live demo on the front: those are on each product's page
     expect(container.querySelector("[data-scene], [data-section=window]")).toBeNull();
   });
@@ -112,6 +115,31 @@ describe("the store's front", () => {
     // a tool that takes figures says so; one that needs an account says so
     expect(tools.querySelector('[data-item="PROFIT_LENS"] [data-cta]')?.textContent).toBe("جرّب على أرقامك");
     if (ids.includes("COLLECTIONS")) expect(tools.querySelector('[data-item="COLLECTIONS"] [data-cta]')?.textContent).toBe("سجّل وجرّب");
+  });
+
+  it("tells each tool's state as its page does, says when a price is a month, and reads English where a line has no Urdu", () => {
+    const { container, unmount } = render(<Products />);
+    const cards = Array.from(container.querySelectorAll<HTMLElement>("#now .sf-card[data-item]")).filter(card => card.querySelector(".sf-state"));
+    expect(cards.length).toBeGreaterThan(0);
+    for (const card of cards) {
+      const id = card.getAttribute("data-item")!, tag = card.querySelector(".sf-state")!.getAttribute("data-state");
+      // by the gate the product's page opens (pageGate, #1024): Zero Data Entry's page opens the e-invoice checker, held from sale, so it reads «open»
+      if (SALE_HELD.includes(pageGate(id))) expect(tag, id).toBe("open");
+      if (!ownFileOpen(pageGate(id))) expect(["trial", "choices"], id).toContain(tag);
+    }
+    const zde = container.querySelector<HTMLElement>('#now .sf-card[data-item="ZERO_DATA_ENTRY"]')!;
+    expect(zde.querySelector(".sf-state")?.getAttribute("data-state")).toBe("open");
+    expect(zde.querySelector(".sf-state")?.textContent).toBe("مفتوح للتجربة");
+    // a monthly price says so, as the product's page does (live check, 2026-12-26: 113.85 read as if paid once)
+    expect(container.querySelector('#now .sf-card[data-item="PROFIT_LENS"] .sf-price [data-unit="month"]')?.textContent).toContain("شهرياً");
+    unmount();
+    state.language = "ur";
+    const urdu = render(<Products />).container;
+    const line = urdu.querySelector('#now .sf-card[data-item="ZERO_DATA_ENTRY"] .sf-item-line')?.textContent ?? "";
+    // the store's Urdu for the line (storeMarketingUr.ts), as say() gives it on every other store page: never the Arabic line, never English beside Urdu
+    expect(line).toBe("مہینے کی ای انوائسز ZATCA کے اصولوں کے مطابق جانچی گئیں، ایک ایک کر کے");
+    for (const one of Array.from(urdu.querySelectorAll<HTMLElement>("#now .sf-card .sf-item-line"))) expect(one.textContent, one.closest("[data-item]")?.getAttribute("data-item") ?? "").not.toMatch(/^[A-Za-z]/);
+    expect(urdu.querySelector('#now .sf-card[data-item="PROFIT_LENS"] [data-unit="month"]')?.textContent).toContain("ماہانہ");
   });
 
   it("every price leads with its total with VAT and keeps the price before VAT under it, and every service card shows its real sample and time", () => {

@@ -79,6 +79,8 @@
 .sf-price b{color:#fff;font-size:19px;font-weight:800;white-space:nowrap}
 .sf-price b span{font-size:12.5px;font-weight:600;color:var(--sl-soft)}
 .sf-price small{color:var(--sl-mute);font-size:12.5px}
+/* Urdu only: Nastaliq is taller than the Arabic face, so at 1.35 the price with VAT and the smaller price before it overlapped (live check, 2026-12-26). */
+html[lang="ur"] .sf-price{line-height:2;gap:4px}
 
 /* the nine sections */
 .sf-needs{scroll-margin-top:76px}
@@ -149,3 +151,4 @@
 .store-live main>.sf-needs,.store-live .sf-needs,.store-live .sf-now,.store-live [data-section=why],.store-live [data-section=trial],.store-live [data-section=lead]{padding-block:clamp(28px,3vw,48px)}
 .sf-thumb{position:relative}
 .sf-thumb-note{position:absolute;inset-block-end:6px;inset-inline-start:6px;padding:2px 8px;border-radius:6px;background:rgba(11,26,46,.85);color:#fff;font-size:11.5px;font-style:normal;font-weight:700}
+.sf-price b span em{font-style:normal}
