@@ -121,7 +121,6 @@ export function MenuProfitScene() {
           </span>
           <button type="button" onClick={() => choose(index + 1)} aria-label={t.higher} disabled={index === S.steps.length - 1}>+</button>
         </div>
-        <p>{t.even(money(S.breakEven))} · {t.dine(money(S.dine.profit))}</p>
       </div>
       <section className="sc-mp-vs" aria-label={vs.title} data-up={up ? "" : undefined}>
         <h4>{vs.title}</h4>
