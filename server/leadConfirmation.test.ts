@@ -35,7 +35,7 @@ describe("the automatic confirmation of a store request", () => {
     await submitStoreLead(lead, "198.51.100.2", env);
     for (const part of [toBuyer()[0].subject, toBuyer()[0].text, toBuyer()[0].html]) expect(part).not.toMatch(/spam|اشترِ|500000101|عميل/);
     expect(toBuyer()[0].text).not.toMatch(/https?:/);
-    expect(toBuyer()[0].replyTo).toBe("sales@mail.tasleemsa.com");
+    expect(toBuyer()[0].replyTo).toBe("orders@mail.tasleemsa.com");
   });
 
   it("writes to one address at most twice a day, and from one source three times an hour, while every request still arrives", async () => {
@@ -78,7 +78,7 @@ describe("the automatic confirmation of a store request", () => {
     expect(en(null).text).toContain("https://dashio.tasleemsa.com/services");
     expect(en("r@example.com").text).toContain("Reply to this message");
     expect(en("r@example.com").text).not.toContain("do not read replies");
-    expect([{}, { STORE_REPLY_TO: "Other@Example.com" }, { STORE_REPLY_TO: "off" }, { STORE_REPLY_TO: "a@b.com, c@d.com" }].map(env => replyAddress(env as NodeJS.ProcessEnv))).toEqual(["sales@mail.tasleemsa.com", "other@example.com", null, "sales@mail.tasleemsa.com"]);
+    expect([{}, { STORE_REPLY_TO: "Other@Example.com" }, { STORE_REPLY_TO: "off" }, { STORE_REPLY_TO: "a@b.com, c@d.com" }].map(env => replyAddress(env as NodeJS.ProcessEnv))).toEqual(["orders@mail.tasleemsa.com", "other@example.com", null, "orders@mail.tasleemsa.com"]);
   });
 
   it("dates the number by Riyadh's day", () => { expect(newLeadRef(new Date("2026-12-26T21:30:00Z"))).toMatch(/^D-261227-/); });
