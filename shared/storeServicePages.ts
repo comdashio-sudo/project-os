@@ -197,7 +197,7 @@ export const SERVICE_PAGES: Record<string, ServicePage> = {
   },
 };
 
-/** The AI services' own words. An open one says what it is and leads to the priced services that do it; a quoted one has a scope but no price; one that is not
+/** The AI services' own words. An open one says what it is and leads to the priced services that do it, or has a scope and a price of its own (FLAT_SERVICES); a quoted one has a scope but no price; one that is not
  *  open yet says what it waits for, and nothing of it is promised. */
 export type AiPage = { purpose: ServiceWords; gets?: readonly ServiceWords[]; needs?: readonly ServiceWords[]; outside?: ServiceWords; waits?: ServiceWords; /** What decides the price of a service on quote. */ decides?: ServiceWords };
 export const AI_PAGES: Record<string, AiPage> = {
@@ -241,8 +241,10 @@ export const AI_PAGES: Record<string, AiPage> = {
     waits: w("لا نفتحها حتى نتأكد في المقارنة أن الصورة لا تغيّر المنتج، ثم نكتب سعرها.", "We open it only once our comparison shows that the picture does not change the product, and then we write its price.", "ہم اسے تب کھولیں گے جب موازنے سے ثابت ہو کہ تصویر پروڈکٹ کو نہیں بدلتی، پھر قیمت لکھیں گے۔"),
   },
   CV_WRITING: {
-    purpose: w("خبرتك ودراستك كما هي، مرتبة ومكتوبة بوضوح في ملف Word تعدّله. لا نضيف خبرة لم تذكرها.", "Your experience and study as they are, ordered and clearly written in a Word file you can edit. We add no experience you did not mention.", "آپ کا تجربہ اور تعلیم جیسی ہے، Word فائل میں مرتب اور واضح لکھی ہوئی جسے آپ بدل سکیں۔ جو تجربہ آپ نے نہیں بتایا وہ ہم نہیں لکھتے۔"),
-    waits: w("لا نفتحها حتى تتفوق في المقارنة على ما تصنعه الأدوات العامة، ثم نكتب سعرها.", "We open it only when it beats what the general tools make, side by side, and then we write its price.", "ہم اسے تب کھولیں گے جب یہ مقابلے میں عام ٹولز سے بہتر ہو، پھر قیمت لکھیں گے۔"),
+    purpose: w("نسألك حتى 10 أسئلة عن عملك، ثم نكتب خبرتك بإجاباتك أنت. لمن يبحث عن عمل، وللمعلم الذي يقدّم على مدرسة.", "We ask you up to 10 questions about your work, then write your experience from your own answers. For job seekers, and for teachers applying to a school.", "ہم آپ کے کام کے بارے میں 10 تک سوالات پوچھتے ہیں، پھر آپ کا تجربہ آپ ہی کے جوابات سے لکھتے ہیں۔ ملازمت ڈھونڈنے والوں کے لیے، اور اسکول میں درخواست دینے والے اساتذہ کے لیے۔"),
+    gets: [w("ملف Word تعدّله بنفسك، ونسخة PDF", "A Word file you can edit yourself, and a PDF copy", "Word فائل جسے آپ خود بدل سکیں، اور PDF نقل"), w("قائمة بما يطلبه إعلان الوظيفة ولا تثبته سيرتك، إن أرسلت الإعلان", "A list of what the job advert asks for and your CV does not show, if you send the advert", "فہرست کہ اشتہار کیا مانگتا ہے جو آپ کی سی وی میں نہیں، اگر آپ اشتہار بھیجیں"), w("جولتا تعديل", "Two revision rounds", "دو بار ترمیم")],
+    needs: [w("سيرتك الحالية، أو نقاط عن خبرتك", "Your current CV, or notes about your experience", "آپ کی موجودہ سی وی، یا تجربے کے نکات"), w("إعلان الوظيفة إن كان معك، أو اسم الوظيفة التي تريدها", "The job advert if you have it, or the job you want", "ملازمت کا اشتہار اگر ہو، یا مطلوبہ ملازمت کا نام"), w("إجاباتك على أسئلتنا", "Your answers to our questions", "ہمارے سوالات پر آپ کے جوابات")],
+    outside: w("التقديم على الوظائف نيابة عنك، ورسالة التغطية، وحسابك على مواقع التوظيف. ولا نعد بوظيفة.", "Applying for jobs on your behalf, a cover letter, and your account on job sites. We promise no job.", "آپ کی طرف سے درخواست دینا، کور لیٹر، اور ملازمت کی ویب سائٹس پر آپ کا اکاؤنٹ۔ ہم ملازمت کا وعدہ نہیں کرتے۔"),
   },
   AI_SUPPORT: {
     purpose: w("مساعد يجيب عملاءك من سياساتك وأسئلتك الشائعة وحدها، ويحوّل ما لا يعرفه إلى موظف.", "An assistant that answers your customers from your own policies and common questions only, and passes on to a person what it does not know.", "ایسا اسسٹنٹ جو گاہکوں کو صرف آپ کی پالیسیوں اور عام سوالات سے جواب دے، اور جو نہ جانتا ہو ملازم کو بھیج دے۔"),

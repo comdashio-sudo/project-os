@@ -1,7 +1,7 @@
 import { useLanguage } from "@/contexts/LanguageContext";
 import { trpc } from "@/lib/trpc";
 import { forBuyers } from "@shared/storeCatalog";
-import { AI_SERVICES, aiServiceById, aiServicePath, LEAD_SERVICES, SERVICE_GROUPS, SERVICE_SPEEDS, SERVICES_PATH, STORE_SERVICES, serviceById, serviceGroupPath, serviceHalalas, servicePath, servicesOf, speedDays, speedHalalas, workingDays, type AiState, type ServiceGroupId, type ServiceSpeed, type StoreService } from "@shared/storeServices";
+import { AI_SERVICES, aiServiceById, aiServicePath, flatBefore, flatsOf, LEAD_SERVICES, SERVICE_GROUPS, SERVICE_SPEEDS, SERVICES_PATH, STORE_SERVICES, serviceById, serviceGroupPath, serviceHalalas, servicePath, servicesOf, speedDays, speedHalalas, workingDays, type AiState, type FlatService, type ServiceGroupId, type ServiceSpeed, type StoreService } from "@shared/storeServices";
 import React from "react";
 import { Link } from "wouter";
 import { storeMoney, storeVat, withVatAndBefore } from "./money";
@@ -47,6 +47,13 @@ export function FromPrice({ halalas, one = false, word }: { halalas: number; one
   const { language } = useLanguage();
   const t = serviceWords(language), total = storeMoney(halalas + storeVat(halalas), language), from = one ? word ?? "" : t.from;
   return <>{(language === "ur" ? `${total} ${one ? "" : from}` : `${from} ${total}`).trim()} <small>{withVatAndBefore(halalas, language)}</small></>;
+}
+/** The lowest of a service's own prices that hold the VAT already (FLAT_SERVICES), in the same words: «من 79 ريال شامل الضريبة، و68.70 قبلها». */
+export function FlatFrom({ services }: { services: readonly FlatService[] }) {
+  const { language } = useLanguage();
+  const t = serviceWords(language), low = services.reduce((a, b) => (b.totalHalalas < a.totalHalalas ? b : a)), total = storeMoney(low.totalHalalas, language);
+  const one = services.every(service => service.totalHalalas === low.totalHalalas);
+  return <span className="sv-from" data-flat-from={low.totalHalalas}>{one ? total : language === "ur" ? `${total} ${t.from}` : `${t.from} ${total}`} <small>{withVatAndBefore(flatBefore(low), language)}</small></span>;
 }
 export const AI_STATES: readonly AiState[] = ["open", "quote", "soon"];
 
@@ -100,12 +107,12 @@ export function LeadServices() {
   const rows = useServiceRows();
   return (
     <ol className="sv-lead" aria-label={t.leadTitle}>{LEAD_SERVICES.map(lead => {
-      const from = lead.from?.map(id => serviceById(id)!);
+      const from = lead.from?.map(id => serviceById(id)!), flats = flatsOf(lead.ai);
       return <li key={lead.id}><Link href={lead.path} data-lead={lead.id} data-service-group={lead.group}>
         {lead.id === "documents" ? <img src="/store/services/documents-before-after.webp" alt={t.leadPicture} width={960} height={400} loading="lazy" decoding="async" /> : null}
         <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d={LEAD_ART[lead.id]} fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg>
         <span className="sv-lead-text"><strong>{lead.name[language]}</strong><span>{lead.line[language]}</span></span>
-        {from ? <span className="sv-from"><FromPrice halalas={lowest(from, rows)} one={from.length === 1} /></span> : <StateBadge state={aiServiceById(lead.ai)!.state} />}
+        {from ? <span className="sv-from"><FromPrice halalas={lowest(from, rows)} one={from.length === 1} /></span> : flats.length ? <FlatFrom services={flats} /> : <StateBadge state={aiServiceById(lead.ai)!.state} />}
       </Link></li>;
     })}</ol>
   );

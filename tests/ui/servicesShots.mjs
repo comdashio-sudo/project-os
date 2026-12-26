@@ -111,6 +111,22 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
   await page.locator("[data-sample=reminders] .dx-tabs button").nth(1).click(); await settle(); await look("reminders-quiet");
   await page.locator("[data-sample=reminders]").screenshot({ path: file("62-reminders-quiet") });
   // the two services on quote: what decides their price and the order button on the first screen
+  // the services at one price: the total and the order button on the first screen, the sample, a choice pressed into the form with the same total, and no speed asked
+  for (const [index, [name, total]] of [["cv", "129"]].entries()) {
+    await open(`/services/${name}`); await look(name); await priceFirst(name); await page.screenshot({ path: file(`${80 + index}-${name}`) }); await still();
+    await page.locator("img").evaluateAll(images => images.forEach(image => { image.loading = "eager"; })); await settle();
+    if (await page.locator("main img").evaluateAll(async all => { const shown = all.filter(image => image.offsetParent); await Promise.all(shown.map(image => image.decode().catch(() => undefined))); return shown.some(image => !image.complete || !image.naturalWidth); })) fail(at(name), "a picture did not load");
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: file(`${80 + index}-${name}-full`), fullPage: true });
+    for (const link of await page.locator('#sample .sl-ctas a').all()) { const href = await link.getAttribute("href"), got = await page.request.get(`${BASE_URL}${href}`); if (!got.ok() || (await got.body()).length < 10_000) fail(at(name), `${href} answers ${got.status()}`); }
+    await page.locator("[data-cta=order-this]").last().click(); await page.waitForTimeout(500);
+    const [head, bar] = await page.evaluate(() => [document.querySelector("#order h2").getBoundingClientRect().top, document.querySelector(".sl-top").getBoundingClientRect().bottom].map(Math.round));
+    if (head < bar) fail(at(name), `the form's title is under the top bar: ${head} above ${bar}`);
+    const said = await page.locator("[data-order=form] .sv-chosen").innerText();
+    if (!new RegExp(`(^|\\D)${total}(\\D|$)`).test(said) || /\d\.\d/.test(said)) fail(at(name), `the form says «${said}», not ${total}`);
+    if (await page.locator("[data-order=form] input[type=radio]").count()) fail(at(name), "the form asks for a speed");
+    await look(`${name}-form`); await page.locator("#order").screenshot({ path: file(`${84 + index}-${name}-form`) });
+  }
   for (const [index, name] of ["website-test", "app-repair"].entries()) { await open(`/services/${name}`); await look(name); await priceFirst(name); await page.screenshot({ path: file(`${70 + index}-${name}`) }); }
   // a service's older page: open, and one press from the form with the service chosen
   await open("/products/p6-small"); await look("old-page"); await page.screenshot({ path: file("35-old-page") });
