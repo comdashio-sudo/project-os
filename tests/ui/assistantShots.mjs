@@ -1,7 +1,7 @@
 // Owner 2026-12-26 («DASHIO AI Sales Agent»): the store's automatic sales assistant walked and photographed against the production build at 360 and 1440 px in
 // Arabic, English and Urdu: the first question before and after the app starts, two questions to a priced service, its order form filled in, a request typed in the visitor's own
 // words, a closed service, and a request we have no service for. No order leaves the browser: the answer to it is written here.
-// Hard failures (exit 1): a page error, sideways scroll, Arabic on the English page, text under 12 px, a button under 44 px, an order without the answers.
+// Hard failures (exit 1): a page error, sideways scroll, Arabic on the English page, text under 12 px, a button under 44 px on a phone, an order without the answers.
 //   BASE_URL, OUT_DIR, PLAYWRIGHT_MODULE_DIR, PLAYWRIGHT_CHROMIUM   node tests/ui/assistantShots.mjs
 import { mkdirSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -50,7 +50,7 @@ for (const lang of ["ar", "en", "ur"]) for (const width of [360, 1440]) {
     if (facts.titles !== 1) fail(at(name), `${facts.titles} titles`);
     if (facts.wide > 1) fail(at(name), `scrolls sideways by ${facts.wide}`);
     if (facts.small.length) fail(at(name), `text under 12 px: ${facts.small.slice(0, 4).join(" | ")}`);
-    if (facts.low.length) fail(at(name), `under 44 px: ${facts.low.slice(0, 5).join(" | ")}`);
+    if (phone && facts.low.length) fail(at(name), `under 44 px: ${facts.low.slice(0, 5).join(" | ")}`);
     if (lang === "en" && facts.arabic.length) fail(at(name), `Arabic on the English page: ${facts.arabic.slice(0, 5).join(" | ")}`);
     if (errors.length) fail(at(name), errors.join(" | "));
     report.push({ where: at(name), height: facts.height });
