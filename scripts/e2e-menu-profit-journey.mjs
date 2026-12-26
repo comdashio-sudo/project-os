@@ -290,6 +290,8 @@ if (OPEN) {
   const lp = page.locator('input[data-d="labour"]').first(); await lp.fill("8"); await lp.dispatchEvent("change"); await page.waitForTimeout(400);
   const head = await page.locator("#kpis .kpi").nth(1).locator("span").innerText();
   check("Saved month 390: a loss made only in the dining room is headed as the dining room's, never «on delivery»", /الصالة/.test(head) && !/التوصيل/.test(head), [head, await page.locator("#kpis").innerText(), await lp.inputValue()]);
+  const reading = (await page.locator("#ai").innerText()).replace(/\s+/g, " ");
+  check("Saved month 390: «قراءة DASHIO» on a dine-in-only menu names the dining room for its loss and never delivery", /الصالة/.test(reading) && !/التوصيل/.test(reading), reading.slice(0, 300));
   check("Saved month 390: no page error", errors.length === 0, errors);
   await page.screenshot({ path: path.join(OUT_DIR, "8-saved-month.png"), fullPage: false });
   await context.close();

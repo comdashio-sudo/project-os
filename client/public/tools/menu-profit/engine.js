@@ -462,15 +462,21 @@
     };
     return (WEEK_TXT[L] = wrap(T));
   }
+  /** Where a menu's losses are: 'delivery' (own delivery or apps only), 'dine' (the dining room only) or 'both'. Every sentence and heading
+      that names a channel for a loss reads it from here, so none can disagree with another (critic 2026-12-26). */
+  function lossWhere(losses) {
+    var ls = losses || [], dine = ls.filter(function (l) { return l.kind === 'dine'; }).length;
+    return !ls.length || !dine ? 'delivery' : dine === ls.length ? 'dine' : 'both';
+  }
   var TXT = {
     ar: {
       empty: 'اكتب اسم الطبق وسعره ومكوّناته، وستظهر القراءة هنا فوراً.',
       sum: function (monthly) { return 'المنيو يربح ' + monthly + ' شهرياً على الكميات المدخلة'; },
-      sumLoss: function (n, m) { return '، و' + n + ' تخسر على قنوات التوصيل بمجموع ' + m + ' شهرياً'; },
+      sumLoss: function (n, m, w, c) { return '، و' + n + ' ' + (c === 1 ? 'يخسر' : c === 2 ? 'يخسران' : 'تخسر') + ' ' + (w === 'dine' ? 'في الصالة' : w === 'both' ? 'في الصالة وعلى التوصيل' : 'على قنوات التوصيل') + ' بمجموع ' + m + ' شهرياً'; },
       sumOk: function (inputs) { return DK.allClear(inputs, '، ولا يوجد طبق يخسر على أي قناة'); },
       sumGain: function (after, g) { return '. أفضل 3 خطوات ترفعه إلى ' + after + ' (+' + g + ').'; },
       dishes: function (n) { return arCount(n, 'طبق واحد', 'طبقان', 'أطباق', 'طبقاً'); },
-      lossT: function (n) { return n === 1 ? 'طبق يخسر في كل طلب على التوصيل' : arCount(n, '', 'حالتا خسارة', 'حالات خسارة', 'حالة خسارة') + ' على قنوات التوصيل'; },
+      lossT: function (n, w) { var on = w === 'dine' ? 'في الصالة' : w === 'both' ? 'في الصالة وعلى التوصيل' : 'على قنوات التوصيل'; return n === 1 ? (w === 'dine' ? 'طبق يخسر في كل طلب في الصالة' : 'طبق يخسر في كل طلب على التوصيل') : arCount(n, '', 'حالتا خسارة', 'حالات خسارة', 'حالة خسارة') + ' ' + on; },
       lossB: function (items, rest) { return '• ' + items.join('.\n• ') + '.' + (rest ? '\n• و' + arCount(rest, 'حالة أخرى', 'حالتان أخريان', 'حالات أخرى', 'حالة أخرى') + '.' : ''); },
       lossI: function (dish, ch, per, mon) { return q('ar', dish) + ' يخسر ' + per + ' مع كل طبق على ' + q('ar', ch) + ' (' + mon + ' شهرياً)'; },
       lossA: function (dish, ch, from, to, gain, m) { return 'ارفع سعر ' + q('ar', dish) + ' على ' + q('ar', ch) + ' من ' + from + ' إلى ' + to + ' ⇠ +' + gain + ' شهرياً، وهامشه عندها ' + m + '.'; },
@@ -526,11 +532,11 @@
     en: {
       empty: 'Type the dish, its price and its ingredients; the reading appears here at once.',
       sum: function (monthly) { return 'The menu makes ' + monthly + ' a month on the quantities entered'; },
-      sumLoss: function (n, m) { return '; ' + n + ' lose money on delivery channels, ' + m + ' a month in total'; },
+      sumLoss: function (n, m, w) { return '; ' + n + ' lose money ' + (w === 'dine' ? 'in the dining room' : w === 'both' ? 'in the dining room and on delivery' : 'on delivery channels') + ', ' + m + ' a month in total'; },
       sumOk: function (inputs) { return DK.allClear(inputs, ', and no dish loses money on any channel'); },
       sumGain: function (after, g) { return '. The top 3 actions lift it to ' + after + ' (+' + g + ').'; },
       dishes: function (n) { return n === 1 ? 'one dish' : n + ' dishes'; },
-      lossT: function (n) { return n === 1 ? 'One dish loses money on every delivery order' : n + ' dish-and-channel pairs lose money on delivery'; },
+      lossT: function (n, w) { return n === 1 ? (w === 'dine' ? 'One dish loses money on every dining-room order' : 'One dish loses money on every delivery order') : n + ' dish-and-channel pairs lose money ' + (w === 'dine' ? 'in the dining room' : w === 'both' ? 'in the dining room and on delivery' : 'on delivery'); },
       lossB: function (items, rest) { return '• ' + items.join('.\n• ') + '.' + (rest ? '\n• And ' + rest + ' more.' : ''); },
       lossI: function (dish, ch, per, mon) { return q('en', dish) + ' loses ' + per + ' per dish on ' + q('en', ch) + ' (' + mon + ' a month)'; },
       lossA: function (dish, ch, from, to, gain, m) { return 'Raise ' + q('en', dish) + ' on ' + q('en', ch) + ' from ' + from + ' to ' + to + ' → +' + gain + ' a month, a ' + m + ' margin there.'; },
@@ -586,11 +592,11 @@
     ur: {
       empty: 'ڈش کا نام، قیمت اور اجزاء لکھیں؛ تجزیہ فوراً یہاں نظر آئے گا۔',
       sum: function (monthly) { return 'درج مقداروں پر مینو کا ماہانہ منافع ' + monthly + ' ہے'; },
-      sumLoss: function (n, m) { return '؛ ' + n + ' ڈیلیوری چینلز پر نقصان دے رہی ہیں، کل ' + m + ' ماہانہ'; },
+      sumLoss: function (n, m, w) { return '؛ ' + n + ' ' + (w === 'dine' ? 'ہال میں' : w === 'both' ? 'ہال اور ڈیلیوری پر' : 'ڈیلیوری چینلز پر') + ' نقصان دے رہی ہیں، کل ' + m + ' ماہانہ'; },
       sumOk: function (inputs) { return DK.allClear(inputs, '، اور کوئی ڈش کسی چینل پر نقصان میں نہیں'); },
       sumGain: function (after, g) { return '۔ بہترین 3 اقدامات اسے ' + after + ' تک لے جاتے ہیں (' + plus('ur', g) + ')۔'; },
       dishes: function (n) { return n === 1 ? 'ایک ڈش' : n + ' ڈشیں'; },
-      lossT: function (n) { return n === 1 ? 'ایک ڈش ہر ڈیلیوری آرڈر پر نقصان دیتی ہے' : 'ڈیلیوری پر ڈش اور چینل کے ' + n + ' جوڑے نقصان میں ہیں'; },
+      lossT: function (n, w) { return n === 1 ? (w === 'dine' ? 'ایک ڈش ہال کے ہر آرڈر پر نقصان دیتی ہے' : 'ایک ڈش ہر ڈیلیوری آرڈر پر نقصان دیتی ہے') : (w === 'dine' ? 'ہال میں' : w === 'both' ? 'ہال اور ڈیلیوری پر' : 'ڈیلیوری پر') + ' ڈش اور چینل کے ' + n + ' جوڑے نقصان میں ہیں'; },
       lossB: function (items, rest) { return '• ' + items.join('۔\n• ') + '۔' + (rest ? '\n• اور ' + rest + ' مزید۔' : ''); },
       lossI: function (dish, ch, per, mon) { return q('ur', ch) + ' پر ' + q('ur', dish) + ' فی ڈش ' + per + ' کا نقصان دیتی ہے (' + mon + ' ماہانہ)'; },
       lossA: function (dish, ch, from, to, gain, m) { return q('ur', ch) + ' پر ' + q('ur', dish) + ' کی قیمت ' + from + ' سے بڑھا کر ' + to + ' کریں ⇠ ' + plus('ur', gain) + ' ماہانہ، وہاں مارجن ' + m + '۔'; },
@@ -685,7 +691,7 @@
       out.summary = T.gapsSum(gaps.length || 1, texts[0] || T.P.noIng);
       ins.push({ key: 'gaps', tone: 'bad', title: T.gapsT(gaps.length), body: T.gapsB(texts.slice(0, 8), texts.length > 8 ? texts.length - 8 : 0), action: T.gapsA, issues: gaps });
       var okN = R.dishOk.filter(Boolean).length;
-      if (R.chOk && A.losses.length) ins.push({ key: 'loss', tone: 'bad', title: T.lossT(A.losses.length), body: lossesBlock(A.losses, T.soFar(okN, R.N.dishes.length)), action: '' });
+      if (R.chOk && A.losses.length) ins.push({ key: 'loss', tone: 'bad', title: T.lossT(A.losses.length, lossWhere(A.losses)), body: lossesBlock(A.losses, T.soFar(okN, R.N.dishes.length)), action: '' });
       return out;
     }
     var inputs = inputsOf(S, R, lang);
@@ -695,7 +701,7 @@
     // 1. losses on channels
     if (A.losses.length) {
       var w = A.losses[0], fix = cand.filter(function (a) { return a.type === 'chPrice' && a.dish === w.dish && a.ch === w.ch; })[0];
-      ins.push({ key: 'loss', tone: 'bad', title: T.lossT(A.losses.length), body: lossesBlock(A.losses), action: fix ? T.lossA(dName(w.dish), chName(w.ch), money(lang, fix.from), money(lang, fix.to), money(lang, fix.gain, 0), pct(fix.marginAfter)) : '', fix: fix || null });
+      ins.push({ key: 'loss', tone: 'bad', title: T.lossT(A.losses.length, lossWhere(A.losses)), body: lossesBlock(A.losses), action: fix ? T.lossA(dName(w.dish), chName(w.ch), money(lang, fix.from), money(lang, fix.to), money(lang, fix.gain, 0), pct(fix.marginAfter)) : '', fix: fix || null });
     } else {
       var thin = null; A.dishes.forEach(function (x) { x.cells.forEach(function (c) { if (!c.off && c.qty > 0 && (!thin || c.profit < thin.p)) thin = { d: x.i, ch: c.id, p: c.profit }; }); });
       var okT = T.okT(inputs);
@@ -750,7 +756,7 @@
     if (drift) ins.push({ key: 'drift', tone: 'info', title: T.driftT(nm(drift.name, lang)), body: T.driftB(drift.uses.slice(0, 4).map(function (u) { var g = R.N.dishes[u.dish].ingredients.filter(function (y) { return y.j === u.ing; })[0]; return T.driftI(dName(u.dish), money(lang, g ? g.packPrice : null)); })), action: T.driftA });
     var lossM = A.losses.reduce(function (s, l) { return s + l.monthly; }, 0), lossDishes = {}; A.losses.forEach(function (l) { lossDishes[l.dish] = 1; });
     var nLoss = Object.keys(lossDishes).length, sOk = T.sumOk(inputs);
-    out.summary = T.sum(money(lang, A.total.monthly, 0)) + (nLoss ? T.sumLoss(T.dishes(nLoss), money(lang, -lossM, 0)) : sOk.ok ? sOk.text : '') +
+    out.summary = T.sum(money(lang, A.total.monthly, 0)) + (nLoss ? T.sumLoss(T.dishes(nLoss), money(lang, -lossM, 0), lossWhere(A.losses), nLoss) : sOk.ok ? sOk.text : '') +
       (top.gain > 0.5 ? T.sumGain(money(lang, top.after, 0), A.total.monthly > 0 ? pct(top.gain / A.total.monthly) : money(lang, top.gain, 0)) : (lang === 'ur' ? '۔' : '.'));
     out.insights = ins.slice(0, 6);
     return out;
@@ -1105,7 +1111,7 @@
       .forEach(function (x) { out.push({ kind: 'push', dish: x.i, perDish: x.unitProfit, gain: 10 * x.unitProfit, push: true }); });
     return { ready: true, list: out, total: A.total.monthly };
   }
-  return { snapMenu: snapMenu, heldMenu: heldMenu, salesRead: salesRead, priceOn: priceOn, weekResult: weekResult, periodResult: weekResult, overlaps: overlaps, periodEnd: periodEnd, daysIn: daysIn, monthResult: monthResult, moves: moves, addDays: addDays, sample: sample, blankDish: blankDish, blankChannel: blankChannel, blankMenu: blankMenu, blankIng: blankIng, withIds: withIds, VAT: VAT, UNITS: UNITS, name: nm, chFields: chFields,
+  return { lossWhere: lossWhere, snapMenu: snapMenu, heldMenu: heldMenu, salesRead: salesRead, priceOn: priceOn, weekResult: weekResult, periodResult: weekResult, overlaps: overlaps, periodEnd: periodEnd, daysIn: daysIn, monthResult: monthResult, moves: moves, addDays: addDays, sample: sample, blankDish: blankDish, blankChannel: blankChannel, blankMenu: blankMenu, blankIng: blankIng, withIds: withIds, VAT: VAT, UNITS: UNITS, name: nm, chFields: chFields,
     weekly: weekly, txtFor: txtFor, readValue: readValue, readMenu: readMenu, analyse: analyse, evaluate: evaluate, read: read, ingredientCost: ingredientCost, dishCost: dishCost, dishShares: dishShares,
     channelPrice: channelPrice, model: model, cellAt: cellAt, breakEven: breakEven, priceForMarginRaw: priceForMarginRaw, priceForProfitRaw: priceForProfitRaw,
     engineering: engineering, applyAction: applyAction, candidates: candidates, topActions: topActions, channelAdvice: channelAdvice, applyRaise: applyRaise,
