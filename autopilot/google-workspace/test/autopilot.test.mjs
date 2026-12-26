@@ -453,6 +453,18 @@ test("step 3: a PDF invoice goes to DASHIO's engine and fills «سجل الفو�
   assert.doesNotMatch(everything, /test-engine-secret-123/);
 });
 
+test("step 3: the same invoice twice in ONE email (a PDF and a re-saved copy): the second is flagged, though the email's rows are written together after it", () => {
+  const calls = []; const g = makeGas({ engine: fakeEngine(calls) }); const ctx = g.load(code); ctx.apSetup();
+  ctx.apSetEngine("https://dashio.example/api/engine/documents/read", "test-engine-secret-123");
+  g.deliver({ from: "ap@example.test", subject: "invoice 0500", attachments: [["inv-0500.pdf", new Uint8Array([37, 80, 68, 70]), PDF], ["inv-0500.docx", new Uint8Array([80, 75, 3, 4, 9]), PDF]], labelName: "DASHIO Autopilot" });
+  ctx.apRunNow();
+  assert.equal(calls.length, 2, "both files read");
+  assert.equal(calls[0].body.history.length, 0);
+  assert.deepEqual(calls[1].body.history.map(h => [h.fields.invoiceNo, h.ref]), [["INV-0500", "سجل الفواتير 2"]], "the first copy is in the second file's history, with the row it will take");
+  const dup = body(g, "التنبيهات").filter(r => /فاتورة بالرقم والبائع نفسيهما موجودة في السجل/.test(r[6]));
+  assert.equal(dup.length, 1); assert.equal(dup[0][3], "خطأ"); assert.match(dup[0][7], /سجل الفواتير 2/);
+});
+
 test("step 3: when the engine does not answer, the file is still filed and logged with a warning, and nothing goes to a register; without the engine nothing is sent anywhere", () => {
   const calls = []; const g = makeGas({ engine: req => { calls.push(req); return { status: 500, body: { code: "PROJECT_OS_ENGINE_FAILED" } }; } }); const ctx = g.load(code); ctx.apSetup();
   ctx.apSetEngine("https://dashio.example/api/engine/documents/read", "test-engine-secret-123");
