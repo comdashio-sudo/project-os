@@ -146,7 +146,7 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
     await page.screenshot({ path: file(`34-missing-${step}`) });
     return box;
   };
-  const order = "[data-order=form]", name = "input[autocomplete=name]", tel = "input[type=tel]", mail = "input[type=email]", number = "+966 50 000 0000";
+  const order = "[data-order=form]", name = "input[autocomplete=name]", tel = "input[type=tel]", mail = "input[type=email]";
   await open("/services/documents-to-excel");
   await missing("order-name", order, "name"); await page.locator(`${order} ${name}`).fill("Ahmed"); await missing("order-email", order, "email");
   await open("/services"); // the list page, where the service is the one left to choose
@@ -158,10 +158,10 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
   }
   const quote = "[data-section=quote] .sl-lead-form";
   await open("/for-companies");
-  await page.locator(`${quote} input[type=email]`).fill("not an address"); await missing("company-company", quote, "organization");
+  await page.locator(`${quote} ${tel}`).fill("12"); await missing("company-company", quote, "organization");
   await page.locator(`${quote} input[autocomplete=organization]`).fill("Example"); await missing("company-name", quote, "name");
-  await page.locator(`${quote} ${name}`).fill("Ahmed"); await missing("company-phone", quote, "tel");
-  await page.locator(`${quote} ${tel}`).fill(number); await missing("company-email", quote, "email");
+  await page.locator(`${quote} ${name}`).fill("Ahmed"); await missing("company-email", quote, "email");
+  await page.locator(`${quote} ${mail}`).fill("ahmed@example.com"); await missing("company-phone", quote, "tel");
   if (await page.locator("[data-order=sent], [data-lead=sent], [data-quote=sent]").count()) fail(at("missing"), "an incomplete request was sent");
   // a service's own link lands on it, under the header
   for (const link of links.filter((_, index) => index % 5 === 0)) {
