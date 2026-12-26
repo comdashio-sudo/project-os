@@ -23,7 +23,7 @@ export function MonthMatch({ onOrder }: { onOrder: () => void }) {
         <p>{t.self}</p>
         <p>{t.setup}</p>
         <p data-limits="">{t.honest}</p>
-        <p className="sv-from" data-match-price="">{t.price} {language === "ar" ? `«${service.name.ar}»: ` : `${service.name[language]}: `}<FromPrice halalas={serviceHalalas(service, rows)} one /></p>
+        <p className="sv-from" data-match-price="">{t.price} {language === "ar" ? `«${service.name.ar}»: ` : `“${service.name[language]}”: `}<FromPrice halalas={serviceHalalas(service, rows)} one /></p>
         <div className="sl-ctas"><a href="#order" className="sl-btn sl-btn-main" data-cta="order-match" onClick={onOrder}>{t.order}</a></div>
         <p className="sv-worked"><Link href={SAMPLE_PATHS.APPS_SCRIPT_TASK} data-cta="other-example">{t.other}</Link></p>
       </div>
