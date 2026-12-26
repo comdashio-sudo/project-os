@@ -28,4 +28,4 @@
 .fl-hero-picture{display:none}
 .fl-tabs button{border-radius:14px}
 @media (max-width:560px){.dx-tabs.fl-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.dx-tabs.fl-tabs button{height:auto;min-height:60px}}
-@media (min-width:1000px){.sv-hero>.fl-hero{grid-template-columns:minmax(0,1fr) minmax(0,.95fr)}.fl-hero-picture{display:block}.fl-hero-picture img{display:block;width:100%;height:auto;border-radius:14px;border:1px solid var(--sl-line);box-shadow:0 18px 50px rgb(0 0 0 / .35)}}
+@media (min-width:1000px){.sv-page .sv-hero>.fl-hero{grid-template-columns:minmax(0,1fr) minmax(0,.95fr)}.fl-hero-picture{display:block}.fl-hero-picture img{display:block;width:100%;height:auto;border-radius:14px;border:1px solid var(--sl-line);box-shadow:0 18px 50px rgb(0 0 0 / .35)}}
