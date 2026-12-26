@@ -2,7 +2,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
 import { trpc } from "@/lib/trpc";
 import { forBuyers } from "@shared/storeCatalog";
-import { AI_SERVICES, aiServiceById, aiServicePath, LEAD_SERVICES, SERVICE_GROUPS, SERVICE_SPEEDS, SERVICES_PATH, STORE_SERVICES, serviceById, serviceGroupPath, serviceHalalas, servicePath, servicesOf, speedDays, speedHalalas, workingDays, type AiState, type ServiceGroupId, type ServiceSpeed, type StoreService } from "@shared/storeServices";
+import { AI_SERVICES, aiServiceById, aiServicePath, LEAD_SERVICES, SERVICE_GROUPS, SERVICE_SPEEDS, SERVICES_PATH, STORE_SERVICES, serviceById, serviceGroupPath, serviceHalalas, servicePath, servicesOf, speedDays, speedHalalas, underCheck, workingDays, type AiState, type ServiceGroupId, type ServiceSpeed, type StoreService } from "@shared/storeServices";
 import React from "react";
 import { Link } from "wouter";
 import { storeMoney, storeVat, withVatAndBefore } from "./money";
@@ -41,6 +41,11 @@ export function StateBadge({ state }: { state: AiState }) {
   const { language } = useLanguage();
   return <span className="sv-state" data-state={state}>{serviceWords(language).states[state]}</span>;
 }
+/** «Under final checks», beside the name of a service whose quality verdict is not in yet (UNDER_CHECK); nothing for the others. */
+export function CheckBadge({ id }: { id: string }) {
+  const { language } = useLanguage();
+  return underCheck(id) ? <span className="sv-state sv-check" data-state="check">{serviceWords(language).check}</span> : null;
+}
 
 const lowest = (services: readonly StoreService[], rows: NonNullable<Rows>) => Math.min(...services.map(service => serviceHalalas(service, rows)));
 /** «from 228.85 with VAT, 199 before it»: the total the buyer pays is the larger figure, as on the services' own pages. */
@@ -74,7 +79,7 @@ export function ServiceGroups({ except }: { except?: ServiceGroupId }) {
               <ul className="sv-rows">{ai ? AI_SERVICES.map(service => (
                 <li key={service.id}><Link href={aiServicePath(service)} data-ai-service={service.id}><span className="sv-name">{service.name[language]}</span><StateBadge state={service.state} /></Link></li>
               )) : services.map(service => (
-                <li key={service.id}><Link href={servicePath(service)} data-service={service.id}><span className="sv-name">{service.name[language]}</span><ServiceSpeeds service={service} rows={rows} /></Link></li>
+                <li key={service.id}><Link href={servicePath(service)} data-service={service.id}><span className="sv-name">{service.name[language]} <CheckBadge id={service.id} /></span><ServiceSpeeds service={service} rows={rows} /></Link></li>
               ))}</ul>
             )}
           </article>

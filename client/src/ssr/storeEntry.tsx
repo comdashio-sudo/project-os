@@ -15,6 +15,7 @@ import ProductDetail from "@/pages/ProductDetail";
 import Products from "@/pages/Products";
 import ForCompanies from "@/pages/ForCompanies";
 import ServiceAutomation from "@/pages/ServiceAutomation";
+import ServiceBranchClosing from "@/pages/ServiceBranchClosing";
 import ServiceDashboard from "@/pages/ServiceDashboard";
 import ServiceDocuments from "@/pages/ServiceDocuments";
 import ServiceAppRepair from "@/pages/ServiceAppRepair";
@@ -66,7 +67,7 @@ export function renderStorePage(path: string, seed: StoreSeed | null = null, lan
       <QueryClientProvider client={queryClient}>
         <LanguageProvider drawnIn={language}>
           <Router ssrPath={path}>
-            <Switch><Route path="/products" component={Products} /><Route path="/products/:code" component={ProductDetail} /><Route path="/for-companies" component={ForCompanies} /><Route path="/dashio" component={PlatformLanding} /><Route path="/policies" component={StorePolicies} /><Route path="/assistant" component={StoreAssistant} /><Route path="/services" component={Services} /><Route path="/services/documents-to-excel" component={ServiceDocuments} /><Route path="/services/sales-dashboard" component={ServiceDashboard} /><Route path="/services/invoice-reminders" component={ServiceAutomation} /><Route path="/services/website-test" component={ServiceSiteTest} /><Route path="/services/app-repair" component={ServiceAppRepair} /><Route path="/services/:group" component={Services} /></Switch>
+            <Switch><Route path="/products" component={Products} /><Route path="/products/:code" component={ProductDetail} /><Route path="/for-companies" component={ForCompanies} /><Route path="/dashio" component={PlatformLanding} /><Route path="/policies" component={StorePolicies} /><Route path="/assistant" component={StoreAssistant} /><Route path="/services" component={Services} /><Route path="/services/documents-to-excel" component={ServiceDocuments} /><Route path="/services/sales-dashboard" component={ServiceDashboard} /><Route path="/services/invoice-reminders" component={ServiceAutomation} /><Route path="/services/branch-closing" component={ServiceBranchClosing} /><Route path="/services/website-test" component={ServiceSiteTest} /><Route path="/services/app-repair" component={ServiceAppRepair} /><Route path="/services/:group" component={Services} /></Switch>
           </Router>
         </LanguageProvider>
       </QueryClientProvider>
