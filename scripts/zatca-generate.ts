@@ -34,9 +34,13 @@ export type ZatcaOptions = { seller?: string; sellerVat?: string; buyerVat?: str
   /** every standard-rated line, its breakdown and the document allowance at this rate, all consistent (a rate off 15% with nothing else wrong) */
   rateS?: number;
   /** a prepaid amount in halalas deducted from the payable, with no prepayment lines (BR-KSA-73), at most half the total */
-  prepaid?: number };
+  prepaid?: number;
+  /** the issue date (YYYY-MM-DD), so a supplier's dates can run with its counter; drawn in November 2026 otherwise */
+  date?: string;
+  /** a standard tax invoice, never a simplified one */
+  standard?: boolean };
 export function zatcaInvoice(fault: string | null, seq: number, opts: ZatcaOptions = {}): ZatcaDoc {
-  const standard = rnd() < 0.8;
+  const drawnStandard = rnd() < 0.8; const standard = opts.standard ?? drawnStandard;
   const seller = opts.seller ?? pick(["شركة المثال للخرسانة", "Example Steel Trading", "مؤسسة العينة للتوريدات", "Sample Pipes Co."]);
   const drawnVat = vatNo(); const sellerVat = opts.sellerVat ?? drawnVat;
   const id = opts.id ?? `INV-${String(seq).padStart(5, "0")}`;
@@ -81,7 +85,7 @@ export function zatcaInvoice(fault: string | null, seq: number, opts: ZatcaOptio
   let totalH = beforeVatH + vatTotalH; if (fault === "total") totalH += pick([1, 100]);
   const prepaidH = opts.prepaid ? Math.min(opts.prepaid, Math.floor(totalH / 2)) : 0; let payableH = totalH - prepaidH; if (fault === "payable") payableH += 100;
   // November 2026: an issue date is never later than the day it is checked (BR-KSA-04)
-  const date = `2026-11-${String(int(1, 28)).padStart(2, "0")}`;
+  const drawnDate = `2026-11-${String(int(1, 28)).padStart(2, "0")}`; const date = opts.date ?? drawnDate;
   const qr = tlv([[1, seller], [2, sellerVat], [3, `${date}T10:${String(int(10, 59))}:00`], [4, hal(fault === "qrTotal" ? totalH + 100 : totalH)], [5, hal(fault === "qrVat" ? vatTotalH + 100 : vatTotalH)], [6, "aGFzaA=="]]);
   const shownVat = fault === "sellerVat" ? sellerVat.slice(0, 14) : sellerVat;
   const lineXml = lines.map((l, i) => {

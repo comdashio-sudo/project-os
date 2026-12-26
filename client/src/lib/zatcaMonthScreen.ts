@@ -83,6 +83,35 @@ const MONEY_RULES = /\[(BR-53|BR-KSA-68|BR-KSA-87|BR-1[2-5]|BR-CO-1[3-6]|BR-3[12
 const RATE_CODES = new Set(["CATEGORY_RATE", "S_WITH_REASON", "CATEGORY_CODE"]);
 const moneyOpen = (f: Finding) => delta(f) === null && (f.code === "MISSING_FIELD" ? MONEY_RULES.test(f.ar) : !NOT_MONEY.has(f.code));
 export const isDuplicate = (f: Finding) => f.code === "DUPLICATE";
+/** Findings the free page leaves out: a jump in a supplier's invoice counter (ICV). The counter numbers every invoice the supplier's device issues, to
+ *  every customer, so a buyer's month almost always has gaps in it and can learn nothing from them; ZATCA checks the chain itself. Shown, it took
+ *  every invoice of that supplier out of the clean count (critic, 2026-12-26: six sound invoices from two suppliers read «0 لم نجد فيها خطأ»). */
+export const LEFT_OUT = new Set(["COUNTER_GAP"]);
+export type FileState = "back" | "rounding" | "ask" | "copy" | "fine";
+/** Each checked invoice in exactly one group, by its own state: an extra copy of a file uploaded twice, sent back (a row of its own), off by a
+ *  halala or two of rounding (sent back too, in its own folded list, as the offer page's scene counts it), a question about it alone, or fine. The groups add up to the invoices checked (coordinator 2026-12-26). */
+export function monthGroups(view: { counts: { exact: number }; faults: Finding[]; questions: Finding[] }) {
+  const twins = duplicatesOf(view.faults);
+  const extra = new Set(twins.flatMap(d => d.files.slice(1)));
+  // a file's own findings only: an extra copy repeats the first copy's, so it adds no row or question of its own
+  const own = (f: Finding) => !isDuplicate(f) && !f.files.every(n => extra.has(n));
+  const rows = invoiceRows(view.faults.filter(own));
+  const shown = view.questions.filter(f => !LEFT_OUT.has(f.code) && own(f));
+  const state = new Map<string, FileState>();
+  for (const n of Array.from(extra)) state.set(n, "copy");
+  for (const r of rows) if (!r.rounding) for (const n of r.files) if (!state.has(n)) state.set(n, "back");
+  for (const r of rows) if (r.rounding) for (const n of r.files) if (!state.has(n)) state.set(n, "rounding");
+  // a question about an invoice already sent back goes with its row; the others are the questions for you
+  const rowAsks = new Map<string, Finding[]>(); const questions: Finding[] = [];
+  for (const q of shown) {
+    const row = q.files.every(n => ["back", "rounding", "copy"].includes(state.get(n) ?? "")) ? rows.find(r => q.files.some(n => r.files.includes(n))) : undefined;
+    if (row) rowAsks.set(row.key, [...(rowAsks.get(row.key) ?? []), q]); else questions.push(q);
+  }
+  for (const q of questions) for (const n of q.files) if (!state.has(n)) state.set(n, "ask");
+  const count = (s: FileState) => Array.from(state.values()).filter(x => x === s).length;
+  const fine = view.counts.exact - state.size;
+  return { rows, rowAsks, twins, questions, state, fine, back: count("back"), rounding: count("rounding"), ask: count("ask"), copies: count("copy") };
+}
 /** each invoice uploaded more than once, with its files */
 export function duplicatesOf(faults: Finding[]): Duplicate[] {
   return faults.filter(isDuplicate).map(f => ({ invoice: f.invoice, seller: f.seller, files: f.files }));

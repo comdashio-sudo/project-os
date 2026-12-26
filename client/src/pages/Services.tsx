@@ -5,6 +5,7 @@ import { StoreTitle } from "@/components/store/LiveStage";
 import { usePageSeo } from "@/components/store/pageSeo";
 import { PoliciesLink } from "@/components/store/PoliciesLink";
 import { DeliverySample } from "@/components/store/DeliverySample";
+import { MonthMatch } from "@/components/store/MonthMatch";
 import { ServiceOrderForm } from "@/components/store/ServiceOrderForm";
 import { AI_TODAY, OrderHow, ServicePriceTop } from "@/components/store/ServicePriceTop";
 import { ServiceSample } from "@/components/store/ServiceSample";
@@ -171,6 +172,7 @@ export default function Services() {
           </div>
           <ServiceSample group={group.id} />
         </div></section>
+        {group.id === "automation" ? <MonthMatch onOrder={() => setChosen("SMALL_AUTOMATION")} /> : null}
         <section id="prices" className="sl-sec" data-section="service-list" aria-labelledby="prices-title"><div className="sl-wrap">
           <h2 id="prices-title" className="sl-h2">{group.id === "ai" ? t.aiList : t.list}</h2>
           {/* the AI services by where each stands: what is ordered today first, what is still in development last and short */}

@@ -40,6 +40,8 @@ describe("one repeated job, automated, on its own page (owner, 2026-12-25)", () 
     expect(container.querySelector('[data-cta="open-sample"]')?.getAttribute("href")).toBe("/store/samples/invoice-register.xlsx");
     expect(container.querySelector("[data-sample] figcaption")?.textContent).toMatch(/مختلقة.*لم تصل رسالة إلى أحد/);
     expect(container.querySelector(".dx-honest")?.textContent).toContain("ولم نشغّلها بعد داخل Google نفسه");
+    // not tried inside Google yet: the opening leads with Excel and says the buyer's own job is tried on a copy first
+    expect(container.querySelector(".sl-lead")?.textContent).toMatch(/^فواتير مورديك في ملف Excel.*نجرّبه على نسخة من ملفك قبل أن تستخدمه/);
   });
 
   it("the suppliers' invoices come first after the opening: made-up files, what it was not tried on, who needs less, and one press orders the whole workflow", () => {
@@ -50,6 +52,7 @@ describe("one repeated job, automated, on its own page (owner, 2026-12-25)", () 
     for (const words of ["مختلقة", "41 فاتورة", "240 فاتورة", "وضعنا هذه الأخطاء بأنفسنا", "لا الورق المصوّر", "ولا على ويندوز"]) expect(box.textContent, words).toContain(words);
     expect(box.textContent).not.toMatch(/ساع|دقيق|أفضل من/); // no time saved and no comparison is promised
     expect(box.querySelector("[data-fits] a")?.getAttribute("href")).toBe("/services/documents-to-excel");
+    expect(box.querySelector('[data-cta="second-example"]')?.getAttribute("href")).toBe("/services/automation#month-match");
     expect(box.querySelector('[data-cta="open-invoices-report"]')?.getAttribute("href")).toBe("/store/samples/supplier-invoices-report.xlsx");
     fireEvent.click(box.querySelector('[data-cta="order-invoices"]')!);
     expect(container.querySelector('[data-order="form"] .sv-chosen')?.textContent).toContain("1,119");

@@ -27,7 +27,7 @@ export const GROUP_PAGES: Record<ServiceGroupId, { headline: ServiceWords; lead:
   },
   automation: {
     headline: w("العمل المتكرر ينجز نفسه، وفريقك يتابع", "Repeated work does itself, and your team follows up", "دہرایا جانے والا کام خود ہو، اور آپ کی ٹیم نگرانی کرے"),
-    lead: w("لفريق يكتب البيان أكثر من مرة ولا يرى المتأخر إلا عند السؤال: نموذج واحد يرقّم ويذكّر ويكتب التقرير، على حسابك أنت.", "For a team that types the same data twice and sees what is late only when someone asks: one form that numbers, reminds and writes the report, in your own account.", "ایسی ٹیم کے لیے جو ایک ہی ڈیٹا بار بار لکھتی ہے اور تاخیر صرف پوچھنے پر دیکھتی ہے: ایک فارم جو نمبر دے، یاد دلائے اور رپورٹ لکھے، آپ کے اپنے اکاؤنٹ میں۔"),
+    lead: w("لمن يعيد العمل نفسه كل أسبوع أو كل شهر: مطابقة ملفات، أو تقرير، أو نموذج يرقّم ويذكّر. نبنيه مرة، ثم تشغّله أنت.", "For anyone who repeats the same work every week or month: matching files, a report, or a form that numbers and reminds. We build it once, and you run it.", "ان کے لیے جو ہر ہفتے یا ہر ماہ وہی کام دہراتے ہیں: فائلیں ملانا، رپورٹ، یا ایسا فارم جو نمبر دے اور یاد دلائے۔ ہم ایک بار بناتے ہیں، پھر آپ چلاتے ہیں۔"),
   },
   data: {
     headline: w("من ملفات مبعثرة إلى جدول واحد نظيف", "From scattered files to one clean table", "بکھری فائلوں سے ایک صاف جدول تک"),
@@ -108,7 +108,7 @@ export const SERVICE_PAGES: Record<string, ServicePage> = {
   },
   EXCEL_DASHBOARD: {
     purpose: w("لمن لا يستعمل Power BI: اللوحة داخل الملف الذي يعرفه فريقك.", "For teams without Power BI: the dashboard lives inside the file your team knows.", "ان ٹیموں کے لیے جو Power BI استعمال نہیں کرتیں: ڈیش بورڈ اسی فائل میں جسے آپ کی ٹیم جانتی ہے۔"),
-    gets: [w("مؤشرات ورسوم داخل ملف Excel أو Google Sheets", "Indicators and charts inside an Excel or Google Sheets file", "Excel یا Google Sheets فائل میں اشاریے اور چارٹ"), w("فلاتر تغيّر الأرقام والرسوم معاً", "Filters that change the figures and charts together", "فلٹرز جو اعداد اور چارٹ ایک ساتھ بدلتے ہیں")],
+    gets: [w("مؤشرات ورسوم داخل ملف Excel", "Indicators and charts inside an Excel file", "Excel فائل میں اشاریے اور چارٹ"), w("فلاتر تغيّر الأرقام والرسوم معاً", "Filters that change the figures and charts together", "فلٹرز جو اعداد اور چارٹ ایک ساتھ بدلتے ہیں")],
     needs: [w("ملف البيانات الحالي", "Your current data file", "موجودہ ڈیٹا فائل"), w("المؤشرات المطلوبة", "The indicators you need", "مطلوبہ اشاریے")],
     outside: w("ربط الملف بأنظمة أخرى.", "Connecting the file to other systems.", "فائل کو دوسرے سسٹمز سے جوڑنا۔"),
   },
@@ -127,7 +127,7 @@ export const SERVICE_PAGES: Record<string, ServicePage> = {
   },
   APPS_SCRIPT_TASK: {
     purpose: w("مهمة واحدة في Google Sheets تعيدها بيدك كل يوم.", "One job in Google Sheets that you repeat by hand every day.", "Google Sheets کا ایک کام جو آپ روز ہاتھ سے دہراتے ہیں۔"),
-    gets: [w("سكربت ينفذ المهمة: إرسال تقرير بالبريد، أو دمج ملفات، أو نسخ بيانات بين جداول", "A script that does the job: e-mailing a report, merging files or copying data between sheets", "کام کرنے والا اسکرپٹ: رپورٹ ای میل کرنا، فائلیں ملانا یا شیٹس میں ڈیٹا نقل کرنا"), w("يعمل على حسابك في Google", "It runs in your own Google account", "آپ کے اپنے Google اکاؤنٹ پر چلتا ہے")],
+    gets: [w("سكربت ينفذ المهمة: إرسال تقرير بالبريد، أو دمج ملفات، أو نسخ بيانات بين جداول", "A script that does the job: e-mailing a report, merging files or copying data between sheets", "کام کرنے والا اسکرپٹ: رپورٹ ای میل کرنا، فائلیں ملانا یا شیٹس میں ڈیٹا نقل کرنا"), w("يعمل على حسابك في Google، ونجرّبه على نسخة من ملفك قبل أن تستخدمه", "It runs in your own Google account, tested on a copy of your file before you use it", "آپ کے اپنے Google اکاؤنٹ پر چلتا ہے، اور استعمال سے پہلے آپ کی فائل کی نقل پر آزمایا جاتا ہے")],
     needs: [w("وصف المهمة خطوة بخطوة", "The job described step by step", "کام کی مرحلہ وار تفصیل"), w("نسخة من الجداول بلا بيانات حساسة", "A copy of the sheets without sensitive data", "شیٹس کی نقل، حساس ڈیٹا کے بغیر")],
     outside: w("أكثر من مهمة واحدة.", "More than one job.", "ایک سے زیادہ کام۔"),
   },
