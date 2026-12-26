@@ -7,6 +7,8 @@ const P = { slug: 'menu-profit', name: { ar: 'ربح المنيو', en: 'Menu Pr
     en: ['Excel export of costing cards and profit by channel', 'Unlimited dishes for your own menu', 'Save several menus and go back to any version', 'Print recipe cards for the kitchen'],
     ur: ['لاگت کارڈز اور چینل کے حساب سے منافع کی Excel ایکسپورٹ', 'اپنے مینو کے لیے لامحدود ڈشیں', 'کئی مینو محفوظ کریں اور کسی بھی ورژن پر واپس جائیں', 'کچن کے لیے ترکیب کارڈز پرنٹ کریں'] } };
 const OWN_MAX = 5, SAMPLE_MAX = 10;
+// which channels the month's losses are on: delivery only, the dining room only, or both (critic 2026-12-26: a dine-in-only place read «lost on delivery»)
+const lossHead = (ls) => { const dine = ls.filter((l) => l.kind === 'dine').length; return !ls.length || !dine ? 'kLoss' : dine === ls.length ? 'kLossDine' : 'kLossAll'; };
 const D = {
   ar: {
     eyebrow: 'تكلفة الوجبة وتسعير المنيو', h1: 'كم يربح البرجر فعلاً… <em>في الصالة وعلى كل تطبيق توصيل؟</em>',
@@ -14,7 +16,7 @@ const D = {
     c1: 'تكلفة الطعام ونسبتها لكل طبق', c2: 'الصالة والتوصيل والتطبيقات جنباً إلى جنب', c3: 'هندسة المنيو: نجوم وألغاز', c4: 'سعر مقترح تطبّقه بضغطة',
     modeSample: 'منيو تجريبي لمطعم وهمي · عدّل أي رقم', modeOwn: (n) => 'منيو مطعمك · التجربة: ' + n + ' من ' + OWN_MAX + ' أطباق', ownName: 'منيو مطعمي',
     btnOwn: 'ابدأ منيو مطعمي', btnSample: 'ارجع للمنيو التجريبي', apply: 'طبّق أفضل 3 خطوات', undo: 'تراجع', export: 'بطاقات التكلفة Excel', save: 'احفظ المنيو', print: 'اطبع بطاقات الوصفات',
-    kMonth: 'ربح المنيو الشهري', kMonthSub: 'بعد العمولات والتكاليف المدخلة', kLoss: 'تخسره على التوصيل شهرياً', kLossSub: (n) => n ? 'في ' + n + ' من تركيبات طبق × قناة' : 'لا خسارة على أي قناة',
+    kMonth: 'ربح المنيو الشهري', kMonthSub: 'بعد العمولات والتكاليف المدخلة', kLoss: 'تخسره على التوصيل شهرياً', kLossDine: 'تخسره في الصالة شهرياً', kLossAll: 'تخسره الأطباق الخاسرة شهرياً', kLossSub: (n) => n ? 'في ' + n + ' من تركيبات طبق × قناة' : 'لا خسارة على أي قناة',
     kFc: 'متوسط تكلفة الطعام', kFcSub: (t) => 'هدفك ' + t, kTop: 'أفضل 3 خطوات', kTopSub: (x) => 'ربح المنيو بعدها ' + x,
     mTitle: 'ربح الطبق الواحد في كل قناة', mSub: 'بعد الطعام والتغليف والعمولة والخصومات والدفع، بالريال لكل طبق. اضغط اسم الطبق لفتح وصفته.',
     colDish: 'الطبق', colPrice: 'سعر الصالة', colFc: 'تكلفة الطعام', colMonth: 'الربح الشهري', colClass: 'التصنيف', total: 'الربح الشهري للقناة',
@@ -61,7 +63,7 @@ const D = {
     c1: 'Food cost and food-cost % per dish', c2: 'Hall, own delivery and apps side by side', c3: 'Menu engineering: stars and puzzles', c4: 'Suggested prices, applied in one click',
     modeSample: 'Sample menu of a fictional place · edit any number', modeOwn: (n) => 'Your menu · trial: ' + n + ' of ' + OWN_MAX + ' dishes', ownName: 'My restaurant menu',
     btnOwn: 'Start my own menu', btnSample: 'Back to the sample menu', apply: 'Apply the top 3 actions', undo: 'Undo', export: 'Costing cards to Excel', save: 'Save menu', print: 'Print recipe cards',
-    kMonth: 'Monthly menu profit', kMonthSub: 'After commissions and the costs entered', kLoss: 'Lost on delivery each month', kLossSub: (n) => n ? 'in ' + n + ' dish × channel pairs' : 'No loss on any channel',
+    kMonth: 'Monthly menu profit', kMonthSub: 'After commissions and the costs entered', kLoss: 'Lost on delivery each month', kLossDine: 'Lost in the dining room each month', kLossAll: 'Lost on losing dishes each month', kLossSub: (n) => n ? 'in ' + n + ' dish × channel pairs' : 'No loss on any channel',
     kFc: 'Average food cost', kFcSub: (t) => 'Target ' + t, kTop: 'Top 3 actions', kTopSub: (x) => 'Menu profit after them ' + x,
     mTitle: 'Profit per dish on every channel', mSub: 'After food, packaging, commission, discounts and payment fees, in SAR per dish. Tap a dish to open its recipe.',
     colDish: 'Dish', colPrice: 'Hall price', colFc: 'Food cost', colMonth: 'Monthly profit', colClass: 'Class', total: 'Channel profit per month',
@@ -108,7 +110,7 @@ const D = {
     c1: 'ہر ڈش کی فوڈ کاسٹ اور اس کا فیصد', c2: 'ہال، اپنی ڈیلیوری اور ایپس ساتھ ساتھ', c3: 'مینو انجینئرنگ: اسٹار اور پزل', c4: 'تجویز کردہ قیمت، ایک کلک میں لاگو',
     modeSample: 'ایک فرضی ریسٹورنٹ کا نمونہ مینو · کوئی بھی عدد بدلیں', modeOwn: (n) => 'آپ کا مینو · ٹرائل: ' + OWN_MAX + ' میں سے ' + n + ' ڈشیں', ownName: 'میرے ریسٹورنٹ کا مینو',
     btnOwn: 'اپنا مینو شروع کریں', btnSample: 'نمونہ مینو پر واپس جائیں', apply: 'بہترین 3 اقدامات لاگو کریں', undo: 'واپس کریں', export: 'لاگت کارڈز Excel میں', save: 'مینو محفوظ کریں', print: 'ترکیب کارڈز پرنٹ کریں',
-    kMonth: 'مینو کا ماہانہ منافع', kMonthSub: 'کمیشن اور درج کردہ لاگت کے بعد', kLoss: 'ڈیلیوری پر ماہانہ نقصان', kLossSub: (n) => n ? 'ڈش × چینل کے ' + n + ' جوڑوں میں' : 'کسی چینل پر نقصان نہیں',
+    kMonth: 'مینو کا ماہانہ منافع', kMonthSub: 'کمیشن اور درج کردہ لاگت کے بعد', kLoss: 'ڈیلیوری پر ماہانہ نقصان', kLossDine: 'ہال میں ماہانہ نقصان', kLossAll: 'نقصان والی ڈشز پر ماہانہ نقصان', kLossSub: (n) => n ? 'ڈش × چینل کے ' + n + ' جوڑوں میں' : 'کسی چینل پر نقصان نہیں',
     kFc: 'اوسط فوڈ کاسٹ', kFcSub: (t) => 'ہدف ' + t, kTop: 'بہترین 3 اقدامات', kTopSub: (x) => 'ان کے بعد مینو کا منافع ' + x,
     mTitle: 'ہر چینل پر فی ڈش منافع', mSub: 'کھانے، پیکنگ، کمیشن، ڈسکاؤنٹ اور ادائیگی کی فیس کے بعد، فی ڈش SAR میں۔ ترکیب کھولنے کے لیے ڈش کے نام پر ٹیپ کریں۔',
     colDish: 'ڈش', colPrice: 'ہال کی قیمت', colFc: 'فوڈ کاسٹ', colMonth: 'ماہانہ منافع', colClass: 'درجہ', total: 'چینل کا ماہانہ منافع',
@@ -460,7 +462,7 @@ function drawKpis() {
   const lossM = A.losses.reduce((s, l) => s + l.monthly, 0), t = O.top, noLoss = DK.allClear([{ label: 'menu', read: ready() }], T('kNoLoss'));
   const k = [
     { f: 'kMonth', c: E.halala(A.total.monthly) <= -0.01 ? 'bad' : 'good', l: T('kMonth'), v: M(A.total.monthly, 0), s: T('kMonthSub') },
-    { f: 'kLoss', c: A.losses.length ? 'bad' : 'good', l: T('kLoss'), v: M(-lossM, 0), s: A.losses.length ? T('kLossSub', A.losses.length) : noLoss.text },
+    { f: 'kLoss', c: A.losses.length ? 'bad' : 'good', l: T(lossHead(A.losses)), v: M(-lossM, 0), s: A.losses.length ? T('kLossSub', A.losses.length) : noLoss.text },
     { f: 'kFc', c: fcTone(A.fcAvg) === 'bad' ? 'warn' : '', l: T('kFc'), v: pc(A.fcAvg), s: R.ready.fc ? T('kFcSub', pc(N.targetFc / 100)) : T('kTopNone') },
     { f: 'kTop', c: 'good', l: T('kTop'), v: R.ready.targets && t.gain > 0.5 ? E.plus(L(), M(t.gain, 0)) : '—', s: R.ready.targets ? T('kTopSub', M(t.after, 0)) : T('kTopNone') }
   ];
@@ -977,7 +979,7 @@ function drawMonth() {
   const m = E.monthResult(S, monthSel), X = (v) => esc(T('mExact', E.money(L(), v, 2)));
   let h = '<label class="sub">' + esc(T('mPick')) + ' <select class="plain" id="monthSel">' + months.map((x) => '<option value="' + x + '"' + (x === monthSel ? ' selected' : '') + '>' + esc(mShow(x)) + '</option>').join('') + '</select></label><ul class="weeks">';
   m.weeks.forEach((w) => { const ins = w.inside.map((g) => T('mInside', nm(g.name), M(g.used), M(g.price), dShow(g.from))).join(' ');
-    h += '<li><span>' + esc(T('mWeek', dShow(w.start), dShow(w.end), w.days)) + (ins ? '<small class="need" style="display:block">' + esc(ins) + '</small>' : '') + (w.held ? (w.saved ? '<small style="display:block" data-held>' + esc(T('mHeld', dShow(w.saved))) + '</small>' : '') : '<small class="need" style="display:block" data-legacy>' + esc(T('mLegacy')) + '</small>') + '<small style="display:block">' + esc(T('mPrices', w.prices.filter((p) => (S.priceLog || []).some((e) => e.key === p.key)).map((p) => nm(p.name) + ' ' + M(p.price) + ' ' + T('vPack', E.plain(p.packSize), (T('units') || {})[p.packUnit] || p.packUnit)).join('، '))) + '</small></span><span class="v">' + (w.ok ? esc(M(w.profit, 0)) + '<small style="display:block">' + X(w.profit) + '</small>' : '—') + '</span><span><button type="button" class="sm ghost" data-wdel="' + esc(w.id || w.start) + '">' + esc(T('mDel')) + '</button></span></li>'; });
+    h += '<li><span>' + esc(T('mWeek', dShow(w.start), dShow(w.end), w.days)) + (ins ? '<small class="need" style="display:block">' + esc(ins) + '</small>' : '') + (w.held ? (w.saved ? '<small style="display:block" data-held>' + esc(T('mHeld', dShow(w.saved))) + '</small>' : '') : '<small class="need" style="display:block" data-legacy>' + esc(T('mLegacy')) + '</small>') + ((list) => w.held && !list ? '' : '<small style="display:block" data-prices>' + esc(T('mPrices', list)) + '</small>')(w.prices.filter((p) => (S.priceLog || []).some((e) => e.key === p.key)).map((p) => nm(p.name) + ' ' + M(p.price) + ' ' + T('vPack', E.plain(p.packSize), (T('units') || {})[p.packUnit] || p.packUnit)).join('، ')) + '</span><span class="v">' + (w.ok ? esc(M(w.profit, 0)) + '<small style="display:block">' + X(w.profit) + '</small>' : '—') + '</span><span><button type="button" class="sm ghost" data-wdel="' + esc(w.id || w.start) + '">' + esc(T('mDel')) + '</button></span></li>'; });
   h += '</ul>';
   m.overlap.forEach((o) => { h += '<p class="need" role="alert" data-overlap>' + esc(T('mOverlap', dShow(o.start), dShow(o.end), dShow(o.other.start), dShow(o.other.end))) + '</p>'; });
   if (m.ok) h += '<div class="mtot"><b>' + esc(T('mTotal')) + '</b><span class="v">' + esc(M(m.profit, 0)) + '<small style="display:block">' + X(m.profit) + '</small></span></div>';

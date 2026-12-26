@@ -281,6 +281,15 @@ if (OPEN) {
   }
   await open(await fileOf("legacy"));
   check("Saved month 390: a period saved before periods kept their menu says it has no record of that day's prices", (await page.locator("#monthOut [data-legacy]").count()) === 1);
+  // critic 2026-12-26: wording only. A kept period carries no «today's prices» tag; an old one keeps it. A dine-in-only loss is not «on delivery».
+  check("Saved month 390: the old period says «today's prices» (it has no record of its own)", (await page.locator("#monthOut [data-legacy]").count()) === 1 && /بأسعار اليوم/.test(await page.locator("#monthOut").innerText()));
+  await open(await fileOf("held"));
+  check("Saved month 390: a kept period does not also say «today's prices»", (await page.locator("#monthOut [data-held]").count()) === 1 && !/بأسعار اليوم/.test(await page.locator("#monthOut").innerText()));
+  await page.locator("#tab-recipe").click().catch(() => {});
+  // labour of 8 on a 17 dish costing 10: it loses 1 a dish, in the dining room, its only channel
+  const lp = page.locator('input[data-d="labour"]').first(); await lp.fill("8"); await lp.dispatchEvent("change"); await page.waitForTimeout(400);
+  const head = await page.locator("#kpis .kpi").nth(1).locator("span").innerText();
+  check("Saved month 390: a loss made only in the dining room is headed as the dining room's, never «on delivery»", /الصالة/.test(head) && !/التوصيل/.test(head), [head, await page.locator("#kpis").innerText(), await lp.inputValue()]);
   check("Saved month 390: no page error", errors.length === 0, errors);
   await page.screenshot({ path: path.join(OUT_DIR, "8-saved-month.png"), fullPage: false });
   await context.close();
