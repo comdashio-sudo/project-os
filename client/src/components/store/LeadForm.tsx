@@ -16,7 +16,8 @@ import { useFirstMissing } from "./useFirstMissing";
 // it up; `saleClosed`: the tool is open and only its sale is not (a one-time price or a subscription; shared/storeHeldTrial.ts), so it promises to tell them when that opens; `bare`: the form sits inside a frame of its own (one frame on a phone, coordinator 2026-12-24), so it draws none
 // `forTool`: the store's own forms (its «اطلب أداتك» and the one at the bottom of the store) ask about a tool to agree on, not a product to set up, because
 // nothing has been bought there (coordinator, 2026-12-24: «nothing is being activated for these people, so the current words are wrong»)
-export function LeadForm({ product, compact = false, heading: Heading = "h2", closed = false, saleClosed = false, bare = false, forTool = false, initialMessage }: { product: string; compact?: boolean; heading?: "h2" | "h3"; closed?: boolean; saleClosed?: boolean; bare?: boolean; forTool?: boolean; initialMessage?: string }) {
+// `says`: the line under the title where the page has its own (the store's assistant, a request outside every written price)
+export function LeadForm({ product, compact = false, heading: Heading = "h2", closed = false, saleClosed = false, bare = false, forTool = false, initialMessage, says }: { product: string; compact?: boolean; heading?: "h2" | "h3"; closed?: boolean; saleClosed?: boolean; bare?: boolean; forTool?: boolean; initialMessage?: string; says?: string }) {
   const { language } = useLanguage();
   const [location] = useLocation();
   const t = pickLanguage(language, {
@@ -47,7 +48,7 @@ export function LeadForm({ product, compact = false, heading: Heading = "h2", cl
   return (
     <div className="sl-lead-form" data-lead-form={product} data-compact={compact ? "" : undefined} data-bare={bare ? "" : undefined}>
       <Heading className="sl-lead-title">{t.title}</Heading>
-      <p className="sl-lead-line">{saleClosed ? t.lineSale : closed ? t.lineClosed : forTool ? t.lineTool : t.line}</p>
+      <p className="sl-lead-line">{says ?? (saleClosed ? t.lineSale : closed ? t.lineClosed : forTool ? t.lineTool : t.line)}</p>
       {lead.isSuccess ? (
         <><p role="status" className="sl-lead-done" data-lead="sent">{closed || saleClosed ? t.doneLater : t.done}</p><div className="sl-ctas">{tiktok}</div></>
       ) : (

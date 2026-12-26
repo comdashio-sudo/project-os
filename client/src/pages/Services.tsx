@@ -10,7 +10,7 @@ import { ServiceOrderForm } from "@/components/store/ServiceOrderForm";
 import { AI_TODAY, OrderHow, ServicePriceTop } from "@/components/store/ServicePriceTop";
 import { ServiceSample } from "@/components/store/ServiceSample";
 import { ServiceWays } from "@/components/store/ServiceWays";
-import { AI_STATES, FromPrice, LeadServices, ServiceFacts, ServiceGroups, StateBadge, useServiceRows } from "@/components/store/ServicesSection";
+import { AI_STATES, AssistantLink, FromPrice, LeadServices, ServiceFacts, ServiceGroups, StateBadge, useServiceRows } from "@/components/store/ServicesSection";
 import { serviceWords } from "@/components/store/serviceWords";
 import { SpeedChoice } from "@/components/store/SpeedChoice";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -184,6 +184,7 @@ export default function Services() {
           {crumbs}
           <StoreTitle className="sl-h1">{words.title}</StoreTitle>
           <p className="sl-lead">{words.line}</p>
+          <AssistantLink />
           <ServiceFacts />
           <LeadServices />
           <h2 className="sv-all">{words.everything}</h2>

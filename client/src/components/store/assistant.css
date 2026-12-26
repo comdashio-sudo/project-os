@@ -1,0 +1,37 @@
+/* The store's sales assistant (owner, 2026-12-26): a talk in one column, phone first, on the services pages' own ground. Still: nothing here moves. */
+.sa-page{padding-top:20px}
+.sa-wrap{max-width:760px}
+.sa-about{margin:14px 0 22px;color:var(--sl-soft);font-size:15px;line-height:1.8}
+.sa-about b{display:inline-block;margin-inline-end:6px;padding:1px 10px;border-radius:999px;border:1px solid var(--sl-line);color:var(--dashio-aqua);font-size:14px}
+.sa-talk{display:grid;gap:14px;padding:16px;border-radius:18px;background:var(--sl-deep);border:1px solid var(--sl-line)}
+.sa-log{display:grid;gap:8px}
+.sa-log:empty{display:none}
+.sa-turn{margin:0;max-width:86%;width:fit-content;padding:9px 14px;border-radius:14px;line-height:1.7;font-size:15.5px;overflow-wrap:anywhere}
+.sa-turn[data-who=me]{background:var(--sl-night);color:var(--sl-soft);border-end-start-radius:4px}
+.sa-turn[data-who=you]{margin-inline-start:auto;background:#123A63;color:#fff;border-end-end-radius:4px}
+.sa-ask{margin:0 0 12px;color:#fff;font:800 20px/1.6 var(--sl-display)}
+.sa-chips{display:flex;flex-wrap:wrap;gap:10px;margin:0;padding:0;list-style:none}
+.sa-chip{display:inline-flex;align-items:center;min-height:48px;padding:10px 18px;border-radius:14px;border:1.5px solid var(--dashio-aqua);background:var(--sl-night);color:#fff;font-family:inherit;font-weight:700;font-size:16px;line-height:1.6;text-align:start;text-decoration:none;cursor:pointer}
+.sa-chip:hover{background:#123A63}
+.sa-chip:focus-visible,.sa-again:focus-visible{outline:3px solid var(--dashio-aqua);outline-offset:2px}
+.sa-chip:is([data-choice=none],[data-choice=as-written]){border-color:var(--sl-line);color:var(--sl-soft)}
+.sa-card{display:grid;gap:12px;padding:18px;border-radius:16px;background:var(--sl-night);border:1px solid var(--sl-line);border-top:3px solid var(--dashio-aqua)}
+.sa-card p{margin:0;color:var(--sl-soft);line-height:1.8}
+.sa-card h2{margin:0;color:#fff;font:800 clamp(21px,2.4vw,27px)/1.5 var(--sl-display)}
+.sa-card h3{margin:0 0 6px;color:#fff;font:800 16px/1.6 var(--sl-display)}
+.sa-fits:empty{display:none}
+.sa-card .sa-fits{display:flex;flex-wrap:wrap;gap:10px;color:var(--dashio-aqua);font-weight:700}
+.sa-card{--sv:var(--dashio-aqua)}
+.sa-card .sl-ctas{margin:4px 0}
+.sa-scope{display:grid;gap:16px}
+.sa-scope ul{margin:0;padding-inline-start:18px;list-style:disc;color:var(--sl-soft);line-height:1.8}
+.sa-instead{display:grid;gap:8px;justify-items:start;padding-top:14px;border-top:1px solid var(--sl-line)}
+.sa-order{margin:0}
+.sa-step,.sa-order{scroll-margin-top:136px} /* under the store's sticky bar */
+.sa-box{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding-top:14px;border-top:1px solid var(--sl-line)}
+.sa-again{justify-self:start;min-height:44px;padding:0 4px;border:0;background:none;color:var(--sl-soft);font-family:inherit;font-size:15px;text-decoration:underline;text-underline-offset:5px;cursor:pointer}
+@media (min-width:760px){
+  .sa-talk{padding:24px}
+  .sa-card{padding:24px}
+  .sa-scope{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
