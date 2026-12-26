@@ -326,7 +326,7 @@ export const STORE_PITCHES: readonly StorePitch[] = [
     priceSkus: [id],
   })),
   // The newer try-outs of the owner's list (shared/storeTryouts.ts): the card's words here; the page's own words are joined on the page (shared/storeTryoutPages.ts)
-  ...TRYOUTS.map((item): StorePitch => ({ id: item.id, needs: [item.need], roles: item.roles, sectors: item.sectors, readiness: "live", outcome: item.outcome, problem: item.outcome, solution: item.outcome, outputs: item.outputs, how: item.outputs, priceSkus: [] })),
+  ...TRYOUTS.map((item): StorePitch => ({ id: item.id, needs: [item.need], roles: item.roles, sectors: item.sectors, readiness: "live", outcome: item.outcome, problem: item.outcome, solution: item.outcome, outputs: item.outputs, how: item.outputs, priceSkus: item.sold ? [item.id] : [] })),
   {
     id: "FOLLOW_UP_WHATSAPP", needs: ["automation"], roles: ["operations", "owner"], sectors: ["contracting"], readiness: "soon",
     outcome: { ar: "متابعة فريق الموقع على واتساب دون مكالمات", en: "Follow the site team up on WhatsApp without phone calls" },
