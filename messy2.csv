@@ -1,0 +1,14 @@
+Invoice,Date,Branch,Item,Qty,Amount,Status
+SO-101,2026-09-02,North,Tea,2,300.00,Paid
+SO-102,2026-09-05,South,Cake,2,450.50,Paid
+SO-103,2026-09-09,North,Tea,2,90.00,Cancelled
+SO-104,2026-09-21,South,Tea,2,"1,200.00",Paid
+SO-106,2026-10-01,South,Tea,2,75.25,Paid
+SO-107,2026-10-11,North,Tea,2,600.00,Void
+SO-108,2026-10-15,South,Cake,2,820.00,Paid
+SO-109,2026-10-20,North,Tea,2,-120.00,Refund
+SO-110,2026-10-28,South,Tea,2,310.00,Paid
+SO-111,2026-11-02,North,Cake,2,95.00,Paid
+SO-112,2026-11-11,South,Tea,2,"1,410.00",Paid
+SO-113,2026-11-20,North,Tea,2,260.00,Paid
+SO-114,2026-11-29,South,Cake,2,505.75,Paid
