@@ -131,7 +131,7 @@ jobs:
           cd "$RUNNER_TEMP" && rm -rf images && mkdir images && cd images
           git init -q -b qa/sales-assistant-images
           cp "$out"/*.png "$out"/*.json "$out"/*.txt . 2>/dev/null || true
-          cp "$RUNNER_TEMP"/ui-screenshots/services/*missing-store* . 2>/dev/null || true
+          cp "$RUNNER_TEMP"/ui-screenshots/services/*missing-store* "$RUNNER_TEMP"/ui-screenshots/services/*missing-company* . 2>/dev/null || true
           cp "$RUNNER_TEMP"/ui-screenshots/services/report.json services-report.json 2>/dev/null || true
           # without this file Vercel builds the pictures branch as a Preview, and every such build counts against the daily limit
           printf '{"git":{"deploymentEnabled":false}}\n' > vercel.json
