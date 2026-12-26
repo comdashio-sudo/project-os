@@ -12,7 +12,7 @@ import { build } from "esbuild";
 import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { DRAWN_PAGES, STORE_PAGES, manifestKey, withAssets, fetchStoreSeed, installDrawingGlobals, languagePageFile, offerPageFile, offerSlugs, pageAssets, robotsTxt, seoHead, sitemapXml, storePageHtml, withSeoHead } from "./lib/storePages.mjs";
+import { DRAWN_PAGES, STORE_PAGES, manifestKey, withAssets, fetchStoreSeed, installDrawingGlobals, languagePageFile, offerPageFile, offerSlugs, pageAssets, inLanguage, languageFonts, robotsTxt, seoHead, sitemapXml, storePageHtml, withSeoHead } from "./lib/storePages.mjs";
 import { DEFAULT_OG_IMAGE, OG_IMAGE_SIZE, SEO_LANGUAGES, SITE_NAME, SITE_ORIGIN, STORE_PAGE_SEO, pageUrl } from "../shared/storeSeo.ts";
 import { pathToFileURL } from "node:url";
 import superjson from "superjson";
@@ -69,7 +69,13 @@ const seedText = seed ? JSON.stringify(seed) : "";
 const readBuiltCss = file => readFileSync(join(output, "static", file), "utf8");
 const listDrawn = renderStorePage("/products", seedData);
 const [listPage, offerPage] = STORE_PAGES;
-writeFileSync(join(output, "static", listPage.file), storePageHtml(indexHtml, pageAssets(viteManifest, listPage.page), undefined, listDrawn, seedText, readBuiltCss));
+// how each written page is drawn in another language: its English and Urdu copies are the page itself in that language (below), not the Arabic page
+const drawAgain = new Map();
+const writeDrawn = (path, file, assets, drawn) => {
+  writeFileSync(join(output, "static", file), storePageHtml(indexHtml, assets, undefined, drawn, seedText, readBuiltCss));
+  drawAgain.set(file, language => inLanguage(storePageHtml(indexHtml, assets, languageFonts(language), renderStorePage(path, seedData, language), seedText, readBuiltCss), language));
+};
+writeDrawn("/products", listPage.file, pageAssets(viteManifest, listPage.page), listDrawn);
 const drawnOffers = [...new Set([...offerSlugs(listDrawn), ...allOfferPaths().map(path => path.slice("/products/".length))])];
 mkdirSync(join(output, "static", "store-pages"), { recursive: true });
 for (const slug of drawnOffers) {
@@ -79,31 +85,31 @@ for (const slug of drawnOffers) {
   if (seedData && /data-price(-line)?="loading"/.test(drawn)) throw new Error(`build-vercel: the drawn page of /products/${slug} still waits for its price`);
   // an offer with a working scene asks for that scene's file (and writes in its styles) with the page's own, and only that one (components/store/scenes/registry.ts)
   const scene = sceneFileFor(`/products/${slug}`);
-  writeFileSync(join(output, "static", offerPageFile(slug)), storePageHtml(indexHtml, scene ? withAssets(pageAssets(viteManifest, offerPage.page), pageAssets(viteManifest, manifestKey(viteManifest, scene))) : pageAssets(viteManifest, offerPage.page), undefined, drawn, seedText, readBuiltCss));
+  writeDrawn(`/products/${slug}`, offerPageFile(slug), scene ? withAssets(pageAssets(viteManifest, offerPage.page), pageAssets(viteManifest, manifestKey(viteManifest, scene))) : pageAssets(viteManifest, offerPage.page), drawn);
 }
 console.log(JSON.stringify({ drawnOfferPages: drawnOffers.length }));
 for (const page of DRAWN_PAGES) {
   const drawn = renderStorePage(page.path, seedData);
   if (!/<h1[\s>]/.test(drawn)) throw new Error(`build-vercel: the drawn page of ${page.path} has no title`);
-  writeFileSync(join(output, "static", page.file), storePageHtml(indexHtml, pageAssets(viteManifest, page.page), undefined, drawn, seedText, readBuiltCss));
+  writeDrawn(page.path, page.file, pageAssets(viteManifest, page.page), drawn);
 }
 
 // Search and link previews (coordinator's order 2026-12-24; shared/storeSeo.ts): each store page gets its own title, description, canonical, language
 // addresses, sharing card and, with a true price, its product data, in Arabic (the page itself) and in an English and an Urdu copy that the CDN serves
-// for ?lang=en and ?lang=ur. The copies differ in their <head> only: the drawing below it is the same Arabic page the app replaces.
+// for ?lang=en and ?lang=ur. Each copy is drawn in its own language: until 2026-12-26 they held the Arabic page under an English or Urdu title, so a
+// reader that runs no scripts (most AI assistants, link previews) and a visitor on a slow line met Arabic at an English address.
 const seoPages = storeSeoPages(seedData?.storefront);
 const seoFile = page => (page.path === "/" ? listPage.file : page.slug ? offerPageFile(page.slug) : DRAWN_PAGES.find(drawnPage => drawnPage.path === page.path).file);
 const languageRoutes = [];
 for (const page of seoPages) {
   const file = seoFile(page);
-  const arabic = readFileSync(join(output, "static", file), "utf8");
   const own = page.slug ? `/store/og/${page.slug}.png` : null;
   const image = own && existsSync(join(output, "static", own)) ? own : DEFAULT_OG_IMAGE;
   if (!existsSync(join(output, "static", image))) throw new Error(`build-vercel: the sharing picture ${image} is missing`);
   for (const language of SEO_LANGUAGES) {
     const target = languagePageFile(file, language);
     mkdirSync(join(output, "static", target, ".."), { recursive: true });
-    writeFileSync(join(output, "static", target), withSeoHead(arabic, seoHead(page, language, { origin: SITE_ORIGIN, siteName: SITE_NAME, image, imageSize: OG_IMAGE_SIZE, languages: SEO_LANGUAGES, pageUrl, site: STORE_PAGE_SEO["/"] })));
+    writeFileSync(join(output, "static", target), withSeoHead(language === "ar" ? readFileSync(join(output, "static", file), "utf8") : drawAgain.get(file)(language), seoHead(page, language, { origin: SITE_ORIGIN, siteName: SITE_NAME, image, imageSize: OG_IMAGE_SIZE, languages: SEO_LANGUAGES, pageUrl, site: STORE_PAGE_SEO["/"] })));
     if (language === "ar") continue;
     const paths = page.path === "/" ? ["^/$", "^/products/?$"] : [`^${page.path}/?$`];
     for (const src of paths) languageRoutes.push({ src, has: [{ type: "query", key: "lang", value: language }], dest: `/${target}`, headers: { "Cache-Control": NO_CACHE } });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { languagePageFile, robotsTxt, seoHead, sitemapXml, withSeoHead } from "../../scripts/lib/storePages.mjs";
+import { inLanguage, languagePageFile, robotsTxt, seoHead, sitemapXml, withSeoHead } from "../../scripts/lib/storePages.mjs";
 import { DEFAULT_OG_IMAGE, OG_IMAGE_SIZE, SEO_LANGUAGES, SITE_NAME, SITE_ORIGIN, pageUrl } from "../../shared/storeSeo";
 
 const options = { origin: SITE_ORIGIN, siteName: SITE_NAME, image: DEFAULT_OG_IMAGE, imageSize: OG_IMAGE_SIZE, languages: SEO_LANGUAGES, pageUrl };
@@ -8,6 +8,11 @@ const product = (prices: object[]) => ({ path: "/products/x", slug: "x", kind: "
   seo: { title: words("Title \"<x>\" | DASHIO"), description: words("Description") } });
 
 describe("a store page's <head> for search and link previews", () => {
+  it("marks the page with its language and direction, and stops the build if the page's first line has changed", () => {
+    expect(inLanguage('<html lang="ar" dir="rtl"><body>', "en")).toBe('<html lang="en" dir="ltr"><body>');
+    expect(inLanguage('<html lang="ar" dir="rtl"><body>', "ur")).toBe('<html lang="ur" dir="rtl"><body>');
+    expect(() => inLanguage("<html><body>", "en")).toThrow();
+  });
   it("has its own title, description, canonical, the three language addresses and the sharing card, escaped", () => {
     const head = seoHead(product([]), "en", options);
     expect(head).toContain("<title>Title &quot;&lt;x&gt;&quot; | DASHIO English</title>");
