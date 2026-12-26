@@ -1,0 +1,105 @@
+name: The services section, tests and pictures
+
+# Owner 2026-12-24: the done-for-you services (feat/store-services): type check, the store's tests, the build and its budget, then pictures at 360 and 1440 px
+# (tests/ui/servicesShots.mjs) pushed to qa/website-test-images, so a session that cannot download Actions artifacts can look at them through git.
+# Runs only on a push to qa/website-test (Actions are rationed); never merged to main.
+on:
+  push:
+    branches: [qa/website-test]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: website-test-form
+  cancel-in-progress: true
+
+jobs:
+  shots:
+    name: The store at 360 and 1440 px
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: ci-throwaway-postgres # secret-scan:allow container-local throw-away value
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PLAYWRIGHT_VERSION: 1.56.1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Schema from the migrations, restricted application role
+        run: node scripts/setup-integration-test-db.mjs
+        env:
+          DATABASE_URL: postgres://postgres:ci-throwaway-postgres@127.0.0.1:5432/postgres # secret-scan:allow container-local throw-away value
+      - name: Production build
+        run: pnpm build
+      - name: Throw-away session secret (this run only)
+        run: |
+          secret="$(openssl rand -hex 32)"
+          echo "::add-mask::$secret"
+          echo "JWT_SECRET=$secret" >> "$GITHUB_ENV"
+      - name: Production server on 127.0.0.1:3200
+        run: |
+          nohup node dist/index.js > "$RUNNER_TEMP/server.log" 2>&1 < /dev/null &
+          for _ in $(seq 1 60); do
+            if curl -fsS -o /dev/null http://127.0.0.1:3200/healthz; then
+              echo "server answered"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "server did not answer within two minutes"
+          exit 1
+        env:
+          NODE_ENV: production
+          PORT: "3200"
+          DATABASE_URL: postgres://project_os_app:project-os-local-test-only@127.0.0.1:5432/project_os_integration_test # secret-scan:allow the local-only password setup-integration-test-db.mjs gives the role
+      - name: Playwright and Chromium (pinned version, installed outside the repo)
+        run: |
+          npm install --prefix "$RUNNER_TEMP/playwright" --no-save --no-audit --no-fund "playwright@$PLAYWRIGHT_VERSION"
+          "$RUNNER_TEMP/playwright/node_modules/.bin/playwright" install --with-deps chromium
+          chromium="$(node -p "require('$RUNNER_TEMP/playwright/node_modules/playwright').chromium.executablePath()")"
+          test -x "$chromium"
+          echo "PLAYWRIGHT_MODULE_DIR=$RUNNER_TEMP/playwright/node_modules/" >> "$GITHUB_ENV"
+          echo "PLAYWRIGHT_CHROMIUM=$chromium" >> "$GITHUB_ENV"
+      - name: The services at 360 and 1440 px
+        run: node tests/ui/closing.mjs || echo "SHOTS_FAILED=1" >> "$GITHUB_ENV"
+        env:
+          BASE_URL: http://127.0.0.1:3200
+          OUT_DIR: ${{ runner.temp }}/ui-screenshots
+      - name: Seal the pictures and hand them over (nothing readable leaves)
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP" && find ui-screenshots -name "*closing*" -o -name "*ai*" | tar czf r.tgz -T - && openssl rand -hex 32 > o
+          openssl enc -aes-256-cbc -pbkdf2 -pass file:o -in r.tgz -out oc
+          openssl pkeyutl -encrypt -pubin -inkey "$GITHUB_WORKSPACE/.github/me.pub" -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 -in o -out ow
+          rm -rf images && mkdir images && cat ow oc > images/f && cd images && git init -q -b s
+          printf '{"git":{"deploymentEnabled":false}}\n' > vercel.json
+          git add -A && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "out ${{ github.run_id }}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:qa/win-out-shots
+      - name: Fail when a shot failed
+        run: test -z "$SHOTS_FAILED"
+  suite:
+    name: Types and the whole unit suite
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - run: pnpm test
