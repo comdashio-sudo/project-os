@@ -1,7 +1,7 @@
 import { useLanguage } from "@/contexts/LanguageContext";
 import { trpc } from "@/lib/trpc";
 import { forBuyers } from "@shared/storeCatalog";
-import { AI_SERVICES, aiServicePath, LEAD_SERVICES, SERVICE_GROUPS, SERVICE_SPEEDS, SERVICES_PATH, STORE_SERVICES, serviceById, serviceGroupPath, serviceHalalas, servicePath, servicesOf, speedDays, speedHalalas, workingDays, type AiState, type ServiceGroupId, type ServiceSpeed, type StoreService } from "@shared/storeServices";
+import { AI_SERVICES, aiServiceById, aiServicePath, LEAD_SERVICES, SERVICE_GROUPS, SERVICE_SPEEDS, SERVICES_PATH, STORE_SERVICES, serviceById, serviceGroupPath, serviceHalalas, servicePath, servicesOf, speedDays, speedHalalas, workingDays, type AiState, type ServiceGroupId, type ServiceSpeed, type StoreService } from "@shared/storeServices";
 import React from "react";
 import { Link } from "wouter";
 import { storeMoney, storeVat, withVatAndBefore } from "./money";
@@ -88,10 +88,12 @@ const LEAD_ART: Record<string, string> = {
   automation: "M5 8h6M5 14h4M20 5v5h-5M20 10a8 8 0 1 0 1 6",
   documents: "M4 3h8l4 4v5M4 3v18h6M7 9h5M7 13h3M13 14h9v7h-9zM13 17.5h9M17.5 14v7",
   dashboards: "M3 4h20v15H3zM8 15v-4M13 15V8M18 15v-5M9 22h8",
-  "site-test": "M3 4h20v12h-7M3 4v12h5M3 8h20M12 18a4 4 0 1 0 0-.1M15 21l3 3",
-  "app-repair": "M7 2h12v22H7zM11 21h4M10 11l2.5 2.5L17 9",
+  "ad-videos": "M3 5h20v14H3zM11 9v6l5-3zM8 23h10",
+  presentations: "M3 4h20v13H3zM13 17v5M9 22h8M8 13V9M13 13V7M18 13v-3",
+  "product-pictures": "M3 7h5l2-3h6l2 3h5v14H3zM13 10a4 4 0 1 0 .1 0",
+  cv: "M6 2h14v22H6zM10 8a3 3 0 1 0 6 0 3 3 0 1 0-6 0M10 15h6M10 19h6",
 };
-/** The five services the store leads with: what comes out of each, and its lowest price with and before VAT or that it is priced on request. */
+/** The services the store leads with: what comes out of each, and its lowest price with and before VAT, or its state while it has none. */
 export function LeadServices() {
   const { language } = useLanguage();
   const t = serviceWords(language);
@@ -103,7 +105,7 @@ export function LeadServices() {
         {lead.id === "documents" ? <img src="/store/services/documents-before-after.webp" alt={t.leadPicture} width={960} height={400} loading="lazy" decoding="async" /> : null}
         <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d={LEAD_ART[lead.id]} fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg>
         <span className="sv-lead-text"><strong>{lead.name[language]}</strong><span>{lead.line[language]}</span></span>
-        {from ? <span className="sv-from"><FromPrice halalas={lowest(from, rows)} one={from.length === 1} /></span> : <StateBadge state="quote" />}
+        {from ? <span className="sv-from"><FromPrice halalas={lowest(from, rows)} one={from.length === 1} /></span> : <StateBadge state={aiServiceById(lead.ai)!.state} />}
       </Link></li>;
     })}</ol>
   );
