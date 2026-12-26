@@ -15,7 +15,7 @@ const open = (address = "/assistant") => { window.history.replaceState(null, "",
 const tap = (box: HTMLElement, choice: string) => fireEvent.click(box.querySelector(`[data-choice="${choice}"]`)!);
 const write = (box: HTMLElement, words: string) => { const field = box.querySelector<HTMLInputElement>(".sa-box input")!; fireEvent.change(field, { target: { value: words } }); fireEvent.submit(field.form!); };
 const result = (box: HTMLElement) => box.querySelector<HTMLElement>("[data-result]");
-const answerAll = (box: HTMLElement) => { for (let n = 0; n < 4 && !result(box); n++) fireEvent.click(box.querySelector(".sa-chips [data-choice]")!); };
+const answerAll = (box: HTMLElement) => { for (let n = 0; n < 5 && !result(box); n++) fireEvent.click(box.querySelector(".sa-chips [data-choice]")!); };
 
 describe("the store's automatic sales assistant (owner, 2026-12-26)", () => {
   it("says it is automatic and not a person before the first question, and its first answers are links that work before the app starts", () => {
@@ -40,11 +40,29 @@ describe("the store's automatic sales assistant (owner, 2026-12-26)", () => {
 
   it("their own words lead to the same place, and stay in the order", () => {
     const box = open();
-    write(box, "عندي 80 فاتورة pdf ابغاها في اكسل");
+    write(box, "عندي فواتير pdf ابغاها في اكسل");
     answerAll(box);
     expect(result(box)?.dataset.item).toMatch(/^DOCS_TO_EXCEL/);
     fireEvent.click(box.querySelector('[data-cta="assistant-order"]')!);
-    expect(box.querySelector<HTMLTextAreaElement>('[data-section="order"] textarea')!.value).toContain("عندي 80 فاتورة pdf ابغاها في اكسل");
+    expect(box.querySelector<HTMLTextAreaElement>('[data-section="order"] textarea')!.value).toContain("عندي فواتير pdf ابغاها في اكسل");
+  });
+
+  it("80 invoices from one supplier get the 500-row package; from several, a written price with the reason, and the owner reads both", () => {
+    const box = open();
+    write(box, "عندي 80 فاتورة إلى اكسل");
+    tap(box, "100");
+    tap(box, "printed");
+    expect(result(box)?.dataset.item).toBe("DOCS_TO_EXCEL");
+    cleanup();
+    const other = open();
+    write(other, "عندي 80 فاتورة إلى اكسل");
+    tap(other, "500");
+    tap(other, "shapes");
+    expect(result(other)?.dataset.result).toBe("custom");
+    expect(result(other)?.textContent).toContain("سعرنا المكتوب لا يغطي طلبك (أكثر من شكل للأوراق)");
+    const message = other.querySelector<HTMLTextAreaElement>('[data-lead-form="STORE"] textarea')!.value;
+    expect(message).toContain("عندي 80 فاتورة");
+    expect(message).toContain("خارج حدود السعر المكتوب (أكثر من شكل للأوراق)");
   });
 
   it("promises no discount, asks for no money now, and never calls itself a person", () => {
@@ -76,8 +94,8 @@ describe("the store's automatic sales assistant (owner, 2026-12-26)", () => {
 
   it("a link from a ready reply opens on its need, and starting again clears everything", () => {
     const box = open("/assistant?need=docs");
-    expect(box.querySelector(".sa-chips")?.getAttribute("data-question")).toBe("docs-size");
-    tap(box, "100");
+    expect(box.querySelector(".sa-chips")?.getAttribute("data-question")).toBe("docs-pages");
+    tap(box, "12");
     fireEvent.click(box.querySelector(`[data-cta="assistant-again"]`)!);
     expect(box.querySelector(".sa-chips")?.getAttribute("data-question")).toBe("need");
     cleanup();
