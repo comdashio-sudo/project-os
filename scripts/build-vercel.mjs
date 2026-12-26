@@ -52,14 +52,14 @@ for (const store of STORE_PAGES) writeFileSync(join(output, "static", store.file
 const ssr = spawnSync("pnpm", ["exec", "vite", "build", "--ssr", "src/ssr/storeEntry.tsx", "--outDir", join(root, "dist", "ssr"), "--emptyOutDir"], { cwd: root, stdio: "inherit" });
 if (ssr.status !== 0) process.exit(ssr.status ?? 1);
 installDrawingGlobals();
-const { renderStorePage, allOfferPaths, ownFileOpenSlug, storeSeoPages, servicePageMoves, sceneFileFor } = await import(pathToFileURL(join(root, "dist", "ssr", "storeEntry.js")).href);
+const { renderStorePage, allOfferPaths, ownFileOpenSlug, saleOpenSlug, storeSeoPages, servicePageMoves, sceneFileFor } = await import(pathToFileURL(join(root, "dist", "ssr", "storeEntry.js")).href);
 // which browser-only tools take the buyer's own file: every page is committed closed, and only a tool out of the one setting (shared/storeCatalog.ts
 // OWN_FILE_CLOSED) is opened here, so a page the build does not reach stays closed
 for (const slug of readdirSync(join(output, "static", "tools")).filter(name => name !== "kit")) {
   const page = join(output, "static", "tools", slug, "index.html");
   let html = readFileSync(page, "utf8");
   if (!/<html [^>]*data-own="closed"/.test(html)) throw new Error(`build-vercel: tools/${slug}/index.html must be written closed (data-own="closed"); the build opens it`);
-  if (ownFileOpenSlug(slug)) html = html.replace(/(<html [^>]*?) data-own="closed"/, "$1");
+  if (ownFileOpenSlug(slug)) html = html.replace(/(<html [^>]*?) data-own="closed"/, saleOpenSlug(slug) ? '$1 data-sale="open"' : "$1"); // data-sale: the tool asks for the purchase before its finished files, and only then
   // owner 2026-12-26: every tool page opens on the store's «رجوع» and «الرئيسية», drawn here as plain links so they work before any script runs
   if (!/<body[^>]*>/.test(html)) throw new Error(`build-vercel: tools/${slug}/index.html has no <body> for the way back`);
   html = html.replace(/<body[^>]*>/, open => `${open}${toolWayStrip(allOfferPaths().includes(`/products/${slug}`) ? `/products/${slug}` : "/products")}`);

@@ -81,7 +81,7 @@ describe("every store page has «رجوع» and «الرئيسية»", () => {
     expect(strip).toContain('<a href="/" data-way="home"');
     for (const word of ["رجوع", "Back", "واپس", "الرئيسية", "Home", "ہوم"]) expect(strip).toContain(word);
     expect(strip).toMatch(/\.dk-way a\{[^}]*min-height:44px/);
-    expect(strip).toContain(".dk-way{position:sticky;top:0");
+    expect(strip).toContain(".dk-way{position:sticky;top:0"); expect(strip).toContain("html{scroll-padding-top:132px}"); expect(strip).toContain("@media print{.dk-way{display:none!important}}");
     const tools = readdirSync(join(root, "client/public/tools")).filter(name => name !== "kit");
     expect(tools.length).toBeGreaterThan(20);
     for (const slug of tools) expect(read(`client/public/tools/${slug}/index.html`), slug).toMatch(/<body[^>]*>/);
