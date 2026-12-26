@@ -247,6 +247,8 @@ export const STORE_LISTED: readonly string[] = [
 ];
 export const storeListed = (id: string) => STORE_LISTED.includes(id);
 /** The same setting by a browser-only tool's folder name (client/public/tools/<slug>), for the build. */
+/** The same for sale: a tool page learns from the build alone (scripts/build-vercel.mjs, `data-sale`) that it is sold and may ask for the purchase. */
+export const saleOpenSlug = (slug: string) => saleOpen(slug.toUpperCase().replace(/-/g, "_"));
 export const ownFileOpenSlug = (slug: string) => ownFileOpen(slug.toUpperCase().replace(/-/g, "_"));
 
 /** The buyer's view of a storefront answer, applied wherever one is drawn: on the server, and on the copy the build takes from the live server

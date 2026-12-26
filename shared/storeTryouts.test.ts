@@ -6,7 +6,7 @@ import { runInNewContext } from "node:vm";
 import { describe, expect, it } from "vitest";
 import { buildCashflow } from "./investCashflow";
 import { sampleInvestInput } from "./investFeasibility";
-import { OWN_FILE_CLOSED, SALE_HELD, saleOpen, ownFileOpen, STORE_LISTED, toolStaticPath } from "./storeCatalog";
+import { OWN_FILE_CLOSED, SALE_HELD, saleOpen, saleOpenSlug, ownFileOpen, STORE_LISTED, toolStaticPath } from "./storeCatalog";
 import { STORE_PITCHES } from "./storeMarketing";
 import { STAGES } from "./storeStages";
 import { TRYOUT_PAGES, withPageWords } from "./storeTryoutPages";
@@ -317,9 +317,19 @@ describe("recruitment assistant", () => {
 
 type Pair = [string, string];
 type Point = { id: string; t: Pair; hit?: boolean };
-type Cv = { jobs: { id: string; from: number; to: number | null; points: Point[] }[]; skills: { id: string; t: Pair }[]; summary: Pair; studies: { id: string; what: Pair; at: Pair; year: number | null }[] };
+type Study = { id: string; what: Pair; at: Pair; year: number | null };
+type Cv = { jobs: { id: string; title?: Pair; at?: Pair; from: number | null; to: number | null; points: Point[] }[]; skills: { id: string; t: Pair }[]; summary: Pair; studies: Study[]; courses?: Study[]; tongues?: { id: string; t: Pair; level: number | null }[] };
 type Aim = { id?: string; wants: { id: string; text: Pair; must: boolean }[] };
+type CvLetter = { word: (o: { cv: Cv & { link: string }; lang: "ar" | "en"; look: string; color: string }) => Uint8Array; letter: (o: { cv: Cv; rows: unknown[]; lang: "ar" | "en"; job: string; firm: string }) => string; COLOR: Record<string, string> };
 type CvTool = { sample: () => { cv: Cv; jobs: Aim[]; now: number; picks: Record<string, string> }; match: (cv: Cv, job: Aim, picks?: Record<string, string>, now?: number) => { shown: string[]; said: string[]; missing: string[]; must: string[]; score: number; rows: { kind: string; line: { id: string; t: Pair } | null; short: boolean; warn: { id: string; word: string }[][] }[] }; wants: (ad: string) => Aim["wants"]; tidy: (line: string, k: 0 | 1) => string | null; holes: (cv: unknown, k: 0 | 1) => { at: string }[]; figures: (s: string) => number[]; fit: (cv: Cv, job: Aim) => Cv; gaps: (cv: Cv, now: number) => { months: number }[]; months: (cv: Cv, now: number) => number };
+
+describe("a finished file is sold only when the store says so", () => {
+  // the mark comes from the build alone, out of saleOpen; without it the two tools give everything free, so nothing asks for money while the sale is held
+  it("the build marks a tool as sold only out of saleOpen, and the two tools ask for the purchase only with the mark", () => {
+    expect(["cv-studio", "exam-builder"].map(saleOpenSlug)).toEqual([false, false]); expect(readFileSync("scripts/build-vercel.mjs", "utf8")).toContain(`saleOpenSlug(slug) ? '$1 data-sale="open"' : "$1"`);
+    for (const slug of ["cv-studio", "exam-builder"]) { const app = readFileSync(`client/public/tools/${slug}/app.js`, "utf8"); expect(app).toContain("getAttribute('data-sale') === 'open'"); expect(app).toContain("if (!SELL || DK.gate()) return true;"); expect(readFileSync(`client/public/tools/${slug}/index.html`, "utf8")).not.toContain("data-sale"); }
+  });
+});
 
 describe("CV studio", () => {
   const E = engine<CvTool>("cv-studio", "CvEngine"), { cv, jobs, now, picks } = E.sample();
@@ -362,6 +372,23 @@ describe("CV studio", () => {
   });
   it("a file waits for what one language still lacks", () => {
     expect(E.holes(cv, 0)).toEqual([]); const half = { ...cv, skills: [...cv.skills, { id: "x", t: ["الجرد", ""] }] }; expect(E.holes(half, 1).map(hole => hole.at)).toEqual(["skill"]); expect(E.holes(half, 0)).toEqual([]); expect(E.figures("١٬٢٠٠ و3")).toEqual(E.figures("three and 1,200"));
+  });
+  // 2026-12-26, walked as a job seeker on a phone: a new graduate has no job yet, courses and languages have their own place, and a year still to come is no expiry
+  it("an empty job box is no job, and a course, a language and a permit still in date are read for what they are", () => {
+    const blank: Cv = { summary: ["", ""], studies: [], skills: [], jobs: [{ id: "j", title: ["", ""], at: ["", ""], from: null, to: null, points: [{ id: "p", t: ["", ""] }] }], courses: [{ id: "c", what: ["دورة التسويق الرقمي", ""], at: ["", ""], year: null }], tongues: [{ id: "g", t: ["الإنجليزية", ""], level: 3 }] };
+    const named = { ...blank, name: ["سارة", ""] as Pair, role: ["", ""] as Pair, city: ["", ""] as Pair }; expect(E.holes(named, 0)).toEqual([]); expect(E.months(blank, now)).toBe(0); expect(E.gaps(blank, now)).toEqual([]);
+    const begun = { ...named, jobs: [{ ...blank.jobs[0], title: ["بائعة", ""] as Pair }] }; expect(E.holes(begun, 0).map(hole => hole.at)).toEqual(["start"]);
+    const rows = E.match(blank, { wants: E.wants("- دورة في التسويق الرقمي\n- إجادة اللغة الإنجليزية") }, {}, now).rows; expect(rows.map(row => [row.kind, row.line?.id, row.line?.t[0]])).toEqual([["ask", "c", "دورة التسويق الرقمي"], ["ask", "g", "الإنجليزية، بطلاقة"]]);
+    expect(alone("Valid Iqama until 2028", "Valid iqama").warn.flat()).toEqual([]); expect(alone("إقامة سارية حتى 2028", "إقامة سارية").warn.flat()).toEqual([]); expect(alone("Iqama valid until 2024", "Valid iqama").warn.flat().map(flag => flag.id)).toContain("expired");
+    expect(alone("Completed a site safety induction on day one", "Site safety").warn.flat().map(flag => flag.id)).toContain("learn");
+    for (const [line, need] of [["Managed a team of 9 site engineers", "Leadership skills"], ["توليت حساب العميل ومراجعاته الشهرية", "Account management"], ["توليت حساب العميل ومراجعاته الشهرية", "إدارة علاقات العملاء"]]) expect(alone(line, need).kind, need).toBe("ask");
+  });
+  it("the cover letter holds the person's own lines beside what they confirmed, and nothing else about them", () => {
+    const W = engine<CvLetter>("cv-studio", "CvDoc", ["cvdoc.js"]), job = jobs[0], rows = E.match(cv, job, picks).rows;
+    for (const lang of ["ar", "en"] as const) { const k = lang === "ar" ? 0 : 1, lines = W.letter({ cv, rows, lang, job: "محاسب أول", firm: "" }).split("\n").filter(line => line.startsWith("•")); expect(lines.length).toBe(4); for (const line of lines) expect(cv.jobs.some(work => work.points.some(point => line.endsWith(point.t[k]))), line).toBe(true); }
+    // Word keeps a table row whole when a paragraph in it is «kept with the next»: a long two-column CV then left its first page empty
+    const xml = Buffer.from(W.word({ cv: { ...cv, link: "" }, lang: "ar", look: "side", color: "green" })).toString("utf8"), body = xml.slice(xml.indexOf("<w:tbl>"), xml.indexOf("</w:tbl>")); expect(body.match(/<w:p>/g)!.length).toBeGreaterThan(20); expect(body.match(/<w:pStyle w:val="Heading\d"\/>(?!<w:keepNext w:val="0"\/>)/g)).toBeNull(); expect(xml).toContain("1F5C46");
+    expect(W.letter({ cv, rows: [], lang: "en", job: "", firm: "" })).toContain("the advertised position"); expect(Object.keys(W.COLOR).length).toBe(5);
   });
   it("finds the seven-month gap and counts the months at work once", () => { expect(E.gaps(cv, now).map(gap => gap.months)).toEqual([7]); expect(E.months(cv, now)).toBe(57 + 26 + 9); });
 });

@@ -65,7 +65,7 @@ export const TRYOUTS: readonly Tryout[] = [
     id: "CV_STUDIO", need: "careers", roles: [], sectors: [], open: true,
     name: { ar: "CV Studio — استوديو السيرة", en: "CV Studio" },
     outcome: w("سيرتك مرتبة للوظيفة التي تريدها، بالعربية والإنجليزية، دون كلمة مخترعة عنك", "Your CV ordered for the job you want, in Arabic and English, with no word invented about you"),
-    outputs: [w("سيرة بثلاثة أشكال ولغتين", "A CV in three looks and two languages"), w("ما تثبته سيرتك وما ينقصها", "What your CV proves and what it lacks"), w("فحص للفجوات والأرقام", "A check for gaps and figures")],
+    outputs: [w("سيرة Word وPDF: ثلاثة أشكال وخمسة ألوان ولغتان", "A CV in Word and PDF: three looks, five colours, two languages"), w("ما تثبته سيرتك وما ينقصها", "What your CV proves and what it lacks"), w("خطاب تقديم من سطورك للوظيفة نفسها", "A cover letter from your own lines, for the same job")],
   },
   {
     id: "INTERVIEW_SIMULATOR", choices: true, need: "careers", roles: [], sectors: [],

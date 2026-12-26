@@ -2,6 +2,7 @@
 // tools of shared/storeCatalog.ts, keyed by their exact English like the rest of the store's dictionary (storeMarketingUr.ts, which spreads this file in), so it
 // arrives only for an Urdu reader. A text missing here fails shared/storeMarketingUr.test.ts.
 export const TRYOUTS_UR: Record<string, string> = {
+  "A cover letter from your own lines, for the same job": "آپ کی اپنی سطروں سے اسی نوکری کے لیے خط",
   "Books your customers at a time that really works, and rearranges the day when someone is away or cancels": "آپ کے گاہکوں کی بکنگ ایسے وقت پر کرتا ہے جو واقعی موزوں ہو، اور کوئی ملازم غیر حاضر ہو یا اپائنٹمنٹ منسوخ ہو تو دن دوبارہ ترتیب دیتا ہے",
   "Bookings that never clash": "بکنگ جو کبھی نہ ٹکرائے",
   "A near alternative when the day is full": "دن بھر جائے تو قریب ترین متبادل",
@@ -27,7 +28,7 @@ export const TRYOUTS_UR: Record<string, string> = {
   "Decisions and open questions": "فیصلے اور کھلے سوال",
   "A flag on what lacks an owner or a day": "جس کا ذمہ دار یا دن نہیں، اس پر نشان",
   "Your CV ordered for the job you want, in Arabic and English, with no word invented about you": "آپ کی سی وی مطلوبہ نوکری کے مطابق، عربی اور انگریزی میں، آپ کے بارے میں ایک لفظ بھی گھڑے بغیر",
-  "A CV in three looks and two languages": "سی وی تین انداز اور دو زبانوں میں",
+  "A CV in Word and PDF: three looks, five colours, two languages": "سی وی Word اور PDF میں: تین انداز، پانچ رنگ، دو زبانیں",
   "What your CV proves and what it lacks": "آپ کی سی وی کیا ثابت کرتی ہے اور کیا کم ہے",
   "A check for gaps and figures": "خالی وقفوں اور اعداد کی جانچ",
   "Practise interview questions against the clock, judge your own answer, then complete every part you forgot": "گھڑی چلتے ہوئے انٹرویو کے سوالوں کی مشق کریں، اپنا جواب خود جانچیں، پھر ہر بھولا ہوا حصہ مکمل کریں",

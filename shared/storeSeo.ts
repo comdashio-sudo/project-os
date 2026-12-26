@@ -140,7 +140,7 @@ export const STORE_SEO: Readonly<Record<string, SeoEntry>> = {
   },
   CV_STUDIO: {
     title: { ar: "كتابة سيرة ذاتية تناسب الوظيفة بالعربي | DASHIO", en: "CV matched to the job, Arabic and English | DASHIO", ur: "نوکری کے مطابق سی وی، عربی اور انگریزی | DASHIO" },
-    description: { ar: "يقارن سيرتك بمطالب الوظيفة، ويرتب سطورك بحسب ما يهمها، ويخبرك بما ينقص بدل أن يخترعه، في ثلاثة أشكال وبلغتين.", en: "Compares your CV with what the job asks, orders your lines by what matters to it, and tells you what is missing instead of inventing it.", ur: "آپ کی سی وی کا نوکری کی ضرورتوں سے موازنہ کرتا ہے، سطریں ترتیب دیتا ہے، اور جو کم ہو وہ گھڑنے کے بجائے بتاتا ہے۔" },
+    description: { ar: "يقارن سيرتك بمطالب الوظيفة، ويرتب سطورك بحسب ما يهمها، ويخبرك بما ينقص بدل أن يخترعه. ملف Word وPDF وخطاب تقديم.", en: "Compares your CV with what the job asks, orders your lines by what matters to it, and tells you what is missing instead of inventing it. Word, PDF and a cover letter.", ur: "آپ کی سی وی کا نوکری کی ضرورتوں سے موازنہ کرتا ہے، سطریں ترتیب دیتا ہے، اور جو کم ہو وہ بتاتا ہے۔ Word، PDF اور خط۔" },
   },
   INTERVIEW_SIMULATOR: {
     title: { ar: "تدريب على أسئلة المقابلة الشخصية | DASHIO", en: "Practise job interview questions aloud | DASHIO", ur: "نوکری کے انٹرویو کے سوالوں کی مشق | DASHIO" },

@@ -13,7 +13,7 @@
 .sheet{grid-column:2;grid-row:1/span 3}.top{grid-template-rows:auto auto 1fr}
 @media(max-width:960px){.sheet{grid-column:auto;grid-row:2}}
 @media(max-width:960px){.top{grid-template-columns:minmax(0,1fr)}}
-.verdict{font-size:clamp(20px,2.6vw,26px);font-weight:700;line-height:1.4;color:var(--good);margin-bottom:14px}
+.verdict{font-size:clamp(20px,2.6vw,26px);font-weight:700;line-height:1.4;color:var(--good);margin:18px 0 14px}
 .verdict small{display:block;font-size:15px;font-weight:400;color:var(--ink2);margin-top:6px;line-height:1.7}
 .mix{display:grid;grid-template-columns:minmax(0,1fr);gap:0}.h3{margin:20px 0 8px;font-size:16px}.mix .r{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px;align-items:end}.mix .three{grid-template-columns:repeat(3,minmax(0,1fr))}
 .mix details{border-top:1px solid var(--line)}.mix details:last-child{border-bottom:1px solid var(--line)}.mix summary{display:flex;justify-content:space-between;gap:12px;align-items:center;min-height:48px;cursor:pointer;list-style:none;font-size:15px}.mix summary::-webkit-details-marker{display:none}.mix summary b{flex:1;min-width:0;padding-inline-start:20px;text-indent:-20px}.mix summary b::before{text-indent:0}.mix summary .n{flex:none;color:var(--good);font-size:14px;white-space:nowrap}.mix summary b::before{content:"+";display:inline-block;width:20px;color:var(--ink2);font-weight:400}.mix [open]>summary b::before{content:"−"}.mix details .r{padding:4px 0 16px}.mix details .sub{margin:0 0 10px}
@@ -37,7 +37,8 @@
 .keyt b{min-width:110px}.keyt{max-height:320px;overflow:auto}.vers{max-height:150px;overflow:auto}
 .code{font-weight:700;letter-spacing:.04em}
 @media(max-width:600px){.form{grid-template-columns:minmax(0,1fr)}}
-@media print{body>*:not(main),main>*:not(.top),.top>*:not(.sheet),.sheet>*:not(.paper){display:none!important}.paper{box-shadow:none}}
+@media(max-width:960px){.paper[data-short] li:nth-child(n+4){display:none}}@media(min-width:961px){#more{display:none}}[hidden]{display:none!important}
+@media print{.paper[data-short] li:nth-child(n+4){display:block!important}body>*:not(main),main>*:not(.top),.top>*:not(.sheet),.sheet>*:not(.paper){display:none!important}.paper{box-shadow:none}}
 </style>
 </head>
 <body>
@@ -47,12 +48,12 @@
     <div><p class="eyebrow" data-t="eyebrow"></p><h1 data-t-html="h1"></h1><p class="lead" data-t="lead"></p></div>
   </section>
   <div class="top">
-    <section class="card"><p class="verdict" id="verdict" role="status"></p><div class="row" style="margin-bottom:16px"><button type="button" class="primary" id="again" data-t="again"></button><button type="button" id="keyb" aria-pressed="false"></button></div></section>
-    <section class="card mixbox"><h2 data-t="mixT"></h2><p class="sub" data-t="mixS" style="margin-bottom:12px"></p><div class="form"><label class="all"><span data-t="scope"></span><select id="scope"></select></label><div id="howmany"></div><label><span data-t="hard"></span><select id="hard"></select></label></div>
+    <section class="card first"><div class="form"><label class="all"><span data-t="scope"></span><select id="scope"></select></label><div id="howmany"></div><div id="count"></div></div>
+      <p class="verdict" id="verdict" role="status"></p><div class="row"><button type="button" class="primary lock" id="papers" data-t="papers"></button><button type="button" class="lock" id="keyfile" data-t="keyfile"></button><button type="button" id="again" data-t="again"></button></div><p class="msg" id="msg" role="status"></p><p class="sub" data-t="files"></p></section>
+    <section class="card mixbox"><h2 data-t="mixT"></h2><p class="sub" data-t="mixS" style="margin-bottom:12px"></p><div class="form"><label><span data-t="hard"></span><select id="hard"></select></label></div>
       <h3 class="h3" data-t="markT"></h3><div class="mix"><div class="r three" id="marks"></div></div><div class="form" style="margin-top:12px"><label class="all"><span data-t="total"></span><input id="total" type="text" inputmode="numeric" maxlength="3" autocomplete="off"></label></div><div class="gap" id="gap" role="status" hidden></div>
       <h3 class="h3" data-t="lessonsT"></h3><div class="mix" id="mix"></div></section>
     <section class="card infobox"><h2 data-t="infoT"></h2><p class="sub" data-t="infoS" style="margin-bottom:12px"></p><div class="form">
-      <div class="all" id="count"></div>
       <label class="all"><span data-t="names"></span><textarea id="names" rows="4" spellcheck="false"></textarea></label>
       <label class="all"><span data-t="title"></span><input id="f-title" type="text" maxlength="80"></label>
       <label><span data-t="school"></span><input id="f-school" type="text" maxlength="60"></label>
@@ -61,8 +62,8 @@
       <label><span data-t="minutes"></span><input id="f-minutes" type="text" inputmode="numeric" maxlength="3"></label>
       <label data-ar-only><span data-t="digits"></span><select id="digits"><option value="0">1 2 3</option><option value="1">١ ٢ ٣</option></select></label>
       <label><span data-t="codeT"></span><input id="code" type="text" dir="ltr" maxlength="72" spellcheck="false" autocomplete="off"></label>
-    </div><p class="msg" id="msg" role="status"></p><div class="row" style="margin-top:8px"><button type="button" class="primary lock" id="papers" data-t="papers"></button><button type="button" class="lock" id="keyfile" data-t="keyfile"></button></div><p class="sub" data-t="files" style="margin-top:10px"></p></section>
-    <section class="card sheet"><div class="vers" id="vers"></div><article class="paper" id="paper"></article>
+    </div></section>
+    <section class="card sheet"><h2 data-t="sheetT"></h2><div class="vers" id="vers"></div><div class="row" style="margin-bottom:12px"><button type="button" id="keyb" aria-pressed="false"></button></div><article class="paper" id="paper"></article><button type="button" id="more" style="margin-top:12px;width:100%" hidden></button>
       <h2 data-t="keyT" style="margin-top:18px"></h2><p class="sub" data-t="keyS"></p><div class="keyt" id="keyt"></div>
       <div class="row" style="margin-top:16px"><button type="button" id="reset" data-t="reset"></button></div></section>
   </div>

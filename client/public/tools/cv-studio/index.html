@@ -32,7 +32,9 @@
 @media(max-width:600px){.paper[data-look=side] .bd{grid-template-columns:minmax(0,1fr)}.paper[data-look=side] .bd .aside{border:0;padding:0}}
 .want q{display:block;color:var(--ink2);font-size:14px;margin-top:2px;quotes:none}
 .want select{margin-top:6px;font-size:14px;min-height:40px}
-.own{display:grid;gap:14px}.own[hidden]{display:none}.own h3{margin:8px 0 0;font-size:17px}
+.own{display:grid;gap:14px;margin-bottom:18px}.own>*{min-width:0}#begin{min-height:52px;padding-inline:26px;font-size:17px}[hidden]{display:none!important}#form,#adcard,#filecard,#lettercard{scroll-margin-top:72px}#tones button::before{content:"";display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--dot);border:1.5px solid #fff;margin-inline-end:7px;vertical-align:-2px}
+.top[data-mine] .own{margin-bottom:0}
+@media screen and (min-width:961px){.top[data-mine]{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}.top[data-mine] :is(#form,#adcard){grid-column:1}.top[data-mine] .paperbox{grid-column:2;grid-row:1/span 2;position:sticky;top:76px;max-height:calc(100vh - 92px);overflow:auto;border-radius:var(--r-m)}.top[data-mine] .when{grid-template-columns:repeat(2,minmax(0,1fr))}}.own .note{margin:0}.own[hidden]{display:none}.own h3{margin:8px 0 0;font-size:17px}
 .own label{display:grid;gap:4px;min-width:0;font-size:13px;color:var(--mut)}
 .own textarea{resize:vertical;min-height:64px;line-height:1.6}
 .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.pair.one{grid-template-columns:minmax(0,1fr)}
@@ -54,17 +56,21 @@
 <header id="dk-top"></header>
 <main class="wrap">
   <section class="hero">
-    <div><p class="eyebrow" data-t="eyebrow"></p><h1 data-t-html="h1"></h1><p class="lead" data-t="lead"></p></div>
+    <div><p class="eyebrow" data-t="eyebrow"></p><h1 data-t-html="h1"></h1><p class="lead" data-t="lead"></p><div id="start"><div class="row"><button type="button" id="begin" class="primary lock" data-t="own"></button></div><p class="note" style="margin-top:8px"><span data-t="ownS"></span> <span data-t="seeS"></span></p></div></div>
   </section>
   <div class="top">
-    <section class="card"><p class="lab" data-t="jobL"></p><div class="set" id="jobs"></div><div id="adbox" hidden><label class="lab" for="ad" data-t="adL"></label><textarea class="plain" id="ad" rows="6" style="margin:6px 0 14px;line-height:1.6"></textarea></div><p class="verdict" id="verdict" role="status"></p><div class="ring" aria-hidden="true"><i id="ring"></i></div>
+    <section class="card own" id="form" hidden></section>
+    <section class="card" id="adcard"><h2 id="adH" hidden></h2><p class="lab" id="jobL" data-t="jobL"></p><div class="set" id="jobs"></div><div id="adbox" hidden><label class="lab" for="ad" data-t="adL"></label><textarea class="plain" id="ad" rows="6" style="margin:6px 0 14px;line-height:1.6"></textarea></div><p class="verdict" id="verdict" role="status"></p><div class="ring" aria-hidden="true"><i id="ring"></i></div>
       <ul class="want" id="want"></ul>
       <h2 data-t="chkT" style="margin-top:20px"></h2><ul class="want" id="chk"></ul></section>
-    <div class="paperbox"><section class="card"><p class="lab" data-t="lookL"></p><div class="set" id="looks"></div><p class="lab" data-t="langL"></p><div class="set" id="langs"></div>
+    <div class="paperbox"><section class="card" id="filecard"><h2 id="fileH" hidden></h2><p class="lab" data-t="lookL"></p><div class="set" id="looks" style="margin-bottom:6px"></div><p class="note" data-t="lookS" style="margin:0 0 14px"></p><p class="lab" data-t="colorL"></p><div class="set" id="tones"></div><div id="langbox"><p class="lab" data-t="langL"></p><div class="set" id="langs"></div></div>
       <article class="paper" id="paper"></article>
-      <div class="row" style="margin-top:16px"><button type="button" id="word" class="lock" data-t="word"></button><button type="button" id="pdf" class="lock" data-t="pdf"></button><button type="button" id="own" class="lock" data-t="own"></button><button type="button" id="reset" data-t="reset"></button></div><p class="lack" id="lack" role="status"></p><p class="note" id="trace"></p></section></div>
+      <div class="row" style="margin-top:16px"><button type="button" id="word" class="lock" data-t="word"></button><button type="button" id="pdf" class="lock" data-t="pdf"></button><button type="button" id="own" class="lock" data-t="fresh" hidden></button><button type="button" id="reset" data-t="reset"></button></div><p class="lack" id="lack" role="status"></p><p class="note" id="trace"></p></section></div>
   </div>
-  <section class="card own" id="form" style="margin-top:18px" hidden></section>
+  <section class="card" id="lettercard" style="margin-top:18px"><h2 id="letH" hidden></h2><h2 id="letT" data-t="letT"></h2><p class="sub" data-t="letS" style="margin-bottom:12px"></p>
+    <div class="own" id="letbox" style="margin-bottom:12px" hidden><div class="pair"><label><span data-t="letJ"></span><input type="text" class="plain" id="letJ" maxlength="90"></label><label><span data-t="letF"></span><input type="text" class="plain" id="letF" maxlength="90"></label></div></div>
+    <textarea class="plain" id="letter" aria-labelledby="letT" rows="14" style="line-height:1.8;resize:vertical"></textarea>
+    <div class="row" style="margin-top:12px"><button type="button" id="letW" class="lock" data-t="letW"></button><button type="button" id="letC" data-t="letC"></button><button type="button" id="letR" data-t="letR" hidden></button></div></section>
   <section class="section how"><h2 data-t="howT"></h2><ol><li><b data-t="how1"></b><span data-t="how1b"></span></li><li><b data-t="how2"></b><span data-t="how2b"></span></li><li><b data-t="how3"></b><span data-t="how3b"></span></li></ol><p data-t="edge" style="margin-top:14px"></p><p class="note" data-t="honest"></p></section>
 </main>
 <footer id="dk-foot"></footer>
