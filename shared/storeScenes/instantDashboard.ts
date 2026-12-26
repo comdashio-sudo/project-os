@@ -603,5 +603,22 @@ export const INSTANT_DASHBOARD_SCENE = {
       "label": "Dec 2026",
       "day": 18
     }
+  },
+  "account": {
+    "ar": {
+      "messy": "624 صفاً في الملف = 601 محسوبة + 23 متروكة",
+      "left": "عناوين وإجماليات",
+      "tidy": "602 صفاً في الملف = 601 محسوبة + 1 متروكة"
+    },
+    "en": {
+      "messy": "624 rows in the file = 601 counted + 23 left out",
+      "left": "Headings and totals",
+      "tidy": "602 rows in the file = 601 counted + 1 left out"
+    },
+    "ur": {
+      "messy": "فائل کی 624 قطاریں = 601 گنی گئیں + 23 چھوڑی گئیں",
+      "left": "عنوان اور کل",
+      "tidy": "فائل کی 602 قطاریں = 601 گنی گئیں + 1 چھوڑی گئیں"
+    }
   }
 } as const;

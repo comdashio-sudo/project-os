@@ -7,6 +7,7 @@ import { STORE_CATEGORIES, categoriesOf, categoryFromQuery, type StoreCategory }
 import { pathOf, PATH_WORDS, STORE_PATHS, type StorePath } from "@shared/storePaths";
 import { searchStore } from "@shared/storeSearch";
 import { urduWord } from "@shared/storeUrdu";
+import { WayBack, WayHome } from "./StoreWay";
 import { AI_SERVICES, STORE_SERVICES, aiServicePath, servicePath, workingDays, type AiState } from "@shared/storeServices";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
@@ -316,6 +317,31 @@ export function NeedSections({ items, rows, path, setPath }: { items: readonly F
   const [open, setOpen] = useState<StoreCategory | null>(null);
   // a link that names a section (?section=, or one of the old six as ?need=, from the product pages' bar and posts already shared) opens it
   useEffect(() => { const asked = categoryFromQuery(window.location.search); if (asked) setOpen(asked); }, []);
+  // owner 2026-12-26 («عند الدخول الى اي قسم لا يوجد زر العودة للخلف»): an opened section is a place of its own in the address (?section=), so the phone's
+  // back gesture and «رجوع» both close it, and a section shared by link opens on its own
+  useEffect(() => {
+    const follow = () => setOpen(categoryFromQuery(window.location.search));
+    window.addEventListener("popstate", follow);
+    return () => window.removeEventListener("popstate", follow);
+  }, []);
+  const tilesRef = useRef<HTMLUListElement>(null);
+  const choose = (id: StoreCategory | null) => {
+    setOpen(id);
+    try {
+      const url = id ? `${window.location.pathname}?section=${id}` : window.location.pathname;
+      // the first section opened from the tiles is a step the buyer can go back from; switching between sections replaces it
+      if (id && !categoryFromQuery(window.location.search)) window.history.pushState({ dashioSection: id }, "", url);
+      else window.history.replaceState(id ? { dashioSection: id } : null, "", url);
+    } catch { /* the section still opens */ }
+  };
+  const back = (event: React.MouseEvent<HTMLAnchorElement>) => {
+    event.preventDefault();
+    if ((window.history.state as { dashioSection?: string } | null)?.dashioSection && window.history.length > 1) window.history.back();
+    else choose(null);
+    setOpen(null);
+    tilesRef.current?.scrollIntoView?.({ behavior: "smooth", block: "center" });
+  };
+  const home = (event: React.MouseEvent<HTMLAnchorElement>) => { event.preventDefault(); choose(null); window.scrollTo?.({ top: 0, behavior: "smooth" }); };
   const inPath = items.filter(item => path === "all" || item.path === path);
   const sections = STORE_CATEGORIES.map(category => {
     const held = inPath.filter(item => category.items.includes(item.id));
@@ -335,10 +361,10 @@ export function NeedSections({ items, rows, path, setPath }: { items: readonly F
           <button key={way} type="button" data-path={way} aria-pressed={path === way} onClick={() => setPath(way)}>{way === "all" ? t.every : PATH_WORDS[way].title[language]}</button>
         ))}
       </div>
-      <ul className="sf-tiles">
+      <ul className="sf-tiles" ref={tilesRef}>
         {sections.map(({ category, held, count, open: available }) => (
           <li key={category.id}>
-            <button type="button" className="sf-tile" data-category={category.id} aria-expanded={open === category.id} onClick={() => setOpen(open === category.id ? null : category.id)}>
+            <button type="button" className="sf-tile" data-category={category.id} aria-expanded={open === category.id} onClick={() => choose(open === category.id ? null : category.id)}>
               <CategoryIcon id={category.id} />
               <span className="sf-tile-head"><b>{category.title[language]}</b><span className="sf-count" data-now={available} data-all={count}>{t.held(available, count)}</span></span>
               <span className="sf-tile-names">{held.filter(item => !notYet(item)).slice(0, 3).map(item => shortName(item.name, language)).join(" · ")}{count > 3 ? ` ${t.more(count - 3)}` : ""}</span>
@@ -348,7 +374,7 @@ export function NeedSections({ items, rows, path, setPath }: { items: readonly F
       </ul>
       {opened ? (
         <div className="sf-open" data-open={opened.category.id} ref={openRef}>
-          <div className="sf-open-head"><h3>{opened.category.title[language]}</h3><button type="button" onClick={() => setOpen(null)}>{t.close}</button></div>
+          <div className="sf-open-head" data-way-bar><WayBack href="/products" onClick={back} /><WayHome onClick={home} /><h3>{opened.category.title[language]}</h3></div>
           <ul className="sf-list">{opened.held.map(item => <ItemRow key={item.id} item={item} rows={rows} language={language} />)}</ul>
         </div>
       ) : null}
