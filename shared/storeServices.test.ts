@@ -37,8 +37,8 @@ describe("the done-for-you services (owner, 2026-12-24)", () => {
     expect(speedHalalas(small, "urgent", [{ sku: "P6_SMALL", amountHalalas: 20000 }])).toBe(28000);
   });
 
-  it("Primavera P6 and Power BI stay under their final check, and nothing else, until the quality verdict (owner, 2026-12-26)", () => {
-    expect([...UNDER_CHECK].sort()).toEqual(STORE_SERVICES.filter(item => item.id.startsWith("POWER_BI") || (item.group === "planning" && item.id !== "EARNED_VALUE")).map(item => item.id).sort());
+  it("the planning services, earned value among them, and Power BI stay under their final check, and nothing else, until the quality verdict (owner, 2026-12-26)", () => {
+    expect([...UNDER_CHECK].sort()).toEqual(STORE_SERVICES.filter(item => item.id.startsWith("POWER_BI") || item.group === "planning").map(item => item.id).sort());
   });
 
   it("the AI services: all eight the owner asked for, the branch closing and the three he added on 2026-12-26, each in its true state, with a price only through a service that has an approved one", () => {

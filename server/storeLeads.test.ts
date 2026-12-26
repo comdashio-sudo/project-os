@@ -134,6 +134,11 @@ describe("companies and ratings (owner's orders 2026-12-23)", () => {
     expect(sent[0].subject).toMatch(/^عاجل: طلب عرض سعر من شركة — شركة البناء المتقدم \(تسليم\)/);
     expect(sent[0].text).toContain("+966501112222");
     expect(sent[0].text).toContain("عدد المشاريع: 12");
+    expect(sent[0].html).toContain('href="mailto:sara@example.com"'); expect(sent[0].text + sent[0].html).not.toMatch(/wa\.me|واتساب/);
+    // the number is optional, one of the two is not
+    await submitCompanyQuote({ ...quote, phone: undefined }, "203.0.113.4", { OWNER_EMAIL: "owner@example.com" } as NodeJS.ProcessEnv);
+    expect(sent.at(-1)!.text).toContain("البريد: sara@example.com"); expect(sent.at(-1)!.text).not.toMatch(/الجوال|null/);
+    await expect(submitCompanyQuote({ ...quote, phone: "", email: "" }, "203.0.113.5", { OWNER_EMAIL: "owner@example.com" } as NodeJS.ProcessEnv)).rejects.toMatchObject({ message: "PROJECT_OS_STORE_LEAD_BAD_PHONE" });
   });
 
   it("still delivers when one of the addresses fails, and says so only when none could be sent", async () => {
