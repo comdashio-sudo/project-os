@@ -19,7 +19,7 @@ import "./serviceFlat.css";
 // screen, the sample, what is received and needed with each choice's own order button, what we do not do, how it goes, and an order form that holds this service only.
 export type FlatPageWords = { title: string; name: string; lead: string; see: string; price: string; honestTitle: string; honest: readonly string[]; back: string; foot: string };
 
-export function FlatPage({ of, words: t, children }: { of: string; words: FlatPageWords; children: React.ReactNode }) {
+export function FlatPage({ of, words: t, picture, children }: { of: string; words: FlatPageWords; /** Beside the title on a wide screen; a phone goes straight to the price and does not load it. */ picture: { src: string; width: number; height: number }; children: React.ReactNode }) {
   const { language } = useLanguage();
   const page = usePageWords(), words = serviceWords(language), own = flatWords(of, language);
   const path = SAMPLE_PATHS[of], flats = flatsOf(of), same = flats.every(flat => flat.totalHalalas === flats[0].totalHalalas);
@@ -31,7 +31,7 @@ export function FlatPage({ of, words: t, children }: { of: string; words: FlatPa
   usePageSeo(language, path);
   return (
     <Frame id="ai">
-      <section className="sv-hero" data-section="service-hero"><div className="sl-wrap dx-hero">
+      <section className="sv-hero" data-section="service-hero"><div className="sl-wrap dx-hero fl-hero">
         <div>
           <nav className="sv-crumbs"><Link href="/products" data-cta="back-to-store">{page.store}</Link><Link href={SERVICES_PATH} data-cta="all-services">{page.all}</Link><Link href={serviceGroupPath("ai")} data-cta="group">{t.back}</Link></nav>
           <StoreTitle className="sl-h1">{t.title}</StoreTitle>
@@ -44,6 +44,7 @@ export function FlatPage({ of, words: t, children }: { of: string; words: FlatPa
           <div className="sl-ctas"><a href="#order" className="sl-btn sl-btn-main" data-cta="order-service">{page.orderThis}</a><a href="#sample" className="sl-btn sl-btn-ghost" data-cta="see-sample">{t.see}</a></div>
           <OrderHow files={false} /><p className="sv-top-note">{own.bring}</p>
         </div>
+        <a href="#sample" className="fl-hero-picture" tabIndex={-1} aria-hidden="true"><img src={picture.src} alt="" width={picture.width} height={picture.height} loading="lazy" decoding="async" /></a>
       </div></section>
       <section id="sample" className="sl-sec sf-sample" data-section="sample"><div className="sl-wrap">{children}</div></section>
       <section id="prices" className="sl-sec" style={{ paddingTop: 0 }} data-section="service-list"><div className="sl-wrap">

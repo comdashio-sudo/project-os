@@ -115,7 +115,8 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
   for (const [index, [name, total]] of [["cv", "129"], ["company-and-investor-decks", "344"]].entries()) {
     await open(`/services/${name}`); await look(name); await priceFirst(name); await page.screenshot({ path: file(`${80 + index}-${name}`) }); await still();
     await page.locator("img").evaluateAll(images => images.forEach(image => { image.loading = "eager"; })); await settle();
-    if (await page.locator("main img").evaluateAll(all => all.some(image => !image.complete || !image.naturalWidth))) fail(at(name), "a picture did not load");
+    if (await page.locator("main img").evaluateAll(async all => { const shown = all.filter(image => image.offsetParent); await Promise.all(shown.map(image => image.decode().catch(() => undefined))); return shown.some(image => !image.complete || !image.naturalWidth); })) fail(at(name), "a picture did not load");
+    await page.waitForTimeout(500);
     await page.screenshot({ path: file(`${80 + index}-${name}-full`), fullPage: true });
     for (const link of await page.locator('#sample .sl-ctas a').all()) { const href = await link.getAttribute("href"), got = await page.request.get(`${BASE_URL}${href}`); if (!got.ok() || (await got.body()).length < 10_000) fail(at(name), `${href} answers ${got.status()}`); }
     if (name !== "cv") { await page.locator("[data-sample=decks] .dx-tabs button").nth(1).click(); await page.locator(".fl-strip button").nth(2).click(); await settle(); await look(`${name}-investor`); await page.locator("#sample").screenshot({ path: file("82-decks-investor") }); }
