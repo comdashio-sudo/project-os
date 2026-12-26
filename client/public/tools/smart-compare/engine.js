@@ -346,6 +346,54 @@
     if (/^\d+(\.\d+)?$/.test(x)) return Number(x);
     return null;
   }
+  /** Every figure of a line, left to right, for the buyer to tap: «2,520» is one figure, never 2 and 520. Figures in brackets are marked. */
+  function figures(line) {
+    var s = DK.latinDigits(String(line || '')).replace(/٫/g, '.').replace(/٬/g, ','), out = [], depth = 0, re = /\(|\)|\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?/g, m;
+    while ((m = re.exec(s))) {
+      if (m[0] === '(') { depth++; continue; } if (m[0] === ')') { depth = Math.max(0, depth - 1); continue; }
+      out.push({ raw: m[0], n: Number(m[0].replace(/,/g, '')), at: m.index, end: m.index + m[0].length, inBrackets: depth > 0 });
+    }
+    return out;
+  }
+  var L_QTY = '(?:الكميه|كميه|الكمية|كمية|العدد|عدد|qty|quantity|qnty|مقدار|تعداد)';
+  var L_PRICE = '(?:سعر الوحده|سعر الوحدة|السعر الافرادي|السعر الإفرادي|سعر الافرادي|سعر الإفرادي|السعر|سعر|unit price|unit rate|rate|price|@|قیمت|ریٹ|فی\\s*یونٹ)';
+  var L_TOTAL = '(?:الاجمالي|الإجمالي|اجمالي|إجمالي|المجموع|مجموع|المبلغ|total|amount|=|کل|ٹوٹل)';
+  var CUR_L = '(?:sar|sr|ريال|ر\\.?\\s?س\\.?|ریال)?';
+  function labelEnds(seg, L) { return new RegExp(L + '\\s*[:：=]?\\s*' + CUR_L + '\\s*$', 'iu').test(seg); }
+  /** A line that names its quantity, price and total in words («أسمنت الكمية 12 سعر الوحدة 210 الإجمالي 2,520», «qty 12 @ 210 each = 2,520»):
+      read only when each figure has its own word and quantity × price equals the total it prints (quality 2026-12-26: such lines were notes). */
+  function labelLine(line) {
+    var s = DK.latinDigits(String(line || '')).replace(/٫/g, '.').replace(/٬/g, ','), fs = figures(s).filter(function (f) { return !f.inBrackets; });
+    if (fs.length < 3) return null;
+    var role = {}, prev = 0;
+    fs.forEach(function (f, k) {
+      var seg = s.slice(prev, f.at), after = s.slice(f.end, k + 1 < fs.length ? fs[k + 1].at : s.length); prev = f.end;
+      var r = labelEnds(seg, L_TOTAL) ? 't' : labelEnds(seg, L_PRICE) ? 'p' : labelEnds(seg, L_QTY) ? 'q' : /^\s*(?:each|per unit|للوحده|للوحدة|لكل وحده|لكل وحدة)/i.test(after) ? 'p' : null;
+      if (r) (role[r] = role[r] || []).push(f);
+    });
+    if (!role.q || !role.p || !role.t || role.q.length !== 1 || role.p.length !== 1 || role.t.length !== 1) return null;
+    var q = role.q[0].n, pr = role.p[0].n, t = role.t[0].n;
+    if (!(q > 0) || !(pr > 0) || Math.abs(q * pr - t) > Math.max(PROOF_TOL, 0.005 * q)) return null;
+    var first = Math.min(role.q[0].at, role.p[0].at, role.t[0].at), name = s.slice(0, first).replace(new RegExp('[\\s:،,\\-–|]*(?:' + L_QTY + '|' + L_PRICE + '|' + L_TOTAL + ')?[\\s:،,\\-–|]*$', 'iu'), '').trim();
+    if (!/\p{L}/u.test(name)) return null;
+    var um = s.slice(role.q[0].end).match(/^\s*(\p{L}[\p{L}.]*)/u), unit = um && isUnitTok(um[1]) ? um[1] : '';
+    return { name: name, unit: unit, qty: q, price: pr, total: t };
+  }
+  /** The total a line prints, if it prints one: the figure after a total word or «=», else the last of three or more figures (outside
+      brackets) when it is neither the quantity nor the price the buyer gave. Null when the line prints none. */
+  function printedTotal(line, qty, price) {
+    var s = DK.latinDigits(String(line || '')).replace(/٫/g, '.').replace(/٬/g, ','), fs = figures(s).filter(function (f) { return !f.inBrackets; }), prev = 0, lab = null;
+    fs.forEach(function (f, k) {
+      var after = s.slice(f.end, k + 1 < fs.length ? fs[k + 1].at : s.length);
+      // «5,000 total», «2,520 الإجمالي»: a total word right after a figure names it too
+      if (lab === null && (labelEnds(s.slice(prev, f.at), L_TOTAL) || new RegExp('^\\s*' + CUR_L + '\\s*(?:in\\s+)?' + L_TOTAL.replace('|=|', '|') + '(?![\\p{L}])', 'iu').test(after))) lab = f.n;
+      prev = f.end;
+    });
+    if (lab !== null) return lab;
+    if (fs.length < 3) return null;
+    var last = fs[fs.length - 1].n;
+    return last === qty || last === price ? null : last;
+  }
   function unitKey(w) { var n = DK.norm(DK.latinDigits(String(w || ''))).replace(/[.)]+$/, ''); return SYN[n] || AFTER_NUM[n] || SYN[stem(n)] || n; }
   var PER_WORD = '(?:\\/|per|لكل|للـ?|لل|ل|فی|في)';
   var THOUSAND = /^(?:thousand|1000|1,000|الف|ألف|الالف|الألف|ہزار)$/;
@@ -374,7 +422,7 @@
     // a figure in brackets is part of the name («cable 2.5mm 30 rolls (100 mtr) 109.25»: 30 rolls, not 100), never the quantity
     var held = [];
     var bare = String(line || '').replace(/\(([^()]*\d[^()]*)\)/g, function (x) { held.push(x); return ' '; }).replace(/\s{2,}/g, ' ');
-    var it = perLine(bare) || parseLine2(bare);
+    var it = labelLine(bare) || perLine(bare) || parseLine2(bare);
     if (it && held.length) it.name = (it.name + ' ' + held.join(' ')).trim();
     return it;
   }
@@ -1285,7 +1333,7 @@
     var amb = money.concat(qty).map(function (t) { return DK.readTyped(t); }).filter(function (r) { return r.ambiguous; })[0];
     var res = proveCore(raws, opts, null, null);
     if (amb) res.needStyle = { raw: amb.raw, dot: amb.dot, comma: amb.comma, conflict: !!mc.conflict };
-    if (res.needStyle) { res.settled = false; res.asks = res.lines.filter(function (l) { return l.kind === 'cand' && !l.settled; }).map(function (l) { return l.i; }); res.left = []; }
+    if (res.needStyle) { res.settled = false; res.asks = res.lines.filter(function (l) { return l.kind === 'cand' && !l.settled && (res.priceless || []).indexOf(l.i) < 0; }).map(function (l) { return l.i; }); res.left = []; }
     return res;
   }
   function proveCore(raws, opts, style, by) {
@@ -1336,11 +1384,14 @@
       var tail = tx.match(new RegExp('^(.*\\p{L}.*?)\\s*[×x*]\\s*(\\d[\\d.,٫٬]*)\\s*' + CUR_T + '\\s*=\\s*(\\d[\\d.,٫٬]*)\\s*' + CUR_T + '\\s*$', 'iu'));
       if (tail) { var near = tail[1].match(/^(.*\p{L}.*?)\s+(\d[\d.,٫٬]*)\s*(\p{L}[^\s×*=@]*(?:\s+\p{L}[^\s×*=@]*)*)?\s*$/u); if (near) m = [null, near[1], near[2], near[3] || '', tail[2], tail[3]]; }
       var nameT = m ? m[1].replace(/[\s\-–:،,]+$/, '').trim() : '';
-      if (NOT_ITEM.test(normAll) && !(m && !NOT_ITEM.test(DK.norm(nameT)))) {
+      var lb = !m && labelLine(raw);
+      if (lb && NOT_ITEM.test(DK.norm(lb.name))) lb = null;
+      if (!lb && NOT_ITEM.test(normAll) && !(m && !NOT_ITEM.test(DK.norm(nameT)))) {
         line.kind = 'meta'; var nn = tx.match(/(\d[\d.,٫٬]*)\s*(?:ر\.?\s?س\.?|ريال|ریال|SAR|SR)?\s*$/i), v = nn && strictNum(nn[1]); if (nn) cellRaws.money.push(nn[1]);
         if (v !== null && v !== undefined) amounts.push({ i: i, words: normAll, n: v }); return;
       }
       line.kind = /\d/.test(raw) ? 'cand' : 'text';
+      if (lb) { cellRaws.qty.push(String(lb.qty)); line.name = lb.name; line.read = { name: lb.name, qty: lb.qty, price: lb.price, total: lb.total, unit: lb.unit }; line.proof = 'line'; line.how = 'label'; ev.qf++; }
       if (m) {
         cellRaws.qty.push(m[2]); cellRaws.money.push(m[4], m[5]);
         var qv = strictNum(m[2]), pv = strictNum(m[4]), tv = strictNum(m[5]), u = (m[3] || '').trim();
@@ -1370,18 +1421,21 @@
       [[1, 'same'], [1 + VAT, 'vat']].forEach(function (f) { if (!match && Math.abs(Math.round((sum + adj) * f[0] * 100) / 100 - a.n) <= tol + (f[0] > 1 ? 0.01 : 0)) match = { n: a.n, basis: f[1], i: a.i, adj: adj }; });
       if (gap === null || Math.abs(a.n - sum - adj) < Math.abs(gap)) gap = a.n - sum - adj;
     });
-    var cands = out.filter(function (l) { return l.kind === 'cand' && !l.settled; });
+    // an item whose price comes later («السعر عند الطلب», «price on request», TBC) is listed as having no price, never dropped (quality 2026-12-26)
+    var PRICE_LATER = /(عند طلب|حسب طلب|يحدد لاحقا|تحدد لاحقا|لاحقا|بعد معاينه|غير مسعر|بدون سعر|بلا سعر|on request|upon request|price tbc|\btbc\b|\btba\b|\bpoa\b|call for price|to be quoted|not quoted|بعد میں|درخواست پر)/;
+    var priceless = out.filter(function (l) { return !l.settled && !l.proof && l.kind !== 'terms' && l.kind !== 'header' && /\p{L}/u.test(l.raw) && PRICE_LATER.test(DK.norm(String(l.raw))); }).map(function (l) { return l.i; });
+    var cands = out.filter(function (l) { return l.kind === 'cand' && !l.settled && priceless.indexOf(l.i) < 0; });
     // every other line with a figure that is not a total, a VAT, a discount or delivery line, nor a line of terms, is shown to the buyer as
     // not read: nothing drops out of a quote unseen (critic 2026-12-26: two paint lines fell out with no warning)
     var unread = out.filter(function (l) {
-      if ((l.kind !== 'text' && l.kind !== 'meta') || !/\d/.test(l.raw)) return false;
+      if ((l.kind !== 'text' && l.kind !== 'meta') || !/\d/.test(l.raw) || priceless.indexOf(l.i) >= 0) return false;
       var w = DK.norm(String(l.raw).replace(/\t/g, ' ')).trim().replace(/^\d+\s+/, '');
       return !SUMMARY_START.test(w) && !readMeta(l.raw, {});
     }).map(function (l) { return l.i; });
     var settled = !!match && !needOrder && proven.every(function (l) { return l.settled; }) && nP > 0;
     // a settled quote has nothing left to ask: its other lines are listed apart («لم نضفها»), one tap adds one
     return { lines: out, cellRaws: cellRaws, numStyle: style, numStyleBy: by, order: order, needOrder: needOrder, sum: sum, total: match, settled: settled, gap: match ? 0 : gap, hasTotal: targets.length > 0, targets: targets,
-      asks: settled ? [] : cands.map(function (l) { return l.i; }), left: settled ? cands.map(function (l) { return l.i; }) : [], unread: unread };
+      asks: settled ? [] : cands.map(function (l) { return l.i; }), left: settled ? cands.map(function (l) { return l.i; }) : [], unread: unread, priceless: priceless };
   }
 
   function sample(key, lang) {
@@ -1389,7 +1443,7 @@
     return sm.suppliers.map(function (sp) { var text = sp.text[L].join('\n'), q = parseQuote(text); return { name: sp.name[L], mode: sp.mode, text: text, items: q.items, meta: Object.assign({ vatIncluded: false }, q.meta), skipped: q.skipped }; });
   }
 
-  return { VAT: VAT, proveQuote: proveQuote, reachesTotal: reachesTotal, numCell: numCell, tokens: tokens, features: features, matchScore: matchScore, contents: contents, parseLine: parseLine, parseText: parseText, parseRows: parseRows, parseQuote: parseQuote,
+  return { VAT: VAT, proveQuote: proveQuote, reachesTotal: reachesTotal, numCell: numCell, tokens: tokens, features: features, matchScore: matchScore, contents: contents, parseLine: parseLine, labelLine: labelLine, figures: figures, printedTotal: printedTotal, parseText: parseText, parseRows: parseRows, parseQuote: parseQuote,
     align: align, relink: relink, split: split, compare: compare, negotiation: negotiation, negotiationText: negotiationText, insights: insights, memo: memo, money: money, median: median,
     SAMPLES: SAMPLES, sample: sample };
 });

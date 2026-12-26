@@ -5,10 +5,10 @@ import { runInNewContext } from "node:vm";
 import { describe, expect, it } from "vitest";
 
 type Item = { name: string; qty: number; unit: string; price: number; total: number };
-type Proof = { lines: { raw: string }[]; unread: number[] };
+type Proof = { lines: { raw: string; proof?: string }[]; unread: number[]; priceless: number[]; asks: number[] };
 type Engine = {
   parseQuote: (text: string) => { meta: { deliveryDays?: number; paymentDays?: number; warrantyMonths?: number; vatIncluded?: boolean } };
-  parseLine: (line: string) => Item | null; proveQuote: (text: string, opts?: object) => Proof; sample: (key: string, lang: string) => { text: string }[];
+  parseLine: (line: string) => Item | null; labelLine: (line: string) => Item | null; figures: (line: string) => { n: number; inBrackets: boolean }[]; printedTotal: (line: string, q: number, p: number) => number | null; proveQuote: (text: string, opts?: object) => Proof; sample: (key: string, lang: string) => { text: string }[];
 };
 const load = (): Engine => {
   const context: Record<string, unknown> = {};
@@ -58,7 +58,9 @@ describe("smart compare: nothing drops out of a quote unseen", () => {
   const GULF = "S.No\tDescription\tUnit\tQty\tUnit Price (SAR)\tAmount\n1\tOPC Cement, 50 kg\tbag\t200\t15.50\t3,100.00\n2a\t - same but 16 mm (optional, not in total)\tton\t\t2,400\t\n4\tInterior emulsion white 18 L\tdrum\t40\tTBC\t\n\tDelivery to site\tls\t1\t350\t350.00\n\tSub total\t\t\t\t3,450.00\n\tVAT 15%\t\t\t\t517.50\n\tGrand Total\t\t\t\t3,967.50\n\tPrices exclude VAT. Delivery 5 working days. Payment 30 days.";
   it("lines with a figure that are not items, totals, VAT, delivery or terms are listed as not read", () => {
     const pv = E.proveQuote(GULF);
-    expect(pv.unread.map(i => pv.lines[i].raw.replace(/\t/g, " ").trim())).toEqual(["2a  - same but 16 mm (optional, not in total) ton  2,400", "4 Interior emulsion white 18 L drum 40 TBC"]);
+    expect(pv.unread.map(i => pv.lines[i].raw.replace(/\t/g, " ").trim())).toEqual(["2a  - same but 16 mm (optional, not in total) ton  2,400"]);
+    // an item priced later is listed as having no price, never dropped (quality 2026-12-26)
+    expect(pv.priceless.map(i => pv.lines[i].raw.replace(/\t/g, " ").trim())).toEqual(["4 Interior emulsion white 18 L drum 40 TBC"]);
   });
   it("an item line that only says «total» at its end is not taken for the quote's total", () => {
     const pv = E.proveQuote("Rebar 12 mm - 5,000 kg - 2.38 SR/kg\nPaint white interior 18 ltr, 40 pails, 5,000 total\nExcl VAT. Delivery 10 days. Payment 45 days");
@@ -66,5 +68,40 @@ describe("smart compare: nothing drops out of a quote unseen", () => {
   });
   it.each(["build", "food"])("the ready example %s has no line left unread, in every language", (key) => {
     for (const lang of ["ar", "en", "ur"]) for (const sp of E.sample(key, lang)) expect(E.proveQuote(sp.text).unread).toEqual([]);
+  });
+});
+
+describe("smart compare: a line proves itself by its own figures, or the buyer gives them (quality and coordinator 2026-12-26)", () => {
+  it.each([
+    ["أسمنت مقاوم الكمية 12 كيس سعر الوحدة 210 الإجمالي 2,520", 12, 210, 2520],
+    ["حديد الكمية: 4 طن، السعر: 2,950 ريال، المجموع: 11,800", 4, 2950, 11800],
+    ["Cement qty 12 @ 210 each = 2,520", 12, 210, 2520],
+    ["Rebar 16mm unit price 2,950 qty 4 total 11,800", 4, 2950, 11800],
+  ])("a line naming quantity, price and total in words, whose arithmetic holds, is read: %s", (line, q, p, t) => {
+    const r = E.labelLine(line) as { qty: number; price: number; total: number };
+    expect([r.qty, r.price, r.total]).toEqual([q, p, t]);
+    const pv = E.proveQuote(line + "\nExcl VAT");
+    expect(pv.lines[0].proof).toBe("line"); expect(pv.unread).toEqual([]);
+  });
+  it.each(["Paint qty 10 @ 50 each = 600", "بلاط الكمية 10 سعر الوحدة 50 الإجمالي 600", "Cement unit price 210 and total 2,520"])("NEGATIVE: %s is not read: its figures do not prove it", (line) => {
+    expect(E.labelLine(line)).toBeNull();
+    expect(E.proveQuote(line).lines[0].proof).toBeFalsy();
+  });
+  it("a thousands comma is one figure, never two", () => {
+    expect(E.figures("Rebar 4 ton @ 2,520 = 10,080").map(f => f.n)).toEqual([4, 2520, 10080]);
+    expect(E.figures("بلاط (60×60) ٤ ٢٬٥٢٠").map(f => [f.n, f.inBrackets])).toEqual([[60, true], [60, true], [4, false], [2520, false]]);
+  });
+  it.each<[string, number, number, number | null]>([
+    ["Pipe 10 pcs 25 = 250", 10, 25, 250],
+    ["Valve 2 inch 3 pcs 50 150", 3, 50, 150],
+    ["Pipe 4 inch 10 pcs 25", 10, 25, null],
+    ["Cement 50 bags 10,000", 50, 200, null],
+    ["أسمنت 50 كيس الإجمالي 10,000", 50, 200, 10000],
+    ["Paint white interior 18 ltr, 40 pails, 5,000 total", 40, 5000, 5000],
+    ["دهان 40 سطل 5,000 الإجمالي", 40, 125, 5000],
+  ])("the total a line prints: %s", (line, q, p, t) => expect(E.printedTotal(line, q, p)).toBe(t));
+  it.each(["Valve 2 inch - price on request", "بلاط 60×60 السعر عند الطلب", "Gypsum board 12mm - POA", "دهان خارجي يحدد لاحقاً"])("NEGATIVE: %s is listed with no price, never dropped", (line) => {
+    const pv = E.proveQuote("Cement 10 bags 20 200\n" + line + "\nTotal 200");
+    expect(pv.priceless).toEqual([1]); expect(pv.asks).not.toContain(1); expect(pv.unread).not.toContain(1);
   });
 });

@@ -175,11 +175,23 @@ for (const { label: v, viewport } of SIZES) {
   check("Own quotes 390: no recommendation while a line waits", (await page.locator("#plans [data-hold]").count()) === 1 && !/Recommended/.test(await say("#plans")));
   await quote(1, "Rebar 12mm 5000 kg x 2.30 = 11,500\nOPC cement 50kg 200 bags x 16 = 3,200\nWhite interior paint 18L 40 pails x TBC\nDelivery in 5 days, payment after 30 days");
   check("Own quotes 390: «Delivery in 5 days, payment after 30 days» is delivery 5 and payment 30", await page.locator("#mDel").inputValue() === "5" && await page.locator("#mPay").inputValue() === "30");
-  await page.locator("#readout [data-rpick]", { hasText: "TBC" }).first().click();
+  check("Own quotes 390: an item priced later («TBC») is listed as having no price, never dropped", (await page.locator("#readout [data-priceless]").count()) === 1 && /TBC/.test(await say("#readout [data-priceless]")));
+  await page.locator("#readout [data-priceless] [data-rpick]").first().click();
   check("Own quotes 390: a line added with no price opens for its quantity and price, and counts for nothing until then", (await page.locator('#readout .rl.open input[data-k="price"]').count()) === 1 && (await page.locator("#readout [data-no-price]").count()) === 1 && (await page.locator("#plans [data-hold]").count()) === 1);
-  for (const [k, v] of [["qty", "40"], ["price", "118"]]) { const box = page.locator(`#readout .rl.open input[data-k="${k}"]`); await box.fill(v); await box.dispatchEvent("change"); await page.waitForTimeout(250); }
-  const pickAll = async () => { for (let g = 0; g < 12; g++) { const line = page.locator("#readout [data-rpick]").first(); if (!(await line.count())) break; await line.click(); await page.waitForTimeout(200); } };
-  await pickAll(); await tabs.nth(0).click(); await page.waitForTimeout(300); await pickAll();
+  for (const [k, v] of [["qty", "40"], ["price", "118"]]) { const box = page.locator(`#readout .rl.open input[data-k="${k}"]`); await box.fill(v); await box.dispatchEvent("change"); await page.waitForTimeout(400); }
+  // quality 2026-12-26: «Add as an item» filled quantity and price by guess and counted them. Now the boxes stay empty, our reading is a
+  // marked suggestion out of the sums, and the line's own figures can be tapped
+  await tabs.nth(0).click(); await page.waitForTimeout(300);
+  await page.locator("#readout [data-unread] [data-rpick]").first().click(); await page.waitForTimeout(300);
+  const qBox = page.locator('#readout .rl.open input[data-k="qty"]'), pBox = page.locator('#readout .rl.open input[data-k="price"]');
+  check("Own quotes 390: a line the buyer adds is never filled in by guess: empty boxes, the line itself shown, our reading marked as a suggestion, nothing counted", await qBox.inputValue() === "" && await pBox.inputValue() === "" && /Paint white interior/.test(await say("#readout .rl.open [data-line]")) && /Not counted/.test(await say("#readout .rl.open [data-sug]")) && (await page.locator("#plans [data-hold]").count()) === 1);
+  await page.locator('#readout [data-tap="qty"] [data-v="40"]').click(); await page.waitForTimeout(300);
+  await page.locator('#readout [data-tap="price"] [data-v="5000"]').click(); await page.waitForTimeout(300);
+  check("NEGATIVE Own quotes 390: tapped 40 × 5,000 is not the 5,000 total the line prints, so the line stays open and nothing is recommended", (await page.locator("#readout [data-mis-line]").count()) === 1 && (await page.locator("#plans [data-hold]").count()) === 1 && /match/.test(await say("#plans [data-hold]")));
+  await pBox.fill("125"); await pBox.dispatchEvent("change"); await page.waitForTimeout(400);
+  check("Own quotes 390: 40 tapped and 125 typed equal the line's 5,000: the line counts", (await page.locator("#readout [data-mis-line]").count()) === 0 && (await page.locator("#readout [data-mismatch]").count()) === 0);
+  const takeAll = async () => { for (let g = 0; g < 12; g++) { const line = page.locator("#readout [data-rpick]").first(); if (!(await line.count())) break; await line.click(); await page.waitForTimeout(250); const sug = page.locator("#readout [data-rsug]").first(); if (await sug.count()) { await sug.click(); await page.waitForTimeout(250); } } };
+  await takeAll(); await tabs.nth(1).click(); await page.waitForTimeout(300); await takeAll();
   await page.locator("#rtabs [role=tab]").nth(1).click();
   for (let g = 0; g < 12; g++) { const card = page.locator("#links [data-ok]").first(); if (!(await card.count())) break; await card.click(); await page.waitForTimeout(150); }
   const plans = await say("#plans");
