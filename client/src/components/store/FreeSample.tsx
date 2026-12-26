@@ -13,7 +13,13 @@ export function useFreeSample(): boolean {
   return freeSampleOpen(Date.now()) && (store.data as { freeSample?: boolean } | undefined)?.freeSample !== false;
 }
 
-/** Under the price at the top of the documents page: what is free, what comes after it, and the button that opens the form on it. */
+/** Over the title: the offer in one line, leading to its conditions. */
+export function FreeSampleChip() {
+  const { language } = useLanguage();
+  return <a href="#free-sample" className="dx-free-chip" data-cta="free-sample-more">{pickLanguage(language, { ar: "جديد: أول 5 فواتير مجاناً", en: "New: your first 5 invoices free", ur: "نیا: پہلی 5 انوائسز مفت" })}</a>;
+}
+
+/** Under the buttons at the top of the documents page: what is free, what comes after it, and the button that opens the form on it. */
 export function FreeSampleOffer({ onPick }: { onPick: () => void }) {
   const { language } = useLanguage();
   const rows = useServiceRows(), net = serviceHalalas(freeSampleService(), rows), total = storeMoney(net + storeVat(net), language);

@@ -84,6 +84,7 @@ describe("documents to Excel, on its own page (owner, 2026-12-25)", () => {
     const offer = container.querySelector('[data-section="free-sample"]') as HTMLElement;
     for (const part of ["أول 5 فواتير مجاناً", "عينة واحدة لكل منشأة", "بشكل واحد", "مطبوع", "خلال يومي عمل", "لا تدفع شيئاً", "4 يناير 2027", "10 منشآت", "228.85"]) expect(offer.textContent, part).toContain(part);
     expect(offer.textContent).not.toMatch(/بقي|متبقي|سارع|آخر فرصة/); // the limit, never a count or a hurry
+    expect(container.querySelector(".dx-free-chip")?.textContent).toContain("أول 5 فواتير مجاناً");
     const form = container.querySelector('[data-order="form"]') as HTMLElement;
     fireEvent.click(offer.querySelector('[data-cta="free-sample"]')!);
     expect(form.querySelector(".sv-chosen")?.textContent).toMatch(/عينة مجانية.*مجاناً/);
