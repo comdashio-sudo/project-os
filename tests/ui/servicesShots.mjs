@@ -62,6 +62,11 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
     if (errors.length) fail(at(name), errors.join(" | "));
     report.push({ where: at(name), title: facts.title, height: facts.height });
   };
+  // the price, the days and the order button are read before the first scroll (critic's walk, 26 Dec 2026: it stood four screens down)
+  const priceFirst = async name => {
+    const ends = await page.evaluate(() => [".sv-top", ".sv-hero .sl-ctas .sl-btn-main"].map(which => Math.round((document.querySelector(which)?.getBoundingClientRect().bottom ?? 9999) + window.scrollY)));
+    if (Math.max(...ends) > page.viewportSize().height) fail(at(name), `the price and the order button end at ${ends.join(" and ")}, below the first screen of ${page.viewportSize().height}`);
+  };
   const still = () => page.addStyleTag({ content: ".sl-top,.sl-mbar{position:static!important}.sl-mbar{display:none!important}" });
 
   await open("/products"); await look("store");
@@ -79,7 +84,7 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
   await page.locator("img").evaluateAll(images => images.forEach(image => { image.loading = "eager"; })); await settle();
   await page.screenshot({ path: file("03-all"), fullPage: true });
   for (const [index, group] of GROUPS.entries()) {
-    await open(`/services/${group}`); await look(group);
+    await open(`/services/${group}`); await look(group); await priceFirst(group);
     await page.screenshot({ path: file(`${10 + index}-${group}`) });
     await still();
     await page.locator("img").evaluateAll(images => images.forEach(image => { image.loading = "eager"; })); await settle();
@@ -93,7 +98,7 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
     }
   }
   // the worked dashboard: a month pressed on its chart, a branch far below its target, and the rows it came from
-  await open("/services/sales-dashboard"); await look("dashboard"); await still();
+  await open("/services/sales-dashboard"); await look("dashboard"); await priceFirst("dashboard"); await still();
   await page.screenshot({ path: file("50-dashboard-full"), fullPage: true });
   await page.locator("[data-sample=dashboard]").screenshot({ path: file("51-dashboard") });
   await page.locator(".db-branches button").nth(3).click(); await page.locator(".db-bars button").nth(9).click(); await settle(); await look("dashboard-branch");
@@ -102,12 +107,14 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
   await page.locator("[data-sample=dashboard] .dx-tabs button").first().click(); await settle(); await look("dashboard-rows");
   await page.locator("[data-sample=dashboard]").screenshot({ path: file("53-dashboard-rows") });
   // the worked reminders: a morning of three, then one with nothing new
-  await open("/services/invoice-reminders"); await look("reminders"); await still();
+  await open("/services/invoice-reminders"); await look("reminders"); await priceFirst("reminders"); await still();
   await page.screenshot({ path: file("60-reminders-full"), fullPage: true });
   await page.locator("[data-sample=reminders]").screenshot({ path: file("61-reminders") });
   if (await page.locator(".rm-mails li").count() !== 3) fail(at("reminders"), "the first morning does not show its three messages");
   await page.locator("[data-sample=reminders] .dx-tabs button").nth(1).click(); await settle(); await look("reminders-quiet");
   await page.locator("[data-sample=reminders]").screenshot({ path: file("62-reminders-quiet") });
+  // the two services on quote: what decides their price and the order button on the first screen
+  for (const [index, name] of ["website-test", "app-repair"].entries()) { await open(`/services/${name}`); await look(name); await priceFirst(name); await page.screenshot({ path: file(`${70 + index}-${name}`) }); }
   // a service's older page: open, and one press from the form with the service chosen
   await open("/products/p6-small"); await look("old-page"); await page.screenshot({ path: file("35-old-page") });
   if (await page.locator('[data-section="testing"]').count()) fail(at("old-page"), "a service reads as a tool under test");
@@ -115,7 +122,7 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
   if (!/1,119/.test(await page.locator("[data-order=form] .sv-chosen").innerText())) fail(at("old-page"), "the form does not hold the service");
   await page.screenshot({ path: file("36-old-page-order") });
   // the worked sample of documents to Excel: a row pressed is framed on its paper and enlarged under it; the other two problems; both files open
-  await open("/services/documents-to-excel"); await look("documents"); await still();
+  await open("/services/documents-to-excel"); await look("documents"); await priceFirst("documents"); await still();
   await page.screenshot({ path: file("40-documents-full"), fullPage: true });
   for (const [tab, name] of [[0, "stamp"], [1, "missing"], [2, "copy"]]) {
     await page.locator(".dx-tabs button").nth(tab).click(); await settle(); await look(`documents-${name}`);
@@ -177,7 +184,7 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
   await page.locator("[data-order=form] input[autocomplete=name]").fill(names[lang]);
   await page.locator("[data-order=form] input[type=tel]").fill("+966 50 000 0000");
   await page.locator("[data-order=form] textarea").fill(needs[lang]);
-  await still(); await look("order");
+  await page.mouse.move(0, 0); /* not under the send button: it would be measured in its hover colour */ await still(); await settle(); await look("order");
   await page.locator("#order").screenshot({ path: file("31-order-form") });
   await page.locator("#claim-review").screenshot({ path: file("30-card-urgent") });
   await page.locator("[data-cta=order-submit]").click();

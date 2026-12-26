@@ -79,7 +79,7 @@ export const serviceOrderPath = (service: Pick<StoreService, "id" | "group">) =>
 export const orderedBy = (hash: string) => STORE_SERVICES.find(service => hash === `#order-${serviceAnchor(service.id)}`) ?? null;
 export const aiServicePath = (service: Pick<AiService, "id">) => `${serviceGroupPath("ai")}#${serviceAnchor(service.id)}`;
 /** The services with a page of their own: a worked sample the buyer can try and open (input beside output). */
-export const SAMPLE_PATHS: Readonly<Record<string, string>> = { DOCS_TO_EXCEL_100: "/services/documents-to-excel", DOCS_TO_EXCEL: "/services/documents-to-excel", EXCEL_DASHBOARD: "/services/sales-dashboard", APPS_SCRIPT_TASK: "/services/invoice-reminders", AI_SITE_TEST: "/services/website-test", AI_APP_REPAIR: "/services/app-repair" };
+export const SAMPLE_PATHS: Readonly<Record<string, string>> = { DOCS_TO_EXCEL_100: "/services/documents-to-excel", DOCS_TO_EXCEL: "/services/documents-to-excel", EXCEL_DASHBOARD: "/services/sales-dashboard", APPS_SCRIPT_TASK: "/services/invoice-reminders", AI_EMPLOYEE: "/services/invoice-reminders", AI_DOCUMENTS: "/services/documents-to-excel", AI_SITE_TEST: "/services/website-test", AI_APP_REPAIR: "/services/app-repair" };
 export const SAMPLE_PAGE_PATHS: readonly string[] = Array.from(new Set(Object.values(SAMPLE_PATHS)));
 /** The five services the store leads with, chosen by the owner (2026-12-25): documents, whose sample is finished, then automation,
  *  dashboards, site testing and repair of AI-built apps. A priced one
