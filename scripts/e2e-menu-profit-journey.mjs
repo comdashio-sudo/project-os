@@ -6,13 +6,20 @@
 //   not have, saves it as 22 to 31 December → the month counts those 10 days → the same days cannot be saved twice → «ماذا أغيّر» opens on its first move,
 //   in riyals.
 //
-// Nothing is sent to the server: the tool works in the visitor's browser. No database row is written. Every name is the tool's own sample menu.
+// Nothing is sent to the server: the tool works in the visitor's browser. Every name is the tool's own sample menu.
+//
+// Then the three purchase lines (coordinator 2026-12-25), with DATABASE_URL naming project_os_integration_test: a synthetic buyer with a paid row in
+// product_tool_purchases opens the tool and finds the full version unlocked by the server's answer (no lock, Excel downloads); a reload and a second browser
+// signed in to the same account are unlocked too; after the row is marked cancelled (a refund; the table allows paid or cancelled, drizzle/0080) the next load is the free try again. That row and the buyer are the
+// only writes, both removed at the end.
 //
 //   . env as scripts/e2e-zde-journey.mjs   pnpm build   node --import tsx scripts/e2e-menu-profit-journey.mjs   OUT_DIR=./menu-profit-journey-out
 import { spawn } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
+import pg from "pg";
+import { sdk } from "../server/_core/sdk.ts";
 import { ownFileOpen, saleOpen } from "../shared/storeCatalog.ts";
 
 const OPEN = ownFileOpen("MENU_PROFIT");
@@ -62,7 +69,19 @@ for (const { label: v, viewport } of SIZES) {
   await page.locator('[data-cta="try-tool"]').first().click();
   check(`${v}: «try» opens Menu Profit in the browser`, await waitFor(async () => /\/tools\/menu-profit\//.test(page.url()) && await page.locator("#tab-sales").isVisible()), page.url());
   check(`${v}: the tool is open to the visitor's own figures`, OPEN && (await page.locator("html[data-own=closed]").count()) === 0);
-  check(`${v}: the dish-by-channel table keeps its own heading, and the month keeps its own`, (await page.locator('h2.card-h [data-t="mTitle"]').innerText()) === "ربح الطبق الواحد في كل قناة" && (await page.locator('[data-t="moTitle"]').textContent()) === "الشهر من فتراته");
+  check(`${v}: the dish-by-channel table keeps its own heading, and the month keeps its own`, await waitFor(async () => (await page.locator('h2.card-h [data-t="mTitle"]').textContent()) === "ربح الطبق الواحد في كل قناة" && (await page.locator('[data-t="moTitle"]').textContent()) === "الشهر من فتراته"), [await page.locator('h2.card-h [data-t="mTitle"]').textContent(), await page.locator('[data-t="moTitle"]').textContent()]);
+
+  // 2b. the answer stays at the foot of the screen and moves with a figure; the price sits under the figures (critic, 2026-12-25)
+  const stick = page.locator("#stickA");
+  check(`${v}: the menu's monthly profit is at the foot of the screen from the first second`, await waitFor(async () => /\d/.test(await stick.innerText()) && await stick.isVisible()), await stick.innerText().catch(() => ""));
+  const before = await stick.innerText();
+  const priceField = page.locator('input[data-path$=".price"]').first();
+  await priceField.fill("45"); await priceField.dispatchEvent("input");
+  check(`${v}: changing a dish's price changes the figure at the foot of the screen, with no scrolling`, await waitFor(async () => (await stick.innerText()) !== before), [before, await stick.innerText().catch(() => "")]);
+  const listed = (await (await fetch(`${BASE_URL}/api/trpc/storeCommerce.storefront`)).json())?.result?.data?.json?.items?.find(item => item.sku === "MENU_PROFIT");
+  const riyals = h => (h % 100 === 0 ? String(h / 100) : (h / 100).toFixed(2));
+  check(`${v}: under the figures, the full version's price from the store's list, with VAT first, and that the sale is not open yet`, Boolean(listed) && await waitFor(async () => { const t = await page.locator("#mpPrice").innerText(); const net = t.indexOf(riyals(listed.amountHalalas) + " ر.س قبل"), gross = t.indexOf(riyals(listed.amountHalalas + listed.vatHalalas)); return net > 0 && gross >= 0 && gross < net && /لم يُفتح/.test(t); }), listed);
+  await page.locator("#tab-recipe").click().catch(() => {});
 
   // 3. a pasted sales list saved as 22 to 31 December
   await page.locator("#tab-sales").click();
@@ -91,6 +110,66 @@ for (const { label: v, viewport } of SIZES) {
   check(`${v}: the tool fits the screen`, (await overflow()) <= 1, await overflow());
   await shot("3-what-to-change");
   check(`${v}: no page error on the way`, errors.length === 0, errors);
+  await context.close();
+}
+
+// ---- the three purchase lines: unlocked by the server's answer, on reload and on a second device, and closed again after a refund
+if (process.env.DATABASE_URL) {
+  if (new URL(process.env.DATABASE_URL).pathname !== "/project_os_integration_test") { console.error("Refusing to run: DATABASE_URL must name project_os_integration_test."); process.exit(2); }
+  const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
+  const stamp = Date.now().toString(36), openId = `mp-buyer-${stamp}`, email = `mp-buyer-${stamp}@example.test`, ref = `mp-journey-${stamp}`;
+  await pool.query("INSERT INTO users (open_id, name, email, login_method, role) VALUES ($1, $2, $3, 'test', 'user')", [openId, "MP buyer", email]);
+  const { rows: [user] } = await pool.query("SELECT id FROM users WHERE open_id = $1", [openId]);
+  await pool.query("INSERT INTO product_tool_purchases (id, user_id, product_code, provider, provider_ref, status) VALUES (gen_random_uuid()::text, $1, 'MENU_PROFIT', 'mock', $2, 'paid')", [user.id, ref]);
+  const token = await sdk.issueSession(openId, { name: "MP buyer" });
+  const signedIn = async viewport => {
+    const context = await browser.newContext({ viewport, locale: "ar-SA", timezoneId: "Asia/Riyadh", acceptDownloads: true });
+    await context.addCookies([{ name: "app_session_id", value: token, url: BASE_URL }]);
+    const page = await context.newPage(); page.setDefaultTimeout(20_000);
+    if (OPEN) await page.route(/\/tools\/menu-profit\/(index\.html)?(\?.*)?$/, async route => { const answer = await route.fetch(); await route.fulfill({ response: answer, body: (await answer.text()).replace(/(<html [^>]*?) data-own="closed"/, "$1") }); });
+    const errors = []; page.on("pageerror", error => errors.push(String(error.message).slice(0, 160)));
+    const told = []; page.on("request", request => { if (/\/api\/trpc\/productTrials\.usedFullVersion/.test(request.url()) && request.method() === "POST") told.push(request.postData()); });
+    await page.goto(`${BASE_URL}/tools/menu-profit/index.html`);
+    return { context, page, errors, told };
+  };
+  const unlocked = page => waitFor(async () => (await page.locator("#dk-buy").isHidden()) && /جاهز|ready/i.test(await page.locator("[data-dk-status]").innerText()), 15000);
+  const exports = async page => { const download = page.waitForEvent("download", { timeout: 10000 }).then(() => true, () => false); await page.locator("#btnExport").click(); return (await download) && await page.locator("#dk-modal").isHidden(); };
+  const one = await signedIn({ width: 390, height: 844 });
+  check("paid: the server's answer unlocks the full version (no lock on the page)", await unlocked(one.page));
+  check("paid: the Excel file downloads with no purchase sheet", await exports(one.page));
+  await one.page.locator("#btnExport").click(); await one.page.waitForTimeout(800);
+  check("paid: the first full-version action tells the server once (productTrials.usedFullVersion, for the refund rule), and only once on the page", one.told.length === 1 && /MENU_PROFIT/.test(one.told[0] ?? ""), one.told);
+  await one.page.reload();
+  check("paid: still unlocked after a reload", await unlocked(one.page));
+  const two = await signedIn({ width: 1440, height: 900 });
+  check("paid: unlocked on a second browser signed in to the same account", await unlocked(two.page));
+  await two.context.close();
+  // a refund writes 'refunded' once migration 0089 is in (the payment thread's release); before it the table allows only 'paid' or 'cancelled'
+  const { rows: [rule] } = await pool.query("SELECT pg_get_constraintdef(oid) AS def FROM pg_constraint WHERE conname = 'product_tool_purchases_status_check'");
+  const refundStatus = /'refunded'/.test(rule?.def ?? "") ? "refunded" : "cancelled";
+  console.log(`a refund is written as '${refundStatus}'`);
+  await pool.query("UPDATE product_tool_purchases SET status = $2, updated_at = now() WHERE provider = 'mock' AND provider_ref = $1", [ref, refundStatus]);
+  await one.page.reload();
+  await one.page.waitForTimeout(2500);
+  check("refunded: the next load is the free try again (the lock shows, Excel asks for the full version)", (await one.page.locator("#dk-buy").isVisible()) && !(await exports(one.page)) && await one.page.locator("#dk-modal").isVisible());
+  check("paid lines: no page error", one.errors.length === 0, one.errors);
+  await one.page.screenshot({ path: path.join(OUT_DIR, "4-after-refund.png"), fullPage: false });
+  await one.context.close();
+  await pool.query("DELETE FROM product_tool_purchases WHERE provider = 'mock' AND provider_ref = $1", [ref]);
+  await pool.query("DELETE FROM users WHERE id = $1", [user.id]).catch(() => { /* a session row may hold it; the test database is thrown away */ });
+  await pool.end();
+} else console.log("DATABASE_URL not set: the three purchase lines were not walked");
+
+// 4. the page opens still on a computer, and the Excel library waits until it is needed (critic 2026-12-25: CLS 1.35 at 1440, 3.1 s on a weak phone)
+{
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: "ar-SA" });
+  const page = await context.newPage();
+  await page.addInitScript(() => { window.__cls = 0; window.__shifts = []; new PerformanceObserver(list => { for (const entry of list.getEntries()) if (!entry.hadRecentInput) { window.__cls += entry.value; window.__shifts.push([Math.round(entry.startTime), +entry.value.toFixed(3), ...(entry.sources || []).map(source => source.node ? (source.node.id ? "#" + source.node.id : source.node.nodeName + "." + String(source.node.className || "").split(" ")[0]) : "?")]); } }).observe({ type: "layout-shift", buffered: true }); });
+  await page.goto(`${BASE_URL}/tools/menu-profit/`, { waitUntil: "load" });
+  await page.waitForTimeout(2500);
+  const cls = await page.evaluate(() => window.__cls);
+  check("1440: the tool opens without jumping (layout shift under 0.1)", cls < 0.1, [cls, await page.evaluate(() => window.__shifts)]);
+  check("1440: the Excel library is not part of the page's first load", await page.evaluate(() => !performance.getEntriesByType("resource").some(entry => /xlsx\.full\.min\.js/.test(entry.name) && entry.startTime < performance.timing.loadEventStart - performance.timing.navigationStart)));
   await context.close();
 }
 await browser.close();

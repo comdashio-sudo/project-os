@@ -76,6 +76,7 @@ export function MenuProfitScene() {
   }, []);
   const choose = (next: number) => { touched.current = true; setIndex(Math.max(0, Math.min(S.steps.length - 1, next))); };
   const px = (value: number) => `${Math.max(0, (value / top) * TALL)}px`;
+  const below = (k: number) => LAYERS.slice(0, k).reduce((sum, part) => sum + Math.max(0, step.parts[part]), 0);
   return (
     <figure ref={ref} className="sc-menu" data-scene="menu-profit" data-state={up ? "profit" : "loss"} style={{ margin: 0 }}>
       <header className="sc-head">
@@ -85,8 +86,10 @@ export function MenuProfitScene() {
       <h3 className="sc-title">{t.title}</h3>
       <div className="sc-burger-wrap">
         <div className="sc-burger" role="img" aria-label={`${t.price} ${money(step.price, 0)}: ${up ? t.win(money(step.profit)) : t.lose(money(-step.profit))}`}>
-          {LAYERS.map(part => step.parts[part] > 0 ? <i key={part} data-part={part} style={{ height: px(step.parts[part]) }} /> : null)}
-          {up ? <i data-part="profit" style={{ height: px(step.profit) }} /> : null}
+          {/* each layer stands at the sum of the layers under it and is as tall as its figure: the gap between layers is cut from inside a layer, never
+              added on top, so the costs meet the price line exactly where the figures say (critic, 2026-12-25: at 33 the layers rose over the line) */}
+          {LAYERS.map((part, k) => step.parts[part] > 0 ? <i key={part} data-part={part} style={{ bottom: px(below(k)), height: px(step.parts[part]) }} /> : null)}
+          {up ? <i data-part="profit" style={{ bottom: px(below(LAYERS.length)), height: px(step.profit) }} /> : null}
           <span className="sc-line" style={{ bottom: px(step.price) }}><b>{t.priceLine} {money(step.price, 0)}</b></span>
           {up ? null : <span className="sc-over" style={{ bottom: px(step.price), height: px(-step.profit) }} />}
         </div>
@@ -94,7 +97,7 @@ export function MenuProfitScene() {
       </div>
       <div className="sc-result" aria-live="polite">
         <strong data-up={up ? "" : undefined}>{up ? t.win(money(step.profit)) : t.lose(money(-step.profit))}</strong>
-        <small>{up ? t.monthWin(money(step.profit * S.monthlyOnApp, 0), S.monthlyOnApp) : t.monthLose(money(-step.profit * S.monthlyOnApp, 0), S.monthlyOnApp)}</small>
+        <small>{up ? t.monthWin(money(step.month, 0), S.monthlyOnApp) : t.monthLose(money(-step.month, 0), S.monthlyOnApp)}</small>
       </div>
       <div className="sc-control">
         <label htmlFor="sc-menu-price">{t.price}<b>{money(step.price, 0)}</b></label>

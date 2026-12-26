@@ -8,6 +8,9 @@
 @font-face{font-family:"Plex";font-weight:600;font-display:swap;src:url(../kit/fonts/plex-la-600.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F,U+20AC,U+2122,U+2190-21FF,U+2212}
 @font-face{font-family:"Plex";font-weight:700;font-display:swap;src:url(../kit/fonts/plex-la-700.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F,U+20AC,U+2122,U+2190-21FF,U+2212}
 
+/* until kit.js and the tool have written the page (its words are empty in the HTML), it is not shown: seen once, written, not a frame that jumps. Shown after 4 s whatever happens. */
+html.dk-boot body{visibility:hidden;animation:dk-boot-show 0s 4s forwards}
+@keyframes dk-boot-show{to{visibility:visible}}
 :root{color-scheme:dark;
   --bg:#0B1A2E;--card:#102440;--deep:#123A63;--tq:#2ED3C6;--tq-ink:#04211F;--ink:#FFFFFF;--ink2:#D5E2EE;--mut:#9DB3C8;
   --line:#1E3A5C;--line2:#28507A;--good:#2ED3C6;--warn:#FFC857;--bad:#FF7A7A;--info:#7FB2FF;
