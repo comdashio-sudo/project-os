@@ -154,7 +154,7 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
   for (const [where, path] of [["store", "/products"], ["product", "/products/zero-data-entry"]]) {
     await open(path);
     const box = await missing(`${where}-name`, "[data-lead-form]", "name");
-    if (box) { await box.locator(name).fill("Ahmed"); await missing(`${where}-phone`, "[data-lead-form]", "tel"); }
+    if (box) { await box.locator(name).fill("Ahmed"); await missing(`${where}-email`, "[data-lead-form]", "email"); }
   }
   const quote = "[data-section=quote] .sl-lead-form";
   await open("/for-companies");
