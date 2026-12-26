@@ -6,6 +6,7 @@
 // back, largest first, its cause in plain words and the differences that follow from it under it, with its message for the supplier; the questions one
 // at a time; the files we could not check; the workbook, whose totals cover only the invoices checked and are not a VAT return.
 // Routed at /zero-data-entry/xml; the local pictures come from scripts/zde-xml-screen.
+import { StoreWay } from "@/components/store/StoreWay";
 import { useMemo, useRef, useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
@@ -155,6 +156,7 @@ export default function ZeroDataEntryXmlMonth({ promiseLang = "ar" }: { promiseL
 
   return (
     <main className="zx" dir="rtl" lang="ar">
+      <div className="sl-trybar" data-way-strip><StoreWay back={"/products/zero-data-entry"} /></div>
       <header className="zx-head">
         <PageIntro title="فواتير الشهر الإلكترونية" summary="مجاني الآن على ملفات شهرك، والبيع لم يُفتح بعد." />
         <p className="zx-promise" data-promise={promiseLang} lang={promiseLang} dir={promiseLang === "en" ? "ltr" : "rtl"}>{XML_PROMISE[promiseLang]}</p>

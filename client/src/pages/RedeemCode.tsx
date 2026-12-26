@@ -1,4 +1,5 @@
 import { CheckedForm } from "@/components/CheckedForm";
+import { StoreWay } from "@/components/store/StoreWay";
 import { LanguageToggle } from "@/components/LanguageToggle";
 import { Button, Card, DirectionProvider, Field, PageIntro, TextInput } from "@/components/ds";
 import { riyadhDate } from "@/components/store/accessLength";
@@ -32,6 +33,7 @@ export default function RedeemCode() {
         <header className="border-b border-border bg-background"><div className="mx-auto flex max-w-xl items-center justify-between gap-3 px-4 py-3">
           <Link href="/products" className="flex min-h-11 items-center gap-2.5"><img src="/brand/icon-primary.svg" alt="" width={32} height={32} className="rounded-[10px] ring-1 ring-border" /><span dir="ltr" className="text-lg font-bold">Dashio</span></Link><LanguageToggle dark />
         </div></header>
+        <div className="sl-trybar" data-way-strip><StoreWay back={"/products"} /></div>
         <div className="mx-auto flex max-w-xl flex-col gap-4 px-4 py-6">
           <Link href="/products" className="inline-flex min-h-11 w-fit items-center text-sm text-primary underline">{t.store}</Link>
           <PageIntro title={t.title} summary={t.summary} />

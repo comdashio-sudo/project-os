@@ -1,4 +1,5 @@
 import { toolWorkPath } from "@shared/storeCatalog";
+import { StoreWay } from "@/components/store/StoreWay";
 import { Card, DirectionProvider } from "@/components/ds";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
@@ -68,6 +69,7 @@ export default function StorePay() {
     : status === "failed" && returned ? t.failed : returned && status === "pending" ? (polls >= 30 ? t.slow : t.waiting) : !data?.form && data ? t.unavailable : null;
   return (
     <DirectionProvider direction="a">
+      <div className="sl-trybar" data-way-strip><StoreWay back={"/products"} /></div>
       <main className="store-c flex min-h-screen justify-center bg-background px-4 py-10 text-foreground">
         <Card as="section" className="flex w-full max-w-md flex-col gap-4 p-5" aria-label={t.title} data-pay={id}>
           <PageTitle title={`${t.title}${data ? `: ${data.name[language === "en" ? "en" : "ar"]}` : ""}`} />
