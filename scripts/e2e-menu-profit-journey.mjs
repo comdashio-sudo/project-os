@@ -216,6 +216,75 @@ if (process.env.DATABASE_URL) {
   check("1440: the Excel library is not part of the page's first load", await page.evaluate(() => !performance.getEntriesByType("resource").some(entry => /xlsx\.full\.min\.js/.test(entry.name) && entry.startTime < performance.timing.loadEventStart - performance.timing.navigationStart)));
   await context.close();
 }
+// 5. a pasted waste % (critic on the live store, 2026-12-26): «٢٠٪» is 20, and a bare 0.2 (Excel keeps 20% as 0.2) is asked before anything is imported
+if (OPEN) {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: "ar-SA", timezoneId: "Asia/Riyadh" });
+  const page = await context.newPage(); page.setDefaultTimeout(20_000);
+  const errors = []; page.on("pageerror", error => errors.push(String(error.message).slice(0, 160)));
+  await page.route(/\/tools\/menu-profit\/(index\.html)?(\?.*)?$/, async route => { const answer = await route.fetch(); await route.fulfill({ response: answer, body: (await answer.text()).replace(/(<html [^>]*?) data-own="closed"/, "$1") }); });
+  await page.goto(`${BASE_URL}/tools/menu-profit/`, { waitUntil: "load" });
+  const head = "الطبق\tسعر الصالة\tالمبيعات الشهرية\tالتغليف\tالمكون\tسعر العبوة\tحجم العبوة\tوحدة العبوة\tالكمية\tالوحدة\tالهدر %";
+  const paste = async waste => { if (await page.locator("#impPanel").isHidden()) await page.locator("#btnImport").click(); await page.locator("#impText").fill(head + "\nدجاج مشوي\t32\t300\t2\tصدر دجاج\t30\t1\tكغ\t150\tغ\t" + waste); await page.locator("#impRead").click(); };
+  const wasteNow = async () => { await page.locator("#impPanel").waitFor({ state: "hidden" }); await page.locator('[data-tab="recipe"]').first().click().catch(() => {}); return page.locator('[data-f="waste"], input[data-k="waste"]').first().inputValue().catch(() => ""); };
+  await paste("٢٠٪");
+  check("Waste 390: «٢٠٪» pasted is read with no question", await waitFor(async () => (await page.locator("#impCheck [data-rc-confirm]").count()) > 0 && (await page.locator("#impCheck [data-rc-style]").count()) === 0));
+  await page.locator('#impCheck [data-rc-confirm="1"]').click(); await page.locator("#impGo").click();
+  const w1 = await wasteNow();
+  check("Waste 390: the imported ingredient keeps 20 as its waste %", /^20$/.test(w1.trim()), w1);
+  await paste("0.2");
+  check("Waste 390: a bare 0.2 asks 20% or 0.2% before anything can be imported", await waitFor(async () => (await page.locator('#impCheck [data-rc-style="frac"]').count()) === 1 && /20%/.test(await page.locator('#impCheck [data-rc-style="frac"]').innerText())) && await page.locator("#impGo").isDisabled());
+  await page.locator('#impCheck [data-rc-style="frac"]').click();
+  await waitFor(async () => (await page.locator("#impCheck [data-rc-confirm]").count()) > 0);
+  await page.locator('#impCheck [data-rc-confirm="1"]').click(); await page.locator("#impGo").click();
+  const w2 = await wasteNow();
+  check("Waste 390: answered as Excel's 20%, the waste is 20", /^20$/.test(w2.trim()), w2);
+  check("Waste 390: no page error", errors.length === 0, errors);
+  await context.close();
+}
+// 6. saved months (owner 2026-12-26: a saved December of 70 became 90 after a price edit, and a file with a repeated period gave 140): the file route
+// in a real browser. A saved period keeps its figures after an edit and after the file is saved and opened again; a file whose periods share days
+// is refused; a period saved before periods kept their own menu says so.
+if (OPEN) {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: "ar-SA", timezoneId: "Asia/Riyadh", acceptDownloads: true });
+  const page = await context.newPage(); page.setDefaultTimeout(20_000);
+  const errors = []; page.on("pageerror", error => errors.push(String(error.message).slice(0, 160)));
+  await page.route(/\/tools\/menu-profit\/(index\.html)?(\?.*)?$/, async route => { const answer = await route.fetch(); await route.fulfill({ response: answer, body: (await answer.text()).replace(/(<html [^>]*?) data-own="closed"/, "$1") }); });
+  await page.goto(`${BASE_URL}/tools/menu-profit/`, { waitUntil: "load" });
+  const fileOf = (variant) => page.evaluate((v) => {
+    const E = window.MenuEngine, s = E.blankMenu("ar"); s.vatRegistered = false;
+    s.channels = s.channels.filter(c => c.kind === "dine").map(c => Object.assign(c, { share: 100, payment: 0, uplift: 0 }));
+    s.dishes = [{ id: "d1", name: "شاورما", price: 17, qty: 10, packaging: 0, labour: 0, chPrice: {}, off: {}, ingredients: [{ id: "g1", name: "دجاج", packPrice: 10, packSize: 1, packUnit: "pc", qty: 1, unit: "pc", waste: 0 }] }];
+    const w = { id: "p1", start: "2026-12-01", end: "2026-12-31", qty: { d1: 10 }, menu: E.snapMenu(s), saved: "2026-12-26" };
+    s.weeks = v === "legacy" ? [{ id: "p1", start: "2026-12-01", end: "2026-12-31", qty: { d1: 10 } }] : v === "twice" ? [w, JSON.parse(JSON.stringify(w))] : v === "overlap" ? [w, Object.assign(JSON.parse(JSON.stringify(w)), { id: "p2", start: "2026-12-15" })] : [w];
+    return JSON.stringify({ kind: "dashio-menu-profit", v: 7, saved: "2026-12-26", S: s });
+  }, variant);
+  const open = async (text) => { await page.locator("#fileLoad").setInputFiles({ name: "menu-profit.json", mimeType: "application/json", buffer: Buffer.from(text, "utf8") }); await page.waitForTimeout(600); };
+  const monthTotal = async () => { await page.locator("#tab-sales").click(); await page.waitForTimeout(300); return page.locator("#monthOut .mtot small").innerText().catch(() => ""); };
+  await page.locator("#tab-sales").click();
+  await open(await fileOf("held"));
+  const t1 = await monthTotal();
+  check("Saved month 390: the file's December reads 70, kept as saved", /70/.test(t1) && (await page.locator("#monthOut [data-held]").count()) === 1, t1);
+  await page.locator("#tab-recipe").click().catch(() => {}); await page.locator('[data-tab="recipe"]').first().click().catch(() => {});
+  const price = page.locator('input[data-d="price"]').first(); await price.fill("19"); await price.dispatchEvent("change"); await page.waitForTimeout(400);
+  const t2 = await monthTotal();
+  const today = await page.locator(".mp-stick").innerText().catch(() => "");
+  check("Saved month 390: after the selling price is edited to 19 (today's menu now earns 90), December still reads 70", /90/.test(today) && /70/.test(t2) && !/90/.test(t2), [today, t2]);
+  const [download] = await Promise.all([page.waitForEvent("download"), page.locator("#fileSave").click()]);
+  const savedText = await (await download.createReadStream()).toArray().then(parts => Buffer.concat(parts).toString("utf8"));
+  await open(savedText);
+  const t3 = await monthTotal();
+  check("Saved month 390: saved to a file and opened again, December still reads 70", /70/.test(t3), t3);
+  for (const v of ["twice", "overlap"]) {
+    await open(await fileOf(v));
+    const msg = await page.locator("#fileMsg").innerText(), t4 = await monthTotal();
+    check(`Saved month 390: a file with ${v === "twice" ? "the same period twice" : "periods sharing days"} is refused, nothing changes, never 140`, /مرتين/.test(msg) && /70/.test(t4) && !/140/.test(t4), [msg, t4]);
+  }
+  await open(await fileOf("legacy"));
+  check("Saved month 390: a period saved before periods kept their menu says it has no record of that day's prices", (await page.locator("#monthOut [data-legacy]").count()) === 1);
+  check("Saved month 390: no page error", errors.length === 0, errors);
+  await page.screenshot({ path: path.join(OUT_DIR, "8-saved-month.png"), fullPage: false });
+  await context.close();
+}
 await browser.close();
 const failed = checks.filter(c => !c.ok).length;
 console.log(`${checks.length - failed} of ${checks.length} checks passed`);
