@@ -24,7 +24,7 @@ import { trpc } from "@/lib/trpc";
 import { storeMoney, unitLabel, withVat } from "@/components/store/money";
 import { availableToday, buildOffers, forSale, offerFromSlug, offerPath, tasleemPricing, type Offer } from "@/components/store/offers";
 import { AfterPayment, BeforeOrder, SimilarOffers } from "@/components/store/AfterPurchase";
-import { BrandMark, OfferActions, OfferPrice, ReadinessBadge, type StoreActions } from "@/components/store/StoreOffers";
+import { BrandMark, OfferActions, OfferPrice, ReadinessBadge, appLink, tryHref, type StoreActions } from "@/components/store/StoreOffers";
 import type { Language } from "@/lib/language";
 import { Link, useLocation, useParams } from "wouter";
 import { PoliciesLink, ServiceRefundNote, ToolRefundNote } from "@/components/store/PoliciesLink";
@@ -143,7 +143,7 @@ export default function ProductDetail() {
   const primary = !offer || !pitch ? null : product
     ? <button type="button" className={PRIMARY} data-cta="product-trial" onClick={() => { keep(product.code); toAccount(); }}>{t.start}</button>
     : tool && closed && !inBrowser ? <a className={PRIMARY} href="#lead" data-cta="own-file-lead">{t.leaveNumber}</a>
-    : tool ? <button type="button" className={PRIMARY} data-cta="try-tool" onClick={() => actions.tryTool(tool.id)}>{PAGE_GATE[tool.id] ? XML_TRY_CTA[lang] : inBrowser ? (free ? FREE_TRY_WORDS.button[lang] : held ? t.tryOwn : t.tryExample) : pitch.readiness === "live" ? (weekTrial ? t.tryWeek : t.tryNow) : t.seePreview}</button>
+    : tool ? (tryHref(tool.id) ? <a href={tryHref(tool.id)!} className={PRIMARY} data-cta="try-tool" onClick={appLink(() => actions.tryTool(tool.id))}>{PAGE_GATE[tool.id] ? XML_TRY_CTA[lang] : inBrowser ? (free ? FREE_TRY_WORDS.button[lang] : held ? t.tryOwn : t.tryExample) : pitch.readiness === "live" ? (weekTrial ? t.tryWeek : t.tryNow) : t.seePreview}</a> : <button type="button" className={PRIMARY} data-cta="try-tool" onClick={() => actions.tryTool(tool.id)}>{PAGE_GATE[tool.id] ? XML_TRY_CTA[lang] : inBrowser ? (free ? FREE_TRY_WORDS.button[lang] : held ? t.tryOwn : t.tryExample) : pitch.readiness === "live" ? (weekTrial ? t.tryWeek : t.tryNow) : t.seePreview}</button>)
     : offer.kind !== "soon" ? <OfferActions offer={offer} language={language} actions={actions} primaryClass={PRIMARY} secondaryClass={SECONDARY} bare /> : null;
   const secondary = !offer || !pitch ? null : product
     ? <button type="button" className={SECONDARY} data-cta="custom-service" onClick={toAccount}>{t.service}</button>
