@@ -27,7 +27,7 @@ describe("store leads (coordinator's order 2026-12-23): name and number go to th
   });
 
   it("sends one e-mail to the owner's address with the name, the number, the product and a WhatsApp link", async () => {
-    await expect(submitStoreLead(lead, "198.51.100.1", env)).resolves.toEqual({ received: true });
+    await expect(submitStoreLead(lead, "198.51.100.1", env)).resolves.toMatchObject({ received: true, mailed: false });
     expect(sent).toHaveLength(1);
     expect(sent[0].to).toBe("owner@example.com");
     expect(sent[0].subject).toContain("ZERO_DATA_ENTRY");
@@ -81,7 +81,7 @@ describe("store leads (coordinator's order 2026-12-23): name and number go to th
   });
 
   it("tells a bot that fills the hidden field it was received, and sends nothing", async () => {
-    await expect(submitStoreLead({ ...lead, website: "http://spam.example" }, "198.51.100.2", env)).resolves.toEqual({ received: true });
+    await expect(submitStoreLead({ ...lead, website: "http://spam.example" }, "198.51.100.2", env)).resolves.toMatchObject({ received: true });
     expect(sent).toHaveLength(0);
   });
 

@@ -6,6 +6,7 @@ import { latinDigits } from "@shared/latinDigits";
 import React, { useState } from "react";
 import { useLocation } from "wouter";
 import { STORE_CONTACT } from "./contact";
+import { EMAIL_SHAPE, LeadEmailField, LeadNumber } from "./LeadEmail";
 import { FormPrivacyNote } from "./PoliciesLink";
 import { useFirstMissing } from "./useFirstMissing";
 
@@ -26,20 +27,21 @@ export function LeadForm({ product, compact = false, heading: Heading = "h2", cl
   });
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
   // `initialMessage`: what the visitor typed in the store's search when nothing was found, so «اطلب أداتك» opens with it already written
   const [message, setMessage] = useState(initialMessage ?? "");
   const [website, setWebsite] = useState("");
   // the keys of the errors, not their words: an error shown before a language switch reads in the new language after it (language check 2026-12-23)
-  const [errors, setErrors] = useState<{ name?: "errName"; phone?: "errPhone" }>({});
+  const [errors, setErrors] = useState<{ name?: "errName"; phone?: "errPhone"; email?: "errEmail" }>({});
   const form = useFirstMissing(errors);
   const lead = trpc.storeCommerce.lead.useMutation();
   const digits = latinDigits(phone).replace(/[\s()+-]/g, "");
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
-    const next = { name: name.trim().length < 2 ? ("errName" as const) : undefined, phone: /^\d{8,15}$/.test(digits) ? undefined : ("errPhone" as const) };
+    const next = { name: name.trim().length < 2 ? ("errName" as const) : undefined, phone: /^\d{8,15}$/.test(digits) ? undefined : ("errPhone" as const), email: !email.trim() || EMAIL_SHAPE.test(email.trim()) ? undefined : ("errEmail" as const) };
     setErrors(next);
-    if (next.name || next.phone) return;
-    lead.mutate({ name: name.trim(), phone: latinDigits(phone).trim(), product, message: message.trim(), language: language === "en" || language === "ur" ? language : "ar", page: /^\/[A-Za-z0-9/_-]*$/.test(location) ? location.slice(0, 200) : undefined, website });
+    if (next.name || next.phone || next.email) return;
+    lead.mutate({ name: name.trim(), phone: latinDigits(phone).trim(), ...(email.trim() ? { email: email.trim() } : {}), product, message: message.trim(), language: language === "en" || language === "ur" ? language : "ar", page: /^\/[A-Za-z0-9/_-]*$/.test(location) ? location.slice(0, 200) : undefined, website });
   };
   const failure = lead.error ? (lead.error.message.includes("TOO_MANY") ? t.errMany : lead.error.message.includes("BAD_PHONE") ? t.errPhone : t.errSend) : null;
   const tiktok = <a className="sl-btn sl-btn-ghost" href={STORE_CONTACT.url} target="_blank" rel="noopener noreferrer" data-cta="contact-tiktok"><bdi>{t.or} {STORE_CONTACT.inText}</bdi></a>;
@@ -48,11 +50,12 @@ export function LeadForm({ product, compact = false, heading: Heading = "h2", cl
       <Heading className="sl-lead-title">{t.title}</Heading>
       <p className="sl-lead-line">{saleClosed ? t.lineSale : closed ? t.lineClosed : forTool ? t.lineTool : t.line}</p>
       {lead.isSuccess ? (
-        <><p role="status" className="sl-lead-done" data-lead="sent">{t.done}</p><div className="sl-ctas">{tiktok}</div></>
+        <><p role="status" className="sl-lead-done" data-lead="sent">{t.done}</p><LeadNumber answer={lead.data} /><div className="sl-ctas">{tiktok}</div></>
       ) : (
         <form ref={form} noValidate onSubmit={submit} className="sl-lead-fields">
           <Field label={t.name} required error={errors.name ? t[errors.name] : undefined}>{props => <TextInput {...props} autoComplete="name" maxLength={80} value={name} onChange={event => setName(event.target.value)} />}</Field>
           <Field label={t.phone} hint={t.phoneHint} required error={errors.phone ? t[errors.phone] : undefined}>{props => <TextInput {...props} type="tel" inputMode="tel" autoComplete="tel" dir="ltr" maxLength={24} value={phone} onChange={event => setPhone(event.target.value)} />}</Field>
+          <LeadEmailField value={email} onChange={setEmail} wrong={Boolean(errors.email)} />
           {compact && initialMessage === undefined ? null : <Field label={t.message} optional>{props => <TextArea {...props} maxLength={500} rows={3} value={message} onChange={event => setMessage(event.target.value)} />}</Field>}
           {/* for bots only: hidden from people and from screen readers, never focused */}
           <div aria-hidden="true" className="sl-lead-trap"><input tabIndex={-1} autoComplete="off" name="website" value={website} onChange={event => setWebsite(event.target.value)} /></div>
