@@ -12,7 +12,8 @@ export function Field({ label, hint, error, required, optional, children, classN
   const describedBy = [hint ? hintId : "", error ? errorId : ""].filter(Boolean).join(" ") || undefined;
   return (
     <div className={cn("flex flex-col gap-1.5", className)}>
-      <label htmlFor={id} className="text-sm font-medium text-foreground">{label}{required ? <span className="ms-1 text-destructive" aria-label={text.required}>*</span> : null}{optional ? <span className="ms-2 text-xs font-normal text-muted-foreground">{text.optional}</span> : null}</label>
+      {/* a real space before «اختياري»: with none, the last letter of the name was drawn in its joining shape, as if the word went on (seen 2026-12-27) */}
+      <label htmlFor={id} className="text-sm font-medium text-foreground">{label}{required ? <span className="ms-1 text-destructive" aria-label={text.required}>*</span> : null}{optional ? <>{" "}<span className="ms-1 text-xs font-normal text-muted-foreground">{text.optional}</span></> : null}</label>
       {hint ? <p id={hintId} className="text-xs text-muted-foreground">{hint}</p> : null}
       {children({ id, "aria-describedby": describedBy, "aria-invalid": error ? true : undefined, "aria-required": required || undefined })}
       {error ? <p id={errorId} role="alert" className="flex items-start gap-1.5 text-xs font-medium text-destructive"><AlertCircle className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden="true" />{error}</p> : null}

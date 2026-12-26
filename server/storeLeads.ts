@@ -156,7 +156,8 @@ export const companyQuoteInput = z.object({
   company: z.string().trim().min(2).max(120),
   name: z.string().trim().min(2).max(80),
   role: z.string().trim().max(80).optional().default(""),
-  phone: z.string().trim().min(8).max(24),
+  // one of the two must be there (submitCompanyQuote): the form asks for the e-mail address, where we answer, and the number only if they want to
+  phone: z.union([z.literal(""), z.string().trim().min(8).max(24)]).optional().default(""),
   email: z.union([z.literal(""), z.string().trim().email().max(200)]).optional().default(""),
   teamSize: z.enum(TEAM_SIZES).optional(),
   projects: z.number().int().min(0).max(10_000).optional(),
@@ -169,29 +170,29 @@ export type CompanyQuoteInput = z.input<typeof companyQuoteInput>;
 
 const PLATFORM_LABEL: Record<(typeof COMPANY_PLATFORMS)[number], string> = { DASHIO: "داشيو", TASLEEM: "تسليم", BOTH: "داشيو وتسليم" };
 
-export function buildCompanyQuoteEmail(input: z.output<typeof companyQuoteInput>, phone: string, to: string, at: Date, post?: unknown) {
+export function buildCompanyQuoteEmail(input: z.output<typeof companyQuoteInput>, phone: string | null, to: string, at: Date, post?: unknown) {
   const kind = input.intent === "demo" ? "طلب عرض توضيحي" : "طلب عرض سعر";
   return mail(to, `عاجل: ${kind} من شركة — ${input.company} (${PLATFORM_LABEL[input.platform]})`, [
     `${kind} لمنصة ${PLATFORM_LABEL[input.platform]}`,
     `الشركة: ${input.company}`,
     `الاسم: ${input.name}${input.role ? ` — ${input.role}` : ""}`,
-    `الجوال أو واتساب: +${phone}`,
-    input.email ? `البريد: ${input.email}` : "البريد: (لم يكتبه)",
+    input.email ? `البريد: ${input.email}` : "",
+    phone ? `الجوال${input.email ? "" : " أو واتساب"}: +${phone}` : "",
     `حجم الفريق: ${input.teamSize ?? "(لم يحدده)"}`,
     `عدد المشاريع: ${input.projects ?? "(لم يحدده)"}`,
     input.need ? `ما يحتاجه: ${input.need}` : "ما يحتاجه: (لم يكتب)",
     input.page ? `الصفحة: ${input.page}` : "",
     postLine(post),
     `الوقت: ${at.toISOString()}`,
-  ].filter(Boolean), { href: `https://wa.me/${phone}`, label: "افتح المحادثة في واتساب" });
+  ].filter(Boolean), input.email ? { href: `mailto:${input.email}`, label: "رد بالبريد" } : { href: `https://wa.me/${phone}`, label: "افتح المحادثة في واتساب" });
 }
 
 export async function submitCompanyQuote(raw: CompanyQuoteInput, address: string, env: NodeJS.ProcessEnv = process.env, now = new Date(), post?: unknown): Promise<StoreLeadResult> {
   const input = companyQuoteInput.parse(raw);
   if (input.website) return { received: true };
   if (!limiter.perAddress.hit(`quote:${address || "unknown"}`) || !limiter.overall.hit("all")) throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: "PROJECT_OS_STORE_LEAD_TOO_MANY" });
-  const phone = normalizeLeadPhone(input.phone);
-  if (!phone) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_STORE_LEAD_BAD_PHONE" });
+  const phone = input.phone ? normalizeLeadPhone(input.phone) : null;
+  if (input.phone ? !phone : !input.email) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_STORE_LEAD_BAD_PHONE" });
   await sendToOwner(to => buildCompanyQuoteEmail(input, phone, to, now, post), env, "company quote", true);
   return { received: true };
 }
