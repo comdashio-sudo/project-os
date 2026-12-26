@@ -449,6 +449,7 @@ var AP_I18N = {
       hello: "السلام عليكم،", introReport: function (refs) { return "استلمنا " + refs + "، وقبل اعتماده نرجو مراجعة الملاحظات التالية:"; },
       introGeneric: "استلمنا رسالتكم، وقبل اعتماد البيانات نرجو مراجعة الملاحظات التالية:", closing: "نرجو إرسال النسخة المصححة أو تأكيد الأرقام، وشكراً لكم.",
       folderWir: "طلبات فحص", folderClaims: "مستخلصات", tplInvoice: "فاتورة ضريبية", tplWir: "طلب فحص", tplClaim: "مستخلص",
+      dupNotCounted: function (a, b, c) { return "مكررة: لم تُحسب مبالغها في مجموع السجل. في الملف: قبل الضريبة " + a + "، الضريبة " + b + "، الإجمالي " + c; },
       folderDaily: "تقارير يومية", folderInvoices: "فواتير", folderOther: "ملفات أخرى", folderNoProject: "عام",
       board: ["آخر تحديث", "ملفات وصلت اليوم", "منها مقروءة سليمة", "منها فيها أخطاء أو تحذيرات", "منها نسخ مكررة (لم تُكتب بياناتها)", "مسودات رد جاهزة اليوم (لم تُرسل)", "كل الملفات منذ البدء", "ما يحتاجك الآن"],
       needsYou: function (n) { return n ? n + " ملف فيه أخطاء: راجع «التنبيهات» والمسودات في Gmail" : "لا شيء: كل ملفات اليوم سليمة"; },
@@ -509,6 +510,7 @@ var AP_I18N = {
       hello: "Hello,", introReport: function (refs) { return "We received " + refs + ". Before we approve it, please review the following:"; },
       introGeneric: "We received your message. Before we approve the data, please review the following:", closing: "Please send a corrected copy or confirm the figures. Thank you.",
       folderWir: "Inspection requests", folderClaims: "Payment claims", tplInvoice: "Tax invoice", tplWir: "Inspection request", tplClaim: "Payment claim",
+      dupNotCounted: function (a, b, c) { return "Duplicate: its amounts are left out of the register total. In the file: subtotal " + a + ", VAT " + b + ", total " + c; },
       folderDaily: "Daily reports", folderInvoices: "Invoices", folderOther: "Other files", folderNoProject: "General",
       board: ["Last updated", "Files received today", "Read clean", "With errors or warnings", "Copies of earlier files (data not written)", "Reply drafts ready today (not sent)", "All files since the start", "What needs you now"],
       needsYou: function (n) { return n ? n + " file(s) with errors: check \"Alerts\" and the drafts in Gmail" : "Nothing: all of today's files are clean"; },
@@ -787,7 +789,14 @@ function apRun(env, cfg) {
         var regTab = AP_REGISTERS[engineKind];
         if (!data[regTab]) data[regTab] = [];
         var regRow = apRegisterFields_(regTab).map(function (k) { var v = engine.fields ? engine.fields[k] : null; return v == null ? "" : typeof v === "number" ? v : apKeep_(v); });
-        data[regTab].push(regRow.concat([(engine.document && engine.document.needsReview) || 0, an.issues.map(apIssueText_).join(" | "), saved.url, apKeep_(m.id), engine.engine || ""]));
+        var regAlerts = an.issues.map(apIssueText_);
+        // an invoice the register already holds (same number and seller) keeps its row and its alert, but its amounts move into the alert, so a
+        // total of the register's money columns counts that invoice once (owner's yes, 2026-12-26: 459,000 had been summed for 344,000)
+        if (engineKind === "invoice" && (engine.history || []).some(function (h) { return h.code === "DUPLICATE_INVOICE"; })) {
+          var keys = apRegisterFields_(regTab), money = ["subtotal", "vat", "total"].map(function (k) { var i = keys.indexOf(k), v = regRow[i]; regRow[i] = ""; return v === "" ? "—" : String(v).replace(/^'/, ""); });
+          regAlerts.push(AP_T.dupNotCounted(money[0], money[1], money[2]));
+        }
+        data[regTab].push(regRow.concat([(engine.document && engine.document.needsReview) || 0, regAlerts.join(" | "), saved.url, apKeep_(m.id), engine.engine || ""]));
         ledger.byFile[sha] = saved.url || true;
       }
       if (an.status === "READ") {

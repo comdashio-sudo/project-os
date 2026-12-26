@@ -448,6 +448,12 @@ test("step 3: a PDF invoice goes to DASHIO's engine and fills «سجل الفو�
   assert.equal(calls[1].body.history.length, 1);
   assert.equal(calls[1].body.history[0].fields.invoiceNo, "INV-0417");
   assert.ok(body(g, "التنبيهات").some(r => r[3] === "خطأ" && /فاتورة بالرقم والبائع نفسيهما موجودة في السجل/.test(r[6])));
+  // the duplicate keeps its row, but its amounts move into the alert: the register's money columns count INV-0417 once
+  const reg2 = body(g, "سجل الفواتير");
+  assert.equal(reg2.length, 2);
+  assert.deepEqual(reg2[1].slice(0, 7), ["'INV-0417", "'2026-12-20", "'Supplier A", "'300000000000003", "", "", ""]);
+  assert.match(reg2[1][8], /مكررة: لم تُحسب مبالغها في مجموع السجل\. في الملف: قبل الضريبة 10000، الضريبة 1500، الإجمالي 11600/);
+  assert.equal(reg2.reduce((n, r) => n + (typeof r[6] === "number" ? r[6] : 0), 0), 11600, "the register's total counts the invoice once");
   // the secret never reaches the log, the notes or the sheet
   const everything = JSON.stringify([g.state.log, g.state.toasts, Object.values(g.state.sheets).map(x => x._tabs.map(t => t._rows))]);
   assert.doesNotMatch(everything, /test-engine-secret-123/);
