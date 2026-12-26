@@ -432,13 +432,13 @@ jobs:
           DATABASE_URL: postgres://postgres:ci-throwaway-postgres@127.0.0.1:5432/project_os_integration_test # secret-scan:allow container-local throw-away value
           SERVER_DATABASE_URL: postgres://project_os_app:project-os-local-test-only@127.0.0.1:5432/project_os_integration_test # secret-scan:allow the local-only password setup-integration-test-db.mjs
           OUT_DIR: ${{ runner.temp }}/instant-dashboard-journey-out
-      - name: Booking Agent and Shift Planner, an owner's day and week typed from nothing (360 px and 1440 px, Arabic and English)
+      - name: Booking Agent and Shift Planner typed from nothing (360 px and 1440 px, Arabic and English), and the printed order of every tool page in Arabic
         if: always()
         run: |
           set -o pipefail
           status=0
-          echo "## Booking Agent and Shift Planner" >> "$GITHUB_STEP_SUMMARY"
-          for tool in bookingAgentOwn shiftPlannerOwn; do
+          echo "## Booking Agent, Shift Planner and printed order" >> "$GITHUB_STEP_SUMMARY"
+          for tool in bookingAgentOwn shiftPlannerOwn printedOrder; do
             PLAYWRIGHT="${PLAYWRIGHT_MODULE_DIR}playwright/index.mjs" CHROMIUM="$PLAYWRIGHT_CHROMIUM" node "tests/ui/$tool.mjs" "$RUNNER_TEMP/$tool" | tee "$RUNNER_TEMP/$tool.out" || status=1
             { grep -E '^(ok|FAIL) ' "$RUNNER_TEMP/$tool.out" | sed -e 's/^ok   /- ✅ /' -e 's/^FAIL /- ❌ /'; tail -n 1 "$RUNNER_TEMP/$tool.out"; } >> "$GITHUB_STEP_SUMMARY" || true
           done

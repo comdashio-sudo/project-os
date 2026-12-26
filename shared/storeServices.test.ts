@@ -3,7 +3,8 @@ import { DRAWN_PAGES } from "../scripts/lib/storePages.mjs";
 import { SEO_LANGUAGES } from "./storeSeo";
 import { SERVICE_PAGE_SEO } from "./storeServiceSeo";
 import { AI_PAGES, GROUP_PAGES, SERVICE_PAGES } from "./storeServicePages";
-import { AI_SERVICES, aiServicePath, FLAT_SERVICES, flatBefore, flatById, flatsOf, LEAD_SERVICES, SAMPLE_PAGE_PATHS, SAMPLE_PATHS, SERVICE_GROUPS, SERVICES_PATH, STORE_SERVICES, serviceAnchor, serviceById, serviceGroupPath, serviceHalalas, servicePath, servicesOf, speedDays, speedHalalas, urgentHalalas, workingDays } from "./storeServices";
+import { FLAT_OPEN } from "./flatOpen";
+import { AI_SERVICES, aiServicePath, FLAT_PAGES, FLAT_PRICES, FLAT_SERVICES, flatBefore, flatById, flatsOf, LEAD_SERVICES, SAMPLE_PAGE_PATHS, SAMPLE_PATHS, SERVICE_GROUPS, SERVICES_PATH, STORE_SERVICES, serviceAnchor, serviceById, serviceGroupPath, serviceHalalas, servicePath, servicesOf, speedDays, speedHalalas, urgentHalalas, workingDays } from "./storeServices";
 
 // the owner's approved table (2026-12-21 «اعتمد الأسعار» and «559 موافق», 2026-12-22 «اعتمدها كلها»): riyals before VAT and working days. A change here is his word.
 const APPROVED: Record<string, [number, number]> = {
@@ -38,7 +39,10 @@ describe("the done-for-you services (owner, 2026-12-24)", () => {
   });
 
   it("the AI services: all eight the owner asked for, the branch closing and the three he added on 2026-12-26, each in its true state, with a price only through a service that has an approved one", () => {
-    expect(Object.fromEntries(AI_SERVICES.map(item => [item.id, item.state]))).toEqual({ AI_EMPLOYEE: "open", AI_DOCUMENTS: "open", AI_APPS: "quote", AI_APP_REPAIR: "quote", AI_SITE_TEST: "quote", BRANCH_CLOSING: "soon", AI_ADS: "soon", PRESENTATIONS: "open", PRODUCT_PICTURES: "soon", CV_WRITING: "open", AI_SUPPORT: "soon", AI_VISIBILITY: "soon" });
+    // the three at one price open by shared/flatOpen.ts alone, each by itself, after the owner's final yes
+    const flat = (id: string) => (FLAT_OPEN.includes(id) ? "open" : "soon"), flats = FLAT_PAGES.map(page => page.of as string);
+    expect(FLAT_OPEN.filter(id => !flats.includes(id))).toEqual([]);
+    expect(Object.fromEntries(AI_SERVICES.map(item => [item.id, item.state]))).toEqual({ AI_EMPLOYEE: "open", AI_DOCUMENTS: "open", AI_APPS: "quote", AI_APP_REPAIR: "quote", AI_SITE_TEST: "quote", BRANCH_CLOSING: "soon", AI_ADS: flat("AI_ADS"), COMPANY_PROFILES: flat("COMPANY_PROFILES"), PRESENTATIONS: "soon", PRODUCT_PICTURES: "soon", CV_WRITING: flat("CV_WRITING"), AI_SUPPORT: "soon", AI_VISIBILITY: "soon" });
     expect(Object.keys(AI_PAGES).sort()).toEqual(AI_SERVICES.map(item => item.id).sort());
     for (const item of AI_SERVICES) {
       const page = AI_PAGES[item.id];
@@ -46,7 +50,7 @@ describe("the done-for-you services (owner, 2026-12-24)", () => {
       // an open service is ordered through priced ones or at a price of its own, never neither
       expect(Boolean(item.by?.length || flatsOf(item.id).length), item.id).toBe(item.state === "open");
       for (const id of item.by ?? []) expect(APPROVED[id], id).toBeTruthy();
-      expect(Boolean(page.gets && page.needs && page.outside), item.id).toBe(item.state === "quote" || flatsOf(item.id).length > 0); expect(Boolean(page.waits), item.id).toBe(item.state === "soon");
+      expect(Boolean(page.gets && page.needs && page.outside), item.id).toBe(item.state === "quote" || flats.includes(item.id)); expect(Boolean(page.waits), item.id).toBe(item.state === "soon" || flats.includes(item.id));
       expect(serviceById(item.id)).toBeNull();
       for (const text of [item.name, page.purpose, page.outside, page.waits, ...(page.gets ?? []), ...(page.needs ?? [])]) if (text) { for (const lang of ["ar", "en", "ur"] as const) expect(text[lang].trim().length).toBeGreaterThan(3); expect(text.en).not.toMatch(/[\u0600-\u06FF]/); }
     }
@@ -54,17 +58,25 @@ describe("the done-for-you services (owner, 2026-12-24)", () => {
     expect(words(AI_PAGES).join(" ")).not.toMatch(/ريال|SAR|\d{3,}/);
   });
 
-  it("the CV and the two decks cost what the owner approved with the VAT in it, and nothing adds to it (2026-12-26: 79, 129 and 344)", () => {
-    expect(FLAT_SERVICES.map(item => [item.id, item.of, item.totalHalalas, item.days])).toEqual([["CV_ONE_LANGUAGE", "CV_WRITING", 7900, 2], ["CV_TWO_LANGUAGES", "CV_WRITING", 12900, 2], ["COMPANY_PROFILE", "PRESENTATIONS", 34400, 4], ["INVESTOR_DECK", "PRESENTATIONS", 34400, 4]]);
+  it("the video ad, the company profile and the CV cost what the owner approved with the VAT in it, and nothing adds to it (2026-12-26: 99, 249, 344, 79 and 129)", () => {
+    expect(FLAT_PRICES.map(item => [item.id, item.of, item.totalHalalas, item.days])).toEqual([["VIDEO_AD_ONE", "AI_ADS", 9900, 2], ["VIDEO_AD_THREE", "AI_ADS", 24900, 3], ["COMPANY_PROFILE", "COMPANY_PROFILES", 34400, 4], ["CV_ONE_LANGUAGE", "CV_WRITING", 7900, 2], ["CV_TWO_LANGUAGES", "CV_WRITING", 12900, 2]]);
     // the part before the VAT and the VAT on it make the total to the halala
-    expect(FLAT_SERVICES.map(flatBefore)).toEqual([6870, 11217, 29913, 29913]);
-    for (const item of FLAT_SERVICES) {
+    expect(FLAT_PRICES.map(flatBefore)).toEqual([8609, 21652, 29913, 6870, 11217]);
+    for (const item of FLAT_PRICES) {
       expect(Math.abs(item.totalHalalas - flatBefore(item) * 1.15)).toBeLessThan(1);
-      expect(serviceById(item.id)).toBeNull(); expect(flatById(item.id)).toBe(item);
+      expect(serviceById(item.id)).toBeNull();
       for (const lang of ["ar", "en", "ur"] as const) { expect(item.name[lang].length).toBeGreaterThan(3); expect(item.kind[lang].length).toBeGreaterThan(3); }
     }
-    // the decks are for these two kinds only: nothing invites a trainer or a teacher to order one
-    expect(words([AI_PAGES.PRESENTATIONS, LEAD_SERVICES.find(item => item.id === "presentations"), AI_SERVICES.find(item => item.id === "PRESENTATIONS")]).join(" ")).not.toMatch(/مدرب|معلم|درس|دورة|trainer|teacher|lesson|course|استاد|ٹرینر|سبق/i);
+  });
+
+  it("a closed one shows no price, cannot be chosen by its code, and has no drawn page, no worked-sample link and no line in the site map", () => {
+    expect(FLAT_SERVICES).toEqual(FLAT_PRICES.filter(item => FLAT_OPEN.includes(item.of)));
+    for (const { of, path } of FLAT_PAGES) {
+      const open = FLAT_OPEN.includes(of);
+      expect(SAMPLE_PAGE_PATHS.includes(path), of).toBe(open); expect(SAMPLE_PATHS[of], of).toBe(open ? path : undefined);
+      expect(flatsOf(of).length > 0, of).toBe(open);
+      for (const item of FLAT_PRICES.filter(price => price.of === of)) expect(flatById(item.id), item.id).toBe(open ? item : null);
+    }
   });
 
   it("takes the store's own price row only where the service has one, an open offer included", () => {
@@ -126,7 +138,7 @@ describe("the done-for-you services (owner, 2026-12-24)", () => {
   });
 
   it("each of the eight pages has search words of a length a result shows, with no price in them (prices may change)", () => {
-    expect(Object.keys(SERVICE_PAGE_SEO).sort()).toEqual([SERVICES_PATH, ...SERVICE_GROUPS.map(item => serviceGroupPath(item.id)), ...SAMPLE_PAGE_PATHS].sort());
+    expect(Object.keys(SERVICE_PAGE_SEO).sort()).toEqual([SERVICES_PATH, ...SERVICE_GROUPS.map(item => serviceGroupPath(item.id)), ...new Set([...SAMPLE_PAGE_PATHS, ...FLAT_PAGES.map(page => page.path)])].sort());
     for (const entry of Object.values(SERVICE_PAGE_SEO)) for (const language of SEO_LANGUAGES) {
       expect(entry.title[language].length, entry.title[language]).toBeLessThanOrEqual(70);
       expect(entry.description[language].length, entry.description[language]).toBeGreaterThan(50);

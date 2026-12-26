@@ -14,7 +14,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { checkMonthHere, type BrowserMonthView, type MonthFile } from "@/lib/zatcaBrowser/checkMonth";
 import { FileDropzone } from "@/components/ds/FileDropzone";
 import { PageIntro } from "@/components/ds/PageIntro";
-import { duplicatesOf, invoiceRows, isDuplicate, money, plain, sar, words, type Finding, type InvoiceRow } from "@/lib/zatcaMonthScreen";
+import { monthGroups, money, plain, sar, words, type Finding, type InvoiceRow } from "@/lib/zatcaMonthScreen";
 import "./zeroDataEntryXml.css";
 
 type View = {
@@ -77,7 +77,7 @@ function compareAt(at: { rate: string; change: number; currency?: string }) {
 }
 const RATE_LEADS = new Set(["CATEGORY_RATE", "S_WITH_REASON", "CATEGORY_CODE"]);
 const curOf = (f: Finding) => (f.currency && f.code !== "CATEGORY_RATE" && f.code !== "PERCENT_FORM" ? f.currency : undefined);
-function Row({ r }: { r: InvoiceRow }) {
+function Row({ r, asks = [] }: { r: InvoiceRow; asks?: Finding[] }) {
   const lead = r.causes[0];
   return (
     <details className="zx-row" data-invoice={r.invoice ?? r.key}>
@@ -100,6 +100,7 @@ function Row({ r }: { r: InvoiceRow }) {
             )}
           </div>
         ); })}
+        {asks.map((f, i) => { const w = words(f.ar); return <div key={`q${i}`} className="zx-diff zx-sub" data-row-ask><p>سؤال أيضاً: {w.text}</p><Nums says={f.says} should={f.should} label="المحسوب" cur={curOf(f)} /></div>; })}
         {r.rateCheck && <p className="zx-compare" data-rate-compare>{compareAt(r.rateCheck)}</p>}
         <p className="zx-todo"><b>ما العمل:</b> {r.rateOpen && !r.amount && !r.foreign ? "بعض التوريدات صفرية أو معفاة فعلاً، فلا نقول إن الفاتورة صحيحة ولا إنها خطأ. تأكد من المورد من نوع التوريد ونسبته قبل أن تدفعها أو تخصم ضريبتها." : r.amount || r.foreign ? "اطلب من المورد إشعاراً دائناً أو مديناً يصححها قبل أن تخصم ضريبتها أو تدفعها." : r.amountKnown ? "المبلغ صحيح، لكن الفاتورة لا تطابق المعيار: اطلب نسخة مصححة." : "لا تدفعها ولا تخصم ضريبتها قبل أن يؤكد المورد المبلغ الصحيح."}</p>
         <blockquote className="zx-msg">{r.message}</blockquote>
@@ -170,12 +171,10 @@ export default function ZeroDataEntryXmlMonth({ promiseLang: asked }: { promiseL
     download((done as View).workbook);
   };
   const [q, setQ] = useState(0);
-  const rows = useMemo(() => (view ? invoiceRows(view.faults) : []), [view]);
+  // every invoice in one group by its own state; a supplier's counter jumping takes no invoice out of the clean count (critic 2026-12-26)
+  const groups = useMemo(() => (view ? monthGroups(view) : null), [view]);
+  const rows = groups?.rows ?? [], twins = groups?.twins ?? [], asks = groups?.questions ?? [], fine = groups?.fine ?? 0, rowAsks = groups?.rowAsks ?? new Map<string, Finding[]>();
   const big = rows.filter(r => !r.rounding), small = rows.filter(r => r.rounding);
-  const twins = useMemo(() => (view ? duplicatesOf(view.faults) : []), [view]);
-  const touched = useMemo(() => new Set(view ? [...view.faults.filter(f => !isDuplicate(f)), ...view.questions].flatMap(f => f.files) : []), [view]);
-  // a sound invoice uploaded twice is one sound invoice: its extra copies are not counted as fine
-  const fine = view ? view.counts.exact - touched.size - twins.reduce((n, d) => n + (d.files.some(f => touched.has(f)) ? 0 : d.files.length - 1), 0) : 0;
   const vat = rows.reduce((n, r) => n + r.vat, 0);
   const missing = view ? [...view.qr.map(f => ({ name: f.name, state: "رمز QR فقط", why: `${f.ask ? `${f.ask}. ` : ""}في الرمز: الإجمالي ${money(f.total)} والضريبة ${money(f.vat)}. قارنهما بالمطبوع على الفاتورة: لم نفحص البنود ولا الحساب.`, message: f.message })), ...view.none.map(f => ({ name: f.name, state: f.picture ? "صورة، لم نقرأ رمزها" : UNCHECKED_XML.has(f.reason) ? "لم نفحص أرقامه" : "لا بيانات", why: f.why, message: f.message, pdfNoXml: f.reason === "NO_DATA" && /\.pdf$/i.test(f.name) }))] : [];
 
@@ -217,8 +216,8 @@ export default function ZeroDataEntryXmlMonth({ promiseLang: asked }: { promiseL
           <section className="zx-counts" data-counts>
             <div className="zx-figs" data-figures>
               <div data-fig="fine"><b>{fine}</b><span>لم نجد فيها خطأ</span></div>
-              <div data-fig="back" className="is-back"><b>{big.length}</b><span>تُرد للمورد</span></div>
-              <div data-fig="ask"><b>{view.questions.length}</b><span>{view.questions.length === 1 ? "سؤال لك" : "أسئلة لك"}</span></div>
+              <div data-fig="back" className="is-back"><b>{groups?.back ?? 0}</b><span>تُرد للمورد</span></div>
+              <div data-fig="ask"><b>{groups?.ask ?? 0}</b><span>فيها سؤال لك</span></div>
             </div>
             {small.length > 0 && <p className="zx-small" data-rounding-count>و{count(small.length, "فاتورة واحدة بفرق تقريب", "فاتورتان بفرق تقريب", "فواتير بفرق تقريب", "فاتورة بفرق تقريب")} (هللة أو هللتان)، لا تحتاج ردّاً.</p>}
             <p className="zx-stake" data-stake>ضريبة مختلفة في الفواتير المردودة: <b dir="ltr">{sar(vat)}</b> ريال</p>
@@ -228,12 +227,12 @@ export default function ZeroDataEntryXmlMonth({ promiseLang: asked }: { promiseL
 
           <section className="zx-block" data-faults>
             <h2>تُرد للمورد</h2>
-            <div className="zx-list">{big.map(r => <Row key={r.key} r={r} />)}</div>
+            <div className="zx-list">{big.map(r => <Row key={r.key} r={r} asks={rowAsks.get(r.key)} />)}</div>
             {small.length > 0 && (
               <details className="zx-rounding" data-rounding>
                 <summary>فروق تقريب: {count(small.length, "فاتورة واحدة", "فاتورتان", "فواتير", "فاتورة")} بفرق هللة أو هللتين</summary>
                 <p className="zx-small">المعيار يعدّها خطأ، فاطلب تصحيحها إن أردت ملفاً مطابقاً.</p>
-                <div className="zx-list">{small.map(r => <Row key={r.key} r={r} />)}</div>
+                <div className="zx-list">{small.map(r => <Row key={r.key} r={r} asks={rowAsks.get(r.key)} />)}</div>
               </details>
             )}
           </section>
@@ -247,21 +246,21 @@ export default function ZeroDataEntryXmlMonth({ promiseLang: asked }: { promiseL
             </section>
           )}
 
-          {view.questions.length > 0 && (
+          {asks.length > 0 && (
             <section className="zx-block" data-questions>
-              <h2>{view.questions.length === 1 ? "سؤال لك" : `${view.questions.length} أسئلة لك`}</h2>
-              {(() => { const f = view.questions[q]; const w = words(f.ar); return (
+              <h2>{asks.length === 1 ? "سؤال لك" : `${asks.length} أسئلة لك`}</h2>
+              {(() => { const f = asks[q]; const w = words(f.ar); return (
                 <article className="zx-card zx-q" data-question={q + 1}>
-                  {view.questions.length > 1 && <p className="zx-pos" data-position={`${q + 1}/${view.questions.length}`}>{q + 1} من {view.questions.length}</p>}
+                  {asks.length > 1 && <p className="zx-pos" data-position={`${q + 1}/${asks.length}`}>{q + 1} من {asks.length}</p>}
                   <p className="zx-file"><b>{f.invoice ?? invoiceOfFile(f.files[0]) ?? <span dir="ltr">{f.files.join("، ")}</span>}</b>{f.seller && <> · <bdi>{f.seller}</bdi></>}</p>
                   <p>{w.text}</p>
                   <Nums says={f.says} should={f.should} label="المحسوب" cur={curOf(f)} />
                   {f.atRate && <p className="zx-compare" data-rate-compare>{compareAt({ rate: f.atRate.rate, change: Math.round(Number(f.atRate.vatChange) * 100), ...(f.currency ? { currency: f.currency } : {}) })}</p>}
                   <p className="zx-todo"><b>ما العمل:</b> تأكد من المورد. إن كان صحيحاً فلا شيء عليك.</p>
-                  {view.questions.length > 1 && (
+                  {asks.length > 1 && (
                     <div className="zx-nav">
                       <button type="button" disabled={q === 0} onClick={() => setQ(q - 1)}>السابق</button>
-                      <button type="button" data-cta="zx-next" disabled={q === view.questions.length - 1} onClick={() => setQ(q + 1)}>السؤال التالي</button>
+                      <button type="button" data-cta="zx-next" disabled={q === asks.length - 1} onClick={() => setQ(q + 1)}>السؤال التالي</button>
                     </div>
                   )}
                 </article>
