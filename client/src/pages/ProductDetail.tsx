@@ -8,7 +8,7 @@ import { CHOSEN_PRODUCT_KEY, PRODUCTS, PRODUCT_PAGES, modulesOf, productCodeFrom
 import { forBuyers, ownFileOpen, PAGE_GATE, SALE_HELD, XML_FACTS, XML_TRY_CTA, XML_TRY_LINE, STORE_LISTED, storeListed, toolFromSlug, toolSlug, toolStaticPath, tryoutOpen, WEEK_TRIAL_TOOLS } from "@shared/storeCatalog";
 import { StoreAccountButton } from "@/components/store/StoreAccountButton";
 import { OwnFileClosed } from "@/components/store/OwnFileClosed";
-import { serviceById, serviceOrderPath, servicePath } from "@shared/storeServices";
+import { serviceById, serviceOrderPath, servicePath, underCheck } from "@shared/storeServices";
 import { withPageWords } from "@shared/storeTryoutPages";
 import { PAYMENT, STORE_ROLES, STORE_SECTORS, say } from "@shared/storeMarketing";
 import { priceName } from "@shared/storeUrdu";
@@ -41,6 +41,7 @@ import { SectionWalk, StoreNav } from "@/components/store/StoreNav";
 import { sectionOf } from "@/components/store/storeSections";
 import { familyOf } from "@/components/store/storeNav";
 import { pageSeo } from "@/components/store/pageSeo";
+import { serviceWords } from "@/components/store/serviceWords";
 
 // V4.0 §02, and P0 of 2026-12-22 (the store from the customer's side): one page per offer. The business result first, then the product's name and brand,
 // the one action, the problem, the solution, what comes out, how it is used, a real preview where the product has been tested, the price, and how buying
@@ -163,7 +164,7 @@ export default function ProductDetail() {
     : tool ? (weekTrial ? [f.week, f.noCard, tool.id === "ZERO_DATA_ENTRY" ? f.bilingual : f.export] : inBrowser ? (held ? [free ? FREE_TRY_WORDS.fact[lang] : f.ownFigures, f.inBrowser, f.notSold] : [f.example, f.inBrowser, f.fullAfter]) : pitch.readiness === "live" ? [f.minutes, f.noCard, f.export] : [f.preview, f.noCard, f.export])
     : product ? [f.companyTrial, f.onQuote, f.activated]
     : offer.brand === "TASLEEM" ? pitch.preview === "money-screens" ? [f.onTasleem, f.notSold, f.synthetic] : [f.onTasleem, f.tasleemSub]
-    : offer.kind === "service" ? [f.expert, f.scope, f.approved] : [];
+    : offer.kind === "service" ? [underCheck(offer.id) ? serviceWords(lang).check : f.expert, f.scope, f.approved] : [];
   const faq: { q: string; a: string }[] = !offer || !pitch ? [] : pitch.faq?.length ? pitch.faq.map(item => ({ q: say(item.q, lang), a: say(item.a, lang) }))
     : (offer.kind === "soon" ? u.faqSoon : closed ? u.faqClosed : inBrowser ? u.faqBrowser.map(([q, a], index) => [q, index === 2 ? u.faqTool[2][1] : a] as [string, string]) : tool ? u.faqTool : product ? u.faqPackage : offer.brand === "TASLEEM" ? u.faqTasleem : u.faqService).map(([q, a], index) => ({ q, a: held && inBrowser && index === 1 ? u.exportHeld : trying && index === 1 ? W.faq.export[lang] : held && index === 2 ? u.payHeld : trying && index === 2 ? W.faq.pay[lang] : tool && index === 2 && !closed && !(payMode.isError || payMode.data?.mode === "contact") ? t.payLine : a }));
   const roles = pitch ? STORE_ROLES.filter(role => pitch.roles.includes(role.id)) : [];

@@ -4,7 +4,7 @@ import { pickLanguage } from "@/lib/language";
 import { trpc } from "@/lib/trpc";
 import { latinDigits } from "@shared/latinDigits";
 import { FREE_SAMPLE, FREE_SAMPLE_TERMS, isFreeSample } from "@shared/freeSample";
-import { AI_SERVICES, SERVICE_GROUPS, STORE_SERVICES, aiServiceById, serviceById, serviceHalalas, speedDays, speedHalalas, workingDays, type ServiceSpeed } from "@shared/storeServices";
+import { AI_SERVICES, SERVICE_GROUPS, STORE_SERVICES, aiServiceById, serviceById, serviceHalalas, speedDays, speedHalalas, underCheck, workingDays, type ServiceSpeed } from "@shared/storeServices";
 import React, { useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { STORE_CONTACT } from "./contact";
@@ -85,6 +85,7 @@ export function ServiceOrderForm({ sample = false, service, onService, speed, on
         {soon || free ? null : <SpeedChoice name="speed-order" service={priced} quote={Boolean(ai)} speed={speed} onSpeed={onSpeed} />}
         {summary ? <p className="sv-chosen" aria-live="polite">{summary}</p> : null}
         {free ? <ul className="sl-fine sv-free-terms" data-sample-terms="">{FREE_SAMPLE_TERMS[language].map(term => <li key={term}>{term}</li>)}</ul> : null}
+        {underCheck(priced?.id) ? <p className="sl-fine" data-under-check="">{words.checkLine}</p> : null}
         {priced?.id.startsWith("DOCS_TO_EXCEL") ? <p className="sl-fine" data-quote-instead="">{t.docs}</p> : null}
         <Field label={free ? t.sampleNeed : t.need} optional>{props => <TextArea {...props} maxLength={500} rows={2} value={need} onChange={event => setNeed(event.target.value)} />}</Field>
         {/* for bots only: hidden from people and from screen readers, never focused */}

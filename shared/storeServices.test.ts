@@ -3,7 +3,7 @@ import { DRAWN_PAGES } from "../scripts/lib/storePages.mjs";
 import { SEO_LANGUAGES } from "./storeSeo";
 import { SERVICE_PAGE_SEO } from "./storeServiceSeo";
 import { AI_PAGES, GROUP_PAGES, SERVICE_PAGES } from "./storeServicePages";
-import { AI_SERVICES, aiServicePath, LEAD_SERVICES, SAMPLE_PAGE_PATHS, SAMPLE_PATHS, SERVICE_GROUPS, SERVICES_PATH, STORE_SERVICES, serviceAnchor, serviceById, serviceGroupPath, serviceHalalas, servicePath, servicesOf, speedDays, speedHalalas, urgentHalalas, workingDays } from "./storeServices";
+import { AI_SERVICES, aiServicePath, LEAD_SERVICES, SAMPLE_PAGE_PATHS, SAMPLE_PATHS, SERVICE_GROUPS, SERVICES_PATH, STORE_SERVICES, serviceAnchor, serviceById, serviceGroupPath, serviceHalalas, servicePath, servicesOf, speedDays, speedHalalas, UNDER_CHECK, urgentHalalas, workingDays } from "./storeServices";
 
 // the owner's approved table (2026-12-21 «اعتمد الأسعار» and «559 موافق», 2026-12-22 «اعتمدها كلها»): riyals before VAT and working days. A change here is his word.
 const APPROVED: Record<string, [number, number]> = {
@@ -37,8 +37,12 @@ describe("the done-for-you services (owner, 2026-12-24)", () => {
     expect(speedHalalas(small, "urgent", [{ sku: "P6_SMALL", amountHalalas: 20000 }])).toBe(28000);
   });
 
+  it("the planning services, earned value among them, and Power BI stay under their final check, and nothing else, until the quality verdict (owner, 2026-12-26)", () => {
+    expect([...UNDER_CHECK].sort()).toEqual(STORE_SERVICES.filter(item => item.id.startsWith("POWER_BI") || item.group === "planning").map(item => item.id).sort());
+  });
+
   it("the AI services: all eight the owner asked for, the branch closing and the three he added on 2026-12-26, each in its true state, with a price only through a service that has an approved one", () => {
-    expect(Object.fromEntries(AI_SERVICES.map(item => [item.id, item.state]))).toEqual({ AI_EMPLOYEE: "open", AI_DOCUMENTS: "open", AI_APPS: "quote", AI_APP_REPAIR: "quote", AI_SITE_TEST: "quote", BRANCH_CLOSING: "soon", AI_ADS: "soon", PRESENTATIONS: "soon", PRODUCT_PICTURES: "soon", CV_WRITING: "soon", AI_SUPPORT: "soon", AI_VISIBILITY: "soon" });
+    expect(Object.fromEntries(AI_SERVICES.map(item => [item.id, item.state]))).toEqual({ AI_EMPLOYEE: "open", AI_DOCUMENTS: "open", AI_APPS: "quote", AI_APP_REPAIR: "quote", AI_SITE_TEST: "quote", BRANCH_CLOSING: "open", AI_ADS: "soon", PRESENTATIONS: "soon", PRODUCT_PICTURES: "soon", CV_WRITING: "soon", AI_SUPPORT: "soon", AI_VISIBILITY: "soon" });
     expect(Object.keys(AI_PAGES).sort()).toEqual(AI_SERVICES.map(item => item.id).sort());
     for (const item of AI_SERVICES) {
       const page = AI_PAGES[item.id];

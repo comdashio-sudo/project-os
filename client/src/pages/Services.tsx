@@ -10,13 +10,13 @@ import { ServiceOrderForm } from "@/components/store/ServiceOrderForm";
 import { AI_TODAY, OrderHow, ServicePriceTop } from "@/components/store/ServicePriceTop";
 import { ServiceSample } from "@/components/store/ServiceSample";
 import { ServiceWays } from "@/components/store/ServiceWays";
-import { AI_STATES, AssistantLink, FromPrice, LeadServices, ServiceFacts, ServiceGroups, StateBadge, useServiceRows } from "@/components/store/ServicesSection";
+import { CheckBadge, AI_STATES, AssistantLink, FromPrice, LeadServices, ServiceFacts, ServiceGroups, StateBadge, useServiceRows } from "@/components/store/ServicesSection";
 import { serviceWords } from "@/components/store/serviceWords";
 import { SpeedChoice } from "@/components/store/SpeedChoice";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
-import { AI_SERVICES, SAMPLE_PATHS, SERVICE_GROUPS, SERVICES_PATH, orderedBy, serviceAnchor, serviceById, serviceHalalas, servicePath, servicesOf, type AiService, type ServiceGroupId, type ServiceSpeed, type StoreService } from "@shared/storeServices";
-import { AI_PAGES, GROUP_PAGES, SERVICE_PAGES } from "@shared/storeServicePages";
+import { AI_SERVICES, SAMPLE_PATHS, SERVICE_GROUPS, SERVICES_PATH, orderedBy, serviceAnchor, serviceById, serviceHalalas, servicePath, servicesOf, underCheck, type AiService, type ServiceGroupId, type ServiceSpeed, type StoreService } from "@shared/storeServices";
+import { AI_PAGES, GROUP_PAGES, SERVICE_PAGES, type ServicePage } from "@shared/storeServicePages";
 import React, { useEffect, useRef, useState } from "react";
 import { StoreWay } from "@/components/store/StoreWay";
 import { Link, useLocation, useParams } from "wouter";
@@ -51,14 +51,16 @@ function Scope({ gets, needs }: { gets: Points; needs: Points }) {
   return <div className="sv-cols"><div data-gets=""><h4>{t.gets}</h4>{points(gets)}</div><div data-needs=""><h4>{t.needs}</h4>{points(needs)}</div></div>;
 }
 
-export function ServiceItem({ service, speed, onSpeed, onOrder, worked = true }: { service: StoreService; worked?: boolean; speed: ServiceSpeed; onSpeed: (speed: ServiceSpeed) => void; onOrder: () => void }) {
+/** `scope`: the words of a job sold under this service on a page of its own; its general scope, samples and ways stay on the group's page. */
+export function ServiceItem({ service, speed, onSpeed, onOrder, worked = true, scope }: { service: StoreService; worked?: boolean; scope?: ServicePage; speed: ServiceSpeed; onSpeed: (speed: ServiceSpeed) => void; onOrder: () => void }) {
   const { language } = useLanguage();
   const t = usePageWords();
-  const page = SERVICE_PAGES[service.id];
+  const page = scope ?? SERVICE_PAGES[service.id], words = serviceWords(language), checking = underCheck(service.id);
   return (
     <article id={serviceAnchor(service.id)} className="sv-item" data-service-item={service.id}>
       <div>
-        <h3>{service.name[language]}</h3>
+        <h3>{service.name[language]} <CheckBadge id={service.id} /></h3>
+        {checking ? <p className="sv-condition" data-under-check="">{words.checkLine}</p> : null}
         <p className="sv-purpose">{page.purpose[language]}</p>
         <Scope gets={page.gets} needs={page.needs} />
         {page.condition ? <p className="sv-condition" data-condition="">{page.condition[language]}</p> : null}
@@ -68,10 +70,9 @@ export function ServiceItem({ service, speed, onSpeed, onOrder, worked = true }:
       <div className="sv-buy" data-service-price={service.id}>
         <SpeedChoice name={`speed-${serviceAnchor(service.id)}`} service={service} speed={speed} onSpeed={onSpeed} />
         <span>{t.withVatDays}</span>
-        <a href="#order" className="sl-btn sl-btn-main" data-cta="order-this" onClick={onOrder}>{t.orderThis}</a>
+        <a href="#order" className="sl-btn sl-btn-main" data-cta="order-this" onClick={onOrder}>{checking ? words.checkAsk : t.orderThis}</a>
       </div>
-      <DeliverySample service={service.id} name={service.name[language]} />
-      <ServiceWays service={service.id} />
+      {scope ? null : <><DeliverySample service={service.id} name={service.name[language]} /><ServiceWays service={service.id} /></>}
     </article>
   );
 }

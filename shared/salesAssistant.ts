@@ -23,7 +23,7 @@ export const ASSISTANT_PATH = "/assistant";
 /** What is open today beside an item that is closed or only a tool: the service that does the same job, or the free tool. The assistant shows it under the item. */
 export const INSTEAD: Readonly<Record<string, Target>> = {
   COLLECTIONS: { kind: "service", id: "APPS_SCRIPT_TASK" }, FOLLOW_UP_MANAGER: { kind: "service", id: "APPS_SCRIPT_TASK" }, ZERO_DATA_ENTRY: { kind: "service", id: "DOCS_TO_EXCEL_100" },
-  INSTANT_DASHBOARD: { kind: "service", id: "EXCEL_DASHBOARD" }, SHOP_STOCK: { kind: "service", id: "EXCEL_DASHBOARD" }, BRANCH_CLOSING: { kind: "service", id: "SMALL_AUTOMATION" }, CV_WRITING: { kind: "tool", id: "CV_STUDIO" },
+  INSTANT_DASHBOARD: { kind: "service", id: "EXCEL_DASHBOARD" }, SHOP_STOCK: { kind: "service", id: "EXCEL_DASHBOARD" }, CV_WRITING: { kind: "tool", id: "CV_STUDIO" },
 };
 export const sameTarget = (a: Target, b: Target) => a.kind === b.kind && ("id" in a ? a.id : "") === ("id" in b ? b.id : "");
 const service = (id: string): Target => ({ kind: "service", id }), ai = (id: string): Target => ({ kind: "ai", id }), tool = (id: string): Target => ({ kind: "tool", id }), need = (id: NeedId): Target => ({ kind: "need", id });
@@ -66,7 +66,7 @@ const TOPICS: readonly Topic[] = [
   { to: ai("CV_WRITING"), names: ["وظايف", "وظائف", "بقدم على", "أقدم على وظيفة", "خبراتي", "applying for jobs", "job applications", "سيرة ذاتية", "السيرة الذاتية", "سيرتي", "سي في", "cv", "resume"], leans: ["وظيفة", "job"] },
   { to: ai("AI_SUPPORT"), names: ["شات ذكي", "شات على موقعنا", "يرد على استفسارات", "استفسارات العملاء", "live chat", "يجاوبهم", "يجاوب الزباين", "يجاوب العملاء", "يرد على الزباين", "يرد على العملاء", "نفس الأسئلة", "same questions", "answers my customers", "answer customers", "reply to customers", "روبوت", "شات بوت", "شات بوتات", "بوت", "chatbot", "chat bot", "الرد على العملاء", "رد على العملاء", "رد آلي", "رد تلقائي", "customer service bot", "auto reply", "خدمة العملاء", "customer support"], leans: ["واتساب", "whatsapp"] },
   { to: ai("AI_VISIBILITY"), names: ["geo", "الظهور في chatgpt", "الظهور في إجابات", "appear in chatgpt", "ai search", "إجابات الذكاء"], leans: ["chatgpt", "seo"] },
-  { to: ai("BRANCH_CLOSING"), names: ["إغلاق الفروع", "إغلاق الفروع", "تقفيل الفروع", "تقفيلة الفروع", "إغلاق الفرع", "branch closing", "branches closing", "close of day"], belongs: ["فروعي", "الفروع", "branches"], leans: ["تقفيل", "إغلاق"] },
+  { to: service("SMALL_AUTOMATION"), names: ["إغلاق الفروع", "إغلاق الفروع", "تقفيل الفروع", "تقفيلة الفروع", "إغلاق الفرع", "branch closing", "branches closing", "close of day"], belongs: ["فروعي", "الفروع", "branches"], leans: ["تقفيل", "إغلاق"] },
   // the store's own tools: the visitor does it alone, free where the tool is open
   { to: tool("MENU_PROFIT"), names: ["أصناف نبيعها بخسارة", "تكلفة الوجبة", "المنيو", "منيو", "ربح الطبق", "تكلفة الطبق", "تكلفة الأطباق", "dish cost", "food cost", "menu profit", "menu pricing"], belongs: ["المطعم", "مطعم", "خسارة", "وجبة", "burger", "menu", "طبق", "أطباق", "وصفات", "dish", "dishes", "recipe"], leans: ["مطعم", "مقهى", "كافيه", "restaurant", "cafe"] },
   { to: tool("PROFIT_LENS"), names: ["المرتجعات", "رسوم المنصة", "platform fees", "after fees", "ربح المتجر", "صافي الربح", "الربح الحقيقي", "net profit", "true profit", "كم أربح", "كم اربح", "هل أنا رابح"], belongs: ["اونلاين", "أونلاين", "online store", "online shop", "الشحن", "shipping", "returns", "سلة", "زد", "عمولة", "عمولات", "salla", "zid", "commission"], leans: ["ربح", "أربح", "profit", "شحن", "متجري"] },
