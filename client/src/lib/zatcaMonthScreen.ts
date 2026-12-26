@@ -2,14 +2,20 @@
 // one line per invoice that needs sending back, its cause in plain words, the other differences that follow from it folded under it, the riyals at
 // stake, sorted largest first, with differences of a halala or two at the end. Nothing here changes a figure: every number is the engine's.
 import { formatNumber } from "@/components/ds/format";
-export type Finding = { level: "fault" | "question"; notice?: true; more?: string[]; code: string; files: string[]; seller?: string; invoice?: string; ar: string; says?: string; should?: string; currency?: string };
+export type Finding = { level: "fault" | "question"; notice?: true; more?: string[]; code: string; files: string[]; seller?: string; invoice?: string; ar: string; says?: string; should?: string; currency?: string;
+  /** on a rate off its category's: the VAT at the category's rate minus what the invoice states, in its currency (server/zatcaMonthCore.ts) */
+  atRate?: { rate: string; vatChange: string } };
 export type Cause = { lead: Finding; follows: Finding[] };
 export type InvoiceRow = { key: string; invoice?: string; seller?: string; files: string[]; causes: Cause[]; amount: number; vat: number; rounding: boolean; withVat: boolean; message: string;
   /** false when a difference can't be put in riyals here (one number with two amounts, a VAT total in SAR that can't be checked): the row then never says
    *  «المبلغ صحيح» (critic 2026-12-26) */
   amountKnown: boolean;
   /** an invoice in another currency whose difference is known only in that currency: shown with its code, never as riyals (coordinator 2026-12-26) */
-  foreign?: { amount: number; currency: string } };
+  foreign?: { amount: number; currency: string };
+  /** a rate in question (off its category's, a category code unknown, an exemption reason on a standard rate): the row never says «المبلغ صحيح»,
+   *  and where the VAT at the category's rate can be worked out it is shown beside it as a comparison, never as a verdict, since some supplies really
+   *  are zero-rated (quality and coordinator, 2026-12-26). change is in halalas, in currency when the invoice is not in riyals. */
+  rateOpen: boolean; rateCheck?: { rate: string; change: number; currency?: string } };
 /** The same invoice uploaded more than once: one copy to keep and nothing to ask the supplier (critic 2026-12-26). */
 export type Duplicate = { invoice?: string; seller?: string; files: string[] };
 
@@ -55,7 +61,7 @@ const PLAIN: Record<string, (f: Finding) => string> = {
   LINES_SUM: () => "إجمالي البنود لا يطابق مجموع أسطرها", ALLOWANCES_SUM: () => "إجمالي الخصومات لا يطابق الخصومات", CHARGES_SUM: () => "إجمالي الرسوم لا يطابق الرسوم",
   BEFORE_VAT: () => "المبلغ قبل الضريبة محسوب خطأ", VAT_TAXABLE: () => "المبلغ الخاضع للضريبة خطأ", VAT_AMOUNT: () => "الضريبة محسوبة خطأ",
   VAT_TOTAL: () => "إجمالي الضريبة لا يطابق تفصيلها", TOTAL_WITH_VAT: () => "الإجمالي شامل الضريبة محسوب خطأ", PAYABLE: () => "المبلغ المستحق محسوب خطأ",
-  CATEGORY_RATE: f => (f.says && f.should ? `نسبة الضريبة مكتوبة ${Number(f.says)}% والصحيح ${Number(f.should)}%` : "نسبة الضريبة لا تناسب فئتها"),
+  CATEGORY_RATE: f => (f.says && f.should ? `نسبة الضريبة مكتوبة ${Number(f.says)}%، وفئتها تكون بنسبة ${Number(f.should)}%` : "نسبة الضريبة لا تناسب فئتها"),
   SAME_NUMBER_DIFFERENT: f => { const n = amountsIn(f.ar); return `رقم واحد على فاتورتين بمبلغين مختلفين${n.length > 1 ? `: ${n.join(" و")}` : ""}`; },
   VAT_TOTALS_SAME: () => "ضريبتها بالريال مكتوبة بالرقم نفسه الذي بعملة الفاتورة",
 };
@@ -70,7 +76,11 @@ const NOT_MONEY = new Set(["CATEGORY_RATE", "CATEGORY_CODE", "S_WITH_REASON", "E
   // a category with no line in the breakdown, alone: had it carried VAT, the VAT totals would differ and the row would have riyals
   "VAT_CATEGORY_MISSING"]);
 /** a missing field that carries money (a VAT total, the tax currency or its rate) leaves the amount open too */
-const MONEY_RULES = /\[(BR-53|BR-KSA-68|BR-KSA-87|BR-1[2-5]|BR-CO-1[3-6])\]/;
+// a missing field the money hangs on: a total, an allowance's or charge's amount or category, a breakdown's figures or rate, a line's VAT, the
+// prepayment's details (BR-KSA-73/75: the prepaid amount deducted can't be checked without them; quality 2026-12-26), the tax currency and its rate
+const MONEY_RULES = /\[(BR-53|BR-KSA-68|BR-KSA-87|BR-1[2-5]|BR-CO-1[3-6]|BR-3[12]|BR-3[67]|BR-4[1-8]|BR-KSA-5[23]|BR-KSA-7[35]|BR-KSA-EN16931-0[45])\]/;
+/** a rate in question: the money then depends on which rate the supply is under */
+const RATE_CODES = new Set(["CATEGORY_RATE", "S_WITH_REASON", "CATEGORY_CODE"]);
 const moneyOpen = (f: Finding) => delta(f) === null && (f.code === "MISSING_FIELD" ? MONEY_RULES.test(f.ar) : !NOT_MONEY.has(f.code));
 export const isDuplicate = (f: Finding) => f.code === "DUPLICATE";
 /** each invoice uploaded more than once, with its files */
@@ -98,17 +108,25 @@ export function invoiceRows(faults: Finding[]): InvoiceRow[] {
     const foreign = !amount && foreignAmount ? { amount: foreignAmount, currency: inOther[0].currency! } : undefined;
     const first = items[0];
     const unit = (f: Finding) => (f.currency && !NOT_MONEY.has(f.code) ? ` ${f.currency}` : "");
-    const said = causes.map(c => { const w = plain(c.lead); return c.lead.says !== undefined && c.lead.should !== undefined ? `${w} (في الفاتورة ${money(c.lead.says)}${unit(c.lead)} والصحيح ${money(c.lead.should)}${unit(c.lead)})` : w; });
+    const said = causes.map(c => { const w = plain(c.lead); return !RATE_CODES.has(c.lead.code) && c.lead.says !== undefined && c.lead.should !== undefined ? `${w} (في الفاتورة ${money(c.lead.says)}${unit(c.lead)} والصحيح ${money(c.lead.should)}${unit(c.lead)})` : w; });
     const twice = of(items, "SAME_NUMBER_DIFFERENT"); const shown = twice ? amountsIn(twice.ar) : [];
     // one number on two invoices with other figures: which one stands is the supplier's to say, before anything is paid
-    const message = twice && causes.length === 1
+    const rateOpen = items.some(f => RATE_CODES.has(f.code));
+    const atF = items.find(f => f.atRate);
+    const rateCheck = atF?.atRate ? { rate: atF.atRate.rate, change: Math.round(Number(atF.atRate.vatChange) * 100), ...(atF.currency ? { currency: atF.currency } : {}) } : undefined;
+    const fx = (n: number) => `${sar(Math.abs(n))} ${rateCheck?.currency ?? "ريال"}`;
+    // a rate in question alone: which rate the supply is under is the supplier's to say; the comparison at the category's rate goes with it
+    const rateAsk = rateOpen && causes.every(c => RATE_CODES.has(c.lead.code))
+      ? `السلام عليكم، في فاتورتكم رقم ${first.invoice ?? key}: ${said.join("؛ و")}. نرجو تأكيد نوع التوريد ونسبته${rateCheck && rateCheck.change !== 0 ? `: إن كان بنسبة ${rateCheck.rate}% فنرجو إشعاراً ${rateCheck.change > 0 ? "مديناً" : "دائناً"} بفرق الضريبة (${fx(rateCheck.change)})، وإن كانت النسبة المكتوبة هي نسبته فنرجو فاتورة مصححة بفئة الضريبة المناسبة` : "، وفاتورة مصححة بفئة الضريبة ونسبتها المناسبتين"}. وشكراً لكم.`
+      : null;
+    const message = rateAsk ?? (twice && causes.length === 1
       ? `السلام عليكم، وصلتنا منكم فاتورتان برقم ${first.invoice ?? key} بمبلغين مختلفين${shown.length > 1 ? ` (${shown.map(v => `${v}${twice!.currency ? ` ${twice!.currency}` : ""}`).join(" و")})` : ""}. نرجو تأكيد الصحيحة منهما، وإلغاء الأخرى بإشعار دائن. وشكراً لكم.`
-      : `السلام عليكم، في فاتورتكم رقم ${first.invoice ?? key}: ${said.join("؛ و")}. نرجو إرسال إشعار دائن أو مدين يصححها، أو فاتورة مصححة. وشكراً لكم.`;
+      : `السلام عليكم، في فاتورتكم رقم ${first.invoice ?? key}: ${said.join("؛ و")}. نرجو إرسال إشعار دائن أو مدين يصححها، أو فاتورة مصححة. وشكراً لكم.`);
     // a category whose rate alone is written wrong leaves its taxable amount and VAT without lines: those follow from the rate, as for the riyals above
     // riyals known only from SAR figures: an invoice in another currency with no SAR difference has its own currency's figure, or none
-    const amountKnown = amount > 0 || (!foreign && !inOther.some(f => delta(f) !== null) && !items.filter(f => !(rateOnly && CATEGORY.has(f.code))).some(moneyOpen));
+    const amountKnown = amount > 0 || (!foreign && !rateOpen && !inOther.some(f => delta(f) !== null) && !items.filter(f => !(rateOnly && CATEGORY.has(f.code))).some(moneyOpen));
     const shownAmount = amount || foreign?.amount || 0; const shownSizes = amount ? sizes : otherSizes;
-    return { key, invoice: first.invoice, seller: first.seller, files: first.files, causes, amount, vat, withVat: Boolean(amount ? pay && delta(pay) : otherPay && delta(otherPay)), rounding: shownAmount > 0 && shownAmount <= 2 && shownSizes.every(d => d <= 2), message, amountKnown, ...(foreign ? { foreign } : {}) };
+    return { key, invoice: first.invoice, seller: first.seller, files: first.files, causes, amount, vat, withVat: Boolean(amount ? pay && delta(pay) : otherPay && delta(otherPay)), rounding: shownAmount > 0 && shownAmount <= 2 && shownSizes.every(d => d <= 2), message, amountKnown, rateOpen, ...(rateCheck ? { rateCheck } : {}), ...(foreign ? { foreign } : {}) };
   });
   // largest first; a halala or two at the end
   return rows.sort((a, b) => Number(a.rounding) - Number(b.rounding) || b.amount - a.amount || (b.foreign?.amount ?? 0) - (a.foreign?.amount ?? 0));

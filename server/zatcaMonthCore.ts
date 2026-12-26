@@ -127,7 +127,24 @@ export async function fileOf(bytes: Buffer, name: string): Promise<Filed> {
 /** `notice`: a question in its own group, about something that may well be right (coordinator 2026-12-25): never a fault, never in the VAT difference */
 /** currency: the currency its says/should are written in, given only when it is not SAR (an invoice in dollars: its figures are dollars, except its VAT
  *  total in SAR), so a screen never prints a dollar figure as riyals (coordinator 2026-12-26) */
-export type Finding = { level: "fault" | "question"; notice?: true; more?: string[]; code: string; files: string[]; seller?: string; invoice?: string; detail: string; ar: string; says?: string; should?: string; currency?: string };
+/** atRate: on an invoice's first CATEGORY_RATE, what its lines' VAT would be at their category's rate (15% for S, 0% for the others): a comparison the
+ *  screen shows, never a verdict, since some supplies really are zero-rated (coordinator 2026-12-26, after quality) */
+export type Finding = { level: "fault" | "question"; notice?: true; more?: string[]; code: string; files: string[]; seller?: string; invoice?: string; detail: string; ar: string; says?: string; should?: string; currency?: string;
+  atRate?: { rate: string; vatChange: string } };
+/** What the VAT would be at the category's rate, minus what the invoice states, in the invoice's currency: S at 15%, Z, E and O at 0%. From the VAT
+ *  breakdown where one of its rates is off its category's, else from the lines (each rounded half up). `five` asks the same of S at 5% (RATE_FIVE).
+ *  Null when nothing is off. A comparison for the screen, never a verdict: some supplies really are zero-rated. */
+function vatAtCategoryRate(r: { lines: Array<{ net: string; category: string; rate: string }>; vatByRate: Array<{ category: string; rate: string; taxable: string; vat: string }> }, five: boolean): { rate: string; vatChange: string } | null {
+  const want = (cat: string, p: number) => (cat === "S" ? (five ? (p === 5 ? 15 : null) : p === 15 || p === 5 ? null : 15) : five ? null : p !== 0 ? 0 : null);
+  const sum = (rows: Array<{ base: number; cat: string; p: number; vat?: number }>) => {
+    let change = 0; let target: number | null = null; let any = false;
+    for (const x of rows) { const w = want(x.cat, x.p); if (w === null || !Number.isFinite(x.base) || !Number.isFinite(x.p)) continue;
+      any = true; target ??= w; change += Math.round(x.base * w) - (x.vat !== undefined && Number.isFinite(x.vat) ? Math.round(x.vat * 100) : Math.round(x.base * x.p)); }
+    return any ? { rate: String(target), vatChange: (change / 100).toFixed(2) } : null;
+  };
+  return sum(r.vatByRate.map(b => ({ base: Number(b.taxable), cat: b.category, p: Number(b.rate), vat: Number(b.vat) })))
+    ?? sum(r.lines.map(l => ({ base: Number(l.net), cat: l.category, p: Number(l.rate) })));
+}
 /** the currency a check's figures are in: the invoice's own, except the VAT total in the tax currency (its detail says «the VAT total in SAR») */
 const figuresIn = (c: ZatcaCheck, invoiceCurrency: string | null) => { const cur = c.code === "VAT_TOTAL_TAX_CURRENCY" || c.code === "VAT_TOTAL_NO_RATE" ? /VAT total in ([A-Z]{3})\b/.exec(c.detail)?.[1] ?? null : invoiceCurrency; return cur && cur !== "SAR" ? { currency: cur } : {}; };
 // what each finding says, in Arabic, with its own figures (computed by us, then as the file states it)
@@ -192,6 +209,13 @@ export function monthOf(files: Filed[]): MonthReport {
   for (const f of exact) for (const c of f.result.checks.filter((x: ZatcaCheck) => !x.ok))
     findings.push({ level: c.level ?? "fault", code: c.code, files: [f.name], seller: f.result.invoice.sellerName ?? undefined, invoice: f.result.invoice.id ?? undefined, ...(c.computed !== undefined && c.stated !== undefined ? { says: c.stated, should: c.computed, ...figuresIn(c, f.result.invoice.currency) } : {}), detail: c.computed !== undefined ? `${c.detail}: ${c.computed} / ${c.stated}` : c.detail,
       ar: `${c.line ? `السطر ${c.line}: ` : ""}${c.code === "MISSING_FIELD" && c.rule && FIELD_AR[c.rule] ? `ناقص: ${FIELD_AR[c.rule]}` : AR[c.code] ?? c.code}${c.computed !== undefined && c.stated !== undefined ? `: ${ARITHMETIC_CODES.has(c.code) ? "المحسوب" : "المطلوب"} ${c.computed} والمكتوب ${c.stated}` : c.stated ? `: ${c.stated}` : ""}${c.level === "question" && HALALA_CODES.has(c.code) ? " (فرق هللات قليلة: قد يكون تقريباً على مستوى السطر)" : ""}${c.rule && /^BR-|^VAT-LAW/.test(c.rule) ? ` [${c.rule}]` : ""}` });
+  for (const f of exact) {
+    for (const code of ["CATEGORY_RATE", "RATE_FIVE"]) {
+      const first = findings.find(x => x.code === code && x.files.length === 1 && x.files[0] === f.name);
+      const at = first ? vatAtCategoryRate(f.result, code === "RATE_FIVE") : null;
+      if (first && at) first.atRate = at;
+    }
+  }
   // the same seller and invoice number: the same figures twice is the same invoice twice; other figures under one number is a difference
   const byNumber = new Map<string, typeof exact>();
   for (const f of exact) { const k = `${f.result.invoice.sellerVat}|${f.result.invoice.id}|${f.result.invoice.document}`; byNumber.set(k, [...(byNumber.get(k) ?? []), f]); }

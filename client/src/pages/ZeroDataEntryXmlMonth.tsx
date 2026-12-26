@@ -67,6 +67,14 @@ function Nums({ says, should, label = "الصحيح", cur }: { says?: string; sh
   return <dl className="zx-nums"><div><dt>في الفاتورة</dt><dd dir="ltr">{says === undefined ? "غير موجود" : <>{money(says)}{unit}</>}</dd></div><div><dt>{label}</dt><dd dir="ltr">{should === undefined ? "—" : <>{money(should)}{unit}</>}</dd></div></dl>;
 }
 /** a finding's figures are money in another currency (a rate or a count carries none) */
+/** the VAT at a category's own rate, beside the rate written: a comparison, never a verdict (some supplies really are zero-rated) */
+function compareAt(at: { rate: string; change: number; currency?: string }) {
+  const unit = at.currency ?? "ريال";
+  return at.change === 0
+    ? `ضريبة الفاتورة تساوي نسبة ${Number(at.rate)}% من المبلغ الخاضع، والنسبة المكتوبة وحدها لا تناسب الفئة.`
+    : `للمقارنة: بنسبة ${Number(at.rate)}% تكون الضريبة والمبلغ المستحق ${at.change > 0 ? "أكثر" : "أقل"} بـ ${sar(Math.abs(at.change))} ${unit}.`;
+}
+const RATE_LEADS = new Set(["CATEGORY_RATE", "S_WITH_REASON", "CATEGORY_CODE"]);
 const curOf = (f: Finding) => (f.currency && f.code !== "CATEGORY_RATE" && f.code !== "PERCENT_FORM" ? f.currency : undefined);
 function Row({ r }: { r: InvoiceRow }) {
   const lead = r.causes[0];
@@ -74,14 +82,14 @@ function Row({ r }: { r: InvoiceRow }) {
     <details className="zx-row" data-invoice={r.invoice ?? r.key}>
       <summary>
         <span className="zx-row-main"><span className="zx-row-top"><b>{r.invoice ?? r.key}</b> · <bdi>{r.seller}</bdi></span><span className="zx-cause">{plain(lead.lead)}{r.causes.length > 1 ? `، و${count(r.causes.length - 1, "سبب آخر", "سببان آخران", "أسباب أخرى", "سبباً آخر")}` : ""}</span></span>
-        {r.amount ? <span className="zx-amount" dir="ltr">{sar(r.amount)}<small>{r.withVat ? "ريال، الفرق شامل الضريبة" : "ريال"}</small></span> : r.foreign ? <span className="zx-amount" dir="ltr" data-amount-currency={r.foreign.currency}>{sar(r.foreign.amount)}<small>{r.foreign.currency}{r.withVat ? "، الفرق شامل الضريبة" : ""}</small></span> : r.amountKnown ? <span className="zx-amount is-right">المبلغ صحيح</span> : <span className="zx-amount is-open" data-amount-open>المبلغ غير مؤكد</span>}
+        {r.amount ? <span className="zx-amount" dir="ltr">{sar(r.amount)}<small>{r.withVat ? "ريال، الفرق شامل الضريبة" : "ريال"}</small></span> : r.foreign ? <span className="zx-amount" dir="ltr" data-amount-currency={r.foreign.currency}>{sar(r.foreign.amount)}<small>{r.foreign.currency}{r.withVat ? "، الفرق شامل الضريبة" : ""}</small></span> : r.rateOpen ? <span className="zx-amount is-open" data-rate-check>النسبة تحتاج تحققاً</span> : r.amountKnown ? <span className="zx-amount is-right">المبلغ صحيح</span> : <span className="zx-amount is-open" data-amount-open>المبلغ غير مؤكد</span>}
       </summary>
       <div className="zx-open">
         <p className="zx-name" dir="ltr">{r.files.join("، ")}</p>
         {r.causes.map((c, i) => { const w = words(c.lead.ar); return (
           <div key={i} className="zx-diff">
             <p>{w.text}</p>
-            <Nums says={c.lead.says} should={c.lead.should} cur={curOf(c.lead)} />
+            <Nums says={c.lead.says} should={c.lead.should} cur={curOf(c.lead)} label={RATE_LEADS.has(c.lead.code) ? "نسبة الفئة" : undefined} />
             {w.rule && <p className="zx-rule" dir="ltr">{w.rule}</p>}
             {c.follows.length > 0 && (
               <details className="zx-follows" data-follows={c.follows.length}>
@@ -91,7 +99,8 @@ function Row({ r }: { r: InvoiceRow }) {
             )}
           </div>
         ); })}
-        <p className="zx-todo"><b>ما العمل:</b> {r.amount || r.foreign ? "اطلب من المورد إشعاراً دائناً أو مديناً يصححها قبل أن تخصم ضريبتها أو تدفعها." : r.amountKnown ? "المبلغ صحيح، لكن الفاتورة لا تطابق المعيار: اطلب نسخة مصححة." : "لا تدفعها ولا تخصم ضريبتها قبل أن يؤكد المورد المبلغ الصحيح."}</p>
+        {r.rateCheck && <p className="zx-compare" data-rate-compare>{compareAt(r.rateCheck)}</p>}
+        <p className="zx-todo"><b>ما العمل:</b> {r.rateOpen && !r.amount && !r.foreign ? "بعض التوريدات صفرية أو معفاة فعلاً، فلا نقول إن الفاتورة صحيحة ولا إنها خطأ. تأكد من المورد من نوع التوريد ونسبته قبل أن تدفعها أو تخصم ضريبتها." : r.amount || r.foreign ? "اطلب من المورد إشعاراً دائناً أو مديناً يصححها قبل أن تخصم ضريبتها أو تدفعها." : r.amountKnown ? "المبلغ صحيح، لكن الفاتورة لا تطابق المعيار: اطلب نسخة مصححة." : "لا تدفعها ولا تخصم ضريبتها قبل أن يؤكد المورد المبلغ الصحيح."}</p>
         <blockquote className="zx-msg">{r.message}</blockquote>
         <Copy id={r.invoice ?? r.key} text={r.message} />
       </div>
@@ -245,6 +254,7 @@ export default function ZeroDataEntryXmlMonth({ promiseLang: asked }: { promiseL
                   <p className="zx-file"><b>{f.invoice ?? invoiceOfFile(f.files[0]) ?? <span dir="ltr">{f.files.join("، ")}</span>}</b>{f.seller && <> · <bdi>{f.seller}</bdi></>}</p>
                   <p>{w.text}</p>
                   <Nums says={f.says} should={f.should} label="المحسوب" cur={curOf(f)} />
+                  {f.atRate && <p className="zx-compare" data-rate-compare>{compareAt({ rate: f.atRate.rate, change: Math.round(Number(f.atRate.vatChange) * 100), ...(f.currency ? { currency: f.currency } : {}) })}</p>}
                   <p className="zx-todo"><b>ما العمل:</b> تأكد من المورد. إن كان صحيحاً فلا شيء عليك.</p>
                   {view.questions.length > 1 && (
                     <div className="zx-nav">

@@ -56,8 +56,34 @@ describe("advice the data supports", () => {
     expect(sarVat.currency).toBeUndefined();
     expect(view.faults.filter(f => f.files.includes("U-721.xml") && f.code !== "VAT_TOTAL_TAX_CURRENCY" && f.says !== undefined).every(f => f.currency === "USD")).toBe(true);
   });
-  it("a fault that says nothing of the money, like a rate written wrong, keeps «المبلغ صحيح»", async () => {
+  it("no row whose rate is in question says «المبلغ صحيح», in the try-out month or these files", async () => {
     const view = (await import("../../../scripts/zde-xml-screen/view.json")).default as unknown as { faults: never };
-    expect(invoiceRows(view.faults).find(r => r.invoice === "MD-1181")!.amountKnown).toBe(true);
+    for (const rows of [invoiceRows(view.faults), invoiceRows((await month()).faults as never)]) expect(rows.filter(r => r.rateOpen && !r.amount && r.amountKnown)).toEqual([]);
+  });
+  // quality 2026-12-26: a standard invoice whose only fault is its rate said «المبلغ صحيح», though at 15% its VAT and payable both change
+  it("lines, breakdown and totals that all add up at 10%: the rate needs checking, with the VAT at 15% as a comparison", async () => {
+    const row = invoiceRows((await month()).faults as never).find(r => r.invoice === "R-730")!;
+    expect(row.amount).toBe(0); expect(row.amountKnown).toBe(false); expect(row.rateOpen).toBe(true);
+    // 15% of the breakdown's taxable 28,784.35 is 4,317.65; the invoice states 2,878.44
+    expect(row.rateCheck).toEqual({ rate: "15", change: 143921 });
+    expect(row.message).toContain("مكتوبة 10%، وفئتها تكون بنسبة 15%");
+    expect(row.message).toContain("إشعاراً مديناً بفرق الضريبة (1,439.21 ريال)");
+    expect(row.message).not.toMatch(/والصحيح/);
+  });
+  it("the same at 0%: never «right», since some supplies are zero-rated; the comparison at 15%", async () => {
+    const row = invoiceRows((await month()).faults as never).find(r => r.invoice === "R-731")!;
+    expect(row.amountKnown).toBe(false); expect(row.rateOpen).toBe(true);
+    expect(row.rateCheck).toEqual({ rate: "15", change: 10884 });
+    expect(row.message).toContain("فاتورة مصححة بفئة الضريبة المناسبة");
+  });
+  it("a breakdown whose rate is written 10% while its VAT is 15% of its taxable: the rate needs checking, with no difference", async () => {
+    const view = (await import("../../../scripts/zde-xml-screen/view.json")).default as unknown as { faults: never };
+    const md = invoiceRows(view.faults).find(r => r.invoice === "MD-1181")!;
+    expect(md.rateOpen).toBe(true); expect(md.amountKnown).toBe(false); expect(md.rateCheck).toEqual({ rate: "15", change: 0 });
+  });
+  it("a prepaid amount deducted with no prepayment details: the amount is open", async () => {
+    const row = invoiceRows((await month()).faults as never).find(r => r.invoice === "P-740")!;
+    expect(row.causes.map(c => c.lead.code)).toEqual(["MISSING_FIELD"]);
+    expect(row.amountKnown).toBe(false); expect(row.rateOpen).toBe(false);
   });
 });

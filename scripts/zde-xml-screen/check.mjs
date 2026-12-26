@@ -145,6 +145,8 @@ for (const width of [360, 1440]) {
     const badge = inv => row(inv)?.querySelector(".zx-amount")?.textContent ?? null;
     return { dup: [...document.querySelectorAll("[data-duplicates] [data-duplicate]")].map(e => e.getAttribute("data-duplicate")), dupText: document.querySelector("[data-duplicates]")?.textContent ?? "",
       dupRow: Boolean(row("D-501")), dupCopy: document.querySelectorAll("[data-duplicates] .zx-copy").length, n610: badge("N-610"), u720: badge("U-720"), u721: badge("U-721"), u722: badge("U-722"),
+      r730: badge("R-730"), r731: badge("R-731"), p740: badge("P-740"),
+      r730open: (() => { const r = row("R-730"); if (!r) return null; r.open = true; return { compare: r.querySelector("[data-rate-compare]")?.textContent ?? "", todo: r.querySelector(".zx-todo")?.textContent ?? "", msg: r.querySelector(".zx-msg")?.textContent ?? "", label: r.querySelector(".zx-nums div:last-child dt")?.textContent ?? "" }; })(),
       u722open: (() => { const r = row("U-722"); if (!r) return null; r.open = true; return { nums: [...r.querySelectorAll(".zx-nums dd")].map(d => d.textContent), msg: r.querySelector(".zx-msg")?.textContent ?? "" }; })(),
       back: document.querySelector('[data-fig="back"] b')?.textContent, fine: document.querySelector('[data-fig="fine"] b')?.textContent,
       wide: document.documentElement.scrollWidth > innerWidth + 1 };
@@ -155,7 +157,11 @@ for (const width of [360, 1440]) {
   if (!/ريال/.test(got.u721 ?? "")) fail("the dollar invoice with a rate has its riyals", width, got);
   // a dollar difference is shown in dollars, in the row, its figures and its supplier message: never beside «ريال» (coordinator 2026-12-26)
   if (!/USD/.test(got.u722 ?? "") || /ريال/.test(got.u722 ?? "") || !got.u722open?.nums.length || !got.u722open.nums.every(n => /USD/.test(n)) || !/USD/.test(got.u722open.msg) || /ريال/.test(got.u722open.msg)) fail("a dollar difference shown as riyals", width, got.u722, got.u722open);
-  if (got.back !== "4" || got.fine !== "1") fail("the figures with a duplicate", width, got);
+  // a rate off its category's with nothing else wrong: «النسبة تحتاج تحققاً» and the VAT at 15% beside it, never «المبلغ صحيح» (quality 2026-12-26)
+  if (got.r730 !== "النسبة تحتاج تحققاً" || got.r731 !== "النسبة تحتاج تحققاً" || got.p740 !== "المبلغ غير مؤكد") fail("«المبلغ صحيح» on a rate in question or a prepayment unchecked", width, got);
+  if (!/بنسبة 15% تكون الضريبة والمبلغ المستحق أكثر بـ 1,439.21 ريال/.test(got.r730open?.compare ?? "") || !/فلا نقول إن الفاتورة صحيحة ولا إنها خطأ/.test(got.r730open?.todo ?? "") || /المبلغ صحيح|والصحيح/.test((got.r730open?.todo ?? "") + (got.r730open?.msg ?? "")) || got.r730open?.label !== "نسبة الفئة") fail("the rate in question's comparison", width, got.r730open);
+  if (width === 360) { await page.locator('[data-invoice="R-730"]').screenshot({ path: path.join(out, "rate-check-ar.png") }); }
+  if (got.back !== "7" || got.fine !== "1") fail("the figures with a duplicate", width, got);
   if (got.wide || errs.length) fail("advice screen", width, got.wide, errs);
   await page.locator("[data-duplicates]").screenshot({ path: path.join(out, `duplicates-ar-${width}.png`) });
   await page.locator('[data-faults] [data-invoice="N-610"]').click(); await page.locator('[data-faults] [data-invoice="N-610"]').screenshot({ path: path.join(out, `same-number-ar-${width}.png`) });

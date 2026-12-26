@@ -95,6 +95,7 @@
 .zx-fname { overflow-wrap: anywhere; }
 .zx-file b, .zx-file span { overflow-wrap: anywhere; min-width: 0; }
 .zx-amount.is-right { color: var(--zx-ink-2); font-weight: 600; font-size: .85rem; }
+.zx-compare { margin: .35rem 0 0; color: var(--zx-ask-ink); font-size: .9rem; }
 .zx-amount.is-open { color: var(--zx-ask-ink); font-weight: 700; font-size: .85rem; }
 .zx-takes { margin: 0 0 12px; color: var(--zx-soft); }
 .zx-drop { margin: 0 0 12px; }
