@@ -100,13 +100,13 @@ export const TRYOUTS: readonly Tryout[] = [
   },
   {
     // the whole book, version b: 2026-12-25a passed on accuracy but most of its percentage questions were not in the sixth-grade book (coordinator, 2026-12-25)
-    id: "EXAM_BUILDER", need: "education", roles: ["operations"], sectors: ["small_business"], open: true,
+    id: "EXAM_BUILDER", need: "education", roles: [], sectors: [], open: true,
     name: { ar: "Exam Builder — منشئ الاختبارات", en: "Exam Builder" },
     outcome: w("اختبار رياضيات للصف السادس بنماذج مختلفة، ومفتاح إجابة محسوب", "A sixth-grade maths exam in different versions, with a worked-out answer key"),
     outputs: [w("ورقة Word لكل طالب بأرقام مختلفة", "A Word paper for each pupil, with different numbers"), w("ملف للمعلم فيه المفتاح ومعنى كل خطأ", "A teacher's file with the key and what each mistake means"), w("الدرجات والوقت المتوقع", "Marks and expected time")],
   },
   {
-    id: "TEACHER_KIT", need: "education", roles: ["operations"], sectors: ["small_business"],
+    id: "TEACHER_KIT", need: "education", roles: [], sectors: [],
     name: { ar: "Teacher Kit — حقيبة المعلم", en: "Teacher Kit" },
     outcome: w("من درجات الاختبار إلى حصة الغد: ماذا تعيد شرحه، ولمن، وفي كم دقيقة", "From test marks to tomorrow's lesson: what to teach again, to whom, and for how many minutes"),
     outputs: [w("المهارة الأضعف ومن يحتاجها", "The weakest skill and who needs it"), w("خطة الحصة بالدقيقة", "The lesson by the minute"), w("مجموعات متوازنة", "Balanced groups")],
