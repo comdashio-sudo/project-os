@@ -59,11 +59,11 @@ describe("the store's automatic sales assistant (owner, 2026-12-26)", () => {
 
   it("what it does not understand is asked again, then goes to us as one message with everything they wrote", () => {
     const box = open();
-    write(box, "أحتاج ترجمة عقد قديم");
+    write(box, "أحتاج مصمم شعار لمحلي");
     expect(result(box)).toBeNull();
     tap(box, "as-written");
     expect(result(box)?.dataset.result).toBe("custom");
-    expect(box.querySelector<HTMLTextAreaElement>('[data-lead-form="STORE"] textarea')!.value).toContain("أحتاج ترجمة عقد قديم");
+    expect(box.querySelector<HTMLTextAreaElement>('[data-lead-form="STORE"] textarea')!.value).toContain("أحتاج مصمم شعار لمحلي");
   });
 
   it("a service that is not open shows no price, says what it waits for, and offers to tell them", () => {

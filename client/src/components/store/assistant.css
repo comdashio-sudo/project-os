@@ -22,10 +22,12 @@
 .sa-fits:empty{display:none}
 .sa-card .sa-fits{display:flex;flex-wrap:wrap;gap:10px;color:var(--dashio-aqua);font-weight:700}
 .sa-card{--sv:var(--dashio-aqua)}
+.sa-card .sl-ctas{margin:4px 0}
 .sa-scope{display:grid;gap:16px}
 .sa-scope ul{margin:0;padding-inline-start:18px;list-style:disc;color:var(--sl-soft);line-height:1.8}
 .sa-instead{display:grid;gap:8px;justify-items:start;padding-top:14px;border-top:1px solid var(--sl-line)}
 .sa-order{margin:0}
+.sa-step,.sa-order{scroll-margin-top:136px} /* under the store's sticky bar */
 .sa-box{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding-top:14px;border-top:1px solid var(--sl-line)}
 .sa-again{justify-self:start;min-height:44px;padding:0 4px;border:0;background:none;color:var(--sl-soft);font-family:inherit;font-size:15px;text-decoration:underline;text-underline-offset:5px;cursor:pointer}
 @media (min-width:760px){
