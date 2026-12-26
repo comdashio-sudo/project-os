@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { FIRST, INSTEAD, NEEDS, NEW_TALK, QUESTIONS, aim, describe as custom, nextQuestion, noteOf, numberFor, pick, reachable, understand, type Talk, type Target } from "./salesAssistant";
+import { FIRST, INSTEAD, LIMITS, NEEDS, NEW_TALK, QUESTIONS, aim, countsIn, describe as custom, nextQuestion, noteOf, numberFor, outcome, pick, reachable, understand, type Facts, type Measure, type Talk, type Target } from "./salesAssistant";
 import { salesCatalog, salesLine } from "./salesCatalog";
-import { STORE_SERVICES } from "./storeServices";
+import { STORE_SERVICES, serviceById } from "./storeServices";
+import { SERVICE_PAGES } from "./storeServicePages";
 
 // Owner's order 2026-12-26 (the store's automatic sales assistant): it leads only to what the store really shows, never invents a price, and asks again
 // instead of guessing.
@@ -44,12 +45,12 @@ describe("where the assistant leads", () => {
   it("«available today instead» is never itself closed", () => {
     for (const [id, target] of Object.entries(INSTEAD)) if (isItem(target)) expect(["order", "quote", "try", "sale"], `${id} → ${target.id}`).toContain(salesLine(target.kind, target.id)!.state);
   });
-  it("every priced service can be reached by taps alone, in four questions at most", () => {
+  it("every priced service can be reached by taps alone, in five questions at most", () => {
     const found = new Set<string>();
     const walk = (talk: Talk, depth: number) => {
       const question = nextQuestion(talk);
-      if (!question) { if (talk.target) found.add(idOf(talk.target)); return; }
-      expect(depth, question.id).toBeLessThan(4);
+      if (!question) { const reached = outcome(talk); if (reached && !reached.over.length) found.add(idOf(reached.target)); return; }
+      expect(depth, question.id).toBeLessThan(5);
       for (const choice of question.choices) walk(pick(talk, question, choice.id), depth + 1);
     };
     walk(NEW_TALK, 0);
@@ -62,11 +63,74 @@ describe("where the assistant leads", () => {
     }
   });
   it("a number at «how many» picks the size it falls in", () => {
-    const size = nextQuestion(aim(NEW_TALK, { kind: "need", id: "docs" }))!;
-    expect(size.id).toBe("docs-size");
-    expect(["80", "٢٠٠ صف", "501", "كم السعر", "0"].map(words => numberFor(size, words))).toEqual(["100", "500", "over", null, null]);
+    const rows = QUESTIONS.find(question => question.id === "docs-rows")!;
+    expect(["80", "٢٠٠ صف", "501", "5,000", "كم السعر", "0"].map(words => numberFor(rows, words))).toEqual(["100", "500", "over-500", "over-500", null, null]);
+    expect(numberFor(NEEDS.docs, "80 فاتورة")).toBe("over-12");
     expect(numberFor(FIRST, "80")).toBeNull();
+    expect(numberFor(QUESTIONS.find(question => question.id === "data")!, "3")).toBeNull();
   });
+});
+
+// Coordinator, 2026-12-26: a visitor with 80 invoices was told «this one fits» for a package of 12 pages. Every limit the store writes is checked now, on both sides.
+describe("the limits of every written price", () => {
+  const talk = (id: string, facts: Facts, words: string[] = []): Talk => ({ ...NEW_TALK, target: { kind: "service", id }, facts, words });
+  /** What the assistant offers for these counts: a service at its written price, or the first count that no written price covers. */
+  const offer = (id: string, facts: Facts, words?: string[]) => { const reached = outcome(talk(id, facts, words))!; return reached.over.length ? `quote:${reached.over.join(",")}` : idOf(reached.target); };
+
+  it("80 invoices are never offered the 12-page package, tapped or typed, in any of the languages", () => {
+    for (const words of ["عندي 80 فاتورة pdf ابغاها في اكسل", "ثمانين فاتورة إلى اكسل", "٨٠ فاتورة إلى Excel", "I have 80 PDF invoices to put in Excel", "80 انوائس PDF کو Excel میں چاہییں"]) {
+      let going = aim({ ...NEW_TALK, words: [words] }, understand(words).targets[0]);
+      const asked: string[] = [];
+      for (let question = nextQuestion(going); question; question = nextQuestion(going)) { asked.push(question.id); going = pick(going, question, question.choices[0].id); }
+      expect(asked, words).toEqual(["docs-rows", "docs-source"]); // the pages are known to be more than 12 and are not asked
+      expect(outcome(going), words).toMatchObject({ target: { id: "DOCS_TO_EXCEL" }, over: [] });
+      expect(outcome({ ...going, facts: { ...going.facts, layouts: 2 } })?.over, words).toEqual(["layouts"]);
+    }
+  });
+
+  // [service, count, at the limit → offered, just over → offered]
+  const EDGES: readonly (readonly [string, Measure, string, string])[] = [
+    ["DOCS_TO_EXCEL_100", "pages", "DOCS_TO_EXCEL_100", "DOCS_TO_EXCEL"], ["DOCS_TO_EXCEL_100", "rows", "DOCS_TO_EXCEL_100", "DOCS_TO_EXCEL"], ["DOCS_TO_EXCEL_100", "columns", "DOCS_TO_EXCEL_100", "DOCS_TO_EXCEL"],
+    ["DOCS_TO_EXCEL_100", "layouts", "DOCS_TO_EXCEL_100", "quote:layouts"], ["DOCS_TO_EXCEL_100", "handwritten", "DOCS_TO_EXCEL_100", "quote:handwritten"], ["DOCS_TO_EXCEL_100", "recurring", "DOCS_TO_EXCEL_100", "quote:recurring"],
+    ["DOCS_TO_EXCEL", "rows", "DOCS_TO_EXCEL", "quote:rows"], ["DOCS_TO_EXCEL", "layouts", "DOCS_TO_EXCEL_100", "quote:layouts"], ["DOCS_TO_EXCEL", "handwritten", "DOCS_TO_EXCEL_100", "quote:handwritten"], ["DOCS_TO_EXCEL", "recurring", "DOCS_TO_EXCEL_100", "quote:recurring"],
+    ["P6_SMALL", "activities", "P6_SMALL", "P6_MEDIUM"], ["P6_SMALL", "loaded", "P6_SMALL", "P6_MEDIUM"], ["P6_MEDIUM", "activities", "P6_MEDIUM", "quote:activities"],
+    ["P6_MONTHLY_UPDATE", "activities", "P6_MONTHLY_UPDATE", "quote:activities"], ["P6_MONTHLY_UPDATE", "extension", "P6_MONTHLY_UPDATE", "quote:extension"],
+    ["POWER_BI_ONE_PAGE", "views", "POWER_BI_ONE_PAGE", "POWER_BI"], ["POWER_BI_ONE_PAGE", "files", "POWER_BI_ONE_PAGE", "quote:files"], ["POWER_BI_ONE_PAGE", "systems", "POWER_BI_ONE_PAGE", "quote:systems"],
+    ["POWER_BI", "views", "POWER_BI", "quote:views"], ["POWER_BI", "files", "POWER_BI_ONE_PAGE", "quote:files"], ["POWER_BI", "systems", "POWER_BI_ONE_PAGE", "quote:systems"],
+    ["EXCEL_DASHBOARD", "files", "EXCEL_DASHBOARD", "quote:files"], ["EXCEL_DASHBOARD", "systems", "EXCEL_DASHBOARD", "quote:systems"],
+    ["DIGITAL_FORMS", "forms", "DIGITAL_FORMS", "quote:forms"], ["SMALL_AUTOMATION", "jobs", "SMALL_AUTOMATION", "quote:jobs"], ["APPS_SCRIPT_TASK", "jobs", "APPS_SCRIPT_TASK", "quote:jobs"],
+    ["TECHNICAL_TRANSLATION", "pages", "TECHNICAL_TRANSLATION", "quote:pages"], ["TECHNICAL_TRANSLATION", "stamped", "TECHNICAL_TRANSLATION", "quote:stamped"],
+  ];
+  it.each(EDGES)("%s by %s: at the limit %s, one more %s", (id, measure, at, more) => {
+    const most = LIMITS[id][measure]!;
+    expect(offer(id, { [measure]: most })).toBe(at);
+    expect(offer(id, { [measure]: most + 1 })).toBe(more);
+    expect(offer(id, { [measure]: Infinity })).not.toBe(id); // «I don't know» is never taken for a small number
+  });
+  it("the table above holds every limit, and every limit of a count stands in the store's own words for that service", () => {
+    const listed = Object.entries(LIMITS).flatMap(([id, facts]) => Object.keys(facts).map(measure => `${id}.${measure}`));
+    expect(EDGES.map(([id, measure]) => `${id}.${measure}`).sort()).toEqual(listed.sort());
+    for (const [id, facts] of Object.entries(LIMITS)) {
+      const page = SERVICE_PAGES[id], text = [serviceById(id)!.name.ar, ...page.gets.map(one => one.ar), ...page.needs.map(one => one.ar), page.outside.ar].join(" ").replace(/,/g, "");
+      for (const most of Object.values(facts)) if (most > 1) expect(text, `${id}: ${most}`).toMatch(new RegExp(`(^|\\D)${most}(\\D|$)`));
+    }
+    const said = (id: string) => [...SERVICE_PAGES[id].gets, ...SERVICE_PAGES[id].needs, SERVICE_PAGES[id].outside].map(one => one.ar).join(" ");
+    // the limits that are words, not numbers
+    for (const [id, words] of [["DOCS_TO_EXCEL_100", ["خط اليد", "أكثر من شكل للجدول", "التكرار كل شهر"]], ["DOCS_TO_EXCEL", ["المتكرر كل شهر"]], ["P6_SMALL", ["تحميل الموارد والتكلفة"]], ["P6_MONTHLY_UPDATE", ["لمطالبة تمديد مدة"]], ["POWER_BI_ONE_PAGE", ["صفحة Power BI واحدة", "ملف Excel واحد"]], ["POWER_BI", ["مصدر بيانات ثانٍ"]], ["EXCEL_DASHBOARD", ["ربط الملف بأنظمة أخرى"]], ["SMALL_AUTOMATION", ["أكثر من سير عمل واحد"]], ["APPS_SCRIPT_TASK", ["أكثر من مهمة واحدة"]], ["TECHNICAL_TRANSLATION", ["ليست ترجمة معتمدة بختم"]]] as const) for (const word of words) expect(said(id), id).toContain(word);
+  });
+  it("reads counts out of the visitor's words, and a tap never hides a larger one they wrote", () => {
+    expect(countsIn("مئتين صف و 15 عمود")).toEqual({ rows: 200, columns: 15 });
+    expect(countsIn("3 آلاف صف")).toEqual({ rows: 3000 });
+    expect(countsIn("1,200 activities")).toEqual({ activities: 1200 });
+    expect(countsIn("متجري في الرياض")).toEqual({});
+    expect(offer("DOCS_TO_EXCEL_100", { rows: 100 }, ["عندي 700 صف"])).toBe("quote:rows");
+    expect(offer("DOCS_TO_EXCEL_100", {}, ["13 فاتورة"])).toBe("DOCS_TO_EXCEL");
+    expect(offer("DOCS_TO_EXCEL_100", {}, ["12 فاتورة"])).toBe("DOCS_TO_EXCEL_100");
+    expect(nextQuestion(talk("DOCS_TO_EXCEL_100", {}, ["12 فاتورة"]))?.id).toBe("docs-pages"); // 12 invoices may be 30 pages, so it asks
+    expect(offer("DOCS_TO_EXCEL_100", {}, ["فواتير من عدة موردين"])).toBe("quote:layouts");
+    expect(offer("DOCS_TO_EXCEL_100", {}, ["سندات مكتوبة بخط اليد"])).toBe("quote:handwritten");
+  });
+  it("a certified translation is not offered at all", () => { expect(outcome(talk("TECHNICAL_TRANSLATION", { stamped: 1 }))?.cannot).toBe(true); });
 });
 
 describe("the note the order carries", () => {
@@ -76,7 +140,7 @@ describe("the note the order carries", () => {
     const note = noteOf({ ...talk, words: ["عندي فواتير من ثلاثة موردين"] }, "ar", "خارج الحدود");
     expect(note).toContain("عندي فواتير من ثلاثة موردين");
     expect(noteOf({ ...talk, words: Array.from({ length: 9 }, () => "س".repeat(300)) }, "ar", "خارج الحدود").length).toBeLessThanOrEqual(500);
-    expect(noteOf({ ...talk, quote: true }, "ar", "خارج الحدود")).toContain("خارج الحدود");
+    expect(noteOf(talk, "ar", "خارج الحدود")).toContain("خارج الحدود");
     expect(custom(talk)).toMatchObject({ target: null, custom: true });
   });
 });

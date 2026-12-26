@@ -145,8 +145,11 @@ export function understand(text: string): Understanding {
 }
 
 // ── The questions ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-/** An answer to tap. `to`: where it leads; without it the answer only goes into the order's note. `quote`: outside a fixed price, so a price is written for it. */
-export type Choice = { id: string; say: ServiceWords; to?: Target; quote?: true };
+/** An answer to tap. `to`: where it leads; `facts`: the counts it gives, which decide the size and whether a written price holds (LIMITS). */
+/** What a written price depends on. Every one is a count; a yes or no is 1 or 0. */
+export type Measure = "pages" | "rows" | "columns" | "layouts" | "handwritten" | "recurring" | "activities" | "loaded" | "extension" | "views" | "files" | "systems" | "forms" | "jobs" | "stamped";
+export type Facts = Partial<Record<Measure, number>>;
+export type Choice = { id: string; say: ServiceWords; to?: Target; facts?: Facts };
 export type Question = { id: string; ask: ServiceWords; choices: readonly Choice[] };
 const w = (ar: string, en: string, ur: string): ServiceWords => ({ ar, en, ur });
 const named = (id: string): Choice => ({ id, say: (serviceById(id) ?? aiServiceById(id))!.name, to: serviceById(id) ? service(id) : ai(id) });
@@ -163,11 +166,10 @@ export const FIRST: Question = {
   ],
 };
 export const NEEDS: Readonly<Record<NeedId, Question>> = {
-  docs: { id: "docs-size", ask: w("كم صفاً تقريباً سيكون في الجدول؟ كل بند في الفاتورة صف.", "About how many rows will the table have? Each line of an invoice is a row.", "جدول میں تقریباً کتنی قطاریں ہوں گی؟ انوائس کی ہر مد ایک قطار ہے۔"), choices: [
-    { id: "100", say: w("حتى 100 صف", "Up to 100 rows", "100 قطاروں تک"), to: service("DOCS_TO_EXCEL_100") },
-    { id: "500", say: w("من 101 إلى 500", "101 to 500", "101 سے 500"), to: service("DOCS_TO_EXCEL") },
-    { id: "over", say: w("أكثر من 500", "More than 500", "500 سے زیادہ"), to: service("DOCS_TO_EXCEL"), quote: true },
-    { id: "unsure", say: w("لا أعرف العدد", "I don't know", "معلوم نہیں"), to: service("DOCS_TO_EXCEL_100") },
+  docs: { id: "docs-pages", ask: w("كم صفحة عندك تقريباً؟ كل فاتورة صفحة على الأقل.", "About how many pages do you have? Every invoice is at least one page.", "تقریباً کتنے صفحات ہیں؟ ہر انوائس کم از کم ایک صفحہ ہے۔"), choices: [
+    { id: "12", say: w("حتى 12 صفحة", "Up to 12 pages", "12 صفحات تک"), facts: { pages: 12 } },
+    { id: "over-12", say: w("أكثر من 12 صفحة", "More than 12 pages", "12 صفحات سے زیادہ"), facts: { pages: 13 } },
+    { id: "pages-unsure", say: w("لا أعرف", "I don't know", "معلوم نہیں"), facts: { pages: Infinity } },
   ] },
   automation: { id: "automation-what", ask: w("أي هذه أقرب إلى عملك؟", "Which of these is closest to your work?", "ان میں سے کون سا آپ کے کام کے قریب ہے؟"), choices: [
     { id: "flow", say: w("عمل كامل: فواتير أو طلبات أو مطابقة شهرية", "A whole job: invoices, requests or a monthly match", "پورا کام: انوائس، درخواستیں یا ماہانہ ملاپ"), to: service("SMALL_AUTOMATION") },
@@ -177,9 +179,8 @@ export const NEEDS: Readonly<Record<NeedId, Question>> = {
   ] },
   dashboard: { id: "dashboard-where", ask: w("أين تريد أن ترى اللوحة؟", "Where do you want to see it?", "آپ ڈیش بورڈ کہاں دیکھنا چاہتے ہیں؟"), choices: [
     { id: "excel", say: w("في Excel", "In Excel", "Excel میں"), to: service("EXCEL_DASHBOARD") },
-    { id: "bi1", say: w("Power BI، صفحة واحدة", "Power BI, one page", "Power BI، ایک صفحہ"), to: service("POWER_BI_ONE_PAGE") },
-    { id: "bi5", say: w("Power BI، حتى 5 صفحات", "Power BI, up to 5 pages", "Power BI، 5 صفحات تک"), to: service("POWER_BI") },
-    { id: "report", say: w("تقرير ثابت كل أسبوع أو شهر", "A fixed report every week or month", "ہر ہفتے یا مہینے ایک مقررہ رپورٹ"), to: service("REPORT_TEMPLATE") },
+    { id: "bi", say: w("في Power BI", "In Power BI", "Power BI میں"), to: service("POWER_BI_ONE_PAGE") },
+    { id: "report", say: w("قالب تقرير أملؤه كل أسبوع أو شهر", "A report template I fill each week or month", "رپورٹ کا سانچہ جو میں ہر ہفتے یا مہینے بھروں"), to: service("REPORT_TEMPLATE") },
     { id: "you-pick", say: w("لا يهم، اختاروا أنتم", "No preference, you choose", "کوئی فرق نہیں، آپ چنیں"), to: service("EXCEL_DASHBOARD") },
   ] },
   digital: { id: "digital-what", ask: w("ماذا تحتاج في الموقع أو التطبيق؟", "What do you need for the website or app?", "ویب سائٹ یا ایپ میں کیا چاہیے؟"), choices: [
@@ -193,8 +194,7 @@ export const NEEDS: Readonly<Record<NeedId, Question>> = {
     { id: "feasibility", say: w("دراسة جدوى", "A feasibility study", "فزیبلٹی اسٹڈی"), to: need("feasibility") },
   ] },
   schedule: { id: "schedule-what", ask: w("ماذا تحتاج في الجدول؟", "What does the schedule need?", "شیڈول میں کیا چاہیے؟"), choices: [
-    { id: "small", say: w("بناء جدول حتى 300 نشاط", "Build one, up to 300 activities", "بنانا، 300 سرگرمیوں تک"), to: service("P6_SMALL") },
-    { id: "medium", say: w("بناء جدول حتى 1,000 نشاط بالموارد", "Build one, up to 1,000 activities with resources", "بنانا، 1,000 سرگرمیوں تک وسائل کے ساتھ"), to: service("P6_MEDIUM") },
+    { id: "build", say: w("بناء جدول جديد", "Build a new one", "نیا شیڈول بنانا"), to: service("P6_SMALL") },
     { id: "check", say: w("فحصه قبل التقديم", "Check it before I submit", "جمع کرانے سے پہلے جانچنا"), to: service("SCHEDULE_CHECK") },
     { id: "late", say: w("معرفة سبب التأخير والتقدم", "Find why it is late", "تاخیر کی وجہ جاننا"), to: service("P6_MONTHLY_UPDATE") },
     { id: "tender", say: w("برنامج ومنهجية لمناقصة", "A programme for a tender", "ٹینڈر کے لیے پروگرام"), to: service("TENDER_PROGRAMME") },
@@ -210,57 +210,167 @@ export const NEEDS: Readonly<Record<NeedId, Question>> = {
   ] },
 };
 
-/** The second question of a priced service: what decides whether its written price holds, or what we need to know to start. Its answer goes into the order's note. */
-const SOURCE: Question = { id: "docs-source", ask: w("كيف تبدو أوراقك؟", "What are the papers like?", "کاغذات کیسے ہیں؟"), choices: [
-  { id: "printed", say: w("نص مطبوع وواضح", "Printed and clear", "چھپے ہوئے اور واضح") },
-  { id: "shapes", say: w("مطبوعة، بأكثر من شكل للجدول", "Printed, more than one table layout", "چھپے ہوئے، ایک سے زیادہ شکلیں"), quote: true },
-  { id: "hand", say: w("فيها خط يد", "Some handwriting", "کچھ ہاتھ سے لکھے"), quote: true },
+/** The questions that decide whether a written price holds. Each is asked only while its count is still unknown. */
+const ROWS: Question = { id: "docs-rows", ask: w("كم صفاً تقريباً سيكون في الجدول؟ كل بند في الفاتورة صف.", "About how many rows will the table have? Each line of an invoice is a row.", "جدول میں تقریباً کتنی قطاریں ہوں گی؟ انوائس کی ہر مد ایک قطار ہے۔"), choices: [
+  { id: "100", say: w("حتى 100 صف", "Up to 100 rows", "100 قطاروں تک"), facts: { rows: 100 } },
+  { id: "500", say: w("من 101 إلى 500", "101 to 500", "101 سے 500"), facts: { rows: 500 } },
+  { id: "over-500", say: w("أكثر من 500", "More than 500", "500 سے زیادہ"), facts: { rows: 501 } },
+  { id: "rows-unsure", say: w("لا أعرف العدد", "I don't know", "معلوم نہیں"), facts: { rows: Infinity } },
 ] };
-const OFTEN: Question = { id: "often", ask: w("كم مرة تكرره؟", "How often do you repeat it?", "آپ اسے کتنی بار دہراتے ہیں؟"), choices: [
-  { id: "daily", say: w("كل يوم", "Every day", "ہر روز") }, { id: "weekly", say: w("كل أسبوع", "Every week", "ہر ہفتے") }, { id: "monthly", say: w("كل شهر", "Every month", "ہر مہینے") },
+const SOURCE: Question = { id: "docs-source", ask: w("كيف تبدو أوراقك؟", "What are the papers like?", "کاغذات کیسے ہیں؟"), choices: [
+  { id: "printed", say: w("مطبوعة وواضحة، وكلها بشكل واحد", "Printed and clear, all in one layout", "چھپے ہوئے، واضح، سب ایک ہی شکل کے"), facts: { layouts: 1, handwritten: 0 } },
+  { id: "shapes", say: w("مطبوعة، بأكثر من شكل أو من عدة موردين", "Printed, several layouts or several suppliers", "چھپے ہوئے، ایک سے زیادہ شکلیں یا کئی سپلائر"), facts: { layouts: 2, handwritten: 0 } },
+  { id: "hand", say: w("فيها خط يد", "Some handwriting", "کچھ ہاتھ سے لکھے"), facts: { layouts: 1, handwritten: 1 } },
+] };
+const ACTIVITIES: Question = { id: "p6-activities", ask: w("كم نشاطاً تقريباً في الجدول؟", "About how many activities in the schedule?", "شیڈول میں تقریباً کتنی سرگرمیاں ہیں؟"), choices: [
+  { id: "300", say: w("حتى 300", "Up to 300", "300 تک"), facts: { activities: 300 } }, { id: "1000", say: w("من 301 إلى 1,000", "301 to 1,000", "301 سے 1,000"), facts: { activities: 1000 } },
+  { id: "over-1000", say: w("أكثر من 1,000", "More than 1,000", "1,000 سے زیادہ"), facts: { activities: 1001 } }, { id: "activities-unsure", say: w("لا أعرف", "I don't know", "معلوم نہیں"), facts: { activities: Infinity } },
+] };
+const LOADED: Question = { id: "p6-loaded", ask: w("هل تريد الموارد والتكلفة على الأنشطة؟", "Do you want resources and cost on the activities?", "کیا سرگرمیوں پر وسائل اور لاگت چاہیے؟"), choices: [
+  { id: "plain", say: w("لا، الجدول فقط", "No, the schedule only", "نہیں، صرف شیڈول"), facts: { loaded: 0 } }, { id: "loaded", say: w("نعم", "Yes", "جی ہاں"), facts: { loaded: 1 } },
+] };
+const VIEWS: Question = { id: "bi-pages", ask: w("كم صفحة تريد في اللوحة؟", "How many pages should the dashboard have?", "ڈیش بورڈ میں کتنے صفحے چاہییں؟"), choices: [
+  { id: "view-1", say: w("صفحة واحدة", "One page", "ایک صفحہ"), facts: { views: 1 } }, { id: "view-5", say: w("من صفحتين إلى 5", "2 to 5 pages", "2 سے 5 صفحات"), facts: { views: 5 } }, { id: "view-over", say: w("أكثر من 5", "More than 5", "5 سے زیادہ"), facts: { views: 6 } },
 ] };
 const DATA: Question = { id: "data", ask: w("أين بياناتك الآن؟", "Where is your data now?", "آپ کا ڈیٹا ابھی کہاں ہے؟"), choices: [
-  { id: "one", say: w("ملف Excel واحد", "One Excel file", "ایک Excel فائل") }, { id: "many", say: w("عدة ملفات", "Several files", "کئی فائلیں") }, { id: "system", say: w("في نظام أو كاشير", "In a system or a till", "کسی سسٹم یا کاؤنٹر میں") },
+  { id: "one", say: w("ملف Excel واحد", "One Excel file", "ایک Excel فائل"), facts: { files: 1, systems: 0 } }, { id: "many", say: w("عدة ملفات", "Several files", "کئی فائلیں"), facts: { files: 2, systems: 0 } }, { id: "system", say: w("في نظام أو كاشير", "In a system or a till", "کسی سسٹم یا کاؤنٹر میں"), facts: { files: 1, systems: 1 } },
 ] };
-const SECOND: Readonly<Record<string, Question>> = { DOCS_TO_EXCEL_100: SOURCE, DOCS_TO_EXCEL: SOURCE, SMALL_AUTOMATION: OFTEN, APPS_SCRIPT_TASK: OFTEN, EXCEL_DASHBOARD: DATA, POWER_BI_ONE_PAGE: DATA, POWER_BI: DATA, REPORT_TEMPLATE: DATA };
+const FORMS: Question = { id: "forms-count", ask: w("كم استمارة عندك؟", "How many forms do you have?", "آپ کے کتنے فارم ہیں؟"), choices: [
+  { id: "forms-3", say: w("حتى 3", "Up to 3", "3 تک"), facts: { forms: 3 } }, { id: "forms-over", say: w("أكثر من 3", "More than 3", "3 سے زیادہ"), facts: { forms: 4 } },
+] };
+const JOBS: Question = { id: "jobs", ask: w("كم عملاً تريد أن يعمل وحده؟", "How many jobs should run by themselves?", "کتنے کام خود چلنے چاہییں؟"), choices: [
+  { id: "job-1", say: w("عمل واحد", "One", "ایک"), facts: { jobs: 1 } }, { id: "job-more", say: w("أكثر من عمل", "More than one", "ایک سے زیادہ"), facts: { jobs: 2 } },
+] };
+const TEXT_PAGES: Question = { id: "translation-pages", ask: w("كم صفحة في المستند؟", "How many pages is the document?", "دستاویز میں کتنے صفحے ہیں؟"), choices: [
+  { id: "text-10", say: w("حتى 10 صفحات", "Up to 10 pages", "10 صفحات تک"), facts: { pages: 10 } }, { id: "text-over", say: w("أكثر من 10", "More than 10", "10 سے زیادہ"), facts: { pages: 11 } }, { id: "text-unsure", say: w("لا أعرف", "I don't know", "معلوم نہیں"), facts: { pages: Infinity } },
+] };
+const STAMP: Question = { id: "translation-stamp", ask: w("هل تحتاجها معتمدة بختم مكتب ترجمة؟", "Do you need it certified with a translation office's stamp?", "کیا ترجمہ دفتر کی مہر والی تصدیق چاہیے؟"), choices: [
+  { id: "no-stamp", say: w("لا", "No", "نہیں"), facts: { stamped: 0 } }, { id: "stamp", say: w("نعم", "Yes", "جی ہاں"), facts: { stamped: 1 } },
+] };
+
+/** The most each written price covers, as the store's own pages say it (shared/storeServicePages.ts gets, needs and outside; storeServices.ts name; the line under the order
+ *  form for documents). A test finds every number here in those words, so a page that changes its scope fails until this follows. A priced service that is missing here has no count written in the store. */
+export const LIMITS: Readonly<Record<string, Facts>> = {
+  DOCS_TO_EXCEL_100: { pages: 12, rows: 100, columns: 12, layouts: 1, handwritten: 0, recurring: 0 },
+  DOCS_TO_EXCEL: { rows: 500, layouts: 1, handwritten: 0, recurring: 0 },
+  P6_SMALL: { activities: 300, loaded: 0 }, P6_MEDIUM: { activities: 1000 }, P6_MONTHLY_UPDATE: { activities: 300, extension: 0 },
+  POWER_BI_ONE_PAGE: { views: 1, files: 1, systems: 0 }, POWER_BI: { views: 5, files: 1, systems: 0 }, EXCEL_DASHBOARD: { files: 1, systems: 0 },
+  DIGITAL_FORMS: { forms: 3 }, SMALL_AUTOMATION: { jobs: 1 }, APPS_SCRIPT_TASK: { jobs: 1 }, TECHNICAL_TRANSLATION: { pages: 10, stamped: 0 },
+};
+/** One work sold in two sizes, smaller first: the first size that covers everything the visitor said is the one shown. */
+const SIZES: readonly (readonly string[])[] = [["DOCS_TO_EXCEL_100", "DOCS_TO_EXCEL"], ["P6_SMALL", "P6_MEDIUM"], ["POWER_BI_ONE_PAGE", "POWER_BI"]];
+const ASKS: Readonly<Record<string, readonly Question[]>> = {
+  DOCS_TO_EXCEL_100: [NEEDS.docs, ROWS, SOURCE], P6_SMALL: [ACTIVITIES, LOADED], P6_MONTHLY_UPDATE: [ACTIVITIES], POWER_BI_ONE_PAGE: [VIEWS, DATA], EXCEL_DASHBOARD: [DATA],
+  DIGITAL_FORMS: [FORMS], SMALL_AUTOMATION: [JOBS], APPS_SCRIPT_TASK: [JOBS], TECHNICAL_TRANSLATION: [TEXT_PAGES, STAMP],
+};
+const sizesOf = (id: string) => SIZES.find(sizes => sizes.includes(id)) ?? [id];
+const over = (id: string, facts: Facts) => (Object.entries(LIMITS[id] ?? {}) as [Measure, number][]).filter(([measure, most]) => (facts[measure] ?? 0) > most).map(([measure]) => measure);
+
+// ── Counts in the visitor's own words («80 فاتورة», «about 600 rows») ──────────────────────────────────────────────────────────────────────────────
+const SPOKEN: Readonly<Record<string, number>> = Object.fromEntries(([["عشر", 10], ["عشره", 10], ["عشرين", 20], ["ثلاثين", 30], ["اربعين", 40], ["خمسين", 50], ["ستين", 60], ["سبعين", 70], ["ثمانين", 80], ["تسعين", 90], ["ميه", 100], ["مئه", 100], ["مائه", 100], ["ميتين", 200], ["مئتين", 200], ["مئتي", 200], ["الف", 1000], ["الاف", 1000], ["الفين", 2000]] as const).map(([word, count]) => [fold(word), count]));
+type Unit = "papers" | "documents" | "rows" | "columns" | "activities" | "forms";
+const UNITS: readonly (readonly [Unit, readonly string[]])[] = ([
+  ["papers", ["صفحة", "صفحات", "ورقة", "ورقه", "أوراق", "page", "pages", "sheet", "sheets", "صفحے", "صفحات"]],
+  ["documents", ["فاتورة", "فواتير", "مستند", "مستندات", "ملف", "ملفات", "سند", "سندات", "إيصال", "إيصالات", "وصل", "عقد", "عقود", "invoice", "invoices", "receipt", "receipts", "document", "documents", "file", "files", "pdf", "pdfs", "انوائس", "فائلیں", "رسیدیں"]],
+  ["rows", ["صف", "صفا", "صفوف", "سطر", "سطرا", "أسطر", "بند", "بندا", "بنود", "row", "rows", "line", "lines", "قطاریں"]],
+  ["columns", ["عمود", "عمودا", "أعمدة", "column", "columns", "کالم"]],
+  ["activities", ["نشاط", "نشاطا", "أنشطة", "activity", "activities", "سرگرمیاں"]],
+  ["forms", ["استمارة", "استمارات", "form", "forms", "فارم"]],
+] as const).map(([unit, words]) => [unit, words.map(fold)] as const);
+/** What a visitor says without a number, and the count it means. */
+const SAYS: readonly (readonly [Measure, number, readonly string[]])[] = ([
+  ["layouts", 2, ["موردين مختلفين", "عدة موردين", "أكثر من مورد", "كل مورد", "أشكال مختلفة", "أكثر من شكل", "different suppliers", "several suppliers", "different layouts", "different formats", "many suppliers"]],
+  ["handwritten", 1, ["خط يد", "بخط اليد", "خط اليد", "مكتوبة باليد", "handwritten", "handwriting", "hand written"]],
+  ["recurring", 1, ["كل شهر", "شهريا", "كل أسبوع", "أسبوعيا", "كل يوم", "يوميا", "every month", "monthly", "every week", "weekly", "every day", "daily"]],
+  ["extension", 1, ["تمديد", "مطالبة", "extension of time", "eot", "claim"]],
+  ["stamped", 1, ["معتمدة", "معتمد", "ختم", "محكمة", "certified", "stamp", "court"]],
+] as const).map(([measure, count, words]) => [measure, count, words.map(fold)] as const);
+
+/** The largest count the visitor wrote for each unit: «80 فاتورة» is 80 documents, «مئتين صف» 200 rows. */
+export function countsIn(text: string): Partial<Record<Unit, number>> {
+  const tokens = fold(latinDigits(text).replace(/(\d)[,٬](?=\d{3})/g, "$1").replace(/(\d)(?=[^\d\s.])/g, "$1 ")).split(" ").filter(Boolean), found: Partial<Record<Unit, number>> = {};
+  tokens.forEach((token, at) => {
+    const count = /^\d{1,7}$/.test(token) ? Number(token) : SPOKEN[token.replace(/^و(?=.{3})/, "")];
+    if (!count) return;
+    // the unit stands right after the number, or one word later («80 pdf invoices», «200 تقريباً صف»)
+    const unit = [1, 2].map(step => UNITS.find(([, words]) => words.includes((tokens[at + step] ?? "").replace(/^ال(?=.{3})/, "")))?.[0]);
+    const scale = /^\d+$/.test(token) && ["الف", "الاف", "thousand"].includes(tokens[at + 1] ?? "") ? 1000 : 1, name = scale === 1 ? unit[0] === "documents" && unit[1] === "documents" ? unit[0] : unit[0] ?? unit[1] : unit[1];
+    if (name) found[name] = Math.max(found[name] ?? 0, count * scale);
+  });
+  return found;
+}
+/** Everything the talk has settled, as the counts of one service: what was tapped, then what was written. */
+function factsOf(talk: Talk, id: string): Facts {
+  const said = talk.words.join(" \n "), counts = countsIn(said), heard = hear(said), facts: Facts = {};
+  for (const [measure, count, words] of SAYS) if (words.some(word => has(heard, word))) facts[measure] = count;
+  if (sizesOf(id).includes("DOCS_TO_EXCEL")) {
+    // a document is at least one page and one row, so 80 invoices are more than 12 pages; 10 invoices may still be 30 pages, so the pages are asked
+    const { papers, documents, rows, columns } = counts;
+    if (papers !== undefined || (documents ?? 0) > LIMITS.DOCS_TO_EXCEL_100.pages!) facts.pages = Math.max(papers ?? 0, documents ?? 0);
+    if (rows !== undefined || (documents ?? 0) > LIMITS.DOCS_TO_EXCEL.rows!) facts.rows = Math.max(rows ?? 0, documents ?? 0);
+    if (columns !== undefined) facts.columns = columns;
+  } else {
+    if (counts.papers !== undefined) facts[id.startsWith("POWER_BI") ? "views" : "pages"] = counts.papers;
+    if ((counts.documents ?? 0) > 1 && LIMITS[id]?.files) facts.files = counts.documents;
+    if (counts.activities !== undefined) facts.activities = counts.activities;
+    if (counts.forms !== undefined) facts.forms = counts.forms;
+  }
+  // a later tap answers the question on the screen, but never hides a larger count the visitor wrote
+  for (const [measure, count] of Object.entries(talk.facts) as [Measure, number][]) facts[measure] = Math.max(count, facts[measure] ?? 0);
+  return facts;
+}
+
+/** The item the talk has reached: the size that covers what they said; `over`: the counts no written price covers, so we write one; `cannot`: a thing we do not do. */
+export type Outcome = { target: Target; over: readonly Measure[]; cannot: boolean };
+export function outcome(talk: Talk): Outcome | null {
+  const target = talk.target && talk.target.kind === "need" && talk.target.id === "docs" ? service("DOCS_TO_EXCEL") : talk.target;
+  if (!target || target.kind === "need") return null;
+  if (target.kind !== "service") return { target, over: [], cannot: false };
+  const facts = factsOf(talk, target.id), sizes = sizesOf(target.id);
+  const fits = sizes.find(id => !over(id, facts).length);
+  const beyond = fits ? [] : over(sizes[sizes.length - 1], facts);
+  return { target: service(fits ?? sizes[sizes.length - 1]), over: beyond, cannot: beyond.includes("stamped") };
+}
 
 // ── The conversation ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-/** What is known so far. `picks` are the taps in order; `words` what the visitor typed; `quote`: some answer lies outside the written price. */
-export type Talk = { target: Target | null; picks: readonly { question: string; choice: string }[]; words: readonly string[]; quote: boolean; urgent: boolean; custom: boolean };
-export const NEW_TALK: Talk = { target: null, picks: [], words: [], quote: false, urgent: false, custom: false };
+/** What is known so far. `picks` are the taps in order, `facts` the counts they gave; `words` what the visitor typed. */
+export type Talk = { target: Target | null; picks: readonly { question: string; choice: string }[]; facts: Facts; words: readonly string[]; custom: boolean };
+export const NEW_TALK: Talk = { target: null, picks: [], facts: {}, words: [], custom: false };
 
 /** The next question, or null when the talk has its result: an item, or a request described in the visitor's own words. */
 export function nextQuestion(talk: Talk): Question | null {
   if (talk.custom) return null;
   const { target } = talk;
   if (!target) return FIRST;
-  if (target.kind === "need") return NEEDS[target.id];
-  const second = target.kind === "service" && !talk.quote ? SECOND[target.id] : undefined;
-  return second && !talk.picks.some(pick => pick.question === second.id) ? second : null;
+  if (target.kind === "need" && target.id !== "docs") return NEEDS[target.id];
+  const reached = outcome(talk);
+  if (!reached || reached.target.kind !== "service" || reached.over.length) return null; // no written price covers it already: nothing more to ask, we write one
+  const id = reached.target.id, facts = factsOf(talk, id);
+  return (ASKS[sizesOf(id)[0]] ?? []).find(question => !talk.picks.some(pick => pick.question === question.id) && question.choices.some(choice => Object.keys(choice.facts ?? {}).some(measure => facts[measure as Measure] === undefined))) ?? null;
 }
 export function pick(talk: Talk, question: Question, choiceId: string): Talk {
   const choice = question.choices.find(one => one.id === choiceId);
   if (!choice) return talk;
-  return { ...talk, target: choice.to ?? talk.target, quote: talk.quote || choice.quote === true, picks: [...talk.picks, { question: question.id, choice: choice.id }] };
+  return { ...talk, target: choice.to ?? talk.target, facts: { ...talk.facts, ...choice.facts }, picks: [...talk.picks, { question: question.id, choice: choice.id }] };
 }
-/** A bare number typed at a question about size, as the answer it falls in: «200» or «٢٠٠ صف» at «how many rows». Any other question or longer words: null. */
+/** A bare number typed at a question that asks «how many», as the answer it falls in: «200» or «٢٠٠ صف» at the rows. Any other question or longer words: null. */
 export function numberFor(question: Question, words: string): string | null {
-  if (question.id !== "docs-size") return null;
-  const found = /^\D{0,8}(\d[\d,]*)\s*(?:صف|صفا|سطر|سطرا|rows?|lines?)?\D{0,4}$/i.exec(latinDigits(words).trim());
-  if (!found) return null;
-  const rows = Number(found[1].replace(/,/g, ""));
-  return rows <= 0 ? null : rows <= 100 ? "100" : rows <= 500 ? "500" : "over";
+  const measure = Object.keys(question.choices[0].facts ?? {})[0] as Measure | undefined;
+  const found = measure && !["layouts", "loaded", "stamped", "files"].includes(measure) ? /^\D{0,8}(\d[\d,]*)\s*\p{L}{0,10}\D{0,3}$/u.exec(latinDigits(words).trim()) : null;
+  if (!found || !measure) return null;
+  const count = Number(found[1].replace(/,/g, ""));
+  return count <= 0 ? null : question.choices.find(choice => Number.isFinite(choice.facts?.[measure]) && count <= choice.facts![measure]!)?.id ?? question.choices.filter(choice => Number.isFinite(choice.facts?.[measure])).at(-1)!.id;
 }
 /** A new need in the visitor's own words replaces the item, and keeps what they already wrote. */
-export const aim = (talk: Talk, target: Target): Talk => ({ ...talk, target, quote: false, custom: false, picks: [] });
+export const aim = (talk: Talk, target: Target): Talk => ({ ...talk, target, custom: false, picks: [], facts: {} });
 export const describe = (talk: Talk): Talk => ({ ...talk, target: null, custom: true });
-export const QUESTIONS: readonly Question[] = [FIRST, ...Object.values(NEEDS), SOURCE, OFTEN, DATA];
+export const QUESTIONS: readonly Question[] = [FIRST, ...Object.values(NEEDS), ROWS, SOURCE, ACTIVITIES, LOADED, VIEWS, DATA, FORMS, JOBS, TEXT_PAGES, STAMP];
 
 /** The order's note, in the visitor's language: their own words first, then their taps, so the owner reads the whole request in one place. Never over the form's 500 letters. */
-export function noteOf(talk: Talk, language: keyof ServiceWords, sayQuote: string): string {
+export function noteOf(talk: Talk, language: keyof ServiceWords, sayQuote = ""): string {
   const taps = talk.picks.flatMap(({ question, choice }) => { const found = QUESTIONS.find(one => one.id === question)?.choices.find(one => one.id === choice); return found && question !== "need" ? [found.say[language]] : []; });
   const comma = language === "en" ? ", " : "، ";
-  return [talk.words.join(" / ").slice(0, 330), taps.join(comma), talk.quote ? sayQuote : ""].filter(Boolean).join("\n").slice(0, 500);
+  return [talk.words.join(" / ").slice(0, 330), taps.join(comma), sayQuote].filter(Boolean).join("\n").slice(0, 500);
 }
 
 /** Every item the questions can lead to, for the tests: nothing here may name an item the store does not have. */

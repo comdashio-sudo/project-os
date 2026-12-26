@@ -57,17 +57,19 @@ for (const lang of ["ar", "en", "ur"]) for (const width of [360, 1440]) {
     await page.screenshot({ path: path.join(OUT, `${lang}-${width}-${name}.png`), fullPage: whole, ...(whole ? { style: still } : {}) });
   };
   const write = async words => { await page.locator(".sa-box input").fill(words); await page.locator('[data-cta="assistant-send"]').click(); await page.waitForTimeout(250); };
-  const tapOn = async () => { for (let n = 0; n < 4 && !(await page.locator("[data-result]").count()); n++) { await page.locator("#root .sa-chips [data-choice]").first().click(); await page.waitForTimeout(250); } };
+  const tapOn = async () => { for (let n = 0; n < 5 && !(await page.locator("[data-result]").count()); n++) { await page.locator("#root .sa-chips [data-choice]").first().click(); await page.waitForTimeout(250); } };
   const says = async (name, state) => { const got = await page.locator("[data-result]").getAttribute("data-result", { timeout: 3000 }).catch(() => null); if (got !== state) fail(at(name), `result «${got}», expected «${state}»`); };
 
   await open(); await look("1-first", false);
   await page.locator('#root [data-choice="docs"]').click(); await page.waitForTimeout(300); await look("2-size", false);
-  await page.locator('[data-choice="100"]').click(); await page.waitForTimeout(300); await tapOn(); await says("3-result", "order");
+  await tapOn(); await says("3-result", "order");
   const seen = await page.evaluate(() => ["[data-price]", '[data-cta="assistant-order"]'].map(which => { const r = document.querySelector(which)?.getBoundingClientRect(); return r ? r.top >= (document.querySelector(".sl-top")?.getBoundingClientRect().bottom ?? 0) - 1 && r.bottom <= innerHeight : false; }));
   if (seen.includes(false)) fail(at("3-result"), `the price and the order button are not both on the first screen of the result: ${seen}`);
   await page.screenshot({ path: path.join(OUT, `${lang}-${width}-3-screen.png`) }); await look("3-result"); 
   await page.locator('[data-cta="assistant-order"]').click(); await settle(); await look("4-order");
   await open(); await write(SAY[lang].discount); await write(SAY[lang].own); await look("5-own-words", false); await tapOn(); await says("6-own-order", "order");
+  if ((await page.locator("[data-result]").getAttribute("data-item")) !== "DOCS_TO_EXCEL") fail(at("5-eighty"), "80 invoices were not offered the 500-row package");
+  await page.screenshot({ path: path.join(OUT, `${lang}-${width}-5-eighty-one-layout.png`) });
   await page.locator('[data-cta="assistant-order"]').click(); await settle();
   const form = page.locator('.sa-order form');
   await form.locator("input[autocomplete=name]").fill("اختبار داشيو"); await form.locator("input[type=tel]").fill("0500000000");
@@ -76,6 +78,7 @@ for (const lang of ["ar", "en", "ur"]) for (const width of [360, 1440]) {
   if (!sent.includes(SAY[lang].own)) fail(at("6-sent"), `the order does not carry what they wrote: ${sent.slice(0, 200)}`);
   await open(); await write(SAY[lang].soon); if (await page.locator("[data-result]").count()) { await says("7-soon", "soon"); await look("7-soon"); }
   await open(); await write(SAY[lang].none); await page.locator('[data-choice="as-written"]').click(); await page.waitForTimeout(300); await says("8-custom", "custom"); await look("8-custom");
+  await open(); await write(SAY[lang].own); await page.locator('[data-choice="500"]').click(); await page.locator('[data-choice="shapes"]').click(); await page.waitForTimeout(300); await says("5-eighty-suppliers", "custom"); await look("5-eighty-suppliers");
   await open("/assistant?need=dashboard"); await look("9-link", false);
   if (lang === "ar") for (const [name, url] of [["10-services", "/services"], ["11-store", "/products"]]) { await page.goto(`${BASE_URL}${url}`); await settle(); if (!(await page.locator('#root [data-cta="assistant"]').count())) fail(at(name), "no link to the assistant"); await page.screenshot({ path: path.join(OUT, `${lang}-${width}-${name}.png`) }); }
   await context.close();
