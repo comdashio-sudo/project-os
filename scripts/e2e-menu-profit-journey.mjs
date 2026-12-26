@@ -223,6 +223,31 @@ if (process.env.DATABASE_URL) {
   check("1440: the Excel library is not part of the page's first load", await page.evaluate(() => !performance.getEntriesByType("resource").some(entry => /xlsx\.full\.min\.js/.test(entry.name) && entry.startTime < performance.timing.loadEventStart - performance.timing.navigationStart)));
   await context.close();
 }
+// 5. a pasted waste % (critic on the live store, 2026-12-26): «٢٠٪» is 20, and a bare 0.2 (Excel keeps 20% as 0.2) is asked before anything is imported
+if (OPEN) {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: "ar-SA", timezoneId: "Asia/Riyadh" });
+  const page = await context.newPage(); page.setDefaultTimeout(20_000);
+  const errors = []; page.on("pageerror", error => errors.push(String(error.message).slice(0, 160)));
+  await page.route(/\/tools\/menu-profit\/(index\.html)?(\?.*)?$/, async route => { const answer = await route.fetch(); await route.fulfill({ response: answer, body: (await answer.text()).replace(/(<html [^>]*?) data-own="closed"/, "$1") }); });
+  await page.goto(`${BASE_URL}/tools/menu-profit/`, { waitUntil: "load" });
+  const head = "الطبق\tسعر الصالة\tالمبيعات الشهرية\tالتغليف\tالمكون\tسعر العبوة\tحجم العبوة\tوحدة العبوة\tالكمية\tالوحدة\tالهدر %";
+  const paste = async waste => { if (await page.locator("#impPanel").isHidden()) await page.locator("#btnImport").click(); await page.locator("#impText").fill(head + "\nدجاج مشوي\t32\t300\t2\tصدر دجاج\t30\t1\tكغ\t150\tغ\t" + waste); await page.locator("#impRead").click(); };
+  const wasteNow = async () => { await page.locator("#impPanel").waitFor({ state: "hidden" }); await page.locator('[data-tab="recipe"]').first().click().catch(() => {}); return page.locator('[data-f="waste"], input[data-k="waste"]').first().inputValue().catch(() => ""); };
+  await paste("٢٠٪");
+  check("Waste 390: «٢٠٪» pasted is read with no question", await waitFor(async () => (await page.locator("#impCheck [data-rc-confirm]").count()) > 0 && (await page.locator("#impCheck [data-rc-style]").count()) === 0));
+  await page.locator('#impCheck [data-rc-confirm="1"]').click(); await page.locator("#impGo").click();
+  const w1 = await wasteNow();
+  check("Waste 390: the imported ingredient keeps 20 as its waste %", /^20$/.test(w1.trim()), w1);
+  await paste("0.2");
+  check("Waste 390: a bare 0.2 asks 20% or 0.2% before anything can be imported", await waitFor(async () => (await page.locator('#impCheck [data-rc-style="frac"]').count()) === 1 && /20%/.test(await page.locator('#impCheck [data-rc-style="frac"]').innerText())) && await page.locator("#impGo").isDisabled());
+  await page.locator('#impCheck [data-rc-style="frac"]').click();
+  await waitFor(async () => (await page.locator("#impCheck [data-rc-confirm]").count()) > 0);
+  await page.locator('#impCheck [data-rc-confirm="1"]').click(); await page.locator("#impGo").click();
+  const w2 = await wasteNow();
+  check("Waste 390: answered as Excel's 20%, the waste is 20", /^20$/.test(w2.trim()), w2);
+  check("Waste 390: no page error", errors.length === 0, errors);
+  await context.close();
+}
 await browser.close();
 const failed = checks.filter(c => !c.ok).length;
 console.log(`${checks.length - failed} of ${checks.length} checks passed`);

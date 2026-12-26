@@ -705,7 +705,7 @@ function drawImport() {
   let okRead = false;
   if (!res.problems.length || res.asks.length || res.conflicts.length) {
     okRead = DK.readCheck(holder, { rows: res.rows, total: res.total, totalLabel: colName('packPrice'), fmtTotal: (v) => M(v),
-      asks: res.asks.map((a) => ({ key: a.key, column: colName(a.col), raw: a.raw, dot: a.dot, comma: a.comma })), conflicts: res.conflicts.map((c) => ({ column: colName(c.col), a: c.a, b: c.b })),
+      asks: res.asks.map((a) => ({ key: a.key, kind: a.kind, column: colName(a.col), raw: a.raw, dot: a.dot, comma: a.comma, frac: a.frac, pct: a.pct })), conflicts: res.conflicts.map((c) => ({ column: colName(c.col), a: c.a, b: c.b })),
       confirmed: imp.confirmed, onStyle: (k, s) => { imp.picks[k] = s; imp.confirmed = null; readImport(); }, onConfirm: (y) => { imp.confirmed = y; drawImport(); } });
   } else holder.hidden = true;
   const can = okRead && imp.confirmed === true && !res.problems.length && res.dishes && res.dishes.length > 0;

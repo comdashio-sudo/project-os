@@ -898,6 +898,19 @@
         else if (rd.pct && c !== 'waste') out.problems.push({ type: 'pct', row: k + 1 + (out.hasHeader ? 1 : 0), col: c, raw: raw });
       });
     });
+    // a percent column (the waste %): «20%», «٢٠٪» and «20 %» are 20, as typed in the tool's own field; the shared reader gives them as the fraction 0.2.
+    // A bare number under 1 (Excel keeps 20% as 0.2) is asked once for the column: 20% or 0.2% (critic and coordinator, 2026-12-26)
+    numCols.forEach(function (c) {
+      if (NUMCOL[c] !== 'waste') return;
+      var pk = c + ':pct', bare = [];
+      rows.forEach(function (r, k) {
+        var raw = cell(r, c), v = vals[c][k]; if (v === null || v === undefined) return;
+        if (DK.readings(raw).pct) vals[c][k] = fix9(v * 100); else if (v > 0 && v < 1) bare.push(k);
+      });
+      if (!bare.length) return;
+      if (picks[pk] === 'frac') bare.forEach(function (k) { vals[c][k] = fix9(vals[c][k] * 100); });
+      else if (picks[pk] !== 'pct') out.asks.push({ key: pk, col: c, kind: 'pctScale', raw: String(cell(rows[bare[0]], c)), frac: fix9(vals[c][bare[0]] * 100), pct: vals[c][bare[0]] });
+    });
     if (vals.packPrice) out.total = vals.packPrice.reduce(function (s, v) { return s + (v || 0); }, 0);
     if (out.asks.length || out.conflicts.length || out.problems.length) return out;
     var dishes = [], byKey = {}, cur = null;
