@@ -2,7 +2,7 @@
 // Dashboard) and a strained phone's largest paint came at 4.2 s against a 2 s limit. This visits the drawn list page (the Vercel build's static output,
 // served here with /api passed to the production server) cold, on a strained phone line, with the fonts and the app's code held back, and measures the
 // layout shift until the app has taken over and the largest paint. Pictures of the first screen while drawn and after the app.
-// Hard failures (exit 1): a layout shift over 0.1, no window on the drawn page, or a drawn page whose tabs do not switch before the app arrives.
+// Hard failures (exit 1): a layout shift over 0.1, no search on the drawn page, or a drawn page without its first offer before the app arrives.
 //   BASE_URL, OUT_DIR, PLAYWRIGHT_MODULE_DIR, PLAYWRIGHT_CHROMIUM, STATIC_DIR (.vercel/output/static)   node tests/ui/storeColdVisit.mjs
 import { createServer } from "node:http";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -74,16 +74,14 @@ for (const [vp, lang] of [[{ width: 360, height: 780 }, "ar"], [{ width: 390, he
   }
   const where = name => `${vp.width} ${lang} ${name}`;
   await page.goto(`${ORIGIN}/products`, { waitUntil: "commit" });
-  await page.waitForSelector('[data-section="window"]', { timeout: 15000 }).catch(() => fail(where("drawn page"), "no window"));
+  await page.waitForSelector('[data-section="hero"] #sf-q', { timeout: 15000 }).catch(() => fail(where("drawn page"), "no search on the front"));
   await page.waitForTimeout(600);
-  const where_ = () => page.evaluate(() => Object.fromEntries([["header", "header"], ["h1", "h1"], ["lead", ".sl-lead"], ["window", "[data-section=window]"], ["pane", "[data-pane=zde]"], ["offers", "[data-section=offers]"], ["root", "#root"], ["drawn", "[data-first-paint], #first-paint, .first-paint"]].map(([k, sel]) => { const el = document.querySelector(sel); const r = el?.getBoundingClientRect(); return [k, r ? `${Math.round(r.top)}+${Math.round(r.height)}` : "none"]; })));
+  const where_ = () => page.evaluate(() => Object.fromEntries([["header", "header"], ["h1", "h1"], ["lead", ".sf-lead"], ["search", "#sf-q"], ["offer", ".sf-hero-offer"], ["paths", "[data-section=paths]"], ["needs", "#needs"]].map(([k, sel]) => { const el = document.querySelector(sel); const r = el?.getBoundingClientRect(); return [k, r ? `${Math.round(r.top)}+${Math.round(r.height)}` : "none"]; })));
   await page.screenshot({ path: path.join(OUT, `${vp.width}-40-cold-${lang}-drawn-first.png`) });
   const drawnAt = await where_();
-  // the tabs switch on the drawing, before the app arrives
-  await page.locator('#store-first-paint label[data-tab="dash"]').click({ timeout: 5000 }).catch(() => undefined);
-  const switched = await page.evaluate(() => { const pane = document.querySelector('#store-first-paint [data-pane="dash"]'); return pane ? getComputedStyle(pane).display !== "none" : false; });
-  if (!switched) fail(where("drawn tabs"), "the dashboard tab did not open before the app");
-  await page.locator('#store-first-paint label[data-tab="zde"]').click({ timeout: 5000 }).catch(() => undefined);
+  // since #1033 the front holds no tabs: the drawn page already shows the one offer to order now, with its price and its link, before the app arrives
+  const switched = await page.evaluate(() => Boolean(document.querySelector('#store-first-paint .sf-hero-offer a[href], [data-section="hero"] .sf-hero-offer a[href]')));
+  if (!switched) fail(where("drawn offer"), "the first screen's offer is not drawn before the app");
   // the app takes over, then the shift and the largest paint are read
   await page.waitForTimeout(HOLD_MS + (phone ? 12000 : 4000));
   await page.screenshot({ path: path.join(OUT, `${vp.width}-41-cold-${lang}-app-first.png`) });
@@ -96,7 +94,7 @@ for (const [vp, lang] of [[{ width: 360, height: 780 }, "ar"], [{ width: 390, he
   const measured = await page.evaluate(() => ({ shift: Math.round(window.__shift * 1000) / 1000, lcp: Math.round(window.__lcp), shifts: window.__shifts }));
   for (const one of measured.shifts) console.log(`  SHIFT ${vp.width} ${lang} at ${one.at} ms: ${one.value} ${one.moved.join(" | ")}`);
   report.push({ where: where("cold first visit"), ...measured, switched });
-  console.log(`COLD ${vp.width} ${lang}: layout shift ${measured.shift}, largest paint ${measured.lcp} ms, tabs before the app ${switched ? "switch" : "do not switch"}`);
+  console.log(`COLD ${vp.width} ${lang}: layout shift ${measured.shift}, largest paint ${measured.lcp} ms, offer drawn before the app ${switched ? "yes" : "no"}`);
   if (measured.shift > 0.1) fail(where("cold first visit"), `layout shift ${measured.shift}`);
   await context.close();
 }

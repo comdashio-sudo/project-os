@@ -100,10 +100,11 @@ const closedJourney = async (size, me) => {
   const v = size.label;
   const visitor = await open(null, size.viewport);
   await visitor.page.goto(`${BASE_URL}/products`);
-  await waitFor(() => visitor.page.locator("article[data-product]").first().isVisible());
-  const showAll = visitor.page.locator('button[data-cta="show-all"]');
-  if (await showAll.count()) await showAll.first().click();
-  const listed = await visitor.page.locator('article[data-product="COLLECTIONS"]').count();
+  // since #1033 the front is for shopping: the agent is found by the problem («تحصيل») in the store's own search
+  await waitFor(() => visitor.page.locator("[data-item]").first().isVisible());
+  await visitor.page.locator("#sf-q").fill("تحصيل");
+  await waitFor(() => visitor.page.locator(".sf-results").isVisible());
+  const listed = await visitor.page.locator('.sf-results [data-item="COLLECTIONS"]').count();
   check(`${v}: the store ${LISTED ? "lists" : "does not list"} the agent, as the catalogue says`, (listed > 0) === LISTED, listed);
   await visitor.page.goto(`${BASE_URL}/products/collections`);
   const closedPanel = visitor.page.locator('[data-own-file="closed"]');
@@ -174,12 +175,12 @@ for (const size of SIZES) {
   const a = await open(me, size.viewport);
   await a.page.goto(`${BASE_URL}/`);
   const mine = a.page.locator('header [data-cta="my-workspace"]');
-  check(`${v}: signed in, the root shows the store and «مساحة عملي»`, await waitFor(() => mine.isVisible()) && (await a.page.locator("article[data-product]").count()) > 0);
+  check(`${v}: signed in, the root shows the store and «مساحة عملي»`, await waitFor(() => mine.isVisible()) && (await a.page.locator("[data-item]").count()) > 0);
   await a.page.waitForTimeout(2500);
-  check(`${v}: and stays the store (no switch to the workspace after a moment)`, new URL(a.page.url()).pathname === "/" && (await a.page.locator("article[data-product]").count()) > 0 && await mine.isVisible());
+  check(`${v}: and stays the store (no switch to the workspace after a moment)`, new URL(a.page.url()).pathname === "/" && (await a.page.locator("[data-item]").count()) > 0 && await mine.isVisible());
   await shot(a.page, `${v}-2a-root-signed-in`);
   await mine.click();
-  check(`${v}: «مساحة عملي» opens the workspace at its own address`, await waitFor(async () => new URL(a.page.url()).pathname === "/workspace" && (await a.page.locator("article[data-product]").count()) === 0), a.page.url());
+  check(`${v}: «مساحة عملي» opens the workspace at its own address`, await waitFor(async () => new URL(a.page.url()).pathname === "/workspace" && (await a.page.locator("[data-item]").count()) === 0), a.page.url());
   await waitFor(async () => (await a.page.locator("main h1, main h2").count()) > 0, 10000);
   await shot(a.page, `${v}-2b-workspace`);
   await a.page.goto(`${BASE_URL}/try/collections`);
