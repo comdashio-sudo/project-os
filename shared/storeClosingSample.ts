@@ -34,7 +34,7 @@ export const CLOSING_BRANCHES: readonly ClosingBranch[] = [
     { says: w("الطلبات;", "Orders;", "آرڈرز;"), feeds: "orders", amount: 218, shown: "218" },
     { says: w("عد الدرج;", "Drawer count;", "دراز کی گنتی;"), feeds: "drawer", amount: 1955, shown: "1,955.00" } ] },
   { id: "khobar", name: w("الخبر", "Khobar", "الخبر"), kind: "chat", file: "khobar-2026-12-21.txt", lines: [
-    { says: w("مساء الخير، اغلاق الخبر", "Good evening, Khobar closing", "شام بخیر، الخبر کی کلوزنگ") },
+    { says: w("مساء الخير، إغلاق الخبر", "Good evening, Khobar closing", "شام بخیر، الخبر کی کلوزنگ") },
     { says: w("كاش", "Cash", "کیش"), feeds: "cash", amount: 2935, shown: "2,935" },
     { says: w("شبكه", "Card", "کارڈ"), feeds: "card", amount: 5375, shown: "5,375" },
     { says: w("توصيل", "Delivery", "ڈیلیوری"), feeds: "apps", amount: 2190, shown: "2,190" },
