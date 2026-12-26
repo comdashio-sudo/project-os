@@ -61,9 +61,9 @@ describe("documents to Excel, on its own page (owner, 2026-12-25)", () => {
     expect(top.dataset.priceTop).toBe("DOCS_TO_EXCEL_100");
     expect(Array.from(top.querySelectorAll(".sv-speeds b")).map(price => price.textContent)).toEqual([expect.stringContaining("228.85"), expect.stringContaining("320.85")]);
     for (const part of ["حتى 100 صف", "199", "279", "يومان (2) من أيام العمل", "يوم عمل واحد", "من وصول دفعك وملفاتك"]) expect(top.textContent, part).toContain(part);
-    expect(container.querySelector("[data-order-how]")?.textContent).toContain("ترسل ملفاتك على واتساب");
+    expect(container.querySelector("[data-order-how]")?.textContent).toContain("ترسل ملفاتك رداً على رسالتنا");
     expect(container.textContent).not.toMatch(/اليوم أو غد/);
-    expect(container.querySelector(".sl-steps")?.textContent).toContain("ترسل ملفاتك في محادثة واتساب");
+    expect(container.querySelector(".sl-steps")?.textContent).toContain("ترسل ملفاتك رداً على رسالتنا");
   });
 
   it("no Arabic on the English page but the names copied from the paper", () => {
