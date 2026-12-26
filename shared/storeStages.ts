@@ -136,14 +136,14 @@ export const STAGES: Readonly<Record<string, StageSpec>> = {
     kind: "ledger", look: "figures", label: w("مثال متحرك: سيرة تُقارن بوظيفة", "Moving example: a CV compared with a job"),
     paper: { title: w("سيرة محاسب", "An accountant's CV"), meta: MADE_UP, lines: [{ label: w("وظائف سابقة", "Past jobs"), value: "3" }, { label: w("إنجازات مكتوبة", "Achievements written"), value: "7" }, { label: w("هل تناسب «محلل مالي»؟", "Does it suit “financial analyst”?"), value: "?" }] },
     title: w("السيرة أمام الوظيفة", "The CV against the job"), status: [w("يقرأ المطالب", "Reading the needs"), w("يرتّب السطور", "Ordering the lines"), w("النتيجة جاهزة", "The result is ready")],
-    rows: [{ label: w("مطالب تثبتها السيرة", "Needs the CV proves"), value: "2", tone: "ok" }, { label: w("مذكورة بلا دليل", "Listed with no proof"), value: "2", tone: "warn" }, { label: w("ليست في السيرة", "Not in the CV"), value: "1", tone: "bad" }],
+    rows: [{ label: w("مطالب أكّد أن سيرته تثبتها", "Needs they confirmed their CV proves"), value: "2", tone: "ok" }, { label: w("مذكورة بلا دليل", "Listed with no proof"), value: "2", tone: "warn" }, { label: w("ليست في السيرة", "Not in the CV"), value: "1", tone: "bad" }],
     verdict: { tone: "warn", text: w("ينقصها مطلب أساسي واحد: لا نكتبه عنك، بل نخبرك به.", "One main need is missing: we do not write it for you, we tell you.") },
   },
   EXAM_BUILDER: {
     kind: "ledger", look: "stamp", label: w("مثال متحرك: خطة اختبار تتحول إلى ثلاثة نماذج", "Moving example: an exam plan becomes three versions"),
-    paper: { title: w("خطة الاختبار", "The exam plan"), meta: MADE_UP, lines: [{ label: w("أسئلة", "Questions"), value: "11" }, { label: w("مواضيع", "Topics"), value: "4" }, { label: w("نماذج مختلفة؟", "Different versions?"), value: "?" }] },
+    paper: { title: w("خطة الاختبار", "The exam plan"), meta: MADE_UP, lines: [{ label: w("أسئلة", "Questions"), value: "12" }, { label: w("دروس الكتاب", "Lessons in the book"), value: "66" }, { label: w("نماذج مختلفة؟", "Different versions?"), value: "?" }] },
     title: w("النماذج الثلاثة", "The three versions"), status: [w("يكتب الأسئلة", "Writing the questions"), w("يحسب الإجابات", "Working out the answers"), w("النماذج جاهزة", "The versions are ready")],
-    rows: [{ label: w("أسئلة مختلفة في النماذج", "Different questions in all"), value: "33", tone: "ok" }, { label: w("درجة كل نموذج", "Marks in each version"), value: "21", tone: "ok" }, { label: w("أسئلة مكررة", "Repeated questions"), value: "0", tone: "ok" }],
+    rows: [{ label: w("أسئلة مختلفة في النماذج", "Different questions in all"), value: "36", tone: "ok" }, { label: w("درجة كل نموذج", "Marks in each version"), value: "21", tone: "ok" }, { label: w("أسئلة مكررة", "Repeated questions"), value: "0", tone: "ok" }],
     verdict: { tone: "ok", text: w("الدرجات والوقت نفسها في كل نموذج، والأرقام مختلفة.", "The same marks and time in each version, with different numbers.") },
   },
   TEACHER_KIT: {

@@ -56,3 +56,9 @@
 @media (max-width:560px){.sl-walk>div{grid-template-columns:1fr}.sl-walk-card[data-side=next]{text-align:start}}
 /* a try page's bar on a phone keeps the two ways back only, so it stays one row: the sections are on the product page one tap away */
 @media (max-width:560px){.sl-trybar .sl-nav-pick,.sl-trybar .sl-back small{display:none}}
+/* on a phone the section names are too long for one line and pushed «Sections» off the screen: the section stands under «All solutions» in the same button */
+@media (max-width:430px){
+.sl-back{display:inline-grid;grid-template-columns:auto auto;gap:0 7px;align-content:center;line-height:1.25;font-size:13.5px}
+.sl-back svg{grid-row:span 2}
+.sl-back small{grid-column:2;padding:0;border:0;font-size:11px}
+}
