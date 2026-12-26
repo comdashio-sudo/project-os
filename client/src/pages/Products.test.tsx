@@ -70,11 +70,11 @@ describe("the store's front", () => {
     fireEvent.click(search(container, "ززز ققق").querySelector('[data-cta="search-none"]') as HTMLElement);
     const form = custom.querySelector('[data-lead-form="CUSTOM_TOOL"]') as HTMLElement;
     expect(form.querySelector("textarea")?.value).toBe("ززز ققق");
-    const [name, phone] = Array.from(form.querySelectorAll("input:not([name=website])")) as HTMLInputElement[];
+    const [name, email] = Array.from(form.querySelectorAll("input:not([name=website])")) as HTMLInputElement[];
     fireEvent.change(name, { target: { value: "أحمد" } });
-    fireEvent.change(phone, { target: { value: "0500000000" } });
+    fireEvent.change(email, { target: { value: "ahmad@example.com" } });
     fireEvent.submit(form.querySelector("form") as HTMLFormElement);
-    expect(leadMutation.mutate).toHaveBeenCalledWith(expect.objectContaining({ product: "CUSTOM_TOOL", message: "ززز ققق", name: "أحمد" }));
+    expect(leadMutation.mutate).toHaveBeenCalledWith(expect.objectContaining({ product: "CUSTOM_TOOL", message: "ززز ققق", name: "أحمد", email: "ahmad@example.com" }));
   });
 
   it("the old link to /products#store-custom opens the form", () => {
