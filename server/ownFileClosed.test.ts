@@ -20,8 +20,8 @@ describe("a tool closed to the buyer's own data refuses it on the server", () =>
     for (const id of ["ZERO_DATA_ENTRY", "QUOTE_BUILDER", "SHOP_STOCK", "REPORT_FACTORY", "CASHFLOW_SIMULATOR", "INVEST"]) expect(OWN_FILE_CLOSED).toContain(id);
     // Menu Profit's dish part passed 83 of 83 menus (2026-12-24f): open to typed figures, not sold (coordinator, 2026-12-25)
     expect(ownFileOpen("MENU_PROFIT")).toBe(true); expect(saleOpen("MENU_PROFIT")).toBe(false);
-    // Smart Compare 25j passed (4,849 lines, 26 hand attacks, 0 wrong; coordinator 2026-12-25): open to the buyer's own quotes, not sold
-    expect(ownFileOpen("SMART_COMPARE")).toBe(true); expect(saleOpen("SMART_COMPARE")).toBe(false);
+    // Smart Compare closed again (coordinator, 2026-12-26): the live store recommended an unread price as zero; the ready example stays, not sold
+    expect(OWN_FILE_CLOSED).toContain("SMART_COMPARE"); expect(ownFileOpen("SMART_COMPARE")).toBe(false); expect(saleOpen("SMART_COMPARE")).toBe(false);
     // Instant Dashboard 7.8 passed 278 files with no wrong total: open to the visitor's own file, not sold (coordinator, 2026-12-25)
     expect(ownFileOpen("INSTANT_DASHBOARD")).toBe(true); expect(saleOpen("INSTANT_DASHBOARD")).toBe(false);
     // the collections agent opened on 2026-12-25, after its new reader passed the hidden files; it is tried for a week and not sold yet
