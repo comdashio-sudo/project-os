@@ -71,18 +71,15 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
 
   await open("/products"); await look("store");
   await page.screenshot({ path: file("01-store-top") });
-  await still();
-  await page.locator("#services img").evaluateAll(images => images.forEach(image => { image.loading = "eager"; })); await settle();
-  await page.locator("#services").screenshot({ path: file("02-section") });
-  const links = await page.locator("#services a[data-service]").evaluateAll(all => all.map(link => link.getAttribute("href")));
-  if (links.length !== 22) fail(at("store"), `${links.length} services on the front, not 22`);
-  if ((await page.locator("#services a[data-lead]").count()) !== 5) fail(at("store"), "not five leading services");
-  const speeds = await page.locator("#services a[data-service] [data-speed]").count(), ai = await page.locator("#services a[data-ai-service] .sv-state").count();
-  if (speeds !== 44 || ai !== 9) fail(at("store"), `${speeds} speeds and ${ai} AI states on the front, not 44 and 9`);
-
   await open("/services"); await look("all"); await still();
   await page.locator("img").evaluateAll(images => images.forEach(image => { image.loading = "eager"; })); await settle();
   await page.screenshot({ path: file("03-all"), fullPage: true });
+  // the store's front has its own cards since 26 Dec 2026 (StoreFront.tsx), so the full list is counted on its page
+  const links = await page.locator("a[data-service]").evaluateAll(all => all.map(link => link.getAttribute("href")));
+  if (links.length !== 22) fail(at("all"), `${links.length} services on the list, not 22`);
+  if ((await page.locator("a[data-lead]").count()) !== 5) fail(at("all"), "not five leading services");
+  const speeds = await page.locator("a[data-service] [data-speed]").count(), ai = await page.locator("a[data-ai-service] .sv-state").count();
+  if (speeds !== 44 || ai !== 9) fail(at("all"), `${speeds} speeds and ${ai} AI states on the list, not 44 and 9`);
   for (const [index, group] of GROUPS.entries()) {
     await open(`/services/${group}`); await look(group); await priceFirst(group);
     await page.screenshot({ path: file(`${10 + index}-${group}`) });

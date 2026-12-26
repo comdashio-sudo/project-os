@@ -23,7 +23,8 @@ type Kind = "tool" | "agent" | "platform" | "service" | "ai";
 /** One thing a buyer can reach from the front: a tool, a digital employee, a company platform or a done-for-you service. */
 export type FrontItem = { id: string; kind: Kind; path: StorePath; name: W; line: W | null; href: (language: Language) => string; state: OfferState | AiState; halalas?: number; days?: number; skus?: readonly string[] };
 
-const word = (text: W | null | undefined, language: Language) => (text ? text[language] || text.ar : "");
+/** A text in the page's language. An Urdu page with no Urdu line reads the English one: an Urdu reader reads Arabic letters, not Arabic (live check, 2026-12-26). */
+const word = (text: W | null | undefined, language: Language) => (text ? text[language] || (language === "ur" ? text.en || text.ar : text.ar) : "");
 /** A name as short as a tile needs it: «Profit Lens — الربح الحقيقي للمتجر» reads «الربح الحقيقي للمتجر» on an Arabic or Urdu page. */
 const shortName = (text: W, language: Language) => {
   const full = word(text, language), parts = full.split(" — ");
@@ -45,7 +46,8 @@ const notYet = (item: FrontItem) => item.state === "soon";
  *  only (trial, choices) or still being tested is counted in the total, never as available (coordinator's review, 2026-12-25). */
 export const availableNow = (item: FrontItem) => item.state === "ready" || item.state === "open" || item.state === "request";
 
-type Row = { sku: string; amountHalalas: number | null; offer?: { netHalalas?: number } | null };
+type Row = { sku: string; amountHalalas: number | null; unit?: string; offer?: { netHalalas?: number } | null };
+type PriceUnit = "month" | "once";
 function usePriceRows(): Row[] {
   const prices = trpc.storeCommerce.storefront.useQuery(undefined, { staleTime: 60_000 });
   return forBuyers({ items: (prices.isError ? [] : prices.data?.items ?? []) as unknown as (Row & { tools?: unknown })[] }).items as Row[];
@@ -56,6 +58,12 @@ function priceOf(item: FrontItem, rows: readonly Row[]) {
   const priced = rows.filter(row => item.skus?.includes(row.sku) && row.amountHalalas !== null).map(row => row.offer?.netHalalas ?? (row.amountHalalas as number));
   return priced.length ? Math.min(...priced) : null;
 }
+/** What the lowest price buys: a month, or once. The front said 113.85 for Zero Data Entry where its page says 113.85 a month (live check, 2026-12-26). */
+function unitOf(item: FrontItem, rows: readonly Row[]): PriceUnit | undefined {
+  const priced = rows.filter(row => item.skus?.includes(row.sku) && row.amountHalalas !== null).sort((a, b) => (a.offer?.netHalalas ?? (a.amountHalalas as number)) - (b.offer?.netHalalas ?? (b.amountHalalas as number)));
+  const unit = priced[0]?.unit;
+  return unit === "month" || unit === "once" ? unit : undefined;
+}
 
 const words = (language: Language) => pickLanguage(language, {
   ar: {
@@ -65,7 +73,7 @@ const words = (language: Language) => pickLanguage(language, {
     needsTitle: "تسوق حسب احتياجك", needsLine: "اختر القسم الذي يخص عملك. العدد هو ما فيه اليوم فعلاً.", count: (n: number) => (n === 1 ? "حل واحد" : n === 2 ? "حلان" : `${n} ${n <= 10 ? "حلول" : "حلاً"}`), held: (open: number, all: number) => (open === 0 ? `${all} على مثال` : (open === 1 ? "واحد مفتوح الآن" : `${open} مفتوحة الآن`)), more: (n: number) => `و${n} غيرها`,
     every: "كل الطرق", close: "إغلاق القسم",
     customTitle: "اطلب أداتك", customLine: "لا تجد ما تحتاجه؟ صِف لنا عملك، فنبني أداتك ونراجعها بأنفسنا قبل أن نسلّمها لك.", nowTitle: "اطلبها أو جرّبها الآن", illustrative: "تصميم توضيحي", proofAlt: "عينة حقيقية: ورقة ممسوحة، وبجانبها الجدول نفسه في Excel", sampleOf: (name: string) => `عينة حقيقية من ${name}`, orderToday: "خدمة تُطلب اليوم", nowServices: "خدمات تُطلب اليوم", nowTools: "أدوات مفتوحة للتجربة", allServices: "كل الخدمات", allTools: "كل الأدوات",
-    withVat: "شامل الضريبة", beforeVat: (money: string) => `${money} قبل الضريبة`, request: "اطلب الخدمة", tryIt: "جرّبها مجاناً", tryOwn: "جرّب على ملفك", tryNumbers: "جرّب على أرقامك", signTry: "سجّل وجرّب", seeExample: "شاهد المثال", details: "التفاصيل", whenOpen: "سعرها عند فتح البيع",
+    withVat: "شامل الضريبة", beforeVat: (money: string) => `${money} قبل الضريبة`, request: "اطلب الخدمة", tryIt: "جرّبها مجاناً", tryOwn: "جرّب على ملفك", tryNumbers: "جرّب على أرقامك", signTry: "سجّل وجرّب", seeExample: "شاهد المثال", details: "التفاصيل", whenOpen: "سعرها عند فتح البيع", per: { month: "شهرياً", once: "مرة واحدة" },
     states: { ready: "جاهز", open: "مفتوح للتجربة", trial: "تجريبي", choices: "تجريبي", testing: "قيد الاختبار", request: "يُطلب اليوم", preview: "معاينة", soon: "قيد التطوير", quote: "بعرض سعر" } as Record<string, string>,
     kinds: { tool: "أداة", agent: "موظف رقمي", platform: "منصة شركات", service: "خدمة", ai: "خدمة ذكاء" } as Record<Kind, string>,
     lang: "اللغة", menu: { solutions: "الحلول", services: "الخدمات", companies: "للشركات", open: "القائمة" },
@@ -77,7 +85,7 @@ const words = (language: Language) => pickLanguage(language, {
     needsTitle: "Shop by what you need", needsLine: "Pick the section for your work. The count is what it really holds today.", count: (n: number) => `${n} ${n === 1 ? "solution" : "solutions"}`, held: (open: number, all: number) => (open === 0 ? `${all} on examples` : `${open} open now`), more: (n: number) => `and ${n} more`,
     every: "Every way", close: "Close section",
     customTitle: "Ask for your tool", customLine: "Not finding what you need? Describe your work, and we build your tool and check it ourselves before we hand it over.", nowTitle: "Order or try today", illustrative: "Illustrative design", proofAlt: "A real sample: a scanned page, and the same table in Excel beside it", sampleOf: (name: string) => `A real sample of ${name}`, orderToday: "A service to order today", nowServices: "Services you can order today", nowTools: "Tools open to try", allServices: "All services", allTools: "All tools",
-    withVat: "with VAT", beforeVat: (money: string) => `${money} before VAT`, request: "Order the service", tryIt: "Try it free", tryOwn: "Try it on your file", tryNumbers: "Try it on your numbers", signTry: "Sign up and try", seeExample: "See the example", details: "Details", whenOpen: "Price when sale opens",
+    withVat: "with VAT", beforeVat: (money: string) => `${money} before VAT`, request: "Order the service", tryIt: "Try it free", tryOwn: "Try it on your file", tryNumbers: "Try it on your numbers", signTry: "Sign up and try", seeExample: "See the example", details: "Details", whenOpen: "Price when sale opens", per: { month: "a month", once: "once" },
     states: { ready: "Ready", open: "Open to try", trial: "On trial", choices: "On trial", testing: "Being tested", request: "Order today", preview: "Preview", soon: "In development", quote: "On quote" } as Record<string, string>,
     kinds: { tool: "Tool", agent: "Digital employee", platform: "Company platform", service: "Service", ai: "AI service" } as Record<Kind, string>,
     lang: "Language", menu: { solutions: "Solutions", services: "Services", companies: "For companies", open: "Menu" },
@@ -89,7 +97,7 @@ const words = (language: Language) => pickLanguage(language, {
     needsTitle: "اپنی ضرورت کے مطابق خریدیں", needsLine: "اپنے کام کا حصہ چنیں۔ تعداد وہ ہے جو آج واقعی اس میں ہے۔", count: (n: number) => `${n} حل`, held: (open: number, all: number) => (open === 0 ? `${all} مثال پر` : `${open} ابھی کھلے`), more: (n: number) => `اور ${n} مزید`,
     every: "تمام طریقے", close: "حصہ بند کریں",
     customTitle: "اپنا ٹول منگوائیں", customLine: "جو چاہیے نہیں مل رہا؟ اپنا کام بتائیں، ہم آپ کا ٹول بنائیں گے اور حوالے کرنے سے پہلے خود جانچیں گے۔", nowTitle: "آج منگوائیں یا آزمائیں", illustrative: "وضاحتی ڈیزائن", proofAlt: "اصل نمونہ: اسکین شدہ صفحہ، اور ساتھ وہی جدول Excel میں", sampleOf: (name: string) => `${name} کا اصل نمونہ`, orderToday: "آج منگوائی جانے والی سروس", nowServices: "آج منگوائی جانے والی خدمات", nowTools: "آزمانے کے لیے کھلے ٹولز", allServices: "تمام خدمات", allTools: "تمام ٹولز",
-    withVat: "ٹیکس سمیت", beforeVat: (money: string) => `${money} ٹیکس سے پہلے`, request: "سروس منگوائیں", tryIt: "مفت آزمائیں", tryOwn: "اپنی فائل پر آزمائیں", tryNumbers: "اپنے اعداد پر آزمائیں", signTry: "سائن اپ کر کے آزمائیں", seeExample: "مثال دیکھیں", details: "تفصیل", whenOpen: "فروخت کھلنے پر قیمت",
+    withVat: "ٹیکس سمیت", beforeVat: (money: string) => `${money} ٹیکس سے پہلے`, request: "سروس منگوائیں", tryIt: "مفت آزمائیں", tryOwn: "اپنی فائل پر آزمائیں", tryNumbers: "اپنے اعداد پر آزمائیں", signTry: "سائن اپ کر کے آزمائیں", seeExample: "مثال دیکھیں", details: "تفصیل", whenOpen: "فروخت کھلنے پر قیمت", per: { month: "ماہانہ", once: "ایک بار" },
     states: { ready: "تیار", open: "آزمانے کے لیے کھلا", trial: "آزمائشی", choices: "آزمائشی", testing: "زیرِ جانچ", request: "آج منگوائیں", preview: "پیش نظارہ", soon: "زیرِ تیاری", quote: "قیمت کی پیشکش پر" } as Record<string, string>,
     kinds: { tool: "ٹول", agent: "ڈیجیٹل ملازم", platform: "کمپنی پلیٹ فارم", service: "سروس", ai: "AI سروس" } as Record<Kind, string>,
     lang: "زبان", menu: { solutions: "حل", services: "خدمات", companies: "کمپنیوں کے لیے", open: "مینو" },
@@ -113,12 +121,12 @@ const CategoryIcon = ({ id }: { id: StoreCategory }) => (
 );
 
 /** The price as the owner asked for it: the total with VAT stands out, the price before VAT smaller under it. */
-function Price({ halalas, language, open = true }: { halalas: number; language: Language; open?: boolean }) {
+function Price({ halalas, language, open = true, unit }: { halalas: number; language: Language; open?: boolean; unit?: PriceUnit }) {
   const t = words(language);
   return (
     <span className="sf-price" data-price-open={open ? undefined : "later"}>
       {open ? null : <small>{t.whenOpen}</small>}
-      <b>{storeMoney(halalas + storeVat(halalas), language)} <span>{t.withVat}</span></b>
+      <b>{storeMoney(halalas + storeVat(halalas), language)} <span>{t.withVat}{unit ? <em data-unit={unit}> · {t.per[unit]}</em> : null}</span></b>
       <small>{t.beforeVat(storeMoney(halalas, language))}</small>
     </span>
   );
@@ -154,7 +162,7 @@ function ItemRow({ item, rows, language }: { item: FrontItem; rows: readonly Row
         {word(item.line, language) ? <span className="sf-item-line">{word(item.line, language)}</span> : null}
       </div>
       <div className="sf-item-end">
-        {price ? <Price halalas={price} language={language} open={service || saleOpen(item.id)} /> : null}
+        {price ? <Price halalas={price} language={language} open={service || saleOpen(item.id)} unit={service ? undefined : unitOf(item, rows)} /> : null}
         <Link href={step.href} className="sf-go" data-cta={`item-${item.id}`}>{step.label}</Link>
       </div>
     </li>
@@ -268,7 +276,7 @@ function HeroOffer({ items }: { items: readonly FrontItem[] }) {
   if (!item?.halalas) return null;
   return (
     <div className="sf-hero-offer" data-path="done" data-item={item.id}>
-      <span className="sf-hero-proof"><img src="/store/samples/thumbs/documents-to-excel.webp" alt={t.proofAlt} width={480} height={200} decoding="async" /></span>
+      <span className="sf-hero-proof"><img src="/store/samples/thumbs/documents-to-excel.webp" alt={t.proofAlt} width={480} height={200} fetchPriority="high" /></span>
       <div className="sf-hero-offer-text">
         <span className="sf-item-kind">{t.orderToday}{item.days ? ` · ${workingDays(item.days, language)}` : ""}</span>
         <b>{word(item.name, language)}</b>
@@ -385,7 +393,7 @@ export function NowStrip({ items, rows }: { items: readonly FrontItem[]; rows: r
               <span className="sf-item-kind">{t.kinds[item.kind]} · <StateTag item={item} language={language} /></span>
               <b>{word(item.name, language)}</b>
               <span className="sf-item-line">{word(item.line, language)}</span>
-              {price ? <Price halalas={price} language={language} open={saleOpen(item.id)} /> : null}
+              {price ? <Price halalas={price} language={language} open={saleOpen(item.id)} unit={unitOf(item, rows)} /> : null}
               <Link href={stepOf(item, language).href} className="sl-btn sl-btn-ghost sf-card-go" data-cta={`now-${item.id}`}>{stepOf(item, language).label}</Link>
             </li>
           );

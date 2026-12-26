@@ -34,7 +34,8 @@ const firstSentence = (text: string): [string, string] => {
 
 // `framed`: false where the panel already sits inside a frame (the tool page's try-out panel), so a phone shows one frame, not three
 // `held`: the tool is open to the buyer's own figures but not on sale yet (SALE_HELD): its own line, the same form
-export function OwnFileClosed({ tool, example = true, framed = true, held = false }: { tool: string; example?: boolean; framed?: boolean; held?: boolean }) {
+// `price`: the held tool's opening price, drawn beside the line that speaks of «the price shown» (critic 2026-12-25: the line had no number beside it)
+export function OwnFileClosed({ tool, example = true, framed = true, held = false, price = null }: { tool: string; example?: boolean; framed?: boolean; held?: boolean; price?: React.ReactNode }) {
   const { language } = useLanguage();
   const lang = language === "en" || language === "ur" ? language : "ar";
   const exampleLine = { ar: "ما تراه هنا مثال جاهز على بيانات اصطناعية.", en: "What you see here is a ready example on made-up data.", ur: "یہاں جو نظر آتا ہے وہ فرضی ڈیٹا پر تیار مثال ہے۔" }[lang];
@@ -48,6 +49,7 @@ export function OwnFileClosed({ tool, example = true, framed = true, held = fals
         {example && !paused && !held ? <p className="sl-h2-line"><b>{exampleLine}</b></p> : null}
         <h3 className="sl-own-closed-title">{heading}</h3>
         {rest ? <p className="sl-h2-line">{rest}</p> : null}
+        {held && price ? <div className="pd-price" data-held-price>{price}</div> : null}
       </div>
       <LeadForm product={tool} compact heading="h3" closed={!held} saleClosed={held} bare />
     </section>

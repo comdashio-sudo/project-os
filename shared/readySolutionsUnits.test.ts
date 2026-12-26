@@ -1,4 +1,4 @@
-// The supplier comparison (client/public/tools/smart-compare) is a static page; its engine is loaded here the way the browser loads it (kit first, then the engine).
+// The supplier comparison (client/public/tools/smart-compare) is a static page; its engine is loaded here the way the browser loads it (its own kit first, then the engine).
 // 2026-12-23: «4 مم» (a length) was matched with «4mm2» (an area) as the same item. A spec number now matches only in the same dimension.
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
@@ -8,7 +8,10 @@ type Engine = { matchScore: (a: string, b: string) => number; parseLine: (line: 
 const load = (): Engine => {
   const context: Record<string, unknown> = {};
   context.window = context;
-  for (const file of ["client/public/tools/kit/kit.js", "client/public/tools/smart-compare/engine.js"]) runInNewContext(readFileSync(file, "utf8"), context, { filename: file });
+  const run = (file: string) => runInNewContext(readFileSync(file, "utf8"), context, { filename: file });
+  // the 25j kit takes its Node form when there is no page (as its own tests load it), then the engine finds it on the window
+  context.module = { exports: {} }; run("client/public/tools/smart-compare/kit.js"); context.DK = (context.module as { exports: unknown }).exports; delete context.module;
+  run("client/public/tools/smart-compare/engine.js");
   return context.SmartCompareEngine as Engine;
 };
 const E = load();

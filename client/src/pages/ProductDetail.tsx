@@ -38,7 +38,8 @@ import { ProductGlyph } from "@/components/store/ProductGlyph";
 import "./productPage.css";
 import { useDropFirstPaint } from "@/components/store/firstPaint";
 import { SectionWalk, StoreNav } from "@/components/store/StoreNav";
-import { familyOf, needOf } from "@/components/store/storeNav";
+import { sectionOf } from "@/components/store/storeSections";
+import { familyOf } from "@/components/store/storeNav";
 import { pageSeo } from "@/components/store/pageSeo";
 
 // V4.0 §02, and P0 of 2026-12-22 (the store from the customer's side): one page per offer. The business result first, then the product's name and brand,
@@ -176,7 +177,7 @@ export default function ProductDetail() {
         <header className="sl-top"><div className="sl-wrap">
           <Link href="/" aria-label={t.home} className="sl-brand"><img src="/brand/icon-primary.svg" alt="" width={36} height={36} /><span dir="ltr">Dashio</span></Link>
           <div className="sl-actions"><LanguageToggle dark /><StoreAccountButton myWorkspace={t.myWorkspace} signIn={t.signIn} /></div>
-        </div><StoreNav need={offer ? needOf(offer.id) : null} /></header>
+        </div><StoreNav section={offer ? sectionOf(offer.id) : null} /></header>
         {!offer || !pitch ? <div className="sl-wrap sl-sec"><Link href="/products" className="sl-crumb">{t.all}</Link><p role="alert" className="sl-h2-line">{t.missing}</p><Link href="/products" className="sl-btn sl-btn-main" style={{ marginTop: 20 }} data-cta="back-to-store">{t.all}</Link></div> : (
           <>
             {/* the result first, then the product's name and brand, its price, the one action and its proof: a moving picture of its own work */}
@@ -266,7 +267,7 @@ export default function ProductDetail() {
                 ) : offer.kind === "service" ? <ToolPrice sku={offer.id} language={language} title={t.price} pending={t.pending} failed={t.priceError} vat={t.vat} lang={lang} /> : null}
               {tool && trying ? <section className="sl-panel" id="lead" data-sale="not-open" aria-label={W.title[lang]}><h2 className="sl-h2 pd-h2">{W.title[lang]}</h2><p className="sl-h2-line">{W.line[lang]}</p><LeadForm product={tool.id} compact heading="h3" saleClosed bare /></section> : null}
               {/* a tool closed to the buyer's own file (OWN_FILE_CLOSED) is not sold: no payment panel, only its example and the contact form above; the server refuses too */}
-              {held && tool ? <OwnFileClosed tool={tool.id} held /> : null}
+              {held && tool ? <OwnFileClosed tool={tool.id} held price={<OfferPrice vatFirst offer={offer} rows={rows} language={language} prices={prices.isError ? "failed" : prices.isPending ? "loading" : "ready"} />} /> : null}
               {offer.brand === "DASHIO" && ((offer.kind === "tool" && pitch?.readiness !== "preview" && !closed && !held && !trying)) ? panel(t.payNow, offer.kind === "tool" && (payMode.isError || payMode.data?.mode === "contact") ? <div className="mt-3"><ContactToBuy product={offer.id} /></div> : <><p className="sl-h2-line" data-payment={PAYMENT.online ? "online" : "on_request"}>{t.payLine}</p>{PAYMENT.online ? null : <><div className="mt-3"><LeadForm product={offer.id} heading="h3" /></div><div className="sl-ctas"><button type="button" className={SECONDARY} data-cta="request-subscription" onClick={toAccount}>{t.requestSub}</button></div></>}<ToolRefundNote /></>, { id: "buy" }) : null}
               {offer.kind === "service" ? panel(t.howPay, <><p className="sl-h2-line" data-payment="after-agreement">{u.faqService[2][1]}</p><div className="sl-ctas">{primary}</div><ServiceRefundNote /></>, { id: "buy" }) : null}
               {/* the owner's free-access codes (/redeem) open DASHIO tools only, never one closed to buyers' own files */}

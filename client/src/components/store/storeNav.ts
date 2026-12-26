@@ -18,9 +18,9 @@ export function readPlace(): Place | null { try { const raw = sessionStorage.get
  *  Arrived any other way (a link, a search, the next offer of the section), the way back is this offer's own section (the coordinator's review,
  *  2026-12-23: the bar named «الأتمتة» on a business offer because an earlier visit had left that filter). */
 export function placeFor(here: string): Place | null { const place = readPlace(); return place && place.next === here ? place : null; }
-export function backHref(here?: string, own?: StoreNeed | null) {
+export function backHref(here?: string, own?: string | null) {
   const place = here === undefined ? readPlace() : placeFor(here);
-  if (place) return place.need && place.need !== "ALL" ? `${place.path}?need=${place.need}` : place.path;
-  return own ? `/products?need=${own}` : "/products";
+  if (place) return place.need && place.need !== "ALL" ? `${place.path}?section=${place.need}` : place.path;
+  return own ? `/products?section=${own}` : "/products";
 }
 export const RESTORE_FLAG = "dashio.store.restore";

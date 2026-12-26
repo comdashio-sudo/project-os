@@ -3,7 +3,7 @@
    Pure functions: runs in Node for tests (require) and in the browser (window.SmartCompareEngine).
    Nothing here talks to a network. All money is SAR; VAT rate is a fraction (0.15). */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('../_kit/kit.js'));
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./kit.js'));
   else root.SmartCompareEngine = factory(root.DK);
 })(typeof window !== 'undefined' ? window : globalThis, function (DK) {
   'use strict';
@@ -106,9 +106,31 @@
   syn('صلصه', 'sauce|كاتشب|ketchup');
   syn('حليب', 'milk|لبن');
   syn('بيض', 'eggs|egg|بيض');
+  syn('اونص', 'oz|ounce|ounces');
+  // Urdu spellings (2026-12-23): registered in folded form, the way tokens() reads them (ئ and آ fold in DK.norm)
+  function synU(canon, list) { list.split('|').forEach(function (w) { SYN[DK.norm(w)] = canon; }); }
+  synU('كجم', 'کلو|کلوگرام|کلوز'); synU('جم', 'گرام|گرامز'); synU('لتر', 'لیٹر|لیٹرز'); synU('مل', 'ملیلیٹر');
+  synU('متر', 'میٹر|میٹرز'); synU('مم', 'ملیمیٹر'); synU('سم', 'سینٹیمیٹر'); synU('بوصه', 'انچ|انچز'); synU('واط', 'واٹ|واٹس'); synU('طن', 'ٹن|ٹنز');
+  synU('كيس', 'بوری|بوریاں|تھیلا|تھیلے'); synU('كرتون', 'کارٹن|کارٹنز|کارٹون'); synU('علبه', 'ڈبہ|ڈبے|ڈبا|ڈبی|کین|کینز');
+  synU('باكيت', 'پیکٹ|پیکٹس|پیک|پیکس'); synU('سطل', 'بالٹی|بالٹیاں|گیلن'); synU('لفه', 'رول|رولز|کوائل'); synU('لوح', 'شیٹ|شیٹس|پینل|پینلز|تختہ');
+  synU('حبه', 'پیس|پیسز|نگ|دانہ|دانے|یونٹ'); synU('درزن', 'درجن'); synU('صندوق', 'کریٹ|کریٹس|پیٹی|پیٹیاں'); synU('طقم', 'سیٹ|سیٹس'); synU('برميل', 'ڈرم|ڈرمز'); synU('صحن', 'ٹرے');
+  synU('اسمنت', 'سیمنٹ|کنکریٹ'); synU('مقاوم', 'مزاحم|مزاحمتی|ریزسٹنٹ'); synU('رمل', 'ریت'); synU('مغسول', 'دھلی|دھلا|دھلائی'); synU('ناعم', 'باریک|فائن');
+  synU('حديد', 'سریا|سریہ|اسٹیل|لوہا|لوہے'); synU('تسليح', 'ریبار'); synU('بلوك', 'بلاک|بلاکس|اینٹ|اینٹیں'); synU('بلاط', 'ٹائل|ٹائلز|ٹائلیں|ٹائلنگ');
+  synU('بورسلين', 'پورسلین|پورسلن'); synU('سيراميك', 'سیرامک|سیرامکس'); synU('لاصق', 'گوند|ایڈہیسو|ایڈہیسیو'); synU('دهان', 'پینٹ|پینٹس|ایملشن');
+  synU('داخلي', 'اندرونی|انٹیریئر'); synU('خارجي', 'بیرونی|ایکسٹیریئر'); synU('ابيض', 'سفید'); synU('احمر', 'لال|سرخ'); synU('اصفر', 'پیلا|زرد'); synU('اخضر', 'سبز|ہرا'); synU('اسود', 'کالا|سیاہ');
+  synU('معجون', 'پٹی|پیسٹ'); synU('جدار', 'دیوار|دیواریں|وال'); synU('سلك', 'تار|تاریں|کیبل|کیبلز|وائر|وائرنگ'); synU('كهرباء', 'بجلی|الیکٹرک|الیکٹریکل');
+  synU('مفتاح', 'سوئچ|سوئچز'); synU('اناره', 'لائٹ|لائٹس|روشنی'); synU('مفرد', 'سنگل'); synU('ماسوره', 'پائپ|پائپس'); synU('عزل', 'انسولیشن|پروفنگ|پروف'); synU('مائي', 'واٹر|پانی');
+  synU('غشاء', 'ممبرین|جھلی'); synU('جبس', 'جپسم|جپسن'); synU('بورد', 'بورڈ|بورڈز'); synU('كشاف', 'اسپاٹ|سپاٹ|ڈاؤنلائٹ'); synU('سقف', 'چھت|سیلنگ'); synU('سيليكون', 'سلیکون|سیلیکون');
+  synU('شفاف', 'ٹرانسپیرنٹ|کلیئر');
+  synU('ارز', 'چاول'); synU('بسمتي', 'باسمتی|بسمتی'); synU('زيت', 'تیل|آئل'); synU('قلي', 'فرائنگ|تلنے'); synU('دجاج', 'چکن|مرغی|مرغ'); synU('مجمد', 'فروزن|منجمد');
+  synU('صدور', 'بریسٹ|سینہ|سینے'); synU('طماطم', 'ٹماٹر|ٹماٹو'); synU('بصل', 'پیاز'); synU('بطاطس', 'آلو|فرائز|فرائیز'); synU('جبن', 'پنیر|چیز'); synU('موزاريلا', 'موزریلا|موزاریلا');
+  synU('دقيق', 'آٹا|میدہ|فلور'); synU('سكر', 'چینی|شکر'); synU('كوب', 'کپ|کپس|گلاس'); synU('ورق', 'کاغذ|کاغذی|پیپر'); synU('مناديل', 'نیپکن|نیپکنز|ٹشو|ٹشوز');
+  synU('قفاز', 'دستانے|دستانہ|گلوز'); synU('نايلون', 'نائٹرائل|نائٹریل|وینائل'); synU('علب_طعام', 'کنٹینر|کنٹینرز'); synU('صلصه', 'ساس|کیچپ|چٹنی'); synU('حليب', 'دودھ'); synU('بيض', 'انڈے|انڈا|انڈہ');
+  synU('اونص', 'اونس');
   // filler words that do not identify an item
   var STOP = {}, STOP_SRC =   ('of|the|and|for|with|x|نوع|مقاس|size|type|grade|class|درجه|اولى|اول|first|1st|ممتاز|ممتازه|premium|quality|جوده|عاليه|high|' +
-    'و|من|في|مع|على|ل|حجم|وزن|طول|عرض|model|brand|ماركه|اصلي|original|new|جديد|std|standard|قياسي|طازج|طازجه|fresh');
+    'و|من|في|مع|على|ل|حجم|وزن|طول|عرض|model|brand|ماركه|اصلي|original|new|جديد|std|standard|قياسي|طازج|طازجه|fresh|' +
+    'کا|کی|کے|اور|میں|سے|پر|والا|والی|والے|قسم|سائز|معیاری|اعلیٰ|اعلی|درجہ|تازہ|نیا|نئی|نئے|اصلی|برانڈ|ماڈل|فی|برائے|لیے|کیلئے|پہلا|اول|ہوئی|ہوا|ہوئے');
   var CONTAINERS = { 'كيس': 1, 'كرتون': 1, 'علبه': 1, 'باكيت': 1, 'سطل': 1, 'لفه': 1, 'لوح': 1, 'حبه': 1, 'درزن': 1, 'صندوق': 1, 'طقم': 1, 'برميل': 1, 'صحن': 1 };
   var MEASURE = { 'كجم': ['kg', 1], 'جم': ['kg', 0.001], 'طن': ['kg', 1000], 'لتر': ['l', 1], 'مل': ['l', 0.001], 'متر': ['m', 1], 'مترمربع': ['m2', 1], 'مترمكعب': ['m3', 1] };
   var SIZE_UNITS = { 'مم': 1, 'سم': 1, 'بوصه': 1, 'واط': 1, 'ملمربع': 1, 'سممربع': 1 };
@@ -117,17 +139,23 @@
   var AFTER_NUM = { 'م': 'متر', 'm': 'متر', 'ل': 'لتر', 'l': 'لتر', 't': 'طن', 'ط': 'طن', 'ك': 'كجم', 'غ': 'جم', 'ج': 'جم', 'g': 'جم', 'w': 'واط', 'و': 'واط' };
 
   function prep(s) {
-    s = DK.latinDigits(String(s === null || s === undefined ? '' : s)).replace(/٫/g, '.').replace(/٬/g, ',').replace(/[\u200c-\u200f]/g, '');
+    s = DK.latinDigits(String(s === null || s === undefined ? '' : s)).replace(/٫/g, '.').replace(/٬/g, ',').replace(/[\u200c-\u200f]/g, '').replace(/\u2060/g, ' '); // numreader-ok: item names only, for matching sizes in names; never an amount
     s = s.replace(/بي\s*في\s*سي|بى\s*فى\s*سى/g, ' pvc ').replace(/سبوت\s*لايت/g, ' سبوت ').replace(/دوار\s*(ال)?شمس/g, ' دوار ');
+    // Urdu phrases written as two words
+    s = s.replace(/پی\s*وی\s*سی/g, ' pvc ').replace(/ایل\s*ای\s*ڈی/g, ' led ').replace(/ایس\s*آر\s*سی/g, ' src ').replace(/(?:ڈاؤن|ڈاون|اسپاٹ|سپاٹ)\s*لائٹ(?:س|یں)?/g, ' سبوت ')
+      .replace(/سورج\s*مکھی/g, ' sunflower ').replace(/واٹر\s*پروف(?:نگ)?/g, ' waterproofing ').replace(/کلو\s*گرام/g, ' كجم ').replace(/ملی\s*لیٹر/g, ' مل ');
     s = s.replace(/(\d)\s*[×xX*]\s*(\d)/g, '$1 x $2');
     s = s.replace(/(\d)\s*(?:"|''|”|″)/g, '$1 بوصه ');
-    // mm² and cm² (cable sections, areas): "4mm2", "4 mm²", "4 مم2", "4 ملم مربع", "4 sq mm"; a bare "مربع"/"square" after a metre word is m²
-    s = s.replace(/(\d)\s*(?:mm|مم|ملم|مليمتر|ملي\s*متر)(?:2(?![\d.])|\s*²|\s+مربع|\s+sq(?:uare)?\b)/giu, '$1 ملمربع ')
+    // mm² and cm² (cable sections, areas): "4mm2", "4 mm²", "4 مم2", "4 ملم مربع", "4 sq mm", Urdu "4 مربع ملی میٹر"; a bare "مربع"/"square" after a metre word is m²
+    s = s.replace(/(\d)\s*مربع\s*(?:ملی\s*میٹر|mm|مم)(?!\p{L})/giu, '$1 ملمربع ').replace(/(\d)\s*مربع\s*(?:سینٹی\s*میٹر|cm|سم)(?!\p{L})/giu, '$1 سممربع ');
+    s = s.replace(/(\d)\s*(?:mm|مم|ملم|مليمتر|ملي\s*متر|ملی\s*میٹر)(?:2(?![\d.])|\s*²|\s+مربع|\s+sq(?:uare)?\b)/giu, '$1 ملمربع ')
       .replace(/(\d)\s*(?:sq\.?\s*mm|square\s*(?:mm|millimet(?:er|re)s?))\b/giu, '$1 ملمربع ')
-      .replace(/(\d)\s*(?:cm|سم|سنتيمتر|سنتي\s*متر)(?:2(?![\d.])|\s*²|\s+مربع)/giu, '$1 سممربع ')
-      .replace(/(^|[^\p{L}])(?:متر|م|m)\s+(?:مربع|square)(?!\p{L})/giu, '$1 مترمربع ').replace(/(^|[^\p{L}])(?:متر|م|m)\s+(?:مكعب|cubic)(?!\p{L})/giu, '$1 مترمكعب ')
+      .replace(/(\d)\s*(?:cm|سم|سنتيمتر|سنتي\s*متر|سینٹی\s*میٹر)(?:2(?![\d.])|\s*²|\s+مربع)/giu, '$1 سممربع ')
+      .replace(/(^|[^\p{L}])(?:متر|میٹر|م|m)\s+(?:مربع|square)(?!\p{L})/giu, '$1 مترمربع ').replace(/(^|[^\p{L}])(?:متر|میٹر|م|m)\s+(?:مكعب|مکعب|cubic)(?!\p{L})/giu, '$1 مترمكعب ')
+      .replace(/(^|[^\p{L}])مربع\s+(?:میٹر|متر)(?!\p{L})/gu, '$1 مترمربع ').replace(/(^|[^\p{L}])(?:کیوبک|مکعب|مكعب)\s+(?:میٹر|متر)(?!\p{L})/gu, '$1 مترمكعب ')
       .replace(/\b(?:square|sq\.?)\s*(?:m|meters?|metres?)\b/giu, ' مترمربع ').replace(/\b(?:cubic|cu\.?)\s*(?:m|meters?|metres?)\b/giu, ' مترمكعب ');
-    s = s.replace(/(^|[^\p{L}])(m|م|متر)\s?(2|²)(?![\d.])/giu, '$1 مترمربع ').replace(/(^|[^\p{L}])(m|م|متر)\s?(3|³)(?![\d.])/giu, '$1 مترمكعب ');
+    s = s.replace(/(^|[^\p{L}])(m|م|متر|میٹر)\s?(2|²)(?![\d.])/giu, '$1 مترمربع ').replace(/(^|[^\p{L}])(m|م|متر|میٹر)\s?(3|³)(?![\d.])/giu, '$1 مترمكعب ');
+    s = s.replace(/ملی\s*میٹر/g, ' مم ').replace(/سینٹی\s*میٹر/g, ' سم ');
     s = s.replace(/(\p{L})(\d)/gu, '$1 $2').replace(/(\d)(\p{L})/gu, '$1 $2');
     return s;
   }
@@ -144,8 +172,8 @@
     var raw = prep(s).split(/[^\p{L}\p{N}.]+/u), out = [];
     raw.forEach(function (t) {
       if (!t) return;
-      if (/^\d+(\.\d+)?$/.test(t)) { out.push({ n: parseFloat(t) }); return; }
-      t = t.replace(/\./g, ''); if (!t) return;
+      if (/^\d+(\.\d+)?$/.test(t)) { out.push({ n: parseFloat(t) }); return; } // numreader-ok: a size inside an item name, for matching only
+      t = t.replace(/\./g, ''); if (!t) return; // numreader-ok: dots inside a word of a name
       DK.norm(t).split(' ').forEach(function (w) { if (w) out.push({ w: w }); });
     });
     // canonical words, with context: a letter right after a number is a unit ("18 ل" = 18 litres)
@@ -244,43 +272,59 @@
   }
 
   /* ---------------------------------------------------------------- parsing */
-  var CUR = /^(ر\.?\s?س\.?|ريال|ريالات|رس|sar|sr|s\.r|riyal|riyals)$/i;
+  var CUR = /^(ر\.?\s?س\.?|ريال|ريالات|رس|ریال|ریالز|sar|sr|s\.r|riyal|riyals)$/i;
+  // Urdu words in folded form (DK.norm), for the regexes below that run on folded text
+  function UR(list) { return list.split('|').map(function (w) { return DK.norm(w); }).join('|'); }
+  var TOTAL_UR = new RegExp('^(' + UR('کل|ٹوٹل|کل رقم|مجموعی|مجموعہ|ٹیکس|رعایت|ڈسکاؤنٹ|سب ٹوٹل') + ')(?=\\s|$)');
   var SEP = /^[×xX*@=:\-–—/]+$/;
   var TOTAL_RE = /^(الاجمالي|اجمالي|المجموع|مجموع|الاجمالي الكلي|المجموع الكلي|total|grand total|sub ?total|subtotal|الصافي|صافي|المبلغ الاجمالي|ضريبه|الضريبه|vat|tax|خصم|discount)(?=\s|$)/;
   function isNumTok(t) { return /^\(?-?\d[\d,]*(\.\d+)?\)?$/.test(t) && !/^\d{1,3}(,\d{3})*,\d{1,2}$/.test(t); }
-  function isUnitTok(t) { var n = DK.norm(DK.latinDigits(t)); var c = SYN[n] || AFTER_NUM[n] || SYN[stem(n)]; return !!(c && (CONTAINERS[c] || MEASURE[c])) || /^(m2|m3|م2|م3|مترمربع|مترمكعب)$/i.test(t); }
-  var TIME_D = /(يوم|ايام|day|days|اسبوع|اسابيع|week|weeks|ساعه|ساعات|hour|hours|شهر|اشهر|month|months)/;
+  /** The canonical unit a token stands for, when it reads as one word ("ملی\u2060میٹر" → مم, "کیوبک\u2060میٹر" → مترمكعب). */
+  function unitCanon(t) { var tk = tokens(t).filter(function (x) { return x.n === undefined; }); return tk.length === 1 ? tk[0].t : null; }
+  function isUnitTok(t) { var n = DK.norm(DK.latinDigits(t)); var c = SYN[n] || AFTER_NUM[n] || SYN[stem(n)]; if (!(c && (CONTAINERS[c] || MEASURE[c])) && /[\u06A9\u06CC\u06C1\u06BE\u0679\u0688\u0691\u06BA\u06D2\u2060]/.test(t)) c = unitCanon(t); return !!(c && (CONTAINERS[c] || MEASURE[c])) || /^(m2|m3|م2|م3|مترمربع|مترمكعب)$/i.test(t); }
+  var TIME_D = new RegExp('(يوم|ايام|day|days|اسبوع|اسابيع|week|weeks|ساعه|ساعات|hour|hours|شهر|اشهر|month|months|' + UR('دنوں|دن|ہفتوں|ہفتے|ہفتہ|گھنٹوں|گھنٹے|گھنٹہ|مہینوں|مہینے|مہینہ|ماہ') + ')');
+  var UR_DELIV = new RegExp(UR('ڈیلیوری|ڈلیوری|ترسیل|سپلائی')), UR_NOW = new RegExp(UR('فوری|اسی دن|آج ہی')), UR_PAY = new RegExp(UR('ادائیگی|ادائگی|پیمنٹ|ادھار|کریڈٹ')),
+    UR_CASH = new RegExp(UR('نقد|کیش|پیشگی|ڈیلیوری پر')), UR_WAR = new RegExp(UR('وارنٹی|گارنٹی|ضمانت')), UR_VAT = new RegExp(UR('ٹیکس|وی اے ٹی')),
+    UR_EXCL = new RegExp(UR('شامل نہیں|نہیں|بغیر|علاوہ|الگ سے|اضافی|سے پہلے')), UR_HEAD = new RegExp(UR('کوٹیشن|قیمت نامہ|السلام علیکم|محترم')), UR_INCL = new RegExp(UR('سمیت|شامل|کے ساتھ'));
   function readMeta(line, meta) {
-    var s = DK.norm(prep(line)), raw = DK.latinDigits(line), n = (raw.match(/\d+(\.\d+)?/) || [])[0], v = n ? parseFloat(n) : null;
+    var s = DK.norm(prep(line)), raw = DK.latinDigits(line), n = (raw.match(/\d+(\.\d+)?/) || [])[0], v = n ? DK.num(n, null) : null;
     var hit = false, en = function (re) { return re.test(' ' + s + ' '); };
-    var vatWord = /(ضريب|vat\b|tax\b)/.test(s);
+    var vatWord = /(ضريب|vat\b|tax\b)/.test(s) || UR_VAT.test(s);
     if (vatWord) {
-      if (/(غير شامل|لا تشمل|لا يشمل|بدون|قبل|excl|exclusive|excluding|without|not incl|before|plus|subject to|تضاف|يضاف|اضافه|extra)/.test(s)) { meta.vatIncluded = false; hit = true; }
-      else if (/(شامل|يشمل|تشمل|متضمن|بما فيها|incl|inclusive|including|included|with)/.test(s)) { meta.vatIncluded = true; hit = true; }
+      if (/(غير شامل|لا تشمل|لا يشمل|بدون|قبل|excl|exclusive|excluding|without|not incl|before|plus|subject to|تضاف|يضاف|اضافه|extra)/.test(s) || UR_EXCL.test(s)) { meta.vatIncluded = false; hit = true; }
+      else if (/(شامل|يشمل|تشمل|متضمن|بما فيها|incl|inclusive|including|included|with)/.test(s) || UR_INCL.test(s)) { meta.vatIncluded = true; hit = true; }
       else if (s.split(' ').length <= 6) hit = true;
     }
-    var unitM = s.match(TIME_D), mult = function (dflt) { var u = unitM ? unitM[1] : ''; return /اسبوع|اسابيع|week/.test(u) ? 7 : /ساع|hour/.test(u) ? 1 / 24 : /شهر|اشهر|month/.test(u) ? 30 : dflt; };
-    if (/(توصيل|تسليم|توريد|delivery|lead ?time|shipping|يسلم|نوصل|مده التنفيذ)/.test(s)) {
+    var unitM = s.match(TIME_D), mult = function (dflt) { var u = unitM ? unitM[1] : ''; return /اسبوع|اسابيع|week|ہفت/.test(u) ? 7 : /ساع|hour|گھنٹ/.test(u) ? 1 / 24 : /شهر|اشهر|month|مہین|ماہ/.test(u) ? 30 : dflt; };
+    if (/(توصيل|تسليم|توريد|delivery|lead ?time|shipping|يسلم|نوصل|مده التنفيذ)/.test(s) || UR_DELIV.test(s)) {
       if (v !== null && unitM) { meta.deliveryDays = Math.max(0, Math.round(v * mult(1) * 10) / 10); hit = true; }
       else if (/(يومين|two days)/.test(s)) { meta.deliveryDays = 2; hit = true; }
-      else if (/(فوري|نفس يوم|في يوم|immediate|same day|today|فورا)/.test(s)) { meta.deliveryDays = 0; hit = true; }
+      else if (/(فوري|نفس يوم|في يوم|immediate|same day|today|فورا)/.test(s) || UR_NOW.test(s)) { meta.deliveryDays = 0; hit = true; }
     }
-    if (/(دفع|سداد|payment|credit|اجل|تسهيلات|terms|الدفع)/.test(s)) {
+    if (/(دفع|سداد|payment|credit|اجل|تسهيلات|terms|الدفع)/.test(s) || UR_PAY.test(s)) {
       if (v !== null && unitM) { meta.paymentDays = Math.round(v * mult(1)); hit = true; }
-      else if (/(نقد|كاش|cash|مقدم|advance|upfront|عند استلام|on delivery|cod)/.test(s)) { meta.paymentDays = 0; hit = true; }
+      else if (/(نقد|كاش|cash|مقدم|advance|upfront|عند استلام|on delivery|cod)/.test(s) || UR_CASH.test(s)) { meta.paymentDays = 0; hit = true; }
     }
-    if (/(ضمان|كفاله|warranty|guarantee)/.test(s) && v !== null && /(شهر|اشهر|month|سنه|سنوات|سنتين|عام|اعوام|year|years|يوم|ايام|day)/.test(s)) {
-      meta.warrantyMonths = /(سن|عام|اعوام|year)/.test(s) ? v * 12 : /(يوم|ايام|day)/.test(s) ? Math.round(v / 30 * 10) / 10 : v; hit = true;
-    } else if (/(ضمان|كفاله|warranty|guarantee)/.test(s) && /(سنتين|سنتان|عامين|عامان)/.test(s)) { meta.warrantyMonths = 24; hit = true; }
-    else if (/(ضمان|كفاله|warranty|guarantee)/.test(s) && /(سنه|عام|year)/.test(s)) { meta.warrantyMonths = 12; hit = true; }
-    if (/(صلاحيه عرض|عرض ساري|عرض سعر|عرض اسعار|رقم عرض|سلام عليكم|محترمين|تحيه)/.test(s) || en(/[\s](valid|validity|quotation|quote no|date|supplier|customer|project|dear|regards)[\s:]/)) hit = true;
+    var war = /(ضمان|كفاله|warranty|guarantee)/.test(s) || UR_WAR.test(s);
+    if (war && v !== null && /(شهر|اشهر|month|سنه|سنوات|سنتين|عام|اعوام|year|years|يوم|ايام|day|سال|ماہ|مہین|دن)/.test(s)) {
+      meta.warrantyMonths = /(سن|عام|اعوام|year|سال)/.test(s) ? v * 12 : /(يوم|ايام|day|دن)/.test(s) ? Math.round(v / 30 * 10) / 10 : v; hit = true;
+    } else if (war && /(سنتين|سنتان|عامين|عامان|دو سال)/.test(s)) { meta.warrantyMonths = 24; hit = true; }
+    else if (war && /(سنه|عام|year|سال)/.test(s)) { meta.warrantyMonths = 12; hit = true; }
+    if (/(صلاحيه عرض|عرض ساري|عرض سعر|عرض اسعار|رقم عرض|سلام عليكم|محترمين|تحيه)/.test(s) || UR_HEAD.test(s) || en(/[\s](valid|validity|quotation|quote no|date|supplier|customer|project|dear|regards)[\s:]/)) hit = true;
     return hit;
   }
   /** One free-text line → item or null. Accepts "name qty price", "name qty unit × price", "name | qty | price | total". */
   function parseLine(line) {
-    var s = DK.latinDigits(line).replace(/٫/g, '.').replace(/٬/g, ',').replace(/[\u200c-\u200f]/g, '').replace(/[،؛]/g, ' ').trim();
+    var eqm = DK.latinDigits(String(line || '')).match(/^(.*[×x*]\s*\d[\d.,٫٬]*\s*(?:ر\.?\s?س\.?|ريال|ریال|SAR|SR)?)\s*=\s*(\d[\d.,٫٬]*)\s*(?:ر\.?\s?س\.?|ريال|ریال|SAR|SR)?\s*$/i);
+    if (eqm) { var it0 = parseLine0(eqm[1]); if (it0) { var rt = DK.readTyped(eqm[2]), tts = rt.value !== null && rt.value !== undefined ? [rt.value] : rt.ambiguous ? [rt.dot, rt.comma] : []; tts.forEach(function (tt) { if (Math.abs(it0.qty * it0.price - tt) <= 0.011) it0.total = tt; }); } return it0; }
+    return parseLine0(line);
+  }
+  function parseLine0(line) {
+    var s = DK.latinDigits(line).replace(/٫/g, '.').replace(/٬/g, ',').replace(/[\u200c-\u200f]/g, '') /* numreader-ok: maps the Arabic signs only (٫ is always the decimal, ٬ the group); the figures are read by DK.num */.replace(/[،؛]/g, ' ').trim();
     s = s.replace(/^\s*(\d{1,3}\s*[.)\-]\s+|[-•*▪●]\s*)/, '');
-    s = s.replace(/(\d)\s*(ر\.?\s?س\.?|ريال|sar|sr)(?=\s|$|[^\p{L}])/giu, '$1 ').replace(/,(?!\d{3}(\D|$))/g, ' ').replace(/(\d)\s*[×xX*@]\s*(\d[\d,.]*)\s*$/, '$1 × $2');
+    // Urdu units written as two words stay one token (\u2060 joins them; it is turned back into a space below)
+    s = s.replace(/(مربع|کیوبک|مکعب)\s+(میٹر)(?!\p{L})/gu, '$1\u2060$2').replace(/(ملی|سینٹی)\s+(میٹر|لیٹر)(?!\p{L})/gu, '$1\u2060$2').replace(/(کلو)\s+(گرام)(?!\p{L})/gu, '$1\u2060$2');
+    s = s.replace(/(\d)\s*(ر\.?\s?س\.?|ريال|ریال|sar|sr)(?=\s|$|[^\p{L}])/giu, '$1 ').replace(/,(?!\d{3}(\D|$))/g, ' ').replace(/(\d)\s*[×xX*@]\s*(\d[\d,.]*)\s*$/, '$1 × $2');
     var toks = s.split(/[\s\t|;]+/).filter(Boolean);
     if (!toks.length) return null;
     var nums = [], unitIdx = -1, i = toks.length - 1;
@@ -290,7 +334,7 @@
       if (isNumTok(t) && nums.length < 3) {
         // "4 بوصة" "12 مم": a number followed by a size word belongs to the name
         var nx = toks[i + 1] ? DK.norm(toks[i + 1]) : '';
-        if (nums.length === 0 && i < toks.length - 1 && (SIZE_UNITS[SYN[nx] || nx])) break;
+        if (nums.length === 0 && i < toks.length - 1 && (SIZE_UNITS[SYN[nx] || nx] || SIZE_UNITS[unitCanon(toks[i + 1]) || ''])) break;
         nums.unshift({ v: DK.num(t), i: i }); continue;
       }
       if (nums.length && nums.length < 3 && unitIdx < 0 && isUnitTok(t) && i > 0 && isNumTok(toks[i - 1])) { unitIdx = i; continue; }
@@ -310,18 +354,22 @@
       cut = nums[0].i;
     }
     if (price === undefined) { price = nums[nums.length - 1].v; cut = nums[nums.length - 1].i; qty = 1; }
-    var unit = unitIdx > cut ? toks[unitIdx] : '';
+    var unit = unitIdx > cut ? toks[unitIdx].replace(/\u2060/g, ' ') : '';
     var nameT = toks.slice(0, cut).filter(function (t) { return !CUR.test(t); });
     while (nameT.length && SEP.test(nameT[nameT.length - 1])) nameT.pop();
-    if (!unit && nameT.length > 1 && isUnitTok(nameT[nameT.length - 1]) && !isNumTok(nameT[nameT.length - 2])) unit = nameT.pop();
-    var name = nameT.join(' ').replace(/[\s:|\-–—]+$/, '').replace(/^[\s:|\-–—]+/, '').trim();
+    if (!unit && nameT.length > 1 && isUnitTok(nameT[nameT.length - 1]) && !isNumTok(nameT[nameT.length - 2])) unit = nameT.pop().replace(/\u2060/g, ' ');
+    var name = nameT.join(' ').replace(/\u2060/g, ' ').replace(/[\s:|\-–—]+$/, '').replace(/^[\s:|\-–—]+/, '').trim();
     if (!name || !/\p{L}/u.test(name) || !(price > 0)) return null;
-    if (TOTAL_RE.test(DK.norm(name))) return null;
+    if (TOTAL_RE.test(DK.norm(name)) || TOTAL_UR.test(DK.norm(name))) return null;
     if (qty <= 0) qty = 1;
     return { name: name, unit: unit, qty: qty, price: price, total: total !== null ? total : qty * price };
   }
   var META_HEAD = /^(توصيل|التوصيل|تسليم|التسليم|توريد|التوريد|مده التوريد|delivery|lead time|دفع|الدفع|سداد|طريقه الدفع|شروط الدفع|payment|terms|ضمان|الضمان|warranty|ضريبه|الضريبه|vat|tax|صلاحيه|valid)(?=\s|$)/;
+  var META_UR = new RegExp('^(' + UR('ڈیلیوری|ڈلیوری|ترسیل|ادائیگی|ادائگی|پیمنٹ|وارنٹی|گارنٹی|ٹیکس|قیمتیں|قیمت') + ')(?=\\s|$)');
   var UNIT_HEAD = ['unit', 'uom', 'وحده', 'وحده القياس', 'الوحده', 'القياس', 'units of measure'];
+  // Urdu column headings, read as the English ones the table sensing knows
+  var HEAD_UR = {}; [['آئٹم|آئٹمز|تفصیل|سامان|مال|اشیاء|اشیا|نام', 'item'], ['یونٹ|اکائی|پیمائش', 'unit'], ['مقدار|تعداد', 'qty'], ['فی یونٹ قیمت|قیمت فی یونٹ|ریٹ|نرخ|قیمت|یونٹ قیمت', 'unit price'], ['کل|کل رقم|ٹوٹل|رقم|مجموعی رقم', 'total']]
+    .forEach(function (p) { p[0].split('|').forEach(function (w) { HEAD_UR[DK.norm(w)] = p[1]; }); });
   function parseRows(rows) {
     var meta = {}, items = [], skipped = [], body = [];
     (rows || []).forEach(function (r) {
@@ -331,7 +379,7 @@
       if (!filled.length) return;
       var joined = filled.join(' ');
       var firstText = filled.filter(function (c) { return !DK.isNumeric(c); })[0] || '';
-      if (filled.length === 1 || (filled.length === 2 && !filled.some(function (c) { return DK.isNumeric(c); })) || META_HEAD.test(DK.norm(firstText))) { readMeta(joined, meta); return; }
+      if (filled.length === 1 || (filled.length === 2 && !filled.some(function (c) { return DK.isNumeric(c); })) || META_HEAD.test(DK.norm(firstText)) || META_UR.test(DK.norm(firstText))) { readMeta(joined, meta); return; }
       body.push(r);
     });
     if (!body.length) return { items: items, meta: meta, skipped: skipped, format: 'table' };
@@ -339,6 +387,7 @@
     var headerless = first.some(function (c) { return DK.isNumeric(c); });
     var map = null;
     if (!headerless) {
+      if (body[0].some(function (c) { return HEAD_UR[DK.norm(c)]; })) body = [body[0].map(function (c) { return HEAD_UR[DK.norm(c)] || c; })].concat(body.slice(1));
       var sn = DK.sense(body), col = function (role) { var c = sn.cols.filter(function (x) { return x.role === role; })[0]; return c ? c.i : -1; };
       var unitCol = -1; sn.header.forEach(function (h, i) { if (UNIT_HEAD.indexOf(DK.norm(h)) >= 0) unitCol = i; });
       var pc = col('product'); if (pc < 0) { var tx = sn.cols.filter(function (c) { return (c.type === 'text' || c.type === 'category' || c.role === 'id') && c.i !== unitCol; })[0]; if (tx) pc = tx.i; }
@@ -353,7 +402,7 @@
         var qty = map.qty >= 0 ? DK.num(r[map.qty], 0) : 0, price = map.price >= 0 ? DK.num(r[map.price], 0) : 0, total = map.total >= 0 ? DK.num(r[map.total], 0) : 0;
         if (!price && total && qty) price = total / qty;
         if (price && !qty) qty = total && price ? Math.round(total / price * 1000) / 1000 : 1;
-        if (name && /\p{L}/u.test(name) && price > 0 && !TOTAL_RE.test(DK.norm(name))) it = { name: name, unit: map.unit >= 0 && r[map.unit] ? String(r[map.unit]).trim() : '', qty: qty || 1, price: price, total: total || (qty || 1) * price };
+        if (name && /\p{L}/u.test(name) && price > 0 && !TOTAL_RE.test(DK.norm(name)) && !TOTAL_UR.test(DK.norm(name))) it = { name: name, unit: map.unit >= 0 && r[map.unit] ? String(r[map.unit]).trim() : '', qty: qty || 1, price: price, total: total || (qty || 1) * price };
       } else it = parseLine(r.map(function (c) { return c === null || c === undefined ? '' : String(c); }).join(' | '));
       if (it) items.push(it); else skipped.push(r.join(' '));
     });
@@ -445,6 +494,11 @@
     var W = Object.assign({ price: 50, delivery: 20, payment: 15, warranty: 15 }, opts.weights || {});
     var cheapK = opts.cheapBelow || 0.6, highK = opts.highAbove || 1.25, S = suppliers.length;
     var lines = groups.map(function (g, gi) {
+      // v2: with confirmedOnly, a line the buyer has not confirmed counts nowhere (no price, no total, no flag)
+      if (opts.confirmedOnly && !g.ok) {
+        var k0 = Object.keys(g.members).map(Number).sort(function (a, b) { return a - b; })[0], it0 = k0 === undefined ? null : suppliers[k0].items[g.members[k0]];
+        return { gi: gi, pending: true, label: it0 ? it0.name : '', refUnit: '', refName: '', refQty: 0, qtyDiff: false, dim: null, offers: [], bySup: offerMap([], S), min: 0, max: 0, median: 0, cheapest: null, conf: 1 };
+      }
       var offers = [], ks = Object.keys(g.members).map(Number).sort(function (a, b) { return a - b; });
       ks.forEach(function (s) {
         var it = suppliers[s].items[g.members[s]]; if (!it) return;
@@ -472,6 +526,11 @@
           if (Math.abs(f - 1) > 1e-9) o.status = 'converted';
         } else if (o.cont.explicit) o.status = 'unclear'; // says what it is, but not in a unit the others use (kg vs pieces)
         else o.status = 'pending';
+      });
+      // v2: a conversion the buyer confirmed on the card is the one used (never a guess)
+      if (g.fac) offers.forEach(function (o) {
+        var f = g.fac[o.s]; if (!(f > 0)) return;
+        o.perRef = o.priceEx / f; o.qtyRef = o.item.qty * f; o.status = Math.abs(f - 1) < 1e-9 ? 'same' : 'converted'; o.confirmed = true;
       });
       // offers that did not say what their unit holds: compare the price with the stated ones
       var known = offers.filter(function (o) { return o.status === 'same' || o.status === 'converted'; });
@@ -706,17 +765,67 @@
       bConf: function (list) { return list + '.'; },
       aConf: 'Open Review matches and fix any wrong link.',
       and: ' and ', sep: ', ', from: ' → ', q: function (x) { return '"' + x + '"'; }, at: ' at '
+    },
+    ur: {
+      lines: function (n) { return n + ' ' + (n === 1 ? 'آئٹم' : 'آئٹمز'); }, linesAcc: function (n) { return n + ' ' + (n === 1 ? 'آئٹم' : 'آئٹمز'); },
+      sups: function (n) { return n + ' سپلائرز'; },
+      buyAll: function (n, tot, vs, gap, pct) { return 'پورا آرڈر "' + n + '" سے ' + tot + ' (VAT سمیت) میں خریدیں' + (vs ? '؛ "' + vs + '" کے مقابلے میں ' + gap + ' (' + pct + ') کی بچت ہوگی' : '') + '۔'; },
+      splitAdd: function (names, amt) { return ' اگر آرڈر ' + names + ' میں تقسیم کریں تو اضافی سپلائر کی لاگت نکال کر بھی مزید ' + amt + ' بچیں گے۔'; },
+      noneComplete: function (n, cov, lines) { return 'کسی سپلائر نے تمام آئٹمز کی قیمت نہیں دی؛ سب سے قریب "' + n + '" ہے (' + lines + ' میں سے ' + cov + ')، اس لیے آرڈر تقسیم کرنا بہتر ہے۔'; },
+      noneSplit: function (names, tot) { return ' ' + names + ' میں تقسیم سے تمام آئٹمز ' + tot + ' (VAT سے پہلے) میں پورے ہو جاتے ہیں۔'; },
+      empty: 'موازنہ شروع کرنے کے لیے سپلائرز کی کوٹیشنز پیسٹ یا اپ لوڈ کریں۔', one: 'موازنے کے لیے کم از کم ایک اور سپلائر کی کوٹیشن شامل کریں۔',
+      tSingle: function (n) { return 'بہترین واحد سپلائر: ' + n; },
+      bSingle: function (tot, nxt, gap) { return 'تمام آئٹمز کا کل ' + tot + ' (VAT سے پہلے)' + (nxt ? '؛ قریب ترین حریف "' + nxt + '" اس سے ' + gap + ' مہنگا ہے' : '') + '۔'; },
+      aSingle: 'اگر آپ ایک ہی انوائس اور کم فالو اپ چاہتے ہیں تو یہ موزوں ہے۔',
+      tSplit: function (k) { return k + ' سپلائرز میں سمارٹ تقسیم زیادہ بچت دیتی ہے'; },
+      bSplit: function (amt, pct, base, oh, risk) { return 'صرف "' + base + '" سے سب کچھ خریدنے کے مقابلے میں ' + amt + ' (VAT سمیت، ' + pct + ') کی بچت، اضافی سپلائر کے ' + oh + ' نکالنے کے بعد۔' + (risk ? ' اس میں سے ' + risk + ' ایک کم قیمت پر منحصر ہے جس کی تصدیق ضروری ہے۔' : ''); },
+      aSplit: function (n, k, lines, rest) { return k + ' ' + (k === 1 ? 'آئٹم' : 'آئٹمز') + ' "' + n + '" سے لیں: ' + lines + (rest ? '؛ باقی "' + rest + '" سے' : '') + '۔'; },
+      tSplitNo: 'یہاں آرڈر تقسیم کرنا فائدہ مند نہیں',
+      bSplitNo: function (amt, oh) { return 'ہر آئٹم کی سب سے کم قیمت سے صرف ' + amt + ' بچتے ہیں، جبکہ اضافی سپلائر سے نمٹنے پر ' + oh + ' خرچ ہوتے ہیں۔'; },
+      aSplitNo: 'ایک ہی سپلائر سے خریدیں اور اپنی محنت اس سے قیمت کم کروانے پر لگائیں۔',
+      tNeg: function (n) { return '"' + n + '" سے ان آئٹمز پر بات کریں'; },
+      bNeg: function (items, tot) { return items + '۔ اگر وہ آپ کی بہترین آفر کے برابر آ جائے تو ' + tot + ' (VAT سے پہلے) بچیں گے۔'; },
+      aNeg: '"مول تول" والے ٹیب سے تیار نکات کاپی کریں۔',
+      tMiss: function (n, k) { return '"' + n + '" نے ' + k + ' ' + (k === 1 ? 'آئٹم' : 'آئٹمز') + ' کی قیمت نہیں دی'; },
+      bMiss: function (list) { return 'رہ جانے والے: ' + list + '۔ کوٹیشن صرف اس لیے سستی لگتی ہے کہ چھوٹی ہے۔'; },
+      aMiss: 'کل رقم کا موازنہ کرنے سے پہلے اس سے باقی آئٹمز کی قیمت مانگیں۔',
+      tCheap: function (item, n) { return '"' + n + '" کے ہاں "' + item + '" کی قیمت غیر معمولی حد تک کم ہے'; },
+      bCheap: function (p, med, pct) { return p + '، جبکہ باقیوں کے ہاں ' + med + ' (' + pct + ' کم)۔'; },
+      aCheap: 'اس پر بھروسہ کرنے سے پہلے برانڈ، اسپیسیفکیشن اور مقدار چیک کریں۔',
+      tHigh: function (k) { return k === 1 ? 'ایک آئٹم کی قیمت مارکیٹ سے بہت زیادہ ہے' : k + ' آئٹمز کی قیمتیں مارکیٹ سے بہت زیادہ ہیں'; },
+      bHigh: function (list) { return list + '۔'; },
+      aHigh: 'یہ قیمتیں قبول نہ کریں؛ نظرِ ثانی کا کہیں یا یہ آئٹمز کسی اور سے خریدیں۔',
+      tVat: 'دھیان دیں: کوٹیشنز میں VAT کی بنیاد مختلف ہے',
+      bVat: function (n, before, after) { return '"' + n + '" نے قیمتیں VAT سمیت لکھی ہیں (' + before + ')، اس لیے یہ سب سے مہنگا لگتا ہے؛ باقیوں والی بنیاد پر یہ ' + after + ' (VAT سے پہلے) ہے۔'; },
+      bVat2: function (n, before, after) { return '"' + n + '" نے قیمتیں VAT سمیت لکھی ہیں (' + before + ')؛ باقیوں والی بنیاد پر یہ ' + after + ' (VAT سے پہلے) بنتا ہے۔'; },
+      aVat: 'تمام کوٹیشنز کا موازنہ VAT سے پہلے کیا گیا ہے۔ ہر سپلائر کا "VAT سمیت" سوئچ چیک کر لیں۔',
+      tUnit: function (k) { return k === 1 ? 'ایک آئٹم کا یونٹ واضح نہیں' : k + ' آئٹمز کے یونٹ واضح نہیں'; },
+      bUnit: function (list) { return list + '۔ اسے مشترکہ یونٹ میں نہیں بدلا جا سکا، اس لیے یہ کل رقم میں شامل نہیں۔'; },
+      aUnit: 'سپلائر سے پوچھیں: قیمت فی پیس ہے یا فی کارٹن؟ پھر لائن درست کریں۔',
+      tConv: function (k) { return k + ' ' + (k === 1 ? 'آئٹم' : 'آئٹمز') + ' کے یونٹ ایک جیسے کیے گئے'; },
+      bConv: function (list) { return list + '۔'; },
+      aConv: 'شک ہو تو "موازنہ" ٹیب میں یونٹ کی تبدیلی دیکھ لیں۔',
+      tScore: function (n, sc) { return 'آپ کے موجودہ وزن کے مطابق سب سے زیادہ اسکور "' + n + '" کا ہے (' + sc + '/100)'; },
+      bScore: function (why) { return 'کیونکہ یہ ' + why + '، اگرچہ سب سے سستا نہیں۔'; },
+      aScore: 'اگر قیمت آپ کے لیے زیادہ اہم ہے تو "فیصلہ" والے حصے میں اس کا وزن بڑھائیں۔',
+      why: { delivery: function (d) { return d + ' دن میں ڈیلیوری دیتا ہے'; }, payment: function (d) { return 'ادائیگی کے لیے ' + d + ' دن دیتا ہے'; }, warranty: function (m) { return m + ' ماہ کی وارنٹی دیتا ہے'; }, price: 'سب سے کم قیمت دیتا ہے' },
+      tConf: function (k) { return k === 1 ? 'ایک جوڑ پر آپ کی نظر درکار ہے' : k + ' جوڑوں پر آپ کی نظر درکار ہے'; },
+      bConf: function (list) { return list + '۔'; },
+      aConf: '"جوڑ کا جائزہ" کھولیں اور غلط جوڑ درست کریں۔',
+      and: ' اور ', sep: '، ', from: ' ← ', q: function (x) { return '"' + x + '"'; }, at: ' — ', atF: function (a, b) { return a + ' (' + b + ')'; }
     }
   };
   function fmtN(n, d) { return DK.fmt(n, d === undefined ? (Math.abs(n) >= 100 ? 0 : (Math.round(n * 100) % 100 ? 2 : 0)) : d); }
-  function money(n, lang, d) { return lang === 'en' ? 'SAR ' + fmtN(n, d) : fmtN(n, d) + ' ر.س'; }
+  // Arabic "1,250 ر.س"; English and Urdu "SAR 1,250" (the kit's form); Latin digits in all three
+  function money(n, lang, d) { return lang === 'ar' || !lang ? fmtN(n, d) + ' ر.س' : 'SAR ' + fmtN(n, d); }
+  function langOf(lang) { return lang === 'en' || lang === 'ur' ? lang : 'ar'; }
   function pct(x) { return DK.fmt(x * 100, Math.abs(x) < 0.1 ? 1 : 0) + '%'; }
   function short(s, n) { s = String(s || ''); n = n || 34; return s.length > n ? s.slice(0, n - 1).trim() + '…' : s; }
   function listJoin(arr, L) { if (arr.length <= 1) return arr.join(''); return arr.slice(0, -1).join(L.sep) + L.and + arr[arr.length - 1]; }
   /** The reading: a plain-words summary and up to 6 insights, most useful first. */
   function insights(res, lang) {
-    lang = lang === 'en' ? 'en' : 'ar'; var L = TX[lang], m = function (n, d) { return money(n, lang, d); };
-    var nameOf = function (s) { return res.sup[s].name; }, qn = function (s) { return lang === 'en' ? nameOf(s) : '«' + nameOf(s) + '»'; };
+    lang = langOf(lang); var L = TX[lang], m = function (n, d) { return money(n, lang, d); }, atF = L.atF || function (a, b) { return a + L.at + b; };
+    var nameOf = function (s) { return res.sup[s].name; }, qn = function (s) { return lang === 'en' ? nameOf(s) : lang === 'ur' ? '"' + nameOf(s) + '"' : '«' + nameOf(s) + '»'; };
     if (!res.priced.length) return { summary: L.empty, insights: [] };
     if (res.sup.filter(function (x) { return x.covered > 0; }).length < 2) return { summary: L.one, insights: [] };
     var slots = {}, sum = '';
@@ -778,11 +887,11 @@
     var high = [];
     res.lines.forEach(function (l) { l.offers.forEach(function (o) { if (o.flags.indexOf('high') >= 0) high.push({ l: l, o: o, x: o.perRef / l.median }); }); });
     high.sort(function (a, b) { return b.x - a.x; });
-    if (high.length) slots.high = { tone: 'warn', title: L.tHigh(high.length), body: L.bHigh(high.slice(0, 2).map(function (h) { return L.q(short(h.l.label, 22)) + L.at + nameOf(h.o.s) + ' +' + pct(h.x - 1); }).join(L.sep)), action: L.aHigh };
+    if (high.length) slots.high = { tone: 'warn', title: L.tHigh(high.length), body: L.bHigh(high.slice(0, 2).map(function (h) { return atF(L.q(short(h.l.label, 22)), nameOf(h.o.s)) + ' +' + pct(h.x - 1); }).join(L.sep)), action: L.aHigh };
     // units
     var unclear = [], conv = [];
     res.lines.forEach(function (l) { l.offers.forEach(function (o) { if (o.status === 'unclear') unclear.push({ l: l, o: o }); if (o.status === 'converted' || o.status === 'assumedPack') conv.push({ l: l, o: o }); }); });
-    if (unclear.length) slots.unit = { tone: 'warn', title: L.tUnit(unclear.length), body: L.bUnit(unclear.slice(0, 3).map(function (u) { return L.q(short(u.l.label, 24)) + L.at + nameOf(u.o.s); }).join(L.sep)), action: L.aUnit };
+    if (unclear.length) slots.unit = { tone: 'warn', title: L.tUnit(unclear.length), body: L.bUnit(unclear.slice(0, 3).map(function (u) { return atF(L.q(short(u.l.label, 24)), nameOf(u.o.s)); }).join(L.sep)), action: L.aUnit };
     if (conv.length) slots.conv = { tone: 'info', title: L.tConv(conv.length), body: L.bConv(conv.slice(0, 2).map(function (u) { return convText(u, lang); }).join(L.sep)), action: L.aConv };
     // the weighted score disagrees with the cheapest
     var top = res.ranked[0];
@@ -801,72 +910,99 @@
   }
   function convText(u, lang) {
     var o = u.o, l = u.l, it = o.item;
-    var from = (it.unit || (lang === 'en' ? 'unit' : 'وحدة')), to = l.refUnit || (lang === 'en' ? 'unit' : 'وحدة');
-    return lang === 'en' ? '"' + short(it.name, 22) + '" (' + from + ' → ' + to + ')' : '«' + short(it.name, 22) + '» (' + from + ' ← ' + to + ')';
+    var w = { ar: 'وحدة', en: 'unit', ur: 'یونٹ' }[lang] || 'وحدة', from = it.unit || w, to = l.refUnit || w;
+    return lang === 'en' ? '"' + short(it.name, 22) + '" (' + from + ' → ' + to + ')' : lang === 'ur' ? '"' + short(it.name, 22) + '" (' + from + ' ← ' + to + ')' : '«' + short(it.name, 22) + '» (' + from + ' ← ' + to + ')';
   }
   /** Plain-text talking points the buyer can send to supplier s. */
   function negotiationText(res, s, lang) {
-    lang = lang === 'en' ? 'en' : 'ar';
+    lang = langOf(lang);
     var list = negotiation(res, s), m = function (n) { return money(n, lang); }, name = res.sup[s].name;
-    if (!list.length) return lang === 'en' ? 'Your prices are already the best on every line we compared. Thank you.' : 'أسعاركم هي الأفضل في كل البنود التي قارنّاها. شكراً لكم.';
-    var lines = list.slice(0, 6).map(function (n, i) { return (i + 1) + '. ' + n.label + ': ' + m(n.now) + (lang === 'en' ? ' → we have ' : ' ← لدينا عرض بـ ') + m(n.target) + (lang === 'en' ? ' per ' : ' لكل ') + (n.unit || (lang === 'en' ? 'unit' : 'وحدة')); });
+    var W = {
+      ar: { none: 'أسعاركم هي الأفضل في كل البنود التي قارنّاها. شكراً لكم.', have: ' ← لدينا عرض بـ ', per: ' لكل ', unit: 'وحدة' },
+      en: { none: 'Your prices are already the best on every line we compared. Thank you.', have: ' → we have ', per: ' per ', unit: 'unit' },
+      ur: { none: 'جن آئٹمز کا ہم نے موازنہ کیا، ان سب میں آپ کی قیمتیں پہلے ہی بہترین ہیں۔ شکریہ۔', have: ' ← ہمارے پاس آفر ', per: '، فی ', unit: 'یونٹ' }
+    }[lang];
+    if (!list.length) return W.none;
+    var lines = list.slice(0, 6).map(function (n, i) { return (i + 1) + '. ' + n.label + ': ' + m(n.now) + W.have + m(n.target) + W.per + (n.unit || W.unit); });
     var tot = list.slice(0, 6).reduce(function (a, n) { return a + n.gap; }, 0);
     if (lang === 'en') return 'Hello ' + name + ',\nThank you for your quotation. We received lower offers on these lines:\n' + lines.join('\n') + '\nIf you can match them (about ' + m(tot) + ' before VAT on this order), we would like to place the full order with you.';
+    if (lang === 'ur') return 'السلام علیکم ' + name + '،\nآپ کی کوٹیشن کا شکریہ۔ ان آئٹمز پر ہمیں کم قیمتیں ملی ہیں:\n' + lines.join('\n') + '\nاگر آپ یہ قیمتیں دے سکیں (اس آرڈر پر تقریباً ' + m(tot) + '، VAT سے پہلے) تو ہم پورا آرڈر آپ کو دینا چاہیں گے۔';
     return 'السلام عليكم ' + name + '،\nشكراً على عرضكم. وصلتنا أسعار أقل في هذه البنود:\n' + lines.join('\n') + '\nإذا طابقتم هذه الأسعار (نحو ' + m(tot) + ' قبل الضريبة على هذا الطلب) نعتمد الطلب كاملاً لديكم.';
   }
   /** A short recommendation memo (array of lines) for print/export. */
   function memo(res, lang) {
-    lang = lang === 'en' ? 'en' : 'ar'; var r = insights(res, lang), m = function (n) { return money(n, lang); }, out = [];
+    lang = langOf(lang); var r = insights(res, lang), m = function (n) { return money(n, lang); }, out = [];
     out.push(r.summary);
-    res.sup.forEach(function (x) { out.push((lang === 'en' ? '• ' + x.name + ': ' + m(x.totalEx) + ' before VAT, ' + x.covered + '/' + x.lines + ' lines, score ' + x.score : '• ' + x.name + ': ' + m(x.totalEx) + ' قبل الضريبة، ' + x.covered + ' من ' + x.lines + ' بنود، التقييم ' + x.score)); });
+    res.sup.forEach(function (x) {
+      out.push(lang === 'en' ? '• ' + x.name + ': ' + m(x.totalEx) + ' before VAT, ' + x.covered + '/' + x.lines + ' lines, score ' + x.score
+        : lang === 'ur' ? '• ' + x.name + ': ' + m(x.totalEx) + ' VAT سے پہلے، ' + x.lines + ' میں سے ' + x.covered + ' آئٹمز، اسکور ' + x.score
+          : '• ' + x.name + ': ' + m(x.totalEx) + ' قبل الضريبة، ' + x.covered + ' من ' + x.lines + ' بنود، التقييم ' + x.score);
+    });
     r.insights.forEach(function (i) { out.push('— ' + i.title + ': ' + (i.body || '') + (i.action ? ' ' + i.action : '')); });
     return out;
   }
 
   /* ---------------------------------------------------------- sample quotes */
   // Fictional suppliers. Each writes its quote its own way, as real quotes arrive: different spellings,
-  // units (ton vs kg, carton vs piece), VAT bases and languages. The English page gets the same quotes
-  // with the first two suppliers writing in English and the third in Arabic.
+  // units (ton vs kg, carton vs piece), VAT bases and languages. The Arabic page mixes Arabic and English quotes,
+  // the English page is all English, and the Urdu page mixes Urdu quotes with an Excel sheet that has Urdu headings and English items.
   var SAMPLES = {
     build: {
-      title: { ar: 'تشطيب محل تجاري', en: 'Shop fit-out' }, overhead: 250,
+      title: { ar: 'تشطيب محل تجاري', en: 'Shop fit-out', ur: 'دکان کی فٹ آؤٹ' }, overhead: 250,
       suppliers: [
-        { name: { ar: 'مؤسسة المثال', en: 'Example Est.' }, mode: 'text', text: {
-          ar: ['عرض سعر رقم 2611 — مؤسسة المثال',
-            'أسمنت مقاوم 50 كجم  120 كيس × 21',
-            'رمل ناعم مغسول  15 م3 × 95',
-            'حديد تسليح 12 مم  2 طن × 3,150',
-            'بلوك أسمنتي 20 سم  1500 حبة × 3.40',
-            'بلاط بورسلين 60×60  180 م2 × 66',
-            'لاصق بلاط 20 كجم  60 كيس × 24',
-            'دهان داخلي أبيض 18 لتر  25 سطل × 98',
-            'معجون جدران 25 كجم  30 كيس × 31',
-            'سلك كهرباء 4 مم لفة 100 م  12 لفة × 279',
-            'مفتاح إنارة مفرد (كرتون 12 حبة)  8 كرتون × 168',
-            'ماسورة PVC 4 بوصة 6 م  40 حبة × 49',
-            'لفائف عزل مائي 4 مم  20 لفة × 78',
-            'ألواح جبس بورد 12.5 مم  120 لوح × 25.50',
-            'كشاف LED سقف 18 واط  60 حبة × 44',
-            'سيليكون شفاف (كرتون 24 حبة)  2 كرتون × 216',
+        { name: { ar: 'مؤسسة الركن المتين', en: 'Al-Rukn Al-Mateen Est.', ur: 'الرکن المتین ٹریڈنگ' }, mode: 'text', text: {
+          ar: ['عرض سعر رقم 2611 — مؤسسة الركن المتين',
+            'أسمنت مقاوم 50 كجم  120 كيس × 21 = 2,520',
+            'رمل ناعم مغسول  15 م3 × 95 = 1,425',
+            'حديد تسليح 12 مم  2 طن × 3,150 = 6,300',
+            'بلوك أسمنتي 20 سم  1500 حبة × 3.40 = 5,100',
+            'بلاط بورسلين 60×60  180 م2 × 66 = 11,880',
+            'لاصق بلاط 20 كجم  60 كيس × 24 = 1,440',
+            'دهان داخلي أبيض 18 لتر  25 سطل × 98 = 2,450',
+            'معجون جدران 25 كجم  30 كيس × 31 = 930',
+            'سلك كهرباء 4 مم لفة 100 م  12 لفة × 279 = 3,348',
+            'مفتاح إنارة مفرد (كرتون 12 حبة)  8 كرتون × 168 = 1,344',
+            'ماسورة PVC 4 بوصة 6 م  40 حبة × 49 = 1,960',
+            'لفائف عزل مائي 4 مم  20 لفة × 78 = 1,560',
+            'ألواح جبس بورد 12.5 مم  120 لوح × 25.50 = 3,060',
+            'كشاف LED سقف 18 واط  60 حبة × 44 = 2,640',
+            'سيليكون شفاف (كرتون 24 حبة)  2 كرتون × 216 = 432', 'الإجمالي قبل الضريبة: 46,389',
             'التوريد خلال 7 أيام عمل', 'الدفع: آجل 30 يوم', 'ضمان 12 شهر على الأدوات الكهربائية', 'الأسعار غير شاملة ضريبة القيمة المضافة'],
-          en: ['Quotation No. 2611 — Example Est.',
-            'Resistant cement 50 kg  120 bag × 21',
-            'Washed fine sand  15 m3 × 95',
-            'Rebar 12 mm  2 ton × 3,150',
-            'Concrete block 20 cm  1500 pcs × 3.40',
-            'Porcelain tile 60×60  180 m2 × 66',
-            'Tile adhesive 20 kg  60 bag × 24',
-            'Interior white paint 18 L  25 pail × 98',
-            'Wall putty 25 kg  30 bag × 31',
-            'Electric wire 4 mm roll 100 m  12 roll × 279',
-            'Single light switch (carton of 12 pcs)  8 carton × 168',
-            'PVC pipe 4 inch 6 m  40 pcs × 49',
-            'Waterproofing rolls 4 mm  20 roll × 78',
-            'Gypsum board 12.5 mm  120 sheet × 25.50',
-            'LED ceiling downlight 18 W  60 pcs × 44',
-            'Clear silicone (carton of 24 pcs)  2 carton × 216',
-            'Delivery within 7 working days', 'Payment: 30 days credit', 'Warranty 12 months on electrical items', 'Prices exclude VAT'] } },
-        { name: { ar: 'مستودعات المثال', en: 'Example Depots' }, mode: 'cells', text: {
+          en: ['Quotation No. 2611 — Al-Rukn Al-Mateen Est.',
+            'Resistant cement 50 kg  120 bag × 21 = 2,520',
+            'Washed fine sand  15 m3 × 95 = 1,425',
+            'Rebar 12 mm  2 ton × 3,150 = 6,300',
+            'Concrete block 20 cm  1500 pcs × 3.40 = 5,100',
+            'Porcelain tile 60×60  180 m2 × 66 = 11,880',
+            'Tile adhesive 20 kg  60 bag × 24 = 1,440',
+            'Interior white paint 18 L  25 pail × 98 = 2,450',
+            'Wall putty 25 kg  30 bag × 31 = 930',
+            'Electric wire 4 mm roll 100 m  12 roll × 279 = 3,348',
+            'Single light switch (carton of 12 pcs)  8 carton × 168 = 1,344',
+            'PVC pipe 4 inch 6 m  40 pcs × 49 = 1,960',
+            'Waterproofing rolls 4 mm  20 roll × 78 = 1,560',
+            'Gypsum board 12.5 mm  120 sheet × 25.50 = 3,060',
+            'LED ceiling downlight 18 W  60 pcs × 44 = 2,640',
+            'Clear silicone (carton of 24 pcs)  2 carton × 216 = 432', 'Total before VAT: 46,389',
+            'Delivery within 7 working days', 'Payment: 30 days credit', 'Warranty 12 months on electrical items', 'Prices exclude VAT'],
+          ur: ['کوٹیشن نمبر 2611 — الرکن المتین ٹریڈنگ',
+            'ریزسٹنٹ سیمنٹ 50 کلو  120 بوری × 21 = 2,520',
+            'دھلی ہوئی باریک ریت  15 کیوبک میٹر × 95 = 1,425',
+            'سریا 12 ملی میٹر  2 ٹن × 3,150 = 6,300',
+            'سیمنٹ بلاک 20 سینٹی میٹر  1500 عدد × 3.40 = 5,100',
+            'پورسلین ٹائل 60×60  180 مربع میٹر × 66 = 11,880',
+            'ٹائل گوند 20 کلو  60 بوری × 24 = 1,440',
+            'اندرونی سفید پینٹ 18 لیٹر  25 بالٹی × 98 = 2,450',
+            'وال پٹی 25 کلو  30 بوری × 31 = 930',
+            'بجلی کی تار 4 ملی میٹر رول 100 میٹر  12 رول × 279 = 3,348',
+            'سنگل لائٹ سوئچ (کارٹن 12 عدد)  8 کارٹن × 168 = 1,344',
+            'پی وی سی پائپ 4 انچ 6 میٹر  40 عدد × 49 = 1,960',
+            'واٹر پروفنگ رول 4 ملی میٹر  20 رول × 78 = 1,560',
+            'جپسم بورڈ 12.5 ملی میٹر  120 شیٹ × 25.50 = 3,060',
+            'ایل ای ڈی سیلنگ ڈاؤن لائٹ 18 واٹ  60 عدد × 44 = 2,640',
+            'شفاف سلیکون (کارٹن 24 عدد)  2 کارٹن × 216 = 432', 'کل (VAT کے بغیر): 46,389',
+            'ڈیلیوری 7 کاروباری دنوں میں', 'ادائیگی: 30 دن ادھار', 'بجلی کے سامان پر 12 ماہ وارنٹی', 'قیمتیں VAT کے بغیر ہیں'] } },
+        { name: { ar: 'مستودعات الريم', en: 'Al-Reem Depots', ur: 'الریم ڈپو' }, mode: 'cells', text: {
           ar: ['البند\tالوحدة\tالكمية\tسعر الوحدة\tالإجمالي',
             'اسمنت مقاوم كيس50كغ\tكيس\t120\t21.85\t2622',
             'رمل ناعم\tم3\t15\t103.50\t1552.5',
@@ -882,7 +1018,7 @@
             'عزل مائي رول 4مم\tرول\t20\t115\t2300',
             'جبسن بورد 12.5مم\tلوح\t120\t24.15\t2898',
             'سبوت ليد سقفي 18w\tحبة\t60\t40.25\t2415',
-            'سليكون شفاف\tحبة\t48\t10.35\t496.8',
+            'سليكون شفاف\tحبة\t48\t10.35\t496.8', 'الإجمالي شامل الضريبة\t\t\t\t48861.80',
             'الأسعار شاملة ضريبة القيمة المضافة 15%', 'التسليم خلال 3 أيام', 'الدفع نقداً عند الاستلام', 'ضمان 6 أشهر'],
           en: ['Item\tUnit\tQty\tUnit price\tTotal',
             'Cement resistant bag50kg\tbag\t120\t21.85\t2622',
@@ -899,10 +1035,27 @@
             'Waterproof membrane roll 4mm\troll\t20\t115\t2300',
             'Gypsum boards 12.5mm\tsheet\t120\t24.15\t2898',
             'LED spot light ceiling 18w\tpc\t60\t40.25\t2415',
-            'Silicon clear\tpc\t48\t10.35\t496.8',
-            'Prices include 15% VAT', 'Delivery in 3 days', 'Payment cash on delivery', 'Warranty 6 months'] } },
-        { name: { ar: 'تجارة المثال', en: 'Example Trading' }, mode: 'text', text: {
-          ar: ['Example Trading — Quotation',
+            'Silicon clear\tpc\t48\t10.35\t496.8', 'Total incl. VAT\t\t\t\t48861.80',
+            'Prices include 15% VAT', 'Delivery in 3 days', 'Payment cash on delivery', 'Warranty 6 months'],
+          ur: ['آئٹم\tیونٹ\tمقدار\tفی یونٹ قیمت\tکل',
+            'Cement resistant bag50kg\tbag\t120\t21.85\t2622',
+            'Fine sand\tm3\t15\t103.50\t1552.5',
+            'Steel rebar 12mm\tkg\t2000\t3.68\t7360',
+            'Cement block 20cm\tpc\t1500\t3.34\t5010',
+            'Porcelain 60*60 first grade\tm2\t180\t63.25\t11385',
+            'Tile adhesive ceramic/porcelain 20kg\tbag\t60\t25.30\t1518',
+            'Paint interior white 18ltr\tpail\t25\t126.50\t3162.5',
+            'Putty for walls 25kg\tbag\t30\t36.80\t1104',
+            'Electrical cables 4mm (100 meter)\troll\t12\t287.50\t3450',
+            'Light switches single\tpc\t96\t17.25\t1656',
+            'PVC pipes 4in 6m\tpc\t40\t48.30\t1932',
+            'Waterproof membrane roll 4mm\troll\t20\t115\t2300',
+            'Gypsum boards 12.5mm\tsheet\t120\t24.15\t2898',
+            'LED spot light ceiling 18w\tpc\t60\t40.25\t2415',
+            'Silicon clear\tpc\t48\t10.35\t496.8', 'کل VAT سمیت\t\t\t\t48861.80',
+            'قیمتیں 15% VAT سمیت ہیں', 'ڈیلیوری 3 دن میں', 'ادائیگی: ڈیلیوری پر نقد', 'وارنٹی 6 ماہ'] } },
+        { name: { ar: 'تجارة الأفق', en: 'Al-Ufuq Trading', ur: 'الافق ٹریڈنگ' }, mode: 'text', text: {
+          ar: ['Al-Ufuq Trading — Quotation',
             'Resistant cement 50kg bag, 120, 20.25',
             'رمل مغسول ناعم - 15 م3 - 88',
             'Rebar 12mm, 2 ton, 2,870',
@@ -918,68 +1071,253 @@
             'Gypsum board 12.5mm, 120 sheet, 22.50',
             'Clear silicone, 2 carton, 199',
             'Delivery: 10 days', 'Payment: 60 days credit', 'Warranty: 2 years', 'Prices exclude VAT'],
-          en: ['عرض أسعار — تجارة المثال',
-            'أسمنت مقاوم كيس 50 كجم - 120 كيس - 20.25',
-            'رمل مغسول ناعم - 15 م3 - 88',
-            'حديد تسليح 12مم - 2 طن - 2,870',
-            'بلوك اسمنتي 20 سم - 1500 حبة - 3.25',
-            'بورسلين 60×60 - 180 م2 - 52',
-            'لاصق بلاط 20 كجم - 60 كيس - 26.50',
-            'دهان داخلي أبيض 18 لتر - 25 سطل - 49',
-            'معجون جدران 25 كجم - 30 كيس - 29',
-            'سلك كهرباء 4 مم - 1200 متر - 2.55',
-            'مفتاح إنارة مفرد - 96 حبة - 13.50',
-            'ماسورة PVC 4 بوصة 6 م - 40 حبة - 44',
-            'عزل مائي لفات 4 مم - 20 لفة - 72',
-            'جبس بورد 12.5 مم - 120 لوح - 22.50',
-            'سيليكون شفاف - 2 كرتون - 199',
-            'مدة التوريد 10 أيام', 'الدفع آجل 60 يوماً', 'الضمان سنتان', 'الأسعار غير شاملة الضريبة'] } }
+          en: ['Al-Ufuq Trading — Quotation',
+            'Cement SRC 50kg bag, 120, 20.25',
+            'Sand washed fine - 15 m3 - 88',
+            'Steel rebar 12mm, 2 ton, 2,870',
+            'Concrete block 20cm, 1500 pcs, 3.25',
+            'Porcelain tile 60x60, 180 m2, 52',
+            'Tile adhesive 20kg, 60 bag, 26.50',
+            'Paint interior white 18L, 25 pail, 49',
+            'Wall putty 25kg, 30 bag, 29',
+            'Electric wire 4mm, 1200 m, 2.55',
+            'Single light switch, 96 pcs, 13.50',
+            'PVC pipe 4" 6m, 40 pcs, 44',
+            'Waterproofing membrane 4mm, 20 roll, 72',
+            'Gypsum board 12.5mm, 120 sheet, 22.50',
+            'Clear silicone, 2 carton, 199',
+            'Delivery: 10 days', 'Payment: 60 days credit', 'Warranty: 2 years', 'Prices exclude VAT'],
+          ur: ['الافق ٹریڈنگ — کوٹیشن',
+            'ریزسٹنٹ سیمنٹ بوری 50 کلو - 120 بوری - 20.25',
+            'دھلی باریک ریت - 15 کیوبک میٹر - 88',
+            'سریا 12 ملی میٹر - 2 ٹن - 2,870',
+            'سیمنٹ بلاک 20 سینٹی میٹر - 1500 عدد - 3.25',
+            'پورسلین ٹائل 60×60 - 180 مربع میٹر - 52',
+            'ٹائل گوند 20 کلو - 60 بوری - 26.50',
+            'اندرونی پینٹ سفید 18 لیٹر - 25 بالٹی - 49',
+            'وال پٹی 25 کلو - 30 بوری - 29',
+            'بجلی کی تار 4 ملی میٹر - 1200 میٹر - 2.55',
+            'سنگل لائٹ سوئچ - 96 عدد - 13.50',
+            'پی وی سی پائپ 4 انچ 6 میٹر - 40 عدد - 44',
+            'واٹر پروفنگ رول 4 ملی میٹر - 20 رول - 72',
+            'جپسم بورڈ 12.5 ملی میٹر - 120 شیٹ - 22.50',
+            'شفاف سلیکون - 2 کارٹن - 199',
+            'ڈیلیوری: 10 دن', 'ادائیگی: 60 دن ادھار', 'وارنٹی: 2 سال', 'قیمتیں VAT کے بغیر'] } }
       ]
     },
     food: {
-      title: { ar: 'مشتريات مطعم أسبوعية', en: 'Weekly restaurant supplies' }, overhead: 40,
+      title: { ar: 'مشتريات مطعم أسبوعية', en: 'Weekly restaurant supplies', ur: 'ریسٹورنٹ کی ہفتہ وار خریداری' }, overhead: 40,
       suppliers: [
-        { name: { ar: 'مؤسسة المثال الغذائية', en: 'Example Foods Est.' }, mode: 'text', text: {
-          ar: ['أرز بسمتي 40 كجم  6 كيس × 299', 'زيت قلي دوار الشمس 18 لتر  8 سطل × 124', 'صدور دجاج مجمد 10 كجم  12 كرتون × 176',
-            'طماطم طازجة صندوق 6 كجم  20 صندوق × 21', 'بصل أحمر 10 كجم  10 كيس × 19', 'بطاطس مقلية مجمدة 2.5 كجم  40 كيس × 23',
-            'جبنة موزاريلا 2 كجم  15 حبة × 59', 'دقيق أبيض 45 كجم  3 كيس × 92', 'أكواب ورقية 8 أونص (كرتون 1000 حبة)  4 كرتون × 158',
-            'مناديل طاولة (كرتون 24 باكيت)  5 كرتون × 96', 'قفازات نيتريل (علبة 100 حبة)  20 علبة × 24', 'معجون طماطم 800 جم (كرتون 12 علبة)  6 كرتون × 66',
+        { name: { ar: 'مؤسسة الوفرة الغذائية', en: 'Al-Wafra Foods Est.', ur: 'الوفرہ فوڈز' }, mode: 'text', text: {
+          ar: ['أرز بسمتي 40 كجم  6 كيس × 299 = 1,794', 'زيت قلي دوار الشمس 18 لتر  8 سطل × 124 = 992', 'صدور دجاج مجمد 10 كجم  12 كرتون × 176 = 2,112',
+            'طماطم طازجة صندوق 6 كجم  20 صندوق × 21 = 420', 'بصل أحمر 10 كجم  10 كيس × 19 = 190', 'بطاطس مقلية مجمدة 2.5 كجم  40 كيس × 23 = 920',
+            'جبنة موزاريلا 2 كجم  15 حبة × 59 = 885', 'دقيق أبيض 45 كجم  3 كيس × 92 = 276', 'أكواب ورقية 8 أونص (كرتون 1000 حبة)  4 كرتون × 158 = 632',
+            'مناديل طاولة (كرتون 24 باكيت)  5 كرتون × 96 = 480', 'قفازات نيتريل (علبة 100 حبة)  20 علبة × 24 = 480', 'معجون طماطم 800 جم (كرتون 12 علبة)  6 كرتون × 66 = 396', 'الإجمالي قبل الضريبة: 9,577',
             'التوصيل خلال يومين', 'الدفع آجل 15 يوم', 'الأسعار غير شاملة الضريبة'],
-          en: ['Basmati rice 40 kg  6 bag × 299', 'Sunflower frying oil 18 L  8 pail × 124', 'Frozen chicken breast 10 kg  12 carton × 176',
-            'Fresh tomato crate 6 kg  20 crate × 21', 'Red onion 10 kg  10 bag × 19', 'Frozen fries 2.5 kg  40 bag × 23',
-            'Mozzarella cheese 2 kg  15 pcs × 59', 'White flour 45 kg  3 bag × 92', 'Paper cups 8 oz (carton of 1000 pcs)  4 carton × 158',
-            'Table napkins (carton of 24 packs)  5 carton × 96', 'Nitrile gloves (box of 100 pcs)  20 box × 24', 'Tomato paste 800 g (carton of 12 cans)  6 carton × 66',
-            'Delivery within 2 days', 'Payment: 15 days credit', 'Prices exclude VAT'] } },
-        { name: { ar: 'أسواق المثال للجملة', en: 'Example Wholesale' }, mode: 'cells', text: {
+          en: ['Basmati rice 40 kg  6 bag × 299 = 1,794', 'Sunflower frying oil 18 L  8 pail × 124 = 992', 'Frozen chicken breast 10 kg  12 carton × 176 = 2,112',
+            'Fresh tomato crate 6 kg  20 crate × 21 = 420', 'Red onion 10 kg  10 bag × 19 = 190', 'Frozen fries 2.5 kg  40 bag × 23 = 920',
+            'Mozzarella cheese 2 kg  15 pcs × 59 = 885', 'White flour 45 kg  3 bag × 92 = 276', 'Paper cups 8 oz (carton of 1000 pcs)  4 carton × 158 = 632',
+            'Table napkins (carton of 24 packs)  5 carton × 96 = 480', 'Nitrile gloves (box of 100 pcs)  20 box × 24 = 480', 'Tomato paste 800 g (carton of 12 cans)  6 carton × 66 = 396', 'Total before VAT: 9,577',
+            'Delivery within 2 days', 'Payment: 15 days credit', 'Prices exclude VAT'],
+          ur: ['باسمتی چاول 40 کلو  6 بوری × 299 = 1,794', 'سورج مکھی فرائنگ آئل 18 لیٹر  8 بالٹی × 124 = 992', 'فروزن چکن بریسٹ 10 کلو  12 کارٹن × 176 = 2,112',
+            'تازہ ٹماٹر کریٹ 6 کلو  20 کریٹ × 21 = 420', 'لال پیاز 10 کلو  10 بوری × 19 = 190', 'فروزن فرائز 2.5 کلو  40 بوری × 23 = 920',
+            'موزریلا پنیر 2 کلو  15 عدد × 59 = 885', 'سفید آٹا 45 کلو  3 بوری × 92 = 276', 'کاغذی کپ 8 اونس (کارٹن 1000 عدد)  4 کارٹن × 158 = 632',
+            'ٹیبل نیپکن (کارٹن 24 پیکٹ)  5 کارٹن × 96 = 480', 'نائٹرائل دستانے (ڈبہ 100 عدد)  20 ڈبہ × 24 = 480', 'ٹماٹر پیسٹ 800 گرام (کارٹن 12 ڈبے)  6 کارٹن × 66 = 396', 'کل (VAT کے بغیر): 9,577',
+            'ڈیلیوری 2 دن میں', 'ادائیگی: 15 دن ادھار', 'قیمتیں VAT کے بغیر ہیں'] } },
+        { name: { ar: 'أسواق المذاق للجملة', en: 'Al-Mazaq Wholesale', ur: 'المذاق ہول سیل' }, mode: 'cells', text: {
           ar: ['الصنف\tالوحدة\tالكمية\tالسعر\tالإجمالي', 'رز بسمتي كيس 40كغ\tكيس\t6\t316.25\t1897.5', 'زيت دوار الشمس للقلي 18ل\tجالون\t8\t126.50\t1012',
             'صدر دجاج مثلج 10كغ\tكرتون\t12\t178.25\t2139', 'طماطم 6كغ\tصندوق\t20\t26.45\t529', 'بصل احمر 10كغ\tكيس\t10\t20.70\t207',
             'بطاطس اصابع مجمدة 2.5كغ\tكيس\t40\t24.15\t966', 'موزاريلا 2كغ\tحبة\t15\t66.70\t1000.5', 'دقيق 45كغ\tكيس\t3\t101.20\t303.6',
-            'كاسات ورق 8oz\tحبة\t4000\t0.16\t640', 'مناديل\tباكيت\t120\t4.60\t552', 'جوانتي نيتريل 100حبة\tعلبة\t20\t25.30\t506', 'معجون طماطم 800جم\tعلبة\t72\t6.90\t496.8',
+            'كاسات ورق 8oz\tحبة\t4000\t0.16\t640', 'مناديل\tباكيت\t120\t4.60\t552', 'جوانتي نيتريل 100حبة\tعلبة\t20\t25.30\t506', 'معجون طماطم 800جم\tعلبة\t72\t6.90\t496.8', 'الإجمالي شامل الضريبة\t\t\t\t10249.40',
             'الأسعار شاملة الضريبة', 'التوصيل في نفس اليوم', 'الدفع نقداً'],
           en: ['Item\tUnit\tQty\tPrice\tTotal', 'Rice basmati bag 40kg\tbag\t6\t316.25\t1897.5', 'Oil sunflower for frying 18ltr\tgallon\t8\t126.50\t1012',
             'Chicken breast frozen 10kg\tcarton\t12\t178.25\t2139', 'Tomatoes 6kg\tcrate\t20\t26.45\t529', 'Onion red 10kg\tbag\t10\t20.70\t207',
             'Potato fries frozen 2.5kg\tbag\t40\t24.15\t966', 'Mozzarella 2kg\tpc\t15\t66.70\t1000.5', 'Flour 45kg\tbag\t3\t101.20\t303.6',
-            'Paper cup 8oz\tpc\t4000\t0.16\t640', 'Napkins\tpack\t120\t4.60\t552', 'Gloves nitrile 100pcs\tbox\t20\t25.30\t506', 'Tomato paste 800g\tcan\t72\t6.90\t496.8',
-            'Prices include VAT', 'Delivery same day', 'Payment cash'] } },
-        { name: { ar: 'مخازن المثال', en: 'Example Stores' }, mode: 'text', text: {
+            'Paper cup 8oz\tpc\t4000\t0.16\t640', 'Napkins\tpack\t120\t4.60\t552', 'Gloves nitrile 100pcs\tbox\t20\t25.30\t506', 'Tomato paste 800g\tcan\t72\t6.90\t496.8', 'Total incl. VAT\t\t\t\t10249.40',
+            'Prices include VAT', 'Delivery same day', 'Payment cash'],
+          ur: ['آئٹم\tیونٹ\tمقدار\tقیمت\tکل', 'Rice basmati bag 40kg\tbag\t6\t316.25\t1897.5', 'Oil sunflower for frying 18ltr\tgallon\t8\t126.50\t1012',
+            'Chicken breast frozen 10kg\tcarton\t12\t178.25\t2139', 'Tomatoes 6kg\tcrate\t20\t26.45\t529', 'Onion red 10kg\tbag\t10\t20.70\t207',
+            'Potato fries frozen 2.5kg\tbag\t40\t24.15\t966', 'Mozzarella 2kg\tpc\t15\t66.70\t1000.5', 'Flour 45kg\tbag\t3\t101.20\t303.6',
+            'Paper cup 8oz\tpc\t4000\t0.16\t640', 'Napkins\tpack\t120\t4.60\t552', 'Gloves nitrile 100pcs\tbox\t20\t25.30\t506', 'Tomato paste 800g\tcan\t72\t6.90\t496.8', 'کل VAT سمیت\t\t\t\t10249.40',
+            'قیمتیں VAT سمیت ہیں', 'ڈیلیوری اسی دن', 'ادائیگی نقد'] } },
+        { name: { ar: 'مخازن السنبلة', en: 'Al-Sunbula Stores', ur: 'السنبلہ اسٹورز' }, mode: 'text', text: {
           ar: ['Basmati rice 40kg, 6 bag, 268', 'Sunflower frying oil 18L, 8 pail, 109', 'Frozen chicken breast 10kg, 12 carton, 149',
             'Tomato 6kg, 20 crate, 17', 'Red onion 10kg, 10 bag, 18', 'Frozen fries 2.5kg, 40 bag, 25', 'Mozzarella cheese 2kg, 15 pcs, 49',
             'Paper cup 8oz (carton 1000 pcs), 4 carton, 152', 'Nitrile gloves (box 100 pcs), 20 box, 21',
             'Delivery: 3 days', 'Payment: 30 days', 'Prices excl. VAT'],
-          en: ['أرز بسمتي 40 كجم - 6 كيس - 268', 'زيت قلي 18 لتر دوار الشمس - 8 سطل - 109', 'صدور دجاج مجمدة 10 كجم - 12 كرتون - 149',
-            'طماطم 6 كجم - 20 صندوق - 17', 'بصل أحمر 10 كجم - 10 كيس - 18', 'بطاطس مجمدة 2.5 كجم - 40 كيس - 25', 'جبنة موزاريلا 2 كجم - 15 حبة - 49',
-            'أكواب ورق 8 أونص (كرتون 1000 حبة) - 4 كرتون - 152', 'قفازات نيتريل (علبة 100 حبة) - 20 علبة - 21',
-            'التوصيل خلال 3 أيام', 'الدفع آجل 30 يوماً', 'الأسعار غير شاملة الضريبة'] } }
+          en: ['Rice basmati 40 kg - 6 bag - 268', 'Frying oil 18 L sunflower - 8 pail - 109', 'Chicken breast frozen 10 kg - 12 carton - 149',
+            'Tomato 6 kg - 20 crate - 17', 'Onion red 10 kg - 10 bag - 18', 'Fries frozen 2.5 kg - 40 bag - 25', 'Mozzarella cheese 2 kg - 15 pcs - 49',
+            'Paper cups 8 oz (carton 1000 pcs) - 4 carton - 152', 'Nitrile gloves (box 100 pcs) - 20 box - 21',
+            'Delivery within 3 days', 'Payment 30 days credit', 'Prices exclude VAT'],
+          ur: ['باسمتی چاول 40 کلو - 6 بوری - 268', 'فرائنگ آئل 18 لیٹر سورج مکھی - 8 بالٹی - 109', 'فروزن چکن بریسٹ 10 کلو - 12 کارٹن - 149',
+            'ٹماٹر 6 کلو - 20 کریٹ - 17', 'لال پیاز 10 کلو - 10 بوری - 18', 'فروزن فرائز 2.5 کلو - 40 بوری - 25', 'موزریلا پنیر 2 کلو - 15 عدد - 49',
+            'کاغذی کپ 8 اونس (کارٹن 1000 عدد) - 4 کارٹن - 152', 'نائٹرائل دستانے (ڈبہ 100 عدد) - 20 ڈبہ - 21',
+            'ڈیلیوری: 3 دن', 'ادائیگی: 30 دن ادھار', 'قیمتیں VAT کے بغیر'] } }
       ]
     }
   };
   /** Builds supplier objects from a sample in the given language. */
+  /* ------------------------------------------------------------------ v2: arithmetic proof (2026-12-25)
+     A line is settled without a tap only when its own printed numbers prove it: quantity × price = its printed line total
+     (to the halala), the three numbers in their own cells (tab, | or «qty [unit] × price = total»), and the quote says which number is
+     the quantity (a header row, a unit word or a column between them, a currency mark on the price, or the buyer's one answer).
+     A quote is settled when its settled lines add up to its printed subtotal or total (VAT on or off) with no line left out.
+     Everything else is shown to the buyer to tap. Lines that name VAT, a total, a discount or delivery are never settled as items. */
+  var PROOF_TOL = 0.011;
+  var TERMS_T = /(يوم|ايام|يوما|اسبوع|اسابيع|شهر|اشهر|سنه|سنوات|عام|ساعه|ساعات|اجل|نقدا|نقد|day|days|week|weeks|month|months|year|years|hour|hours|credit|cash|net|دن|ہفتے|ہفتہ|ماہ|مہینے|سال|ادھار|نقد|valid|صالح|صلاحيه)/;
+  var NOT_ITEM = /(^|\s)(الاجمالي|اجمالي|المجموع|مجموع|الصافي|صافي|total|subtotal|sub|grand|net|ضريبه|الضريبه|القيمه المضافه|قيمه مضافه|vat|tax|خصم|الخصم|تخفيض|discount|توصيل|التوصيل|نقل|النقل|شحن|الشحن|delivery|shipping|freight|transport|کل|ٹوٹل|ٹیکس|رعایت|ڈسکاؤنٹ|ڈیلیوری|کرایہ)(?=\s|$)/;
+  var H_QTY = /^(الكميه|كميه|الكمية|كمية|العدد|عدد|qty|quantity|qnty|مقدار|تعداد)$/;
+  var H_PRICE = /^(السعر|سعر|سعر الوحده|سعر وحده|السعر الافرادي|سعر افرادي|الافرادي|افرادي|سعر الافرادي|unit price|price|rate|unit rate|price each|قيمت|قیمت|فی یونٹ قیمت|ریٹ)$/;
+  var H_TOTAL = /^(الاجمالي|اجمالي|الاجمالى|المجموع|مجموع|القيمه|قيمه|المبلغ|مبلغ|total|amount|line total|کل|کل رقم|رقم)$/;
+  var H_UNIT = /^(الوحده|وحده|الوحدة|unit|uom|یونٹ)$/;
+  var CUR_IN = /(ر\.?\s?س\.?|ريال|ریال|\bsar\b|\bsr\b|﷼)/i;
+  var CUR_T = '(?:ر\\.?\\s?س\\.?|ريال|ریال|SAR|SR)?';
+  // one number of a quote, by the kit's shared reader; QSTYLE is the convention the whole quote shows («1,250.00» or «1.250,00»).
+  // A value that reads two ways (1.250) and a quote that doesn't settle the style give null: that line is asked, never proven.
+  var QSTYLE = null;
+  function strictNum(s) {
+    var t = String(s).replace(/[\u200c-\u200f\u2066-\u2069]/g, '').trim();
+    if (!/^-?\d[\d.,٫٬]*$/.test(DK.latinDigits(t))) return null;
+    var r = DK.readTyped(t, QSTYLE ? { style: QSTYLE } : {});
+    return r.value === null || r.value === undefined || r.pct ? null : r.value;
+  }
+
+  // one cell: a number with at most a currency mark and a unit word (a unit may carry its own size, «لفة 100 م»); anything else is text
+  function numCell(c) {
+    var raw = String(c === null || c === undefined ? '' : c).trim(); if (!raw) return null;
+    var t = DK.latinDigits(raw);
+    var cur = CUR_IN.test(t); t = t.replace(CUR_IN, ' ').replace(/\s+/g, ' ').trim();
+    var m = t.match(/^(-?[\d.,٫٬]+)(?:\s+(\S.*))?$/) || t.match(/^(\S.*?)\s+(-?[\d.,٫٬]+)$/);
+    if (!m) return null;
+    var numFirst = /^-?[\d.,٫٬]+$/.test(m[1]), n = strictNum(numFirst ? m[1] : m[2]), rest = (numFirst ? m[2] : m[1]) || '';
+    if (n === null || /%/.test(rest) || (rest && !/^\p{L}/u.test(rest)) || (!numFirst && /\d/.test(rest))) return null;
+    return { n: n, cur: cur, unit: rest.trim(), raw: numFirst ? m[1] : m[2] };
+  }
+  function cellsOf(line) {
+    if (line.indexOf('\t') >= 0) return line.split('\t');
+    if (line.indexOf('|') >= 0) return line.split('|');
+    return null;
+  }
+  function reachesTotal(pv, sum, n) {
+    var tol = Math.max(PROOF_TOL, 0.0051 * (n || 1)), hit = null;
+    (pv.targets || []).forEach(function (t) { [[1, 'same'], [1 + VAT, 'vat']].forEach(function (f) { if (!hit && Math.abs(Math.round((sum + t.adj) * f[0] * 100) / 100 - t.n) <= tol + (f[0] > 1 ? 0.01 : 0)) hit = { n: t.n, basis: f[1] }; }); });
+    if (hit) return { ok: true, n: hit.n, basis: hit.basis };
+    var best = null; (pv.targets || []).forEach(function (t) { var want = t.inc ? t.n / (1 + VAT) : t.n, g = want - sum - t.adj; if (!best || Math.abs(g) < Math.abs(best.gap)) best = { n: t.n, gap: g, inc: t.inc }; });
+    return best ? { ok: false, n: best.n, gap: best.gap, inc: best.inc } : null;
+  }
+  // A quote's number style («1,250.00» or «1.250,00») is settled only by its money cells (unit price, line total, the totals it prints),
+  // when they lean one way and no money cell disagrees (quality 2026-12-25: a size in a name, «Gypsum board 12.5 mm», read
+  // «Sand | 3 m3 | 1.200 | 3.600» as 1.2). Names, units, dates and codes never vote; a quantity is at most a hint. When nothing settles
+  // it and a money or quantity cell reads two ways, the quote asks once («1.200 تعني 1200 أم 1.2؟») and the answer reads every line.
+  function proveQuote(input, opts) {
+    opts = opts || {};
+    var raws = String(input || '').split(/\r?\n/);
+    if (opts.style) return proveCore(raws, opts, opts.style, 'buyer');
+    var pre = proveCore(raws, opts, 'dot', null), money = pre.cellRaws.money, qty = pre.cellRaws.qty;
+    var mc = DK.readColumn(money);
+    if (!mc.conflict && mc.votes.dot && !mc.votes.comma) return proveCore(raws, opts, 'dot', 'money');
+    if (!mc.conflict && mc.votes.comma && !mc.votes.dot) return proveCore(raws, opts, 'comma', 'money');
+    var amb = money.concat(qty).map(function (t) { return DK.readTyped(t); }).filter(function (r) { return r.ambiguous; })[0];
+    var res = proveCore(raws, opts, null, null);
+    if (amb) res.needStyle = { raw: amb.raw, dot: amb.dot, comma: amb.comma, conflict: !!mc.conflict };
+    if (res.needStyle) { res.settled = false; res.asks = res.lines.filter(function (l) { return l.kind === 'cand' && !l.settled; }).map(function (l) { return l.i; }); res.left = []; }
+    return res;
+  }
+  function proveCore(raws, opts, style, by) {
+    QSTYLE = style;
+    var out = [], head = null, order = { known: false, by: null, qtyFirst: null }, ev = { qf: 0, pf: 0 }, amounts = [], cellRaws = { money: [], qty: [] };
+    raws.forEach(function (raw, i) {
+      var line = { i: i, raw: raw, kind: 'text', proof: null };
+      out.push(line);
+      if (!/\p{L}|\d/u.test(raw)) { line.kind = 'blank'; return; }
+      var cells = cellsOf(raw), normAll = DK.norm(raw);
+      // a line of terms (delivery days, payment, warranty, validity) is read for the terms, never offered as an item
+      if ((META_HEAD.test(normAll) || META_UR.test(normAll)) && (TERMS_T.test(normAll) || !/\d/.test(raw))) { line.kind = 'terms'; return; }
+      if (cells) {
+        var cs = cells.map(function (c) { return String(c).trim(); }), hn = cs.map(function (c) { return DK.norm(c); });
+        // a header row names the columns
+        var hq = hn.findIndex(function (c) { return H_QTY.test(c); }), hp = hn.findIndex(function (c) { return H_PRICE.test(c); }), ht = hn.findIndex(function (c) { return H_TOTAL.test(c); });
+        if (hq >= 0 && hp >= 0 && cs.every(function (c) { return numCell(c) === null; })) { head = { q: hq, p: hp, t: ht, u: hn.findIndex(function (c) { return H_UNIT.test(c); }) }; line.kind = 'header'; return; }
+        var nums = []; cs.forEach(function (c, k) { var v = numCell(c); if (v) nums.push({ k: k, v: v }); });
+        var firstNum = nums.length ? nums[0].k : cs.length;
+        // the name is the text before the quantity column (a row number in front is not the name)
+        var cut = head ? Math.min(head.q, head.p, head.u >= 0 ? head.u : 99) : nums.length >= 3 ? nums[nums.length - 3].k : firstNum;
+        var name = cs.slice(0, cut).filter(function (c) { return /\p{L}/u.test(c); }).join(' ').replace(/\s+/g, ' ').trim();
+        line.name = name;
+        if (NOT_ITEM.test(DK.norm(name)) || TOTAL_RE.test(DK.norm(name))) { line.kind = 'meta'; if (nums.length) cellRaws.money.push(nums[nums.length - 1].v.raw); if (nums.length) amounts.push({ i: i, words: DK.norm(name), n: nums[nums.length - 1].v.n }); return; }
+        if (!name || nums.length < 2) { line.kind = name ? 'cand' : 'text'; return; }
+        var q, p, t, how = null;
+        if (head && head.t >= 0) {
+          var at = function (k) { return nums.filter(function (z) { return z.k === k; })[0] || null; };
+          q = at(head.q); p = at(head.p); t = at(head.t); how = 'header';
+        } else if (!head && nums.length >= 3) {
+          var L3 = nums.slice(-3); q = L3[0]; p = L3[1]; t = L3[2];
+          // which of the two is the quantity: a unit word on it, a text column after it, or a currency mark on the other
+          var between = cs.slice(L3[0].k + 1, L3[1].k).some(function (c) { return /\p{L}/u.test(c); });
+          if ((L3[0].v.unit && !L3[0].v.cur) || between || (L3[1].v.cur && !L3[0].v.cur)) { how = 'unit'; ev.qf++; }
+          else if ((L3[1].v.unit && !L3[1].v.cur) || (L3[0].v.cur && !L3[1].v.cur)) { how = 'unit'; ev.pf++; var sw = q; q = p; p = sw; }
+        }
+        line.kind = 'cand';
+        if (q && p && t) {
+          cellRaws.qty.push(q.v.raw); cellRaws.money.push(p.v.raw, t.v.raw);
+          var unitTxt = q.v.unit || (head ? (head.u >= 0 && /\p{L}/u.test(cs[head.u] || '') ? cs[head.u] : '') : cs.slice(q.k + 1, p.k).filter(function (c) { return /\p{L}/u.test(c); }).join(' ')) || '';
+          line.read = { name: name, qty: q.v.n, price: p.v.n, total: t.v.n, unit: unitTxt.trim() };
+          if (q.v.n > 0 && p.v.n > 0 && Math.abs(q.v.n * p.v.n - t.v.n) <= PROOF_TOL) { line.proof = 'line'; line.how = how; }
+        }
+        return;
+      }
+      // text: «… qty [unit] × price = total»: only the number nearest the × may be the quantity, with nothing but a unit word between
+      var tx = DK.latinDigits(raw), m = null;
+      var tail = tx.match(new RegExp('^(.*\\p{L}.*?)\\s*[×x*]\\s*(\\d[\\d.,٫٬]*)\\s*' + CUR_T + '\\s*=\\s*(\\d[\\d.,٫٬]*)\\s*' + CUR_T + '\\s*$', 'iu'));
+      if (tail) { var near = tail[1].match(/^(.*\p{L}.*?)\s+(\d[\d.,٫٬]*)\s*(\p{L}[^\s×*=@]*(?:\s+\p{L}[^\s×*=@]*)*)?\s*$/u); if (near) m = [null, near[1], near[2], near[3] || '', tail[2], tail[3]]; }
+      var nameT = m ? m[1].replace(/[\s\-–:،,]+$/, '').trim() : '';
+      if (NOT_ITEM.test(normAll) && !(m && !NOT_ITEM.test(DK.norm(nameT)))) {
+        line.kind = 'meta'; var nn = tx.match(/(\d[\d.,٫٬]*)\s*(?:ر\.?\s?س\.?|ريال|ریال|SAR|SR)?\s*$/i), v = nn && strictNum(nn[1]); if (nn) cellRaws.money.push(nn[1]);
+        if (v !== null && v !== undefined) amounts.push({ i: i, words: normAll, n: v }); return;
+      }
+      line.kind = /\d/.test(raw) ? 'cand' : 'text';
+      if (m) {
+        cellRaws.qty.push(m[2]); cellRaws.money.push(m[4], m[5]);
+        var qv = strictNum(m[2]), pv = strictNum(m[4]), tv = strictNum(m[5]), u = (m[3] || '').trim();
+        if (qv !== null && pv !== null && tv !== null) {
+          line.name = nameT; line.read = { name: nameT, qty: qv, price: pv, total: tv, unit: u };
+          if (u) ev.qf++;
+          if (qv > 0 && pv > 0 && Math.abs(qv * pv - tv) <= PROOF_TOL) { line.proof = 'line'; line.how = u ? 'unit' : null; }
+        }
+      }
+    });
+    // the quote's order: a header, or evidence that only ever points one way, or the buyer's answer
+    if (head) order = { known: true, by: 'header', qtyFirst: head.q < head.p };
+    else if (opts.qtyFirst !== undefined && opts.qtyFirst !== null) order = { known: true, by: 'buyer', qtyFirst: !!opts.qtyFirst };
+    else if ((ev.qf && !ev.pf) || (ev.pf && !ev.qf)) order = { known: true, by: 'unit', qtyFirst: true };
+    var proven = out.filter(function (l) { return l.proof; });
+    if (opts.qtyFirst === false && !head) proven.forEach(function (l) { if (!l.how && l.read) { var a = l.read.qty; l.read.qty = l.read.price; l.read.price = a; } });
+    var needOrder = !order.known && proven.some(function (l) { return !l.how && Math.abs(l.read.qty - l.read.price) > 1e-9; });
+    proven.forEach(function (l) { l.settled = !needOrder || !!l.how; });
+    var sum = proven.filter(function (l) { return l.settled; }).reduce(function (s, l) { return s + l.read.total; }, 0), nP = proven.length;
+    var tol = Math.max(PROOF_TOL, 0.0051 * nP), match = null, gap = null, targets = [];
+    amounts.forEach(function (a) {
+      if (/ضريبه|vat|tax|ٹیکس/.test(a.words) && !/اجمالي|مجموع|total|شامل|بعد|incl|کل/.test(a.words)) return; // the VAT amount alone
+      if (/خصم|discount|تخفيض|رعایت|توصيل|delivery|shipping|نقل|شحن|کرایہ|ڈیلیوری/.test(a.words)) return;
+      // delivery and discount lines printed above the total count toward it (never as items)
+      var adj = 0; amounts.forEach(function (x) { if (x.i >= a.i) return; if (/توصيل|delivery|shipping|نقل|شحن|کرایہ|ڈیلیوری/.test(x.words)) adj += x.n; else if (/خصم|discount|تخفيض|رعایت/.test(x.words)) adj -= Math.abs(x.n); });
+      targets.push({ n: a.n, adj: adj, inc: /شامل|بعد|incl|with vat|سمیت/.test(a.words) });
+      [[1, 'same'], [1 + VAT, 'vat']].forEach(function (f) { if (!match && Math.abs(Math.round((sum + adj) * f[0] * 100) / 100 - a.n) <= tol + (f[0] > 1 ? 0.01 : 0)) match = { n: a.n, basis: f[1], i: a.i, adj: adj }; });
+      if (gap === null || Math.abs(a.n - sum - adj) < Math.abs(gap)) gap = a.n - sum - adj;
+    });
+    var cands = out.filter(function (l) { return l.kind === 'cand' && !l.settled; });
+    var settled = !!match && !needOrder && proven.every(function (l) { return l.settled; }) && nP > 0;
+    // a settled quote has nothing left to ask: its other lines are listed apart («لم نضفها»), one tap adds one
+    return { lines: out, cellRaws: cellRaws, numStyle: style, numStyleBy: by, order: order, needOrder: needOrder, sum: sum, total: match, settled: settled, gap: match ? 0 : gap, hasTotal: targets.length > 0, targets: targets,
+      asks: settled ? [] : cands.map(function (l) { return l.i; }), left: settled ? cands.map(function (l) { return l.i; }) : [] };
+  }
+
   function sample(key, lang) {
-    var sm = SAMPLES[key] || SAMPLES.build, L = lang === 'en' ? 'en' : 'ar';
+    var sm = SAMPLES[key] || SAMPLES.build, L = langOf(lang);
     return sm.suppliers.map(function (sp) { var text = sp.text[L].join('\n'), q = parseQuote(text); return { name: sp.name[L], mode: sp.mode, text: text, items: q.items, meta: Object.assign({ vatIncluded: false }, q.meta), skipped: q.skipped }; });
   }
 
-  return { VAT: VAT, tokens: tokens, features: features, matchScore: matchScore, contents: contents, parseLine: parseLine, parseText: parseText, parseRows: parseRows, parseQuote: parseQuote,
+  return { VAT: VAT, proveQuote: proveQuote, reachesTotal: reachesTotal, numCell: numCell, tokens: tokens, features: features, matchScore: matchScore, contents: contents, parseLine: parseLine, parseText: parseText, parseRows: parseRows, parseQuote: parseQuote,
     align: align, relink: relink, split: split, compare: compare, negotiation: negotiation, negotiationText: negotiationText, insights: insights, memo: memo, money: money, median: median,
     SAMPLES: SAMPLES, sample: sample };
 });
