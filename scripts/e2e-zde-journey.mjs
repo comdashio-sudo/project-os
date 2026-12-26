@@ -99,11 +99,13 @@ const closedJourney = async (size, me) => {
   const v = size.label;
   const visitor = await open(null, size.viewport);
   await visitor.page.goto(`${BASE_URL}/products`);
-  const card = visitor.page.locator('article[data-product="ZERO_DATA_ENTRY"]');
+  // since #1033 the front is for shopping: the buyer reaches the tool by the problem («فواتير») in the store's own search, and its page holds the rest
+  await visitor.page.locator("#sf-q").fill("فواتير");
+  const card = visitor.page.locator('.sf-results [data-item="ZERO_DATA_ENTRY"]');
   check(`${v}: the store lists Zero Data Entry, as the catalogue does`, storeListed("ZERO_DATA_ENTRY") && await waitFor(() => card.isVisible()));
   check(`${v}: the store fits the screen (no sideways scroll)`, (await overflow(visitor.page)) <= 1, await overflow(visitor.page));
   await shot(visitor.page, `${v}-1-store`);
-  await card.locator('[data-cta="details"]').first().click();
+  await card.locator("a.sf-go").first().click();
   await visitor.page.waitForURL(/\/products\/zero-data-entry$/);
   // coordinator 2026-12-25 (#1014): the page offers the e-invoice month checker (its own gate ZDE_XML, open, not on sale); the PDF and Word reader stays
   // closed (ZERO_DATA_ENTRY), so the page keeps the form to leave a number and no way to pay
@@ -170,20 +172,19 @@ for (const size of SIZES) {
   // 1. the store, as a visitor (no session)
   const visitor = await open(null, size.viewport);
   await visitor.page.goto(`${BASE_URL}/products`);
-  const card = visitor.page.locator('article[data-product="ZERO_DATA_ENTRY"]');
+  // since #1033 the front is for shopping: the buyer reaches the tool by the problem («فواتير») in the store's own search
+  await visitor.page.locator("#sf-q").fill("فواتير");
+  const card = visitor.page.locator('.sf-results [data-item="ZERO_DATA_ENTRY"]');
   check(`${v}: the store shows Zero Data Entry`, await waitFor(() => card.isVisible()));
-  // since #951 the store opens on its best sellers; the full list (with TASLEEM's offers) is one press away
-  const showAll = visitor.page.locator('button[data-cta="show-all"]');
-  if (await showAll.count()) await showAll.first().click();
-  const startLinks = 'article[data-platform="TASLEEM"] a[data-cta="open-tasleem"], article[data-platform="TASLEEM"] a[data-cta="ask-tasleem"]';
-  // since #972 the store lists only the tools in STORE_LISTED (shared/storeCatalog.ts); any TASLEEM offer it shows still opens a page a visitor can use
-  const tasleemLinks = await visitor.page.locator(startLinks).evaluateAll(links => links.map(link => link.getAttribute("href")));
-  check(`${v}: every TASLEEM link the store shows opens a page a visitor can use (its free trial, or its contact page)`, tasleemLinks.every(href => /^https:\/\/app\.tasleemsa\.com(\/en)?\/(trial|contact)$/.test(href ?? "")), tasleemLinks);
+  // TASLEEM's products are in the «الهندسة والمشاريع» section, each leading to its page in this store, where its account stays on TASLEEM
+  await visitor.page.locator('.sf-tile[data-category="engineering"]').click();
+  const tasleemLinks = await visitor.page.locator('[data-open="engineering"] [data-item^="TSL-"] a.sf-go').evaluateAll(links => links.map(link => link.getAttribute("href")));
+  check(`${v}: every TASLEEM product the store shows opens its own page in the store`, tasleemLinks.length > 0 && tasleemLinks.every(href => /^\/products\/tsl-[a-z-]+$/.test(href ?? "")), tasleemLinks);
   check(`${v}: the store fits the screen (no sideways scroll)`, (await overflow(visitor.page)) <= 1, await overflow(visitor.page));
   await shot(visitor.page, `${v}-1-store`);
 
   // 2. the tool's page: the approved price and what it delivers today, then «Try it for a week» → sign-in that returns to the trial page
-  await card.locator('[data-cta="details"]').first().click();
+  await card.locator("a.sf-go").first().click();
   await visitor.page.waitForURL(/\/products\/zero-data-entry$/);
   const price = visitor.page.locator('[data-price="DOCS_EMPLOYEE"]');
   check(`${v}: the tool's page shows the approved price, 99 SAR a month`, await waitFor(async () => /99|٩٩/.test(await price.innerText())), await price.innerText().catch(() => null));

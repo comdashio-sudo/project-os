@@ -1,10 +1,12 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" data-langs="ar en ur" data-own="closed">
+<html lang="ar" dir="rtl" data-langs="ar en ur" data-own="closed" class="dk-boot">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Menu Profit · DASHIO</title>
 <meta name="claude:search" content="DASHIO Menu Profit: recipe costing and menu pricing for restaurants, cafés and cloud kitchens in Saudi Arabia, in Arabic and English. Food cost per dish, profit per dish on dine-in, own delivery and delivery apps side by side, menu engineering matrix, prices for a target food cost or margin, and an automatic reading of the dishes that lose money on delivery apps. Navy and turquoise.">
+<link rel="preload" href="../kit/fonts/plex-ar-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../kit/fonts/plex-ar-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="kit.css">
 <style>
 [hidden]{display:none!important}
@@ -207,6 +209,19 @@ input[aria-invalid=true]{border-color:var(--bad)!important;box-shadow:0 0 0 1px 
   #printArea td,#printArea th{border-bottom:1px solid #e3e9ef;padding:4px 6px;text-align:start}
 }
 .field select.per{width:auto;min-width:0;flex:none;border:0;border-inline-start:1px solid var(--line);border-radius:0;background:transparent;color:var(--mut);font-size:13px;padding:0 8px;min-height:44px}
+.sales{width:100%;min-height:140px;font:inherit;font-size:15px;line-height:1.5;padding:10px 12px;border-radius:var(--r-s);border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.srows{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}.srows li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-m);background:var(--bg)}
+.srows li.need{border-color:rgba(255,200,87,.55)}.srows li.off{opacity:.65}.srows .nm{font-weight:600;overflow-wrap:anywhere}.srows .q{font-variant-numeric:tabular-nums;font-weight:700}
+.srows .st{grid-column:1/-1;font-size:13px;color:var(--mut)}.srows select{grid-column:1/-1;min-height:44px}.srows .row{grid-column:1/-1}
+.scount{font-weight:700;margin:12px 0 0}.scount.need{color:#FFC857}.sapply{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}.sapply input[type=date]{min-height:44px}
+.weeks{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}.weeks li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-m)}
+.weeks .v,.mtot .v{font-weight:700;font-variant-numeric:tabular-nums;text-align:end}.weeks small,.mtot small,.moves small{color:var(--mut);font-size:12px;font-variant-numeric:tabular-nums}
+.mtot{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;margin-top:10px;padding:12px;border-radius:var(--r-m);background:rgba(46,211,198,.08);border:1px solid rgba(46,211,198,.35)}
+.moves{margin:12px 0 0;padding:0;list-style:none;counter-reset:mv;display:grid;gap:10px}.moves li{counter-increment:mv;display:grid;grid-template-columns:28px minmax(0,1fr);gap:4px 10px;padding:12px;border:1px solid var(--line);border-radius:var(--r-m);background:var(--bg)}
+.moves li::before{content:counter(mv);grid-row:1/4;width:26px;height:26px;border-radius:50%;background:var(--deep);display:grid;place-items:center;font-weight:700;font-size:13px}
+.moves b{grid-column:2;overflow-wrap:anywhere;line-height:1.45}.moves .g{grid-column:2;font-weight:700;font-size:18px;color:var(--tq);font-variant-numeric:tabular-nums}.moves .x{grid-column:2;margin-top:-4px}.moves .g.bad{color:#FF9A9A}.weeks button{border:1px solid var(--line)}.moves li.more,.moves li.sep{display:block;padding:0;border:0;background:none;counter-increment:none}.moves li.more::before,.moves li.sep::before{content:none}.moves li.sep b{display:block;margin-top:8px}.moves li.sep{counter-set:mv 0}.moves li.more button{width:100%}.note.need,small.need{color:#FFC978}.sdates{margin:12px 0 4px}.mp-stick{position:fixed;inset-inline:0;bottom:0;z-index:40;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 12px;padding:10px max(16px,env(safe-area-inset-left)) calc(10px + env(safe-area-inset-bottom));background:rgba(11,26,46,.96);border-top:1px solid var(--line);font-variant-numeric:tabular-nums}.mp-stick b{font-size:16px;color:var(--tq)}.mp-stick b.neg{color:#FF9A9A}.mp-stick span{color:var(--mut);font-size:13px;min-width:0;overflow-wrap:anywhere}body{padding-bottom:76px}.sfile{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}.sfile .row{display:flex;flex-wrap:wrap;gap:8px}.btnlike{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:999px;cursor:pointer;font-weight:600}.sapply label{display:flex;flex-direction:column;gap:4px}
+@media(max-width:360px){.dk-top #dk-buy{padding-inline:10px;font-size:13px;white-space:normal;line-height:1.2}}.moves .n{grid-column:2;color:var(--mut);font-size:13px;line-height:1.5}
+.bchg{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}.bchg input{max-width:150px;min-height:40px}.blog{display:block;color:var(--mut);font-size:12px}
 </style>
 </head>
 <body>
@@ -264,6 +279,8 @@ input[aria-invalid=true]{border-color:var(--bad)!important;box-shadow:0 0 0 1px 
       <button type="button" role="tab" id="tab-eng" aria-controls="p-eng" data-tab="eng" data-t="tEng"></button>
       <button type="button" role="tab" id="tab-price" aria-controls="p-price" data-tab="price" data-t="tPrice"></button>
       <button type="button" role="tab" id="tab-book" aria-controls="p-book" data-tab="book" data-t="tBook"></button>
+      <button type="button" role="tab" id="tab-sales" aria-controls="p-sales" data-tab="sales" data-t="tSales"></button>
+      <button type="button" role="tab" id="tab-moves" aria-controls="p-moves" data-tab="moves" data-t="tMoves"></button>
     </div>
 
     <div role="tabpanel" id="p-recipe" aria-labelledby="tab-recipe">
@@ -325,6 +342,21 @@ input[aria-invalid=true]{border-color:var(--bad)!important;box-shadow:0 0 0 1px 
       <p class="note" data-t="device"></p>
       <div class="row"><button type="button" class="sm ghost" id="forget" data-t="forget"></button></div>
     </div>
+    <div role="tabpanel" id="p-sales" aria-labelledby="tab-sales" hidden>
+      <p class="sub" data-t="sLead" style="max-width:75ch"></p>
+      <label class="sr" for="salesText" data-t="sRead"></label><textarea id="salesText" class="plain sales" dir="auto" spellcheck="false" rows="6"></textarea>
+      <div class="row" style="margin-top:10px"><button type="button" class="primary" id="salesRead" data-t="sRead"></button></div>
+      <div id="salesOut"></div>
+      <h3 class="h3"><span data-t="moTitle"></span></h3>
+      <p class="sub" data-t="moLead" style="max-width:75ch"></p>
+      <div id="monthOut"></div>
+      <div class="sfile" id="fileBox"><p class="note" data-t="fNote"></p><div class="row"><button type="button" class="ghost" id="fileSave" data-t="fSave"></button><label class="ghost btnlike" for="fileLoad"><span data-t="fLoad"></span><input type="file" id="fileLoad" accept=".json,application/json" hidden></label></div><p class="note" id="fileMsg" role="status" aria-live="polite"></p></div>
+    </div>
+
+    <div role="tabpanel" id="p-moves" aria-labelledby="tab-moves" hidden>
+      <p class="sub" data-t="vLead" style="max-width:75ch"></p>
+      <ol class="moves" id="movesOut"></ol>
+    </div>
   </section>
 
   <section class="how section">
@@ -335,7 +367,7 @@ input[aria-invalid=true]{border-color:var(--bad)!important;box-shadow:0 0 0 1px 
 </main>
 <footer id="dk-foot"></footer>
 <div id="printArea" aria-hidden="true"></div>
-<script src="../kit/vendor/xlsx.full.min.js"></script>
+<div class="mp-stick" id="stick" role="status" aria-live="polite"><b id="stickA"></b><span id="stickB"></span></div>
 <script src="../kit/own-lock.js"></script>
 <script src="kit.js"></script>
 <script src="pl-engine.js"></script>

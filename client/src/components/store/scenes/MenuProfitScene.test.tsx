@@ -16,7 +16,7 @@ describe("Menu Profit at work on its offer page", () => {
     expect(scene.getAttribute("data-state")).toBe("loss");
     expect(container.querySelector(".sc-over")).toBeTruthy();
     expect(plain(container.querySelector(".sc-result")!.textContent)).toContain("تخسر 1.82 ريال في كل طبق");
-    expect(plain(container.querySelector(".sc-result")!.textContent)).toContain("557 ريال خسارة في الشهر");
+    expect(plain(container.querySelector(".sc-result")!.textContent)).toContain("556 ريال خسارة في الشهر");
     expect(container.querySelector(".sc-note")!.textContent).toContain("مختلَق");
     expect(container.textContent).toContain(MENU_PROFIT_SCENE.dish.ar);
   });
@@ -31,5 +31,31 @@ describe("Menu Profit at work on its offer page", () => {
     expect(container.querySelector(".sc-over")).toBeNull();
     fireEvent.change(container.querySelector("input[type=range]")!, { target: { value: "0" } });
     expect(container.querySelector("[data-scene=menu-profit]")!.getAttribute("data-state")).toBe("loss");
+  });
+
+  it("draws every price exactly as its figures say: the costs and what is left meet the price line, the month is the tool's own", () => {
+    const { container } = render(<MenuProfitScene />);
+    const range = container.querySelector("input[type=range]")!;
+    const num = (value: string) => Number.parseFloat(value || "0");
+    MENU_PROFIT_SCENE.steps.forEach((step, k) => {
+      fireEvent.change(range, { target: { value: String(k) } });
+      const layers = Array.from(container.querySelectorAll<HTMLElement>(".sc-burger i"));
+      const topOf = Math.max(...layers.map(layer => num(layer.style.bottom) + num(layer.style.height)));
+      const line = num(container.querySelector<HTMLElement>(".sc-line")!.style.bottom);
+      layers.slice(1).forEach((layer, i) => expect(num(layer.style.bottom)).toBeCloseTo(num(layers[i].style.bottom) + num(layers[i].style.height), 6));
+      if (step.profit >= 0) expect(topOf).toBeCloseTo(line, 1);
+      else expect(topOf).toBeGreaterThan(line);
+      expect(Math.abs(step.month - step.profit * MENU_PROFIT_SCENE.monthlyOnApp)).toBeLessThan(2);
+    });
+  });
+
+  it("shows the month from two dated periods and the first five moves, each in riyals a month, costs marked as costs", () => {
+    const { container } = render(<MenuProfitScene />);
+    const month = container.querySelector(".sc-mp-month")!, moves = container.querySelectorAll(".sc-mp-moves li");
+    expect(plain(month.textContent)).toContain("31 يوماً من 31");
+    expect(month.querySelectorAll("li")).toHaveLength(2);
+    expect(moves).toHaveLength(5);
+    MENU_PROFIT_SCENE.moves.forEach((m, k) => expect(moves[k].hasAttribute("data-cost")).toBe(["promo", "pack", "rise"].includes(m.kind)));
+    expect(plain(container.querySelector(".sc-mp-moves")!.textContent)).toContain("لا تُجمع");
   });
 });

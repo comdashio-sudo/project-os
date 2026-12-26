@@ -1,0 +1,243 @@
+import { randomUUID } from "node:crypto";
+import { like, sql } from "drizzle-orm";
+import type { Request, Response } from "express";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { users } from "../drizzle/schema";
+import type { TrpcContext } from "./_core/context";
+import { getDb } from "./db";
+import { moyasarWebhookHandler } from "./moyasarWebhook";
+import { appRouter } from "./routers";
+import { sendServiceOrderPaidNotice, sendStoreReceipt } from "./storeInvoices";
+import { saudiIbanValid } from "./storeServiceOrders";
+import { isTestDatabaseUrl } from "./testing/testDatabase";
+
+// A done-for-you service paid by card (owner, 2026-12-25 00:18: «اعتمد الدفع الإلكتروني الفوري عبر Moyasar، وليس التحويل البنكي»): the store owner fixes the
+// agreed order on the server, the buyer pays exactly its amount in their own account, and the verified webhook turns it paid, with its tax invoice. Through
+// the real router and webhook on a real database; made-up people (*.example.test), a made-up seller and made-up payment ids.
+describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("a service order paid through Moyasar", () => {
+  const stamp = randomUUID().slice(0, 8);
+  const base = `S${stamp.replace(/[^0-9a-f]/g, "").toUpperCase()}`;
+  const PRICED = `${base}P`;
+  const QUOTED = `${base}Q`;
+  const TOOL = `${base}T`;
+  const SECRET = `whsec-${stamp}-${"y".repeat(24)}`;
+  const names = ["buyer", "other", "admin"] as const;
+  type Name = (typeof names)[number];
+  const ids = {} as Record<Name, number>;
+  const email = (name: Name) => `svc-${name}-${stamp}@example.test`;
+  const ctx = (name: Name) => ({ user: { id: ids[name], openId: `svc-${name}-${stamp}`, name, email: email(name), loginMethod: "test", role: name === "admin" ? "admin" : "user" } }) as unknown as TrpcContext;
+  // the real router, called as `caller(name).storeCommerce.<procedure>(` so the tRPC coverage check sees each procedure tested
+  const caller = (name: Name) => appRouter.createCaller(ctx(name));
+  const code = (promise: Promise<unknown>) => promise.then(() => "no error", (error: { message?: string }) => error.message ?? "error");
+  const saved: Record<string, string | undefined> = {};
+  const later = new Date(Date.now() + 10 * 86_400_000).toISOString().slice(0, 10);
+  const hook = async (body: unknown) => {
+    let status = 0; let json: Record<string, unknown> = {};
+    const res = { status(n: number) { status = n; return this; }, json(v: Record<string, unknown>) { json = v; return this; } } as unknown as Response;
+    await moyasarWebhookHandler({ body } as Request, res);
+    return { status, ...json };
+  };
+  const notice = (type: string, intentId: string, paymentId: string, amount: number, data: Record<string, unknown> = {}, over: Record<string, unknown> = {}) => ({ type, secret_token: SECRET,
+    live: false, data: { id: paymentId, status: type === "payment_paid" ? "paid" : type === "payment_failed" ? "failed" : "refunded", amount, currency: "SAR",
+      metadata: { platform: "dashio", intent_id: intentId }, ...data }, ...over });
+  const one = async <T>(query: ReturnType<typeof sql>) => (((await (await getDb())!.execute(query)) as unknown as { rows: T[] }).rows)[0];
+  const order = (id: string) => one<{ status: string; total_halalas: number; paid_at: Date | null }>(sql`SELECT status, total_halalas, paid_at FROM store_service_orders WHERE id = ${id}`);
+  const intent = (id: string) => one<{ status: string; review_reason: string | null; total_halalas: number; service_order_id: string | null }>(sql`SELECT status, review_reason, total_halalas, service_order_id FROM store_payment_intents WHERE id = ${id}`);
+  const invoices = async (intentId: string) => (((await (await getDb())!.execute(sql`SELECT kind, item_en, total_halalas FROM store_invoices WHERE intent_id = ${intentId} ORDER BY kind DESC`)) as unknown as { rows: Record<string, unknown>[] }).rows);
+  const create = (name: Name, over: Partial<{ sku: string; speed: "normal" | "urgent"; scope: string; deliverBy: string; quoteHalalas: number | null; buyerEmail: string }> = {}) =>
+    caller(name).storeCommerce.serviceOrderCreate({ buyerEmail: email("buyer"), sku: PRICED, speed: "normal", scope: "Five-page Power BI dashboard from one Excel source, two revision rounds.", deliverBy: later, ...over });
+
+  beforeAll(async () => {
+    for (const key of ["MOYASAR_LIVE_ENABLED", "MOYASAR_LIVE_PUBLISHABLE_KEY", "STORE_SERVICE_PAYMENTS", "MOYASAR_TEST_PUBLISHABLE_KEY", "MOYASAR_WEBHOOK_SECRET", "VERCEL_ENV", "STORE_SELLER_NAME", "STORE_SELLER_VAT", "STORE_SELLER_ADDRESS", "OWNER_EMAIL"]) saved[key] = process.env[key];
+    process.env.STORE_SELLER_NAME = "بائع اختبار"; process.env.STORE_SELLER_VAT = "300000000000003"; process.env.STORE_SELLER_ADDRESS = "الرياض، عنوان اختبار";
+    process.env.MOYASAR_TEST_PUBLISHABLE_KEY = "pk_test_dashiotest";
+    process.env.MOYASAR_WEBHOOK_SECRET = SECRET;
+    delete process.env.VERCEL_ENV; delete process.env.STORE_SERVICE_PAYMENTS; delete process.env.OWNER_EMAIL;
+    const db = await getDb();
+    if (!db) throw new Error("Database not available");
+    for (const name of names) {
+      await db.insert(users).values({ openId: `svc-${name}-${stamp}`, name, email: email(name), loginMethod: "test", role: name === "admin" ? "admin" : "user" });
+      const [row] = await db.select({ id: users.id }).from(users).where(like(users.openId, `svc-${name}-${stamp}`));
+      ids[name] = row!.id;
+    }
+    await db.execute(sql`INSERT INTO store_prices (sku, name_ar, name_en, unit, amount_halalas, tools, sort_order) VALUES
+      (${PRICED}, 'خدمة مسعّرة', 'Priced service', 'service', 41900, ARRAY[]::text[], 9300), (${QUOTED}, 'خدمة بعرض سعر', 'Quoted service', 'service', NULL, ARRAY[]::text[], 9301),
+      (${TOOL}, 'أداة', 'A tool', 'month', 9900, ARRAY['AUTOPILOT']::text[], 9302)`);
+  });
+
+  afterAll(async () => {
+    for (const [key, value] of Object.entries(saved)) { if (value === undefined) delete process.env[key]; else process.env[key] = value; }
+    const db = await getDb();
+    if (!db) return;
+    // a sale with a tax invoice stays (invoices are append-only and keep their sale and order); the rest is removed
+    await db.execute(sql`DELETE FROM store_payment_intents i WHERE user_id IN (${ids.buyer}, ${ids.other}) AND NOT EXISTS (SELECT 1 FROM store_invoices v WHERE v.intent_id = i.id)`);
+    await db.execute(sql`DELETE FROM store_transfer_account WHERE updated_by_user_id = ${ids.admin}`);
+    await db.execute(sql`DELETE FROM store_service_orders o WHERE user_id IN (${ids.buyer}, ${ids.other}) AND NOT EXISTS (SELECT 1 FROM store_payment_intents i WHERE i.service_order_id = o.id) AND NOT EXISTS (SELECT 1 FROM store_invoices v WHERE v.service_order_id = o.id)`);
+  });
+
+  it("is off by default: nothing can be ordered or paid until STORE_SERVICE_PAYMENTS=1", async () => {
+    expect(await code(create("admin"))).toBe("PROJECT_OS_SERVICE_PAYMENTS_OFF");
+    expect(await code(caller("admin").storeCommerce.serviceOrders())).toBe("PROJECT_OS_SERVICE_PAYMENTS_OFF");
+    process.env.STORE_SERVICE_PAYMENTS = "1";
+  });
+
+  it("only the store owner fixes an order; the amount is the store's price for the speed, or his quote for a service without a price", async () => {
+    expect(await code(create("buyer"))).toBe("PROJECT_OS_STORE_ADMIN_REQUIRED");
+    const normal = await create("admin");
+    expect([normal.netHalalas, normal.vatHalalas, normal.totalHalalas]).toEqual([41900, 6285, 48185]);
+    expect(normal.payPath).toBe(`/pay/order/${normal.orderId}`);
+    // urgent: the approved table (419 → 499)
+    expect((await create("admin", { speed: "urgent" })).netHalalas).toBe(49900);
+    expect(await code(create("admin", { quoteHalalas: 30000 }))).toBe("PROJECT_OS_SERVICE_PRICE_FIXED");
+    expect(await code(create("admin", { sku: QUOTED }))).toBe("PROJECT_OS_SERVICE_QUOTE_REQUIRED");
+    expect((await create("admin", { sku: QUOTED, quoteHalalas: 250000 })).totalHalalas).toBe(287500);
+    expect(await code(create("admin", { sku: TOOL }))).toBe("PROJECT_OS_SERVICE_NOT_FOUND");
+    expect(await code(create("admin", { buyerEmail: `nobody-${stamp}@example.test` }))).toBe("PROJECT_OS_SERVICE_BUYER_NOT_FOUND");
+    expect(await code(create("admin", { deliverBy: "2020-01-01" }))).toBe("PROJECT_OS_SERVICE_DELIVERY_DATE_INVALID");
+    expect(await code(create("admin", { scope: "short" }))).not.toBe("no error");
+    const logged = await one<{ n: number }>(sql`SELECT count(*)::int AS n FROM store_admin_log WHERE entity = 'service_order' AND entity_id = ${normal.orderId} AND action = 'create' AND actor_user_id = ${ids.admin}`);
+    expect(Number(logged?.n)).toBe(1);
+  });
+
+  it("the buyer sees their own order only, and pays exactly its amount; the webhook turns it paid with its invoice, opens no tool, and a repeated notice records nothing", async () => {
+    const fixed = await create("admin");
+    expect(await code(caller("other").storeCommerce.serviceOrder({ id: fixed.orderId }))).toBe("PROJECT_OS_SERVICE_ORDER_NOT_FOUND");
+    const seen = await caller("buyer").storeCommerce.serviceOrder({ id: fixed.orderId });
+    expect([seen.status, seen.totalHalalas, seen.deliverBy, seen.payable]).toEqual(["awaiting_payment", 48185, later, true]);
+    expect(await code(caller("other").storeCommerce.serviceOrderPay({ id: fixed.orderId, consent: false }))).toBe("PROJECT_OS_SERVICE_ORDER_NOT_FOUND");
+    const pay = await caller("buyer").storeCommerce.serviceOrderPay({ id: fixed.orderId, consent: false });
+    expect(pay.totalHalalas).toBe(48185);
+    expect((await intent(pay.intentId))?.service_order_id).toBe(fixed.orderId);
+    // the pay page shows the order's amount and the service's name, with Moyasar's form for that total
+    const page = await caller("buyer").storeCommerce.moyasarIntent({ id: pay.intentId });
+    expect([page.totalHalalas, page.name.en, page.form?.amount]).toEqual([48185, "Priced service", 48185]);
+    expect((await hook({ ...notice("payment_paid", pay.intentId, `pay_${stamp}_1`, 48185), secret_token: "wrong" })).status).toBe(401);
+    expect((await order(fixed.orderId))?.status).toBe("awaiting_payment");
+    expect(await hook(notice("payment_paid", pay.intentId, `pay_${stamp}_1`, 48185))).toMatchObject({ status: 200, outcome: "paid" });
+    expect((await order(fixed.orderId))?.status).toBe("paid");
+    expect(await invoices(pay.intentId)).toEqual([{ kind: "invoice", item_en: "Priced service", total_halalas: 48185 }]);
+    const tools = await one<{ n: number }>(sql`SELECT count(*)::int AS n FROM product_tool_purchases WHERE user_id = ${ids.buyer}`);
+    expect(Number(tools?.n)).toBe(0);
+    expect(await hook(notice("payment_paid", pay.intentId, `pay_${stamp}_1`, 48185))).toMatchObject({ status: 200, outcome: "duplicate" });
+    expect(await invoices(pay.intentId)).toHaveLength(1);
+    // paid once: no new payment can start, and the owner cannot cancel it (a refund is made in Moyasar's dashboard)
+    expect(await code(caller("buyer").storeCommerce.serviceOrderPay({ id: fixed.orderId, consent: false }))).toBe("PROJECT_OS_SERVICE_ORDER_NOT_PAYABLE");
+    expect(await code(caller("admin").storeCommerce.serviceOrderCancel({ id: fixed.orderId }))).toBe("PROJECT_OS_SERVICE_ORDER_NOT_CANCELLABLE");
+  });
+
+  it("a second payment for an order already paid, a wrong amount, a declined card and a cancelled order: nothing is marked paid twice, and each is kept for the owner", async () => {
+    const fixed = await create("admin");
+    const first = await caller("buyer").storeCommerce.serviceOrderPay({ id: fixed.orderId, consent: false });
+    const second = await caller("buyer").storeCommerce.serviceOrderPay({ id: fixed.orderId, consent: false });
+    // a declined card fails its intent only; the order still waits
+    expect(await hook(notice("payment_failed", first.intentId, `pay_${stamp}_f`, 48185))).toMatchObject({ status: 200, outcome: "failed" });
+    expect([(await intent(first.intentId))?.status, (await order(fixed.orderId))?.status]).toEqual(["failed", "awaiting_payment"]);
+    // a payment of another amount opens nothing
+    expect(await hook(notice("payment_paid", first.intentId, `pay_${stamp}_w`, 100))).toMatchObject({ outcome: "needs_review" });
+    expect((await intent(first.intentId))?.review_reason).toBe("amount_mismatch");
+    expect((await order(fixed.orderId))?.status).toBe("awaiting_payment");
+    expect(await hook(notice("payment_paid", second.intentId, `pay_${stamp}_2`, 48185))).toMatchObject({ outcome: "paid" });
+    // the older intent paid afterwards (a second tab): kept for the owner to refund, the order stays paid once
+    const third = await create("admin");
+    const a = await caller("buyer").storeCommerce.serviceOrderPay({ id: third.orderId, consent: false });
+    const b = await caller("buyer").storeCommerce.serviceOrderPay({ id: third.orderId, consent: false });
+    expect(await hook(notice("payment_paid", a.intentId, `pay_${stamp}_a`, 48185))).toMatchObject({ outcome: "paid" });
+    expect(await hook(notice("payment_paid", b.intentId, `pay_${stamp}_b`, 48185))).toMatchObject({ outcome: "needs_review" });
+    expect((await intent(b.intentId))?.review_reason).toBe("order_paid");
+    expect((await intent(b.intentId))?.status).toBe("needs_review");
+    expect(await invoices(b.intentId)).toHaveLength(0);
+    // the owner stops an unpaid order; a payment that still arrives for it opens nothing
+    const stopped = await create("admin");
+    const late = await caller("buyer").storeCommerce.serviceOrderPay({ id: stopped.orderId, consent: false });
+    expect(await code(caller("admin").storeCommerce.serviceOrderCancel({ id: stopped.orderId }))).toBe("no error");
+    expect(await code(caller("buyer").storeCommerce.serviceOrderPay({ id: stopped.orderId, consent: false }))).toBe("PROJECT_OS_SERVICE_ORDER_NOT_PAYABLE");
+    expect(await hook(notice("payment_paid", late.intentId, `pay_${stamp}_c`, 48185))).toMatchObject({ outcome: "needs_review" });
+    expect((await intent(late.intentId))?.review_reason).toBe("order_cancelled");
+    expect((await order(stopped.orderId))?.status).toBe("cancelled");
+  });
+
+  it("a full refund turns the order refunded with a credit note; the receipt says when work starts and the delivery date, and the owner is told the order is paid", async () => {
+    process.env.OWNER_EMAIL = `owner-${stamp}@example.test`;
+    const fixed = await create("admin", { speed: "urgent" });
+    const pay = await caller("buyer").storeCommerce.serviceOrderPay({ id: fixed.orderId, consent: false });
+    const sent: { to: string; subject: string; text: string }[] = [];
+    const mailer = { send: async (mail: { to: string; subject: string; text: string }) => { sent.push(mail); } };
+    expect(await hook(notice("payment_paid", pay.intentId, `pay_${stamp}_r`, 57385))).toMatchObject({ outcome: "paid" });
+    expect(await sendStoreReceipt(pay.intentId, { mailer: mailer as never, baseUrl: "https://shop.example.test" })).toBe("sent");
+    expect(await sendServiceOrderPaidNotice(pay.intentId, { mailer: mailer as never, ownerEmail: process.env.OWNER_EMAIL })).toBe("sent");
+    expect(sent[0]!.to).toBe(email("buyer"));
+    expect(sent[0]!.text).toContain(`وموعد التسليم المتفق عليه ${later}`);
+    expect(sent[1]!.to).toBe(`owner-${stamp}@example.test`);
+    expect(sent[1]!.text).toContain("مستعجل");
+    expect(sent[1]!.text).toContain(email("buyer"));
+    expect(await hook(notice("payment_refunded", pay.intentId, `pay_${stamp}_r`, 57385, { refunded: 57385 }))).toMatchObject({ outcome: "refunded" });
+    expect((await order(fixed.orderId))?.status).toBe("refunded");
+    expect((await invoices(pay.intentId)).map(row => row.kind)).toEqual(["invoice", "credit_note"]);
+    // a tool's receipt has no service line, and the owner gets no service notice for it
+    expect(await sendServiceOrderPaidNotice(randomUUID(), { mailer: mailer as never, ownerEmail: "x@example.test" })).toBe("not_a_service");
+  });
+
+  it("the owner's list shows every order with its buyer, newest first; nobody else sees it", async () => {
+    expect(await code(caller("buyer").storeCommerce.serviceOrders())).toBe("PROJECT_OS_STORE_ADMIN_REQUIRED");
+    const list = (await caller("admin").storeCommerce.serviceOrders()).filter(row => row.buyerEmail === email("buyer"));
+    expect(list.length).toBeGreaterThanOrEqual(5);
+    expect(new Set(list.map(row => row.status))).toEqual(new Set(["awaiting_payment", "paid", "cancelled", "refunded"]));
+  });
+
+  // a made-up IBAN with valid check digits (no real account)
+  const IBAN = "SA9480000000000000000001";
+  it("until Moyasar is live a service may be paid by transfer: the owner saves the account himself, the buyer sees it on their own unpaid order only, and the owner records the transfer", async () => {
+    expect(saudiIbanValid(IBAN)).toBe(true);
+    expect(saudiIbanValid("SA9580000000000000000001")).toBe(false);
+    expect(await code(caller("buyer").storeCommerce.transferAccountSet({ holder: "x", bank: "y", iban: IBAN }))).not.toBe("no error");
+    expect(await code(caller("admin").storeCommerce.transferAccountSet({ holder: "صاحب الحساب", bank: "مصرف تجريبي", iban: "SA9580000000000000000001" }))).toBe("PROJECT_OS_SERVICE_TRANSFER_IBAN_INVALID");
+    const fixed = await create("admin");
+    // no account saved yet: the order shows no transfer
+    expect((await caller("buyer").storeCommerce.serviceOrder({ id: fixed.orderId })).transfer).toBeNull();
+    const saved = await caller("admin").storeCommerce.transferAccountSet({ holder: "  Account Holder Name  ", bank: "مصرف تجريبي", iban: "SA94 8000 0000 0000 0000 0001" });
+    expect([saved.holder, saved.ibanLast4]).toEqual(["Account Holder Name", "0001"]);
+    expect((await caller("admin").storeCommerce.transferAccount()).account).toMatchObject({ holder: "Account Holder Name", ibanLast4: "0001" });
+    const seen = await caller("buyer").storeCommerce.serviceOrder({ id: fixed.orderId });
+    expect(seen.transfer).toEqual({ holder: "Account Holder Name", bank: "مصرف تجريبي", iban: IBAN, reference: `DASHIO-${fixed.orderId.slice(0, 8).toUpperCase()}` });
+    expect(await code(caller("other").storeCommerce.serviceOrder({ id: fixed.orderId }))).toBe("PROJECT_OS_SERVICE_ORDER_NOT_FOUND");
+    // the admin log says only that the account changed, never the number
+    const logged = await one<{ after: unknown }>(sql`SELECT after FROM store_admin_log WHERE entity = 'transfer_account' AND actor_user_id = ${ids.admin} ORDER BY created_at DESC LIMIT 1`);
+    expect(JSON.stringify(logged?.after)).not.toContain("0001");
+    expect(await code(caller("buyer").storeCommerce.serviceTransferRecord({ id: fixed.orderId, bankRef: "BANKREF1" }))).toBe("PROJECT_OS_STORE_ADMIN_REQUIRED");
+    // no transfer is recorded while the invoice cannot name its seller
+    const sellerName = process.env.STORE_SELLER_NAME;
+    delete process.env.STORE_SELLER_NAME;
+    expect(await code(caller("admin").storeCommerce.serviceTransferRecord({ id: fixed.orderId, bankRef: "BANKREF1" }))).toBe("PROJECT_OS_STORE_SELLER_NOT_SET");
+    process.env.STORE_SELLER_NAME = sellerName;
+    expect((await caller("admin").storeCommerce.transferAccount()).sellerName).toBe("بائع اختبار");
+    expect(await code(caller("admin").storeCommerce.serviceTransferRecord({ id: fixed.orderId, bankRef: "BANKREF1" }))).toBe("no error");
+    const paid = await one<{ status: string; paid_by: string; transfer_ref: string }>(sql`SELECT status, paid_by, transfer_ref FROM store_service_orders WHERE id = ${fixed.orderId}`);
+    expect(paid).toEqual({ status: "paid", paid_by: "transfer", transfer_ref: "BANKREF1" });
+    // its simplified tax invoice, issued with the record (no sale without one): the order's amount and service, the seller as set
+    const invoice = (((await (await getDb())!.execute(sql`SELECT kind, item_en, total_halalas, seller_name, intent_id FROM store_invoices WHERE service_order_id = ${fixed.orderId}`)) as unknown as { rows: Record<string, unknown>[] }).rows);
+    expect(invoice).toEqual([{ kind: "invoice", item_en: "Priced service", total_halalas: 48185, seller_name: "بائع اختبار", intent_id: null }]);
+    expect((await caller("buyer").storeCommerce.myInvoices()).some(row => row.totalHalalas === 48185 && row.item.en === "Priced service")).toBe(true);
+    // a paid order shows no account any more, and cannot be paid again by card or transfer
+    expect((await caller("buyer").storeCommerce.serviceOrder({ id: fixed.orderId })).transfer).toBeNull();
+    expect(await code(caller("buyer").storeCommerce.serviceOrderPay({ id: fixed.orderId, consent: false }))).toBe("PROJECT_OS_SERVICE_ORDER_NOT_PAYABLE");
+    expect(await code(caller("admin").storeCommerce.serviceTransferRecord({ id: fixed.orderId, bankRef: "BANKREF2" }))).toBe("PROJECT_OS_SERVICE_ORDER_NOT_PAYABLE");
+  });
+
+  it("NEGATIVE: once Moyasar is live the transfer is gone from everywhere: no account on any order, none in the admin, nothing saved or recorded, and the policies say Moyasar only", async () => {
+    const fixed = await create("admin");
+    expect((await caller("buyer").storeCommerce.serviceOrder({ id: fixed.orderId })).transfer).not.toBeNull();
+    process.env.MOYASAR_LIVE_ENABLED = "1"; process.env.MOYASAR_LIVE_PUBLISHABLE_KEY = "pk_live_dashiotest"; process.env.VERCEL_ENV = "production";
+    try {
+      const seen = await caller("buyer").storeCommerce.serviceOrder({ id: fixed.orderId });
+      expect(seen.transfer).toBeNull();
+      expect(JSON.stringify(seen)).not.toMatch(/SA\d{22}|Account Holder Name/);
+      expect(await caller("admin").storeCommerce.transferAccount()).toEqual({ transfer: false, account: null, sellerName: null });
+      expect(await code(caller("admin").storeCommerce.transferAccountSet({ holder: "Someone", bank: "Bank", iban: IBAN }))).toBe("PROJECT_OS_SERVICE_TRANSFER_OFF");
+      expect(await code(caller("admin").storeCommerce.serviceTransferRecord({ id: fixed.orderId, bankRef: "BANKREF3" }))).toBe("PROJECT_OS_SERVICE_TRANSFER_OFF");
+      expect((await caller("buyer").storeCommerce.seller()).servicesByTransfer).toBe(false);
+    } finally {
+      delete process.env.MOYASAR_LIVE_ENABLED; delete process.env.MOYASAR_LIVE_PUBLISHABLE_KEY; delete process.env.VERCEL_ENV;
+    }
+    expect((await caller("buyer").storeCommerce.seller()).servicesByTransfer).toBe(true);
+  });
+});

@@ -103,6 +103,8 @@ export async function gate(userId: number, now: Date): Promise<{ open: true; acc
   const ask = { userId, product: INVEST_PRODUCT, now };
   let access = normalise(await provider.get(ask), now);
   if (access.state === "none") access = normalise(await provider.startTrial(ask), now);
+  // the gate is asked only for the buyer's own figures: a paid answer is a use of what they bought (drizzle/0089)
+  else if (access.state === "paid") await provider.recordUse?.(ask);
   return { open: access.state === "trial_running" || access.state === "paid", access: stateOut(access) };
 }
 
@@ -138,6 +140,7 @@ export async function exportForUser(input: { userId: number; data: InvestInput; 
   const access = provider ? normalise(await provider.get({ userId: input.userId, product: INVEST_PRODUCT, now }), now) : null;
   if (access?.state !== "paid") throw new TRPCError({ code: "FORBIDDEN", message: "PROJECT_OS_INVEST_EXPORT_LOCKED" }); // only a payment the server verified opens export
   const { result, cashflow } = computeOrRefuse(input.data, input.cashflow);
+  await provider?.recordUse?.({ userId: input.userId, product: INVEST_PRODUCT, now });
   if (input.format === "pdf") {
     // step 5: the study for a bank or an investor, in the language asked for (Arabic by default)
     const language = input.language ?? "ar";

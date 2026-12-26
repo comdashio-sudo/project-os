@@ -237,7 +237,120 @@ const X3 = {
   ur: { tOwn: 'آپ کے ریسٹورنٹ کا خالی مینو: صرف ہال اور ایک خالی ڈش، نہ VAT نہ ہدف۔ پہلی ڈش لکھیں، اور اپنے چینلز “چینلز اور فیس” میں شامل کریں۔',
     addOwn: 'اپنی ڈیلیوری شامل کریں', addDine: 'ہال شامل کریں', lastCh: 'کم از کم ایک چینل رہتا ہے', mxPrice: 'ہال کی قیمت' }
 };
-Object.keys(X).forEach((l) => Object.assign(D[l], X[l], X3[l]));
+// v6 (coordinator 2026-12-25, quality's café month): sales pasted, weeks into a month, dated supplier prices, what to change
+const X6 = {
+  ar: { tSales: 'المبيعات والشهر', tMoves: 'ماذا أغيّر',
+    sLead: 'الصق قائمة المبيعات كما هي من Excel أو من تقرير الكاشير أو التطبيق: اسم الطبق وكميته في كل سطر. كل اسم يُربط بطبق من المنيو مرة واحدة، ونتذكره في المرات القادمة.',
+    sRead: 'اقرأ القائمة', sPh: 'برجر كلاسيك\t210\nدبل تشيز\t96', sCount: (n, ok, need) => n + ' سطراً: ' + ok + ' مطابقة، ' + need + ' تحتاجك',
+    sMatched: 'مطابق', sSaved: 'اسم ربطته سابقاً', sPick: 'اختر الطبق…', sNot: 'ليس في المنيو', sAsk: (raw) => '«' + raw + '» تعني:',
+    eNoQty: 'لا كمية فيه', eBadQty: 'الكمية ليست عدداً صحيحاً', eNoName: 'لا اسم فيه', eTotal: 'سطر إجمالي، لا يُضاف',
+    sZero: (n) => n === 1 ? 'طبق واحد من المنيو ليس في القائمة: كميته صفر.' : n + ' أطباق من المنيو ليست في القائمة: كميتها صفر.',
+    sApplyM: 'طبّق كمبيعات هذا الشهر', sApplyW: 'احفظها كأسبوع يبدأ في', sDone: 'طُبّقت الكميات. يمكنك التراجع.', sWait: 'أجب عن الأسطر التي تحتاجك أولاً.',
+    sPeriod: 'فترة الكميات تختارها بجانب خانة المبيعات في الوصفة (طبق/شهر أو طبق/أسبوع).',
+    moTitle: 'الشهر من أسابيعه', moLead: 'كل أسبوع محفوظ يُحسب بأسعار الموردين يوم بدايته، ويُعدّ في الشهر الذي يبدأ فيه.', mPick: 'الشهر',
+    mWeek: (a, b) => a + ' إلى ' + b, mTotal: 'ربح الشهر من أسابيعه', mDays: (d, m) => 'الأسابيع تغطي ' + d + ' يوماً من ' + m + '.', mGap: (a, b) => 'لا أسبوع محفوظ بين ' + a + ' و' + b + '.',
+    mNone: 'لا أسابيع محفوظة بعد. الصق مبيعات أسبوع واحفظها.', mExact: (v) => 'بالضبط ' + v, mDel: 'احذف الأسبوع', mPrices: (list) => list ? 'بسعر يوم بدايته: ' + list : 'بأسعار اليوم',
+    vLead: 'ما تستطيع تغييره، مرتباً بالريال على مبيعاتك المكتوبة الآن. الأرقام لا تعد بربح: حين يرتفع السعر قد تقل الطلبات. ولا تُجمع: رفع السعر وإيقاف الطبق جوابان للخسارة نفسها، وارتفاع سعر المكوّن داخل أكثر من طبق.',
+    vEnd: (d, ch, a, b) => 'ارفع ' + d + ' على ' + ch + ' من ' + a + ' إلى ' + b, vEndN: (p) => 'تنتهي خسارته، ويربح بعدها ' + p + ' للطبق. قد تقل الطلبات حين يرتفع السعر.',
+    vOff: (d, ch) => 'أوقف ' + d + ' على ' + ch, vOffN: (p, q) => 'يخسر ' + p + ' مع كل طبق، على نحو ' + q + ' طبق بحصة القناة. الرقم إن لم يطلبه هؤلاء من قناة أخرى.', vAlt: (g) => 'أو أوقفه على هذه القناة: ' + g + '. الرفع يبقيه على التطبيق، والإيقاف لا يعطي هذا إلا إن لم يطلبه أحد من قناة أخرى.',
+    vRise: (g) => 'ارتفاع سعر ' + g, vCost: (v) => 'يكلّفك ' + v, vRiseN: (a, b, u, d) => 'من ' + a + ' إلى ' + b + ' ' + u + (d ? ' منذ ' + d : '') + '. هذا ما تدفعه الآن على الكميات الحالية: فاوض المورد أو بدّله أو راجع الكمية في الطبق.', vPack: (n, u) => 'للعبوة ' + n + '\u00a0' + u,
+    vNone: 'لا خطوة تزيد ربحك على هذه الأرقام: لا طبق يخسر، ولا سعر مورد ارتفع منذ آخر تاريخ.', vWait: 'أكمل الأرقام الناقصة أولاً، ثم تظهر الخطوات.', vPer: ' شهرياً', vOr: 'أو',
+    bChg: 'تغيّر السعر', bFrom: 'من تاريخ', bNew: 'السعر الجديد', bSave: 'احفظ', bLogged: (d, a) => 'منذ ' + d + ' (كان ' + a + ')' },
+  en: { tSales: 'Sales & month', tMoves: 'What to change',
+    sLead: 'Paste your sales list as it is, from Excel, your till report or an app: a dish and its quantity on each line. Each name is placed on a dish of your menu once, and remembered next time.',
+    sRead: 'Read the list', sPh: 'Classic burger\t210\nDouble cheese\t96', sCount: (n, ok, need) => n + ' lines: ' + ok + ' matched, ' + need + ' need you',
+    sMatched: 'matched', sSaved: 'a name you placed before', sPick: 'Pick the dish…', sNot: 'Not on the menu', sAsk: (raw) => '“' + raw + '” means:',
+    eNoQty: 'no quantity', eBadQty: 'not a whole number', eNoName: 'no name', eTotal: 'a total line, not added',
+    sZero: (n) => n === 1 ? 'One dish of the menu is not on the list: its quantity is zero.' : n + ' dishes of the menu are not on the list: their quantity is zero.',
+    sApplyM: 'Use as this month’s sales', sApplyW: 'Save as the week starting', sDone: 'Quantities applied. You can undo.', sWait: 'Answer the lines that need you first.',
+    sPeriod: 'You choose the period beside the sales box in the recipe (per month or per week).',
+    moTitle: 'The month from its weeks', moLead: 'Each saved week is priced with the supplier prices of its first day, and counts in the month it starts in.', mPick: 'Month',
+    mWeek: (a, b) => a + ' to ' + b, mTotal: 'Month’s profit from its weeks', mDays: (d, m) => 'The weeks cover ' + d + ' days of ' + m + '.', mGap: (a, b) => 'No saved week between ' + a + ' and ' + b + '.',
+    mNone: 'No saved weeks yet. Paste a week’s sales and save it.', mExact: (v) => 'exactly ' + v, mDel: 'Delete the week', mPrices: (list) => list ? 'at its first day’s price: ' + list : 'with today’s prices',
+    vLead: 'What you can change, ranked in riyals on the sales you have typed now. The figures promise nothing: when a price rises, orders can fall. They do not add up: raising a price and stopping a dish are two answers to the same loss, and an ingredient’s rise sits inside several dishes.',
+    vEnd: (d, ch, a, b) => 'Raise ' + d + ' on ' + ch + ' from ' + a + ' to ' + b, vEndN: (p) => 'The loss ends; it makes ' + p + ' a dish after. Orders can fall when a price rises.',
+    vOff: (d, ch) => 'Take ' + d + ' off ' + ch, vOffN: (p, q) => 'It loses ' + p + ' a dish, on about ' + q + ' dishes by the channel’s share. The figure holds if those customers do not order it elsewhere.', vAlt: (g) => 'Or take it off this channel: ' + g + '. Raising keeps it on the app; stopping gives this only if nobody orders it elsewhere.',
+    vRise: (g) => 'The rise in ' + g, vCost: (v) => 'Costs you ' + v, vRiseN: (a, b, u, d) => 'From ' + a + ' to ' + b + ' ' + u + (d ? ' since ' + d : '') + '. This is what you pay now at today’s quantities: negotiate, switch supplier, or check the amount per dish.', vPack: (n, u) => 'for a pack of ' + n + '\u00a0' + u,
+    vNone: 'No step raises your profit on these figures: no dish loses money, and no supplier price rose since the last date.', vWait: 'Fill in the missing figures first; then the steps appear.', vPer: ' a month', vOr: 'or',
+    bChg: 'Price changed', bFrom: 'From', bNew: 'New price', bSave: 'Save', bLogged: (d, a) => 'since ' + d + ' (was ' + a + ')' },
+  ur: { tSales: 'فروخت اور مہینہ', tMoves: 'کیا بدلوں',
+    sLead: 'اپنی فروخت کی فہرست جوں کی توں پیسٹ کریں، Excel، کیشیئر رپورٹ یا ایپ سے: ہر سطر میں ڈش اور اس کی مقدار۔ ہر نام ایک بار مینو کی ڈش سے جوڑا جاتا ہے، اور اگلی بار یاد رہتا ہے۔',
+    sRead: 'فہرست پڑھیں', sPh: 'کلاسک برگر\t210', sCount: (n, ok, need) => n + ' سطریں: ' + ok + ' ملتی ہیں، ' + need + ' کو آپ کی ضرورت',
+    sMatched: 'ملتی ہے', sSaved: 'پہلے جوڑا گیا نام', sPick: 'ڈش چنیں…', sNot: 'مینو میں نہیں', sAsk: (raw) => '«' + raw + '» کا مطلب:',
+    eNoQty: 'مقدار نہیں', eBadQty: 'پورا عدد نہیں', eNoName: 'نام نہیں', eTotal: 'کل کی سطر، شامل نہیں',
+    sZero: (n) => n + ' ڈشیں فہرست میں نہیں: ان کی مقدار صفر۔',
+    sApplyM: 'اس مہینے کی فروخت کے طور پر لگائیں', sApplyW: 'ہفتے کے طور پر محفوظ کریں جو شروع ہوتا ہے', sDone: 'مقداریں لگ گئیں۔ واپس کر سکتے ہیں۔', sWait: 'پہلے ان سطروں کا جواب دیں جنہیں آپ کی ضرورت ہے۔',
+    sPeriod: 'مدت آپ ترکیب میں فروخت کے خانے کے ساتھ چنتے ہیں (ماہانہ یا ہفتہ وار)۔',
+    moTitle: 'ہفتوں سے مہینہ', moLead: 'ہر محفوظ ہفتہ اپنے پہلے دن کی سپلائر قیمتوں پر گنا جاتا ہے، اور اسی مہینے میں جس میں شروع ہو۔', mPick: 'مہینہ',
+    mWeek: (a, b) => a + ' سے ' + b, mTotal: 'ہفتوں سے مہینے کا منافع', mDays: (d, m) => 'ہفتے ' + m + ' میں سے ' + d + ' دن کا احاطہ کرتے ہیں۔', mGap: (a, b) => a + ' اور ' + b + ' کے درمیان کوئی ہفتہ محفوظ نہیں۔',
+    mNone: 'ابھی کوئی ہفتہ محفوظ نہیں۔ ایک ہفتے کی فروخت پیسٹ کر کے محفوظ کریں۔', mExact: (v) => 'ٹھیک ' + v, mDel: 'ہفتہ حذف کریں', mPrices: (list) => list ? 'پہلے دن کی قیمت پر: ' + list : 'آج کی قیمتوں پر',
+    vLead: 'جو آپ بدل سکتے ہیں، ابھی لکھی فروخت پر ریال کے حساب سے ترتیب میں۔ یہ اعداد منافع کا وعدہ نہیں: قیمت بڑھے تو آرڈر کم ہو سکتے ہیں۔ اور انہیں جوڑا نہیں جاتا: قیمت بڑھانا اور ڈش روکنا ایک ہی نقصان کے دو جواب ہیں، اور جزو کی قیمت کئی ڈشوں میں ہے۔',
+    vEnd: (d, ch, a, b) => ch + ' پر ' + d + ' کی قیمت ' + a + ' سے ' + b + ' کریں', vEndN: (p) => 'نقصان ختم، اس کے بعد فی ڈش ' + p + ' منافع۔ قیمت بڑھے تو آرڈر کم ہو سکتے ہیں۔',
+    vOff: (d, ch) => ch + ' سے ' + d + ' ہٹائیں', vOffN: (p, q) => 'فی ڈش ' + p + ' نقصان، چینل کے حصے سے تقریباً ' + q + ' ڈشوں پر۔ یہ عدد تب ہے جب یہ گاہک کہیں اور سے نہ منگوائیں۔', vAlt: (g) => 'یا اسے اس چینل سے ہٹائیں: ' + g + '۔ قیمت بڑھانے سے ڈش ایپ پر رہتی ہے؛ ہٹانے سے یہ تبھی ملتا ہے جب کوئی کہیں اور سے نہ منگوائے۔',
+    vRise: (g) => g + ' کی قیمت میں اضافہ', vCost: (v) => 'آپ کو پڑتا ہے ' + v, vRiseN: (a, b, u, d) => a + ' سے ' + b + ' ' + u + (d ? '، ' + d + ' سے' : '') + '۔ موجودہ مقداروں پر یہ آپ ابھی ادا کر رہے ہیں: سپلائر سے بات کریں، بدلیں، یا ڈش میں مقدار دیکھیں۔', vPack: (n, u) => n + '\u00a0' + u + ' کے پیک کی',
+    vNone: 'ان اعداد پر کوئی قدم منافع نہیں بڑھاتا: کوئی ڈش نقصان میں نہیں، اور آخری تاریخ سے کوئی قیمت نہیں بڑھی۔', vWait: 'پہلے کمی والے اعداد پورے کریں؛ پھر قدم دکھیں گے۔', vPer: ' ماہانہ', vOr: 'یا',
+    bChg: 'قیمت بدلی', bFrom: 'تاریخ سے', bNew: 'نئی قیمت', bSave: 'محفوظ کریں', bLogged: (d, a) => d + ' سے (پہلے ' + a + ')' }
+};
+
+// v7 (quality's café month, 2026-12-25): periods with the owner's own dates, and more kinds of move
+const dayW = { ar: (n) => n === 1 ? 'يوم واحد' : n === 2 ? 'يومان' : n <= 10 ? n + ' أيام' : n + ' يوماً', en: (n) => n + (n === 1 ? ' day' : ' days'), ur: (n) => n + ' دن' };
+const X7 = {
+  ar: { sDates: 'تاريخ القائمة، لتُحفظ في الشهر', sFrom: 'من', sTo: 'إلى', bSaveP: 'احفظ الفترة', sApplyOnly: 'طبّق على الوصفة فقط، بلا تاريخ',
+    sOverlap: (list) => 'هذه الأيام محفوظة من قبل: ' + list + '. غيّر التاريخين أو احذف تلك الفترة من الشهر.', sBadRange: 'تاريخ النهاية قبل البداية.',
+    sKept: (n, per) => 'حُفظت الفترة (' + dayW.ar(n) + '). كميات الوصفة بقيت كما هي لأنها كميات ' + per + '.', sDoneP: (n) => 'حُفظت الفترة (' + dayW.ar(n) + ') وطُبّقت كمياتها على الوصفة. يمكنك التراجع.', perM: 'شهر', perW: 'أسبوع',
+    moTitle: 'الشهر من فتراته', moLead: 'كل فترة محفوظة تُحسب بأسعار الموردين يوم بدايتها، وتُعدّ في الشهر الذي تبدأ فيه. لا تُحفظ فترتان على اليوم نفسه.',
+    mWeek: (a, b, n) => a + ' إلى ' + b + ' (' + dayW.ar(n) + ')', mTotal: 'ربح الشهر من فتراته', mDays: (d, m) => 'الفترات تغطي ' + dayW.ar(d) + ' من ' + m + '.', mGap: (a, b) => 'لا فترة محفوظة بين ' + a + ' و' + b + '.',
+    mNone: 'لا فترات محفوظة بعد. الصق مبيعات فترة واكتب تاريخيها.', mDel: 'احذف الفترة',
+    mInside: (g, a, b, d) => 'تغيّر سعر ' + g + ' من ' + a + ' إلى ' + b + ' في ' + d + ' داخل هذه الفترة، وحُسبت كلها بسعر ' + a + '. لتحسب كل جزء بسعره، احذفها واحفظ قائمة كل جزء وحدها: إلى ما قبل ' + d + '، ومن ' + d + '.',
+    mSpill: (n, m) => 'فترة تمتد ' + dayW.ar(n) + ' بعد نهاية الشهر، وربحها كله محسوب في ' + m + '.',
+    vLead: 'ما تستطيع تغييره، مرتباً بالريال على مبيعاتك المكتوبة الآن. الأرقام لا تعد بربح: حين يرتفع السعر قد تقل الطلبات. ولا تُجمع: رفع السعر وإيقاف الطبق جوابان للخسارة نفسها، ورفع كل أسعار تطبيق يشمل رفع أطباقه وحدها، وارتفاع سعر المكوّن داخل أكثر من طبق.',
+    vPromo: (ch) => 'الخصومات التي تموّلها على ' + ch, vPromoN: (p) => 'تموّل ' + p + ' من سعر كل طلب. هذا ما تأخذه من ربحك على الطلبات الحالية: قلّلها أو أوقفها إن لم تجلب طلبات جديدة. قد تقل الطلبات بدونها.',
+    vPackT: (ch) => 'التغليف على ' + ch, vPackN: (r, o) => 'على نحو ' + o + (+String(o).replace(/\D/g, '') <= 10 ? ' طلبات' : ' طلباً') + '. كل ريال أقل في تغليف الطلب يبقي لك ' + r + '.',
+    vAppRise: (ch, p) => 'ارفع كل أسعار ' + ch + ' ' + p, vAppRiseN: (n) => 'أصغر نسبة واحدة تنهي الخسارة في ' + n + (n <= 10 ? ' أطباق' : ' طبقاً') + ' تخسر عليه. قد تقل الطلبات حين يرتفع السعر.',
+    vHall: (d, a, b) => 'ارفع سعر ' + d + ' في الصالة من ' + a + ' إلى ' + b, vHallN: (f, t) => 'تكلفة طعامه ' + f + ' من سعره، وهدفك ' + t + '. بهذا السعر يصل إلى الهدف، وأسعار التطبيقات كما هي. قد تقل الطلبات حين يرتفع السعر.',
+    vPush: (d) => 'روّج ' + d, vPlate: (v) => v + ' للطبق', vPushN: (g) => 'من أكثر أطباقك ربحاً للطبق، في المتوسط على قنواته. كل 10 أطباق إضافية منه تضيف ' + g + '.',
+    vMore: (n) => 'اعرض الباقي (' + n + ')', vLess: 'اعرض أقل', vPushH: 'أطباق تستحق الترويج',
+    stMonth: (v) => 'ربح المنيو شهرياً ' + v, stDish: (d, v) => d + ': يبقى ' + v + ' للطبق في المتوسط', stWait: 'أكمل الأرقام الناقصة ليظهر الربح', stLoss: (d, v) => d + ': يخسر ' + v + ' للطبق في المتوسط',
+    fNote: 'أشهرك المحفوظة ومنيوك باقية في هذا المتصفح فقط حتى تحفظها في ملف. احفظ الملف لتفتحها على جهاز آخر أو بعد مسح المتصفح.', fSave: 'احفظ في ملف', fLoad: 'افتح ملفاً محفوظاً',
+    fSaved: (n) => 'حُفظ الملف: المنيو وفترات تغطي ' + dayW.ar(n) + '.', fLoaded: (n) => 'فُتح الملف: المنيو و' + n + ' فترة محفوظة. يمكنك التراجع.', fBad: 'هذا ليس ملفاً محفوظاً من ربح المنيو، ولم يتغير شيء.' },
+  en: { sDates: 'Dates of the list, to keep it in the month', sFrom: 'From', sTo: 'To', bSaveP: 'Save the period', sApplyOnly: 'Use in the recipe only, with no dates',
+    sOverlap: (list) => 'These days are already saved: ' + list + '. Change the dates or delete that period from the month.', sBadRange: 'The end is before the start.',
+    sKept: (n, per) => 'Period saved (' + dayW.en(n) + '). The recipe’s quantities stay as they are, since they are per ' + per + '.', sDoneP: (n) => 'Period saved (' + dayW.en(n) + ') and its quantities used in the recipe. You can undo.', perM: 'month', perW: 'week',
+    moTitle: 'The month from its periods', moLead: 'Each saved period is priced with the supplier prices of its first day, and counts in the month it starts in. No two periods are saved on the same day.',
+    mWeek: (a, b, n) => a + ' to ' + b + ' (' + dayW.en(n) + ')', mTotal: 'Month’s profit from its periods', mDays: (d, m) => 'The periods cover ' + dayW.en(d) + ' of ' + m + '.', mGap: (a, b) => 'No saved period between ' + a + ' and ' + b + '.',
+    mNone: 'No saved periods yet. Paste a period’s sales and type its dates.', mDel: 'Delete the period',
+    mInside: (g, a, b, d) => g + ' went from ' + a + ' to ' + b + ' on ' + d + ', inside this period; all of it is priced at ' + a + '. To price each part at its own price, delete it and save each part’s list on its own: up to the day before ' + d + ', and from ' + d + '.',
+    mSpill: (n, m) => 'A period runs ' + dayW.en(n) + ' past the month’s end; all its profit counts in ' + m + '.',
+    vLead: 'What you can change, ranked in riyals on the sales you have typed now. The figures promise nothing: when a price rises, orders can fall. They do not add up: raising a price and stopping a dish are two answers to the same loss, raising a whole app includes raising its single dishes, and an ingredient’s rise sits inside several dishes.',
+    vPromo: (ch) => 'The discounts you fund on ' + ch, vPromoN: (p) => 'You fund ' + p + ' of each order’s price. This is what they take from your profit on today’s orders: cut or stop them if they bring no new orders. Orders can fall without them.',
+    vPackT: (ch) => 'Packaging on ' + ch, vPackN: (r, o) => 'On about ' + o + ' orders. Each riyal less per order’s packaging keeps ' + r + '.',
+    vAppRise: (ch, p) => 'Raise every price on ' + ch + ' by ' + p, vAppRiseN: (n) => 'The smallest single rise that ends the loss on its ' + n + ' losing dishes. Orders can fall when a price rises.',
+    vHall: (d, a, b) => 'Raise ' + d + ' in the hall from ' + a + ' to ' + b, vHallN: (f, t) => 'Its food cost is ' + f + ' of its price; your target is ' + t + '. This price reaches the target; app prices stay as they are. Orders can fall when a price rises.',
+    vPush: (d) => 'Push ' + d, vPlate: (v) => v + ' a dish', vPushN: (g) => 'One of your most profitable dishes per plate, on average over its channels. Each 10 more sold adds ' + g + '.',
+    vMore: (n) => 'Show the rest (' + n + ')', vLess: 'Show fewer', vPushH: 'Dishes worth pushing',
+    stMonth: (v) => 'Menu profit a month ' + v, stDish: (d, v) => d + ': keeps ' + v + ' a dish on average', stWait: 'Fill in the missing figures to see the profit', stLoss: (d, v) => d + ': loses ' + v + ' a dish on average',
+    fNote: 'Your saved months and your menu stay in this browser only until you save them to a file. Save the file to open them on another device or after clearing the browser.', fSave: 'Save to a file', fLoad: 'Open a saved file',
+    fSaved: (n) => 'File saved: the menu and ' + dayW.en(n) + ' of periods.', fLoaded: (n) => 'File opened: the menu and ' + n + (n === 1 ? ' saved period' : ' saved periods') + '. You can undo.', fBad: 'This is not a file saved from Menu Profit; nothing changed.' },
+  ur: { sDates: 'فہرست کی تاریخیں، تاکہ مہینے میں محفوظ ہو', sFrom: 'سے', sTo: 'تک', bSaveP: 'مدت محفوظ کریں', sApplyOnly: 'صرف ترکیب میں لگائیں، بغیر تاریخ',
+    sOverlap: (list) => 'یہ دن پہلے سے محفوظ ہیں: ' + list + '۔ تاریخیں بدلیں یا وہ مدت مہینے سے حذف کریں۔', sBadRange: 'اختتام کی تاریخ آغاز سے پہلے ہے۔',
+    sKept: (n, per) => 'مدت محفوظ ہو گئی (' + dayW.ur(n) + ')۔ ترکیب کی مقداریں ویسی ہی رہیں کیونکہ وہ فی ' + per + ' ہیں۔', sDoneP: (n) => 'مدت محفوظ ہو گئی (' + dayW.ur(n) + ') اور اس کی مقداریں ترکیب میں لگ گئیں۔ واپس کر سکتے ہیں۔', perM: 'مہینہ', perW: 'ہفتہ',
+    moTitle: 'مدتوں سے مہینہ', moLead: 'ہر محفوظ مدت اپنے پہلے دن کی سپلائر قیمتوں پر گنی جاتی ہے، اور اسی مہینے میں جس میں شروع ہو۔ ایک ہی دن پر دو مدتیں محفوظ نہیں ہوتیں۔',
+    mWeek: (a, b, n) => a + ' سے ' + b + ' (' + dayW.ur(n) + ')', mTotal: 'مدتوں سے مہینے کا منافع', mDays: (d, m) => 'مدتیں ' + m + ' میں سے ' + dayW.ur(d) + ' کا احاطہ کرتی ہیں۔', mGap: (a, b) => a + ' اور ' + b + ' کے درمیان کوئی مدت محفوظ نہیں۔',
+    mNone: 'ابھی کوئی مدت محفوظ نہیں۔ ایک مدت کی فروخت پیسٹ کریں اور تاریخیں لکھیں۔', mDel: 'مدت حذف کریں',
+    mInside: (g, a, b, d) => g + ' کی قیمت ' + d + ' کو ' + a + ' سے ' + b + ' ہوئی، اسی مدت کے اندر؛ پوری مدت ' + a + ' پر گنی گئی۔ ہر حصہ اپنی قیمت پر گننے کے لیے اسے حذف کریں اور ہر حصے کی فہرست الگ محفوظ کریں: ' + d + ' سے پہلے تک، اور ' + d + ' سے۔',
+    mSpill: (n, m) => 'ایک مدت مہینے کے بعد ' + dayW.ur(n) + ' چلتی ہے؛ اس کا پورا منافع ' + m + ' میں گنا گیا۔',
+    vLead: 'جو آپ بدل سکتے ہیں، ابھی لکھی فروخت پر ریال کے حساب سے ترتیب میں۔ یہ اعداد منافع کا وعدہ نہیں: قیمت بڑھے تو آرڈر کم ہو سکتے ہیں۔ اور انہیں جوڑا نہیں جاتا: قیمت بڑھانا اور ڈش روکنا ایک ہی نقصان کے دو جواب ہیں، پوری ایپ کی قیمتیں بڑھانے میں اس کی الگ ڈشیں شامل ہیں، اور جزو کی قیمت کئی ڈشوں میں ہے۔',
+    vPromo: (ch) => ch + ' پر آپ کے دیے ڈسکاؤنٹ', vPromoN: (p) => 'آپ ہر آرڈر کی قیمت کا ' + p + ' دیتے ہیں۔ موجودہ آرڈروں پر یہ آپ کے منافع سے اتنا لیتے ہیں: نئے آرڈر نہ لائیں تو کم یا بند کریں۔ ان کے بغیر آرڈر کم ہو سکتے ہیں۔',
+    vPackT: (ch) => ch + ' پر پیکنگ', vPackN: (r, o) => 'تقریباً ' + o + ' آرڈروں پر۔ فی آرڈر پیکنگ میں ہر ریال کمی ' + r + ' بچاتی ہے۔',
+    vAppRise: (ch, p) => ch + ' کی ہر قیمت ' + p + ' بڑھائیں', vAppRiseN: (n) => 'سب سے چھوٹا ایک اضافہ جو اس کی ' + n + ' نقصان والی ڈشوں کا نقصان ختم کرے۔ قیمت بڑھے تو آرڈر کم ہو سکتے ہیں۔',
+    vHall: (d, a, b) => 'ہال میں ' + d + ' کی قیمت ' + a + ' سے ' + b + ' کریں', vHallN: (f, t) => 'اس کی فوڈ کاسٹ قیمت کا ' + f + ' ہے؛ آپ کا ہدف ' + t + '۔ اس قیمت پر ہدف پورا ہوتا ہے، ایپ کی قیمتیں ویسی ہی۔ قیمت بڑھے تو آرڈر کم ہو سکتے ہیں۔',
+    vPush: (d) => d + ' کو آگے بڑھائیں', vPlate: (v) => 'فی ڈش ' + v, vPushN: (g) => 'فی ڈش سب سے زیادہ منافع والی ڈشوں میں، اپنے چینلز پر اوسطاً۔ ہر 10 مزید ڈشیں ' + g + ' جوڑتی ہیں۔',
+    vMore: (n) => 'باقی دکھائیں (' + n + ')', vLess: 'کم دکھائیں', vPushH: 'آگے بڑھانے کے لائق ڈشیں',
+    stMonth: (v) => 'مینو کا ماہانہ منافع ' + v, stDish: (d, v) => d + ': اوسطاً فی ڈش ' + v + ' بچتا ہے', stWait: 'منافع دیکھنے کے لیے کمی والے اعداد پورے کریں', stLoss: (d, v) => d + ': اوسطاً فی ڈش ' + v + ' نقصان',
+    fNote: 'آپ کے محفوظ مہینے اور مینو صرف اسی براؤزر میں ہیں جب تک آپ انہیں فائل میں محفوظ نہ کریں۔ دوسرے آلے پر یا براؤزر صاف کرنے کے بعد کھولنے کے لیے فائل محفوظ کریں۔', fSave: 'فائل میں محفوظ کریں', fLoad: 'محفوظ فائل کھولیں',
+    fSaved: (n) => 'فائل محفوظ ہو گئی: مینو اور ' + dayW.ur(n) + ' کی مدتیں۔', fLoaded: (n) => 'فائل کھل گئی: مینو اور ' + n + ' محفوظ مدتیں۔ واپس کر سکتے ہیں۔', fBad: 'یہ مینو کا منافع سے محفوظ فائل نہیں؛ کچھ نہیں بدلا۔' }
+};
+Object.keys(X).forEach((l) => Object.assign(D[l], X[l], X3[l], X6[l], X7[l]));
 D.ar.perAria = 'المبيعات المكتوبة عن شهر أم أسبوع'; D.en.perAria = 'Sales typed for a month or a week'; D.ur.perAria = 'لکھی گئی فروخت مہینے کی ہے یا ہفتے کی';
 DK.init(P, D);
 
@@ -254,7 +367,7 @@ let imp = { text: '', picks: {}, confirmed: null, res: null };
 let saveTimer; function persist() { if (closed) return; clearTimeout(saveTimer); saveTimer = setTimeout(() => DK.save('draft', { v: 2, S: S, sel: sel }), 300); }
 
 /* ---------- helpers ---------- */
-const NOT_PERIOD = new Set(['bookLead', 'bookNew', 'bookNewDone']); // the price book's «last month» is a real month
+const NOT_PERIOD = new Set(['bookLead', 'bookNew', 'bookNewDone', 'moTitle', 'moLead', 'mPick', 'mTotal', 'mDays', 'mGap', 'mNone', 'mWeek', 'sPeriod', 'bLogged', 'bChg', 'bFrom', 'sKept', 'sDoneP', 'mInside', 'mSpill', 'mDays', 'sDates', 'sOverlap', 'fNote', 'fSaved', 'fLoaded']); // the price book's «last month» is a real month
 const $ = DK.$, esc = DK.esc, L = () => DK.lang, T = (k, ...a) => { const t = DK.t(k, ...a); return S && S.period === 'week' && !NOT_PERIOD.has(k) ? E.weekly(L(), t) : t; };
 const nm = (x) => E.name(x, L());
 const M = (n, d) => E.money(L(), n, d);
@@ -280,7 +393,7 @@ function compute() {
 }
 const ready = () => R.ready.total;
 function tone(p, price) { if (p === null) return ''; if (E.halala(p) <= -0.01) return 'neg'; const m = price > 0 ? p / price : 0; return m < 0.08 ? 'low' : m < 0.25 ? 'mid' : 'hi'; }
-function fcTone(fc) { if (fc === null || fc === undefined || !R.ready.targets) return ''; const t = N.targetFc / 100; return fc > t + 0.05 ? 'bad' : fc > t + 0.01 ? 'warn' : 'good'; }
+function fcTone(fc) { if (fc === null || fc === undefined || !R.ready.fc) return ''; const t = N.targetFc / 100; return fc > t + 0.05 ? 'bad' : fc > t + 0.01 ? 'warn' : 'good'; }
 const isPctKind = (k) => k === 'pct' || k === 'waste' || k === 'uplift' || k === 'target';
 
 /* ---------- every box: the number as understood, a question when it reads two ways, the reason when it can't be used ---------- */
@@ -322,7 +435,16 @@ function paintFields() {
 }
 
 /* ---------- top: KPIs, matrix, reading ---------- */
+// critic 2026-12-25: the answer stays in view at the foot of the screen, filled from the example and moving with every figure (the recipe is far below the figures)
+function drawStick() {
+  const a = $('#stickA'), b = $('#stickB'); if (!a) return;
+  if (!ready()) { a.textContent = T('stMonth', '—'); a.classList.remove('neg'); b.textContent = T('stWait'); return; }
+  a.textContent = T('stMonth', M(A.total.monthly, 0)); a.classList.toggle('neg', E.halala(A.total.monthly) <= -0.01);
+  const x = A.dishes[sel], d = S.dishes[sel];
+  b.textContent = x && x.ok && x.qty > 0 && d ? T(E.halala(x.unitProfit) < 0 ? 'stLoss' : 'stDish', '«' + nm(d.name) + '»', M(Math.abs(x.unitProfit))) : '';
+}
 function drawKpis() {
+  drawStick();
   const gaps = R.issues.filter((x) => x.scope !== 'targets').length;
   if (!ready()) {
     const w = { c: 'warn', v: '—', s: T('kWaitSub', gaps) };
@@ -333,7 +455,7 @@ function drawKpis() {
   const k = [
     { f: 'kMonth', c: E.halala(A.total.monthly) <= -0.01 ? 'bad' : 'good', l: T('kMonth'), v: M(A.total.monthly, 0), s: T('kMonthSub') },
     { f: 'kLoss', c: A.losses.length ? 'bad' : 'good', l: T('kLoss'), v: M(-lossM, 0), s: A.losses.length ? T('kLossSub', A.losses.length) : noLoss.text },
-    { f: 'kFc', c: fcTone(A.fcAvg) === 'bad' ? 'warn' : '', l: T('kFc'), v: pc(A.fcAvg), s: R.ready.targets ? T('kFcSub', pc(N.targetFc / 100)) : T('kTopNone') },
+    { f: 'kFc', c: fcTone(A.fcAvg) === 'bad' ? 'warn' : '', l: T('kFc'), v: pc(A.fcAvg), s: R.ready.fc ? T('kFcSub', pc(N.targetFc / 100)) : T('kTopNone') },
     { f: 'kTop', c: 'good', l: T('kTop'), v: R.ready.targets && t.gain > 0.5 ? E.plus(L(), M(t.gain, 0)) : '—', s: R.ready.targets ? T('kTopSub', M(t.after, 0)) : T('kTopNone') }
   ];
   $('#kpis').innerHTML = k.map((x) => '<div class="kpi ' + x.c + '"><span>' + esc(x.l) + '</span><b data-fig="' + x.f + '">' + esc(x.v) + '</b><i>' + esc(x.s) + '</i></div>').join('');
@@ -419,7 +541,7 @@ function updateIngOutputs() {
   });
   const dm = $('#dishMsg'); if (dm) { const di = R.issues.filter((it) => it.dish === sel && ['noIng', 'noChannel', 'noShare'].includes(it.type)); dm.hidden = !di.length; dm.textContent = di.map((it) => E.issueText(S, it, L())).join(' · '); }
   const fc = x.cost.fc, col = fcTone(fc) === 'bad' ? 'var(--bad)' : fcTone(fc) === 'warn' ? 'var(--warn)' : 'var(--tq)', C = 2 * Math.PI * 26;
-  $('#costsum').innerHTML = '<div class="kpi"><span>' + esc(T('foodCost')) + '</span><b>' + esc(M(x.cost.food)) + '</b><i>' + esc(R.ready.targets ? T('kFcSub', pc(N.targetFc / 100)) : '') + '</i></div>' +
+  $('#costsum').innerHTML = '<div class="kpi"><span>' + esc(T('foodCost')) + '</span><b>' + esc(M(x.cost.food)) + '</b><i>' + esc(R.ready.fc ? T('kFcSub', pc(N.targetFc / 100)) : '') + '</i></div>' +
     '<div class="kpi gaugew"><svg class="gauge" viewBox="0 0 64 64" aria-hidden="true"><circle class="bgc" cx="32" cy="32" r="26"/><circle class="fg" cx="32" cy="32" r="26" stroke="' + col + '" stroke-dasharray="' + (C * Math.min(fc || 0, 1)).toFixed(1) + ' ' + C.toFixed(1) + '"/></svg><div><span>' + esc(T('fcPct')) + '</span><b style="color:' + col + '">' + esc(pc(fc)) + '</b></div></div>' +
     '<div class="kpi"><span>' + esc(T('driver')) + '</span><b style="font-size:18px">' + esc(x.cost.top ? nm(x.cost.top.name) || '—' : '—') + '</b><i>' + esc(x.cost.top ? pc(x.cost.top.share) + ' · ' + M(x.cost.top.cost) : '') + '</i></div>';
 }
@@ -523,8 +645,8 @@ function updatePricing() {
   const d = curDish(), x = A.dishes[sel]; if (!d || !x) { $('#fcprice').innerHTML = ''; $('#ptbl').innerHTML = ''; $('#ups').innerHTML = ''; return; }
   if (!x.ok) { $('#fcprice').innerHTML = '<p class="note bad">' + esc(T('dishWait')) + '</p>'; $('#ptbl').innerHTML = ''; }
   else {
-    const n = N.dishes[sel], tg = R.ready.targets, tFc = tg ? N.targetFc : null, tM = tg ? N.targetMargin : null, pfR = tg && x.cost.food > 0 ? E.ceilTo(x.cost.food / (tFc / 100), 1) : null;
-    $('#fcprice').innerHTML = '<div><span class="sub">' + esc(tg ? T('pFcT', pc(tFc / 100)) : T('kTopNone')) + '</span><div class="big">' + esc(pfR === null ? '—' : M(pfR)) + '</div><span class="sub">' + esc(T('pNow', M(x.price), pc(x.cost.fc))) + '</span></div>' +
+    const n = N.dishes[sel], tg = R.ready.margin, tf = R.ready.fc, tFc = tf ? N.targetFc : null, tM = tg ? N.targetMargin : null, pfR = tf && x.cost.food > 0 ? E.ceilTo(x.cost.food / (tFc / 100), 1) : null;
+    $('#fcprice').innerHTML = '<div><span class="sub">' + esc(tf ? T('pFcT', pc(tFc / 100)) : T('kTopNone')) + '</span><div class="big">' + esc(pfR === null ? '—' : M(pfR)) + '</div><span class="sub">' + esc(T('pNow', M(x.price), pc(x.cost.fc))) + '</span></div>' +
       (pfR !== null && Math.abs(pfR - x.price) > 0.004 && !closed ? '<button type="button" class="primary grow" data-setprice="' + pfR + '">' + esc(T('applyPrice')) + '</button>' : '');
     const dineI = A.dine ? A.channels.indexOf(A.dine) : -1, dineCell = dineI >= 0 ? x.cells[dineI] : null;
     let h = '<thead><tr><th>' + esc(T('colCh')) + '</th><th class="n">' + esc(T('colNowP')) + '</th><th class="n">' + esc(T('colProfit')) + '</th><th class="n">' + esc(T('colBE')) + '</th><th class="n">' + esc(tg ? T('colMargin', pc(tM / 100)) : T('tMargin')) + '</th><th class="n">' + esc(T('colMatch')) + '</th></tr></thead><tbody>';
@@ -549,6 +671,15 @@ function updatePricing() {
 }
 
 /* ---------- supplier prices (one price per ingredient for every dish), stored on this device ---------- */
+// v6: a supplier price that changed on a date: the weeks before it keep the old price, the weeks from it take the new one
+function bookLog(e, k, now) {
+  const lg = (S.priceLog || []).filter((x) => x.key === e.key).sort((a, b) => a.from < b.from ? 1 : -1)[0];
+  const open = bookOpen === k;
+  return (lg ? '<small class="blog">' + esc(T('bLogged', dShow(lg.from), M(lg.was))) + '</small>' : '') + (now === null ? '' : open
+    ? '<span class="bchg"><input type="date" class="plain" data-bfrom="' + k + '" max="' + todayIso() + '" aria-label="' + esc(T('bFrom')) + '"><input class="plain" inputmode="decimal" data-bnew="' + k + '" placeholder="' + esc(T('bNew')) + '" aria-label="' + esc(T('bNew')) + '"><button type="button" class="sm" data-bsave="' + k + '">' + esc(T('bSave')) + '</button></span>'
+    : '<button type="button" class="sm ghost" data-bchg="' + k + '">' + esc(T('bChg')) + '</button>');
+}
+let bookOpen = null;
 function drawBook() {
   const U = T('units'), book = E.priceBook(S), prevP = S.prevPrices || {};
   bookPaths = {}; book.forEach((e, k) => { bookPaths['book:' + k] = e.uses.map((u) => pIng(u.dish, u.ing, 'packPrice')); });
@@ -558,7 +689,7 @@ function drawBook() {
     const paths = e.uses.map((u) => pIng(u.dish, u.ing, 'packPrice')), f = R.fields[paths[0]], bp = 'book:' + k, two = e.prices.length > 1, pv = prevP[e.key];
     const now = !two && f && f.value !== undefined && !f.err ? f.value : null, chg = now !== null && pv && pv.price > 0 ? (now - pv.price) / pv.price : null;
     h += '<tr' + (two ? ' class="bad"' : '') + '><td><b>' + esc(nm(e.name)) + '</b></td><td data-l="' + esc(T('bookPack')) + '">' + esc(E.plain(+R.fields[pIng(e.uses[0].dish, e.uses[0].ing, 'packSize')].value || 0) + ' ' + (U[e.packUnit] || e.packUnit)) + '</td>' +
-      '<td data-l="' + esc(T('bookPrice')) + '"><input class="plain" inputmode="decimal" data-book="' + k + '" data-bpath="' + esc(bp) + '" value="' + esc(two ? '' : val(S.dishes[e.uses[0].dish].ingredients[e.uses[0].ing].packPrice)) + '" placeholder="' + esc(two ? e.uses.map((u) => val(S.dishes[u.dish].ingredients[u.ing].packPrice)).filter((v, i, a) => a.indexOf(v) === i).join(' / ') : '') + '" aria-label="' + esc(T('bookPrice') + ' ' + nm(e.name)) + '">' + (two ? '<small class="und bad">' + esc(T('bookTwo')) + '</small>' : after(bp)) + '</td>' +
+      '<td data-l="' + esc(T('bookPrice')) + '"><input class="plain" inputmode="decimal" data-book="' + k + '" data-bpath="' + esc(bp) + '" value="' + esc(two ? '' : val(S.dishes[e.uses[0].dish].ingredients[e.uses[0].ing].packPrice)) + '" placeholder="' + esc(two ? e.uses.map((u) => val(S.dishes[u.dish].ingredients[u.ing].packPrice)).filter((v, i, a) => a.indexOf(v) === i).join(' / ') : '') + '" aria-label="' + esc(T('bookPrice') + ' ' + nm(e.name)) + '">' + (two ? '<small class="und bad">' + esc(T('bookTwo')) + '</small>' : after(bp)) + bookLog(e, k, now) + '</td>' +
       '<td class="n" data-l="' + esc(T('bookUses')) + '">' + esc(e.uses.length) + '</td><td class="n" data-l="' + esc(T('bookPrev')) + '">' + esc(pv ? M(pv.price) : '—') + '</td><td class="n" data-l="' + esc(T('bookChg')) + '">' + esc(chg === null ? '—' : (chg > 0 ? '+' : '') + pc(chg, 1)) + '</td></tr>';
   });
   $('#btbl').innerHTML = h + '</tbody>'; fit($('#btbl').parentElement);
@@ -601,6 +732,8 @@ function drawTab() {
   if (tab === 'eng') drawEngineering();
   if (tab === 'price') drawPricing();
   if (tab === 'book') drawBook();
+  if (tab === 'sales') { drawSales(); drawMonth(); }
+  if (tab === 'moves') drawMoves();
   paintFields(); lockIfClosed();
 }
 function perStatic() { if (!S) return; document.querySelectorAll('main [data-t]').forEach((el) => { el.textContent = T(el.getAttribute('data-t')); }); }
@@ -755,6 +888,174 @@ function printCards() {
   window.print();
 }
 
+/* ---------- v6: sales pasted, weeks into a month, what to change ---------- */
+let sales = { text: '', res: null, place: {}, pick: {} }, monthSel = null;
+const dShow = (iso) => { try { return new Date(iso + 'T00:00:00Z').toLocaleDateString(L() === 'ar' ? 'ar-u-nu-latn-ca-gregory' : L() === 'ur' ? 'ur-u-nu-latn-ca-gregory' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }); } catch (e) { return iso; } };
+const mShow = (ym) => { try { return new Date(ym + '-01T00:00:00Z').toLocaleDateString(L() === 'ar' ? 'ar-u-nu-latn-ca-gregory' : L() === 'ur' ? 'ur-u-nu-latn-ca-gregory' : 'en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }); } catch (e) { return ym; } };
+const todayIso = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
+const dishById = (id) => S.dishes.filter((d) => d.id === id)[0];
+function salesNow() {
+  if (!sales.res) return null;
+  const r = sales.res;
+  r.rows.forEach((x, k) => {
+    if (sales.pick[k] !== undefined && x.ask) { x.qty = sales.pick[k]; x.asked = true; }
+    if (sales.place[k] !== undefined) { x.dish = sales.place[k] === '-' ? null : sales.place[k]; x.how = sales.place[k] === '-' ? 'not' : 'placed'; }
+  });
+  const by = {}; r.rows.forEach((x) => { if (x.dish && x.qty !== null && x.qty !== undefined && !x.err) by[x.dish] = (by[x.dish] || 0) + x.qty; });
+  const need = r.rows.filter((x) => !x.err && ((x.ask && !x.asked) || (!x.dish && x.how !== 'not' && x.how !== 'notSaved'))).length;
+  const ok = r.rows.filter((x) => !x.err && x.dish && !(x.ask && !x.asked)).length;
+  return { rows: r.rows, by: by, need: need, ok: ok };
+}
+function drawSales() {
+  const out = $('#salesOut'), r = salesNow(); if ($('#salesText').value !== sales.text) $('#salesText').value = sales.text;
+  $('#salesText').placeholder = T('sPh');
+  if (!r) { out.innerHTML = '<p class="note">' + esc(T('sPeriod')) + '</p>'; return; }
+  const rows = r.rows.filter((x) => x.err !== 'noQty' || x.dish || x.key);
+  let h = '<p class="scount' + (r.need ? ' need' : '') + '" aria-live="polite">' + esc(T('sCount', r.rows.filter((x) => !x.err).length, r.ok, r.need)) + '</p><ul class="srows">';
+  r.rows.forEach((x, k) => {
+    if (x.err) { h += '<li class="off"><span class="nm" dir="auto">' + esc(x.raw) + '</span><span></span><span class="st">' + esc(T({ noQty: 'eNoQty', badQty: 'eBadQty', noName: 'eNoName', total: 'eTotal' }[x.err])) + '</span></li>'; return; }
+    const d = x.dish ? dishById(x.dish) : null, waitAsk = x.ask && !x.asked, waitPlace = !x.dish && x.how !== 'not' && x.how !== 'notSaved';
+    h += '<li class="' + (waitAsk || waitPlace ? 'need' : x.how === 'not' || x.how === 'notSaved' ? 'off' : '') + '"><span class="nm" dir="auto">' + esc(x.name) + '</span><span class="q">' + esc(x.qty === null || x.qty === undefined ? '?' : E.plain(x.qty)) + '</span>';
+    if (waitAsk) h += '<div class="row"><span class="sub">' + esc(T('sAsk', x.ask.raw)) + '</span><button type="button" class="sm" data-sq="' + k + '" data-v="' + x.ask.dot + '">' + esc(E.plain(x.ask.dot)) + '</button><button type="button" class="sm" data-sq="' + k + '" data-v="' + x.ask.comma + '">' + esc(E.plain(x.ask.comma)) + '</button></div>';
+    if (x.how === 'name' || x.how === 'saved' || x.how === 'placed') h += '<span class="st">✓ ' + esc(nm(d.name)) + ' · ' + esc(T(x.how === 'saved' ? 'sSaved' : 'sMatched')) + ' <button type="button" class="sm ghost" data-sun="' + k + '">' + esc(T('change')) + '</button></span>';
+    else if (x.how === 'notSaved') h += '<span class="st">' + esc(T('sNot')) + ' · ' + esc(T('sSaved')) + ' <button type="button" class="sm ghost" data-sun="' + k + '">' + esc(T('change')) + '</button></span>';
+    else h += '<select class="plain" data-splace="' + k + '" aria-label="' + esc(T('sPick') + ' ' + x.name) + '"><option value="">' + esc(T('sPick')) + '</option>' + S.dishes.map((dd) => '<option value="' + esc(dd.id) + '"' + (x.dish === dd.id ? ' selected' : '') + '>' + esc(nm(dd.name)) + '</option>').join('') + '<option value="-"' + (x.how === 'not' ? ' selected' : '') + '>' + esc(T('sNot')) + '</option></select>';
+    h += '</li>';
+  });
+  h += '</ul>';
+  const missing = S.dishes.filter((d) => r.by[d.id] === undefined).length;
+  if (missing) h += '<p class="note">' + esc(T('sZero', missing)) + '</p>';
+  if (r.need) h += '<p class="note">' + esc(T('sWait')) + '</p>';
+  const pr = periodCheck();
+  h += '<p class="sub sdates">' + esc(T('sDates')) + '</p><div class="sapply"><label class="sub">' + esc(T('sFrom')) + ' <input type="date" class="plain" id="salesStart" max="' + todayIso() + '" value="' + esc(sales.start || '') + '"></label>' +
+    '<label class="sub">' + esc(T('sTo')) + ' <input type="date" class="plain" id="salesEnd" max="' + todayIso() + '" value="' + esc(sales.end || '') + '"></label></div>';
+  if (pr.bad) h += '<p class="note need">' + esc(T('sBadRange')) + '</p>';
+  if (pr.over.length) h += '<p class="note need" role="alert">' + esc(T('sOverlap', pr.over.map((o) => T('mWeek', dShow(o.from), dShow(o.to), E.daysIn(o.from, o.to))).join('، '))) + '</p>';
+  h += '<div class="sapply">' + (pr.dated ? '<button type="button" class="primary" id="salesApply"' + (r.need || !pr.ok ? ' disabled' : '') + '>' + esc(T('bSaveP')) + '</button>' : '') +
+    '<button type="button" class="' + (pr.dated ? 'ghost' : 'primary') + '" id="salesApplyOnly"' + (r.need ? ' disabled' : '') + '>' + esc(T('sApplyOnly')) + '</button></div><p class="note">' + esc(T('sPeriod')) + '</p>';
+  out.innerHTML = h; lockIfClosed();
+}
+const isDay = (x) => /^\d{4}-\d{2}-\d{2}$/.test(x || '');
+function periodCheck() {
+  const a = sales.start, b = sales.end, dated = isDay(a) && isDay(b);
+  if (!dated) return { dated: false, ok: false, bad: false, over: [] };
+  if (b < a) return { dated: true, ok: false, bad: true, over: [] };
+  const over = E.overlaps(S, a, b); return { dated: true, ok: !over.length, bad: false, over: over };
+}
+/** A whole period of the recipe's own length: 7 days for «per week», a calendar month from its 1st to its last day for «per month». */
+function fitsRecipe(a, b) {
+  if (S.period === 'week') return E.daysIn(a, b) === 7;
+  const dim = new Date(Date.UTC(+a.slice(0, 4), +a.slice(5, 7), 0)).getUTCDate();
+  return a.slice(8) === '01' && b.slice(0, 7) === a.slice(0, 7) && +b.slice(8) === dim;
+}
+function applySales(dated) {
+  const r = salesNow(); if (!r || r.need || closed) return;
+  const pr = periodCheck(); if (dated && !pr.ok) return;
+  const before = clone(S);
+  S.salesNames = S.salesNames || {};
+  r.rows.forEach((x) => { if (!x.err && x.dish && x.how === 'placed') S.salesNames[x.key] = x.dish; if (!x.err && x.how === 'not') S.salesNames[x.key] = '-'; });
+  const q = {}; S.dishes.forEach((d) => { q[d.id] = r.by[d.id] !== undefined ? r.by[d.id] : 0; });
+  let msg = T('sDone');
+  if (dated) {
+    const a = sales.start, b = sales.end, n = E.daysIn(a, b), fit = fitsRecipe(a, b);
+    S.weeks = (S.weeks || []).concat([{ id: 'p' + a + '_' + b, start: a, end: b, qty: q }]); monthSel = a.slice(0, 7);
+    if (fit) S.dishes.forEach((d) => { d.qty = q[d.id]; });
+    msg = fit ? T('sDoneP', n) : T('sKept', n, T(S.period === 'week' ? 'perW' : 'perM'));
+  } else S.dishes.forEach((d) => { d.qty = q[d.id]; });
+  S = E.withIds(S); sales = { text: '', res: null, place: {}, pick: {} }; prev = before; drawAll(); persist(); DK.toast(msg);
+}
+function drawMonth() {
+  const out = $('#monthOut'), months = Array.from(new Set((S.weeks || []).map((w) => w.start.slice(0, 7)))).sort();
+  if (!months.length) { out.innerHTML = '<p class="note">' + esc(T('mNone')) + '</p>'; return; }
+  if (!monthSel || months.indexOf(monthSel) < 0) monthSel = months[months.length - 1];
+  const m = E.monthResult(S, monthSel), X = (v) => esc(T('mExact', E.money(L(), v, 2)));
+  let h = '<label class="sub">' + esc(T('mPick')) + ' <select class="plain" id="monthSel">' + months.map((x) => '<option value="' + x + '"' + (x === monthSel ? ' selected' : '') + '>' + esc(mShow(x)) + '</option>').join('') + '</select></label><ul class="weeks">';
+  m.weeks.forEach((w) => { const ins = w.inside.map((g) => T('mInside', nm(g.name), M(g.used), M(g.price), dShow(g.from))).join(' ');
+    h += '<li><span>' + esc(T('mWeek', dShow(w.start), dShow(w.end), w.days)) + (ins ? '<small class="need" style="display:block">' + esc(ins) + '</small>' : '') + '<small style="display:block">' + esc(T('mPrices', w.prices.filter((p) => (S.priceLog || []).some((e) => e.key === p.key)).map((p) => nm(p.name) + ' ' + M(p.price) + ' ' + T('vPack', E.plain(p.packSize), (T('units') || {})[p.packUnit] || p.packUnit)).join('، '))) + '</small></span><span class="v">' + (w.ok ? esc(M(w.profit, 0)) + '<small style="display:block">' + X(w.profit) + '</small>' : '—') + '</span><span><button type="button" class="sm ghost" data-wdel="' + esc(w.id || w.start) + '">' + esc(T('mDel')) + '</button></span></li>'; });
+  h += '</ul>';
+  if (m.ok) h += '<div class="mtot"><b>' + esc(T('mTotal')) + '</b><span class="v">' + esc(M(m.profit, 0)) + '<small style="display:block">' + X(m.profit) + '</small></span></div>';
+  h += '<p class="note">' + esc(T('mDays', m.days, m.daysInMonth)) + (m.gaps.map((g) => ' ' + T('mGap', dShow(g.after), dShow(g.before))).join('')) + m.spill.map((x) => ' ' + T('mSpill', x.out, mShow(monthSel))).join('') + '</p>';
+  out.innerHTML = h; lockIfClosed();
+}
+function drawMoves() {
+  const out = $('#movesOut'), V = E.moves(S), per = T('vPer'), chName = (id) => { const c = S.channels.filter((x) => x.id === id)[0]; return c ? nm(c.name) : id; };
+  if (!V.ready) { out.innerHTML = '<li class="none"><span></span><span class="n">' + esc(T('vWait')) + '</span></li>'; return; }
+  if (!V.list.length) { out.innerHTML = '<li class="none"><span></span><span class="n">' + esc(T('vNone')) + '</span></li>'; return; }
+  const alt = {}, main = V.list.filter((v) => { if (v.kind !== 'takeOff') return true; const has = V.list.some((u) => u.kind === 'endLoss' && u.dish === v.dish && u.ch === v.ch); if (has) alt[v.dish + '|' + v.ch] = v; return !has; });
+  const COST = { rise: 1, promo: 1, pack: 1 }, TOP = 5, money = main.filter((v) => !v.push), push = main.filter((v) => v.push);
+  const card = (v) => {
+    const Q = (x) => L() === 'en' ? '“' + x + '”' : '«' + x + '»', dn = v.dish !== undefined ? Q(nm(S.dishes[v.dish].name)) : '', ch = v.ch ? chName(v.ch) : '';
+    const title = { endLoss: () => T('vEnd', dn, ch, M(v.from), M(v.to)), takeOff: () => T('vOff', dn, ch), rise: () => T('vRise', Q(nm(v.name))), promo: () => T('vPromo', ch), pack: () => T('vPackT', ch),
+      appRise: () => T('vAppRise', ch, E.pct(v.pct / 100)), hallFc: () => T('vHall', dn, M(v.from), M(v.to)), push: () => T('vPush', dn) }[v.kind]();
+    const a = v.kind === 'endLoss' ? alt[v.dish + '|' + v.ch] : null;
+    const note = { endLoss: () => T('vEndN', M(v.profitAfter)) + (a ? ' ' + T('vAlt', M(a.gain, 0) + per) : ''), takeOff: () => T('vOffN', M(-v.perDish), E.plain(Math.round(v.qty))),
+      rise: () => T('vRiseN', M(v.from), M(v.to), T('vPack', E.plain(v.packSize), (T('units') || {})[v.packUnit] || v.packUnit), v.since ? dShow(v.since) : ''),
+      promo: () => T('vPromoN', E.pct(v.pct / 100)), pack: () => T('vPackN', M(v.perRiyal) + per, E.plain(Math.round(v.orders))), appRise: () => T('vAppRiseN', v.losses),
+      hallFc: () => T('vHallN', E.pct(v.fc), E.pct(v.target)), push: () => T('vPushN', M(10 * v.perDish)) }[v.kind]();
+    const head = v.push ? '<span class="g">' + esc(T('vPlate', M(v.perDish))) + '</span><small class="x">' + esc(T('mExact', E.money(L(), v.perDish, 2))) + '</small>'
+      : (COST[v.kind] ? '<span class="g bad">' + esc(T('vCost', M(v.gain, 0))) + esc(per) + '</span>' : '<span class="g">+' + esc(M(v.gain, 0)) + esc(per) + '</span>') + '<small class="x">' + esc(T('mExact', E.money(L(), v.gain, 2))) + '</small>';
+    return '<li><b>' + esc(title) + '</b>' + head + '<span class="n">' + esc(note) + '</span></li>';
+  };
+  const shown = movesAll ? money : money.slice(0, TOP), rest = money.length - shown.length;
+  out.innerHTML = shown.map(card).join('') + (rest > 0 || movesAll && money.length > TOP ? '<li class="more"><button type="button" class="ghost" id="movesMore" aria-expanded="' + movesAll + '">' + esc(movesAll ? T('vLess') : T('vMore', rest)) + '</button></li>' : '') +
+    (push.length ? '<li class="sep"><b>' + esc(T('vPushH')) + '</b></li>' + push.map(card).join('') : '');
+}
+let movesAll = false;
+// v7.2 (coordinator 2026-12-25): the saved months live in this browser only, so the owner can save them, with the menu, to a file and open it elsewhere.
+// The file is the page's own state, nothing else; opening one replaces the page's state after checking its shape, and can be undone.
+const FILE_KIND = 'dashio-menu-profit';
+$('#fileSave').addEventListener('click', () => {
+  if (closed) return;
+  const days = (S.weeks || []).reduce((n, w) => n + E.daysIn(w.start, E.periodEnd(w)), 0);
+  DK.downloadBlob('menu-profit-' + todayIso() + '.json', new Blob([JSON.stringify({ kind: FILE_KIND, v: 7, saved: todayIso(), S: S })], { type: 'application/json' }));
+  $('#fileMsg').textContent = T('fSaved', days);
+});
+const fileState = (o) => {
+  if (!o || o.kind !== FILE_KIND || !o.S || !Array.isArray(o.S.dishes) || !Array.isArray(o.S.channels)) return null;
+  const isDay = (x) => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x);
+  if (o.S.weeks !== undefined && (!Array.isArray(o.S.weeks) || !o.S.weeks.every((w) => w && isDay(w.start) && (w.end === undefined || isDay(w.end)) && w.qty && typeof w.qty === 'object'))) return null;
+  if (o.S.priceLog !== undefined && (!Array.isArray(o.S.priceLog) || !o.S.priceLog.every((l) => l && isDay(l.from) && typeof l.key === 'string'))) return null;
+  return o.S;
+};
+$('#fileLoad').addEventListener('change', (e) => {
+  const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f || closed) return;
+  f.text().then((txt) => {
+    let st = null; try { st = fileState(JSON.parse(txt)); } catch (err) { st = null; }
+    if (!st) { $('#fileMsg').textContent = T('fBad'); return; }
+    const before = clone(S); S = E.withIds(st); sel = 0; prev = before; drawAll(); persist(); $('#fileMsg').textContent = T('fLoaded', (S.weeks || []).length);
+  }).catch(() => { $('#fileMsg').textContent = T('fBad'); });
+});
+// the server's purchase answer can arrive after the first drawing (kit.js checkPurchase): draw the locks again when it does
+document.addEventListener('dk:entitled', () => drawAll());
+$('#movesOut').addEventListener('click', (e) => { if (e.target.closest('#movesMore')) { movesAll = !movesAll; drawMoves(); } });
+$('#salesRead').addEventListener('click', () => { if (closed) return; sales.text = $('#salesText').value; sales.res = sales.text.trim() ? E.salesRead(sales.text, S) : null; sales.place = {}; sales.pick = {}; drawSales(); });
+$('#salesText').addEventListener('input', (e) => { sales.text = e.target.value; });
+$('#p-sales').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b || closed) return;
+  if (b.dataset.sq !== undefined) { sales.pick[+b.dataset.sq] = +b.dataset.v; return drawSales(); }
+  if (b.dataset.sun !== undefined) { const k = +b.dataset.sun; sales.place[k] = ''; sales.res.rows[k].dish = null; sales.res.rows[k].how = null; return drawSales(); }
+  if (b.id === 'salesApply') return applySales(true);
+  if (b.id === 'salesApplyOnly') return applySales(false);
+  if (b.dataset.wdel) { const before = clone(S); S.weeks = (S.weeks || []).filter((w) => (w.id || w.start) !== b.dataset.wdel); prev = before; persist(); return drawMonth(); }
+});
+$('#p-sales').addEventListener('change', (e) => {
+  const el = e.target; if (closed) return;
+  if (el.dataset.splace !== undefined) { const k = +el.dataset.splace; if (el.value) sales.place[k] = el.value; else delete sales.place[k]; if (!el.value) { sales.res.rows[k].dish = null; sales.res.rows[k].how = null; } return drawSales(); }
+  if (el.id === 'salesStart') { sales.start = el.value; if (!sales.end && isDay(el.value)) sales.end = E.addDays(el.value, S.period === 'week' ? 6 : 0); return drawSales(); }
+  if (el.id === 'salesEnd') { sales.end = el.value; return drawSales(); }
+  if (el.id === 'monthSel') { monthSel = el.value; return drawMonth(); }
+});
+$('#p-book').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b || closed) return;
+  if (b.dataset.bchg !== undefined) { bookOpen = +b.dataset.bchg; return drawBook(); }
+  if (b.dataset.bsave !== undefined) {
+    const k = +b.dataset.bsave, e0 = E.priceBook(S)[k], from = ($('[data-bfrom="' + k + '"]') || {}).value, raw = ($('[data-bnew="' + k + '"]') || {}).value;
+    const r = DK.readTyped(raw || ''); if (!e0 || !/^\d{4}-\d{2}-\d{2}$/.test(from || '') || r.value === null || r.value === undefined || !(r.value > 0)) { DK.toast(T('bNew')); return; }
+    const f = R.fields[pIng(e0.uses[0].dish, e0.uses[0].ing, 'packPrice')], was = f && f.value !== undefined && !f.err ? f.value : null; if (was === null) return;
+    change(() => { S.priceLog = (S.priceLog || []).filter((x) => !(x.key === e0.key && x.from === from)); S.priceLog.push({ key: e0.key, was: was, price: r.value, from: from }); e0.uses.forEach((u) => { S.dishes[u.dish].ingredients[u.ing].packPrice = r.value; }); });
+    bookOpen = null; return drawBook();
+  }
+});
 // for the tests: what the page understood and shows (read-only)
 window.MenuProfitPage = { evaluate: () => O, state: () => clone(S) };
 drawAll();

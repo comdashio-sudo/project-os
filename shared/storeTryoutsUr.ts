@@ -18,7 +18,7 @@ export const TRYOUTS_UR: Record<string, string> = {
   "A ranking with a written reason": "لکھی ہوئی وجہ کے ساتھ ترتیب",
   "Who lacks a must": "کس میں لازمی شرط نہیں",
   "Interview questions for each one": "ہر ایک کے لیے انٹرویو کے سوال",
-  "The week's shifts with no clash: every shift covered, every person with their day off and their rest": "ہفتے کی شفٹیں بغیر ٹکراؤ: ہر شفٹ پوری، ہر فرد کی چھٹی اور آرام محفوظ",
+  "The week's shifts with no clash: as many covered as can be, every person with their day off and their rest": "ہفتے کی شفٹیں بغیر ٹکراؤ: زیادہ سے زیادہ شفٹیں پوری، ہر فرد کی چھٹی اور آرام محفوظ",
   "A full week in one tap": "ایک ٹیپ میں پورا ہفتہ",
   "Every clash with its name and reason": "ہر ٹکراؤ، نام اور وجہ کے ساتھ",
   "Who covers when someone is away": "کوئی غیر حاضر ہو تو کون سنبھالے",

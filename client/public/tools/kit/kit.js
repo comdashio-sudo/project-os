@@ -264,7 +264,7 @@
   DK.entitled = function () { try { return !!(root.DASHIO_ENTITLEMENT && root.DASHIO_ENTITLEMENT[product.slug] === true); } catch (e) { return false; } };
   /** Call before a full-version action. Returns true to go ahead, or shows the purchase sheet and returns false. */
   DK.gate = function (featureKey) {
-    if (DK.entitled()) return true;
+    if (DK.entitled()) { tellFirstUse(); return true; }
     var m = document.getElementById('dk-modal'); if (!m) return false;
     var shut = document.documentElement.getAttribute('data-own') === 'closed' || Boolean(product.notSold); // closed to the buyer's own data, or open for a trial only: nothing to buy today
     var feats = (product.full && product.full[DK.lang]) || [];
@@ -278,6 +278,16 @@
     m.hidden = false; lastFocus = document.activeElement; m.querySelector('[data-stay]').focus();
     return false;
   };
+  /** The full version's first action on this page tells the store's server once (productTrials.usedFullVersion): the store's refund rule is 7 days only
+      if nothing was used. Fire and forget: it never waits, and a failure changes nothing for the buyer. */
+  var toldFirstUse = false;
+  function tellFirstUse() {
+    if (toldFirstUse || !IN_STORE) return; toldFirstUse = true;
+    try {
+      var code = product.code || product.slug.toUpperCase().replace(/-/g, '_');
+      fetch('/api/trpc/productTrials.usedFullVersion', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ json: { product: code } }) }).catch(function () { });
+    } catch (e) { }
+  }
   var lastFocus = null;
   function closeModal() { var m = document.getElementById('dk-modal'); if (m && !m.hidden) { m.hidden = true; if (lastFocus && lastFocus.focus) lastFocus.focus(); } }
 
@@ -328,12 +338,12 @@
     ['dragleave', 'drop'].forEach(function (ev) { el.addEventListener(ev, function (e) { e.preventDefault(); el.classList.remove('over'); }); });
     el.addEventListener('drop', function (e) { var f = e.dataTransfer && e.dataTransfer.files[0]; if (f) onFile(f); });
   };
-  /** Full version only: saves sheets as an .xlsx file. sheets: [{name, rows: array of arrays}] */
+  /** Full version only: saves sheets as an .xlsx file. sheets: [{name, rows: array of arrays, cols: widths when given}] */
   DK.exportXlsx = function (filename, sheets) {
     if (!root.XLSX && root.document) return DK.needXlsx().then(function () { DK.exportXlsx(filename, sheets); });
     var wb = root.XLSX.utils.book_new(), EXP = root.DASHIO_EXPERIMENTAL;
     if (EXP) { root.XLSX.utils.book_append_sheet(wb, root.XLSX.utils.aoa_to_sheet([[EXP.ar], [EXP.en]]), 'تجريبي'); filename = 'EXPERIMENTAL-' + filename; }
-    sheets.forEach(function (s) { var ws = root.XLSX.utils.aoa_to_sheet(s.rows); if (DK.lang === 'ar') ws['!views'] = [{ RTL: true }]; root.XLSX.utils.book_append_sheet(wb, ws, String(s.name).slice(0, 31)); });
+    sheets.forEach(function (s) { var ws = root.XLSX.utils.aoa_to_sheet(s.rows); if (DK.lang === 'ar') ws['!views'] = [{ RTL: true }]; if (s.cols) ws['!cols'] = s.cols; root.XLSX.utils.book_append_sheet(wb, ws, String(s.name).slice(0, 31)); });
     if (DK.lang === 'ar') wb.Workbook = { Views: [{ RTL: true }] };
     root.XLSX.writeFile(wb, filename);
   };

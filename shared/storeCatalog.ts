@@ -89,6 +89,8 @@ const BROWSER_TOOLS = () => [...DASHIO_TOOLS, ...DASHIO_TRYOUTS];
 /** Where a ready solution opens (a full navigation to its static page), or null for a tool that runs behind the server trial. A server tool closed to the
  *  buyer's own data opens its ready example instead, where it has one; once it is opened again «try it» goes back to its own screen. */
 export const toolStaticPath = (id: string) => { const item = BROWSER_TOOLS().find(entry => entry.id === id); return item?.staticPath ?? (item?.examplePath && !ownFileOpen(id) ? item.examplePath : null); };
+/** Where a bought tool is used: its page in the browser for a ready solution, its screen for the others (null for an id that is not a DASHIO tool). */
+export const toolWorkPath = (id: string) => { const item = DASHIO_TOOLS.find(entry => entry.id === id); return item?.staticPath ?? item?.screenPath ?? null; };
 
 const PACKAGE_TASKS: Record<CatalogProductCode, StoreTask[]> = { PROJECT: ["planning", "quality", "reports"], PMO: ["management", "reports"], EXECUTIVE: ["management"] };
 export const DASHIO_PACKAGES: readonly StoreItem[] = PRODUCTS.map(product => ({
@@ -151,11 +153,11 @@ export const SALE_NAMES: Readonly<Record<string, { ar: string; en: string }>> = 
 export const OWN_FILE_CLOSED: readonly string[] = [
   // the store's first page (dashio/quality/beat-ai.md, section 6)
   // Profit Lens is open to typed figures: its frozen version 2026-12-24a passed 50 hidden cases with no wrong figure (coordinator, 2026-12-25); it is not sold yet (SALE_HELD)
-  // Instant Dashboard is open to the visitor's own sales file: its frozen version 7.8 (a50d9f98) passed 278 files with no wrong total (coordinator, 2026-12-25); it is not sold yet (SALE_HELD)
+  // Instant Dashboard is open to the visitor's own sales file: its frozen version 7.9 (07829bf2) passed 278 files and six months in a row with no wrong total (coordinator, 2026-12-25); it is not sold yet (SALE_HELD)
   "ZERO_DATA_ENTRY", "QUOTE_BUILDER",
   // every other tool that computes numbers from what the buyer types or uploads
-  // Menu Profit's dish part is open to typed figures: its frozen version 2026-12-24f passed 83 of 83 menus and the page check (coordinator, 2026-12-25);
-  // the monthly part (reading the month's sales files) is not on this page, and it is not sold yet (SALE_HELD)
+  // Menu Profit is open to typed figures and pasted sales lists: v7 (2026-12-25l, 953790e7) passed quality and beat the strong AI on the café month
+  // (coordinator, 2026-12-25); this page is v7.1 (2026-12-25m), the same figures. It is not sold yet (SALE_HELD): the first product of the payment test
   "SHOP_STOCK", "REPORT_FACTORY", "SMART_COMPARE", "CASHFLOW_SIMULATOR", "INVEST", "AUTOPILOT",
   // COLLECTIONS left this list on 2026-12-25: its new reader passed the quality thread's hidden files; it is tried for a week and not sold yet (storeHeldTrial.ts)
   // the newer try-outs: closed from their first day, each opened by its own quality card
@@ -165,7 +167,7 @@ export const ownFileOpen = (toolId: string) => !OWN_FILE_CLOSED.includes(toolId)
 /** Tools open to the buyer's own figures that are not on sale yet (coordinator, 2026-12-25: «No sale yet: a free try, the price shown as it is»): the page
  *  works on what the buyer types, free; the product page shows the price as the opening price, with no payment panel and the form to leave a number. */
 // COLLECTIONS: open for its one-week trial on the buyer's own file (#994), not sold until card payment through Moyasar works (coordinator, 2026-12-25)
-// INSTANT_DASHBOARD: 7.8 passed 278 files, open to try, not sold yet (#1012). ZDE_XML: Zero Data Entry's e-invoice month checker (ZATCA XML), open after quality passed freeze 365906ac, not sold yet (coordinator, 2026-12-25)
+// INSTANT_DASHBOARD: 7.9 passed 278 files, open to try, not sold yet (#1012). ZDE_XML: Zero Data Entry's e-invoice month checker (ZATCA XML), open after quality passed freeze 365906ac, not sold yet (coordinator, 2026-12-25)
 export const SALE_HELD: readonly string[] = ["PROFIT_LENS", "COLLECTIONS", "MENU_PROFIT", "INSTANT_DASHBOARD", "ZDE_XML", ...TRYOUTS.filter(item => item.open).map(item => item.id)];
 /** A product page whose try is another gate's than the product's own: Zero Data Entry's page offers its e-invoice checker (ZDE_XML, open), while the
  *  reader of PDF and Word files stays closed under ZERO_DATA_ENTRY until its own quality card passes. */
@@ -179,11 +181,13 @@ export const XML_FACTS: Record<"ar" | "en" | "ur", readonly [string, string, str
 /** The try button on that page: no timer, the files are the visitor's own month. */
 export const XML_TRY_CTA: Record<"ar" | "en" | "ur", string> = { ar: "جرّبه مجاناً على ملفات شهرك", en: "Try it free on your month's files", ur: "اپنے مہینے کی فائلوں پر مفت آزمائیں" };
 export const XML_TRY_LINE: Readonly<Record<"ar" | "en" | "ur", string>> = {
-  ar: "جرّبه مجاناً على فواتير شهرك الإلكترونية: ملفات XML، أو PDF/A-3 فيه ملف XML، وإيصالات برمز QR‏. لا نتحقق من صحة التوقيع الرقمي ولا من ترتيب العناصر. تُرسل الملفات إلى خادمنا وتُقرأ في الذاكرة ولا تُحفظ.",
-  en: "Try it free on your month's e-invoices: XML files, PDF/A-3 with the XML inside, and QR receipts. It doesn't check the digital signature's validity or the order of elements. The files are sent to our server, read in memory and not kept.",
-  ur: "اپنے مہینے کی ای انوائسز پر مفت آزمائیں: XML فائلیں، اندر XML والی PDF/A-3، اور QR رسیدیں۔ یہ ڈیجیٹل دستخط کی درستگی اور عناصر کی ترتیب نہیں جانچتا۔ فائلیں ہمارے سرور پر بھیجی جاتی ہیں، میموری میں پڑھی جاتی ہیں اور محفوظ نہیں کی جاتیں۔",
+  ar: "جرّبه مجاناً على فواتير شهرك الإلكترونية: ملفات XML، أو PDF/A-3 فيه ملف XML، وإيصالات برمز QR‏. لا نتحقق من صحة التوقيع الرقمي ولا من ترتيب العناصر. تُرسل الملفات إلى خادمنا وتُقرأ في الذاكرة ولا تُحفظ. يطلب تسجيل الدخول ببريدك ورقم جوالك، لأن الفحص يجري على خادمنا.",
+  en: "Try it free on your month's e-invoices: XML files, PDF/A-3 with the XML inside, and QR receipts. It doesn't check the digital signature's validity or the order of elements. The files are sent to our server, read in memory and not kept. It asks you to sign in with your email and mobile number, because the check runs on our server.",
+  ur: "اپنے مہینے کی ای انوائسز پر مفت آزمائیں: XML فائلیں، اندر XML والی PDF/A-3، اور QR رسیدیں۔ یہ ڈیجیٹل دستخط کی درستگی اور عناصر کی ترتیب نہیں جانچتا۔ فائلیں ہمارے سرور پر بھیجی جاتی ہیں، میموری میں پڑھی جاتی ہیں اور محفوظ نہیں کی جاتیں۔ یہ آپ کی ای میل اور موبائل نمبر سے سائن ان مانگتا ہے، کیونکہ جانچ ہمارے سرور پر ہوتی ہے۔",
 };
 export const PAGE_GATE: Readonly<Record<string, { gate: string; path: string }>> = { ZERO_DATA_ENTRY: { gate: "ZDE_XML", path: "/zero-data-entry/xml" } };
+/** The gate a product page's try runs under: Zero Data Entry's page offers the e-invoice checker while ZDE_XML is open, and its own reader otherwise. */
+export const pageGate = (toolId: string) => (PAGE_GATE[toolId] && ownFileOpen(PAGE_GATE[toolId].gate) ? PAGE_GATE[toolId].gate : toolId);
 /** True when a tool may be offered for sale: open to the buyer's own data and not held. */
 export const saleOpen = (toolId: string) => ownFileOpen(toolId) && !SALE_HELD.includes(toolId);
 /** What the product page of a held tool says above the form (SALE_HELD). */

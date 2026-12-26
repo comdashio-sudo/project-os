@@ -22,6 +22,13 @@
     if (paid) { btn.href = file[lang()]; btn.setAttribute('download', file[lang()]); }
     else { btn.href = '/products/profit-lens#' + (closed || held ? 'lead' : 'buy'); btn.removeAttribute('download'); }
   }
+  // the paid file's first download tells the store's server once (productTrials.usedFullVersion, the payment thread's first-use record for the 7-day
+  // refund rule): fire and forget, a failure changes nothing for the buyer
+  var told = false;
+  btn.addEventListener('click', function () {
+    if (!paid || told) return; told = true;
+    try { fetch('/api/trpc/productTrials.usedFullVersion', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ json: { product: 'PROFIT_LENS' } }) }).catch(function () { }); } catch (e) { }
+  });
   new MutationObserver(paint).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
   paint();
   var get = function (u) { return fetch(u, { credentials: 'same-origin', headers: { accept: 'application/json' } }).then(function (r) { return r.ok ? r.json() : null; }); };
