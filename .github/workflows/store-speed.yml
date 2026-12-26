@@ -1,42 +1,18 @@
 name: Live store speed
-
-# Opens the LIVE store in a real browser as a visitor would: a phone on a mobile network (CPU 4x and 6x) and a computer, and taps an offer one second after
-# opening the list. Plain visits of public pages: no secret, nothing written. scripts/measure-store-live.mjs says what each number means.
-# The store's speed guard (owner 2026-12-23, «1/10 in speed»): after every production release it runs once with the targets on (STORE_ASSERT=1) and fails
-# when the live store misses one, so a slower store is seen the same day. About 3 billed minutes a release; manual runs only report.
+# THROW-AWAY branch test/early-input, never merged: a tap and typed text before the app takes over, live, strained phone.
 on:
   workflow_dispatch:
     inputs:
-      url:
-        description: "Site address"
-        type: string
-        required: false
-        default: "https://dashio.tasleemsa.com"
-      paths:
-        description: "Pages, comma-separated (empty: the store's main pages)"
-        type: string
-        required: false
-        default: ""
-  workflow_run:
-    workflows: ["Migrate and promote production"]
-    types: [completed]
-  push:
-    branches: [perf/store-speed]
-    paths: [".github/workflows/store-speed.yml", "scripts/measure-store-live.mjs", ".perf-trigger", ".perf-paths"]
-
+      url: { type: string, required: false, default: "https://dashio.tasleemsa.com" }
+      paths: { type: string, required: false, default: "" }
 permissions:
   contents: read
-
 concurrency:
-  group: store-speed
-  cancel-in-progress: true
-
+  group: early-input
 jobs:
   measure:
-    name: measure
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
-    runs-on: ubuntu-24.04 # Playwright 1.56 has no chromium build for ubuntu-26.04
-    timeout-minutes: 25
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
     env:
       PLAYWRIGHT_VERSION: 1.56.1
     steps:
@@ -44,18 +20,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Playwright and Chromium (pinned version, installed outside the repo)
+      - name: Playwright
         run: |
           npm install --prefix "$RUNNER_TEMP/playwright" --no-save --no-audit --no-fund "playwright@$PLAYWRIGHT_VERSION"
           "$RUNNER_TEMP/playwright/node_modules/.bin/playwright" install --with-deps chromium
           echo "PLAYWRIGHT_MODULE_DIR=$RUNNER_TEMP/playwright/node_modules/" >> "$GITHUB_ENV"
-          echo "PLAYWRIGHT_CHROMIUM=$(node -p "require('$RUNNER_TEMP/playwright/node_modules/playwright').chromium.executablePath()")" >> "$GITHUB_ENV"
-      - name: Measure
-        env:
-          STORE_URL: ${{ inputs.url || 'https://dashio.tasleemsa.com' }}
-          STORE_ASSERT: ${{ github.event_name == 'workflow_run' && '1' || '0' }}
-          STORE_PATHS: ${{ inputs.paths || '' }}
-        run: |
-          # a push to perf/store-speed may name its pages in .perf-paths (one comma-separated line)
-          if [ -z "$STORE_PATHS" ] && [ -f .perf-paths ]; then STORE_PATHS="$(cat .perf-paths)"; fi
-          node scripts/measure-store-live.mjs "$STORE_URL" "${STORE_PATHS:-/,/products,/products/zero-data-entry,/products/invest}"
+      - name: Early input live
+        run: node tests/drawnCompare/early.mjs https://dashio.tasleemsa.com
