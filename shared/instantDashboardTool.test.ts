@@ -77,6 +77,12 @@ describe("Instant Dashboard in the store", () => {
     expect(missing(small(all, [103, 107, 109]))).toEqual([]);
     expect(missing(small([101, 102, 104, 105, 107, 108, 110, 111, 113, 114, 116], [105, 110, 113]))).toEqual([]);
   });
+  it("asks about a number it did not find, and never calls it missing as a fact: numbers may simply jump", () => {
+    const said = /case 'INVOICE_GAP': return (.*)/.exec(read("engine.js"))?.[1] ?? "";
+    expect(said).toContain("list(f.list, 5)");
+    expect(said).not.toMatch(/ناقص|مفقود|missing|غائب/);
+    expect(said.match(/[?؟]'/g)).toHaveLength(3); // a question in each of the three languages
+  });
   it("turns the comparison's bars around in Arabic and Urdu, never a heading (critic, 2026-12-26: the phone's headings were mirrored)", () => {
     const css = read("board.css");
     for (const [, selector] of css.matchAll(/([^{}]*)\{[^{}]*scaleX\(-1\)[^{}]*\}/g)) expect(selector.trim()).toMatch(/svg(\.[\w-]+)?$/);
