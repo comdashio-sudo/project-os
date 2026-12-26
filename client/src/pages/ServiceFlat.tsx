@@ -1,0 +1,69 @@
+import { useDropFirstPaint } from "@/components/store/firstPaint";
+import { flatWords } from "@/components/store/flatWords";
+import { StoreTitle } from "@/components/store/LiveStage";
+import { usePageSeo } from "@/components/store/pageSeo";
+import { PoliciesLink } from "@/components/store/PoliciesLink";
+import { ServiceOrderForm } from "@/components/store/ServiceOrderForm";
+import { FlatBox, OrderHow } from "@/components/store/ServicePriceTop";
+import { ServiceGroups } from "@/components/store/ServicesSection";
+import { serviceWords } from "@/components/store/serviceWords";
+import { useLanguage } from "@/contexts/LanguageContext";
+import { aiServiceById, aiServicePath, flatsOf, SAMPLE_PATHS, serviceGroupPath, SERVICES_PATH, type ServiceSpeed } from "@shared/storeServices";
+import React, { useEffect, useState } from "react";
+import { Link, Redirect } from "wouter";
+import { AiItem, Frame, HowAndTerms, useAnchor, usePageWords } from "./Services";
+import "@/components/store/docsSample.css";
+import "./serviceFlat.css";
+
+// The page of a service sold at one price with the VAT in it (shared/storeServices.ts FLAT_SERVICES; owner, 2026-12-26): the total and the days on the first
+// screen, the sample, what is received and needed with each choice's own order button, what we do not do, how it goes, and an order form that holds this service only.
+export type FlatPageWords = { title: string; name: string; lead: string; see: string; price: string; honestTitle: string; honest: readonly string[]; back: string; foot: string };
+
+type FlatPageProps = { of: string; words: FlatPageWords; /** Beside the title on a wide screen; a phone goes straight to the price and does not load it. */ picture: { src: string; width: number; height: number }; children: React.ReactNode };
+
+/** Until the service is opened (shared/flatOpen.ts) its address leads to its line in the list, which says what it waits for. */
+export function FlatPage(props: FlatPageProps) {
+  return SAMPLE_PATHS[props.of] ? <OpenPage {...props} /> : <Redirect to={aiServicePath(aiServiceById(props.of)!)} replace />;
+}
+
+function OpenPage({ of, words: t, picture, children }: FlatPageProps) {
+  const { language } = useLanguage();
+  const page = usePageWords(), words = serviceWords(language), own = flatWords(of, language);
+  const path = SAMPLE_PATHS[of], flats = flatsOf(of), same = flats.every(flat => flat.totalHalalas === flats[0].totalHalalas);
+  const [chosen, setChosen] = useState<string | null>(flats.length === 1 ? flats[0].id : null);
+  const [speed, setSpeed] = useState<ServiceSpeed>("normal");
+  useDropFirstPaint();
+  useAnchor(path);
+  useEffect(() => { const before = document.title; document.title = `${t.title} | DASHIO`; return () => { document.title = before; }; }, [t.title]);
+  usePageSeo(language, path);
+  return (
+    <Frame id="ai">
+      <section className="sv-hero" data-section="service-hero"><div className="sl-wrap dx-hero fl-hero">
+        <div>
+          <nav className="sv-crumbs"><Link href="/products" data-cta="back-to-store">{page.store}</Link><Link href={SERVICES_PATH} data-cta="all-services">{page.all}</Link><Link href={serviceGroupPath("ai")} data-cta="group">{t.back}</Link></nav>
+          <StoreTitle className="sl-h1">{t.title}</StoreTitle>
+          <div className="sv-top" data-price-top={of}>
+            <p className="sv-top-name"><b>{t.name}</b></p>
+            <div className="sv-speeds" data-one={same ? "" : undefined}>{(same ? flats.slice(0, 1) : flats).map(flat => <FlatBox key={flat.id} service={flat} label={same ? null : flat.kind[language]} />)}</div>
+            <p className="sv-top-note">{own.clock}</p>
+          </div>
+          <p className="sl-lead">{t.lead}</p>
+          <div className="sl-ctas"><a href="#order" className="sl-btn sl-btn-main" data-cta="order-service">{page.orderThis}</a><a href="#sample" className="sl-btn sl-btn-ghost" data-cta="see-sample">{t.see}</a></div>
+          <OrderHow files={false} /><p className="sv-top-note">{own.bring}</p>
+        </div>
+        <a href="#sample" className="fl-hero-picture" data-tall={picture.height > picture.width ? "" : undefined} tabIndex={-1} aria-hidden="true"><img src={picture.src} alt="" width={picture.width} height={picture.height} loading="lazy" decoding="async" /></a>
+      </div></section>
+      <section id="sample" className="sl-sec sf-sample" data-section="sample"><div className="sl-wrap">{children}</div></section>
+      <section id="prices" className="sl-sec" style={{ paddingTop: 0 }} data-section="service-list"><div className="sl-wrap">
+        <h2 className="sl-h2">{t.price}</h2>
+        <div className="sv-list"><AiItem service={aiServiceById(of)!} worked={false} onOrder={setChosen} /></div>
+        <h2 className="sl-h2 fl-honest-title">{t.honestTitle}</h2>
+        <ul className="fl-honest" data-honest="">{t.honest.map(line => <li key={line}>{line}</li>)}</ul>
+      </div></section>
+      <HowAndTerms flat={of} />
+      <div className="sl-wrap"><section id="order" className="sv-order" data-section="order"><ServiceOrderForm service={chosen} onService={setChosen} speed={speed} onSpeed={setSpeed} only={of} /></section></div>
+      <section className="sl-sec" data-section="other-services"><div className="sl-wrap"><h2 className="sl-h2" style={{ marginBottom: 22 }}>{words.all}</h2><ServiceGroups except="ai" /></div></section>
+      <footer className="sl-foot"><div className="sl-wrap">{t.foot} <PoliciesLink /></div></footer>
+    </Frame>
+  );
+}

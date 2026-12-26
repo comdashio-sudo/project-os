@@ -5,6 +5,8 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { SERVICE_WAYS, wayTool } from "@shared/storeServiceWays";
 import { DELIVERIES } from "@shared/storeDeliveries";
+// the services at one price before any opens (shared/flatOpen.ts); ServiceFlat.test.tsx holds them open, so opening one changes no test
+vi.mock("@shared/flatOpen", () => ({ FLAT_OPEN: [] }));
 import { AI_SERVICES, aiServicePath, LEAD_SERVICES, SERVICE_GROUPS, STORE_SERVICES, serviceAnchor, servicePath, servicesOf } from "@shared/storeServices";
 
 const state = vi.hoisted(() => ({ language: "ar" as "ar" | "en" | "ur", group: undefined as string | undefined, items: [] as unknown[], mutate: vi.fn(), isSuccess: false, error: null as null | { message: string } }));
@@ -54,8 +56,8 @@ describe("the AI group's list (critic's lowest page score, 26 Dec 2026)", () => 
     state.group = "ai";
     const { container } = render(<Services />);
     const parts = Array.from(container.querySelectorAll("[data-stage]"));
-    expect(parts.map(part => [part.getAttribute("data-stage"), part.querySelectorAll("[data-service-item]").length])).toEqual([["open", 2], ["quote", 3], ["soon", 7]]);
-    expect(container.querySelector(".sv-hero-count")?.textContent).toContain("2 متاحة، 3 بعرض سعر، 7 قيد التطوير");
+    expect(parts.map(part => [part.getAttribute("data-stage"), part.querySelectorAll("[data-service-item]").length])).toEqual([["open", 2], ["quote", 3], ["soon", 8]]);
+    expect(container.querySelector(".sv-hero-count")?.textContent).toContain("2 متاحة، 3 بعرض سعر، 8 قيد التطوير");
     for (const link of Array.from(container.querySelectorAll(".sv-by a"))) expect(link.querySelector("small")?.textContent).toMatch(/شامل الضريبة.*قبلها/);
   });
   it("the automation group shows the monthly match as a made-up example of one workflow, at its price, and one press orders it (coordinator, 2026-12-26)", () => {
