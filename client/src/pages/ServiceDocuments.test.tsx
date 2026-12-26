@@ -41,7 +41,7 @@ describe("documents to Excel, on its own page (owner, 2026-12-25)", () => {
   it("holds both sizes at their approved prices and speeds, opens the form on the smaller one, and says when we answer with a price instead (owner, 2026-12-25 «نعم، بالسعرين»)", () => {
     const { container } = render(<ServiceDocuments />);
     const [small, large] = Array.from(container.querySelectorAll(".sv-buy")).map(box => box.textContent ?? "");
-    for (const part of ["199", "228.85", "279", "320.85", "يوما عمل", "يوم عمل واحد"]) expect(small, part).toContain(part);
+    for (const part of ["199", "228.85", "279", "320.85", "يومان (2) من أيام العمل", "يوم عمل واحد"]) expect(small, part).toContain(part);
     for (const part of ["559", "669"]) expect(large, part).toContain(part);
     const form = container.querySelector('[data-order="form"]') as HTMLElement;
     expect(form.querySelector(".sv-chosen")?.textContent).toContain("199");
@@ -60,7 +60,7 @@ describe("documents to Excel, on its own page (owner, 2026-12-25)", () => {
     const top = container.querySelector(".sl-h1")?.nextElementSibling as HTMLElement;
     expect(top.dataset.priceTop).toBe("DOCS_TO_EXCEL_100");
     expect(Array.from(top.querySelectorAll(".sv-speeds b")).map(price => price.textContent)).toEqual([expect.stringContaining("228.85"), expect.stringContaining("320.85")]);
-    for (const part of ["حتى 100 صف", "199", "279", "يوما عمل", "يوم عمل واحد", "من وصول دفعك وملفاتك"]) expect(top.textContent, part).toContain(part);
+    for (const part of ["حتى 100 صف", "199", "279", "يومان (2) من أيام العمل", "يوم عمل واحد", "من وصول دفعك وملفاتك"]) expect(top.textContent, part).toContain(part);
     expect(container.querySelector("[data-order-how]")?.textContent).toContain("ترسل ملفاتك على واتساب");
     expect(container.textContent).not.toMatch(/اليوم أو غد/);
     expect(container.querySelector(".sl-steps")?.textContent).toContain("ترسل ملفاتك في محادثة واتساب");
@@ -71,5 +71,10 @@ describe("documents to Excel, on its own page (owner, 2026-12-25)", () => {
     const { container } = render(<ServiceDocuments />);
     container.querySelectorAll('[lang="ar"]').forEach(node => node.remove());
     expect(container.querySelector("main")?.textContent).not.toMatch(/[\u0600-\u06FF]/);
+  });
+
+  it("shows one whole order before and after, marked as made up, in the page's language", () => {
+    const box = render(<ServiceDocuments />).container.querySelector('[data-section="before-after"]')!;
+    expect(box.querySelector("img")?.getAttribute("src")).toBe("/store/samples/before-after/documents-ar.webp"); expect(box.textContent).toContain("مختلقة"); expect(box.textContent).toContain("645");
   });
 });

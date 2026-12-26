@@ -2,10 +2,14 @@
    frame can carry the same bar without the store's whole stylesheet; every colour falls back to the store's navy when the page does not define it. */
 .sl-nav{border-top:1px solid var(--sl-line,#1E3352);position:relative}
 .sl-nav-in{display:flex;align-items:center;gap:8px;width:min(1200px,100%);margin-inline:auto;padding-inline:16px;min-height:52px}
-.sl-back,.sl-prod{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px 0 12px;border-radius:999px;font:700 14.5px var(--sl-display,inherit);text-decoration:none;white-space:nowrap}
+.sl-back,.sl-prod,.sl-home{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px 0 12px;border-radius:999px;font:700 14.5px var(--sl-display,inherit);text-decoration:none;white-space:nowrap}
 .sl-back{background:var(--dashio-aqua,#2ED3C6);color:var(--sl-night,#0B1A2E)}
 .sl-back small{font:600 12.5px var(--sl-display,inherit);padding-inline-start:8px;border-inline-start:1px solid color-mix(in srgb,var(--sl-night,#0B1A2E) 35%,transparent);opacity:.85}
-.sl-prod{border:1px solid var(--dashio-aqua,#2ED3C6);color:#fff}
+.sl-prod,.sl-home{border:1px solid var(--dashio-aqua,#2ED3C6);color:#fff}
+/* «الرئيسية» (StoreWay.tsx): the house and the word, beside «رجوع» on every store page */
+.sl-home svg{flex:none}
+/* on a phone «رجوع» keeps its word and leaves the place's name to a wide screen, so the two ways and «الأقسام» stay one row at 360px */
+@media (max-width:520px){.sl-back small{display:none}.sl-nav-in{gap:6px;padding-inline:12px}.sl-back,.sl-prod,.sl-home{padding:0 12px 0 10px}}
 [dir=ltr] .sl-back svg{transform:scaleX(-1)}
 /* every section carries its family's colour as a dot, so the bar is also the store's colour key */
 .sl-nav [data-section],.sl-walk{--dot:#6B7F99}
@@ -25,7 +29,7 @@
 .sl-nav-sections a,.sl-nav-pick ul a{display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:0 12px;border:1px solid var(--sl-line,#1E3352);border-radius:999px;color:var(--sl-soft,#C9D5E5);font-size:13.5px;white-space:nowrap;text-decoration:none}
 .sl-nav [aria-current]{border-color:var(--dot);color:#fff;background:color-mix(in srgb,var(--dot) 20%,transparent)}
 .sl-nav-pick{margin-inline-start:auto}
-.sl-nav-pick summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;border:1px solid var(--sl-line,#1E3352);border-radius:999px;color:#fff;font-size:14px;white-space:nowrap}
+.sl-nav-pick summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1px solid var(--sl-line,#1E3352);border-radius:999px;color:#fff;font-size:14px;white-space:nowrap}
 .sl-nav-pick summary::-webkit-details-marker{display:none}
 .sl-nav-pick summary::after{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);transition:transform .2s}
 .sl-nav-pick[open] summary::after{transform:translateY(2px) rotate(-135deg)}

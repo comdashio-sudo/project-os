@@ -100,6 +100,26 @@ describe("the store's front", () => {
     for (const item of Array.from(open.querySelectorAll("[data-item]"))) expect(item.getAttribute("data-path")).toBe("done");
   });
 
+  // owner 2026-12-26 («عند الدخول الى اي قسم لا يوجد زر العودة للخلف او الصفحة الرئيسية»)
+  it("an opened section carries «رجوع» and «الرئيسية» in its sticky head, is a step in the address, and «رجوع» closes it", () => {
+    const { container } = render(<Products />);
+    fireEvent.click(container.querySelector('.sf-tile[data-category="files"]') as HTMLElement);
+    expect(window.location.search).toBe("?section=files");
+    const head = container.querySelector('[data-open="files"] .sf-open-head[data-way-bar]') as HTMLElement;
+    const back = head.querySelector('a[data-way="back"]') as HTMLAnchorElement;
+    const home = head.querySelector('a[data-way="home"]') as HTMLAnchorElement;
+    expect(back.textContent).toBe("رجوع");
+    expect(back.getAttribute("href")).toBe("/products");
+    expect(home.textContent).toBe("الرئيسية");
+    expect(home.getAttribute("href")).toBe("/");
+    fireEvent.click(home);
+    expect(container.querySelector("[data-open]")).toBeNull();
+    expect(window.location.search).toBe("");
+    fireEvent.click(container.querySelector('.sf-tile[data-category="files"]') as HTMLElement);
+    fireEvent.click(container.querySelector('[data-open="files"] a[data-way="back"]') as HTMLElement);
+    expect(container.querySelector("[data-open]")).toBeNull();
+  });
+
   it("a link to one of the old six sections opens the nearest of the nine", () => {
     window.history.replaceState(null, "", "/products?need=business");
     const { container } = render(<Products />);

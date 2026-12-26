@@ -10,6 +10,7 @@
 // Region: the functions run in Singapore (sin1) to sit next to the Supabase project (vercel.json "regions" and the function's own config).
 import { build } from "esbuild";
 import { spawnSync } from "node:child_process";
+import { toolWayStrip } from "./lib/toolWay.mjs";
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { DRAWN_PAGES, STORE_PAGES, manifestKey, withAssets, fetchStoreSeed, installDrawingGlobals, languagePageFile, offerPageFile, offerSlugs, pageAssets, inLanguage, languageFonts, robotsTxt, seoHead, sitemapXml, storePageHtml, withSeoHead } from "./lib/storePages.mjs";
@@ -56,9 +57,13 @@ const { renderStorePage, allOfferPaths, ownFileOpenSlug, storeSeoPages, serviceP
 // OWN_FILE_CLOSED) is opened here, so a page the build does not reach stays closed
 for (const slug of readdirSync(join(output, "static", "tools")).filter(name => name !== "kit")) {
   const page = join(output, "static", "tools", slug, "index.html");
-  const html = readFileSync(page, "utf8");
+  let html = readFileSync(page, "utf8");
   if (!/<html [^>]*data-own="closed"/.test(html)) throw new Error(`build-vercel: tools/${slug}/index.html must be written closed (data-own="closed"); the build opens it`);
-  if (ownFileOpenSlug(slug)) writeFileSync(page, html.replace(/(<html [^>]*?) data-own="closed"/, "$1"));
+  if (ownFileOpenSlug(slug)) html = html.replace(/(<html [^>]*?) data-own="closed"/, "$1");
+  // owner 2026-12-26: every tool page opens on the store's «رجوع» and «الرئيسية», drawn here as plain links so they work before any script runs
+  if (!/<body[^>]*>/.test(html)) throw new Error(`build-vercel: tools/${slug}/index.html has no <body> for the way back`);
+  html = html.replace(/<body[^>]*>/, open => `${open}${toolWayStrip(allOfferPaths().includes(`/products/${slug}`) ? `/products/${slug}` : "/products")}`);
+  writeFileSync(page, html);
 }
 // the store's prices and payment mode as the live server gives them now (a public read), drawn into the pages and handed to the app; without an answer
 // the pages are drawn as before, the prices showing their placeholder until the app has asked
