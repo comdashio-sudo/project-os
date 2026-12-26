@@ -9,10 +9,11 @@
 import { useMemo, useRef, useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { checkMonthHere, type BrowserMonthView, type MonthFile } from "@/lib/zatcaBrowser/checkMonth";
 import { FileDropzone } from "@/components/ds/FileDropzone";
 import { PageIntro } from "@/components/ds/PageIntro";
-import { invoiceRows, money, plain, sar, words, type Finding, type InvoiceRow } from "@/lib/zatcaMonthScreen";
+import { duplicatesOf, invoiceRows, isDuplicate, money, plain, sar, words, type Finding, type InvoiceRow } from "@/lib/zatcaMonthScreen";
 import "./zeroDataEntryXml.css";
 
 type View = {
@@ -69,7 +70,7 @@ function Row({ r }: { r: InvoiceRow }) {
     <details className="zx-row" data-invoice={r.invoice ?? r.key}>
       <summary>
         <span className="zx-row-main"><span className="zx-row-top"><b>{r.invoice ?? r.key}</b> · <bdi>{r.seller}</bdi></span><span className="zx-cause">{plain(lead.lead)}{r.causes.length > 1 ? `، و${count(r.causes.length - 1, "سبب آخر", "سببان آخران", "أسباب أخرى", "سبباً آخر")}` : ""}</span></span>
-        {r.amount ? <span className="zx-amount" dir="ltr">{sar(r.amount)}<small>{r.withVat ? "ريال، الفرق شامل الضريبة" : "ريال"}</small></span> : <span className="zx-amount is-right">المبلغ صحيح</span>}
+        {r.amount ? <span className="zx-amount" dir="ltr">{sar(r.amount)}<small>{r.withVat ? "ريال، الفرق شامل الضريبة" : "ريال"}</small></span> : r.amountKnown ? <span className="zx-amount is-right">المبلغ صحيح</span> : <span className="zx-amount is-open" data-amount-open>المبلغ غير مؤكد</span>}
       </summary>
       <div className="zx-open">
         <p className="zx-name" dir="ltr">{r.files.join("، ")}</p>
@@ -86,7 +87,7 @@ function Row({ r }: { r: InvoiceRow }) {
             )}
           </div>
         ); })}
-        <p className="zx-todo"><b>ما العمل:</b> {r.amount ? "اطلب من المورد إشعاراً دائناً أو مديناً يصححها قبل أن تخصم ضريبتها أو تدفعها." : "المبلغ صحيح، لكن الفاتورة لا تطابق المعيار: اطلب نسخة مصححة."}</p>
+        <p className="zx-todo"><b>ما العمل:</b> {r.amount ? "اطلب من المورد إشعاراً دائناً أو مديناً يصححها قبل أن تخصم ضريبتها أو تدفعها." : r.amountKnown ? "المبلغ صحيح، لكن الفاتورة لا تطابق المعيار: اطلب نسخة مصححة." : "لا تدفعها ولا تخصم ضريبتها قبل أن يؤكد المورد المبلغ الصحيح."}</p>
         <blockquote className="zx-msg">{r.message}</blockquote>
         <Copy id={r.invoice ?? r.key} text={r.message} />
       </div>
@@ -116,7 +117,16 @@ async function sampleFiles(): Promise<MonthFile[]> {
   return sample.map(f => ({ name: f.name, bytes: Uint8Array.from(atob(f.base64), c => c.charCodeAt(0)) }));
 }
 
-export default function ZeroDataEntryXmlMonth({ promiseLang = "ar" }: { promiseLang?: PromiseLang }) {
+/** For a visitor who chose English or Urdu (critic 2026-12-26: the page was all Arabic with no word why): the results are in Arabic for now, said in their
+ *  language, with what stays the same. Only what the checker really does. */
+export const ARABIC_ONLY_NOTE = {
+  en: "This checker shows its results in Arabic for now. Figures, invoice numbers and file names read the same, and the check still runs on your device, with no account.",
+  ur: "یہ جانچ فی الحال اپنے نتائج عربی میں دکھاتی ہے۔ رقمیں، انوائس نمبر اور فائلوں کے نام وہی رہتے ہیں، اور جانچ اب بھی بغیر اکاؤنٹ آپ کے آلے پر ہوتی ہے۔",
+} as const;
+
+export default function ZeroDataEntryXmlMonth({ promiseLang: asked }: { promiseLang?: PromiseLang }) {
+  const { language } = useLanguage();
+  const promiseLang: PromiseLang = asked ?? (language === "en" || language === "ur" ? language : "ar");
   // the free check runs here, on the visitor's device, with no account (coordinator 2026-12-26); the month's workbook is the paid part and the server's:
   // only an account whose access allows export can ask for it, and only then are the files sent
   const { user } = useAuth();
@@ -148,8 +158,10 @@ export default function ZeroDataEntryXmlMonth({ promiseLang = "ar" }: { promiseL
   const [q, setQ] = useState(0);
   const rows = useMemo(() => (view ? invoiceRows(view.faults) : []), [view]);
   const big = rows.filter(r => !r.rounding), small = rows.filter(r => r.rounding);
-  const touched = useMemo(() => new Set(view ? [...view.faults, ...view.questions].flatMap(f => f.files) : []), [view]);
-  const fine = view ? view.counts.exact - touched.size : 0;
+  const twins = useMemo(() => (view ? duplicatesOf(view.faults) : []), [view]);
+  const touched = useMemo(() => new Set(view ? [...view.faults.filter(f => !isDuplicate(f)), ...view.questions].flatMap(f => f.files) : []), [view]);
+  // a sound invoice uploaded twice is one sound invoice: its extra copies are not counted as fine
+  const fine = view ? view.counts.exact - touched.size - twins.reduce((n, d) => n + (d.files.some(f => touched.has(f)) ? 0 : d.files.length - 1), 0) : 0;
   const vat = rows.reduce((n, r) => n + r.vat, 0);
   const missing = view ? [...view.qr.map(f => ({ name: f.name, state: "رمز QR فقط", why: `${f.ask ? `${f.ask}. ` : ""}في الرمز: الإجمالي ${money(f.total)} والضريبة ${money(f.vat)}. قارنهما بالمطبوع على الفاتورة: لم نفحص البنود ولا الحساب.`, message: f.message })), ...view.none.map(f => ({ name: f.name, state: f.picture ? "صورة، لم نقرأ رمزها" : UNCHECKED_XML.has(f.reason) ? "لم نفحص أرقامه" : "لا بيانات", why: f.why, message: f.message, pdfNoXml: f.reason === "NO_DATA" && /\.pdf$/i.test(f.name) }))] : [];
 
@@ -157,6 +169,7 @@ export default function ZeroDataEntryXmlMonth({ promiseLang = "ar" }: { promiseL
     <main className="zx" dir="rtl" lang="ar">
       <header className="zx-head">
         <PageIntro title="فواتير الشهر الإلكترونية" summary="مجاني الآن على ملفات شهرك، والبيع لم يُفتح بعد." />
+        {promiseLang !== "ar" && <p className="zx-lang-note" data-arabic-only={promiseLang} lang={promiseLang} dir={promiseLang === "en" ? "ltr" : "rtl"}>{ARABIC_ONLY_NOTE[promiseLang]}</p>}
         <p className="zx-promise" data-promise={promiseLang} lang={promiseLang} dir={promiseLang === "en" ? "ltr" : "rtl"}>{XML_PROMISE[promiseLang]}</p>
       </header>
 
@@ -209,6 +222,15 @@ export default function ZeroDataEntryXmlMonth({ promiseLang = "ar" }: { promiseL
               </details>
             )}
           </section>
+
+          {twins.length > 0 && (
+            <section className="zx-block" data-duplicates>
+              <h2>{twins.length === 1 ? "فاتورة رُفعت أكثر من مرة" : `${twins.length} فواتير رُفعت أكثر من مرة`}</h2>
+              <ul className="zx-notes">{twins.map(d => (
+                <li key={d.files.join("|")} data-duplicate={d.invoice ?? d.files[0]}><b>{d.invoice ?? d.files[0]}</b>{d.seller && <> · <bdi>{d.seller}</bdi></>}: الملف نفسه {d.files.length === 2 ? "مرتين" : `${d.files.length} مرات`} (<span dir="ltr">{d.files.join("، ")}</span>). احتفظ بنسخة واحدة ولا تدفعها مرتين، ولا يلزم أن تراسل المورد.</li>
+              ))}</ul>
+            </section>
+          )}
 
           {view.questions.length > 0 && (
             <section className="zx-block" data-questions>

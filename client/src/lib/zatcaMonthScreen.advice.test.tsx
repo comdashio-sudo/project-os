@@ -1,0 +1,47 @@
+// @vitest-environment node
+// Where no riyals can be put on a difference, the screen never says «المبلغ صحيح», and a file uploaded twice asks nothing of the supplier (critic
+// 2026-12-26, reproduced with made-up files: scripts/zatca-advice-sample.mts).
+import { describe, expect, it } from "vitest";
+import files from "../../../scripts/zde-xml-screen/advice-files.json";
+import { checkMonth, monthView } from "../../../server/zatcaMonth";
+import { duplicatesOf, invoiceRows, sar } from "./zatcaMonthScreen";
+
+const month = async () => {
+  const { report, workbook } = await checkMonth((files as { name: string; base64: string }[]).map(f => ({ name: f.name, bytes: Buffer.from(f.base64, "base64") })));
+  return monthView(report, workbook, "x.xlsx");
+};
+
+describe("advice the data supports", () => {
+  it("the same invoice uploaded twice: one copy to keep, no row to send back and no message to the supplier", async () => {
+    const view = await month();
+    expect(duplicatesOf(view.faults as never)).toEqual([{ invoice: "D-501", seller: "مؤسسة الاختبار", files: ["D-501.xml", "D-501 (2).xml"] }]);
+    const rows = invoiceRows(view.faults as never);
+    expect(rows.some(r => r.invoice === "D-501" || r.files.includes("D-501.xml"))).toBe(false);
+    expect(rows.every(r => !/مكررة/.test(r.message))).toBe(true);
+  });
+  it("one number on two invoices with other amounts: the amount is open, and the message asks which one stands", async () => {
+    const row = invoiceRows((await month()).faults as never).find(r => r.invoice === "N-610")!;
+    expect(row.amount).toBe(0);
+    expect(row.amountKnown).toBe(false);
+    expect(row.message).toMatch(/فاتورتان برقم N-610 بمبلغين مختلفين \([\d,.]+ و[\d,.]+\)/);
+    expect(row.message).toContain("تأكيد الصحيحة منهما");
+  });
+  it("a dollar invoice whose SAR VAT is its dollar figure, with no rate in the file: the amount is open, never «right»", async () => {
+    const view = await month();
+    const row = invoiceRows(view.faults as never).find(r => r.invoice === "U-720")!;
+    expect(row.causes.map(c => c.lead.code)).toEqual(["VAT_TOTALS_SAME"]);
+    expect(row.amountKnown).toBe(false);
+    expect(view.questions.some(q => q.code === "VAT_TOTAL_NO_RATE" && q.files.includes("U-720.xml"))).toBe(true);
+  });
+  it("the same with the rate 3.75 in the file: the riyals the SAR total is short by", async () => {
+    const row = invoiceRows((await month()).faults as never).find(r => r.invoice === "U-721")!;
+    const lead = row.causes.find(c => c.lead.code === "VAT_TOTAL_TAX_CURRENCY")!.lead;
+    expect(Number(lead.should)).toBeCloseTo(Number(lead.says) * 3.75, 2);
+    expect(row.amountKnown).toBe(true);
+    expect(sar(row.amount)).toBe(sar(Math.round((Number(lead.should) - Number(lead.says)) * 100)));
+  });
+  it("a fault that says nothing of the money, like a rate written wrong, keeps «المبلغ صحيح»", async () => {
+    const view = (await import("../../../scripts/zde-xml-screen/view.json")).default as unknown as { faults: never };
+    expect(invoiceRows(view.faults).find(r => r.invoice === "MD-1181")!.amountKnown).toBe(true);
+  });
+});

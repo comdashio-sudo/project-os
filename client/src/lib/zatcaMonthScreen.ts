@@ -4,7 +4,12 @@
 import { formatNumber } from "@/components/ds/format";
 export type Finding = { level: "fault" | "question"; notice?: true; more?: string[]; code: string; files: string[]; seller?: string; invoice?: string; ar: string; says?: string; should?: string };
 export type Cause = { lead: Finding; follows: Finding[] };
-export type InvoiceRow = { key: string; invoice?: string; seller?: string; files: string[]; causes: Cause[]; amount: number; vat: number; rounding: boolean; withVat: boolean; message: string };
+export type InvoiceRow = { key: string; invoice?: string; seller?: string; files: string[]; causes: Cause[]; amount: number; vat: number; rounding: boolean; withVat: boolean; message: string;
+  /** false when a difference can't be put in riyals here (one number with two amounts, a VAT total in SAR that can't be checked): the row then never says
+   *  «المبلغ صحيح» (critic 2026-12-26) */
+  amountKnown: boolean };
+/** The same invoice uploaded more than once: one copy to keep and nothing to ask the supplier (critic 2026-12-26). */
+export type Duplicate = { invoice?: string; seller?: string; files: string[] };
 
 const cents = (v?: string) => (v !== undefined && /^-?\d+(\.\d+)?$/.test(v) ? Math.round(Number(v) * 100) : null);
 const delta = (f: Finding) => { const a = cents(f.says), b = cents(f.should); return a === null || b === null ? null : Math.abs(a - b); };
@@ -39,6 +44,8 @@ export function words(ar: string) {
   const text = ar.replace(/\s*\[[^\]]+\]\s*$/, "").replace(/: المحسوب [^\s]+ والمكتوب [^\s(]+/, "");
   return { text, rule };
 }
+/** the amounts written after the finding's colon («رقم فاتورة واحد بأرقام مختلفة: 12019.57 / 22137.81») */
+const amountsIn = (ar: string) => (ar.split(": ").slice(1).join(": ").match(/-?\d+(?:\.\d+)?/g) ?? []).map(v => money(v));
 /** the cause in plain words for the folded line (the engine's full sentence and rule stay in the detail) */
 const PLAIN: Record<string, (f: Finding) => string> = {
   LINE_NET: f => `${/^(السطر \d+)/.exec(f.ar)?.[1] ?? "سطر"}: صافيه محسوب خطأ`, LINE_VAT: f => `${/^(السطر \d+)/.exec(f.ar)?.[1] ?? "سطر"}: ضريبته محسوبة خطأ`,
@@ -47,12 +54,30 @@ const PLAIN: Record<string, (f: Finding) => string> = {
   BEFORE_VAT: () => "المبلغ قبل الضريبة محسوب خطأ", VAT_TAXABLE: () => "المبلغ الخاضع للضريبة خطأ", VAT_AMOUNT: () => "الضريبة محسوبة خطأ",
   VAT_TOTAL: () => "إجمالي الضريبة لا يطابق تفصيلها", TOTAL_WITH_VAT: () => "الإجمالي شامل الضريبة محسوب خطأ", PAYABLE: () => "المبلغ المستحق محسوب خطأ",
   CATEGORY_RATE: f => (f.says && f.should ? `نسبة الضريبة مكتوبة ${Number(f.says)}% والصحيح ${Number(f.should)}%` : "نسبة الضريبة لا تناسب فئتها"),
+  SAME_NUMBER_DIFFERENT: f => { const n = amountsIn(f.ar); return `رقم واحد على فاتورتين بمبلغين مختلفين${n.length > 1 ? `: ${n.join(" و")}` : ""}`; },
+  VAT_TOTALS_SAME: () => "ضريبتها بالريال مكتوبة بالرقم نفسه الذي بعملة الفاتورة",
 };
 export const plain = (f: Finding) => PLAIN[f.code]?.(f) ?? words(f.ar).text;
 const of = (items: Finding[], code: string) => items.find(f => f.code === code);
+/** Faults that say nothing about the money: a field, a code, a form or a rate written wrong while every total adds up. Any other fault with no figures
+ *  of its own leaves the amount open, so its row says «المبلغ غير مؤكد», never «المبلغ صحيح». */
+const NOT_MONEY = new Set(["CATEGORY_RATE", "CATEGORY_CODE", "S_WITH_REASON", "EXEMPTION_CODE", "O_WITH_OTHER_ALLOWANCE", "SELLER_VAT_FORM", "BUYER_VAT_FORM",
+  "SELLER_ID", "BUYER_ID", "PROFILE", "UUID_FORM", "ISSUE_DATE_FUTURE", "TIME_FORM", "EXPORT_SELF_BILLED", "SIMPLIFIED_FLAGS", "ICV_FORM", "PIH_FORM", "PIH_LENGTH",
+  "MIME_CODE", "ADDRESS_FORM", "COUNTRY_CODE", "DATE_FORM", "PAYMENT_MEANS", "PERCENT_FORM", "INDICATOR_FORM", "CHARGE_CODE", "PREPAY_TYPE", "ITEM_NAME",
+  "CONTACT_FORM", "QR_READ", "QR_SELLER_VAT", "SELLER_IS_BUYER", "RATE_FIVE",
+  // a category with no line in the breakdown, alone: had it carried VAT, the VAT totals would differ and the row would have riyals
+  "VAT_CATEGORY_MISSING"]);
+/** a missing field that carries money (a VAT total, the tax currency or its rate) leaves the amount open too */
+const MONEY_RULES = /\[(BR-53|BR-KSA-68|BR-KSA-87|BR-1[2-5]|BR-CO-1[3-6])\]/;
+const moneyOpen = (f: Finding) => delta(f) === null && (f.code === "MISSING_FIELD" ? MONEY_RULES.test(f.ar) : !NOT_MONEY.has(f.code));
+export const isDuplicate = (f: Finding) => f.code === "DUPLICATE";
+/** each invoice uploaded more than once, with its files */
+export function duplicatesOf(faults: Finding[]): Duplicate[] {
+  return faults.filter(isDuplicate).map(f => ({ invoice: f.invoice, seller: f.seller, files: f.files }));
+}
 export function invoiceRows(faults: Finding[]): InvoiceRow[] {
   const by = new Map<string, Finding[]>();
-  for (const f of faults) { const k = f.files.join("، "); by.set(k, [...(by.get(k) ?? []), f]); }
+  for (const f of faults) { if (isDuplicate(f)) continue; const k = f.files.join("، "); by.set(k, [...(by.get(k) ?? []), f]); }
   const rows = Array.from(by.entries()).map(([key, items]) => {
     const causes = causesOf(items);
     // riyals: what the buyer would pay wrongly, from the payable or the total with VAT; a rate written wrong while the money is right is 0 riyals,
@@ -64,8 +89,14 @@ export function invoiceRows(faults: Finding[]): InvoiceRow[] {
     const vatF = of(items, "VAT_TOTAL"); const vat = (vatF && delta(vatF)) ?? 0;
     const first = items[0];
     const said = causes.map(c => { const w = plain(c.lead); return c.lead.says !== undefined && c.lead.should !== undefined ? `${w} (في الفاتورة ${money(c.lead.says)} والصحيح ${money(c.lead.should)})` : w; });
-    const message = `السلام عليكم، في فاتورتكم رقم ${first.invoice ?? key}: ${said.join("؛ و")}. نرجو إرسال إشعار دائن أو مدين يصححها، أو فاتورة مصححة. وشكراً لكم.`;
-    return { key, invoice: first.invoice, seller: first.seller, files: first.files, causes, amount, vat, withVat: Boolean(pay && delta(pay)), rounding: amount > 0 && amount <= 2 && sizes.every(d => d <= 2), message };
+    const twice = of(items, "SAME_NUMBER_DIFFERENT"); const shown = twice ? amountsIn(twice.ar) : [];
+    // one number on two invoices with other figures: which one stands is the supplier's to say, before anything is paid
+    const message = twice && causes.length === 1
+      ? `السلام عليكم، وصلتنا منكم فاتورتان برقم ${first.invoice ?? key} بمبلغين مختلفين${shown.length > 1 ? ` (${shown.join(" و")})` : ""}. نرجو تأكيد الصحيحة منهما، وإلغاء الأخرى بإشعار دائن. وشكراً لكم.`
+      : `السلام عليكم، في فاتورتكم رقم ${first.invoice ?? key}: ${said.join("؛ و")}. نرجو إرسال إشعار دائن أو مدين يصححها، أو فاتورة مصححة. وشكراً لكم.`;
+    // a category whose rate alone is written wrong leaves its taxable amount and VAT without lines: those follow from the rate, as for the riyals above
+    const amountKnown = amount > 0 || !items.filter(f => !(rateOnly && CATEGORY.has(f.code))).some(moneyOpen);
+    return { key, invoice: first.invoice, seller: first.seller, files: first.files, causes, amount, vat, withVat: Boolean(pay && delta(pay)), rounding: amount > 0 && amount <= 2 && sizes.every(d => d <= 2), message, amountKnown };
   });
   // largest first; a halala or two at the end
   return rows.sort((a, b) => Number(a.rounding) - Number(b.rounding) || b.amount - a.amount);

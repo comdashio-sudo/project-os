@@ -85,6 +85,9 @@ for (const width of [360, 1440]) {
     await page.goto(`http://localhost:${server.address().port}/?promise=${lang}`);
     const p = await page.textContent(`[data-promise=${lang}]`);
     if (!p || !/99/.test(p)) fail("promise without its price", lang, width);
+    // a visitor who chose English or Urdu is told, in their language, that the results are in Arabic for now (critic 2026-12-26)
+    const note = await page.locator("[data-arabic-only]").textContent().catch(() => null);
+    if (lang === "ar" ? note !== null : !note || !(lang === "en" ? /Arabic for now/ : /عربی میں/).test(note)) fail("the Arabic-for-now note", lang, width, note);
     await page.locator(".zx-head").screenshot({ path: path.join(out, `promise-${lang}-${width}.png`) });
   }
   await ctx.close();
@@ -127,6 +130,32 @@ for (const width of [360, 1440]) {
   if (!gone || !line.includes(serverView.countsLine.ar)) fail("without createImageBitmap and OffscreenCanvas the counts differ from the server's", gone, line);
   if (errs.length) fail("page errors without createImageBitmap", errs);
   console.log("no createImageBitmap/OffscreenCanvas:", line);
+  await ctx.close();
+}
+// advice the data supports (critic 2026-12-26, scripts/zatca-advice-sample.mts): a file uploaded twice is one copy to keep, with no row to send back and no
+// supplier message; a row whose difference can't be put in riyals says «المبلغ غير مؤكد», never «المبلغ صحيح»
+for (const width of [360, 1440]) {
+  const ctx = await browser.newContext({ viewport: { width, height: width < 600 ? 780 : 900 }, deviceScaleFactor: width < 600 ? 2 : 1, locale: "ar-SA" });
+  const page = await ctx.newPage(); const errs = []; page.on("pageerror", e => errs.push(String(e)));
+  await page.goto(`http://localhost:${server.address().port}/`);
+  const own = JSON.parse(fs.readFileSync(new URL("./advice-files.json", import.meta.url), "utf8")).map(f => ({ name: f.name, mimeType: "application/xml", buffer: Buffer.from(f.base64, "base64") }));
+  await page.setInputFiles('[data-cta="zx-own"] input[type="file"]', own); await page.waitForSelector("[data-counts]", { timeout: 15000 });
+  const got = await page.evaluate(() => {
+    const row = inv => document.querySelector(`[data-faults] [data-invoice="${inv}"]`);
+    const badge = inv => row(inv)?.querySelector(".zx-amount")?.textContent ?? null;
+    return { dup: [...document.querySelectorAll("[data-duplicates] [data-duplicate]")].map(e => e.getAttribute("data-duplicate")), dupText: document.querySelector("[data-duplicates]")?.textContent ?? "",
+      dupRow: Boolean(row("D-501")), dupCopy: document.querySelectorAll("[data-duplicates] .zx-copy").length, n610: badge("N-610"), u720: badge("U-720"), u721: badge("U-721"),
+      back: document.querySelector('[data-fig="back"] b')?.textContent, fine: document.querySelector('[data-fig="fine"] b')?.textContent,
+      wide: document.documentElement.scrollWidth > innerWidth + 1 };
+  });
+  console.log(width, "advice", JSON.stringify({ ...got, dupText: undefined }));
+  if (got.dup.join() !== "D-501" || !/احتفظ بنسخة واحدة ولا تدفعها مرتين/.test(got.dupText) || got.dupRow || got.dupCopy) fail("the file uploaded twice", width, got);
+  if (got.n610 !== "المبلغ غير مؤكد" || got.u720 !== "المبلغ غير مؤكد") fail("«المبلغ صحيح» where the amount is open", width, got);
+  if (!/ريال/.test(got.u721 ?? "")) fail("the dollar invoice with a rate has its riyals", width, got);
+  if (got.back !== "3" || got.fine !== "1") fail("the figures with a duplicate", width, got);
+  if (got.wide || errs.length) fail("advice screen", width, got.wide, errs);
+  await page.locator("[data-duplicates]").screenshot({ path: path.join(out, `duplicates-ar-${width}.png`) });
+  await page.locator('[data-faults] [data-invoice="N-610"]').click(); await page.locator('[data-faults] [data-invoice="N-610"]').screenshot({ path: path.join(out, `same-number-ar-${width}.png`) });
   await ctx.close();
 }
 await browser.close(); server.close();
