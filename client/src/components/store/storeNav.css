@@ -8,15 +8,19 @@
 .sl-prod{border:1px solid var(--dashio-aqua,#2ED3C6);color:#fff}
 [dir=ltr] .sl-back svg{transform:scaleX(-1)}
 /* every section carries its family's colour as a dot, so the bar is also the store's colour key */
-.sl-nav [data-need],.sl-walk{--dot:#6B7F99}
-.sl-nav [data-need=engineering],.sl-walk[data-need=engineering]{--dot:#2ED3C6}
-.sl-nav [data-need=business],.sl-walk[data-need=business]{--dot:#9BE36B}
-.sl-nav [data-need=automation],.sl-walk[data-need=automation]{--dot:#6FC3FF}
-.sl-nav [data-need=agents],.sl-walk[data-need=agents]{--dot:#FFB27A}
-.sl-nav [data-need=careers],.sl-walk[data-need=careers]{--dot:#FFA6CB}
-.sl-nav [data-need=education],.sl-walk[data-need=education]{--dot:#F2D46B}
-.sl-nav [data-need] i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--dot)}
-.sl-nav [data-need] small{font-size:11.5px;color:var(--sl-mute,#7E91AA)}
+.sl-nav [data-section],.sl-walk{--dot:#6B7F99}
+/* each section's colour is the front's tile colour (storeFront.css, .sf-tile[data-category]) */
+.sl-nav [data-section=ai],.sl-walk[data-section=ai]{--dot:#6FC3FF}
+.sl-nav [data-section=commerce],.sl-walk[data-section=commerce]{--dot:#5EE3A1}
+.sl-nav [data-section=files],.sl-walk[data-section=files]{--dot:#2ED3C6}
+.sl-nav [data-section=code],.sl-walk[data-section=code]{--dot:#F5A35C}
+.sl-nav [data-section=learning],.sl-walk[data-section=learning]{--dot:#F59EC2}
+.sl-nav [data-section=design],.sl-walk[data-section=design]{--dot:#F5C451}
+.sl-nav [data-section=engineering],.sl-walk[data-section=engineering]{--dot:#C9D8EC}
+.sl-nav [data-section=invest],.sl-walk[data-section=invest]{--dot:#B7E36B}
+.sl-nav [data-section=life],.sl-walk[data-section=life]{--dot:#FF8FA6}
+.sl-nav [data-section] i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--dot)}
+.sl-nav [data-section] small{font-size:11.5px;color:var(--sl-mute,#7E91AA)}
 .sl-nav-sections{display:none;gap:6px;margin:0;padding:4px 0;list-style:none;min-width:0;margin-inline-start:auto}
 .sl-nav-sections a,.sl-nav-pick ul a{display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:0 12px;border:1px solid var(--sl-line,#1E3352);border-radius:999px;color:var(--sl-soft,#C9D5E5);font-size:13.5px;white-space:nowrap;text-decoration:none}
 .sl-nav [aria-current]{border-color:var(--dot);color:#fff;background:color-mix(in srgb,var(--dot) 20%,transparent)}
@@ -28,7 +32,9 @@
 .sl-nav-pick summary b{font-weight:700;color:var(--dashio-aqua,#2ED3C6)}
 .sl-nav-pick ul{position:absolute;inset-inline:12px;top:calc(100% + 6px);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0;padding:12px;list-style:none;background:#0F2240;border:1px solid var(--sl-line,#1E3352);border-radius:16px;box-shadow:0 18px 40px -12px rgba(0,0,0,.6);z-index:40}
 .sl-nav-pick ul a{display:flex;width:100%;min-height:46px;border-radius:12px}
-@media (min-width:900px){.sl-nav-sections{display:flex}.sl-nav-pick{display:none}}
+/* nine names side by side need a wide screen; below it they sit behind «الأقسام», three to a row from a tablet up */
+@media (min-width:760px){.sl-nav-pick{position:relative}.sl-nav-pick ul{inset-inline:auto 0;width:min(680px,calc(100vw - 24px));grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (min-width:1600px){.sl-nav-sections{display:flex}.sl-nav-pick{display:none}}
 /* on a try page the bar is the page's own sticky top, on the store's navy whatever the page's own colours */
 .sl-trybar{position:sticky;top:0;z-index:30;background:#0B1A2E;border-bottom:1px solid #1E3352}
 .sl-trybar .sl-nav{border-top:0}
@@ -46,4 +52,3 @@
 @media (max-width:560px){.sl-walk>div{grid-template-columns:1fr}.sl-walk-card[data-side=next]{text-align:start}}
 /* a try page's bar on a phone keeps the two ways back only, so it stays one row: the sections are on the product page one tap away */
 @media (max-width:560px){.sl-trybar .sl-nav-pick,.sl-trybar .sl-back small{display:none}}
-.sl-nav-pick ul .sl-nav-soon{display:flex;align-items:center;gap:7px;width:100%;min-height:46px;padding:0 12px;border:1px dashed var(--sl-line,#1E3352);border-radius:12px;color:var(--sl-mute,#7E91AA);font-size:13.5px;cursor:default}
