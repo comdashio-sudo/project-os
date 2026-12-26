@@ -44,16 +44,22 @@ try {
 
   await page.goto(`${base}/products/zero-data-entry`, { waitUntil: "domcontentloaded" });
   check("a visitor with no account (a fresh browser, no session cookie)", !(await context.cookies()).some(c => c.name === "app_session_id"));
-  await page.locator('[data-cta="try-tool"]').first().click();
+  // the store page drawn at build time (#store-first-paint) covers the live one until the live page has drawn itself, and a press on it does nothing
+  // (live run 2026-12-26 08:12, store-speed on test/early-input: the press waited 30 s on the product page). Press once the live page is there.
+  const drawnGone = await page.waitForSelector("#store-first-paint", { state: "detached", timeout: 45_000 }).then(() => true, () => false);
+  check("the live product page took over from the drawn copy", drawnGone);
+  await page.locator('[data-cta="try-tool"]').first().click().catch(() => undefined);
   await page.waitForURL(/\/zero-data-entry\/xml$|\/login/, { timeout: 30_000 }).catch(() => undefined);
   check("the product page's press opens the e-invoice checker, with no sign-in", /\/zero-data-entry\/xml$/.test(page.url()), page.url());
   await page.waitForLoadState("networkidle").catch(() => undefined);
+  await page.waitForSelector("[data-cta=zx-sample]", { timeout: 45_000 }).catch(() => undefined); // the checker's own code loads after the page
   const firstScreen = await page.evaluate(() => [document.querySelector("[data-cta=zx-sample]"), document.querySelector("[data-cta=zx-own] button")].map(e => (e ? Math.round(e.getBoundingClientRect().bottom) : null)));
   check("the first screen has both ways in: the visitor's own files and the try-out month", firstScreen.every(b => b !== null && b <= 844), firstScreen);
   check("the page says the check runs on the device and the files never leave it", /لا تغادر ملفاتك جهازك/.test(await page.locator("[data-takes]").innerText().catch(() => "")));
 
   watching = true;
-  await page.locator('[data-cta="zx-sample"]').click();
+  const pressed = await page.locator('[data-cta="zx-sample"]').click({ timeout: 30_000 }).then(() => true, () => false);
+  check("the try-out month's button can be pressed", pressed);
   await page.waitForSelector("[data-counts]", { timeout: 60_000 }).catch(() => undefined);
   const got = await page.evaluate(() => ({
     figs: Object.fromEntries([...document.querySelectorAll("[data-figures] > div")].map(d => [d.getAttribute("data-fig"), d.querySelector("b")?.textContent?.trim()])),
