@@ -286,7 +286,29 @@
   var UR_DELIV = new RegExp(UR('ڈیلیوری|ڈلیوری|ترسیل|سپلائی')), UR_NOW = new RegExp(UR('فوری|اسی دن|آج ہی')), UR_PAY = new RegExp(UR('ادائیگی|ادائگی|پیمنٹ|ادھار|کریڈٹ')),
     UR_CASH = new RegExp(UR('نقد|کیش|پیشگی|ڈیلیوری پر')), UR_WAR = new RegExp(UR('وارنٹی|گارنٹی|ضمانت')), UR_VAT = new RegExp(UR('ٹیکس|وی اے ٹی')),
     UR_EXCL = new RegExp(UR('شامل نہیں|نہیں|بغیر|علاوہ|الگ سے|اضافی|سے پہلے')), UR_HEAD = new RegExp(UR('کوٹیشن|قیمت نامہ|السلام علیکم|محترم')), UR_INCL = new RegExp(UR('سمیت|شامل|کے ساتھ'));
+  /** The terms of a line, one clause at a time: «Delivery in 5 days, payment after 30 days» gives each word its own number (critic 2026-12-26:
+      the payment took the delivery's 5). A clause ends at , ; ، ؛ or a full stop, and before و/and that starts another term. */
+  var TERM_START = /^(?:و\s*)?(?:ال)?(?:دفع|سداد|توريد|توصيل|تسليم|ضمان|كفاله|ضريبه)|^(?:and\s+)?(?:payment|pay|delivery|lead\s*time|shipping|warranty|guarantee|vat|validity|valid)\b/;
+  function clauses(line) {
+    var parts = String(line || '').split(/[;،؛\n]|,(?!\d{3}(?:\D|$))|\.(?=\s|$)/), out = [];
+    parts.forEach(function (p) {
+      var words = p.trim().split(/\s+/).filter(Boolean), cur = [];
+      words.forEach(function (w, k) {
+        var rest = DK.norm(words.slice(k).join(' '));
+        if (k > 0 && cur.length && TERM_START.test(rest) && !/^(?:و\s*)?(?:ال)?ضريبه|^(?:and\s+)?vat\b/.test(rest) || (k > 0 && cur.length && /^(?:و|and)$/i.test(w) && TERM_START.test(DK.norm(words.slice(k + 1).join(' '))))) { out.push(cur.join(' ')); cur = []; }
+        cur.push(w);
+      });
+      if (cur.length) out.push(cur.join(' '));
+    });
+    return out.filter(function (c) { return /\p{L}|\d/u.test(c); });
+  }
   function readMeta(line, meta) {
+    var cs = clauses(line);
+    if (cs.length <= 1) return readMeta1(line, meta);
+    var hit = false; cs.forEach(function (c) { if (readMeta1(c, meta)) hit = true; });
+    return hit;
+  }
+  function readMeta1(line, meta) {
     var s = DK.norm(prep(line)), raw = DK.latinDigits(line), n = (raw.match(/\d+(\.\d+)?/) || [])[0], v = n ? DK.num(n, null) : null;
     var hit = false, en = function (re) { return re.test(' ' + s + ' '); };
     var vatWord = /(ضريب|vat\b|tax\b)/.test(s) || UR_VAT.test(s);
@@ -299,11 +321,14 @@
     if (/(توصيل|تسليم|توريد|delivery|lead ?time|shipping|يسلم|نوصل|مده التنفيذ)/.test(s) || UR_DELIV.test(s)) {
       if (v !== null && unitM) { meta.deliveryDays = Math.max(0, Math.round(v * mult(1) * 10) / 10); hit = true; }
       else if (/(يومين|two days)/.test(s)) { meta.deliveryDays = 2; hit = true; }
+      else if (/(اسبوعين|two weeks)/.test(s)) { meta.deliveryDays = 14; hit = true; }
+      else if (/(شهرين|two months)/.test(s)) { meta.deliveryDays = 60; hit = true; }
       else if (/(فوري|نفس يوم|في يوم|immediate|same day|today|فورا)/.test(s) || UR_NOW.test(s)) { meta.deliveryDays = 0; hit = true; }
     }
     if (/(دفع|سداد|payment|credit|اجل|تسهيلات|terms|الدفع)/.test(s) || UR_PAY.test(s)) {
       if (v !== null && unitM) { meta.paymentDays = Math.round(v * mult(1)); hit = true; }
       else if (/(نقد|كاش|cash|مقدم|advance|upfront|عند استلام|on delivery|cod)/.test(s) || UR_CASH.test(s)) { meta.paymentDays = 0; hit = true; }
+      else if (/(شهرين|two months)/.test(s)) { meta.paymentDays = 60; hit = true; }
     }
     var war = /(ضمان|كفاله|warranty|guarantee)/.test(s) || UR_WAR.test(s);
     if (war && v !== null && /(شهر|اشهر|month|سنه|سنوات|سنتين|عام|اعوام|year|years|يوم|ايام|day|سال|ماہ|مہین|دن)/.test(s)) {
@@ -314,7 +339,46 @@
     return hit;
   }
   /** One free-text line → item or null. Accepts "name qty price", "name qty unit × price", "name | qty | price | total". */
+  /** A plain figure as a supplier writes it in text: 5000, 5,000, 2.38, 1,950.50. Anything else (1.250 or 12,5) is not read here. */
+  function plainNum(t) {
+    var x = DK.latinDigits(String(t || '')).trim();
+    if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(x)) return Number(x.replace(/,/g, ''));
+    if (/^\d+(\.\d+)?$/.test(x)) return Number(x);
+    return null;
+  }
+  function unitKey(w) { var n = DK.norm(DK.latinDigits(String(w || ''))).replace(/[.)]+$/, ''); return SYN[n] || AFTER_NUM[n] || SYN[stem(n)] || n; }
+  var PER_WORD = '(?:\\/|per|لكل|للـ?|لل|ل|فی|في)';
+  var THOUSAND = /^(?:thousand|1000|1,000|الف|ألف|الالف|الألف|ہزار)$/;
+  /** Each number by its own word (critic 2026-12-26): «10 ton, 320 per ton», «5,000 kg - 2.38 SR/kg», «3000 pcs, SR 1950 per thousand»,
+      «40 pails, 5,000 total». A price per another unit than the quantity's (kg against ton) is not converted here: the line stays unread. */
+  function perLine(line) {
+    var s = DK.latinDigits(String(line || '')).replace(/[\u200c-\u200f]/g, '').trim(), CUR = '(?:SAR|SR|ريال|ر\\.?\\s?س\\.?|ریال)?';
+    var m = s.match(new RegExp('^(.*?\\p{L}.*?)[\\s:,،\\-–]+(\\d[\\d,.]*)\\s*(\\p{L}[\\p{L}.]*)?[\\s,،\\-–]+' + CUR + '\\s*(\\d[\\d,.]*)\\s*' + CUR + '\\s*' + PER_WORD + '\\s*(\\p{L}[\\p{L}.]*|1,?000)\\s*$', 'iu'));
+    if (m) {
+      var qty = plainNum(m[2]), price = plainNum(m[4]), u = m[3] || '', per = m[5];
+      if (!(qty > 0) || !(price > 0)) return null;
+      if (THOUSAND.test(DK.norm(per))) { if (!u) return null; price = price / 1000; }
+      else if (!u) u = per;
+      else if (unitKey(u) !== unitKey(per)) return null;
+      return { name: m[1].replace(/[\s:,\-–]+$/, '').trim(), unit: u, qty: qty, price: price, total: Math.round(qty * price * 100) / 100 };
+    }
+    var t = s.match(new RegExp('^(.*?\\p{L}.*?)[\\s:,،\\-–]+(\\d[\\d,.]*)\\s*(\\p{L}[\\p{L}.]*)[\\s,،\\-–]+' + CUR + '\\s*(\\d[\\d,.]*)\\s*' + CUR + '\\s*(?:total|in total|الاجمالي|الإجمالي|اجمالي|إجمالي|المجموع|کل)\\s*$', 'iu'));
+    if (t) {
+      var q2 = plainNum(t[2]), tot = plainNum(t[4]);
+      if (!(q2 > 0) || !(tot > 0)) return null;
+      return { name: t[1].replace(/[\s:,\-–]+$/, '').trim(), unit: t[3], qty: q2, price: tot / q2, total: tot };
+    }
+    return null;
+  }
   function parseLine(line) {
+    // a figure in brackets is part of the name («cable 2.5mm 30 rolls (100 mtr) 109.25»: 30 rolls, not 100), never the quantity
+    var held = [];
+    var bare = String(line || '').replace(/\(([^()]*\d[^()]*)\)/g, function (x) { held.push(x); return ' '; }).replace(/\s{2,}/g, ' ');
+    var it = perLine(bare) || parseLine2(bare);
+    if (it && held.length) it.name = (it.name + ' ' + held.join(' ')).trim();
+    return it;
+  }
+  function parseLine2(line) {
     var eqm = DK.latinDigits(String(line || '')).match(/^(.*[×x*]\s*\d[\d.,٫٬]*\s*(?:ر\.?\s?س\.?|ريال|ریال|SAR|SR)?)\s*=\s*(\d[\d.,٫٬]*)\s*(?:ر\.?\s?س\.?|ريال|ریال|SAR|SR)?\s*$/i);
     if (eqm) { var it0 = parseLine0(eqm[1]); if (it0) { var rt = DK.readTyped(eqm[2]), tts = rt.value !== null && rt.value !== undefined ? [rt.value] : rt.ambiguous ? [rt.dot, rt.comma] : []; tts.forEach(function (tt) { if (Math.abs(it0.qty * it0.price - tt) <= 0.011) it0.total = tt; }); } return it0; }
     return parseLine0(line);
@@ -1209,6 +1273,7 @@
   // when they lean one way and no money cell disagrees (quality 2026-12-25: a size in a name, «Gypsum board 12.5 mm», read
   // «Sand | 3 m3 | 1.200 | 3.600» as 1.2). Names, units, dates and codes never vote; a quantity is at most a hint. When nothing settles
   // it and a money or quantity cell reads two ways, the quote asks once («1.200 تعني 1200 أم 1.2؟») and the answer reads every line.
+  var SUMMARY_START = /^(?:الاجمالي|اجمالي|المجموع|مجموع|الصافي|صافي|grand total|sub ?total|subtotal|total|net total|ضريبه|الضريبه|vat|tax|خصم|الخصم|discount|تخفيض|توصيل|التوصيل|delivery|shipping|شحن|الشحن|نقل|کل|ٹیکس|رعایت|ڈیلیوری)(?=[\s:%\d(]|$)/;
   function proveQuote(input, opts) {
     opts = opts || {};
     var raws = String(input || '').split(/\r?\n/);
@@ -1306,10 +1371,17 @@
       if (gap === null || Math.abs(a.n - sum - adj) < Math.abs(gap)) gap = a.n - sum - adj;
     });
     var cands = out.filter(function (l) { return l.kind === 'cand' && !l.settled; });
+    // every other line with a figure that is not a total, a VAT, a discount or delivery line, nor a line of terms, is shown to the buyer as
+    // not read: nothing drops out of a quote unseen (critic 2026-12-26: two paint lines fell out with no warning)
+    var unread = out.filter(function (l) {
+      if ((l.kind !== 'text' && l.kind !== 'meta') || !/\d/.test(l.raw)) return false;
+      var w = DK.norm(String(l.raw).replace(/\t/g, ' ')).trim().replace(/^\d+\s+/, '');
+      return !SUMMARY_START.test(w) && !readMeta(l.raw, {});
+    }).map(function (l) { return l.i; });
     var settled = !!match && !needOrder && proven.every(function (l) { return l.settled; }) && nP > 0;
     // a settled quote has nothing left to ask: its other lines are listed apart («لم نضفها»), one tap adds one
     return { lines: out, cellRaws: cellRaws, numStyle: style, numStyleBy: by, order: order, needOrder: needOrder, sum: sum, total: match, settled: settled, gap: match ? 0 : gap, hasTotal: targets.length > 0, targets: targets,
-      asks: settled ? [] : cands.map(function (l) { return l.i; }), left: settled ? cands.map(function (l) { return l.i; }) : [] };
+      asks: settled ? [] : cands.map(function (l) { return l.i; }), left: settled ? cands.map(function (l) { return l.i; }) : [], unread: unread };
   }
 
   function sample(key, lang) {

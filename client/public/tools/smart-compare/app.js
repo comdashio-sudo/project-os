@@ -168,6 +168,7 @@ Object.assign(ar, {
   pvProven: n => linesAr(n) + ' ثابتة بالحساب: الكمية × السعر = إجمالي السطر',
   pvLeft: n => 'لم نضفها (' + linesAr(n) + ')',
   pvLeftSub: 'ليست ضمن مجموع العرض. اضغط سطراً إن كان بنداً.',
+  pvUnread: n => (n === 1 ? 'سطر فيه رقم لم أقرأه' : n === 2 ? 'سطران فيهما أرقام لم أقرأهما' : n + ' أسطر فيها أرقام لم أقرأها') + '. راجعها قبل المقارنة: قد يكون العرض ناقصاً.', pvUnreadSub: 'لكل سطر: أضفه بنداً واكتب سعره، أو قل إنه ليس صنفاً.', rAdd: 'أضفه بنداً', rNeedPrice: 'اكتب كميته وسعره', pvNoPrice: n => (n === 1 ? 'بند بلا كمية أو سعر' : n === 2 ? 'بندان بلا كمية أو سعر' : n + ' بنود بلا كمية أو سعر') + '. لا يدخل المقارنة حتى تكتبهما.', holdT: 'أكمل قراءة العروض أولاً', holdPrice: (sup, n) => '«' + sup + '»: ' + (n === 1 ? 'بند بلا كمية أو سعر' : n === 2 ? 'بندان بلا كمية أو سعر' : n + ' بنود بلا كمية أو سعر'), holdUnread: (sup, n) => '«' + sup + '»: ' + (n === 1 ? 'سطر لم يُقرأ' : n === 2 ? 'سطران لم يُقرآ' : n + ' أسطر لم تُقرأ'), holdLinks: 'لم تؤكد بعد أي بند متطابق بين العروض: أكّد البطاقات في «طابق البنود».', holdSub: 'لا أعرض توصية قبل ذلك، حتى لا أوصي بعرض ناقص أو بسعر صفر.',
   pvStyleQ: (r) => '«' + r + '» في هذا العرض تعني:', pvStyleSub: 'جواب واحد يقرأ كل أرقام هذا العرض.', pvStyleWait: 'أرقام هذا العرض تُقرأ بطريقتين. أجب عن السؤال تحته، ثم نثبت البنود بحسابها.', pvStyleA: (r, v) => v,
   pvOrd: 'في هذا العرض، أي رقم هو الكمية؟',
   pvOrdQ: (q, p) => 'الكمية ' + q + ' والسعر ' + p,
@@ -194,6 +195,7 @@ Object.assign(en, {
   pvProven: n => n + (n === 1 ? ' line' : ' lines') + ' proven by the arithmetic: qty × price = line total',
   pvLeft: n => 'Not added (' + n + (n === 1 ? ' line' : ' lines') + ')',
   pvLeftSub: 'Not part of the quote total. Tap one if it is an item.',
+  pvUnread: n => (n === 1 ? 'A line with a figure I could not read' : n + ' lines with figures I could not read') + '. Check them before comparing: the quote may be incomplete.', pvUnreadSub: 'For each line: add it as an item and type its price, or say it is not an item.', rAdd: 'Add as an item', rNeedPrice: 'Type its quantity and price', pvNoPrice: n => (n === 1 ? 'An item has no quantity or price' : n + ' items have no quantity or price') + '. It stays out of the comparison until you type both.', holdT: 'Finish reading the quotes first', holdPrice: (sup, n) => '“' + sup + '”: ' + (n === 1 ? 'an item with no quantity or price' : n + ' items with no quantity or price'), holdUnread: (sup, n) => '“' + sup + '”: ' + (n === 1 ? 'a line not read' : n + ' lines not read'), holdLinks: 'No line is confirmed as the same item across quotes yet: confirm the cards in «Match items».', holdSub: 'No recommendation until then, so nothing is recommended on an incomplete quote or a zero price.',
   pvStyleQ: (r) => 'In this quote, “' + r + '” means:', pvStyleSub: 'One answer reads every number in this quote.', pvStyleWait: 'This quote’s numbers read two ways. Answer the question below, then its lines are proven by their arithmetic.', pvStyleA: (r, v) => v,
   pvOrd: 'In this quote, which number is the quantity?',
   pvOrdQ: (q, p) => 'Qty ' + q + ', price ' + p,
@@ -220,6 +222,7 @@ Object.assign(ur, {
   pvProven: n => n + ' لائنیں حساب سے ثابت: مقدار × قیمت = لائن کا کل',
   pvLeft: n => 'شامل نہیں کیں (' + n + ' لائنیں)',
   pvLeftSub: 'یہ کوٹیشن کے کل کا حصہ نہیں۔ اگر کوئی آئٹم ہے تو دبائیں۔',
+  pvUnread: n => (n === 1 ? 'ایک لائن میں عدد ہے جو میں نہیں پڑھ سکا' : n + ' لائنوں میں ایسے عدد ہیں جو میں نہیں پڑھ سکا') + '۔ موازنے سے پہلے انہیں دیکھیں: کوٹیشن نامکمل ہو سکتی ہے۔', pvUnreadSub: 'ہر لائن کے لیے: اسے آئٹم کے طور پر شامل کر کے قیمت لکھیں، یا بتائیں کہ یہ آئٹم نہیں۔', rAdd: 'آئٹم کے طور پر شامل کریں', rNeedPrice: 'اس کی مقدار اور قیمت لکھیں', pvNoPrice: n => (n === 1 ? 'ایک آئٹم کی مقدار یا قیمت نہیں' : n + ' آئٹمز کی مقدار یا قیمت نہیں') + '۔ دونوں لکھنے تک یہ موازنے میں شامل نہیں۔', holdT: 'پہلے کوٹیشنز پوری پڑھیں', holdPrice: (sup, n) => '«' + sup + '»: ' + (n === 1 ? 'ایک آئٹم بغیر مقدار یا قیمت' : n + ' آئٹمز بغیر مقدار یا قیمت'), holdUnread: (sup, n) => '«' + sup + '»: ' + (n === 1 ? 'ایک لائن نہیں پڑھی گئی' : n + ' لائنیں نہیں پڑھی گئیں'), holdLinks: 'ابھی کوئی آئٹم کوٹیشنز میں ایک جیسا تصدیق شدہ نہیں: «آئٹمز ملائیں» میں کارڈز کی تصدیق کریں۔', holdSub: 'اس سے پہلے کوئی سفارش نہیں، تاکہ نامکمل کوٹیشن یا صفر قیمت پر سفارش نہ ہو۔',
   pvStyleQ: (r) => 'اس کوٹیشن میں «' + r + '» کا مطلب:', pvStyleSub: 'ایک جواب اس کوٹیشن کے سب نمبر پڑھتا ہے۔', pvStyleWait: 'اس کوٹیشن کے نمبر دو طرح پڑھے جاتے ہیں۔ نیچے کے سوال کا جواب دیں، پھر سطریں حساب سے ثابت ہوں گی۔', pvStyleA: (r, v) => v,
   pvOrd: 'اس کوٹیشن میں مقدار کون سا نمبر ہے؟',
   pvOrdQ: (q, p) => 'مقدار ' + q + '، قیمت ' + p,
@@ -279,16 +282,18 @@ function parseSup(s) {
 }
 function readOf(s, l) {
   let r = l.read ? Object.assign({}, l.read) : null;
-  if (!r) { const it = E.parseLine(l.raw); r = it ? { name: it.name, qty: it.qty, price: it.price, unit: it.unit || '', total: it.qty * it.price } : { name: String(l.raw).replace(/\t/g, ' ').trim(), qty: 1, price: 0, unit: '', total: 0 }; }
+  if (!r) { const it = E.parseLine(l.raw); r = it ? { name: it.name, qty: it.qty, price: it.price, unit: it.unit || '', total: it.qty * it.price } : { name: String(l.raw).replace(/\t/g, ' ').trim(), qty: 0, price: 0, unit: '', total: 0 }; }
   const f = s.fix[l.i]; if (f) { r = Object.assign(r, f); r.total = (+r.qty || 0) * (+r.price || 0); }
   return r;
 }
 function buildItems(s) {
-  s.items = [];
+  s.items = []; s.noPrice = [];
   if (s.pv && s.pv.needStyle && !s.numStyle) return; // nothing of this quote counts until the buyer says how its numbers are written
   (s.pv ? s.pv.lines : []).forEach(l => {
     if (!((l.settled && !s.drop[l.i]) || s.pick[l.i])) return;
     const r = readOf(s, l);
+    // an item has a price above 0, or it is not an item yet (critic 2026-12-26: a line confirmed with no price counted as 0 and was recommended)
+    if (!(+r.price > 0) || !(+r.qty > 0)) { s.noPrice.push(l.i); return; }
     s.items.push({ name: r.name, unit: r.unit || '', qty: +r.qty || 0, price: +r.price || 0, total: s.fix[l.i] ? (+r.qty || 0) * (+r.price || 0) : (l.settled ? l.read.total : (+r.qty || 0) * (+r.price || 0)), src: l.i, proven: !!l.settled && !s.fix[l.i] });
   });
 }
@@ -358,6 +363,12 @@ function drawReadout() {
   else if (chk && chk.ok && s.items.length) h.push('<p class="pv good">✓ ' + esc(F('pvOk', s.items.length, money(chk.n))) + '</p>');
   else if (chk) h.push('<p class="pv warn">' + esc(F('pvGap', money(sum), money(chk.n), chk.gap)) + '</p>');
   else h.push('<p class="pv info">' + esc(T('pvNoTotal')) + '</p>');
+  // 1b. nothing drops out unseen: a line with a figure that was not read waits for the buyer's word, and an item with no price is not counted
+  const unread = (pv.unread || []).filter(i => !s.pick[i] && !s.drop[i]);
+  if (unread.length) {
+    h.push('<div class="pq warn" data-unread><b>' + esc(F('pvUnread', unread.length)) + '</b><span class="sub">' + esc(T('pvUnreadSub')) + '</span>' + unread.map(i => '<div class="rl"><span class="t" dir="auto">' + esc(String(pv.lines[i].raw).replace(/\t/g, '  ').trim()) + '</span><span class="row"><button type="button" class="sm" data-rpick="' + i + '">' + esc(T('rAdd')) + '</button><button type="button" class="sm ghost" data-rdrop="' + i + '">' + esc(T('rDrop')) + '</button></span></div>').join('') + '</div>');
+  }
+  if ((s.noPrice || []).length) h.push('<p class="pv warn" data-no-price>' + esc(F('pvNoPrice', s.noPrice.length)) + '</p>');
   // 2. one answer per quote when the quote does not say it: first how its numbers are written, then which number is the quantity
   if (pv.needStyle && !s.numStyle) {
     const ns = pv.needStyle;
@@ -374,15 +385,16 @@ function drawReadout() {
   const row = (l, open) => {
     const r = readOf(s, l), on = (l.settled && !s.drop[l.i]) || s.pick[l.i];
     if (open && on) return '<div class="rl open"><div class="rf"><label class="nm"><span>' + esc(T('rName')) + '</span><input class="cell" data-rf="' + l.i + '" data-k="name" value="' + esc(r.name) + '"></label>' +
-      '<label><span>' + esc(T('rQty')) + '</span><input class="cell" inputmode="decimal" data-rf="' + l.i + '" data-k="qty" value="' + esc(DK.fmt(r.qty)) + '"></label>' +
+      '<label><span>' + esc(T('rQty')) + '</span><input class="cell" inputmode="decimal" data-rf="' + l.i + '" data-k="qty" value="' + esc(r.qty ? DK.fmt(r.qty) : '') + '"></label>' +
       '<label><span>' + esc(T('rUnit')) + '</span><input class="cell" data-rf="' + l.i + '" data-k="unit" value="' + esc(r.unit || '') + '"></label>' +
-      '<label><span>' + esc(T('rPrice')) + '</span><input class="cell" inputmode="decimal" data-rf="' + l.i + '" data-k="price" value="' + esc(DK.fmt(r.price, 2)) + '"></label></div>' +
+      '<label><span>' + esc(T('rPrice')) + '</span><input class="cell" inputmode="decimal" data-rf="' + l.i + '" data-k="price" value="' + esc(r.price ? DK.fmt(r.price, 2) : '') + '"></label></div>' +
       '<div class="ra"><button type="button" class="ghost sm" data-rdrop="' + l.i + '">' + esc(T('rDrop')) + '</button><button type="button" class="sm" data-rclose>' + esc(T('rDone')) + '</button></div></div>';
-    const fig = r.price ? DK.fmt(r.qty) + (r.unit ? ' ' + r.unit : '') + ' × ' + DK.fmt(r.price, 2) : '';
+    const fig = r.price && r.qty ? DK.fmt(r.qty) + (r.unit ? ' ' + r.unit : '') + ' × ' + DK.fmt(r.price, 2) : on ? T('rNeedPrice') : '';
     return '<button type="button" class="rl' + (on ? ' on' : '') + (l.settled ? ' proven' : '') + '" ' + (on ? 'data-ropen' : 'data-rpick') + '="' + l.i + '">' +
       '<span class="t" dir="auto">' + esc(on ? r.name : String(l.raw).replace(/\t/g, '  ')) + '</span><span class="v" dir="auto">' + esc(fig) + (s.fix[l.i] ? ' · ' + esc(T('rFixed')) : '') + '</span><span class="m" aria-hidden="true">' + (on ? '✓' : '+') + '</span></button>';
   };
-  const ask = asks.map(i => pv.lines[i]);
+  // a line the buyer added from the unread ones stays in view with the others they tapped
+  const ask = asks.concat((pv.unread || []).filter(i => s.pick[i])).map(i => pv.lines[i]);
   if (ask.length) {
     const k = ask.filter(l => s.pick[l.i]).length;
     h.push('<div class="rtap"><b>' + esc(F('pvAsk', ask.length)) + '</b><span class="cnt">' + esc(F('pvPicked', k, ask.length)) + '</span></div>');
@@ -402,10 +414,10 @@ $('#readout').addEventListener('click', e => {
   const s = st.sups[st.active]; if (!s) return;
   const b = e.target.closest('button'); if (!b) return;
   st.own = st.own || false;
-  if (b.dataset.rpick !== undefined) { s.pick[+b.dataset.rpick] = true; delete s.drop[+b.dataset.rpick]; return afterPick(s); }
+  if (b.dataset.rpick !== undefined) { const i = +b.dataset.rpick; s.pick[i] = true; delete s.drop[i]; const rr = readOf(s, s.pv.lines[i]); if (!(+rr.price > 0) || !(+rr.qty > 0)) st.open = st.active + ':' + i; return afterPick(s); }
   if (b.dataset.ropen !== undefined) { st.open = st.active + ':' + b.dataset.ropen; return drawReadout(); }
   if (b.dataset.rclose !== undefined) { st.open = null; return drawReadout(); }
-  if (b.dataset.rdrop !== undefined) { const i = +b.dataset.rdrop, l = s.pv.lines[i]; if (l.settled) s.drop[i] = true; delete s.pick[i]; st.open = null; return afterPick(s); }
+  if (b.dataset.rdrop !== undefined) { const i = +b.dataset.rdrop, l = s.pv.lines[i]; if (l.settled || (s.pv.unread || []).indexOf(i) >= 0) s.drop[i] = true; delete s.pick[i]; st.open = null; return afterPick(s); }
   if (b.dataset.rq !== undefined) { s.qtyFirst = b.dataset.rq === '1'; parseSup(s); return afterPick(s); }
   if (b.dataset.rst !== undefined) { s.numStyle = b.dataset.rst === 'comma' ? 'comma' : 'dot'; parseSup(s); return afterPick(s); }
   if (b.dataset.rvat !== undefined) { setVat(st.active, b.dataset.rvat === '1'); s.vatSrc = 'buyer'; return drawReadout(); }
@@ -474,8 +486,25 @@ DK.dropzone($('#drop'), f => DK.readFile(f).then(r => {
 }, err => DK.toast(err.message)));
 
 /* ---------- drawing ---------- */
+/** What still waits in the buyer's quotes before any total or recommendation: items with no price and lines with a figure not read. */
+function holds() {
+  const out = [];
+  st.sups.forEach((s, i) => {
+    const np = (s.noPrice || []).length, ur = ((s.pv && s.pv.unread) || []).filter(k => !s.pick[k] && !s.drop[k]).length, nm = s.name || F('newSup', i);
+    if (np) out.push(F('holdPrice', nm, np)); if (ur) out.push(F('holdUnread', nm, ur));
+  });
+  return out;
+}
 function draw() {
   compute();
+  const hold = holds();
+  if (!hold.length && (!res.priced || !res.priced.length || !(res.sup || []).some(x => x.totalEx > 0))) hold.push(T('holdLinks'));
+  if (hold.length) {
+    const box = '<div class="pq warn" data-hold><b>' + esc(T('holdT')) + '</b><ul>' + hold.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul><span class="sub">' + esc(T('holdSub')) + '</span></div>';
+    $('#kpis').innerHTML = box; $('#plans').innerHTML = box; $('#ai').innerHTML = ''; drawTabs();
+    DK.$$('#presets [data-preset]').forEach(b => b.setAttribute('aria-pressed', String(!st.own && b.dataset.preset === st.preset)));
+    return;
+  }
   drawKpis(); drawReading(); drawTabs(); drawDecision();
   DK.$$('#presets [data-preset]').forEach(b => b.setAttribute('aria-pressed', String(!st.own && b.dataset.preset === st.preset)));
 }

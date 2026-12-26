@@ -157,6 +157,38 @@ for (const { label: v, viewport } of SIZES) {
   await context.close();
 }
 
+// ---- Smart Compare on the visitor's own quotes, as it will open (critic's messy quotes, 2026-12-26): every term its own number, nothing dropped
+// unseen, no item without a quantity and a price, and no recommendation while anything waits. The page is opened here as the build will open it.
+{
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: "en-US" });
+  await context.addInitScript(() => { try { localStorage.setItem("dk-lang", "en"); } catch { /* the page falls back */ } });
+  const page = await context.newPage(); page.setDefaultTimeout(20_000);
+  const errors = []; page.on("pageerror", error => errors.push(String(error.message).slice(0, 160)));
+  await page.route(/\/tools\/smart-compare\/(index\.html)?(\?.*)?$/, async route => { const answer = await route.fetch(); await route.fulfill({ response: answer, body: (await answer.text()).replace(/(<html [^>]*?) data-own="closed"/, "$1") }); });
+  await page.goto(`${BASE_URL}/tools/smart-compare/`);
+  await page.locator("#startOwn").click();
+  const tabs = page.locator("#stabs [role=tab]"), say = async sel => (await page.locator(sel).innerText()).replace(/\s+/g, " ");
+  const quote = async (i, text) => { await tabs.nth(i).click(); await page.locator("#quote").fill(text); await page.waitForTimeout(900); };
+  await quote(0, "Rebar 12 mm - 5,000 kg - 2.38 SR/kg\nOPC cement 50kg bags: 10 ton, 320 per ton\nPaint white interior 18 ltr, 40 pails, 5,000 total\nExcl VAT. Delivery 10 days. Payment 45 days");
+  check("Own quotes 390: each term takes its own number (delivery 10, payment 45)", await page.locator("#mDel").inputValue() === "10" && await page.locator("#mPay").inputValue() === "45");
+  check("Own quotes 390: the line read as not an item is shown, not dropped", /could not read/.test(await say("#readout")) && /Paint white interior/.test(await say("#readout [data-unread]")));
+  check("Own quotes 390: no recommendation while a line waits", (await page.locator("#plans [data-hold]").count()) === 1 && !/Recommended/.test(await say("#plans")));
+  await quote(1, "Rebar 12mm 5000 kg x 2.30 = 11,500\nOPC cement 50kg 200 bags x 16 = 3,200\nWhite interior paint 18L 40 pails x TBC\nDelivery in 5 days, payment after 30 days");
+  check("Own quotes 390: «Delivery in 5 days, payment after 30 days» is delivery 5 and payment 30", await page.locator("#mDel").inputValue() === "5" && await page.locator("#mPay").inputValue() === "30");
+  await page.locator("#readout [data-rpick]", { hasText: "TBC" }).first().click();
+  check("Own quotes 390: a line added with no price opens for its quantity and price, and counts for nothing until then", (await page.locator('#readout .rl.open input[data-k="price"]').count()) === 1 && (await page.locator("#readout [data-no-price]").count()) === 1 && (await page.locator("#plans [data-hold]").count()) === 1);
+  for (const [k, v] of [["qty", "40"], ["price", "118"]]) { const box = page.locator(`#readout .rl.open input[data-k="${k}"]`); await box.fill(v); await box.dispatchEvent("change"); await page.waitForTimeout(250); }
+  const pickAll = async () => { for (let g = 0; g < 12; g++) { const line = page.locator("#readout [data-rpick]").first(); if (!(await line.count())) break; await line.click(); await page.waitForTimeout(200); } };
+  await pickAll(); await tabs.nth(0).click(); await page.waitForTimeout(300); await pickAll();
+  await page.locator("#rtabs [role=tab]").nth(1).click();
+  for (let g = 0; g < 12; g++) { const card = page.locator("#links [data-ok]").first(); if (!(await card.count())) break; await card.click(); await page.waitForTimeout(150); }
+  const plans = await say("#plans");
+  check("Own quotes 390: once every line is read and every card confirmed, the recommendation is a real total, never SAR 0", (await page.locator("#plans [data-hold]").count()) === 0 && /Recommended/.test(plans) && !/SAR 0\b/.test(plans), plans.slice(0, 200));
+  check("Own quotes 390: no page error", errors.length === 0, errors);
+  await page.screenshot({ path: path.join(OUT_DIR, "7-smart-compare-own.png"), fullPage: false });
+  await context.close();
+}
+
 // ---- the three purchase lines: unlocked by the server's answer, on reload and on a second device, and closed again after a refund
 if (process.env.DATABASE_URL) {
   if (new URL(process.env.DATABASE_URL).pathname !== "/project_os_integration_test") { console.error("Refusing to run: DATABASE_URL must name project_os_integration_test."); process.exit(2); }
