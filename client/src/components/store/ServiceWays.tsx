@@ -11,13 +11,13 @@ export function ServiceWays({ service }: { service: string }) {
   const t = pickLanguage(language, {
     ar: { title: "اختر طريقتك", self: "بنفسك", us: "ننفذها لك", auto: "تعمل وحدها",
       own: "استعمل الأداة على أرقامك مباشرة.", example: "جرّب الأداة على مثالها الجاهز. تُفتح لملفك بعد أن تجتاز فحص الدقة.", xml: "الأداة تفحص الآن فواتير شهرك الإلكترونية (ملفات XML) مجاناً، ولا تقرأ الورق الممسوح.",
-      usLine: "هذه الخدمة: ترسل ملفاتك على واتساب بعد الاتفاق، وتستلم النتيجة جاهزة بالسعر الذي في هذه البطاقة." },
+      usLine: "هذه الخدمة: ترسل ملفاتك بالبريد بعد الاتفاق، وتستلم النتيجة جاهزة بالسعر الذي في هذه البطاقة." },
     en: { title: "Choose your way", self: "Do it yourself", us: "We do it for you", auto: "It runs by itself",
       own: "Use the tool on your own figures now.", example: "Try the tool on its ready example. It opens to your file once it passes its accuracy check.", xml: "The tool now checks your month's e-invoices (XML files) for free. It does not read scanned paper.",
-      usLine: "This service: you send your files on WhatsApp once we agree, and receive the finished result, at the price on this card." },
+      usLine: "This service: you send your files by e-mail once we agree, and receive the finished result, at the price on this card." },
     ur: { title: "اپنا طریقہ چنیں", self: "خود کریں", us: "ہم آپ کے لیے کریں", auto: "خود بخود چلے",
       own: "ٹول ابھی اپنے اعداد پر استعمال کریں۔", example: "ٹول اس کی تیار مثال پر آزمائیں۔ درستگی کی جانچ پاس ہونے پر یہ آپ کی فائل کے لیے کھلے گا۔", xml: "ٹول ابھی آپ کے مہینے کی ای انوائسز (XML فائلیں) مفت جانچتا ہے۔ یہ اسکین شدہ کاغذ نہیں پڑھتا۔",
-      usLine: "یہی سروس: اتفاق کے بعد آپ فائلیں واٹس ایپ پر بھیجتے ہیں اور تیار نتیجہ پاتے ہیں، اسی کارڈ کی قیمت پر۔" },
+      usLine: "یہی سروس: اتفاق کے بعد آپ فائلیں ای میل سے بھیجتے ہیں اور تیار نتیجہ پاتے ہیں، اسی کارڈ کی قیمت پر۔" },
   });
   const way = SERVICE_WAYS[service];
   if (!way) return null;

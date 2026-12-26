@@ -56,17 +56,4 @@ export const SERVICE_PAGE_SEO: Readonly<Record<string, SeoEntry>> = {
     { ar: "إصلاح تطبيق بُني بالذكاء الاصطناعي ونشره | DASHIO", en: "AI-built app repaired and published | DASHIO", ur: "AI سے بنی ایپ کی مرمت اور اشاعت | DASHIO" },
     { ar: "تطبيقك توقف بعد النشر أو مع أول موظف؟ شاهد أربع شكاوى قبل الإصلاح وبعده. نصلحه، وننشره على استضافتك، وننقل بياناتك ونطابقها.", en: "Your app stopped once published, or with the first employee? See four complaints before and after. We fix it, publish it on your hosting and move your data.", ur: "ایپ شائع ہوتے ہی یا پہلے ملازم کے ساتھ رک گئی؟ چار شکایات مرمت سے پہلے اور بعد دیکھیں۔ ہم ٹھیک کرتے، آپ کی ہوسٹنگ پر شائع کرتے اور ڈیٹا منتقل کرتے ہیں۔" },
   ),
-  // the pages of the services at one price, ready before they open (flatOpen.ts); a closed one is not drawn, so its words are not read
-  "/services/cv": e(
-    { ar: "كتابة سيرة ذاتية بالعربية والإنجليزية | DASHIO", en: "CV writing in Arabic and English | DASHIO", ur: "عربی اور انگریزی میں سی وی لکھوائیں | DASHIO" },
-    { ar: "نسألك عن عملك ونكتب خبرتك بأرقامك أنت، بلا خبرة لم تذكرها. شاهد سيرة موظف وسيرة معلمة قبل وبعد، واستلم ملف Word تعدّله ونسخة PDF.", en: "We ask about your work and write your experience with your own figures, and add nothing you did not say. See two CVs before and after. Word and PDF files.", ur: "ہم آپ کے کام کے بارے میں پوچھ کر تجربہ آپ کے اپنے اعداد سے لکھتے ہیں، اپنی طرف سے کچھ نہیں جوڑتے۔ دو سی وی پہلے اور بعد دیکھیں۔ Word اور PDF فائل۔" },
-  ),
-  "/services/video-ad": e(
-    { ar: "فيديو إعلاني قصير لمنتجك من صور الجوال | DASHIO", en: "Short video ad from your phone photos | DASHIO", ur: "موبائل کی تصاویر سے مختصر ویڈیو اشتہار | DASHIO" },
-    { ar: "ترسل صور منتجك وسعره، وتستلم فيديو من 13 إلى 15 ثانية جاهزاً لـTikTok وInstagram وحالة واتساب، ومعه نص المنشور. شاهد ثلاث عينات قبل وبعد.", en: "Send your product's photos and price and receive a 13 to 15 second video ready for TikTok, Instagram and WhatsApp, with its caption. See three samples.", ur: "پروڈکٹ کی تصاویر اور قیمت بھیجیں، اور TikTok، Instagram اور واٹس ایپ کے لیے 13 سے 15 سیکنڈ کی تیار ویڈیو لیں، پوسٹ کے متن کے ساتھ۔ تین نمونے دیکھیں۔" },
-  ),
-  "/services/company-profile": e(
-    { ar: "تصميم ملف تعريفي لشركة PowerPoint وPDF | DASHIO", en: "Company profile design, PowerPoint and PDF | DASHIO", ur: "کمپنی پروفائل کا ڈیزائن، PowerPoint اور PDF | DASHIO" },
-    { ar: "نراجع أرقامك مع بعضها قبل التصميم ونسألك عمّا لا يتفق، ثم تستلم ملف PowerPoint تعدّله ونسخة PDF لعملائك. شاهد عينتين وافتح ملف العينة.", en: "We check your figures against each other before the design and ask about any that disagree. You get an editable PowerPoint and a PDF. See two samples.", ur: "ڈیزائن سے پہلے ہم آپ کے اعداد آپس میں ملاتے اور فرق پر پوچھتے ہیں، پھر قابلِ ترمیم PowerPoint اور PDF دیتے ہیں۔ دو نمونے دیکھیں۔" },
-  ),
 };

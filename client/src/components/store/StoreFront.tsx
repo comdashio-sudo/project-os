@@ -8,7 +8,7 @@ import { pathOf, PATH_WORDS, STORE_PATHS, type StorePath } from "@shared/storePa
 import { searchStore } from "@shared/storeSearch";
 import { urduWord } from "@shared/storeUrdu";
 import { WayBack, WayHome } from "./StoreWay";
-import { AI_SERVICES, STORE_SERVICES, aiServicePath, flatBefore, flatsOf, SAMPLE_PATHS, servicePath, workingDays, type AiState } from "@shared/storeServices";
+import { AI_SERVICES, STORE_SERVICES, aiServicePath, servicePath, workingDays, type AiState } from "@shared/storeServices";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
 import { LeadForm } from "./LeadForm";
@@ -23,7 +23,7 @@ import "./storeFront.css";
 type W = { ar: string; en: string; ur?: string };
 type Kind = "tool" | "agent" | "platform" | "service" | "ai";
 /** One thing a buyer can reach from the front: a tool, a digital employee, a company platform or a done-for-you service. */
-export type FrontItem = { id: string; kind: Kind; path: StorePath; name: W; line: W | null; href: (language: Language) => string; state: OfferState | AiState; halalas?: number; /** The total with VAT where the approved price is the total itself (FLAT_SERVICES). */ total?: number; days?: number; skus?: readonly string[] };
+export type FrontItem = { id: string; kind: Kind; path: StorePath; name: W; line: W | null; href: (language: Language) => string; state: OfferState | AiState; halalas?: number; days?: number; skus?: readonly string[] };
 
 /** A text in the page's language. An Urdu page with no Urdu line reads the English one: an Urdu reader reads Arabic letters, not Arabic (live check, 2026-12-26). */
 /** A text in the page's language. An Urdu page reads the line's own Urdu, else the store's Urdu dictionary (the same lookup as say(), storeMarketing.ts), and
@@ -42,10 +42,7 @@ export function frontItems(): FrontItem[] {
     name: offer.name ?? offer.pitch.outcome, line: offer.pitch.outcome, href: language => offerPath(offer, language), state: stateOf(offer), skus: offer.pitch.priceSkus,
   }));
   const services = STORE_SERVICES.map((service): FrontItem => ({ id: service.id, kind: "service", path: "done", name: service.name, line: null, href: () => servicePath(service), state: "request", halalas: service.halalas, days: service.days }));
-  const ai = AI_SERVICES.map((service): FrontItem => {
-    const flat = [...flatsOf(service.id)].sort((a, b) => a.totalHalalas - b.totalHalalas)[0];
-    return { id: service.id, kind: "ai", path: "done", name: service.name, line: null, href: () => (flat ? SAMPLE_PATHS[service.id] : undefined) ?? aiServicePath(service), state: service.state, ...(flat ? { halalas: flatBefore(flat), total: flat.totalHalalas, days: flat.days } : {}) };
-  });
+  const ai = AI_SERVICES.map((service): FrontItem => ({ id: service.id, kind: "ai", path: "done", name: service.name, line: null, href: () => aiServicePath(service), state: service.state }));
   return [...offers, ...services, ...ai];
 }
 const notYet = (item: FrontItem) => item.state === "soon";
@@ -128,12 +125,12 @@ const CategoryIcon = ({ id }: { id: StoreCategory }) => (
 );
 
 /** The price as the owner asked for it: the total with VAT stands out, the price before VAT smaller under it. */
-function Price({ halalas, total = halalas + storeVat(halalas), language, open = true, unit }: { halalas: number; total?: number; language: Language; open?: boolean; unit?: PriceUnit }) {
+function Price({ halalas, language, open = true, unit }: { halalas: number; language: Language; open?: boolean; unit?: PriceUnit }) {
   const t = words(language);
   return (
     <span className="sf-price" data-price-open={open ? undefined : "later"}>
       {open ? null : <small>{t.whenOpen}</small>}
-      <b>{storeMoney(total, language)} <span>{t.withVat}{unit ? <em data-unit={unit}> · {t.per[unit]}</em> : null}</span></b>
+      <b>{storeMoney(halalas + storeVat(halalas), language)} <span>{t.withVat}{unit ? <em data-unit={unit}> · {t.per[unit]}</em> : null}</span></b>
       <small>{t.beforeVat(storeMoney(halalas, language))}</small>
     </span>
   );
@@ -169,7 +166,7 @@ function ItemRow({ item, rows, language }: { item: FrontItem; rows: readonly Row
         {word(item.line, language) ? <span className="sf-item-line">{word(item.line, language)}</span> : null}
       </div>
       <div className="sf-item-end">
-        {price ? <Price halalas={price} total={item.total} language={language} open={service || saleOpen(item.id)} unit={service ? undefined : unitOf(item, rows)} /> : null}
+        {price ? <Price halalas={price} language={language} open={service || saleOpen(item.id)} unit={service ? undefined : unitOf(item, rows)} /> : null}
         <Link href={step.href} className="sf-go" data-cta={`item-${item.id}`}>{step.label}</Link>
       </div>
     </li>

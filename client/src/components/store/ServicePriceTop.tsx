@@ -1,22 +1,21 @@
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
 import { AI_PAGES } from "@shared/storeServicePages";
-import { AI_SERVICES, FLAT_SERVICES, SERVICE_SPEEDS, aiServiceById, flatBefore, serviceById, serviceHalalas, workingDays, type FlatService, type StoreService } from "@shared/storeServices";
+import { AI_SERVICES, SERVICE_SPEEDS, aiServiceById, serviceById, serviceHalalas, type StoreService } from "@shared/storeServices";
 import React from "react";
-import { flatWords } from "./flatWords";
-import { storeMoney, storeVat, withVatAndBefore } from "./money";
+import { storeMoney, storeVat } from "./money";
 import { SpeedFigures, useServiceRows } from "./ServicesSection";
 
 // The independent critic's walk on a phone (26 Dec 2026, critique.md rows 4, 13 and 16): the first price stood four screens down on the pages a service is ordered from,
 // and nothing said when the days start or how the buyer sends the files. So the first phone screen now holds the total to pay with VAT, the days of both speeds and when
 // they start, and the order button; a service on quote says so and what decides its price. Under the button: when we answer and how the files reach us today (we answer
-// on WhatsApp or by phone on the number in the order, server/storeLeads.ts; there is no upload on the site).
+// by e-mail to the address in the order, server/storeLeads.ts; there is no upload on the site).
 function useTopWords() {
   const { language } = useLanguage();
   return pickLanguage(language, {
-    ar: { from: "تبدأ الأسعار من:", today: "المتاح اليوم يبدأ من:", less: (name: string, total: string) => `أقل سعر في الصفحة: ${name}، ${total} شامل الضريبة.`, clock: "المدة من وصول دفعك وملفاتك كاملة، لا من لحظة الطلب.", others: "وثلاث خدمات أخرى بعرض سعر مكتوب.", quote: "بعرض سعر مكتوب، نرسله قبل أن تدفع شيئاً.", answer: "نرد على طلبك خلال يوم عمل، على واتساب أو بالاتصال.", files: "وترسل ملفاتك على واتساب بعد أن توافق على النطاق." },
-    en: { from: "Prices start at:", today: "Available today, starting at:", less: (name: string, total: string) => `The lowest price on this page: ${name}, ${total} with VAT.`, clock: "The days count from when your payment and all your files have arrived, not from the order.", others: "Three more services are on a written quote.", quote: "On a written quote, sent before you pay anything.", answer: "We answer your order within one business day, on WhatsApp or by phone.", files: "You send your files on WhatsApp once you agree to the scope." },
-    ur: { from: "قیمتیں شروع:", today: "آج دستیاب، شروع:", less: (name: string, total: string) => `اس صفحے کی کم ترین قیمت: ${name}، ${total} ٹیکس سمیت۔`, clock: "مدت آپ کی ادائیگی اور تمام فائلیں پہنچنے سے شروع ہوتی ہے، آرڈر کے وقت سے نہیں۔", others: "تین اور خدمات کی قیمت لکھ کر دی جاتی ہے۔", quote: "قیمت لکھ کر دیتے ہیں، آپ کی کسی بھی ادائیگی سے پہلے۔", answer: "ہم ایک کاروباری دن میں واٹس ایپ یا فون پر جواب دیتے ہیں۔", files: "دائرہ منظور کرنے کے بعد آپ فائلیں واٹس ایپ پر بھیجتے ہیں۔" },
+    ar: { from: "تبدأ الأسعار من:", today: "المتاح اليوم يبدأ من:", less: (name: string, total: string) => `أقل سعر في الصفحة: ${name}، ${total} شامل الضريبة.`, clock: "المدة من وصول دفعك وملفاتك كاملة، لا من لحظة الطلب.", others: "وثلاث خدمات أخرى بعرض سعر مكتوب.", quote: "بعرض سعر مكتوب، نرسله قبل أن تدفع شيئاً.", answer: "نرد على طلبك بالبريد خلال يوم عمل.", files: "وترسل ملفاتك رداً على رسالتنا بعد أن توافق على النطاق." },
+    en: { from: "Prices start at:", today: "Available today, starting at:", less: (name: string, total: string) => `The lowest price on this page: ${name}, ${total} with VAT.`, clock: "The days count from when your payment and all your files have arrived, not from the order.", others: "Three more services are on a written quote.", quote: "On a written quote, sent before you pay anything.", answer: "We answer your order by e-mail within one business day.", files: "You send your files as a reply once you agree to the scope." },
+    ur: { from: "قیمتیں شروع:", today: "آج دستیاب، شروع:", less: (name: string, total: string) => `اس صفحے کی کم ترین قیمت: ${name}، ${total} ٹیکس سمیت۔`, clock: "مدت آپ کی ادائیگی اور تمام فائلیں پہنچنے سے شروع ہوتی ہے، آرڈر کے وقت سے نہیں۔", others: "تین اور خدمات کی قیمت لکھ کر دی جاتی ہے۔", quote: "قیمت لکھ کر دیتے ہیں، آپ کی کسی بھی ادائیگی سے پہلے۔", answer: "ہم ایک کاروباری دن میں ای میل پر جواب دیتے ہیں۔", files: "دائرہ منظور کرنے کے بعد آپ جواب میں فائلیں بھیجتے ہیں۔" },
   });
 }
 
@@ -31,10 +30,7 @@ export function ServicePriceTop({ services, own = false, ai = false }: { service
   const rows = useServiceRows();
   const t = useTopWords();
   const lowest = lowestOf(services, rows);
-  const service = own ? services[0] : lowest, cost = serviceHalalas(service, rows);
-  // on the AI services' page the lowest price of today may be one that already holds the VAT (the CV)
-  const flat = ai ? FLAT_SERVICES.find(item => item.totalHalalas < cost + storeVat(cost) && FLAT_SERVICES.every(other => other.totalHalalas >= item.totalHalalas)) : undefined;
-  if (flat) return <div className="sv-top" data-price-top={flat.id}><p className="sv-top-name">{t.today} <b>{flat.name[language]}</b></p><div className="sv-speeds" data-one=""><FlatBox service={flat} label={null} /></div><p className="sv-top-note">{flatWords(flat.of, language).clock} {t.others}</p></div>;
+  const service = own ? services[0] : lowest;
   return (
     <div className="sv-top" data-price-top={service.id}>
       <p className="sv-top-name">{ai ? `${t.today} ` : !own && services.length > 1 ? `${t.from} ` : ""}<b>{service.name[language]}</b></p>
@@ -42,12 +38,6 @@ export function ServicePriceTop({ services, own = false, ai = false }: { service
       <p className="sv-top-note">{t.clock}{ai ? ` ${t.others}` : null}</p>
     </div>
   );
-}
-
-/** A price that already holds the VAT: the total the owner approved as the large figure, the part before the VAT beside it, and the days. */
-export function FlatBox({ service, label }: { service: FlatService; label: string | null }) {
-  const { language } = useLanguage();
-  return <span data-flat={service.id}>{label ? <i>{label}</i> : null}<b>{storeMoney(service.totalHalalas, language)}</b><small>{withVatAndBefore(flatBefore(service), language)}</small><em>{workingDays(service.days, language)}</em></span>;
 }
 
 /** Under the title of a service on quote: that it is, and what decides its price. */
