@@ -66,19 +66,22 @@ export const AI_SERVICES: readonly AiService[] = [
   { id: "AI_ADS", state: "soon", name: w("إعلانات وفيديوهات بالذكاء", "AI ads and videos", "AI اشتہارات اور ویڈیوز") },
   // the owner's order of 2026-12-26 («Cash-In First»): ad videos, PowerPoint and product pictures are among its six lead services; each opens once it wins its
   // comparison with the general tools and has an approved price
-  { id: "PRESENTATIONS", state: "soon", name: w("عروض PowerPoint من ملفاتك", "PowerPoint decks from your files", "آپ کی فائلوں سے PowerPoint پریزنٹیشن") },
+  // opened on 2026-12-26 («نعم، افتحها بـ344») for the two kinds that won their comparison, a company profile and an investor deck, and for nothing else
+  { id: "PRESENTATIONS", state: "open", name: w("ملف شركتك أو عرض المستثمرين في PowerPoint", "Company profile or investor deck in PowerPoint", "کمپنی پروفائل یا سرمایہ کاروں کی پریزنٹیشن، PowerPoint میں") },
   { id: "PRODUCT_PICTURES", state: "soon", name: w("صور منتجاتك للمتجر والإعلان", "Product pictures for your store and ads", "اسٹور اور اشتہار کے لیے پروڈکٹ کی تصاویر") },
   { id: "CV_WRITING", state: "open", name: w("سيرة ذاتية جاهزة للتقديم", "A CV ready to send", "بھیجنے کے لیے تیار سی وی") },
   { id: "AI_SUPPORT", state: "soon", name: w("روبوت خدمة العملاء والمساعد الذكي", "Customer service bot and assistant", "کسٹمر سروس بوٹ اور اسسٹنٹ") },
   { id: "AI_VISIBILITY", state: "soon", name: w("الظهور في إجابات الذكاء (GEO)", "Being found in AI answers (GEO)", "AI کے جوابات میں ظاہر ہونا (GEO)") },
 ];
-/** The services sold at one price that already holds the VAT, at one speed (owner, 2026-12-26: «موافق على الجميع» to a CV at 79 for one language and 129 for two):
- *  the figure he approved is the total the buyer pays, so it is written here as it stands and
+/** The services sold at one price that already holds the VAT, at one speed (owner, 2026-12-26: «موافق على الجميع» to a CV at 79 for one language and 129 for two,
+ *  «نعم، افتحها بـ344» to company profiles and investor decks): the figure he approved is the total the buyer pays, so it is written here as it stands and
  *  nothing adds to it. Each belongs to an AI service (`of`), whose page sells it. */
 export type FlatService = { id: string; of: string; totalHalalas: number; days: number; name: ServiceWords; kind: ServiceWords };
 export const FLAT_SERVICES: readonly FlatService[] = [
   { id: "CV_ONE_LANGUAGE", of: "CV_WRITING", totalHalalas: 7900, days: 2, name: w("سيرة ذاتية بلغة واحدة", "CV in one language", "ایک زبان میں سی وی"), kind: w("بلغة واحدة", "One language", "ایک زبان") },
   { id: "CV_TWO_LANGUAGES", of: "CV_WRITING", totalHalalas: 12900, days: 2, name: w("سيرة ذاتية بالعربية والإنجليزية", "CV in Arabic and English", "عربی اور انگریزی میں سی وی"), kind: w("بالعربية والإنجليزية", "Arabic and English", "عربی اور انگریزی") },
+  { id: "COMPANY_PROFILE", of: "PRESENTATIONS", totalHalalas: 34400, days: 4, name: w("ملف تعريفي لشركة، حتى 15 شريحة", "Company profile, up to 15 slides", "کمپنی پروفائل، 15 سلائیڈز تک"), kind: w("ملف تعريفي لشركة", "Company profile", "کمپنی پروفائل") },
+  { id: "INVESTOR_DECK", of: "PRESENTATIONS", totalHalalas: 34400, days: 4, name: w("عرض للمستثمرين، حتى 15 شريحة", "Investor deck, up to 15 slides", "سرمایہ کاروں کے لیے پریزنٹیشن، 15 سلائیڈز تک"), kind: w("عرض للمستثمرين", "Investor deck", "سرمایہ کاروں کی پریزنٹیشن") },
 ];
 export const flatById = (id: string | null | undefined) => FLAT_SERVICES.find(service => service.id === id) ?? null;
 export const flatsOf = (ai: string | null | undefined) => FLAT_SERVICES.filter(service => service.of === ai);
@@ -96,21 +99,21 @@ export const serviceOrderPath = (service: Pick<StoreService, "id" | "group">) =>
 export const orderedBy = (hash: string) => STORE_SERVICES.find(service => hash === `#order-${serviceAnchor(service.id)}`) ?? null;
 export const aiServicePath = (service: Pick<AiService, "id">) => `${serviceGroupPath("ai")}#${serviceAnchor(service.id)}`;
 /** The services with a page of their own: a worked sample the buyer can try and open (input beside output). */
-export const SAMPLE_PATHS: Readonly<Record<string, string>> = { DOCS_TO_EXCEL_100: "/services/documents-to-excel", DOCS_TO_EXCEL: "/services/documents-to-excel", EXCEL_DASHBOARD: "/services/sales-dashboard", APPS_SCRIPT_TASK: "/services/invoice-reminders", AI_EMPLOYEE: "/services/invoice-reminders", AI_DOCUMENTS: "/services/documents-to-excel", AI_SITE_TEST: "/services/website-test", AI_APP_REPAIR: "/services/app-repair", CV_WRITING: "/services/cv" };
+export const SAMPLE_PATHS: Readonly<Record<string, string>> = { DOCS_TO_EXCEL_100: "/services/documents-to-excel", DOCS_TO_EXCEL: "/services/documents-to-excel", EXCEL_DASHBOARD: "/services/sales-dashboard", APPS_SCRIPT_TASK: "/services/invoice-reminders", AI_EMPLOYEE: "/services/invoice-reminders", AI_DOCUMENTS: "/services/documents-to-excel", AI_SITE_TEST: "/services/website-test", AI_APP_REPAIR: "/services/app-repair", CV_WRITING: "/services/cv", PRESENTATIONS: "/services/company-and-investor-decks" };
 export const SAMPLE_PAGE_PATHS: readonly string[] = Array.from(new Set(Object.values(SAMPLE_PATHS)));
 /** The services the store leads with (owner, 2026-12-26 «Cash-In First»): ad videos, PowerPoint, automation, product pictures, documents and dashboards, then the
  *  CV. What can be ordered today stands first, documents at its head for its worked sample; the others follow in his order as «in development», with no price, and
- *  move up when they open, as the CV did the same day. A priced one names the services its lowest price is read from; an AI one takes its price
+ *  move up when they open, as PowerPoint and the CV did the same day. A priced one names the services its lowest price is read from; an AI one takes its price
  *  from FLAT_SERVICES, or its state from AI_SERVICES (`ai`). */
 export type LeadService = { id: string; group: ServiceGroupId; from?: readonly string[]; ai?: string; path: string; name: ServiceWords; line: ServiceWords };
 const lead = (id: string, ai: string, line: ServiceWords): LeadService => { const service = aiServiceById(ai)!; return { id, group: "ai", ai, path: SAMPLE_PATHS[ai] ?? aiServicePath(service), name: service.name, line }; };
 export const LEAD_SERVICES: readonly LeadService[] = [
   { id: "documents", group: "data", from: ["DOCS_TO_EXCEL_100", "DOCS_TO_EXCEL"], path: SAMPLE_PATHS.DOCS_TO_EXCEL, name: w("تحويل المستندات إلى Excel", "Documents to Excel", "دستاویزات سے Excel"), line: w("فواتير وسندات ممسوحة تصير جدولاً مطابقاً لمصدره.", "Scanned invoices and notes become a table matched to its source.", "اسکین شدہ انوائس اور رسیدیں ماخذ سے ملا ہوا جدول بنتی ہیں۔") },
+  lead("presentations", "PRESENTATIONS", w("نراجع أرقامك مع بعضها، ثم نصمم عرضاً تعدّله بنفسك.", "We check your figures against each other, then design a deck you can edit.", "ہم آپ کے اعداد آپس میں ملاتے ہیں، پھر ایسی پریزنٹیشن بناتے ہیں جسے آپ بدل سکیں۔")),
   { id: "automation", group: "automation", from: ["APPS_SCRIPT_TASK", "SMALL_AUTOMATION"], path: SAMPLE_PATHS.APPS_SCRIPT_TASK, name: w("أتمتة مهمة متكررة", "A repeated job, automated", "دہرائے جانے والے کام کی آٹومیشن"), line: w("تقرير أو تذكير ينجز نفسه في موعده.", "A report or a reminder that does itself, on time.", "رپورٹ یا یاد دہانی جو خود وقت پر ہو جائے۔") },
   { id: "dashboards", group: "dashboards", from: ["POWER_BI_ONE_PAGE", "EXCEL_DASHBOARD", "POWER_BI"], path: SAMPLE_PATHS.EXCEL_DASHBOARD, name: w("لوحة لبياناتك", "A dashboard for your data", "آپ کے ڈیٹا کا ڈیش بورڈ"), line: w("أرقامك في صفحة Power BI أو Excel تُقرأ في دقيقة.", "Your figures on a Power BI or Excel page you read in a minute.", "آپ کے اعداد Power BI یا Excel کے ایک صفحے پر۔") },
   lead("cv", "CV_WRITING", w("نسألك عن عملك، ثم نكتب خبرتك بأرقامك أنت. للباحث عن عمل وللمعلم.", "We ask about your work, then write your experience with your own figures. For job seekers and teachers.", "ہم آپ کے کام کے بارے میں پوچھتے ہیں، پھر تجربہ آپ کے اپنے اعداد سے لکھتے ہیں۔ ملازمت کے متلاشی اور اساتذہ کے لیے۔")),
   lead("ad-videos", "AI_ADS", w("إعلان بمقطع قصير يعرض منتجك وسعره وطريقة طلبه.", "A short clip that shows your product, its price and how to order.", "مختصر کلپ جو آپ کی پروڈکٹ، قیمت اور آرڈر کا طریقہ دکھائے۔")),
-  lead("presentations", "PRESENTATIONS", w("عرض مرتب من ملفك، لاجتماع أو دورة أو درس.", "An ordered deck from your file, for a meeting, a course or a lesson.", "آپ کی فائل سے مرتب پریزنٹیشن، میٹنگ، کورس یا سبق کے لیے۔")),
   lead("product-pictures", "PRODUCT_PICTURES", w("صورة منتجك كما هو، بخلفية تصلح للمتجر والإعلان.", "Your product as it is, on a background fit for a store or an ad.", "آپ کی پروڈکٹ جیسی ہے، اسٹور یا اشتہار کے لائق پس منظر پر۔")),
 ];
 export const serviceById = (id: string | null | undefined) => STORE_SERVICES.find(service => service.id === id) ?? null;
