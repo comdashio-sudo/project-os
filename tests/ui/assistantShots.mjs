@@ -16,9 +16,9 @@ const report = [];
 let hard = 0;
 const fail = (where, what) => { hard += 1; report.push({ where, fail: what }); console.error(`FAIL ${where}: ${what}`); };
 const SAY = {
-  ar: { own: "أبي أحد يفرغ لي 80 فاتورة pdf في اكسل", none: "أحتاج ترجمة عقد قديم", soon: "فيديو إعلاني لمطعمي", discount: "فيه خصم؟" },
-  en: { own: "I have 80 PDF invoices to put in Excel", none: "I need an old contract translated", soon: "an ad video for my restaurant", discount: "any discount?" },
-  ur: { own: "80 انوائس PDF کو Excel میں چاہییں", none: "پرانے معاہدے کا ترجمہ چاہیے", soon: "AI ads video", discount: "discount?" },
+  ar: { own: "أبي أحد يفرغ لي 80 فاتورة pdf في اكسل", none: "أحتاج مصمم شعار لمحلي", soon: "فيديو إعلاني لمطعمي", discount: "فيه خصم؟" },
+  en: { own: "I have 80 PDF invoices to put in Excel", none: "I need a logo for my shop", soon: "an ad video for my restaurant", discount: "any discount?" },
+  ur: { own: "80 انوائس PDF کو Excel میں چاہییں", none: "مجھے دکان کا لوگو چاہیے", soon: "AI ads video", discount: "discount?" },
 };
 
 const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM || undefined });
@@ -34,6 +34,7 @@ for (const lang of ["ar", "en", "ur"]) for (const width of [360, 1440]) {
   const at = name => `${lang} ${width} ${name}`;
   const settle = async () => { await page.waitForLoadState("networkidle").catch(() => undefined); await page.evaluate(() => document.fonts.ready); await page.waitForTimeout(300); };
   const open = async (url = "/assistant") => { errors.length = 0; await page.goto(`${BASE_URL}${url}`, { waitUntil: "domcontentloaded" }); await settle(); await page.waitForSelector("#root .sa-talk", { timeout: 15000 }); };
+  const still = "/* the sticky bar would lie across a whole-page picture */ .sl-top{position:static!important}";
   const look = async (name, whole = true) => {
     const facts = await page.evaluate(() => {
       const shown = el => { const r = el.getBoundingClientRect(); return r.width > 1 && r.height > 1; };
@@ -53,7 +54,7 @@ for (const lang of ["ar", "en", "ur"]) for (const width of [360, 1440]) {
     if (lang === "en" && facts.arabic.length) fail(at(name), `Arabic on the English page: ${facts.arabic.slice(0, 5).join(" | ")}`);
     if (errors.length) fail(at(name), errors.join(" | "));
     report.push({ where: at(name), height: facts.height });
-    await page.screenshot({ path: path.join(OUT, `${lang}-${width}-${name}.png`), fullPage: whole });
+    await page.screenshot({ path: path.join(OUT, `${lang}-${width}-${name}.png`), fullPage: whole, ...(whole ? { style: still } : {}) });
   };
   const write = async words => { await page.locator(".sa-box input").fill(words); await page.locator('[data-cta="assistant-send"]').click(); await page.waitForTimeout(250); };
   const tapOn = async () => { for (let n = 0; n < 4 && !(await page.locator("[data-result]").count()); n++) { await page.locator("#root .sa-chips [data-choice]").first().click(); await page.waitForTimeout(250); } };
@@ -61,7 +62,10 @@ for (const lang of ["ar", "en", "ur"]) for (const width of [360, 1440]) {
 
   await open(); await look("1-first", false);
   await page.locator('#root [data-choice="docs"]').click(); await page.waitForTimeout(300); await look("2-size", false);
-  await page.locator('[data-choice="100"]').click(); await page.waitForTimeout(300); await tapOn(); await says("3-result", "order"); await look("3-result"); await page.screenshot({ path: path.join(OUT, `${lang}-${width}-3-screen.png`) });
+  await page.locator('[data-choice="100"]').click(); await page.waitForTimeout(300); await tapOn(); await says("3-result", "order");
+  const seen = await page.evaluate(() => ["[data-price]", '[data-cta="assistant-order"]'].map(which => { const r = document.querySelector(which)?.getBoundingClientRect(); return r ? r.top >= (document.querySelector(".sl-top")?.getBoundingClientRect().bottom ?? 0) - 1 && r.bottom <= innerHeight : false; }));
+  if (seen.includes(false)) fail(at("3-result"), `the price and the order button are not both on the first screen of the result: ${seen}`);
+  await page.screenshot({ path: path.join(OUT, `${lang}-${width}-3-screen.png`) }); await look("3-result"); 
   await page.locator('[data-cta="assistant-order"]').click(); await settle(); await look("4-order");
   await open(); await write(SAY[lang].discount); await write(SAY[lang].own); await look("5-own-words", false); await tapOn(); await says("6-own-order", "order");
   await page.locator('[data-cta="assistant-order"]').click(); await settle();

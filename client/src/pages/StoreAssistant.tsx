@@ -26,7 +26,7 @@ function useWords() {
   return pickLanguage(language, {
     ar: {
       title: "قل لنا ماذا تحتاج", lead: "نريك الخدمة المناسبة وسعرها ونموذجها، ثم تطلبها إن أردت.", badge: "مساعد آلي", about: "يجيب من خدماتنا وأسعارنا المكتوبة، وليس شخصاً. لا يصلنا ما تكتبه حتى ترسل طلبك.",
-      box: "اكتب ما تحتاجه", hint: "مثلاً: عندي 80 فاتورة وأريدها في Excel", send: "أرسل", log: "المحادثة", again: "ابدأ من جديد", you: "أنت", me: "المساعد الآلي",
+      box: "اكتب ما تحتاجه", hint: "مثلاً: 80 فاتورة إلى Excel", send: "أرسل", log: "المحادثة", again: "ابدأ من جديد", you: "أنت", me: "المساعد الآلي",
       got: (name: string) => `فهمت: ${name}.`, mean: "هل تقصد واحدة من هذه؟", none: "لا، شيء آخر", lost: "لم أفهم بعد. اختر الأقرب، أو اكتبه بكلمات أخرى.", asWritten: "أرسلوا لي رداً على ما كتبته",
       yours: "هذه تناسبك", from: "ما تستلمه", needs: "ما نحتاجه منك", outside: "خارج السعر:", clock: "المدة من وصول الدفع وملفاتك كاملة.", sample: "شاهد نموذجاً", page: "كل التفاصيل", order: "اطلبها الآن",
       quote: "بعرض سعر مكتوب، نرسله قبل أن تدفع شيئاً.", soon: "هذه الخدمة لم نفتح بيعها بعد.", waits: "ماذا تنتظر:", tell: "أخبرني حين تُفتح",
@@ -46,7 +46,7 @@ function useWords() {
     },
     en: {
       title: "Tell us what you need", lead: "We show you the service that fits, its price and a sample. Then you order it if you like.", badge: "Automatic assistant", about: "It answers from our written services and prices, and is not a person. Nothing you write reaches us until you send your order.",
-      box: "Write what you need", hint: "e.g. I have 80 invoices to put in Excel", send: "Send", log: "Conversation", again: "Start again", you: "You", me: "Automatic assistant",
+      box: "Write what you need", hint: "e.g. 80 invoices to Excel", send: "Send", log: "Conversation", again: "Start again", you: "You", me: "Automatic assistant",
       got: (name: string) => `Understood: ${name}.`, mean: "Do you mean one of these?", none: "No, something else", lost: "I have not understood yet. Pick the closest, or write it in other words.", asWritten: "Answer me on what I wrote",
       yours: "This one fits", from: "What you receive", needs: "What we need from you", outside: "Not in the price:", clock: "Counted from when your payment and all your files have arrived.", sample: "See a sample", page: "Every detail", order: "Order it now",
       quote: "On a written quote, sent before you pay anything.", soon: "This service is not open for sale yet.", waits: "What it waits for:", tell: "Tell me when it opens",
@@ -66,7 +66,7 @@ function useWords() {
     },
     ur: {
       title: "بتائیں آپ کو کیا چاہیے", lead: "ہم مناسب سروس، اس کی قیمت اور نمونہ دکھاتے ہیں، پھر چاہیں تو منگوا لیں۔", badge: "خودکار معاون", about: "یہ ہماری لکھی ہوئی خدمات اور قیمتوں سے جواب دیتا ہے، کوئی شخص نہیں۔ آرڈر بھیجنے تک آپ کی لکھی بات ہم تک نہیں پہنچتی۔",
-      box: "لکھیں آپ کو کیا چاہیے", hint: "مثلاً: میرے پاس 80 انوائس ہیں، Excel میں چاہییں", send: "بھیجیں", log: "گفتگو", again: "دوبارہ شروع کریں", you: "آپ", me: "خودکار معاون",
+      box: "لکھیں آپ کو کیا چاہیے", hint: "مثلاً: 80 انوائس Excel میں", send: "بھیجیں", log: "گفتگو", again: "دوبارہ شروع کریں", you: "آپ", me: "خودکار معاون",
       got: (name: string) => `سمجھ گیا: ${name}۔`, mean: "کیا آپ کی مراد ان میں سے ہے؟", none: "نہیں، کچھ اور", lost: "ابھی سمجھ نہیں آیا۔ قریب ترین چنیں، یا دوسرے الفاظ میں لکھیں۔", asWritten: "میری لکھی بات کا جواب بھیجیں",
       yours: "یہ آپ کے لیے مناسب ہے", from: "آپ کو کیا ملتا ہے", needs: "ہمیں آپ سے کیا چاہیے", outside: "قیمت میں شامل نہیں:", clock: "مدت ادائیگی اور تمام فائلیں پہنچنے سے گنی جاتی ہے۔", sample: "نمونہ دیکھیں", page: "تمام تفصیل", order: "ابھی منگوائیں",
       quote: "قیمت لکھ کر دیتے ہیں، آپ کی کسی بھی ادائیگی سے پہلے۔", soon: "اس سروس کی فروخت ابھی نہیں کھلی۔", waits: "کس چیز کا انتظار ہے:", tell: "کھلنے پر مجھے بتائیں",
@@ -106,8 +106,8 @@ export default function StoreAssistant() {
   useDropFirstPaint();
   useEffect(() => { const before = document.title; document.title = `${t.title} | DASHIO`; return () => { document.title = before; }; }, [t.title]);
   usePageSeo(language, ASSISTANT_PATH);
-  // the next question comes to the middle of the screen, where the visitor's thumb already is; never on the first draw
-  useEffect(() => { if (turns.length) step.current?.scrollIntoView?.({ block: "center" }); }, [turns.length]);
+  // the next question comes to the middle of the screen, where the visitor's thumb already is, and a result opens at its name and price; never on the first draw
+  useEffect(() => { if (turns.length) step.current?.scrollIntoView?.({ block: step.current.querySelector("[data-result]") ? "start" : "center" }); }, [turns.length]);
   useEffect(() => { if (ordering) order.current?.scrollIntoView?.({ block: "start" }); }, [ordering]);
 
   const nameOf = (target: Target): string => target.kind === "company" ? t.company
@@ -175,7 +175,7 @@ export default function StoreAssistant() {
               : line ? <Result line={line} rows={rows} onOrder={() => setOrdering(true)} ordering={ordering} onInstead={target => go(aim(talk, target), [{ who: "you", text: nameOf(target) }])} /> : null}
           </div>
           {ordering && line && !custom ? <div ref={order} className="sv-order sa-order" data-section="order"><ServiceOrderForm key={`${round}-${line.id}`} service={line.id} onService={id => { const target: Target = serviceById(id) ? { kind: "service", id } : { kind: "ai", id }; if (id !== line.id) setTalk({ ...talk, target }); }} speed={speed} onSpeed={setSpeed} initialNeed={note} /></div> : null}
-          <form className="sa-box" data-lead-form="ASSISTANT" onSubmit={event => { event.preventDefault(); hear(text); }}>
+          <form noValidate className="sa-box" data-lead-form="ASSISTANT" onSubmit={event => { event.preventDefault(); hear(text); }}>
             <TextInput aria-label={t.box} placeholder={turns.length ? t.box : t.hint} maxLength={300} value={text} onChange={event => setText(event.target.value)} enterKeyHint="send" autoComplete="off" />
             <button type="submit" className="sl-btn sl-btn-ghost" data-cta="assistant-send">{t.send}</button>
           </form>
@@ -206,14 +206,14 @@ function Result({ line, rows, ordering, onOrder, onInstead }: { line: SalesLine;
       {line.state === "quote" ? <p><b>{t.quote}</b> {line.because?.[language]}</p> : null}
       {line.state === "soon" ? <p>{t.soon} {line.because ? <><b>{t.waits}</b> {line.because[language]}</> : null}</p> : null}
       {line.kind === "tool" ? <p>{line.state === "example" ? t.example : t.tryIt}</p> : null}
-      {line.state === "soon" ? null : <div className="sa-scope">{list(t.from, line.gets)}{list(t.needs, line.needs)}</div>}
       {line.condition ? <p className="sv-condition">{line.condition[language]}</p> : null}
-      {line.outside && line.state === "order" ? <p className="sl-fine"><b>{t.outside}</b> {line.outside[language]}</p> : null}
       <div className="sl-ctas">
         {line.kind === "tool" ? <Link href={line.path} className="sl-btn sl-btn-main" data-cta="assistant-tool">{line.state === "example" ? t.seeExample : t.openTool}</Link>
           : ordering ? null : <button type="button" className={`sl-btn ${line.state === "soon" && instead ? "sl-btn-ghost" : "sl-btn-main"}`} data-cta="assistant-order" onClick={onOrder}>{line.state === "soon" ? t.tell : t.order}</button>}
         {line.kind === "tool" || line.state === "soon" ? null : <a href={line.sample ?? line.path} target="_blank" rel="noopener" className="sl-btn sl-btn-ghost" data-cta="assistant-sample">{line.sample ? t.sample : t.page}</a>}
       </div>
+      {line.state === "soon" ? null : <div className="sa-scope">{list(t.from, line.gets)}{list(t.needs, line.needs)}</div>}
+      {line.outside && line.state === "order" ? <p className="sl-fine"><b>{t.outside}</b> {line.outside[language]}</p> : null}
       {instead ? <div className="sa-instead"><p>{line.kind === "tool" ? t.weDo : t.instead}</p><button type="button" className="sa-chip" data-cta="assistant-instead" onClick={() => onInstead(other)}>{instead.name[language]}</button></div> : null}
     </article>
   );
