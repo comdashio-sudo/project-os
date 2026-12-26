@@ -89,6 +89,8 @@ const BROWSER_TOOLS = () => [...DASHIO_TOOLS, ...DASHIO_TRYOUTS];
 /** Where a ready solution opens (a full navigation to its static page), or null for a tool that runs behind the server trial. A server tool closed to the
  *  buyer's own data opens its ready example instead, where it has one; once it is opened again «try it» goes back to its own screen. */
 export const toolStaticPath = (id: string) => { const item = BROWSER_TOOLS().find(entry => entry.id === id); return item?.staticPath ?? (item?.examplePath && !ownFileOpen(id) ? item.examplePath : null); };
+/** Where a bought tool is used: its page in the browser for a ready solution, its screen for the others (null for an id that is not a DASHIO tool). */
+export const toolWorkPath = (id: string) => { const item = DASHIO_TOOLS.find(entry => entry.id === id); return item?.staticPath ?? item?.screenPath ?? null; };
 
 const PACKAGE_TASKS: Record<CatalogProductCode, StoreTask[]> = { PROJECT: ["planning", "quality", "reports"], PMO: ["management", "reports"], EXECUTIVE: ["management"] };
 export const DASHIO_PACKAGES: readonly StoreItem[] = PRODUCTS.map(product => ({

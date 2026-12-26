@@ -195,6 +195,8 @@ export default function ProductDetail() {
                 {pitch.covers ? <p className="sl-lead" data-covers>{say(pitch.covers, lang)}</p> : null}
                 <p className="sl-lead" data-name>{name}{product ? ` · ${t.buyer}: ${product.buyer[lang]}` : ""}</p>
                 <div className="pd-price"><OfferPrice offer={offer} rows={rows} language={language} prices={prices.isError ? "failed" : prices.isPending ? "loading" : "ready"} /></div>
+                {/* coordinator, 2026-12-25: what starting the week takes is said before the button, not after the press */}
+                {trying ? <p className="sl-fine" data-needs-account>{W.account[lang]}</p> : null}
                 {ctas}
                 {facts.length ? <ul className="pd-facts" data-section="hero-facts">{facts.map(fact => <li key={fact}>{check}<span>{fact}</span></li>)}</ul> : null}
                 {/* coordinator 2026-12-25: near the start, exactly what it takes, what it doesn't check, and where the files go (server/zatcaTry.ts) */}

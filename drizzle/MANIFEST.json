@@ -88,6 +88,7 @@
     "0085_zde_week_trial.sql": "480bbd5a4629f97e05dcf0bf9761f9b7eacf992cee472201f2002cf460a5d320",
     "0086_store_ready_solutions.sql": "eb6c9276c84224a8d5c438a22fcf031df1f79f976792fe94b1982213700035bb",
     "0087_collections_week_trial.sql": "af939673f628ad59353fdf25b14f7e371421ec287fb6637e36c7756ef6056608",
-    "0088_store_access_codes.sql": "18247a4d0fa29d3cfbb44032cde7a65a11ca92ec96dcf284994d9f7d4adb654a"
+    "0088_store_access_codes.sql": "18247a4d0fa29d3cfbb44032cde7a65a11ca92ec96dcf284994d9f7d4adb654a",
+    "0089_store_moyasar.sql": "a713e252ea02304e08363d7c19b6b6df4962d7d8881f76a923b5e0f2ebbbe3ba"
   }
 }

@@ -49,6 +49,11 @@ describe("vercel-ignore: Previews are for main only (Q-52)", () => {
     expect(run(r.dir, { VERCEL_ENV: "production", VERCEL_GIT_COMMIT_REF: "production", VERCEL_GIT_PREVIOUS_SHA: r.base, VERCEL_GIT_COMMIT_SHA: head })).toMatchObject({ code: 1 });
     expect(run(r.dir, { VERCEL_ENV: "preview", VERCEL_GIT_PREVIOUS_SHA: r.base, VERCEL_GIT_COMMIT_SHA: head })).toMatchObject({ code: 1 });
   });
+  it("BUILDS a Preview of staging, the Moyasar test environment, and nothing else besides main", () => {
+    const r = repo({}); const head = r.change({ "src/app.ts": "2" });
+    expect(run(r.dir, { VERCEL_ENV: "preview", VERCEL_GIT_COMMIT_REF: "staging", VERCEL_GIT_PREVIOUS_SHA: r.base, VERCEL_GIT_COMMIT_SHA: head })).toMatchObject({ code: 1 });
+    expect(run(r.dir, { VERCEL_ENV: "preview", VERCEL_GIT_COMMIT_REF: "staging-2", VERCEL_GIT_PREVIOUS_SHA: r.base, VERCEL_GIT_COMMIT_SHA: head })).toMatchObject({ code: 0 });
+  });
 });
 
 describe("vercel-ignore: skip only documentation, build at any doubt", () => {

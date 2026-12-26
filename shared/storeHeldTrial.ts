@@ -16,6 +16,7 @@ export const HELD_TRIAL_WORDS = {
   ready: { ar: "جاهز. يبدأ الأسبوع حين تؤكد أول ملف داخل الأداة.", en: "Ready. The week starts when you confirm your first file inside the tool.", ur: "تیار۔ ہفتہ اس وقت شروع ہوتا ہے جب آپ ٹول میں پہلی فائل کی تصدیق کریں۔" },
   tell: { ar: "أخبرني حين يُفتح الاشتراك", en: "Tell me when subscriptions open", ur: "سبسکرپشن کھلنے پر مجھے بتائیں" },
   week: { ar: "تجربة أسبوع على ملفك", en: "One-week trial on your own file", ur: "اپنی فائل پر ایک ہفتے کا ٹرائل" },
+  account: { ar: "أسبوع التجربة بتسجيل الدخول ورقم جوالك، مرة لكل شخص. المثال الجاهز بلا حساب.", en: "The trial week takes a sign-in and your mobile number, once per person. The ready example needs no account.", ur: "آزمائشی ہفتے کے لیے سائن ان اور موبائل نمبر چاہیے، ہر شخص کے لیے ایک بار۔ تیار مثال بغیر اکاؤنٹ کے۔" },
   device: { ar: "ملفك يبقى على جهازك", en: "Your file stays on your device", ur: "آپ کی فائل آپ کے آلے پر رہتی ہے" },
   faq: {
     export: { ar: "حين يُفتح الاشتراك. في أسبوع التجربة تعمل القائمة اليومية والرسائل كاملة، ويمكنك تنزيل نسخة من سجلك.", en: "When subscriptions open. During the trial week the daily list and the messages work in full, and you can download a copy of your record.", ur: "جب سبسکرپشن کھلے گی۔ ٹرائل ہفتے میں روزانہ کی فہرست اور پیغامات پوری طرح کام کرتے ہیں، اور آپ اپنے ریکارڈ کی کاپی ڈاؤن لوڈ کر سکتے ہیں۔" },
