@@ -1,13 +1,13 @@
 // Owner's order 2026-12-23 ("the store is slow", "the site is dead"): the store's pages are drawn once at build time, so a visitor sees the store itself at
 // the first byte instead of an empty navy screen while the app's scripts arrive (scripts/lib/storePages.mjs puts this markup in products.html and in one
-// page per offer; scripts/build-vercel.mjs builds this file with `vite build --ssr`). The drawing is the same React page in Arabic with no session and no
+// page per offer; scripts/build-vercel.mjs builds this file with `vite build --ssr`). The drawing is the same React page in its own language with no session and no
 // prices yet (they show their placeholder, as on a slow line); the app replaces it with the live page as soon as it has started (components/store/firstPaint.ts).
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { httpBatchLink } from "@trpc/client";
 import { renderToString } from "react-dom/server";
 import superjson from "superjson";
 import { Route, Router, Switch } from "wouter";
-import { LanguageProvider } from "@/contexts/LanguageContext";
+import { LanguageProvider, type Language } from "@/contexts/LanguageContext";
 import { trpc } from "@/lib/trpc";
 import { createTRPCQueryUtils } from "@trpc/react-query";
 import { applyStoreSeed, type StoreSeed } from "@/lib/storeSeed";
@@ -18,6 +18,8 @@ import ServiceAutomation from "@/pages/ServiceAutomation";
 import ServiceDashboard from "@/pages/ServiceDashboard";
 import ServiceDocuments from "@/pages/ServiceDocuments";
 import ServiceAppRepair from "@/pages/ServiceAppRepair";
+import ServiceCv from "@/pages/ServiceCv";
+import ServiceDecks from "@/pages/ServiceDecks";
 import ServiceSiteTest from "@/pages/ServiceSiteTest";
 import Services from "@/pages/Services";
 import StorePolicies from "@/pages/StorePolicies";
@@ -54,7 +56,7 @@ export const servicePageMoves = (): { from: string; to: string }[] => buildOffer
   return service ? [{ from: offerPath(offer, "ar"), to: servicePath(service) }] : [];
 });
 
-export function renderStorePage(path: string, seed: StoreSeed | null = null): string {
+export function renderStorePage(path: string, seed: StoreSeed | null = null, language: Language = "ar"): string {
   // nothing is fetched while drawing: a query stays pending and its component shows the placeholder it shows while loading
   const queryClient = new QueryClient({ defaultOptions: { queries: { enabled: false, retry: false } } });
   const client = trpc.createClient({ links: [httpBatchLink({ url: "/api/trpc", transformer: superjson, fetch: () => new Promise<Response>(() => undefined) })] });
@@ -63,9 +65,9 @@ export function renderStorePage(path: string, seed: StoreSeed | null = null): st
   return renderToString(
     <trpc.Provider client={client} queryClient={queryClient}>
       <QueryClientProvider client={queryClient}>
-        <LanguageProvider>
+        <LanguageProvider drawnIn={language}>
           <Router ssrPath={path}>
-            <Switch><Route path="/products" component={Products} /><Route path="/products/:code" component={ProductDetail} /><Route path="/for-companies" component={ForCompanies} /><Route path="/dashio" component={PlatformLanding} /><Route path="/policies" component={StorePolicies} /><Route path="/services" component={Services} /><Route path="/services/documents-to-excel" component={ServiceDocuments} /><Route path="/services/sales-dashboard" component={ServiceDashboard} /><Route path="/services/invoice-reminders" component={ServiceAutomation} /><Route path="/services/website-test" component={ServiceSiteTest} /><Route path="/services/app-repair" component={ServiceAppRepair} /><Route path="/services/:group" component={Services} /></Switch>
+            <Switch><Route path="/products" component={Products} /><Route path="/products/:code" component={ProductDetail} /><Route path="/for-companies" component={ForCompanies} /><Route path="/dashio" component={PlatformLanding} /><Route path="/policies" component={StorePolicies} /><Route path="/services" component={Services} /><Route path="/services/documents-to-excel" component={ServiceDocuments} /><Route path="/services/sales-dashboard" component={ServiceDashboard} /><Route path="/services/invoice-reminders" component={ServiceAutomation} /><Route path="/services/website-test" component={ServiceSiteTest} /><Route path="/services/app-repair" component={ServiceAppRepair} /><Route path="/services/cv" component={ServiceCv} /><Route path="/services/company-and-investor-decks" component={ServiceDecks} /><Route path="/services/:group" component={Services} /></Switch>
           </Router>
         </LanguageProvider>
       </QueryClientProvider>

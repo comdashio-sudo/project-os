@@ -7,7 +7,6 @@ import { ReminderSample } from "@/components/store/ReminderSample";
 import { ServiceOrderForm } from "@/components/store/ServiceOrderForm";
 import { OrderHow, ServicePriceTop } from "@/components/store/ServicePriceTop";
 import { ServiceGroups } from "@/components/store/ServicesSection";
-import { SupplierInvoices } from "@/components/store/SupplierInvoices";
 import { serviceWords } from "@/components/store/serviceWords";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
@@ -58,7 +57,6 @@ export default function ServiceAutomation() {
         </div>
         <ReminderSample />
       </div></section>
-      <SupplierInvoices onOrder={() => setChosen("SMALL_AUTOMATION")} />
       <section className="sl-sec" data-section="sample-file"><div className="sl-wrap">
         <dl className="dx-facts">{[0, 2, 4].map(index => <div key={index}><dt>{t.facts[index + 1]}</dt><dd>{t.facts[index]}</dd></div>)}</dl>
         <h2 className="sl-h2">{t.file}</h2>

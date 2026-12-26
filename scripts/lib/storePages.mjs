@@ -134,6 +134,8 @@ export const DRAWN_PAGES = [
   { path: "/services/invoice-reminders", page: "src/pages/ServiceAutomation.tsx", file: "store-pages/_services-invoice-reminders.html" },
   { path: "/services/website-test", page: "src/pages/ServiceSiteTest.tsx", file: "store-pages/_services-website-test.html" },
   { path: "/services/app-repair", page: "src/pages/ServiceAppRepair.tsx", file: "store-pages/_services-app-repair.html" },
+  { path: "/services/cv", page: "src/pages/ServiceCv.tsx", file: "store-pages/_services-cv.html" },
+  { path: "/services/company-and-investor-decks", page: "src/pages/ServiceDecks.tsx", file: "store-pages/_services-company-and-investor-decks.html" },
 ];
 
 /** What the browser-only code of the pages reads while they are drawn at build time: an empty storage, no stored language, no motion preference. */
@@ -169,6 +171,13 @@ const OG_LOCALE = { ar: "ar_SA", en: "en_US", ur: "ur_PK" };
 const attr = text => String(text).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const jsonBlock = (type, value, id) => `<script type="${type}"${id ? ` id="${id}"` : ""}>${JSON.stringify(value).replace(/</g, "\\u003c")}</script>`;
 export const SEO_ID = "store-seo";
+/** The title's own face in each language, asked for at once with the page. */
+export const languageFonts = language => ({ en: ["/fonts/alexandria-latin-variable.woff2"], ur: ["/fonts/noto-nastaliq-urdu-arabic-400.woff2"] })[language] ?? STORE_FONTS;
+/** A built page marked with the language it is drawn in, so its styles, its direction and a reader that runs no scripts take it for what it is. */
+export function inLanguage(html, language) {
+  if (!/<html lang="ar" dir="rtl"/.test(html)) throw new Error("storePages: index.html no longer opens with <html lang=\"ar\" dir=\"rtl\">");
+  return html.replace('<html lang="ar" dir="rtl"', `<html lang="${language}" dir="${language === "en" ? "ltr" : "rtl"}"`);
+}
 /** Where an English or Urdu copy of a store page is kept (the Arabic one is the page itself). */
 export const languagePageFile = (file, language) => (language === "ar" ? file : file.replace(/^(store-pages\/)?/, `store-pages/${language}/`));
 

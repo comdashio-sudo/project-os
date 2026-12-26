@@ -20,6 +20,8 @@ describe("store leads (coordinator's order 2026-12-23): name and number go to th
     expect(normalizeLeadPhone("055 123 4567")).toBe("966551234567");
     expect(normalizeLeadPhone("+966 55 123 4567")).toBe("966551234567");
     expect(normalizeLeadPhone("00971501234567")).toBe("971501234567");
+    expect(normalizeLeadPhone("٠٥٠٠٠٠٠١٠١")).toBe("966500000101");
+    expect(normalizeLeadPhone("+۹۶۶ ۵۰ ۰۰۰ ۰۱۰۱")).toBe("966500000101");
     expect(normalizeLeadPhone("call me")).toBeNull();
     expect(normalizeLeadPhone("12345")).toBeNull();
   });
@@ -35,6 +37,15 @@ describe("store leads (coordinator's order 2026-12-23): name and number go to th
     expect(sent[0].text).toContain("+966551234567");
     expect(sent[0].text).toContain("https://wa.me/966551234567");
     expect(sent[0].text).toContain("فواتير الشهر");
+  });
+
+  it("states a service at one price with the VAT in it as the page and the form do: the same total, no price before it, no speed (owner, 2026-12-26: 79, 129 and 344)", () => {
+    for (const [product, total, days] of [["CV_ONE_LANGUAGE", 79, "يومان"], ["CV_TWO_LANGUAGES", 129, "يومان"], ["COMPANY_PROFILE", 344, "4 أيام عمل"], ["INVESTOR_DECK", 344, "4 أيام عمل"]] as const) {
+      const mail = buildLeadEmail({ name: "أحمد", phone: "966500000101", product, message: "", language: "ar", page: "/services/cv" }, "o@example.com", new Date(0));
+      expect(mail.subject, product).toContain(`(${product})`); expect(mail.subject).not.toMatch(/عادي|مستعجل|تنبيه|عرض سعر/);
+      expect(mail.text).toContain(`السعر المعتمد: ${total} ريال شامل الضريبة، والمدة ${days}`);
+      expect(mail.text).not.toMatch(/قبل الضريبة|السرعة:/);
+    }
   });
 
   it("names a done-for-you service (owner, 2026-12-24) with its price and days, not its code alone, and keeps the subject the mail searches look for", () => {

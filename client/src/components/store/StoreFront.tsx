@@ -7,7 +7,8 @@ import { STORE_CATEGORIES, categoriesOf, categoryFromQuery, type StoreCategory }
 import { pathOf, PATH_WORDS, STORE_PATHS, type StorePath } from "@shared/storePaths";
 import { searchStore } from "@shared/storeSearch";
 import { urduWord } from "@shared/storeUrdu";
-import { AI_SERVICES, STORE_SERVICES, aiServicePath, servicePath, workingDays, type AiState } from "@shared/storeServices";
+import { WayBack, WayHome } from "./StoreWay";
+import { AI_SERVICES, STORE_SERVICES, aiServicePath, flatBefore, flatsOf, SAMPLE_PATHS, servicePath, workingDays, type AiState } from "@shared/storeServices";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
 import { LeadForm } from "./LeadForm";
@@ -22,7 +23,7 @@ import "./storeFront.css";
 type W = { ar: string; en: string; ur?: string };
 type Kind = "tool" | "agent" | "platform" | "service" | "ai";
 /** One thing a buyer can reach from the front: a tool, a digital employee, a company platform or a done-for-you service. */
-export type FrontItem = { id: string; kind: Kind; path: StorePath; name: W; line: W | null; href: (language: Language) => string; state: OfferState | AiState; halalas?: number; days?: number; skus?: readonly string[] };
+export type FrontItem = { id: string; kind: Kind; path: StorePath; name: W; line: W | null; href: (language: Language) => string; state: OfferState | AiState; halalas?: number; /** The total with VAT where the approved price is the total itself (FLAT_SERVICES). */ total?: number; days?: number; skus?: readonly string[] };
 
 /** A text in the page's language. An Urdu page with no Urdu line reads the English one: an Urdu reader reads Arabic letters, not Arabic (live check, 2026-12-26). */
 /** A text in the page's language. An Urdu page reads the line's own Urdu, else the store's Urdu dictionary (the same lookup as say(), storeMarketing.ts), and
@@ -41,7 +42,10 @@ export function frontItems(): FrontItem[] {
     name: offer.name ?? offer.pitch.outcome, line: offer.pitch.outcome, href: language => offerPath(offer, language), state: stateOf(offer), skus: offer.pitch.priceSkus,
   }));
   const services = STORE_SERVICES.map((service): FrontItem => ({ id: service.id, kind: "service", path: "done", name: service.name, line: null, href: () => servicePath(service), state: "request", halalas: service.halalas, days: service.days }));
-  const ai = AI_SERVICES.map((service): FrontItem => ({ id: service.id, kind: "ai", path: "done", name: service.name, line: null, href: () => aiServicePath(service), state: service.state }));
+  const ai = AI_SERVICES.map((service): FrontItem => {
+    const flat = [...flatsOf(service.id)].sort((a, b) => a.totalHalalas - b.totalHalalas)[0];
+    return { id: service.id, kind: "ai", path: "done", name: service.name, line: null, href: () => (flat ? SAMPLE_PATHS[service.id] : undefined) ?? aiServicePath(service), state: service.state, ...(flat ? { halalas: flatBefore(flat), total: flat.totalHalalas, days: flat.days } : {}) };
+  });
   return [...offers, ...services, ...ai];
 }
 const notYet = (item: FrontItem) => item.state === "soon";
@@ -124,12 +128,12 @@ const CategoryIcon = ({ id }: { id: StoreCategory }) => (
 );
 
 /** The price as the owner asked for it: the total with VAT stands out, the price before VAT smaller under it. */
-function Price({ halalas, language, open = true, unit }: { halalas: number; language: Language; open?: boolean; unit?: PriceUnit }) {
+function Price({ halalas, total = halalas + storeVat(halalas), language, open = true, unit }: { halalas: number; total?: number; language: Language; open?: boolean; unit?: PriceUnit }) {
   const t = words(language);
   return (
     <span className="sf-price" data-price-open={open ? undefined : "later"}>
       {open ? null : <small>{t.whenOpen}</small>}
-      <b>{storeMoney(halalas + storeVat(halalas), language)} <span>{t.withVat}{unit ? <em data-unit={unit}> · {t.per[unit]}</em> : null}</span></b>
+      <b>{storeMoney(total, language)} <span>{t.withVat}{unit ? <em data-unit={unit}> · {t.per[unit]}</em> : null}</span></b>
       <small>{t.beforeVat(storeMoney(halalas, language))}</small>
     </span>
   );
@@ -165,7 +169,7 @@ function ItemRow({ item, rows, language }: { item: FrontItem; rows: readonly Row
         {word(item.line, language) ? <span className="sf-item-line">{word(item.line, language)}</span> : null}
       </div>
       <div className="sf-item-end">
-        {price ? <Price halalas={price} language={language} open={service || saleOpen(item.id)} unit={service ? undefined : unitOf(item, rows)} /> : null}
+        {price ? <Price halalas={price} total={item.total} language={language} open={service || saleOpen(item.id)} unit={service ? undefined : unitOf(item, rows)} /> : null}
         <Link href={step.href} className="sf-go" data-cta={`item-${item.id}`}>{step.label}</Link>
       </div>
     </li>
@@ -316,6 +320,31 @@ export function NeedSections({ items, rows, path, setPath }: { items: readonly F
   const [open, setOpen] = useState<StoreCategory | null>(null);
   // a link that names a section (?section=, or one of the old six as ?need=, from the product pages' bar and posts already shared) opens it
   useEffect(() => { const asked = categoryFromQuery(window.location.search); if (asked) setOpen(asked); }, []);
+  // owner 2026-12-26 («عند الدخول الى اي قسم لا يوجد زر العودة للخلف»): an opened section is a place of its own in the address (?section=), so the phone's
+  // back gesture and «رجوع» both close it, and a section shared by link opens on its own
+  useEffect(() => {
+    const follow = () => setOpen(categoryFromQuery(window.location.search));
+    window.addEventListener("popstate", follow);
+    return () => window.removeEventListener("popstate", follow);
+  }, []);
+  const tilesRef = useRef<HTMLUListElement>(null);
+  const choose = (id: StoreCategory | null) => {
+    setOpen(id);
+    try {
+      const url = id ? `${window.location.pathname}?section=${id}` : window.location.pathname;
+      // the first section opened from the tiles is a step the buyer can go back from; switching between sections replaces it
+      if (id && !categoryFromQuery(window.location.search)) window.history.pushState({ dashioSection: id }, "", url);
+      else window.history.replaceState(id ? { dashioSection: id } : null, "", url);
+    } catch { /* the section still opens */ }
+  };
+  const back = (event: React.MouseEvent<HTMLAnchorElement>) => {
+    event.preventDefault();
+    if ((window.history.state as { dashioSection?: string } | null)?.dashioSection && window.history.length > 1) window.history.back();
+    else choose(null);
+    setOpen(null);
+    tilesRef.current?.scrollIntoView?.({ behavior: "smooth", block: "center" });
+  };
+  const home = (event: React.MouseEvent<HTMLAnchorElement>) => { event.preventDefault(); choose(null); window.scrollTo?.({ top: 0, behavior: "smooth" }); };
   const inPath = items.filter(item => path === "all" || item.path === path);
   const sections = STORE_CATEGORIES.map(category => {
     const held = inPath.filter(item => category.items.includes(item.id));
@@ -335,10 +364,10 @@ export function NeedSections({ items, rows, path, setPath }: { items: readonly F
           <button key={way} type="button" data-path={way} aria-pressed={path === way} onClick={() => setPath(way)}>{way === "all" ? t.every : PATH_WORDS[way].title[language]}</button>
         ))}
       </div>
-      <ul className="sf-tiles">
+      <ul className="sf-tiles" ref={tilesRef}>
         {sections.map(({ category, held, count, open: available }) => (
           <li key={category.id}>
-            <button type="button" className="sf-tile" data-category={category.id} aria-expanded={open === category.id} onClick={() => setOpen(open === category.id ? null : category.id)}>
+            <button type="button" className="sf-tile" data-category={category.id} aria-expanded={open === category.id} onClick={() => choose(open === category.id ? null : category.id)}>
               <CategoryIcon id={category.id} />
               <span className="sf-tile-head"><b>{category.title[language]}</b><span className="sf-count" data-now={available} data-all={count}>{t.held(available, count)}</span></span>
               <span className="sf-tile-names">{held.filter(item => !notYet(item)).slice(0, 3).map(item => shortName(item.name, language)).join(" · ")}{count > 3 ? ` ${t.more(count - 3)}` : ""}</span>
@@ -348,7 +377,7 @@ export function NeedSections({ items, rows, path, setPath }: { items: readonly F
       </ul>
       {opened ? (
         <div className="sf-open" data-open={opened.category.id} ref={openRef}>
-          <div className="sf-open-head"><h3>{opened.category.title[language]}</h3><button type="button" onClick={() => setOpen(null)}>{t.close}</button></div>
+          <div className="sf-open-head" data-way-bar><WayBack href="/products" onClick={back} /><WayHome onClick={home} /><h3>{opened.category.title[language]}</h3></div>
           <ul className="sf-list">{opened.held.map(item => <ItemRow key={item.id} item={item} rows={rows} language={language} />)}</ul>
         </div>
       ) : null}

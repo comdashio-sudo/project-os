@@ -1,6 +1,8 @@
 /* until kit.js and the tool have written the page, it is not shown: seen once, written. Shown after 4 s whatever happens. */
 html.dk-boot body{visibility:hidden;animation:dk-boot-show 0s 4s forwards}
 @keyframes dk-boot-show{to{visibility:visible}}
+/* closed to the buyer's own quotes (shared/storeCatalog.ts OWN_FILE_CLOSED, ../kit/own-lock.js): no way to start an empty comparison or add a supplier, the ready example stays */
+html[data-own=closed] #startOwn,html[data-own=closed] #addSup,html[data-own=closed] #rmSup{display:none!important}
 /* DASHIO ready-solutions kit — shared look for every ready solution.
    Brand (owner, 2026-12-22): navy #0B1A2E ground, cards #102440, accent #123A63, turquoise #2ED3C6, white.
    Self-hosted IBM Plex Sans Arabic (OFL), so the tools work offline and under a strict CSP. */
