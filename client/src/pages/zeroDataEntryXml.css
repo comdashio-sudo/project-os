@@ -10,6 +10,7 @@
 .zx > * { max-width: 880px; margin-inline: auto; }
 .zx-head h1 { margin: 0 0 6px; font-size: 1.5rem; line-height: 1.3; }
 .zx-promise { margin: 0 0 18px; color: var(--zx-soft); font-size: 1rem; }
+.zx-lang-note { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; background: var(--zx-deep); border: 1px solid var(--zx-line); color: var(--zx-soft); font-size: .95rem; }
 .zx-promise[lang="ur"] { font-family: 'Noto Nastaliq Urdu', 'IBM Plex Sans Arabic', system-ui, sans-serif; line-height: 2.1; }
 .zx-start { background: var(--zx-deep); border: 1px solid var(--zx-line); border-radius: 14px; padding: 18px; }
 .zx-start p { margin: 12px 0 0; color: var(--zx-soft); }
@@ -94,6 +95,8 @@
 .zx-fname { overflow-wrap: anywhere; }
 .zx-file b, .zx-file span { overflow-wrap: anywhere; min-width: 0; }
 .zx-amount.is-right { color: var(--zx-ink-2); font-weight: 600; font-size: .85rem; }
+.zx-compare { margin: .35rem 0 0; color: var(--zx-ask-ink); font-size: .9rem; }
+.zx-amount.is-open { color: var(--zx-ask-ink); font-weight: 700; font-size: .85rem; }
 .zx-takes { margin: 0 0 12px; color: var(--zx-soft); }
 .zx-drop { margin: 0 0 12px; }
 .zx-cta { display: inline-flex; align-items: center; }
