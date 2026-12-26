@@ -1,0 +1,95 @@
+name: Menu Profit round pictures
+
+# Owner 2026-12-23 (the way back from an offer and a colour per family): the store photographed at 390 and 1440 px in Arabic (tests/ui/storeNavShots.mjs),
+# and the pictures pushed to qa/menu-round-1226-images so a session that cannot download Actions artifacts can look at them through git.
+# Runs only on a push to qa/store-nav-shots (Actions are rationed): the page alone, no audit, no demo company.
+on:
+  push:
+    branches: [qa/menu-round-1226]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: menu-round-1226
+  cancel-in-progress: true
+
+jobs:
+  shots:
+    name: Store navigation at 390 and 1440 px
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: ci-throwaway-postgres # secret-scan:allow container-local throw-away value
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PLAYWRIGHT_VERSION: 1.56.1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Schema from the migrations, restricted application role
+        run: node scripts/setup-integration-test-db.mjs
+        env:
+          DATABASE_URL: postgres://postgres:ci-throwaway-postgres@127.0.0.1:5432/postgres # secret-scan:allow container-local throw-away value
+      - name: Production build
+        run: pnpm build
+      - name: Throw-away session secret (this run only)
+        run: |
+          secret="$(openssl rand -hex 32)"
+          echo "::add-mask::$secret"
+          echo "JWT_SECRET=$secret" >> "$GITHUB_ENV"
+      - name: Production server on 127.0.0.1:3200
+        run: |
+          nohup node dist/index.js > "$RUNNER_TEMP/server.log" 2>&1 < /dev/null &
+          for _ in $(seq 1 60); do
+            if curl -fsS -o /dev/null http://127.0.0.1:3200/healthz; then
+              echo "server answered"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "server did not answer within two minutes"
+          exit 1
+        env:
+          NODE_ENV: production
+          PORT: "3200"
+          DATABASE_URL: postgres://project_os_app:project-os-local-test-only@127.0.0.1:5432/project_os_integration_test # secret-scan:allow the local-only password setup-integration-test-db.mjs gives the role
+      - name: Playwright and Chromium (pinned version, installed outside the repo)
+        run: |
+          npm install --prefix "$RUNNER_TEMP/playwright" --no-save --no-audit --no-fund "playwright@$PLAYWRIGHT_VERSION"
+          "$RUNNER_TEMP/playwright/node_modules/.bin/playwright" install --with-deps chromium
+          chromium="$(node -p "require('$RUNNER_TEMP/playwright/node_modules/playwright').chromium.executablePath()")"
+          test -x "$chromium"
+          echo "PLAYWRIGHT_MODULE_DIR=$RUNNER_TEMP/playwright/node_modules/" >> "$GITHUB_ENV"
+          echo "PLAYWRIGHT_CHROMIUM=$chromium" >> "$GITHUB_ENV"
+      - name: Menu Profit and Profit Lens pages at 390 and 1440
+        run: node tests/ui/menuRoundShots.mjs || echo "SHOTS_FAILED=1" >> "$GITHUB_ENV"
+        env:
+          BASE_URL: http://127.0.0.1:3200
+          OUT_DIR: ${{ runner.temp }}/ui-screenshots
+      - name: Push the pictures to qa/menu-round-1226-images (one commit, the branch replaced each run)
+        if: always()
+        run: |
+          out="$RUNNER_TEMP/ui-screenshots/store-nav"
+          test -d "$out"
+          cd "$RUNNER_TEMP" && rm -rf images && mkdir images && cd images
+          git init -q -b qa/menu-round-1226-images
+          cp "$out"/*.png "$out"/*.json . 2>/dev/null || true
+          cp "$RUNNER_TEMP/server.log" server.log 2>/dev/null || true
+          # without this file Vercel builds the pictures branch as a Preview, and every such build counts against the daily limit of 100 (it did, 2026-12-23)
+          printf '{"git":{"deploymentEnabled":false}}\n' > vercel.json
+          git -c user.name="store-nav-shots" -c user.email="actions@users.noreply.github.com" add -A
+          git -c user.name="store-nav-shots" -c user.email="actions@users.noreply.github.com" commit -qm "Store navigation screenshots from ${{ github.sha }}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:qa/menu-round-1226-images
+      - name: Fail when a shot failed its checks
+        run: test -z "$SHOTS_FAILED"
