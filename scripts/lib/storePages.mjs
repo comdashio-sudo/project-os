@@ -8,6 +8,8 @@
 // Nothing else differs: the same main script, the same security headers, the same single-page app. The CDN serves products.html for /products and
 // product.html for /products/<offer> (scripts/build-vercel.mjs).
 
+import { readFileSync } from "node:fs";
+
 /** The scripts and styles a lazily loaded page needs beyond the main entry, from Vite's manifest (build.manifest). */
 export function pageAssets(manifest, key) {
   const scripts = []; const styles = [];
@@ -40,6 +42,8 @@ export function manifestKey(manifest, source) {
 /** Two pages' assets together (a page and the one scene it shows), each file once, the page's first. */
 export const withAssets = (first, second) => ({ scripts: [...new Set([...first.scripts, ...second.scripts])], styles: [...new Set([...first.styles, ...second.styles])] });
 
+// read as text, because this script runs before anything is built
+const FLAT_OPEN = readFileSync(new URL("../../shared/flatOpen.ts", import.meta.url), "utf8").match(/FLAT_OPEN[^=]*= \[([^\]]*)\]/)[1].match(/[A-Z_]+/g) ?? [];
 export const STORE_FONTS = ["/fonts/alexandria-arabic-variable.woff2"];
 // the same id as client/src/components/store/firstPaint.ts (a test keeps them equal)
 export const FIRST_PAINT_ID = "store-first-paint";
@@ -134,7 +138,12 @@ export const DRAWN_PAGES = [
   { path: "/services/invoice-reminders", page: "src/pages/ServiceAutomation.tsx", file: "store-pages/_services-invoice-reminders.html" },
   { path: "/services/website-test", page: "src/pages/ServiceSiteTest.tsx", file: "store-pages/_services-website-test.html" },
   { path: "/services/app-repair", page: "src/pages/ServiceAppRepair.tsx", file: "store-pages/_services-app-repair.html" },
-  { path: "/services/cv", page: "src/pages/ServiceCv.tsx", file: "store-pages/_services-cv.html" },
+  // a service at one price is drawn only once it can be ordered (shared/flatOpen.ts); its row waits here until then
+  ...[
+    { of: "AI_ADS", path: "/services/video-ad", page: "src/pages/ServiceVideoAd.tsx", file: "store-pages/_services-video-ad.html" },
+    { of: "COMPANY_PROFILES", path: "/services/company-profile", page: "src/pages/ServiceProfile.tsx", file: "store-pages/_services-company-profile.html" },
+    { of: "CV_WRITING", path: "/services/cv", page: "src/pages/ServiceCv.tsx", file: "store-pages/_services-cv.html" },
+  ].filter(page => FLAT_OPEN.includes(page.of)).map(({ of: _, ...page }) => page),
 ];
 
 /** What the browser-only code of the pages reads while they are drawn at build time: an empty storage, no stored language, no motion preference. */

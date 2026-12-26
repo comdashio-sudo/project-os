@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
 import React from "react";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { SERVICE_WAYS, wayTool } from "@shared/storeServiceWays";
 import { DELIVERIES } from "@shared/storeDeliveries";
-import { AI_SERVICES, aiServicePath, flatsOf, LEAD_SERVICES, SERVICE_GROUPS, STORE_SERVICES, serviceAnchor, servicePath, servicesOf } from "@shared/storeServices";
+// the services at one price before any opens (shared/flatOpen.ts); ServiceFlat.test.tsx holds them open, so opening one changes no test
+vi.mock("@shared/flatOpen", () => ({ FLAT_OPEN: [] }));
+import { AI_SERVICES, aiServicePath, LEAD_SERVICES, SERVICE_GROUPS, STORE_SERVICES, serviceAnchor, servicePath, servicesOf } from "@shared/storeServices";
 
 const state = vi.hoisted(() => ({ language: "ar" as "ar" | "en" | "ur", group: undefined as string | undefined, items: [] as unknown[], mutate: vi.fn(), isSuccess: false, error: null as null | { message: string } }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: state.language, isArabic: state.language === "ar" }) }));
@@ -33,7 +35,7 @@ describe("the price stands right under the title of every page a service is orde
     expect(top.querySelector('[data-speed="normal"] b')?.textContent).toContain(total);
     expect(top.querySelectorAll(".sv-speeds em")).toHaveLength(2);
     expect(top.textContent).toMatch(/من وصول دفعك وملفاتك/);
-    expect(container.querySelector("[data-order-how]")?.textContent).toContain("واتساب");
+    expect(container.querySelector("[data-order-how]")?.textContent).toContain("بالبريد خلال يوم عمل");
   });
 });
 
@@ -42,9 +44,9 @@ describe("the AI group's first screen (critic's page scores, 26 Dec 2026)", () =
     state.group = "ai";
     const { container } = render(<Services />);
     const top = container.querySelector("[data-price-top]") as HTMLElement;
-    expect(top.dataset.priceTop).toBe("CV_ONE_LANGUAGE");
-    expect(top.textContent).toMatch(/المتاح اليوم.*سيرة ذاتية بلغة واحدة.*79.*شامل الضريبة.*بعرض سعر/);
-    expect(Array.from(container.querySelectorAll('[data-state="open"] [data-cta="worked-sample"]')).map(link => link.getAttribute("href"))).toEqual(["/services/invoice-reminders", "/services/documents-to-excel", "/services/cv"]);
+    expect(top.dataset.priceTop).toBe("DOCS_TO_EXCEL_100");
+    expect(top.textContent).toMatch(/المتاح اليوم.*228\.85.*بعرض سعر/);
+    expect(Array.from(container.querySelectorAll('[data-state="open"] [data-cta="worked-sample"]')).map(link => link.getAttribute("href"))).toEqual(["/services/invoice-reminders", "/services/documents-to-excel"]);
     expect(container.querySelector('[data-service-item="AI_APPS"] .sv-buy')?.textContent).toContain("عدد الشاشات");
   });
 });
@@ -54,9 +56,21 @@ describe("the AI group's list (critic's lowest page score, 26 Dec 2026)", () => 
     state.group = "ai";
     const { container } = render(<Services />);
     const parts = Array.from(container.querySelectorAll("[data-stage]"));
-    expect(parts.map(part => [part.getAttribute("data-stage"), part.querySelectorAll("[data-service-item]").length])).toEqual([["open", 3], ["quote", 3], ["soon", 6]]);
-    expect(container.querySelector(".sv-hero-count")?.textContent).toContain("3 متاحة، 3 بعرض سعر، 6 قيد التطوير");
+    expect(parts.map(part => [part.getAttribute("data-stage"), part.querySelectorAll("[data-service-item]").length])).toEqual([["open", 2], ["quote", 3], ["soon", 8]]);
+    expect(container.querySelector(".sv-hero-count")?.textContent).toContain("2 متاحة، 3 بعرض سعر، 8 قيد التطوير");
     for (const link of Array.from(container.querySelectorAll(".sv-by a"))) expect(link.querySelector("small")?.textContent).toMatch(/شامل الضريبة.*قبلها/);
+  });
+  it("the automation group shows the monthly match as a made-up example of one workflow, at its price, and one press orders it (coordinator, 2026-12-26)", () => {
+    state.group = "automation";
+    const { container } = render(<Services />);
+    expect(Array.from(container.querySelectorAll("main [data-section]")).map(node => node.getAttribute("data-section")).slice(0, 3)).toEqual(["service-hero", "month-match", "service-list"]);
+    const box = container.querySelector("#month-match")!;
+    expect(box.querySelector("img")?.getAttribute("src")).toBe("/store/samples/before-after/month-match-ar.webp");
+    for (const words of ["مختلق", "ولم نجرّبها بعد على ملفات نشاط حقيقي", "أتمتة سير عمل واحد", "1,119"]) expect(box.textContent, words).toContain(words);
+    expect(box.textContent).not.toMatch(/ساع|دقيق|أفضل من/); // no time saved and no comparison is promised
+    expect(box.querySelector('[data-cta="other-example"]')?.getAttribute("href")).toBe("/services/invoice-reminders");
+    fireEvent.click(box.querySelector('[data-cta="order-match"]')!);
+    expect(container.querySelector('[data-order="form"] .sv-chosen')?.textContent).toContain("1,119");
   });
   it("puts the service whose sample is a drawing last among the automation services", () => {
     state.group = "automation";
@@ -87,13 +101,13 @@ describe("the services on the store's front (owner, 2026-12-24 «جهّز قسم
     for (const page of [<ServicesSection key="front" />, <Services key="page" />]) {
       const { container } = render(page);
       const five = Array.from(container.querySelectorAll("a[data-lead]"));
-      expect(five.map(link => link.getAttribute("data-lead"))).toEqual(["documents", "automation", "dashboards", "cv", "ad-videos", "presentations", "product-pictures"]);
+      expect(five.map(link => link.getAttribute("data-lead"))).toEqual(["documents", "automation", "dashboards", "ad-videos", "presentations", "product-pictures", "cv"]);
       expect(five.map(link => link.getAttribute("href"))).toEqual(LEAD_SERVICES.map(lead => lead.path));
-      ["199", "419", "559", "79"].forEach((price, index) => expect(five[index].textContent, String(index)).toContain(price));
+      ["199", "419", "559"].forEach((price, index) => expect(five[index].textContent, String(index)).toContain(price));
       // each price beside its total with VAT, on the cards and on every group (live check, 2026-12-25: they said «before VAT» and no total)
-      ["228.85", "481.85", "642.85", "79"].forEach((total, index) => { const price = five[index].querySelector(".sv-from")!; expect(price.textContent, String(index)).toContain(total); expect(price.querySelector("small")?.textContent, String(index)).not.toContain(total); }); // the total is the larger figure
+      ["228.85", "481.85", "642.85"].forEach((total, index) => { const price = five[index].querySelector(".sv-from")!; expect(price.textContent, String(index)).toContain(total); expect(price.querySelector("small")?.textContent, String(index)).not.toContain(total); }); // the total is the larger figure
       for (const card of Array.from(container.querySelectorAll('article[data-service-group]:not([data-service-group="ai"]) .sv-from'))) expect(card.querySelector("small")?.textContent).toMatch(/شامل الضريبة، و[\u2066-\u2069]*\d.*قبلها/);
-      for (const link of five.slice(4)) { expect(link.textContent).toContain("قيد التطوير"); expect(link.textContent).not.toMatch(/ريال|\d/); }
+      for (const link of five.slice(3)) { expect(link.textContent).toContain("قيد التطوير"); expect(link.textContent).not.toMatch(/ريال|\d/); }
       expect(five[6].compareDocumentPosition(container.querySelector("article[data-service-group]")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
       cleanup();
     }
@@ -170,9 +184,6 @@ describe("a group's page", () => {
     for (const service of AI_SERVICES) {
       const item = container.querySelector(`#${serviceAnchor(service.id)}`) as HTMLElement;
       expect(item.querySelectorAll("a[data-service]"), service.id).toHaveLength(service.by?.length ?? 0);
-      // a service at a price of its own: each choice with its total, its days and its own order button, and no second speed
-      expect(item.querySelectorAll("[data-flat]"), service.id).toHaveLength(flatsOf(service.id).length); expect(item.querySelectorAll('[data-cta="order-this"]')).toHaveLength(flatsOf(service.id).length);
-      expect(item.querySelector("[data-speed]"), service.id).toBeNull();
       expect(Boolean(item.querySelector('[data-cta="quote-this"]')), service.id).toBe(service.state === "quote");
       expect(Boolean(item.querySelector('[data-cta="tell-me"]') && item.querySelector("[data-waits]")), service.id).toBe(service.state === "soon");
       if (service.state !== "open") expect(item.textContent, service.id).not.toMatch(/ريال/);
@@ -217,10 +228,10 @@ describe("ordering a service", () => {
     expect(form.querySelector(".sv-chosen")?.textContent).toContain("مراجعة مستخلص مقاول");
     expect(form.querySelector(".sv-chosen")?.textContent).toContain("964.85");
     await user.type(within(form).getByLabelText(/^الاسم/), "أحمد");
-    await user.type(within(form).getByLabelText(/رقم الجوال/), "055 123 4567");
+    await user.type(within(form).getByLabelText(/البريد الإلكتروني/), "buyer@example.com");
     await user.type(within(form).getByLabelText(/ماذا تحتاج/), "مستخلص 3 لمبنى مكاتب");
     await user.click(within(form).getByRole("button", { name: "أرسل الطلب" }));
-    expect(state.mutate).toHaveBeenCalledWith({ name: "أحمد", phone: "055 123 4567", product: "CLAIM_REVIEW", message: "مستخلص 3 لمبنى مكاتب", speed: "normal", language: "ar", page: "/services/cost", website: "" });
+    expect(state.mutate).toHaveBeenCalledWith({ name: "أحمد", email: "buyer@example.com", product: "CLAIM_REVIEW", message: "مستخلص 3 لمبنى مكاتب", speed: "normal", language: "ar", page: "/services/cost", website: "" });
   });
 
   it("the speed chosen on the service's card is the one in the form, with its price and time, and the one sent", async () => {
@@ -234,6 +245,7 @@ describe("ordering a service", () => {
     for (const part of ["مستعجل", "999", "1,148.85", "يوم عمل واحد"]) expect(form.querySelector(".sv-chosen")?.textContent).toContain(part);
     expect((within(form).getByRole("radio", { name: /مستعجل/ }) as HTMLInputElement).checked).toBe(true);
     await user.type(within(form).getByLabelText(/^الاسم/), "أحمد");
+    await user.type(within(form).getByLabelText(/البريد الإلكتروني/), "buyer@example.com");
     await user.type(within(form).getByLabelText(/رقم الجوال/), "٠٥٥١٢٣٤٥٦٧");
     await user.click(within(form).getByRole("button", { name: "أرسل الطلب" }));
     expect(state.mutate).toHaveBeenCalledWith(expect.objectContaining({ product: "CLAIM_REVIEW", speed: "urgent", phone: "0551234567" }));
@@ -247,12 +259,12 @@ describe("ordering a service", () => {
     const form = container.querySelector('[data-order="form"]') as HTMLElement;
     expect(form.querySelector("h2")?.textContent).toBe("أخبرني حين تُفتح"); expect(form.querySelector('input[type="radio"]')).toBeNull();
     await user.type(within(form).getByLabelText(/^الاسم/), "أحمد");
-    await user.type(within(form).getByLabelText(/رقم الجوال/), "0551234567");
+    await user.type(within(form).getByLabelText(/البريد الإلكتروني/), "buyer@example.com");
     await user.click(within(form).getByRole("button", { name: "أخبرني" }));
-    expect(state.mutate).toHaveBeenCalledWith({ name: "أحمد", phone: "0551234567", product: "BRANCH_CLOSING", message: "", language: "ar", page: "/services/ai", website: "" });
+    expect(state.mutate).toHaveBeenCalledWith({ name: "أحمد", email: "buyer@example.com", product: "BRANCH_CLOSING", message: "", language: "ar", page: "/services/ai", website: "" });
   });
 
-  it("sends nothing before a name, a number and a service are there, and says which is missing", async () => {
+  it("sends nothing before a name, an e-mail address and a service are there, and says which is missing", async () => {
     const user = userEvent.setup();
     const { container } = render(<Services />);
     await user.click(screen.getByRole("button", { name: "أرسل الطلب" }));
@@ -262,10 +274,10 @@ describe("ordering a service", () => {
   });
 
   it.each([
-    ["ar", "أرسل الطلب", /^الاسم/, /رقم الجوال/, /^الخدمة/, ["اكتب اسمك (حرفان على الأقل).", "اكتب رقم جوال صحيحاً", "اختر الخدمة التي تريدها."]],
-    ["en", "Send the order", /^Name/, /^Mobile/, /^Service/, ["Enter your name (at least two letters).", "Enter a valid mobile number", "Choose the service you want."]],
-    ["ur", "آرڈر بھیجیں", /^نام/, /^موبائل/, /^سروس/, ["اپنا نام لکھیں (کم از کم دو حروف)۔", "درست موبائل نمبر لکھیں", "مطلوبہ سروس چنیں۔"]],
-  ] as const)("a refused press takes the buyer to the first missing field, with its words beside it (%s)", async (language, send, name, phone, service, words) => {
+    ["ar", "أرسل الطلب", /^الاسم/, /البريد الإلكتروني/, /^الخدمة/, ["اكتب اسمك (حرفان على الأقل).", "اكتب بريداً إلكترونياً صحيحاً", "اختر الخدمة التي تريدها."]],
+    ["en", "Send the order", /^Name/, /^E-mail/, /^Service/, ["Enter your name (at least two letters).", "Enter a valid e-mail address", "Choose the service you want."]],
+    ["ur", "آرڈر بھیجیں", /^نام/, /^ای میل/, /^سروس/, ["اپنا نام لکھیں (کم از کم دو حروف)۔", "درست ای میل لکھیں", "مطلوبہ سروس چنیں۔"]],
+  ] as const)("a refused press takes the buyer to the first missing field, with its words beside it (%s)", async (language, send, name, email, service, words) => {
     state.language = language;
     const seen: Element[] = [], scroll = vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(function (this: Element) { seen.push(this); });
     const user = userEvent.setup();
@@ -275,10 +287,24 @@ describe("ordering a service", () => {
     const beside = (field: HTMLElement) => (field.getAttribute("aria-describedby") ?? "").split(" ").map(id => document.getElementById(id)?.textContent).join(" ");
     const at = async (label: RegExp, says: string) => { await press(); const field = form.getByLabelText(label); expect(document.activeElement).toBe(field); expect(seen.at(-1)).toBe(field); expect(beside(field)).toContain(says); };
     await at(name, words[0]); await at(name, words[0]); // a second press on the same missing field answers again
-    await user.type(form.getByLabelText(name), "Ahmed"); await at(phone, words[1]);
-    await user.type(form.getByLabelText(phone), "0551234567"); await at(service, words[2]);
+    await user.type(form.getByLabelText(name), "Ahmed"); await user.type(form.getByLabelText(email), "ahmed@"); await at(email, words[1]);
+    await user.type(form.getByLabelText(email), "example.com"); await at(service, words[2]);
     expect(state.mutate).not.toHaveBeenCalled();
     scroll.mockRestore();
+  });
+
+  it("no services page, form or thank-you promises WhatsApp or a call, because nobody follows the number; a number left by choice must still be one (owner, 2026-12-26 «عدم الإعلان عن قناة تواصل لا يتابعها أحد»)", async () => {
+    for (const language of ["ar", "en", "ur"] as const) for (const group of [undefined, ...SERVICE_GROUPS.map(item => item.id)]) for (const done of [false, true]) {
+      state.language = language; state.group = group; state.isSuccess = done;
+      const { container } = render(<Services />);
+      expect(container.textContent, `${language} ${group} ${done}`).not.toMatch(/واتساب|whatsapp|واٹس|بالاتصال|by phone|فون پر/i);
+      cleanup();
+    }
+    state.language = "ar"; state.group = "real-estate"; state.isSuccess = false;
+    const user = userEvent.setup(), { container } = render(<Services />), form = within(container.querySelector('[data-order="form"]') as HTMLElement);
+    await user.type(form.getByLabelText(/^الاسم/), "أحمد"); await user.type(form.getByLabelText(/البريد الإلكتروني/), "buyer@example.com"); await user.type(form.getByLabelText(/رقم الجوال/), "12");
+    await user.click(form.getByRole("button", { name: "أرسل الطلب" }));
+    expect(state.mutate).not.toHaveBeenCalled(); expect(document.activeElement).toBe(form.getByLabelText(/رقم الجوال/));
   });
 
   it("a group of one service has it chosen already", () => {

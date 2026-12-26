@@ -39,13 +39,18 @@ describe("store leads (coordinator's order 2026-12-23): name and number go to th
     expect(sent[0].text).toContain("فواتير الشهر");
   });
 
-  it("states a service at one price with the VAT in it as the page and the form do: the same total, no price before it, no speed (owner, 2026-12-26: 79 and 129)", () => {
-    for (const [product, total, days] of [["CV_ONE_LANGUAGE", 79, "يومان"], ["CV_TWO_LANGUAGES", 129, "يومان"]] as const) {
-      const mail = buildLeadEmail({ name: "أحمد", phone: "966500000101", product, message: "", language: "ar", page: "/services/cv" }, "o@example.com", new Date(0));
-      expect(mail.subject, product).toContain(`(${product})`); expect(mail.subject).not.toMatch(/عادي|مستعجل|تنبيه|عرض سعر/);
-      expect(mail.text).toContain(`السعر المعتمد: ${total} ريال شامل الضريبة، والمدة ${days}`);
-      expect(mail.text).not.toMatch(/قبل الضريبة|السرعة:/);
-    }
+  it("an order for a service is answered by e-mail: the address stands first and is the way to answer, the number only if it was left (2026-12-26)", async () => {
+    const order = { name: "أحمد", email: "buyer@example.com", product: "DATA_CLEANUP", language: "ar" as const, page: "/services/data" };
+    await expect(submitStoreLead(order, "198.51.100.60", env)).resolves.toEqual({ received: true });
+    expect(sent[0].text).toContain("البريد: buyer@example.com"); expect(sent[0].text).toContain("الرد: buyer@example.com");
+    expect(sent[0].html).toContain('href="mailto:buyer@example.com"'); expect(`${sent[0].text}${sent[0].html}`).not.toMatch(/wa\.me|الجوال/);
+    await submitStoreLead({ ...order, phone: "0551234567" }, "198.51.100.61", env);
+    expect(sent[1].text).toContain("الجوال: +966551234567"); expect(sent[1].text).not.toContain("wa.me");
+    // neither an address nor a number, or a wrong one of either, is refused
+    await expect(submitStoreLead({ ...order, email: "" }, "198.51.100.62", env)).rejects.toMatchObject({ message: "PROJECT_OS_STORE_LEAD_BAD_PHONE" });
+    await expect(submitStoreLead({ ...order, phone: "not a phone" }, "198.51.100.63", env)).rejects.toMatchObject({ message: "PROJECT_OS_STORE_LEAD_BAD_PHONE" });
+    expect(storeLeadInput.safeParse({ ...order, email: "buyer@" }).success).toBe(false);
+    expect(storeLeadInput.safeParse({ ...order, email: "a@example.com\nBcc: x@example.com" }).success).toBe(false);
   });
 
   it("names a done-for-you service (owner, 2026-12-24) with its price and days, not its code alone, and keeps the subject the mail searches look for", () => {

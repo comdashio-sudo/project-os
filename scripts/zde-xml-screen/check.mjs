@@ -161,11 +161,37 @@ for (const width of [360, 1440]) {
   if (got.r730 !== "النسبة تحتاج تحققاً" || got.r731 !== "النسبة تحتاج تحققاً" || got.p740 !== "المبلغ غير مؤكد") fail("«المبلغ صحيح» on a rate in question or a prepayment unchecked", width, got);
   if (!/بنسبة 15% تكون الضريبة والمبلغ المستحق أكثر بـ 1,439.21 ريال/.test(got.r730open?.compare ?? "") || !/فلا نقول إن الفاتورة صحيحة ولا إنها خطأ/.test(got.r730open?.todo ?? "") || /المبلغ صحيح|والصحيح/.test((got.r730open?.todo ?? "") + (got.r730open?.msg ?? "")) || got.r730open?.label !== "نسبة الفئة") fail("the rate in question's comparison", width, got.r730open);
   if (width === 360) { await page.locator('[data-invoice="R-730"]').screenshot({ path: path.join(out, "rate-check-ar.png") }); }
-  if (got.back !== "7" || got.fine !== "1") fail("the figures with a duplicate", width, got);
+  // N-610 is two invoices with one number, both sent back in one row (each file counts once in its group)
+  if (got.back !== "8" || got.fine !== "1") fail("the figures with a duplicate", width, got);
   if (got.wide || errs.length) fail("advice screen", width, got.wide, errs);
   await page.locator("[data-duplicates]").screenshot({ path: path.join(out, `duplicates-ar-${width}.png`) });
   await page.locator('[data-faults] [data-invoice="N-610"]').click(); await page.locator('[data-faults] [data-invoice="N-610"]').screenshot({ path: path.join(out, `same-number-ar-${width}.png`) });
   await ctx.close();
+}
+// months whose suppliers' counters jump, as real ones do (scripts/zatca-gap-months.mts): the jump takes no invoice out of the clean count, is no
+// question and no message, and every invoice is in one group: fine + sent back + with a question + extra copies = the invoices checked (critic and
+// coordinator 2026-12-26). In each language the page offers.
+{
+  const months = JSON.parse(fs.readFileSync(new URL("./gap-months.json", import.meta.url), "utf8"));
+  for (const width of [360, 1440]) for (const lang of ["ar", "en", "ur"]) for (const [name, m] of Object.entries(months)) {
+    const ctx = await browser.newContext({ viewport: { width, height: width < 600 ? 780 : 900 }, deviceScaleFactor: 1, locale: lang === "ar" ? "ar-SA" : lang === "en" ? "en-US" : "ur-PK" });
+    const page = await ctx.newPage(); const errs = []; page.on("pageerror", e => errs.push(String(e)));
+    await page.goto(`http://localhost:${server.address().port}/?promise=${lang}`);
+    await page.setInputFiles('[data-cta="zx-own"] input[type="file"]', m.files.map(f => ({ name: f.name, mimeType: "application/xml", buffer: Buffer.from(f.base64, "base64") })));
+    await page.waitForSelector("[data-counts]", { timeout: 15000 });
+    const got = await page.evaluate(() => {
+      const fig = k => Number(document.querySelector(`[data-fig="${k}"] b`)?.textContent);
+      return { fine: fig("fine"), back: fig("back"), ask: fig("ask"), copies: [...document.querySelectorAll("[data-duplicates] [data-duplicate]")].length, rounding: [...document.querySelectorAll("[data-rounding] .zx-row")].length,
+        text: document.querySelector("main")?.textContent ?? "", wide: document.documentElement.scrollWidth > innerWidth + 1 };
+    });
+    const checked = m.files.length;
+    if (got.fine !== m.expect.fine || got.back !== m.expect.back || got.ask !== m.expect.ask) fail("a month with jumping numbers: its figures", name, lang, width, { ...got, text: undefined }, m.expect);
+    if (got.fine + got.back + got.rounding + got.ask + got.copies !== checked) fail("the groups add up to the invoices checked", name, lang, width, { ...got, text: undefined }, checked);
+    if (/عدّاد فواتير المورد يقفز|يقفز/.test(got.text)) fail("a counter jump shown as a question", name, lang, width);
+    if (got.wide || errs.length) fail("jumping-numbers screen", name, lang, width, got.wide, errs);
+    if (width === 360 && lang === "ar" && name === "few") await page.locator("[data-figures]").screenshot({ path: path.join(out, "gap-few-ar.png") });
+    await ctx.close();
+  }
 }
 await browser.close(); server.close();
 console.log(failures ? `${failures} failure(s)` : "all checks passed", out);
