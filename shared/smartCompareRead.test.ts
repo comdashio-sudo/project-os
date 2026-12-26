@@ -77,13 +77,16 @@ describe("smart compare: a line proves itself by its own figures, or the buyer g
     ["حديد الكمية: 4 طن، السعر: 2,950 ريال، المجموع: 11,800", 4, 2950, 11800],
     ["Cement qty 12 @ 210 each = 2,520", 12, 210, 2520],
     ["Rebar 16mm unit price 2,950 qty 4 total 11,800", 4, 2950, 11800],
+    ["OPC cement 12 bags, unit price 210 and total 2,520", 12, 210, 2520],
+    ["كابل 2.5 مم 30 لفة، سعر الوحدة 109.25 والإجمالي 3,277.50", 30, 109.25, 3277.5],
+    ["Tiles 60x60 40 boxes at 2,992.50 each, total 119,700", 40, 2992.5, 119700],
   ])("a line naming quantity, price and total in words, whose arithmetic holds, is read: %s", (line, q, p, t) => {
     const r = E.labelLine(line) as { qty: number; price: number; total: number };
     expect([r.qty, r.price, r.total]).toEqual([q, p, t]);
     const pv = E.proveQuote(line + "\nExcl VAT");
     expect(pv.lines[0].proof).toBe("line"); expect(pv.unread).toEqual([]);
   });
-  it.each(["Paint qty 10 @ 50 each = 600", "بلاط الكمية 10 سعر الوحدة 50 الإجمالي 600", "Cement unit price 210 and total 2,520"])("NEGATIVE: %s is not read: its figures do not prove it", (line) => {
+  it.each(["Paint qty 10 @ 50 each = 600", "بلاط الكمية 10 سعر الوحدة 50 الإجمالي 600", "Cement unit price 210 and total 2,520", "Paint 40 pails, total 5,000", "Tiles 40 boxes at 2,992.50 each"])("NEGATIVE: %s is not read: its figures do not prove it", (line) => {
     expect(E.labelLine(line)).toBeNull();
     expect(E.proveQuote(line).lines[0].proof).toBeFalsy();
   });

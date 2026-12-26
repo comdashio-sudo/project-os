@@ -371,6 +371,12 @@
       var r = labelEnds(seg, L_TOTAL) ? 't' : labelEnds(seg, L_PRICE) ? 'p' : labelEnds(seg, L_QTY) ? 'q' : /^\s*(?:each|per unit|للوحده|للوحدة|لكل وحده|لكل وحدة)/i.test(after) ? 'p' : null;
       if (r) (role[r] = role[r] || []).push(f);
     });
+    // «12 bags, unit price 210 and total 2,520»: the quantity has no word of its own; it is the one unnamed figure whose product with the price
+    // is the total (quality 2026-12-26: 0 of 115 such lines were read)
+    if (!role.q && role.p && role.t && role.p.length === 1 && role.t.length === 1) {
+      var named = [role.p[0], role.t[0]], fit = fs.filter(function (f) { return named.indexOf(f) < 0 && f.n > 0 && Math.abs(f.n * role.p[0].n - role.t[0].n) <= Math.max(PROOF_TOL, 0.005 * f.n); });
+      if (fit.length === 1) role.q = fit;
+    }
     if (!role.q || !role.p || !role.t || role.q.length !== 1 || role.p.length !== 1 || role.t.length !== 1) return null;
     var q = role.q[0].n, pr = role.p[0].n, t = role.t[0].n;
     if (!(q > 0) || !(pr > 0) || Math.abs(q * pr - t) > Math.max(PROOF_TOL, 0.005 * q)) return null;
