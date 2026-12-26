@@ -445,7 +445,8 @@ jobs:
           exit $status
       - name: Menu Profit buyer journey (store page, a dated period, the month, the first move; 390 px and 1440 px)
         # The first product of the purchase test (owner, 2026-12-25): the page shows the held sale and the tool at work; the visitor pastes a sales list, saves
-        # 22 to 31 December, the month counts 10 days, the same days cannot be saved twice, and «ماذا أغيّر» opens on its first move. Nothing reaches the server.
+        # 22 to 31 December, the month counts 10 days, the same days cannot be saved twice, and «ماذا أغيّر» opens on its first move. Then a synthetic buyer's paid
+        # row unlocks the full version by the server's answer, on reload and on a second browser, and a cancelled (refunded) row locks it again.
         if: always()
         run: |
           set -o pipefail
@@ -458,6 +459,7 @@ jobs:
             tail -n 1 "$RUNNER_TEMP/menu-profit-journey.out"
           } >> "$GITHUB_STEP_SUMMARY"
         env:
+          DATABASE_URL: postgres://postgres:ci-throwaway-postgres@127.0.0.1:5432/project_os_integration_test # secret-scan:allow container-local throw-away value
           SERVER_DATABASE_URL: postgres://project_os_app:project-os-local-test-only@127.0.0.1:5432/project_os_integration_test # secret-scan:allow the local-only password setup-integration-test-db.mjs gives the role
           OUT_DIR: ${{ runner.temp }}/menu-profit-journey-out
       - name: Upload the Zero Data Entry journey screenshots (kept 14 days)

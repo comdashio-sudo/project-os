@@ -309,7 +309,10 @@ const X7 = {
     vAppRise: (ch, p) => 'ارفع كل أسعار ' + ch + ' ' + p, vAppRiseN: (n) => 'أصغر نسبة واحدة تنهي الخسارة في ' + n + (n <= 10 ? ' أطباق' : ' طبقاً') + ' تخسر عليه. قد تقل الطلبات حين يرتفع السعر.',
     vHall: (d, a, b) => 'ارفع سعر ' + d + ' في الصالة من ' + a + ' إلى ' + b, vHallN: (f, t) => 'تكلفة طعامه ' + f + ' من سعره، وهدفك ' + t + '. بهذا السعر يصل إلى الهدف، وأسعار التطبيقات كما هي. قد تقل الطلبات حين يرتفع السعر.',
     vPush: (d) => 'روّج ' + d, vPlate: (v) => v + ' للطبق', vPushN: (g) => 'من أكثر أطباقك ربحاً للطبق، في المتوسط على قنواته. كل 10 أطباق إضافية منه تضيف ' + g + '.',
-    vMore: (n) => 'اعرض الباقي (' + n + ')', vLess: 'اعرض أقل', vPushH: 'أطباق تستحق الترويج' },
+    vMore: (n) => 'اعرض الباقي (' + n + ')', vLess: 'اعرض أقل', vPushH: 'أطباق تستحق الترويج',
+    stMonth: (v) => 'ربح المنيو شهرياً ' + v, stDish: (d, v) => d + ': يبقى ' + v + ' للطبق في المتوسط', stWait: 'أكمل الأرقام الناقصة ليظهر الربح', stLoss: (d, v) => d + ': يخسر ' + v + ' للطبق في المتوسط',
+    fNote: 'أشهرك المحفوظة ومنيوك باقية في هذا المتصفح فقط حتى تحفظها في ملف. احفظ الملف لتفتحها على جهاز آخر أو بعد مسح المتصفح.', fSave: 'احفظ في ملف', fLoad: 'افتح ملفاً محفوظاً',
+    fSaved: (n) => 'حُفظ الملف: المنيو وفترات تغطي ' + dayW.ar(n) + '.', fLoaded: (n) => 'فُتح الملف: المنيو و' + n + ' فترة محفوظة. يمكنك التراجع.', fBad: 'هذا ليس ملفاً محفوظاً من ربح المنيو، ولم يتغير شيء.' },
   en: { sDates: 'Dates of the list, to keep it in the month', sFrom: 'From', sTo: 'To', bSaveP: 'Save the period', sApplyOnly: 'Use in the recipe only, with no dates',
     sOverlap: (list) => 'These days are already saved: ' + list + '. Change the dates or delete that period from the month.', sBadRange: 'The end is before the start.',
     sKept: (n, per) => 'Period saved (' + dayW.en(n) + '). The recipe’s quantities stay as they are, since they are per ' + per + '.', sDoneP: (n) => 'Period saved (' + dayW.en(n) + ') and its quantities used in the recipe. You can undo.', perM: 'month', perW: 'week',
@@ -324,7 +327,10 @@ const X7 = {
     vAppRise: (ch, p) => 'Raise every price on ' + ch + ' by ' + p, vAppRiseN: (n) => 'The smallest single rise that ends the loss on its ' + n + ' losing dishes. Orders can fall when a price rises.',
     vHall: (d, a, b) => 'Raise ' + d + ' in the hall from ' + a + ' to ' + b, vHallN: (f, t) => 'Its food cost is ' + f + ' of its price; your target is ' + t + '. This price reaches the target; app prices stay as they are. Orders can fall when a price rises.',
     vPush: (d) => 'Push ' + d, vPlate: (v) => v + ' a dish', vPushN: (g) => 'One of your most profitable dishes per plate, on average over its channels. Each 10 more sold adds ' + g + '.',
-    vMore: (n) => 'Show the rest (' + n + ')', vLess: 'Show fewer', vPushH: 'Dishes worth pushing' },
+    vMore: (n) => 'Show the rest (' + n + ')', vLess: 'Show fewer', vPushH: 'Dishes worth pushing',
+    stMonth: (v) => 'Menu profit a month ' + v, stDish: (d, v) => d + ': keeps ' + v + ' a dish on average', stWait: 'Fill in the missing figures to see the profit', stLoss: (d, v) => d + ': loses ' + v + ' a dish on average',
+    fNote: 'Your saved months and your menu stay in this browser only until you save them to a file. Save the file to open them on another device or after clearing the browser.', fSave: 'Save to a file', fLoad: 'Open a saved file',
+    fSaved: (n) => 'File saved: the menu and ' + dayW.en(n) + ' of periods.', fLoaded: (n) => 'File opened: the menu and ' + n + (n === 1 ? ' saved period' : ' saved periods') + '. You can undo.', fBad: 'This is not a file saved from Menu Profit; nothing changed.' },
   ur: { sDates: 'فہرست کی تاریخیں، تاکہ مہینے میں محفوظ ہو', sFrom: 'سے', sTo: 'تک', bSaveP: 'مدت محفوظ کریں', sApplyOnly: 'صرف ترکیب میں لگائیں، بغیر تاریخ',
     sOverlap: (list) => 'یہ دن پہلے سے محفوظ ہیں: ' + list + '۔ تاریخیں بدلیں یا وہ مدت مہینے سے حذف کریں۔', sBadRange: 'اختتام کی تاریخ آغاز سے پہلے ہے۔',
     sKept: (n, per) => 'مدت محفوظ ہو گئی (' + dayW.ur(n) + ')۔ ترکیب کی مقداریں ویسی ہی رہیں کیونکہ وہ فی ' + per + ' ہیں۔', sDoneP: (n) => 'مدت محفوظ ہو گئی (' + dayW.ur(n) + ') اور اس کی مقداریں ترکیب میں لگ گئیں۔ واپس کر سکتے ہیں۔', perM: 'مہینہ', perW: 'ہفتہ',
@@ -339,7 +345,10 @@ const X7 = {
     vAppRise: (ch, p) => ch + ' کی ہر قیمت ' + p + ' بڑھائیں', vAppRiseN: (n) => 'سب سے چھوٹا ایک اضافہ جو اس کی ' + n + ' نقصان والی ڈشوں کا نقصان ختم کرے۔ قیمت بڑھے تو آرڈر کم ہو سکتے ہیں۔',
     vHall: (d, a, b) => 'ہال میں ' + d + ' کی قیمت ' + a + ' سے ' + b + ' کریں', vHallN: (f, t) => 'اس کی فوڈ کاسٹ قیمت کا ' + f + ' ہے؛ آپ کا ہدف ' + t + '۔ اس قیمت پر ہدف پورا ہوتا ہے، ایپ کی قیمتیں ویسی ہی۔ قیمت بڑھے تو آرڈر کم ہو سکتے ہیں۔',
     vPush: (d) => d + ' کو آگے بڑھائیں', vPlate: (v) => 'فی ڈش ' + v, vPushN: (g) => 'فی ڈش سب سے زیادہ منافع والی ڈشوں میں، اپنے چینلز پر اوسطاً۔ ہر 10 مزید ڈشیں ' + g + ' جوڑتی ہیں۔',
-    vMore: (n) => 'باقی دکھائیں (' + n + ')', vLess: 'کم دکھائیں', vPushH: 'آگے بڑھانے کے لائق ڈشیں' }
+    vMore: (n) => 'باقی دکھائیں (' + n + ')', vLess: 'کم دکھائیں', vPushH: 'آگے بڑھانے کے لائق ڈشیں',
+    stMonth: (v) => 'مینو کا ماہانہ منافع ' + v, stDish: (d, v) => d + ': اوسطاً فی ڈش ' + v + ' بچتا ہے', stWait: 'منافع دیکھنے کے لیے کمی والے اعداد پورے کریں', stLoss: (d, v) => d + ': اوسطاً فی ڈش ' + v + ' نقصان',
+    fNote: 'آپ کے محفوظ مہینے اور مینو صرف اسی براؤزر میں ہیں جب تک آپ انہیں فائل میں محفوظ نہ کریں۔ دوسرے آلے پر یا براؤزر صاف کرنے کے بعد کھولنے کے لیے فائل محفوظ کریں۔', fSave: 'فائل میں محفوظ کریں', fLoad: 'محفوظ فائل کھولیں',
+    fSaved: (n) => 'فائل محفوظ ہو گئی: مینو اور ' + dayW.ur(n) + ' کی مدتیں۔', fLoaded: (n) => 'فائل کھل گئی: مینو اور ' + n + ' محفوظ مدتیں۔ واپس کر سکتے ہیں۔', fBad: 'یہ مینو کا منافع سے محفوظ فائل نہیں؛ کچھ نہیں بدلا۔' }
 };
 Object.keys(X).forEach((l) => Object.assign(D[l], X[l], X3[l], X6[l], X7[l]));
 D.ar.perAria = 'المبيعات المكتوبة عن شهر أم أسبوع'; D.en.perAria = 'Sales typed for a month or a week'; D.ur.perAria = 'لکھی گئی فروخت مہینے کی ہے یا ہفتے کی';
@@ -358,7 +367,7 @@ let imp = { text: '', picks: {}, confirmed: null, res: null };
 let saveTimer; function persist() { if (closed) return; clearTimeout(saveTimer); saveTimer = setTimeout(() => DK.save('draft', { v: 2, S: S, sel: sel }), 300); }
 
 /* ---------- helpers ---------- */
-const NOT_PERIOD = new Set(['bookLead', 'bookNew', 'bookNewDone', 'moTitle', 'moLead', 'mPick', 'mTotal', 'mDays', 'mGap', 'mNone', 'mWeek', 'sPeriod', 'bLogged', 'bChg', 'bFrom', 'sKept', 'sDoneP', 'mInside', 'mSpill', 'mDays', 'sDates', 'sOverlap']); // the price book's «last month» is a real month
+const NOT_PERIOD = new Set(['bookLead', 'bookNew', 'bookNewDone', 'moTitle', 'moLead', 'mPick', 'mTotal', 'mDays', 'mGap', 'mNone', 'mWeek', 'sPeriod', 'bLogged', 'bChg', 'bFrom', 'sKept', 'sDoneP', 'mInside', 'mSpill', 'mDays', 'sDates', 'sOverlap', 'fNote', 'fSaved', 'fLoaded']); // the price book's «last month» is a real month
 const $ = DK.$, esc = DK.esc, L = () => DK.lang, T = (k, ...a) => { const t = DK.t(k, ...a); return S && S.period === 'week' && !NOT_PERIOD.has(k) ? E.weekly(L(), t) : t; };
 const nm = (x) => E.name(x, L());
 const M = (n, d) => E.money(L(), n, d);
@@ -426,7 +435,16 @@ function paintFields() {
 }
 
 /* ---------- top: KPIs, matrix, reading ---------- */
+// critic 2026-12-25: the answer stays in view at the foot of the screen, filled from the example and moving with every figure (the recipe is far below the figures)
+function drawStick() {
+  const a = $('#stickA'), b = $('#stickB'); if (!a) return;
+  if (!ready()) { a.textContent = T('stMonth', '—'); a.classList.remove('neg'); b.textContent = T('stWait'); return; }
+  a.textContent = T('stMonth', M(A.total.monthly, 0)); a.classList.toggle('neg', E.halala(A.total.monthly) <= -0.01);
+  const x = A.dishes[sel], d = S.dishes[sel];
+  b.textContent = x && x.ok && x.qty > 0 && d ? T(E.halala(x.unitProfit) < 0 ? 'stLoss' : 'stDish', '«' + nm(d.name) + '»', M(Math.abs(x.unitProfit))) : '';
+}
 function drawKpis() {
+  drawStick();
   const gaps = R.issues.filter((x) => x.scope !== 'targets').length;
   if (!ready()) {
     const w = { c: 'warn', v: '—', s: T('kWaitSub', gaps) };
@@ -983,6 +1001,32 @@ function drawMoves() {
     (push.length ? '<li class="sep"><b>' + esc(T('vPushH')) + '</b></li>' + push.map(card).join('') : '');
 }
 let movesAll = false;
+// v7.2 (coordinator 2026-12-25): the saved months live in this browser only, so the owner can save them, with the menu, to a file and open it elsewhere.
+// The file is the page's own state, nothing else; opening one replaces the page's state after checking its shape, and can be undone.
+const FILE_KIND = 'dashio-menu-profit';
+$('#fileSave').addEventListener('click', () => {
+  if (closed) return;
+  const days = (S.weeks || []).reduce((n, w) => n + E.daysIn(w.start, E.periodEnd(w)), 0);
+  DK.downloadBlob('menu-profit-' + todayIso() + '.json', new Blob([JSON.stringify({ kind: FILE_KIND, v: 7, saved: todayIso(), S: S })], { type: 'application/json' }));
+  $('#fileMsg').textContent = T('fSaved', days);
+});
+const fileState = (o) => {
+  if (!o || o.kind !== FILE_KIND || !o.S || !Array.isArray(o.S.dishes) || !Array.isArray(o.S.channels)) return null;
+  const isDay = (x) => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x);
+  if (o.S.weeks !== undefined && (!Array.isArray(o.S.weeks) || !o.S.weeks.every((w) => w && isDay(w.start) && (w.end === undefined || isDay(w.end)) && w.qty && typeof w.qty === 'object'))) return null;
+  if (o.S.priceLog !== undefined && (!Array.isArray(o.S.priceLog) || !o.S.priceLog.every((l) => l && isDay(l.from) && typeof l.key === 'string'))) return null;
+  return o.S;
+};
+$('#fileLoad').addEventListener('change', (e) => {
+  const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f || closed) return;
+  f.text().then((txt) => {
+    let st = null; try { st = fileState(JSON.parse(txt)); } catch (err) { st = null; }
+    if (!st) { $('#fileMsg').textContent = T('fBad'); return; }
+    const before = clone(S); S = E.withIds(st); sel = 0; prev = before; drawAll(); persist(); $('#fileMsg').textContent = T('fLoaded', (S.weeks || []).length);
+  }).catch(() => { $('#fileMsg').textContent = T('fBad'); });
+});
+// the server's purchase answer can arrive after the first drawing (kit.js checkPurchase): draw the locks again when it does
+document.addEventListener('dk:entitled', () => drawAll());
 $('#movesOut').addEventListener('click', (e) => { if (e.target.closest('#movesMore')) { movesAll = !movesAll; drawMoves(); } });
 $('#salesRead').addEventListener('click', () => { if (closed) return; sales.text = $('#salesText').value; sales.res = sales.text.trim() ? E.salesRead(sales.text, S) : null; sales.place = {}; sales.pick = {}; drawSales(); });
 $('#salesText').addEventListener('input', (e) => { sales.text = e.target.value; });
