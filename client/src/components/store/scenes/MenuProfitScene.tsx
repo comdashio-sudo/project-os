@@ -117,7 +117,7 @@ export function MenuProfitScene() {
           <button type="button" onClick={() => choose(index - 1)} aria-label={t.lower} disabled={index === 0}>−</button>
           <span className="sc-track">
             <input id="sc-menu-price" type="range" min={0} max={S.steps.length - 1} step={1} value={index} onChange={event => choose(Number(event.target.value))} aria-valuetext={money(step.price, 0)} />
-            <span className="sc-even-mark" aria-hidden="true" style={{ insetInlineStart: `calc(11px + (100% - 22px) * ${((S.breakEven - S.steps[0].price) / (top - S.steps[0].price)).toFixed(4)})` }}><i /><small>{vs.even} {money(S.breakEven)}</small></span>
+            <span className="sc-even-mark" aria-hidden="true" style={{ insetInlineStart: `calc(11px + (100% - 22px) * ${Math.round(((S.breakEven - S.steps[0].price) / (top - S.steps[0].price)) * 10000) / 10000})` }}><i /><small>{vs.even} {money(S.breakEven)}</small></span>
           </span>
           <button type="button" onClick={() => choose(index + 1)} aria-label={t.higher} disabled={index === S.steps.length - 1}>+</button>
         </div>
