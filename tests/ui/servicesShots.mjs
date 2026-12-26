@@ -121,6 +121,8 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
     for (const link of await page.locator('#sample .sl-ctas a').all()) { const href = await link.getAttribute("href"), got = await page.request.get(`${BASE_URL}${href}`); if (!got.ok() || (await got.body()).length < 10_000) fail(at(name), `${href} answers ${got.status()}`); }
     if (name !== "cv") { await page.locator("[data-sample=decks] .dx-tabs button").nth(1).click(); await page.locator(".fl-strip button").nth(2).click(); await settle(); await look(`${name}-investor`); await page.locator("#sample").screenshot({ path: file("82-decks-investor") }); }
     await page.locator("[data-cta=order-this]").last().click(); await page.waitForTimeout(500);
+    const [head, bar] = await page.evaluate(() => [document.querySelector("#order h2").getBoundingClientRect().top, document.querySelector(".sl-top").getBoundingClientRect().bottom].map(Math.round));
+    if (head < bar) fail(at(name), `the form's title is under the top bar: ${head} above ${bar}`);
     const said = await page.locator("[data-order=form] .sv-chosen").innerText();
     if (!new RegExp(`(^|\\D)${total}(\\D|$)`).test(said) || /\d\.\d/.test(said)) fail(at(name), `the form says «${said}», not ${total}`);
     if (await page.locator("[data-order=form] input[type=radio]").count()) fail(at(name), "the form asks for a speed");
