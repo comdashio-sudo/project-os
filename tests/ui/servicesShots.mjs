@@ -112,14 +112,13 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
   await page.locator("[data-sample=reminders]").screenshot({ path: file("62-reminders-quiet") });
   // the two services on quote: what decides their price and the order button on the first screen
   // the services at one price: the total and the order button on the first screen, the sample, a choice pressed into the form with the same total, and no speed asked
-  for (const [index, [name, total]] of [["cv", "129"], ["company-and-investor-decks", "344"]].entries()) {
+  for (const [index, [name, total]] of [["cv", "129"]].entries()) {
     await open(`/services/${name}`); await look(name); await priceFirst(name); await page.screenshot({ path: file(`${80 + index}-${name}`) }); await still();
     await page.locator("img").evaluateAll(images => images.forEach(image => { image.loading = "eager"; })); await settle();
     if (await page.locator("main img").evaluateAll(async all => { const shown = all.filter(image => image.offsetParent); await Promise.all(shown.map(image => image.decode().catch(() => undefined))); return shown.some(image => !image.complete || !image.naturalWidth); })) fail(at(name), "a picture did not load");
     await page.waitForTimeout(500);
     await page.screenshot({ path: file(`${80 + index}-${name}-full`), fullPage: true });
     for (const link of await page.locator('#sample .sl-ctas a').all()) { const href = await link.getAttribute("href"), got = await page.request.get(`${BASE_URL}${href}`); if (!got.ok() || (await got.body()).length < 10_000) fail(at(name), `${href} answers ${got.status()}`); }
-    if (name !== "cv") { await page.locator("[data-sample=decks] .dx-tabs button").nth(1).click(); await page.locator(".fl-strip button").nth(2).click(); await settle(); await look(`${name}-investor`); await page.locator("#sample").screenshot({ path: file("82-decks-investor") }); }
     await page.locator("[data-cta=order-this]").last().click(); await page.waitForTimeout(500);
     const [head, bar] = await page.evaluate(() => [document.querySelector("#order h2").getBoundingClientRect().top, document.querySelector(".sl-top").getBoundingClientRect().bottom].map(Math.round));
     if (head < bar) fail(at(name), `the form's title is under the top bar: ${head} above ${bar}`);
