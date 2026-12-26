@@ -140,7 +140,7 @@ export const STORE_SEO: Readonly<Record<string, SeoEntry>> = {
   },
   CV_STUDIO: {
     title: { ar: "كتابة سيرة ذاتية تناسب الوظيفة بالعربي | DASHIO", en: "CV matched to the job, Arabic and English | DASHIO", ur: "نوکری کے مطابق سی وی، عربی اور انگریزی | DASHIO" },
-    description: { ar: "يقارن سيرتك بمطالب الوظيفة، ويرتب سطورك بحسب ما يهمها، ويخبرك بما ينقص بدل أن يخترعه، في ثلاثة أشكال وبلغتين.", en: "Compares your CV with what the job asks, orders your lines by what matters to it, and tells you what is missing instead of inventing it.", ur: "آپ کی سی وی کا نوکری کی ضرورتوں سے موازنہ کرتا ہے، سطریں ترتیب دیتا ہے، اور جو کم ہو وہ گھڑنے کے بجائے بتاتا ہے۔" },
+    description: { ar: "يقارن سيرتك بمطالب الوظيفة، ويرتب سطورك بحسب ما يهمها، ويخبرك بما ينقص بدل أن يخترعه. ملف Word وPDF وخطاب تقديم.", en: "Compares your CV with what the job asks, orders your lines by what matters to it, and tells you what is missing instead of inventing it. Word, PDF and a cover letter.", ur: "آپ کی سی وی کا نوکری کی ضرورتوں سے موازنہ کرتا ہے، سطریں ترتیب دیتا ہے، اور جو کم ہو وہ بتاتا ہے۔ Word، PDF اور خط۔" },
   },
   INTERVIEW_SIMULATOR: {
     title: { ar: "تدريب على أسئلة المقابلة الشخصية | DASHIO", en: "Practise job interview questions aloud | DASHIO", ur: "نوکری کے انٹرویو کے سوالوں کی مشق | DASHIO" },
@@ -163,8 +163,8 @@ export const STORE_SEO: Readonly<Record<string, SeoEntry>> = {
     description: { ar: "يرتب أماكن رحلتك على الأيام بأقل تنقل، ويراعي ساعات عمل كل مكان ويوم إغلاقه، ويجمع التذاكر والمواصلات.", en: "Puts your places into days with the least travel, keeps each one inside its opening hours and closing day, and adds up tickets and rides.", ur: "آپ کی جگہوں کو کم سے کم سفر کے ساتھ دنوں میں ترتیب دیتا ہے، کھلنے کے اوقات کا خیال رکھتا ہے، اور ٹکٹوں کا خرچ جوڑتا ہے۔" },
   },
   EXAM_BUILDER: {
-    title: { ar: "عمل نماذج اختبار مختلفة مع مفتاح الإجابة | DASHIO", en: "Exam versions with a worked answer key | DASHIO", ur: "امتحان کے مختلف نسخے جوابی کلید کے ساتھ | DASHIO" },
-    description: { ar: "يصنع ثلاثة نماذج رياضيات بأرقام مختلفة ودرجات ووقت متساويين، ومع كل نموذج مفتاح إجابة محسوب خطوة بخطوة.", en: "Makes three maths versions with different numbers but equal marks and time, each with an answer key worked out step by step.", ur: "ریاضی کے تین نسخے بناتا ہے: اعداد مختلف، نمبر اور وقت برابر، اور ہر ایک کے ساتھ حل شدہ جوابی کلید۔" },
+    title: { ar: "اختبار رياضيات سادس بنماذج ومفتاح إجابة | DASHIO", en: "Grade 6 maths exam versions with key | DASHIO", ur: "چھٹی جماعت ریاضی امتحان کے نسخے | DASHIO" },
+    description: { ar: "ورقة Word لكل طالب بأرقام مختلفة ودرجات متساوية، ومفتاح محسوب، لدروس رياضيات الصف السادس في فصولها العشرة.", en: "A Word paper per pupil with different numbers and equal marks, and a worked-out key. Sixth-grade maths, all ten chapters.", ur: "ہر طالب علم کے لیے الگ Word پرچہ، نمبر برابر اور حل شدہ کلید۔ چھٹی جماعت کی ریاضی، تمام دس ابواب۔" },
   },
   TEACHER_KIT: {
     title: { ar: "تحليل درجات الطلاب وخطة علاجية للحصة | DASHIO", en: "Analyse pupils' marks and plan the lesson | DASHIO", ur: "طلبہ کے نمبروں کا تجزیہ اور کل کا سبق | DASHIO" },

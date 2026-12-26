@@ -27,7 +27,7 @@ export const GROUP_PAGES: Record<ServiceGroupId, { headline: ServiceWords; lead:
   },
   automation: {
     headline: w("العمل المتكرر ينجز نفسه، وفريقك يتابع", "Repeated work does itself, and your team follows up", "دہرایا جانے والا کام خود ہو، اور آپ کی ٹیم نگرانی کرے"),
-    lead: w("لفريق يكتب البيان أكثر من مرة ولا يرى المتأخر إلا عند السؤال: نموذج واحد يرقّم ويذكّر ويكتب التقرير، على حسابك أنت.", "For a team that types the same data twice and sees what is late only when someone asks: one form that numbers, reminds and writes the report, in your own account.", "ایسی ٹیم کے لیے جو ایک ہی ڈیٹا بار بار لکھتی ہے اور تاخیر صرف پوچھنے پر دیکھتی ہے: ایک فارم جو نمبر دے، یاد دلائے اور رپورٹ لکھے، آپ کے اپنے اکاؤنٹ میں۔"),
+    lead: w("لمن يعيد العمل نفسه كل أسبوع أو كل شهر: مطابقة ملفات، أو تقرير، أو نموذج يرقّم ويذكّر. نبنيه مرة، ثم تشغّله أنت.", "For anyone who repeats the same work every week or month: matching files, a report, or a form that numbers and reminds. We build it once, and you run it.", "ان کے لیے جو ہر ہفتے یا ہر ماہ وہی کام دہراتے ہیں: فائلیں ملانا، رپورٹ، یا ایسا فارم جو نمبر دے اور یاد دلائے۔ ہم ایک بار بناتے ہیں، پھر آپ چلاتے ہیں۔"),
   },
   data: {
     headline: w("من ملفات مبعثرة إلى جدول واحد نظيف", "From scattered files to one clean table", "بکھری فائلوں سے ایک صاف جدول تک"),
@@ -108,7 +108,7 @@ export const SERVICE_PAGES: Record<string, ServicePage> = {
   },
   EXCEL_DASHBOARD: {
     purpose: w("لمن لا يستعمل Power BI: اللوحة داخل الملف الذي يعرفه فريقك.", "For teams without Power BI: the dashboard lives inside the file your team knows.", "ان ٹیموں کے لیے جو Power BI استعمال نہیں کرتیں: ڈیش بورڈ اسی فائل میں جسے آپ کی ٹیم جانتی ہے۔"),
-    gets: [w("مؤشرات ورسوم داخل ملف Excel أو Google Sheets", "Indicators and charts inside an Excel or Google Sheets file", "Excel یا Google Sheets فائل میں اشاریے اور چارٹ"), w("فلاتر تغيّر الأرقام والرسوم معاً", "Filters that change the figures and charts together", "فلٹرز جو اعداد اور چارٹ ایک ساتھ بدلتے ہیں")],
+    gets: [w("مؤشرات ورسوم داخل ملف Excel", "Indicators and charts inside an Excel file", "Excel فائل میں اشاریے اور چارٹ"), w("فلاتر تغيّر الأرقام والرسوم معاً", "Filters that change the figures and charts together", "فلٹرز جو اعداد اور چارٹ ایک ساتھ بدلتے ہیں")],
     needs: [w("ملف البيانات الحالي", "Your current data file", "موجودہ ڈیٹا فائل"), w("المؤشرات المطلوبة", "The indicators you need", "مطلوبہ اشاریے")],
     outside: w("ربط الملف بأنظمة أخرى.", "Connecting the file to other systems.", "فائل کو دوسرے سسٹمز سے جوڑنا۔"),
   },
@@ -127,7 +127,7 @@ export const SERVICE_PAGES: Record<string, ServicePage> = {
   },
   APPS_SCRIPT_TASK: {
     purpose: w("مهمة واحدة في Google Sheets تعيدها بيدك كل يوم.", "One job in Google Sheets that you repeat by hand every day.", "Google Sheets کا ایک کام جو آپ روز ہاتھ سے دہراتے ہیں۔"),
-    gets: [w("سكربت ينفذ المهمة: إرسال تقرير بالبريد، أو دمج ملفات، أو نسخ بيانات بين جداول", "A script that does the job: e-mailing a report, merging files or copying data between sheets", "کام کرنے والا اسکرپٹ: رپورٹ ای میل کرنا، فائلیں ملانا یا شیٹس میں ڈیٹا نقل کرنا"), w("يعمل على حسابك في Google", "It runs in your own Google account", "آپ کے اپنے Google اکاؤنٹ پر چلتا ہے")],
+    gets: [w("سكربت ينفذ المهمة: إرسال تقرير بالبريد، أو دمج ملفات، أو نسخ بيانات بين جداول", "A script that does the job: e-mailing a report, merging files or copying data between sheets", "کام کرنے والا اسکرپٹ: رپورٹ ای میل کرنا، فائلیں ملانا یا شیٹس میں ڈیٹا نقل کرنا"), w("يعمل على حسابك في Google، ونجرّبه على نسخة من ملفك قبل أن تستخدمه", "It runs in your own Google account, tested on a copy of your file before you use it", "آپ کے اپنے Google اکاؤنٹ پر چلتا ہے، اور استعمال سے پہلے آپ کی فائل کی نقل پر آزمایا جاتا ہے")],
     needs: [w("وصف المهمة خطوة بخطوة", "The job described step by step", "کام کی مرحلہ وار تفصیل"), w("نسخة من الجداول بلا بيانات حساسة", "A copy of the sheets without sensitive data", "شیٹس کی نقل، حساس ڈیٹا کے بغیر")],
     outside: w("أكثر من مهمة واحدة.", "More than one job.", "ایک سے زیادہ کام۔"),
   },
@@ -231,6 +231,18 @@ export const AI_PAGES: Record<string, AiPage> = {
   AI_ADS: {
     purpose: w("إعلان قصير لمنتجك من صوره ولقطاته، بعبارات عربية وسعره وطريقة طلبه.", "A short ad for your product from its photos and clips, with its words, its price and how to order.", "آپ کی مصنوعات کا مختصر اشتہار، اس کی تصاویر اور کلپس سے، قیمت اور آرڈر کے طریقے کے ساتھ۔"),
     waits: w("لا نفتحها حتى يتفوق إعلاننا في المقارنة على ما تصنعه الأدوات العامة.", "We open it only when our ad beats what the general tools make, side by side.", "ہم اسے تب کھولیں گے جب ہمارا اشتہار مقابلے میں عام ٹولز سے بہتر ہو۔"),
+  },
+  PRESENTATIONS: {
+    purpose: w("ملفك أو ملاحظاتك تصير عرض PowerPoint مرتباً تعدّله بنفسك. لصاحب عمل عنده اجتماع، ولمدرب يجهّز دورة، ولمعلم يجهّز درساً.", "Your file or notes become an ordered PowerPoint deck you can edit yourself. For a business owner with a meeting, a trainer preparing a course, or a teacher preparing a lesson.", "آپ کی فائل یا نوٹس ایک مرتب PowerPoint پریزنٹیشن بنتے ہیں جسے آپ خود بدل سکیں۔ میٹنگ والے کاروباری کے لیے، کورس تیار کرنے والے ٹرینر کے لیے، یا سبق تیار کرنے والے استاد کے لیے۔"),
+    waits: w("لا نفتحها حتى يتفوق عرضنا في المقارنة على ما تصنعه الأدوات العامة، ثم نكتب سعرها.", "We open it only when our deck beats what the general tools make, side by side, and then we write its price.", "ہم اسے تب کھولیں گے جب ہماری پریزنٹیشن مقابلے میں عام ٹولز سے بہتر ہو، پھر قیمت لکھیں گے۔"),
+  },
+  PRODUCT_PICTURES: {
+    purpose: w("صور منتجك التي التقطتها بجوالك تصير صوراً تصلح لمتجرك وإعلانك، ويبقى المنتج نفسه كما هو.", "Photos of your product taken on your phone become pictures fit for your store and your ads, with the product itself unchanged.", "موبائل سے لی گئی پروڈکٹ کی تصاویر اسٹور اور اشتہار کے لائق بنتی ہیں، اور پروڈکٹ ویسی ہی رہتی ہے۔"),
+    waits: w("لا نفتحها حتى نتأكد في المقارنة أن الصورة لا تغيّر المنتج، ثم نكتب سعرها.", "We open it only once our comparison shows that the picture does not change the product, and then we write its price.", "ہم اسے تب کھولیں گے جب موازنے سے ثابت ہو کہ تصویر پروڈکٹ کو نہیں بدلتی، پھر قیمت لکھیں گے۔"),
+  },
+  CV_WRITING: {
+    purpose: w("خبرتك ودراستك كما هي، مرتبة ومكتوبة بوضوح في ملف Word تعدّله. لا نضيف خبرة لم تذكرها.", "Your experience and study as they are, ordered and clearly written in a Word file you can edit. We add no experience you did not mention.", "آپ کا تجربہ اور تعلیم جیسی ہے، Word فائل میں مرتب اور واضح لکھی ہوئی جسے آپ بدل سکیں۔ جو تجربہ آپ نے نہیں بتایا وہ ہم نہیں لکھتے۔"),
+    waits: w("لا نفتحها حتى تتفوق في المقارنة على ما تصنعه الأدوات العامة، ثم نكتب سعرها.", "We open it only when it beats what the general tools make, side by side, and then we write its price.", "ہم اسے تب کھولیں گے جب یہ مقابلے میں عام ٹولز سے بہتر ہو، پھر قیمت لکھیں گے۔"),
   },
   AI_SUPPORT: {
     purpose: w("مساعد يجيب عملاءك من سياساتك وأسئلتك الشائعة وحدها، ويحوّل ما لا يعرفه إلى موظف.", "An assistant that answers your customers from your own policies and common questions only, and passes on to a person what it does not know.", "ایسا اسسٹنٹ جو گاہکوں کو صرف آپ کی پالیسیوں اور عام سوالات سے جواب دے، اور جو نہ جانتا ہو ملازم کو بھیج دے۔"),

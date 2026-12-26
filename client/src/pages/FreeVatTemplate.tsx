@@ -6,6 +6,7 @@ import { ownFileOpen, pageGate } from "@shared/storeCatalog";
 import { SAMPLE_PATHS } from "@shared/storeServices";
 import { StoreTitle } from "@/components/store/LiveStage";
 import React from "react";
+import { StoreWay } from "@/components/store/StoreWay";
 import { Link } from "wouter";
 import "./Products.store.css";
 import "@/components/store/liveShift.css";
@@ -51,7 +52,7 @@ export default function FreeVatTemplate() {
         <header className="sl-top"><div className="sl-wrap">
           <Link href="/" aria-label={t.home} className="sl-brand"><img src="/brand/icon-primary.svg" alt="" width={36} height={36} /><span dir="ltr">Dashio</span></Link>
           <div className="sl-actions"><LanguageToggle dark /></div>
-        </div></header>
+        </div><StoreWay back="/products" /></header>
         <section className="sl-sec"><div className="sl-wrap" style={{ maxWidth: 820 }}>
           <Link href="/products" className="sl-crumb">{t.store}</Link>
           <div className="sl-kicker">{t.kicker}</div>

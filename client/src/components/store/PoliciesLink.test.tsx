@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: "ar", isArabic: true }) }));
 vi.mock("wouter", () => ({ Link: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a> }));
-import { ServiceRefundNote, ToolRefundNote } from "./PoliciesLink";
+import { FormPrivacyNote, ServiceRefundNote, ToolRefundNote } from "./PoliciesLink";
 
 afterEach(cleanup);
 describe("the refund line beside a done-for-you service (owner, 2026-12-23: «اعتمد»)", () => {
@@ -18,5 +18,10 @@ describe("the refund line beside a done-for-you service (owner, 2026-12-23: «ا
     const line = render(<ToolRefundNote />).container.querySelector("[data-no-refund]") as HTMLElement;
     expect(line.textContent).toContain("لا استرداد بعد أول استخدام");
     expect(line.querySelector('a[href="/policies"]')).toBeTruthy();
+  });
+  it("under a form: used for this request only, through the hosting and mail providers the policy names, never «shared with nobody» (2026-12-26)", () => {
+    const line = render(<FormPrivacyNote />).container.querySelector("[data-form-privacy]") as HTMLElement;
+    expect(line.textContent).toContain("لهذا الطلب فقط"); expect(line.textContent).toContain("مزودي الاستضافة والبريد"); expect(line.textContent).not.toContain("مع أحد");
+    expect(line.querySelector('a[href="/policies"]')?.getAttribute("target")).toBe("_blank");
   });
 });

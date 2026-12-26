@@ -9,6 +9,7 @@ import { useDropFirstPaint } from "@/components/store/firstPaint";
 import { usePageSeo } from "@/components/store/pageSeo";
 import { PAYMENT } from "@shared/storeMarketing";
 import React from "react";
+import { StoreWay } from "@/components/store/StoreWay";
 import { Link } from "wouter";
 import "./Products.store.css";
 import "@/components/store/liveShift.css";
@@ -98,7 +99,7 @@ export default function StorePolicies() {
         <header className="sl-top"><div className="sl-wrap">
           <Link href="/" aria-label={t.home} className="sl-brand"><img src="/brand/icon-primary.svg" alt="" width={36} height={36} /><span dir="ltr">Dashio</span></Link>
           <div className="sl-actions"><LanguageToggle dark /></div>
-        </div></header>
+        </div><StoreWay back="/products" /></header>
         <div className="sl-wrap" style={{ maxWidth: 820, paddingBlock: "clamp(32px,6vw,72px) 96px" }}>
           <StoreTitle className="sl-h2">{t.title}</StoreTitle>
           <p className="sl-h2-line">{t.lede}</p>

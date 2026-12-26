@@ -30,3 +30,16 @@ export function ToolRefundNote() {
   });
   return <p className="text-sm" data-no-refund>{t.line} <Link href="/policies">{t.link}</Link></p>;
 }
+
+/** Under every form that takes a name and a number: what they are used for and who handles them, as the policy says it (the store's hosting and mail
+ *  providers). The policy opens beside the form, so what was written stays. */
+export function FormPrivacyNote({ about = "request" }: { about?: "order" | "request" }) {
+  const { language } = useLanguage();
+  const order = about === "order";
+  const t = pickLanguage(language, {
+    ar: { line: "نستعمل ما تكتبه هنا لهذا الطلب فقط. يمر عبر مزودي الاستضافة والبريد الذين يشغّلون المتجر، ولا نبيعه.", link: "سياسة الخصوصية" },
+    en: { line: `We use what you write here only for this ${order ? "order" : "request"}. It passes through the hosting and mail providers that run the store, and we do not sell it.`, link: "Privacy policy" },
+    ur: { line: `آپ یہاں جو لکھتے ہیں وہ صرف اس ${order ? "آرڈر" : "درخواست"} کے لیے استعمال ہوتا ہے۔ یہ اسٹور چلانے والے ہوسٹنگ اور ای میل فراہم کنندگان سے گزرتا ہے، اور ہم اسے بیچتے نہیں۔`, link: "رازداری کی پالیسی" },
+  });
+  return <p className="sl-fine" data-form-privacy>{t.line} <a href="/policies" target="_blank" rel="noopener">{t.link}</a></p>;
+}

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React from "react";
 import { XML_TRY_LINE } from "@shared/storeCatalog";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import ProductDetail from "./ProductDetail";
@@ -337,5 +337,46 @@ describe("product page (V4.0 §02)", () => {
       expect(container.querySelector('[data-cta="subscribe"], #buy, [data-payment], [data-cta="have-code"]'), `${slug} ${language}`).toBeNull();
       cleanup();
     }
+  });
+  // coordinator, 2026-12-25: Exam Builder 25a opens for a free try with its files; no price, no sale, and its cover said by the title
+  it("Exam Builder is tried free with its files, says by the title what it covers, and speaks of no price that is not there", () => {
+    for (const language of ["ar", "en", "ur"] as const) {
+      state.language = language;
+      state.code = "exam-builder";
+      const { container } = render(<ProductDetail />);
+      expect(container.querySelector("h1")?.textContent, language).toMatch({ ar: /رياضيات للصف السادس/, en: /sixth-grade maths/i, ur: /چھٹی جماعت/ }[language]);
+      expect(container.querySelector("h1 + [data-covers]")?.textContent, language).toContain({ ar: "دروس الكتاب الـ66 في فصوله العشرة", en: "66 lessons in ten chapters", ur: "دس ابواب میں کتاب کے 66 اسباق" }[language]);
+      expect(container.querySelector('[data-cta="try-tool"]')?.textContent, language).toBe({ ar: "جرّبه الآن مجاناً", en: "Try it now, free", ur: "ابھی مفت آزمائیں" }[language]);
+      expect(container.querySelector('[data-own-file="held"] [data-lead-form="EXAM_BUILDER"]'), language).toBeTruthy();
+      expect(container.querySelector('[data-readiness]')?.getAttribute("data-readiness"), language).toBe("open");
+      expect(container.querySelector('[data-cta="subscribe"], #buy, [data-payment], [data-cta="have-code"]'), language).toBeNull();
+      expect(container.textContent, language).not.toMatch(/السعر المعروض|the price shown|دکھائی گئی قیمت|على أرقامك|your own figures|اپنے اعداد پر|حين تُفتح الأداة|when the tool opens/i);
+      cleanup();
+    }
+  });
+});
+
+// Live, 2026-12-26 (strained phone): «جرّب» was a <button>, so pressed on the page drawn at build time, before the app took over at ~3.4 s, it did
+// nothing. A press that only opens another address is now a real link, so the browser follows it before any script has loaded.
+describe("a try press that only opens another address is a real link", () => {
+  it("Zero Data Entry's «جرّب» is a link to the e-invoice checker, and once the app runs it keeps the choice and moves inside the app", () => {
+    state.code = "zero-data-entry";
+    const { container } = render(<ProductDetail />);
+    const press = container.querySelector('[data-cta="try-tool"]') as HTMLAnchorElement;
+    expect(press.tagName).toBe("A");
+    expect(press.getAttribute("href")).toBe("/zero-data-entry/xml");
+    fireEvent.click(press);
+    expect(state.navigate).toHaveBeenCalledWith("/zero-data-entry/xml");
+    expect(sessionStorage.getItem(CHOSEN_PRODUCT_KEY)).toBe("ZERO_DATA_ENTRY");
+  });
+  it("NEGATIVE: a press with a modifier key keeps the browser's own behaviour (a new tab), and a press that signs in stays a button", () => {
+    state.code = "zero-data-entry";
+    const { container } = render(<ProductDetail />);
+    fireEvent.click(container.querySelector('[data-cta="try-tool"]') as HTMLElement, { ctrlKey: true });
+    expect(state.navigate).not.toHaveBeenCalled();
+    cleanup();
+    state.code = "pmo";
+    const view = render(<ProductDetail />);
+    expect(view.container.querySelector('[data-cta="product-trial"]')?.tagName).toBe("BUTTON");
   });
 });

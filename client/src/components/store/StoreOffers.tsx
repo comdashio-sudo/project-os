@@ -7,7 +7,8 @@ import { pickLanguage, type Language } from "@/lib/language";
 import { trpc } from "@/lib/trpc";
 import type { CatalogLanguage } from "@shared/productCatalog";
 import { FREE_TRY_WORDS } from "./freeTryWords";
-import { forBuyers, ownFileOpen, saleOpen, toolStaticPath, tryoutOpen, WEEK_TRIAL_TOOLS } from "@shared/storeCatalog";
+import { forBuyers, ownFileOpen, PAGE_GATE, saleOpen, toolStaticPath, tryoutOpen, WEEK_TRIAL_TOOLS } from "@shared/storeCatalog";
+import { serviceById, serviceOrderPath } from "@shared/storeServices";
 import { STORE_NEEDS, say, type StoreNeed } from "@shared/storeMarketing";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
@@ -127,6 +128,15 @@ export function BrandMark({ brand, language }: { brand: Offer["brand"]; language
   );
 }
 
+/** Where a try or order press goes when it only opens another address, so it can be a real link: it then works on the page drawn at build time, before
+ *  the app has loaded (measured live 2026-12-26 on a strained phone: a «جرّب» <button> pressed before the app took over at ~3.4 s did nothing). */
+export const tryHref = (id: string): string | null => PAGE_GATE[id]?.path ?? toolStaticPath(id) ?? null;
+/** A link that, once the app runs, does the same as the button it replaces (the app's own navigation, the chosen product kept); a press with a
+ *  modifier key or another mouse button keeps the browser's own behaviour (a new tab). Before the app runs, the browser simply follows it. */
+export const appLink = (act: () => void) => (event: React.MouseEvent<HTMLAnchorElement>) => {
+  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault(); act();
+};
 /** The one action that moves the buyer forward, then the page with the details and the price. A product that is coming has only its page. */
 export function OfferActions({ offer, language, actions, primaryClass, secondaryClass, bare = false }: { offer: Offer; language: Language; actions: StoreActions; primaryClass: string; secondaryClass: string; bare?: boolean }) {
   const t = useStoreTexts(language);
@@ -134,13 +144,13 @@ export function OfferActions({ offer, language, actions, primaryClass, secondary
   let primary: React.ReactNode = null;
   // owner, 2026-12-23: a tool closed to the buyer's own file (OWN_FILE_CLOSED) leads to its ready example, never to a trial on the buyer's file
   if (offer.kind === "tool" && !ownFileOpen(offer.id) && !toolStaticPath(offer.id)) primary = <Link href={offerPath(offer, lang)} className={primaryClass} data-cta="see-example">{t.seeExample}</Link>;
-  else if (offer.kind === "tool") primary = <button type="button" className={primaryClass} data-cta="try-tool" onClick={() => actions.tryTool(offer.id)}>{toolStaticPath(offer.id) ? (tryoutOpen(offer.id) ? FREE_TRY_WORDS.button[lang] : ownFileOpen(offer.id) ? t.tryOwn : t.tryExample) : offer.pitch.readiness === "live" ? (WEEK_TRIAL_TOOLS.includes(offer.id) ? t.tryWeek : t.tryNow) : t.seePreview}</button>;
+  else if (offer.kind === "tool") primary = tryHref(offer.id) ? <a href={tryHref(offer.id)!} className={primaryClass} data-cta="try-tool" onClick={appLink(() => actions.tryTool(offer.id))}>{toolStaticPath(offer.id) ? (tryoutOpen(offer.id) ? FREE_TRY_WORDS.button[lang] : ownFileOpen(offer.id) ? t.tryOwn : t.tryExample) : offer.pitch.readiness === "live" ? (WEEK_TRIAL_TOOLS.includes(offer.id) ? t.tryWeek : t.tryNow) : t.seePreview}</a> : <button type="button" className={primaryClass} data-cta="try-tool" onClick={() => actions.tryTool(offer.id)}>{toolStaticPath(offer.id) ? (tryoutOpen(offer.id) ? FREE_TRY_WORDS.button[lang] : ownFileOpen(offer.id) ? t.tryOwn : t.tryExample) : offer.pitch.readiness === "live" ? (WEEK_TRIAL_TOOLS.includes(offer.id) ? t.tryWeek : t.tryNow) : t.seePreview}</button>;
   else if (offer.kind === "package") primary = <button type="button" className={primaryClass} data-cta="choose-product" onClick={() => actions.choosePackage(offer.id)}>{t.startCompany}</button>;
   else if (offer.kind === "product") {
     const href = tasleemStart(offer, lang);
     const ask = offer.item?.status !== "ready";
     primary = <a className={primaryClass} href={href} rel="noopener" data-cta={ask ? "ask-tasleem" : "open-tasleem"}>{ask ? t.askTasleem : t.startTasleem}</a>;
-  } else if (offer.kind === "service") primary = <button type="button" className={primaryClass} data-cta="custom-service" onClick={() => actions.requestService(offer.id)}>{t.request}</button>;
+  } else if (offer.kind === "service") { const service = serviceById(offer.id); primary = service ? <a href={serviceOrderPath(service)} className={primaryClass} data-cta="custom-service" onClick={appLink(() => actions.requestService(offer.id))}>{t.request}</a> : <button type="button" className={primaryClass} data-cta="custom-service" onClick={() => actions.requestService(offer.id)}>{t.request}</button>; }
   // on an offer's own page only the one action is drawn (bare), beside the page's other buttons
   if (bare) return <>{primary}</>;
   return (
@@ -283,7 +293,7 @@ export function StoreOffers({ actions, initialNeed = "ALL" }: { actions: StoreAc
       {saving ? (
         <section className="sl-buy mb-10" aria-label={t.bundleTitle} data-section="bundle">
           <div><h2 className="sl-h2">{t.bundleTitle}</h2><p className="mt-2" data-saving>{t.bundleLine(`${storeMoney(saving.bundle, language)} (${withVat(saving.bundle, language)})`, storeMoney(saving.separately, language))} <span className="text-muted-foreground">{t.vat}</span></p></div>
-          <button type="button" className={PRIMARY} data-cta="bundle-trial" onClick={() => actions.tryTool("ZERO_DATA_ENTRY")}>{t.tryWeek}</button>
+          {tryHref("ZERO_DATA_ENTRY") ? <a href={tryHref("ZERO_DATA_ENTRY")!} className={PRIMARY} data-cta="bundle-trial" onClick={appLink(() => actions.tryTool("ZERO_DATA_ENTRY"))}>{t.tryWeek}</a> : <button type="button" className={PRIMARY} data-cta="bundle-trial" onClick={() => actions.tryTool("ZERO_DATA_ENTRY")}>{t.tryWeek}</button>}
         </section>
       ) : null}
     </>

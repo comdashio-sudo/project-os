@@ -77,9 +77,9 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
   // the store's front has its own cards since 26 Dec 2026 (StoreFront.tsx), so the full list is counted on its page
   const links = await page.locator("a[data-service]").evaluateAll(all => all.map(link => link.getAttribute("href")));
   if (links.length !== 22) fail(at("all"), `${links.length} services on the list, not 22`);
-  if ((await page.locator("a[data-lead]").count()) !== 5) fail(at("all"), "not five leading services");
+  if ((await page.locator("a[data-lead]").count()) !== 7) fail(at("all"), "not seven leading services");
   const speeds = await page.locator("a[data-service] [data-speed]").count(), ai = await page.locator("a[data-ai-service] .sv-state").count();
-  if (speeds !== 44 || ai !== 9) fail(at("all"), `${speeds} speeds and ${ai} AI states on the list, not 44 and 9`);
+  if (speeds !== 44 || ai !== 12) fail(at("all"), `${speeds} speeds and ${ai} AI states on the list, not 44 and 12`);
   for (const [index, group] of GROUPS.entries()) {
     await open(`/services/${group}`); await look(group); await priceFirst(group);
     await page.screenshot({ path: file(`${10 + index}-${group}`) });
@@ -87,6 +87,7 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
     await page.locator("img").evaluateAll(images => images.forEach(image => { image.loading = "eager"; })); await settle();
     if (lang === "ar" || group === "planning" || group === "ai") await page.screenshot({ path: file(`${10 + index}-${group}-full`), fullPage: true });
     await page.locator("[data-sample]").screenshot({ path: file(`${20 + index}-${group}-sample`) });
+    if (group === "automation") await page.locator("[data-section=month-match]").screenshot({ path: file("22b-month-match") });
     // the samples of what the buyer receives: each picture drawn, each file open
     for (const sample of await page.locator("[data-delivery]").all()) {
       const id = await sample.getAttribute("data-delivery");
@@ -106,6 +107,7 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
   // the worked reminders: a morning of three, then one with nothing new
   await open("/services/invoice-reminders"); await look("reminders"); await priceFirst("reminders"); await still();
   await page.screenshot({ path: file("60-reminders-full"), fullPage: true });
+  await page.locator("[data-section=supplier-invoices] img").scrollIntoViewIfNeeded(); await page.waitForFunction(() => document.querySelector("[data-section=supplier-invoices] img")?.naturalWidth > 0); await page.locator("[data-section=supplier-invoices]").screenshot({ path: file("60b-supplier-invoices") });
   await page.locator("[data-sample=reminders]").screenshot({ path: file("61-reminders") });
   if (await page.locator(".rm-mails li").count() !== 3) fail(at("reminders"), "the first morning does not show its three messages");
   await page.locator("[data-sample=reminders] .dx-tabs button").nth(1).click(); await settle(); await look("reminders-quiet");

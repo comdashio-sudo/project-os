@@ -27,7 +27,7 @@ export const SERVICE_GROUPS: readonly ServiceGroup[] = [
 ];
 
 export const STORE_SERVICES: readonly StoreService[] = [
-  { id: "SCHEDULE_CHECK", group: "planning", halalas: 41900, days: 2, name: w("مراجعة جودة الجدول قبل التقديم", "Schedule quality check before you submit", "جمع کرانے سے پہلے شیڈول کے معیار کی جانچ") },
+  { id: "SCHEDULE_CHECK", group: "planning", halalas: 41900, days: 2, name: w("مراجعة جودة الجدول الزمني (P6) قبل التقديم", "Project schedule (P6) quality check before you submit", "جمع کرانے سے پہلے پروجیکٹ شیڈول (P6) کے معیار کی جانچ") },
   { id: "P6_MONTHLY_UPDATE", group: "planning", halalas: 41900, days: 3, priced: true, name: w("تحليل الجدول وتقرير التقدم والتأخير", "Schedule analysis with a progress and delay report", "شیڈول کا تجزیہ اور پیش رفت و تاخیر کی رپورٹ") },
   { id: "P6_SMALL", group: "planning", halalas: 111900, days: 5, priced: true, name: w("جدول P6 أساسي حتى 300 نشاط", "P6 baseline schedule, up to 300 activities", "P6 بنیادی شیڈول، 300 سرگرمیوں تک") },
   { id: "P6_MEDIUM", group: "planning", halalas: 277900, days: 10, priced: true, name: w("جدول P6 حتى 1,000 نشاط بالموارد والتكلفة", "P6 schedule up to 1,000 activities, with resources and cost", "P6 شیڈول 1,000 سرگرمیوں تک، وسائل اور لاگت کے ساتھ") },
@@ -35,7 +35,7 @@ export const STORE_SERVICES: readonly StoreService[] = [
   { id: "EARNED_VALUE", group: "planning", halalas: 83900, days: 3, name: w("تحليل القيمة المكتسبة (EVM)", "Earned value analysis (EVM)", "حاصل شدہ قدر کا تجزیہ (EVM)") },
   { id: "POWER_BI", group: "dashboards", halalas: 166900, days: 5, priced: true, name: w("لوحة Power BI حتى 5 صفحات", "Power BI dashboard, up to 5 pages", "Power BI ڈیش بورڈ، 5 صفحات تک") },
   { id: "POWER_BI_ONE_PAGE", group: "dashboards", halalas: 55900, days: 2, name: w("لوحة Power BI من صفحة واحدة", "One-page Power BI dashboard", "ایک صفحے کا Power BI ڈیش بورڈ") },
-  { id: "EXCEL_DASHBOARD", group: "dashboards", halalas: 83900, days: 3, name: w("لوحة تفاعلية في Excel أو Google Sheets", "Interactive Excel or Google Sheets dashboard", "Excel یا Google Sheets میں انٹرایکٹو ڈیش بورڈ") },
+  { id: "EXCEL_DASHBOARD", group: "dashboards", halalas: 83900, days: 3, name: w("لوحة تفاعلية في Excel", "Interactive Excel dashboard", "Excel میں انٹرایکٹو ڈیش بورڈ") },
   { id: "REPORT_TEMPLATE", group: "dashboards", halalas: 83900, days: 3, name: w("قالب تقرير المشروع الأسبوعي أو الشهري", "Weekly or monthly project report template", "ہفتہ وار یا ماہانہ پروجیکٹ رپورٹ کا سانچہ") },
   { id: "SMALL_AUTOMATION", group: "automation", halalas: 111900, days: 5, priced: true, name: w("أتمتة سير عمل واحد", "One workflow automated", "ایک ورک فلو کی آٹومیشن") },
   { id: "APPS_SCRIPT_TASK", group: "automation", halalas: 41900, days: 2, name: w("سكربت Apps Script لمهمة واحدة", "Apps Script for one task", "ایک کام کے لیے Apps Script") },
@@ -64,6 +64,11 @@ export const AI_SERVICES: readonly AiService[] = [
   { id: "AI_SITE_TEST", state: "quote", name: w("اختبار موقعك أو تطبيقك", "Your website or app tested", "آپ کی ویب سائٹ یا ایپ کی جانچ") },
   { id: "BRANCH_CLOSING", state: "soon", name: w("إغلاق الفروع في تقرير واحد", "Every branch's closing in one report", "تمام شاخوں کی کلوزنگ ایک رپورٹ میں") },
   { id: "AI_ADS", state: "soon", name: w("إعلانات وفيديوهات بالذكاء", "AI ads and videos", "AI اشتہارات اور ویڈیوز") },
+  // the owner's order of 2026-12-26 («Cash-In First»): ad videos, PowerPoint and product pictures are among its six lead services; each opens once it wins its
+  // comparison with the general tools and has an approved price
+  { id: "PRESENTATIONS", state: "soon", name: w("عروض PowerPoint من ملفاتك", "PowerPoint decks from your files", "آپ کی فائلوں سے PowerPoint پریزنٹیشن") },
+  { id: "PRODUCT_PICTURES", state: "soon", name: w("صور منتجاتك للمتجر والإعلان", "Product pictures for your store and ads", "اسٹور اور اشتہار کے لیے پروڈکٹ کی تصاویر") },
+  { id: "CV_WRITING", state: "soon", name: w("سيرة ذاتية جاهزة للتقديم", "A CV ready to send", "بھیجنے کے لیے تیار سی وی") },
   { id: "AI_SUPPORT", state: "soon", name: w("روبوت خدمة العملاء والمساعد الذكي", "Customer service bot and assistant", "کسٹمر سروس بوٹ اور اسسٹنٹ") },
   { id: "AI_VISIBILITY", state: "soon", name: w("الظهور في إجابات الذكاء (GEO)", "Being found in AI answers (GEO)", "AI کے جوابات میں ظاہر ہونا (GEO)") },
 ];
@@ -80,17 +85,22 @@ export const orderedBy = (hash: string) => STORE_SERVICES.find(service => hash =
 export const aiServicePath = (service: Pick<AiService, "id">) => `${serviceGroupPath("ai")}#${serviceAnchor(service.id)}`;
 /** The services with a page of their own: a worked sample the buyer can try and open (input beside output). */
 export const SAMPLE_PATHS: Readonly<Record<string, string>> = { DOCS_TO_EXCEL_100: "/services/documents-to-excel", DOCS_TO_EXCEL: "/services/documents-to-excel", EXCEL_DASHBOARD: "/services/sales-dashboard", APPS_SCRIPT_TASK: "/services/invoice-reminders", AI_EMPLOYEE: "/services/invoice-reminders", AI_DOCUMENTS: "/services/documents-to-excel", AI_SITE_TEST: "/services/website-test", AI_APP_REPAIR: "/services/app-repair" };
+/** The monthly match of till, bank and delivery app: an example of SMALL_AUTOMATION on its group's page. */
+export const MONTH_MATCH_PATH = "/services/automation#month-match";
 export const SAMPLE_PAGE_PATHS: readonly string[] = Array.from(new Set(Object.values(SAMPLE_PATHS)));
-/** The five services the store leads with, chosen by the owner (2026-12-25): documents, whose sample is finished, then automation,
- *  dashboards, site testing and repair of AI-built apps. A priced one
- *  names the services its lowest price is read from; the other two are on quote until he approves a price. */
-export type LeadService = { id: string; group: ServiceGroupId; from?: readonly string[]; path: string; name: ServiceWords; line: ServiceWords };
+/** The services the store leads with (owner, 2026-12-26 «Cash-In First»): ad videos, PowerPoint, automation, product pictures, documents and dashboards, then the
+ *  CV. What can be ordered today stands first, documents at its head for its worked sample and lowest price; the others follow in his order as «in development»,
+ *  with no price, and move up when they open. A priced one names the services its lowest price is read from; an AI one takes its state from AI_SERVICES (`ai`). */
+export type LeadService = { id: string; group: ServiceGroupId; from?: readonly string[]; ai?: string; path: string; name: ServiceWords; line: ServiceWords };
+const lead = (id: string, ai: string, line: ServiceWords): LeadService => { const service = aiServiceById(ai)!; return { id, group: "ai", ai, path: aiServicePath(service), name: service.name, line }; };
 export const LEAD_SERVICES: readonly LeadService[] = [
   { id: "documents", group: "data", from: ["DOCS_TO_EXCEL_100", "DOCS_TO_EXCEL"], path: SAMPLE_PATHS.DOCS_TO_EXCEL, name: w("تحويل المستندات إلى Excel", "Documents to Excel", "دستاویزات سے Excel"), line: w("فواتير وسندات ممسوحة تصير جدولاً مطابقاً لمصدره.", "Scanned invoices and notes become a table matched to its source.", "اسکین شدہ انوائس اور رسیدیں ماخذ سے ملا ہوا جدول بنتی ہیں۔") },
-  { id: "automation", group: "automation", from: ["APPS_SCRIPT_TASK", "SMALL_AUTOMATION"], path: SAMPLE_PATHS.APPS_SCRIPT_TASK, name: w("أتمتة مهمة متكررة", "A repeated job, automated", "دہرائے جانے والے کام کی آٹومیشن"), line: w("تقرير أو تذكير ينجز نفسه في موعده.", "A report or a reminder that does itself, on time.", "رپورٹ یا یاد دہانی جو خود وقت پر ہو جائے۔") },
+  { id: "automation", group: "automation", from: ["APPS_SCRIPT_TASK", "SMALL_AUTOMATION"], path: "/services/automation", name: w("أتمتة مهمة متكررة", "A repeated job, automated", "دہرائے جانے والے کام کی آٹومیشن"), line: w("فواتير مورديك كل أسبوع، ومطابقة الكاشير والبنك كل شهر.", "Your suppliers' invoices each week, and till and bank matched each month.", "سپلائرز کی انوائس ہر ہفتے، اور کاؤنٹر اور بینک کا ملاپ ہر ماہ۔") },
   { id: "dashboards", group: "dashboards", from: ["POWER_BI_ONE_PAGE", "EXCEL_DASHBOARD", "POWER_BI"], path: SAMPLE_PATHS.EXCEL_DASHBOARD, name: w("لوحة لبياناتك", "A dashboard for your data", "آپ کے ڈیٹا کا ڈیش بورڈ"), line: w("أرقامك في صفحة Power BI أو Excel تُقرأ في دقيقة.", "Your figures on a Power BI or Excel page you read in a minute.", "آپ کے اعداد Power BI یا Excel کے ایک صفحے پر۔") },
-  { id: "site-test", group: "ai", path: SAMPLE_PATHS.AI_SITE_TEST, name: w("اختبار موقعك أو تطبيقك", "Your website or app tested", "آپ کی ویب سائٹ یا ایپ کی جانچ"), line: w("قائمة أعطال بصورها قبل أن يصطدم بها عميلك.", "A list of faults with pictures, before your customer meets them.", "تصاویر کے ساتھ خرابیوں کی فہرست، گاہک سے پہلے۔") },
-  { id: "app-repair", group: "ai", path: SAMPLE_PATHS.AI_APP_REPAIR, name: w("إصلاح تطبيق بُني بالذكاء", "An AI-built app repaired", "AI سے بنی ایپ کی مرمت"), line: w("تطبيقك يعمل لعملائك أيضاً، لا عندك وحدك.", "Your app works for your customers too, not only for you.", "آپ کی ایپ صرف آپ کے پاس نہیں، گاہکوں کے پاس بھی چلے۔") },
+  lead("ad-videos", "AI_ADS", w("إعلان بمقطع قصير يعرض منتجك وسعره وطريقة طلبه.", "A short clip that shows your product, its price and how to order.", "مختصر کلپ جو آپ کی پروڈکٹ، قیمت اور آرڈر کا طریقہ دکھائے۔")),
+  lead("presentations", "PRESENTATIONS", w("عرض مرتب من ملفك، لاجتماع أو دورة أو درس.", "An ordered deck from your file, for a meeting, a course or a lesson.", "آپ کی فائل سے مرتب پریزنٹیشن، میٹنگ، کورس یا سبق کے لیے۔")),
+  lead("product-pictures", "PRODUCT_PICTURES", w("صورة منتجك كما هو، بخلفية تصلح للمتجر والإعلان.", "Your product as it is, on a background fit for a store or an ad.", "آپ کی پروڈکٹ جیسی ہے، اسٹور یا اشتہار کے لائق پس منظر پر۔")),
+  lead("cv", "CV_WRITING", w("خبرتك مرتبة في صفحة أو صفحتين، بالعربية أو الإنجليزية.", "Your experience in order on one or two pages, in Arabic or English.", "آپ کا تجربہ ایک یا دو صفحوں پر مرتب، عربی یا انگریزی میں۔")),
 ];
 export const serviceById = (id: string | null | undefined) => STORE_SERVICES.find(service => service.id === id) ?? null;
 export const servicesOf = (group: ServiceGroupId) => STORE_SERVICES.filter(service => service.group === group);
@@ -120,5 +130,5 @@ export const speedDays = (service: Pick<StoreService, "days">, speed: ServiceSpe
 export function workingDays(days: number, language: CatalogLanguage): string {
   if (language === "en") return `${days} working ${days === 1 ? "day" : "days"}`;
   if (language === "ur") return `${days} کاروباری دن`;
-  return days === 1 ? "يوم عمل واحد" : days === 2 ? "يوما عمل" : days <= 10 ? `${days} أيام عمل` : `${days} يوم عمل`;
+  return days === 1 ? "يوم عمل واحد" : days === 2 ? "يومان (2) من أيام العمل" : days <= 10 ? `${days} أيام عمل` : `${days} يوم عمل`;
 }

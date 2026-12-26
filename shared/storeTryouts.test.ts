@@ -6,16 +6,16 @@ import { runInNewContext } from "node:vm";
 import { describe, expect, it } from "vitest";
 import { buildCashflow } from "./investCashflow";
 import { sampleInvestInput } from "./investFeasibility";
-import { OWN_FILE_CLOSED, SALE_HELD, saleOpen, ownFileOpen, STORE_LISTED, toolStaticPath } from "./storeCatalog";
+import { OWN_FILE_CLOSED, SALE_HELD, saleOpen, saleOpenSlug, TOOL_SKU, ownFileOpen, STORE_LISTED, toolStaticPath } from "./storeCatalog";
 import { STORE_PITCHES } from "./storeMarketing";
 import { STAGES } from "./storeStages";
 import { TRYOUT_PAGES, withPageWords } from "./storeTryoutPages";
 import { TRYOUTS } from "./storeTryouts";
 import { buildOffers, shownInStore, stateOf } from "../client/src/components/store/offers";
 
-const engine = <T,>(slug: string, name: string): T => {
-  const context: Record<string, unknown> = {}; context.window = context;
-  runInNewContext(readFileSync(`client/public/tools/${slug}/engine.js`, "utf8"), context, { filename: `${slug}/engine.js` });
+const engine = <T,>(slug: string, name: string, files = ["engine.js"]): T => {
+  const context: Record<string, unknown> = { BigInt }; context.window = context;
+  for (const file of files) runInNewContext(readFileSync(`client/public/tools/${slug}/${file}`, "utf8"), context, { filename: `${slug}/${file}` });
   return context[name] as T;
 };
 const slugOf = (id: string) => id.toLowerCase().replace(/_/g, "-");
@@ -51,9 +51,16 @@ describe("the try-outs in the store", () => {
       expect(states.lastIndexOf("trial"), need).toBeLessThan(states.indexOf("choices"));
     }
   });
+  // coordinator, 2026-12-25: the frozen version 2026-12-25f (quality: 30,119 questions, none wrong) opens for a free try; sale is refused by the server (SALE_HELD)
+  it("opens the exam builder, which says by its title the grade, how much of the book it covers and whose list of lessons it follows", () => {
+    const pitch = withPageWords(STORE_PITCHES.find(item => item.id === "EXAM_BUILDER")!), app = readFileSync("client/public/tools/exam-builder/app.js", "utf8");
+    expect(pitch.outcome.ar).toContain("رياضيات للصف السادس"); expect(pitch.outcome.en).toMatch(/sixth-grade maths/i);
+    for (const words of [pitch.covers!.ar, pitch.covers!.en]) { expect(words).toContain("66"); expect(words).toContain("sahl.io"); }
+    expect(app).toContain("sahl.io"); expect(app + pitch.covers!.ar).not.toMatch(/حسب كتاب الوزارة/);
+  });
   // coordinator, 2026-12-25: the frozen version 2026-12-25c (quality: 3,156 figures, none wrong) opens for a free try; sale is refused by the server (SALE_HELD)
   it("opens only the ones that passed (the Deck Builder's checked version is held in shared/deckBuilder.test.ts); Life Budget in the version that was checked, with nothing sent from its page and no claim over an AI", () => {
-    expect(TRYOUTS.filter(item => item.open).map(item => item.id).sort()).toEqual(["BOOKING_AGENT", "DECK_BUILDER", "LIFE_BUDGET", "SHIFT_PLANNER"]);
+    expect(TRYOUTS.filter(item => item.open).map(item => item.id).sort()).toEqual(["BOOKING_AGENT", "CV_STUDIO", "DECK_BUILDER", "EXAM_BUILDER", "LIFE_BUDGET", "SHIFT_PLANNER"]);
     const dir = "client/public/tools/life-budget", text = (file: string) => readFileSync(`${dir}/${file}`, "utf8"), sha = (file: string) => createHash("sha256").update(readFileSync(`${dir}/${file}`)).digest("hex").slice(0, 12);
     expect([sha("engine.js"), sha("sheet.js")]).toEqual(["fb2cc6120a04", "55e04ea74d08"]); // the arithmetic and the Excel writer that were checked
     for (const file of ["app.js", "engine.js", "sheet.js"]) expect(text(file), file).not.toMatch(/fetch\(|XMLHttpRequest|sendBeacon|WebSocket|new Image/);
@@ -308,60 +315,146 @@ describe("recruitment assistant", () => {
   });
 });
 
-type Point = { ar: string; en: string; tags: string[]; hit?: boolean };
-type Cv = { jobs: { id: string; from: number; to: number | null; points: Point[] }[]; skills: { id: string; tags: string[] }[] };
-type Aim = { id: string; wants: { tag: string; must: boolean }[] };
-type CvTool = { sample: () => { cv: Cv; jobs: Aim[]; now: number }; match: (cv: Cv, job: Aim) => { shown: string[]; said: string[]; missing: string[]; must: string[]; score: number }; fit: (cv: Cv, job: Aim) => Cv; gaps: (cv: Cv, now: number) => { months: number }[]; months: (cv: Cv, now: number) => number };
+type Pair = [string, string];
+type Point = { id: string; t: Pair; hit?: boolean };
+type Study = { id: string; what: Pair; at: Pair; year: number | null };
+type Cv = { jobs: { id: string; title?: Pair; at?: Pair; from: number | null; to: number | null; points: Point[] }[]; skills: { id: string; t: Pair }[]; summary: Pair; studies: Study[]; courses?: Study[]; tongues?: { id: string; t: Pair; level: number | null }[] };
+type Aim = { id?: string; wants: { id: string; text: Pair; must: boolean }[] };
+type CvLetter = { word: (o: { cv: Cv & { link: string }; lang: "ar" | "en"; look: string; color: string }) => Uint8Array; letter: (o: { cv: Cv; rows: unknown[]; lang: "ar" | "en"; job: string; firm: string }) => string; COLOR: Record<string, string> };
+type CvTool = { sample: () => { cv: Cv; jobs: Aim[]; now: number; picks: Record<string, string> }; match: (cv: Cv, job: Aim, picks?: Record<string, string>, now?: number) => { shown: string[]; said: string[]; missing: string[]; must: string[]; score: number; rows: { kind: string; line: { id: string; t: Pair } | null; short: boolean; warn: { id: string; word: string }[][] }[] }; wants: (ad: string) => Aim["wants"]; tidy: (line: string, k: 0 | 1) => string | null; holes: (cv: unknown, k: 0 | 1) => { at: string }[]; figures: (s: string) => number[]; fit: (cv: Cv, job: Aim) => Cv; gaps: (cv: Cv, now: number) => { months: number }[]; months: (cv: Cv, now: number) => number };
+
+describe("a finished file is sold only when the store says so", () => {
+  it("a try-out goes on sale only with its code and its price line, never by its own flag alone", () => { expect(TRYOUTS.filter(item => item.sold && (!item.open || !(item.id in TOOL_SKU)))).toEqual([]); });
+  // the mark comes from the build alone, out of saleOpen; without it the two tools give everything free, so nothing asks for money while the sale is held
+  it("the build marks a tool as sold only out of saleOpen, and the two tools ask for the purchase only with the mark", () => {
+    expect(["cv-studio", "exam-builder"].map(saleOpenSlug)).toEqual([false, false]); expect(readFileSync("scripts/build-vercel.mjs", "utf8")).toContain(`saleOpenSlug(slug) ? '$1 data-sale="open"' : "$1"`);
+    for (const slug of ["cv-studio", "exam-builder"]) { const app = readFileSync(`client/public/tools/${slug}/app.js`, "utf8"); expect(app).toContain("getAttribute('data-sale') === 'open'"); expect(app).toContain("if (!SELL || DK.gate()) return true;"); expect(readFileSync(`client/public/tools/${slug}/index.html`, "utf8")).not.toContain("data-sale"); }
+  });
+});
 
 describe("CV studio", () => {
-  const E = engine<CvTool>("cv-studio", "CvEngine"), { cv, jobs, now } = E.sample();
+  const E = engine<CvTool>("cv-studio", "CvEngine"), { cv, jobs, now, picks } = E.sample();
   it("ordering for a job adds nothing and drops nothing, and what the job asks for comes first", () => {
-    const words = (item: Cv) => item.jobs.map(job => job.points.map(point => point.en).sort());
+    const words = (item: Cv) => item.jobs.map(job => job.points.map(point => point.t.join()).sort());
     for (const job of jobs) { const fit = E.fit(cv, job); expect(words(fit)).toEqual(words(cv)); expect(fit.skills.map(skill => skill.id).sort()).toEqual(cv.skills.map(skill => skill.id).sort()); for (const work of fit.jobs) { const hits = work.points.map(point => !!point.hit); expect(hits).toEqual([...hits].sort((a, b) => Number(b) - Number(a))); } }
   });
-  it("tells proved from only listed from missing, as the store's picture shows", () => {
-    const result = E.match(cv, jobs.find(job => job.id === "analyst")!); expect(figures("CV_STUDIO")).toEqual([result.shown, result.said, result.missing].map(list => String(list.length))); expect(result.must).toEqual(["forecast"]);
+  it("tells what the person confirmed from only listed from missing, as the store's picture shows", () => {
+    const result = E.match(cv, jobs.find(job => job.id === "analyst")!, picks); expect(figures("CV_STUDIO")).toEqual([result.shown, result.said, result.missing].map(list => String(list.length))); expect(result.must).toEqual(["forecast"]);
+  });
+  it("answers a pasted advert with the person's own lines, and never counts too few years or another degree as proof", () => {
+    const ad = E.wants("المتطلبات:\n- بكالوريوس محاسبة\n- خبرة 5 سنوات في إعداد الإقرارات الضريبية\n- خبرة 15 سنة في الإقفال الشهري\n- ماجستير في المالية\nيفضل: Power BI"); expect(ad.map(want => want.must)).toEqual([true, true, true, true, false]);
+    const { rows, must } = E.match(cv, { wants: ad }, {}, now); expect(rows.map(row => [row.kind, row.line?.id ?? null])).toEqual([["ask", "e1"], ["ask", "p2"], ["said", "p1"], ["missing", null], ["said", "s4"]]); expect(rows[2].short).toBe(true); expect(must).toEqual(["w3"]);
+  });
+  const alone = (line: string, need: string, pick = "") => { const own = { ...cv, summary: ["", ""] as Pair, studies: [], skills: [], jobs: [{ id: "j", title: ["", ""] as Pair, from: now - 24, to: null, points: [{ id: "p", t: (/[\u0621-\u064A]/.test(line) ? [line, ""] : ["", line]) as Pair }] }] }; return E.match(own, { wants: E.wants(need) }, pick ? { [need]: pick } : {}, now).rows[0]; };
+  // quality, 2026-12-25: twelve of forty needs were «proved» by lines that said the opposite; the need's words in a line are now never proof alone
+  it("no need is proved before the person says yes, however plainly the line says it", () => {
+    for (const [line, need] of [["أدرت فريقاً من 3 محاسبين", "قيادة فريق"], ["Built 7 Power BI dashboards", "Power BI"], ["ساعدت في إعداد القوائم المالية", "إعداد القوائم المالية"], ["سجلت الفواتير في نظام Odoo", "خبرة في نظام SAP"], ["Built the shop pages in React", "Node.js"]]) {
+      expect(alone(line, need).kind, line).toBe("ask"); expect(alone(line, need, "p").kind, line).toBe("shown"); expect(alone(line, need, "not:p").kind, line).toBe("missing"); expect(alone(line, need, "none").kind, line).toBe("missing");
+    }
+    for (const job of jobs) expect(E.match(cv, job, {}, now).shown).toEqual([]);
+    expect(E.match(cv, { wants: E.wants("خبرة 5 سنوات") }, {}, now).rows[0]).toMatchObject({ kind: "ask", line: null }); expect(E.match(cv, { wants: E.wants("خبرة 5 سنوات") }, { "خبرة 5 سنوات": "dates" }, now).rows[0].kind).toBe("shown"); expect(E.match(cv, { wants: E.wants("خبرة 25 سنة") }, { "خبرة 25 سنة": "dates" }, now).rows[0].kind).toBe("missing");
+    expect(E.match(cv, { wants: E.wants("بكالوريوس هندسة") }, {}, now).rows[0].kind).toBe("missing");
+  });
+  it("shows beside the question the very word that may turn the line against the need", () => {
+    const traps = [["شهادة PMP انتهت في 2022", "شهادة PMP", "expired", "انتهت"], ["PMP certificate lapsed in 2022", "PMP certificate", "expired", "lapsed"], ["بانتظار نتيجة اختبار PMP", "شهادة PMP", "pending", "بانتظار"], ["Transferable iqama is pending", "Transferable iqama", "pending", "pending"], ["لم نصل إلى أهداف المبيعات", "تحقيق أهداف المبيعات", "missed", "لم نصل"], ["Sales were 20% below target", "Sales targets", "missed", "below target"], ["نفذ فريق آخر ضبط التكاليف", "ضبط التكاليف", "others", "فريق آخر"], ["Payroll was run by another team", "Payroll", "others", ""], ["ساعدت في إعداد الميزانيات", "إعداد الميزانيات", "part", "ساعدت"], ["Taking an AutoCAD course", "AutoCAD", "learn", "course"], ["صورت المخططات الإنشائية للمكتب", "المخططات الإنشائية", "paper", "صورت"], ["Received Primavera P6 schedules", "Primavera P6", "paper", "Received"], ["Not available for night shifts", "Night shifts", "not", "Not"], ["الفرنسية: ضعيف", "اللغة الفرنسية", "level", "ضعيف"], ["Managed a budget of 300,000 riyals", "Managing a budget of 5 million riyals", "less", "300000"]];
+    for (const [line, need, id, word] of traps) { const row = alone(line, need), flags = row.warn.flat(); expect(row.kind, line).toBe("ask"); expect(flags.map(flag => flag.id), line).toContain(id); if (word) expect(flags.map(flag => flag.word), line).toContain(word); }
+    // quality, 2026-12-26: lines that had no warning. One that does not open with the person's own work, or say they hold the thing, is asked about in plain words («bare»)
+    const later: [string, string, string][] = [["The quantity surveyor on my team prepared the bills", "Quantity surveying", "others"], ["تأجل تدقيق الأيزو 9001 ولم يتم", "شهادة الأيزو 9001", "pending"], ["كانت الميزانية بيد الإدارة المالية", "إدارة الميزانية", "others"], ["Visited the site twice to take photos for the supervision team", "Site supervision", "part"], ["Scheduling meetings for the manager", "Scheduling", "thing"], ["خططت لحفلات المشاريع السنوية", "تخطيط المشاريع", "thing"], ["The payroll clerk sits next to me", "Payroll", "part"], ["المحاسبة مهنة زوجتي", "المحاسبة", "bare"], ["Tax planning belongs to our outside accountants", "Tax planning", "bare"]];
+    for (const [line, need, id] of later) { const row = alone(line, need); expect(row.kind, line).toBe("ask"); expect(row.warn.flat().map(flag => flag.id), line).toContain(id); }
+    for (const [line, need] of [["Built Excel models with pivot tables and macros", "Excel advanced"], ["بنيت نماذج إكسل بجداول محورية ووحدات ماكرو", "إكسل متقدم"], ["Handled 60 customer calls a day", "Customer support"], ["دققت 1,200 مستند في السنة", "التدقيق"], ["إعداد الإقرارات الضريبية الربعية لـ11 شركة", "إعداد الإقرارات الضريبية"], ["PMP certified since 2020", "PMP certification"]]) { const row = alone(line, need); expect(row.kind, line).toBe("ask"); expect(row.warn.flat(), line).toEqual([]); }
+    // a line that says it plainly has no warning; a word the need itself speaks of is no warning either
+    for (const [line, need] of [["Filed the VAT returns every quarter with no fines", "VAT returns"], ["استلمت 60 شحنة بضائع أسبوعياً وفحصتها", "استلام البضائع"], ["قدت فريقاً من 8 فنيين", "قيادة فريق من 5 أشخاص"], ["Kept the project cost 3% under budget", "Cost control"]]) expect(alone(line, need).warn.flat(), line).toEqual([]);
+    // such a line is never moved up in the file by itself
+    const own = { ...cv, jobs: [{ ...cv.jobs[0], points: [{ id: "a", t: ["", "Wrote the weekly plan"] as Pair }, { id: "b", t: ["", "Missed the sales targets"] as Pair }] }] }; expect(E.fit(own, { wants: E.wants("Sales targets") }).jobs[0].points.map(point => point.id)).toEqual(["a", "b"]);
+  });
+  it("offers a stronger opening only when nothing else changes, and never makes a smaller part bigger", () => {
+    expect(E.tidy("قمت بإعداد كشوف الرواتب لـ 40 موظفاً ومتابعة العملاء", 0)).toBe("أعددت كشوف الرواتب لـ 40 موظفاً وتابعت العملاء"); expect(E.tidy("Responsible for managing 3 branches", 1)).toBe("Managed 3 branches");
+    expect(["ساعدت في إعداد التقارير", "شاركت في إدارة الفريق", "قمت بإعداد تقرير شهري", "أعددت التقارير"].map(line => E.tidy(line, 0))).toEqual([null, null, null, null]); expect(["Helped with managing files", "Responsible for juggling calls"].map(line => E.tidy(line, 1))).toEqual([null, null]);
+  });
+  it("a file waits for what one language still lacks", () => {
+    expect(E.holes(cv, 0)).toEqual([]); const half = { ...cv, skills: [...cv.skills, { id: "x", t: ["الجرد", ""] }] }; expect(E.holes(half, 1).map(hole => hole.at)).toEqual(["skill"]); expect(E.holes(half, 0)).toEqual([]); expect(E.figures("١٬٢٠٠ و3")).toEqual(E.figures("three and 1,200"));
+  });
+  // 2026-12-26, walked as a job seeker on a phone: a new graduate has no job yet, courses and languages have their own place, and a year still to come is no expiry
+  it("an empty job box is no job, and a course, a language and a permit still in date are read for what they are", () => {
+    const blank: Cv = { summary: ["", ""], studies: [], skills: [], jobs: [{ id: "j", title: ["", ""], at: ["", ""], from: null, to: null, points: [{ id: "p", t: ["", ""] }] }], courses: [{ id: "c", what: ["دورة التسويق الرقمي", ""], at: ["", ""], year: null }], tongues: [{ id: "g", t: ["الإنجليزية", ""], level: 3 }] };
+    const named = { ...blank, name: ["سارة", ""] as Pair, role: ["", ""] as Pair, city: ["", ""] as Pair }; expect(E.holes(named, 0)).toEqual([]); expect(E.months(blank, now)).toBe(0); expect(E.gaps(blank, now)).toEqual([]);
+    const begun = { ...named, jobs: [{ ...blank.jobs[0], title: ["بائعة", ""] as Pair }] }; expect(E.holes(begun, 0).map(hole => hole.at)).toEqual(["start"]);
+    const rows = E.match(blank, { wants: E.wants("- دورة في التسويق الرقمي\n- إجادة اللغة الإنجليزية") }, {}, now).rows; expect(rows.map(row => [row.kind, row.line?.id, row.line?.t[0]])).toEqual([["ask", "c", "دورة التسويق الرقمي"], ["ask", "g", "الإنجليزية، بطلاقة"]]);
+    expect(alone("Valid Iqama until 2028", "Valid iqama").warn.flat()).toEqual([]); expect(alone("إقامة سارية حتى 2028", "إقامة سارية").warn.flat()).toEqual([]); expect(alone("Iqama valid until 2024", "Valid iqama").warn.flat().map(flag => flag.id)).toContain("expired");
+    for (const [line, need] of [["SOCPA membership, valid till 2023", "SOCPA membership"], ["عضوية الهيئة السعودية للمراجعين سارية حتى نهاية شهر ديسمبر من عام 2025", "عضوية الهيئة السعودية للمراجعين"], ["رخصة قيادة سارية حتى عام 2025", "رخصة قيادة"]]) expect(alone(line, need).warn.flat().map(flag => flag.id), line).toContain("expired");
+    for (const [line, need] of [["SOCPA membership, valid till 2028", "SOCPA membership"], ["رخصة قيادة سارية حتى نهاية عام 2029", "رخصة قيادة"]]) expect(alone(line, need).warn.flat(), line).toEqual([]);
+    for (const [line, need] of [["Worked alongside the procurement team", "Procurement"], ["عملت مع فريق المشتريات", "المشتريات"]]) expect(alone(line, need).warn.flat().map(flag => flag.id), line).toContain("part");
+    expect(alone("Completed a site safety induction on day one", "Site safety").warn.flat().map(flag => flag.id)).toContain("learn");
+    for (const [line, need] of [["Managed a team of 9 site engineers", "Leadership skills"], ["توليت حساب العميل ومراجعاته الشهرية", "Account management"], ["توليت حساب العميل ومراجعاته الشهرية", "إدارة علاقات العملاء"]]) expect(alone(line, need).kind, need).toBe("ask");
+  });
+  it("the cover letter holds the person's own lines beside what they confirmed, and nothing else about them", () => {
+    const W = engine<CvLetter>("cv-studio", "CvDoc", ["cvdoc.js"]), job = jobs[0], rows = E.match(cv, job, picks).rows;
+    for (const lang of ["ar", "en"] as const) { const k = lang === "ar" ? 0 : 1, lines = W.letter({ cv, rows, lang, job: "محاسب أول", firm: "" }).split("\n").filter(line => line.startsWith("•")); expect(lines.length).toBe(4); for (const line of lines) expect(cv.jobs.some(work => work.points.some(point => line.endsWith(point.t[k]))), line).toBe(true); }
+    // Word keeps a table row whole when a paragraph in it is «kept with the next»: a long two-column CV then left its first page empty
+    const xml = Buffer.from(W.word({ cv: { ...cv, link: "" }, lang: "ar", look: "side", color: "green" })).toString("utf8"), body = xml.slice(xml.indexOf("<w:tbl>"), xml.indexOf("</w:tbl>")); expect(body.match(/<w:p>/g)!.length).toBeGreaterThan(20); expect(body.match(/<w:pStyle w:val="Heading\d"\/>(?!<w:keepNext w:val="0"\/>)/g)).toBeNull(); expect(xml).toContain("1F5C46");
+    expect(W.letter({ cv, rows: [], lang: "en", job: "", firm: "" })).toContain("the advertised position"); expect(W.letter({ cv, rows: [], lang: "en", job: "", firm: "" })).not.toContain("•"); expect(W.letter({ cv, rows: E.match(cv, job, {}).rows, lang: "ar", job: "", firm: "" })).not.toContain("•"); // no yes, no line of theirs
+    expect(Object.keys(W.COLOR).length).toBe(5);
   });
   it("finds the seven-month gap and counts the months at work once", () => { expect(E.gaps(cv, now).map(gap => gap.months)).toEqual([7]); expect(E.months(cv, now)).toBe(57 + 26 + 9); });
 });
 
-type Question = { topic: string; level: string; ar: string; en: string; right: string; choices: string[]; key: number };
-type Plan3 = { seed: number; versions: number; mix: Record<string, Record<string, number>> };
-type Exam = { sample: () => Plan3; build: (x: Plan3) => Question[][]; facts: (p: Question[]) => { count: number; marks: number; minutes: number; letters: number[] }; TOPICS: string[]; LEVELS: string[] };
+type Side = { ar: string; en: string };
+type Question = { id: string; lesson: string; level: string; mark: number; ar: string; en: string; fig: object | null; choices: { ar: string[]; en: string[] }; why: (Side | null)[]; key: number };
+type ExamPlan = { seed: number; versions?: number; hard: number; total: number; fit: boolean; marks: Record<string, number>; mix: Record<string, number> };
+type Exam = {
+  code: (x: ExamPlan) => string; open: (code: string) => ExamPlan | null; names: (text: string) => string[]; sample: () => ExamPlan & { versions: number }; build: (x: ExamPlan) => Question[][] & { short: boolean };
+  facts: (p: Question[]) => { count: number; marks: number; letters: number[] }; spread: (chapters: string[], n: number) => Record<string, number>; size: (mix: Record<string, number>) => number;
+  LESSONS: { id: string; ar: string; en: string; extra: boolean; patterns: unknown[] }[]; CHAPTERS: { id: string; term: number; lessons: unknown[] }[]; SCOPES: { id: string; chapters: string[] }[];
+};
 
 describe("exam builder", () => {
-  const E = engine<Exam>("exam-builder", "ExamEngine");
-  const value = (text: string) => { const [top, low] = text.split("/").map(Number); return low ? top / low : top; };
-  // the answer worked out again from the question's own words, apart from the engine
-  const solve = (q: Question): number => {
-    const n = (q.en.match(/\d+(\.\d+)?/g) ?? []).map(Number);
-    switch (`${q.topic}.${q.level}`) {
-      case "fractions.easy": case "fractions.mid": return n[0] / n[1] + n[2] / n[3];
-      case "fractions.hard": return (n[0] - n[0] * n[1] / n[2]) / 2;
-      case "percent.easy": return n[0] / 100 * n[1];
-      case "percent.mid": return n[0] * (1 - n[1] / 100);
-      case "percent.hard": return n[1] / (1 - n[0] / 100);
-      case "area.easy": return n[0] * n[1];
-      case "area.mid": return n[0] * n[1] / 2;
-      case "area.hard": return n[0] * n[1] - n[2] * n[2];
-      case "equations.easy": return n[1] - n[0];
-      case "equations.mid": return (n[2] - n[1]) / n[0];
-      default: return n[1] / (n[0] + 1);
-    }
+  const E = engine<Exam>("exam-builder", "ExamEngine", ["figures.js", "bank-1.js", "bank-2.js", "engine.js"]);
+  const value = (text: string) => { const [top, low] = text.replace(/[%°]/g, "").split("/").map(Number); return low ? top / low : top; };
+  const asked = (q: Question) => q.en + JSON.stringify(q.fig);
+  // the answer worked out again from the question's own words, apart from the engine: the kinds whose words are plain numbers. Every kind, with each wrong
+  // choice's mistake and each drawing, is solved from the finished Word files by the separate program kept with the frozen version
+  const SOLVE: Record<string, (...n: number[]) => number> = {
+    save: (a, b) => a * b, tickets: (a, b, c, d) => a * c + b * d, budget: (n, p, a, q, b) => n - p * a - q * b, "order-two": (a, b, c) => a + b * c, "order-brackets": (a, b, c, d) => (a + b) * c - d, cars: (n, w) => (w - 2 * n) / 2,
+    plus: (a, c) => c - a, minus: (a, c) => c + a, multiple: (k, c) => c / k, mean: (...n) => n.reduce((a, b) => a + b) / n.length, range: (...n) => Math.max(...n) - Math.min(...n), "dec-add": (a, b) => a + b, "dec-sub": (a, b) => a - b,
+    "dec-times-dec": (a, b) => a * b, "dec-div-whole": (a, b) => a / b, "dec-div-dec": (a, b) => a / b, steps: (a, b) => a * b / 100, "add-same": (a, b, c, d) => a / b + c / d, "add-unlike": (a, b, c, d) => a / b + c / d, "sub-unlike": (a, b, c, d) => a / b - c / d,
+    times: (a, b, c, d) => a * c / (b * d), "frac-div": (a, b, c, d) => a * d / (b * c), "unit-rate": (a, b) => a / b, "ratio-table": (a, b, c) => b / a * c, "solve-proportion": (a, b, c) => a * c / b, "nth-term": (a, d, n) => a + d * (n - 1), "what-percent": (a, b) => 100 * a / b,
+    decimal: n => n * 100, "percent-to-dec": n => n / 100, "complement-event": n => 100 - n, outcomes: (a, b, c) => a * b * c, cuts: (a, b) => a * (b - 1), pairs: n => n * (n - 1) / 2, complement: a => 90 - a, supplement: a => 180 - a, "tri-angle": (a, b) => 180 - a - b,
+    "quad-angle": (a, b, c) => 360 - a - b - c, isosceles: a => (180 - a) / 2, posts: (a, b, c) => 2 * (a + b) / c, "circle-d": (d, pi) => d * pi, "circle-r": (r, pi) => 2 * r * pi, parallelogram: (b, h) => b * h, triangle: (b, h) => b * h / 2, tiling: (a, b, c) => a * b * c,
+    pond: (b, a, c) => a * b - c * c, volume: (a, b, c) => a * b * c, "volume-height": (v, a, b) => v / a / b, surface: (a, b, c) => 2 * (a * b + a * c + b * c), "cube-surface": a => 6 * a * a, of: (p, n) => p * n / 100, discount: (n, p) => n * (1 - p / 100), "times-plus": (k, a, c) => (c - a) / k,
   };
-  it("two hundred exams: every answer is right, no other choice equals it, and no question is repeated across the versions", () => {
-    const mix = Object.fromEntries(E.TOPICS.map(topic => [topic, { easy: 1, mid: 1, hard: 1 }])); let seen = 0;
-    for (let seed = 1; seed <= 200; seed++) {
-      const versions = E.build({ seed, versions: 3, mix }), all = versions.flat();
-      expect(new Set(all.map(q => q.en)).size, `seed ${seed}`).toBe(all.length);
-      for (const q of all) { const right = solve(q); seen++; expect(Math.abs(value(q.choices[q.key]) - right), q.en).toBeLessThan(0.006); expect(q.choices.filter(choice => Math.abs(value(choice) - right) < 0.006), q.en).toHaveLength(1); expect(new Set(q.choices).size).toBe(4); }
-      for (const paper of versions) { const { letters } = E.facts(paper); expect(Math.max(...letters) - Math.min(...letters)).toBeLessThanOrEqual(1); }
+  const whole = Object.fromEntries(E.LESSONS.map(lesson => [lesson.id, lesson.patterns.length])), base = { seed: 640231, hard: 1, total: 0, fit: false, marks: { easy: 1, mid: 2, hard: 3 }, mix: whole };
+  it("has a kind of question for every one of the 66 lessons, in ten chapters over two semesters, and what goes beyond the book is in no ready plan", () => {
+    const book = E.LESSONS.filter(lesson => !lesson.extra); expect(book.length).toBe(66); expect(E.CHAPTERS.filter(c => c.term).map(c => c.lessons.length)).toEqual([8, 5, 10, 8, 4, 10, 5, 5, 5, 6]); expect(E.CHAPTERS.filter(c => c.term === 1).length).toBe(5);
+    expect(E.LESSONS.every(lesson => lesson.patterns.length > 0)).toBe(true); expect(STAGES.EXAM_BUILDER.paper!.lines![1].value).toBe("66");
+    const all = E.spread(E.SCOPES[0].chapters, 60); expect(E.size(all)).toBe(60); expect(E.SCOPES.flatMap(s => s.chapters)).not.toContain("x"); expect(Object.keys(all).some(id => id.startsWith("x"))).toBe(false);
+  });
+  it("a class of forty gets forty papers of every kind there is: right answers, four different choices, a named mistake for each wrong one, equal marks, nothing repeated", () => {
+    const papers = E.build({ ...base, versions: 40 }), all = papers.flat(), solved = new Set<string>(); expect([papers.length, papers.short, new Set(all.map(asked)).size]).toEqual([40, false, all.length]);
+    for (const q of all) {
+      const name = q.id.split(".")[1]; expect(new Set(q.choices.en).size, q.en).toBe(4); expect(new Set(q.choices.ar).size, q.ar).toBe(4); expect(q.why.map(Boolean)).toEqual([0, 1, 2, 3].map(k => k !== q.key)); expect(q.ar + q.en + JSON.stringify(q.why)).not.toMatch(/undefined|NaN|خطأ في الحساب الأخير/);
+      if (!SOLVE[name]) continue; solved.add(name); const numbers = (text: string) => (text.match(/\d+(\.\d+)?/g) ?? []).map(Number);
+      for (const lang of ["ar", "en"] as const) expect(Math.abs(value(q.choices[lang][q.key]) - SOLVE[name](...numbers(q[lang]))), q[lang]).toBeLessThan(1e-9);
     }
-    expect(seen).toBe(200 * 3 * 12);
+    expect([...solved].sort()).toEqual(Object.keys(SOLVE).sort());
+    for (const paper of papers) { const { letters, marks } = E.facts(paper); expect(Math.max(...letters) - Math.min(...letters)).toBeLessThanOrEqual(1); expect(marks).toBe(E.facts(papers[0]).marks); expect(paper.map(q => q.id).sort()).toEqual(papers[0].map(q => q.id).sort()); }
+  });
+  it("the marks reach the total the teacher asks for, the harder questions first, and no question is under one mark", () => {
+    const mix = E.spread(E.SCOPES[1].chapters, 20), plain = E.build({ ...base, mix, versions: 1 })[0];
+    for (const total of [20, 36, 40, 100]) { const paper = E.build({ ...base, mix, total, fit: true, versions: 2 }); for (const p of paper) { expect(E.facts(p).marks).toBe(total); expect(Math.min(...p.map(q => q.mark))).toBeGreaterThanOrEqual(1); } }
+    expect(E.facts(E.build({ ...base, mix, total: 100, versions: 1 })[0]).marks).toBe(E.facts(plain).marks); // only when asked to
+  });
+  it("the exam's number brings the same exam back, a slip in it is caught, and a paper of the first version still opens with the file that made it", () => {
+    const own = { "2-4": 2, "7-1": 1, "x-2": 3 };
+    for (const mix of [E.spread(E.SCOPES[0].chapters, 25), E.spread(["6"], 9), own]) {
+      const x = { ...base, mix, hard: 2, total: 40, fit: true }, code = E.code(x), back = E.open(` ${code.toLowerCase()} `)!; expect(E.build({ ...back, versions: 3 }).slice()).toEqual(E.build({ ...x, versions: 3 }).slice()); expect([back.total, back.fit, back.hard]).toEqual([40, true, 2]);
+      for (let i = 0; i < code.length; i++) if (code[i] !== "-") expect(E.open(code.slice(0, i) + (code[i] === "7" ? "8" : "7") + code.slice(i + 1)), String(i)).toBeNull();
+    }
+    const first = engine<{ sample: () => object; code: (x: object) => string; open: (code: string) => object | null }>("exam-builder", "ExamEngine25a", ["engine-25a.js"]), old = first.code(first.sample()); expect(old.split("-").length).toBe(2); expect(E.open(old)).toBeNull(); expect(first.open(old)).not.toBeNull();
+    expect(E.names("1. Sara\n٢- محمد\n\n  Nora  A ")).toEqual(["Sara", "محمد", "Nora A"]);
   });
   it("the store's picture shows its figures, and every version has the same marks", () => {
     const versions = E.build(E.sample()), marks = versions.map(paper => E.facts(paper).marks); expect(new Set(marks).size).toBe(1);
-    expect(figures("EXAM_BUILDER")).toEqual([String(new Set(versions.flat().map(q => q.en)).size), String(marks[0]), "0"]);
+    expect(figures("EXAM_BUILDER")).toEqual([String(new Set(versions.flat().map(asked)).size), String(marks[0]), "0"]); expect(STAGES.EXAM_BUILDER.paper!.lines![0].value).toBe(String(versions[0].length));
   });
 });
 
