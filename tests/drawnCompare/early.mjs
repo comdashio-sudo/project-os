@@ -4,7 +4,7 @@ const base = process.argv[2];
 const require = createRequire(process.env.PLAYWRIGHT_MODULE_DIR);
 const { chromium } = require("playwright");
 const browser = await chromium.launch();
-for (const path of ["/services/documents-to-excel", "/products/zero-data-entry"]) for (let round = 1; round <= 2; round++) {
+for (const path of ["/products/zero-data-entry"]) for (let round = 1; round <= 3; round++) {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, deviceScaleFactor: 3, hasTouch: true, locale: "ar-SA", serviceWorkers: "block" });
   const page = await context.newPage();
   const cdp = await context.newCDPSession(page);
@@ -18,9 +18,7 @@ for (const path of ["/services/documents-to-excel", "/products/zero-data-entry"]
   const drawn = await page.$("#store-first-paint");
   out.drawnAt = Date.now() - t0;
   if (!drawn) { out.note = "no drawn page"; console.log(JSON.stringify(out)); await context.close(); continue; }
-  const order = await page.$('#store-first-paint [data-cta="order-this"], #store-first-paint [data-cta="order-service"]');
-  if (order) { await order.tap().catch(e => out.tapError = String(e).slice(0, 80)); out.tappedAt = Date.now() - t0; }
-  const input = await page.$('#store-first-paint [data-lead-form] input:not([name=website])');
+  const input = await page.waitForSelector('#store-first-paint [data-lead-form] input:not([name=website])', { timeout: 4000 }).catch(() => null);
   if (input) { await input.fill("أحمد تجربة").catch(e => out.typeError = String(e).slice(0, 80)); out.typedAt = Date.now() - t0; }
   else out.noFormInDrawn = true;
   out.stillDrawnAfterTyping = !!(await page.$("#store-first-paint"));
