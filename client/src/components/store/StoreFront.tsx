@@ -279,7 +279,7 @@ function HeroOffer({ items }: { items: readonly FrontItem[] }) {
   if (!item?.halalas) return null;
   return (
     <div className="sf-hero-offer" data-path="done" data-item={item.id}>
-      <span className="sf-hero-proof"><img src="/store/samples/thumbs/documents-to-excel.webp" alt={t.proofAlt} width={480} height={200} decoding="async" /></span>
+      <span className="sf-hero-proof"><img src="/store/samples/thumbs/documents-to-excel.webp" alt={t.proofAlt} width={480} height={200} fetchPriority="high" /></span>
       <div className="sf-hero-offer-text">
         <span className="sf-item-kind">{t.orderToday}{item.days ? ` · ${workingDays(item.days, language)}` : ""}</span>
         <b>{word(item.name, language)}</b>
