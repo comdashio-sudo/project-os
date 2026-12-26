@@ -4,6 +4,7 @@ import { usePageSeo } from "@/components/store/pageSeo";
 import { PoliciesLink } from "@/components/store/PoliciesLink";
 import { AppRepairSample } from "@/components/store/AppRepairSample";
 import { ServiceOrderForm } from "@/components/store/ServiceOrderForm";
+import { OrderHow, ServicePriceTop, ServiceQuoteTop } from "@/components/store/ServicePriceTop";
 import { ServiceGroups } from "@/components/store/ServicesSection";
 import { serviceWords } from "@/components/store/serviceWords";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -55,8 +56,10 @@ export default function ServiceAppRepair() {
         <div>
           <nav className="sv-crumbs"><Link href="/products" data-cta="back-to-store">{page.store}</Link><Link href={SERVICES_PATH} data-cta="all-services">{page.all}</Link><Link href={serviceGroupPath("ai")} data-cta="group">{t.back}</Link></nav>
           <StoreTitle className="sl-h1">{t.title}</StoreTitle>
+          {PRICED ? <ServicePriceTop services={[PRICED]} own /> : <ServiceQuoteTop service={ID} />}
           <p className="sl-lead">{t.lead}</p>
           <div className="sl-ctas"><a href="#order" className="sl-btn sl-btn-main" data-cta="order-service">{page.orderThis}</a><a href={APP_REPAIR_REPORT.path} target="_blank" rel="noopener" className="sl-btn sl-btn-ghost" data-cta="open-sample">{t.open}</a></div>
+          <OrderHow />
         </div>
         <AppRepairSample />
       </div></section>

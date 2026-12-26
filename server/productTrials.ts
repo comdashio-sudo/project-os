@@ -18,11 +18,12 @@
 // Every function takes the user id of the signed-in caller from routers.ts (ctx.user.id); no input carries a user id. The tables are created only by
 // drizzle/0080_store_trials.sql (global tables: per person, not per company).
 import { createHash, randomUUID } from "node:crypto";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, isNull, lte, sql } from "drizzle-orm";
 import { foreignKey, index, integer, pgTable, timestamp, uniqueIndex, varchar } from "drizzle-orm/pg-core";
 import { TRPCError } from "@trpc/server";
 import { users } from "../drizzle/schema";
 import { getDb, isUniqueViolation } from "./_core/database";
+import { logError } from "./_core/logger";
 import { OWN_FILE_CLOSED_PERIODS, WEEK_TRIAL_TOOLS } from "../shared/storeCatalog";
 import { effectiveEnd, type ClosedPeriod } from "../shared/ownFilePause";
 import { freeAccessOf, ownerPreviewOpen } from "./storeAccessCodes";
@@ -94,6 +95,8 @@ export const productToolPurchases = pgTable(
     providerRef: varchar("provider_ref", { length: 120 }).notNull(),
     status: varchar("status", { length: 20 }).default("paid").notNull(),
     paidAt: timestamp("paid_at", { withTimezone: true }).defaultNow().notNull(),
+    // the first time the buyer used what they paid for (drizzle/0089): the store's refund rule (7 days only if unused) is decided by it, never guessed
+    firstUsedAt: timestamp("first_used_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
   },
@@ -157,6 +160,10 @@ export type ToolAccess = {
   /** Successful results the trial may still read (TRIAL_RESULT_LIMIT before it starts), 0 when none. */
   resultsLeft: number;
   allowed: Record<ToolOperation, boolean>;
+  /** When a paid month ends (ISO): null when nothing paid is running, or when what was bought has no end. */
+  paidUntil: string | null;
+  /** A paid month ran out and nothing renewed it: the screens say «the period ended, renew»; the person's earlier saved work stays theirs. */
+  subscriptionEnded: boolean;
   /** When the tool is open by the owner's free code (no payment): the moment it ends (ISO). Null for a purchase, a trial or no access. */
   freeUntil: string | null;
   /** The person's free access by a code has ended and nothing else opens the tool: the screens say so, and that nothing was charged. */
@@ -179,17 +186,67 @@ async function identityOf(userId: number) {
   return row ?? null;
 }
 
-/** A try-out's end as the person lives it: the stored end, plus the time its tool was closed to buyers' own files inside the window. Paid access has no
- *  end date yet (a purchase opens the tool for good); when it gets one, it goes through the same effectiveEnd, once, from the same periods. */
+/** Whoever tried Collections while its try-out lasted 30 minutes (before drizzle/0087, 2026-12-24) has the week its page promises, counted from their first
+ *  result: the owner approved one free week for this tool, so nobody is told a week is over after half an hour (coordinator, 2026-12-25). This replaces
+ *  the line in drizzle/0087's own notes that such a person gets no week (an applied migration's file is never edited: drizzle/MANIFEST.json). It is worked
+ *  out here from the stored first result, which no use moves and nobody can write twice, so it is one week, once; no row changes, and 0087's rule for the
+ *  stored length stands. */
+const WEEK_FROM_FIRST_RESULT: readonly ToolCode[] = ["COLLECTIONS"];
+
+/** A try-out's end as the person lives it: the stored end, plus the time its tool was closed to buyers' own files inside the window. A monthly purchase's
+ *  end (paidAccessUntil) does not add those closed days yet: a closed tool is not sold (server/storeSaleGate.ts), so no paid month runs while it is closed. */
 export function trialEnd(product: ToolCode, start: Date, storedEnd: Date, now: number, periods: Readonly<Record<string, readonly ClosedPeriod[]>> = OWN_FILE_CLOSED_PERIODS): Date {
-  return effectiveEnd(start, storedEnd, periods[product] ?? [], now);
+  const promised = WEEK_FROM_FIRST_RESULT.includes(product) ? new Date(Math.max(storedEnd.getTime(), start.getTime() + trialLengthMs(product))) : storedEnd;
+  return effectiveEnd(start, promised, periods[product] ?? [], now);
 }
 
-async function hasPurchase(userId: number, product: ToolCode) {
+/** Riyadh keeps UTC+3 all year (no daylight saving), so its calendar is the UTC calendar three hours ahead. */
+const RIYADH_OFFSET_MS = 3 * 60 * 60 * 1000;
+/**
+ * One month after a moment, on Riyadh's calendar: the same day and time next month, or that month's last day when it has no such day (31 Jan -> 28 or
+ * 29 Feb, 31 Mar -> 30 Apr). A purchase made at 01:00 on the 1st in Riyadh (22:00 UTC the day before) ends at 01:00 on the 1st of the next month in Riyadh.
+ */
+export function addRiyadhMonth(from: Date): Date {
+  const local = new Date(from.getTime() + RIYADH_OFFSET_MS);
+  const year = local.getUTCFullYear(), month = local.getUTCMonth();
+  const lastDay = new Date(Date.UTC(year, month + 2, 0)).getUTCDate();
+  const next = Date.UTC(year, month + 1, Math.min(local.getUTCDate(), lastDay), local.getUTCHours(), local.getUTCMinutes(), local.getUTCSeconds(), local.getUTCMilliseconds());
+  return new Date(next - RIYADH_OFFSET_MS);
+}
+
+export type PaidPurchase = { paidAt: Date; monthly: boolean };
+/**
+ * How long a person's paid purchases of one tool open it (owner's rule, 2026-12-23, «لا يُجدَّد تلقائياً»): a monthly purchase opens it for one month from
+ * its payment; a payment made while a month runs adds its month to the current end, so an early renewal loses no day; a payment after the end starts a
+ * new month from that payment. Anything bought once (a one-time tool, a single study, a purchase with no price row) keeps the tool open, as before.
+ * Returns null when nothing paid opens it; until is null when it is open with no end.
+ */
+export function paidAccessUntil(purchases: PaidPurchase[]): { until: Date | null } | null {
+  if (!purchases.length) return null;
+  if (purchases.some(purchase => !purchase.monthly)) return { until: null };
+  let end: Date | null = null;
+  for (const purchase of [...purchases].sort((a, b) => a.paidAt.getTime() - b.paidAt.getTime())) {
+    const start: Date = end && end.getTime() > purchase.paidAt.getTime() ? end : purchase.paidAt;
+    end = addRiyadhMonth(start);
+  }
+  return { until: end };
+}
+
+/** The paid purchases of one tool (refunded and cancelled ones open nothing), each with whether its price is a monthly one (a bundle's month for each of its tools). */
+async function paidPurchasesOf(userId: number, product: ToolCode): Promise<PaidPurchase[]> {
   const db = await database();
-  const [row] = await db.select({ id: productToolPurchases.id }).from(productToolPurchases)
-    .where(and(eq(productToolPurchases.userId, userId), eq(productToolPurchases.productCode, product), eq(productToolPurchases.status, "paid"))).limit(1);
-  return Boolean(row);
+  const rows = await db.execute(sql`SELECT p.paid_at, pr.unit FROM product_tool_purchases p LEFT JOIN store_prices pr ON pr.sku = p.sku
+    WHERE p.user_id = ${userId} AND p.product_code = ${product} AND p.status = 'paid'`);
+  return (rows as unknown as { rows: { paid_at: string | Date; unit: string | null }[] }).rows.map(row => ({ paidAt: new Date(row.paid_at), monthly: row.unit === "month" }));
+}
+
+/** Whether a payment opens the tool now, until when, and whether a paid month has run out (so the screens say «the period ended, renew»). */
+async function paidAccess(userId: number, product: ToolCode, now: number) {
+  const period = paidAccessUntil(await paidPurchasesOf(userId, product));
+  if (!period) return { open: false, until: null, ended: false };
+  if (period.until === null) return { open: true, until: null, ended: false };
+  const open = now < period.until.getTime();
+  return { open, until: period.until.toISOString(), ended: !open };
 }
 
 /**
@@ -269,8 +326,9 @@ export async function listRecentTrials(actorUserId: number): Promise<{ product: 
 // `periods` is when each tool was closed (the catalogue's OWN_FILE_CLOSED_PERIODS); a test passes {} to read the same trial as if its tool had never closed
 export async function getToolAccess(userId: number, product: ToolCode, clock: Clock = serverClock, periods: Readonly<Record<string, readonly ClosedPeriod[]>> = OWN_FILE_CLOSED_PERIODS): Promise<ToolAccess> {
   const now = clock().getTime();
-  const base = { product, trialEndsAt: null, remainingMs: 0, trialLengthMs: trialLengthMs(product), resultsLeft: 0, freeUntil: null as string | null, freeEnded: false, experimental: false, reviewRequired: trialNeedsReview(product) };
-  if (await hasPurchase(userId, product)) {
+  const paid = await paidAccess(userId, product, now);
+  const base = { product, trialEndsAt: null, remainingMs: 0, trialLengthMs: trialLengthMs(product), resultsLeft: 0, paidUntil: paid.until, subscriptionEnded: paid.ended, freeUntil: null as string | null, freeEnded: false, experimental: false, reviewRequired: trialNeedsReview(product) };
+  if (paid.open) {
     const identity = await identityOf(userId);
     return { ...base, identity: (identity?.status as IdentityState) ?? "none", state: "paid", allowed: ALL_ALLOWED };
   }
@@ -366,4 +424,24 @@ export async function recordTestPurchase(userId: number, product: ToolCode, env:
   const purchaseRef = `MOCK-${randomUUID()}`;
   await db.insert(productToolPurchases).values({ id: randomUUID(), userId, productCode: product, provider: "mock", providerRef: purchaseRef, status: "paid" });
   return { purchaseRef, access: await getToolAccess(userId, product) };
+}
+
+/**
+ * The first use of a paid tool (owner, 2026-12-23: a refund within 7 days only if nothing was used, none after the first use). Called after a paid
+ * operation on the buyer's own work succeeds; it stamps every paid purchase of that tool that has no first use yet, once (first_used_at stays as first
+ * written). It never refuses or slows the buyer's work: a failure is logged and the work goes on. A purchase with no stamp counts as unused, in the
+ * buyer's favour. Returns how many purchases it stamped (0 when there is no paid purchase, or all were stamped before).
+ */
+export async function recordFirstPaidUse(userId: number, product: ToolCode, clock: Clock = serverClock): Promise<number> {
+  try {
+    const now = clock();
+    const db = await database();
+    const stamped = await db.update(productToolPurchases).set({ firstUsedAt: now, updatedAt: now })
+      .where(and(eq(productToolPurchases.userId, userId), eq(productToolPurchases.productCode, product), eq(productToolPurchases.status, "paid"), isNull(productToolPurchases.firstUsedAt), lte(productToolPurchases.paidAt, now)))
+      .returning({ id: productToolPurchases.id });
+    return stamped.length;
+  } catch (error) {
+    logError("store.first_use.not_recorded", error, { product });
+    return 0;
+  }
 }

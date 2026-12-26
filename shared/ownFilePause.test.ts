@@ -43,6 +43,18 @@ describe("the days of a try-out stand still while its tool is closed", () => {
     expect(trialEnd("ZERO_DATA_ENTRY", at(0), at(7), later, periods)).toEqual(at(10));
     expect(trialEnd("COLLECTIONS", at(0), at(7), later, periods)).toEqual(at(7));
   });
+  it("whoever tried Collections while its try-out lasted 30 minutes gets the week its page promises, from the first result, and the closed days on top", () => {
+    const half = (start: Date) => new Date(start.getTime() + 30 * 60_000);
+    expect(trialEnd("COLLECTIONS", at(0), half(at(0)), later, {})).toEqual(at(7));
+    expect(trialEnd("COLLECTIONS", at(0), half(at(0)), later, { COLLECTIONS: [{ from: iso(1), to: iso(3) }] })).toEqual(at(9));
+    // the real periods: first tried on 23 December, closed 24 to 25 December, so it runs past 30 December
+    const end = trialEnd("COLLECTIONS", new Date("2026-12-23T12:00:00Z"), new Date("2026-12-23T12:30:00Z"), new Date("2026-12-25T19:00:00Z").getTime());
+    expect(end.toISOString()).toBe("2026-12-31T21:23:19.000Z");
+  });
+  it("NEGATIVE: that week is Collections' own; a tool of 30 minutes, and Zero Data Entry's earlier 30 minutes, end where they were stored", () => {
+    const half = new Date(at(0).getTime() + 30 * 60_000);
+    for (const code of ["ZERO_DATA_ENTRY", "INVEST"] as const) expect(trialEnd(code, at(0), half, later, {}), code).toEqual(half);
+  });
   it("every tool with a try-out that is closed to buyers' own files has its closed period recorded, so the promise of paused days is kept", () => {
     const closedWithTrials = TOOL_CODES.filter(code => OWN_FILE_CLOSED.includes(code));
     expect(closedWithTrials.length).toBeGreaterThan(0);

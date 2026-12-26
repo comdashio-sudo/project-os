@@ -22,8 +22,8 @@
 .grid th.who small{display:block;font-weight:400;font-size:12px;color:var(--mut)}
 .c{width:100%;min-height:50px;padding:2px 4px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:13px;line-height:1.3;display:grid;place-content:center;text-align:center;gap:0;color:var(--mut)}
 .c b{font-size:14px;color:inherit}.c small{font-size:11.5px;font-weight:400;opacity:.85}
-.c[data-s=am]{background:#F5C451;border-color:#F5C451;color:#2A1E00}
-.c[data-s=pm]{background:#5B4BB3;border-color:#7D6CE0;color:#fff}
+.c{--k:#7D6CE0;--t:#fff}[data-k="0"]{--k:#F5C451;--t:#2A1E00}[data-k="1"]{--k:#5B4BB3;--t:#fff}[data-k="2"]{--k:#1F5E8C;--t:#fff}[data-k="3"]{--k:#8FD9A8;--t:#06281A}[data-k="4"]{--k:#A33B5E;--t:#fff}[data-k="5"]{--k:#FF9F7A;--t:#331004}
+.c[data-k]{background:var(--k);border-color:var(--k);color:var(--t)}.c[disabled]{opacity:1;cursor:default}
 .c[data-off]{background:repeating-linear-gradient(135deg,transparent 0 6px,rgba(157,179,200,.13) 6px 8px),var(--bg)}
 .c[data-bad]{outline:3px solid var(--bad);outline-offset:-1px}
 .c[aria-pressed=true]{box-shadow:0 0 0 3px var(--fam)}
@@ -32,11 +32,14 @@
 .need .n span{border-radius:8px;padding:3px 2px;background:rgba(46,211,198,.13);color:var(--good)}
 .need .n span[data-short]{background:rgba(255,122,122,.16);color:var(--bad);font-weight:700}
 .need .n span[data-extra]{background:rgba(255,200,87,.15);color:var(--warn)}
-.legend i[data-k=am]{background:#F5C451}.legend i[data-k=pm]{background:#7D6CE0}
+.legend i[data-k]{background:var(--k)}.grid th small{display:block;font-weight:400}
+#views{display:flex;margin-bottom:16px}#views .seg{border-radius:18px}#views .seg button{min-height:44px}
+.nav{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:14px}.nav p{flex:1 1 200px;font-weight:700;font-size:17px;line-height:1.4}.nav p small{display:block;font-weight:400;font-size:13px;color:var(--mut)}
+.saved{font-size:13px;color:var(--mut);margin-top:12px}.saved[data-tone=bad]{color:var(--bad);font-weight:700}
 .pick{margin-top:14px;border:1px solid var(--fam);border-radius:var(--r-m);padding:14px;background:rgba(11,26,46,.55)}
 .pick h3{font-size:16px;margin-bottom:10px}
 .opts{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
-.opts button{border-radius:var(--r-m);display:grid;justify-content:start;text-align:start;gap:2px;padding:9px 12px;line-height:1.45}
+.opts button{white-space:normal;min-width:0;border-radius:var(--r-m);display:grid;justify-content:start;text-align:start;gap:2px;padding:9px 12px;line-height:1.45}
 .opts button small{font-weight:400;font-size:12.5px;color:var(--mut)}.opts button small.x{color:var(--bad)}
 .opts button[aria-pressed=true]{border-color:var(--fam);background:var(--deep)}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:18px;align-items:start}
@@ -53,9 +56,27 @@
   .days button i{width:7px;height:7px;border-radius:50%;margin:auto;background:transparent}.days button i[data-x]{background:var(--bad)}
   .days button[aria-pressed=true]{background:var(--deep);border-color:var(--fam)}
   .grid thead{display:none}.grid td[data-hide],.grid th[data-hide]{display:none}
-  .grid th.who{width:42%}.c{min-height:48px}
+  .grid th.who{width:42%;white-space:normal;overflow-wrap:anywhere}.c{min-height:48px}
   .need .n{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+#setup{display:grid;gap:18px}#setup .sub{margin-bottom:12px}
+.ask{font-weight:600;margin-bottom:10px}
+.f>span,.g>span{display:block;font-size:13px;color:var(--mut);margin-bottom:4px}
+.line{border:1px solid var(--line);border-radius:var(--r-m);padding:14px;margin-bottom:12px;background:rgba(11,26,46,.45)}.line[data-k]{border-inline-start:5px solid var(--k)}
+.line h3{font-size:16px;margin-bottom:8px}.line .rname{font-weight:600;font-size:14px;margin:12px 0 6px;color:var(--fam)}
+.shift{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(0,1fr)) auto;gap:10px;align-items:end}.shift .next{grid-column:1/-1;margin:0!important}.shift .next:empty{display:none}
+.seven{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.seven .f>span{text-align:center;white-space:nowrap}.seven input{text-align:center;padding:4px 0}
+.quiet{margin-top:8px;font-size:13px}
+.one{flex-wrap:nowrap;margin-bottom:8px}
+#names{margin-bottom:10px;resize:vertical}
+.pickers{display:flex;flex-wrap:wrap;gap:6px}.pickers button{min-height:44px;padding:0 12px;font-size:14px}.pickers button[aria-pressed=true]{background:var(--fam);border-color:var(--fam);color:#1B1240;font-weight:700}
+.person{border:1px solid var(--line);border-radius:var(--r-m);margin-top:10px;background:rgba(11,26,46,.45)}.person summary{cursor:pointer;padding:11px 14px;min-height:48px;display:block}.person summary::after{content:"+";float:inline-end;color:var(--fam);font-size:22px;line-height:1;margin-top:-1.2em}.person[open] summary::after{content:"−"}.person b,.person small{overflow-wrap:anywhere;padding-inline-end:28px}.person summary small{display:block;font-size:13px;color:var(--mut)}
+.person .in{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:4px 14px 16px;align-items:end}.person .g{grid-column:1/-1}.person .in>button{justify-self:start}
+input[data-bad="1"]{border-color:var(--bad)}
+.sure{border-color:var(--bad);color:var(--bad)}
+.warnline{margin-top:10px;color:var(--warn);font-size:14.5px}
+.left{margin:0 0 14px;padding-inline-start:20px;line-height:1.8}
+@media(max-width:760px){.shift{grid-template-columns:repeat(2,minmax(0,1fr))}.shift .f:first-child{grid-column:1/-1}.shift>button{justify-self:start}.line{padding:12px}.seven{gap:3px}.seven .f>span{font-size:11.5px}.person .in{grid-template-columns:minmax(0,1fr)}#sNeed,#sStaff,#sShifts,#sRules{padding:16px 12px}}
 </style>
 </head>
 <body>
@@ -64,29 +85,36 @@
   <section class="hero">
     <div><p class="eyebrow" data-t="eyebrow"></p><h1 data-t-html="h1"></h1><p class="lead" data-t="lead"></p></div>
   </section>
+  <div id="views" hidden></div>
+  <div id="setup" hidden></div>
   <section class="card" id="week">
-    <div class="bar"><p class="state" id="state" role="status"></p><div class="acts"><button type="button" class="primary" id="fix"></button><button type="button" id="hand"></button></div></div>
+    <div class="nav" id="nav" hidden></div>
+    <div class="bar"><p class="state" id="state" role="status"></p><div class="acts"><button type="button" id="undo" hidden></button><button type="button" class="primary" id="fix"></button><button type="button" id="hand"></button></div></div>
     <div class="days" id="days"></div>
     <div id="grid"></div>
     <ul class="legend" id="legend"></ul>
     <p class="sub" id="pray"></p>
     <div class="pick" id="pick" hidden></div>
+    <p class="saved" id="saved" role="status" hidden></p>
   </section>
-  <div class="two">
+  <div class="two" id="below">
     <section class="card"><h2 data-t="foundT"></h2><ul class="list" id="found"></ul></section>
-    <section class="card"><h2 data-t="absT"></h2><p class="sub" data-t="absS" style="margin-bottom:12px"></p>
+    <section class="card" id="absCard"><h2 data-t="absT"></h2><p class="sub" data-t="absS" style="margin-bottom:12px"></p>
       <div class="abs"><label><span data-t="who"></span><select class="plain" id="absWho"></select></label><label><span data-t="day"></span><select class="plain" id="absDay"></select></label></div>
       <ul class="list" id="abs"></ul></section>
     <section class="card"><h2 data-t="hrsT"></h2><ul class="bars hrs" id="hrs"></ul></section>
-    <section class="card"><h2 data-t="rulesT"></h2><div class="grid2" id="rules"></div><p class="note" data-t="rulesS"></p>
-      <div class="row" style="margin-top:14px"><button type="button" class="lock" data-t="xlsx"></button><button type="button" class="lock" data-t="own"></button></div></section>
+    <section class="card"><h2 data-t="rulesT"></h2><div class="grid2" id="rules"></div><p class="note" id="rulesS" data-t="rulesS"></p>
+      <div class="row" style="margin-top:14px"><button type="button" class="lock" id="toXlsx" data-t="xlsx"></button><button type="button" class="lock" id="toOwn" data-t="own"></button></div></section>
   </div>
-  <section class="section how"><h2 data-t="howT"></h2><ol><li><b data-t="how1"></b><span data-t="how1b"></span></li><li><b data-t="how2"></b><span data-t="how2b"></span></li><li><b data-t="how3"></b><span data-t="how3b"></span></li></ol><p class="note" data-t="honest"></p></section>
+  <section class="section how" id="how"><h2 data-t="howT"></h2><ol><li><b data-t="how1"></b><span data-t="how1b"></span></li><li><b data-t="how2"></b><span data-t="how2b"></span></li><li><b data-t="how3"></b><span data-t="how3b"></span></li></ol><p class="note" id="honest" data-t="honest"></p></section>
 </main>
 <footer id="dk-foot"></footer>
 <script src="../kit/kit.js"></script>
 <script src="../kit/tryout.js"></script>
 <script src="engine.js"></script>
+<script src="team.js"></script>
+<script src="setup.js"></script>
+<script src="more.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -16,8 +16,9 @@ import { DRAWN_PAGES, STORE_PAGES, manifestKey, withAssets, fetchStoreSeed, inst
 import { DEFAULT_OG_IMAGE, OG_IMAGE_SIZE, SEO_LANGUAGES, SITE_NAME, SITE_ORIGIN, STORE_PAGE_SEO, pageUrl } from "../shared/storeSeo.ts";
 import { pathToFileURL } from "node:url";
 import superjson from "superjson";
-import { responseSecurityHeaders } from "../server/_core/securityHeaders.ts";
+import { payPageSecurityHeaders, responseSecurityHeaders } from "../server/_core/securityHeaders.ts";
 import { NO_CACHE, staticCacheRules } from "../server/_core/cacheRules.ts";
+import { stagingMigrationPlan } from "./lib/stagingMigrate.mjs";
 
 const root = new URL("..", import.meta.url).pathname;
 const output = join(root, ".vercel", "output");
@@ -27,6 +28,14 @@ const MAX_DURATION_SECONDS = Number(process.env.VERCEL_FUNCTION_MAX_DURATION ?? 
 // Vercel refuses a request body over 4.5 MB before it reaches the function. A file is sent as base64 inside the body (x4/3), so the largest file the
 // screens accept is held below that: 3,000,000 bytes becomes about 4.0 MB on the wire.
 const UPLOAD_LIMIT_BYTES = process.env.VITE_MAX_UPLOAD_BYTES ?? "3000000";
+
+// The staging Preview (Moyasar test environment) brings its test database up to date first; every other build migrates nothing (scripts/lib/stagingMigrate.mjs).
+const staging = stagingMigrationPlan(process.env);
+if (staging.action === "refuse") { console.error(staging.reason); process.exit(1); }
+if (staging.action === "migrate") {
+  const migrated = spawnSync("node", ["scripts/migrate.mjs"], { cwd: root, stdio: "inherit", env: process.env });
+  if (migrated.status !== 0) process.exit(migrated.status ?? 1);
+}
 
 rmSync(output, { recursive: true, force: true });
 mkdirSync(join(output, "functions", "api.func"), { recursive: true });
@@ -140,6 +149,8 @@ writeFileSync(join(output, "config.json"), JSON.stringify({
     { src: "/(.*)", has: [{ type: "host", value: "dashio-lovat.vercel.app" }], status: 308, headers: { Location: "https://dashio.tasleemsa.com/$1" } },
     // The page and its files come from the CDN, not from Express, so the security headers (CSP, HSTS, ...) are attached here to every response.
     { src: "/(.*)", headers: responseSecurityHeaders(true), continue: true },
+    // The card payment page alone also allows Moyasar's own form (server/_core/securityHeaders.ts); this later match replaces the policy for that path.
+    { src: "/pay/([^/]+)/?", headers: payPageSecurityHeaders(true), continue: true },
     // How long a browser keeps each kind of static file: one table with Express (server/_core/cacheRules.ts) — hashed /assets a year (scripts, styles,
     // the fonts the styles import, images), /fonts a week, brand marks a day, the page and the service worker always asked again.
     ...staticCacheRules.map(rule => ({ src: rule.pattern, headers: { "Cache-Control": rule.cacheControl }, continue: true })),

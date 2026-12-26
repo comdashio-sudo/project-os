@@ -69,7 +69,7 @@ for (const { label: v, viewport } of SIZES) {
   await page.locator('[data-cta="try-tool"]').first().click();
   check(`${v}: «try» opens Menu Profit in the browser`, await waitFor(async () => /\/tools\/menu-profit\//.test(page.url()) && await page.locator("#tab-sales").isVisible()), page.url());
   check(`${v}: the tool is open to the visitor's own figures`, OPEN && (await page.locator("html[data-own=closed]").count()) === 0);
-  check(`${v}: the dish-by-channel table keeps its own heading, and the month keeps its own`, (await page.locator('h2.card-h [data-t="mTitle"]').innerText()) === "ربح الطبق الواحد في كل قناة" && (await page.locator('[data-t="moTitle"]').textContent()) === "الشهر من فتراته");
+  check(`${v}: the dish-by-channel table keeps its own heading, and the month keeps its own`, await waitFor(async () => (await page.locator('h2.card-h [data-t="mTitle"]').textContent()) === "ربح الطبق الواحد في كل قناة" && (await page.locator('[data-t="moTitle"]').textContent()) === "الشهر من فتراته"), [await page.locator('h2.card-h [data-t="mTitle"]').textContent(), await page.locator('[data-t="moTitle"]').textContent()]);
 
   // 2b. the answer stays at the foot of the screen and moves with a figure; the price sits under the figures (critic, 2026-12-25)
   const stick = page.locator("#stickA");
@@ -187,6 +187,19 @@ if (process.env.DATABASE_URL) {
   await pool.query("DELETE FROM users WHERE id = $1", [user.id]).catch(() => { /* a session row may hold it; the test database is thrown away */ });
   await pool.end();
 } else console.log("DATABASE_URL not set: the three purchase lines were not walked");
+
+// 4. the page opens still on a computer, and the Excel library waits until it is needed (critic 2026-12-25: CLS 1.35 at 1440, 3.1 s on a weak phone)
+{
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: "ar-SA" });
+  const page = await context.newPage();
+  await page.addInitScript(() => { window.__cls = 0; window.__shifts = []; new PerformanceObserver(list => { for (const entry of list.getEntries()) if (!entry.hadRecentInput) { window.__cls += entry.value; window.__shifts.push([Math.round(entry.startTime), +entry.value.toFixed(3), ...(entry.sources || []).map(source => source.node ? (source.node.id ? "#" + source.node.id : source.node.nodeName + "." + String(source.node.className || "").split(" ")[0]) : "?")]); } }).observe({ type: "layout-shift", buffered: true }); });
+  await page.goto(`${BASE_URL}/tools/menu-profit/`, { waitUntil: "load" });
+  await page.waitForTimeout(2500);
+  const cls = await page.evaluate(() => window.__cls);
+  check("1440: the tool opens without jumping (layout shift under 0.1)", cls < 0.1, [cls, await page.evaluate(() => window.__shifts)]);
+  check("1440: the Excel library is not part of the page's first load", await page.evaluate(() => !performance.getEntriesByType("resource").some(entry => /xlsx\.full\.min\.js/.test(entry.name) && entry.startTime < performance.timing.loadEventStart - performance.timing.navigationStart)));
+  await context.close();
+}
 await browser.close();
 const failed = checks.filter(c => !c.ok).length;
 console.log(`${checks.length - failed} of ${checks.length} checks passed`);

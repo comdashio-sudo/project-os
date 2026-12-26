@@ -6,7 +6,7 @@
 //     TRIAL_RESULT_LIMIT (refused past it) and returns the same window (30 minutes, or a week for Zero Data Entry).
 import { useCollectionsAccessProvider } from "./collectionsAgent";
 import { useInvestAccessProvider } from "./investSimulatorService";
-import { assertToolOperation, getToolAccess, previewThroughTrial, type ToolAccess, type ToolCode } from "./productTrials";
+import { assertToolOperation, getToolAccess, previewThroughTrial, recordFirstPaidUse, type ToolAccess, type ToolCode } from "./productTrials";
 import { useProductAccessProvider, type ProductAccess, type ProductAccessProvider } from "./zeroDataEntry";
 
 export function toProductAccess(access: ToolAccess): ProductAccess {
@@ -33,6 +33,8 @@ function toolAccessProvider(product: ToolCode): ProductAccessProvider {
       const { access } = await previewThroughTrial(userId, product, async () => ({ success: true, preview: null }), () => now);
       return toProductAccess(access);
     },
+    // the first use of a paid tool, once (productTrials.recordFirstPaidUse never throws, so the buyer's work never waits on it failing)
+    async recordUse({ userId, now }) { await recordFirstPaidUse(userId, product, () => now); },
   };
 }
 
