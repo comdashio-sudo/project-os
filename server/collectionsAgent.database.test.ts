@@ -1,6 +1,7 @@
 import fixtureDb from "./testing/pgCompat";
 import ExcelJS from "exceljs";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { whileOwnFileClosed } from "./testing/whileOwnFileClosed";
 import type { TrpcContext } from "./_core/context";
 import { appRouter } from "./routers";
 import { COLLECTIONS_PRODUCT, useCollectionsAccessProvider } from "./collectionsAgent";
@@ -65,14 +66,14 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("Collections Agent (D127-
   });
   afterAll(async () => { Date.now = realNow; useCollectionsAccessProvider(null); await connection?.end(); });
 
-  it("refuses everything while no product layer is plugged in, and refuses a visitor who is not signed in", async () => {
+  it("refuses everything while no product layer is plugged in, and refuses a visitor who is not signed in", whileOwnFileClosed("COLLECTIONS", async () => {
     useCollectionsAccessProvider(null);
     expect(await code(owner.collections.preview({ sheet: { fileName: "ar.xlsx", fileBase64: sheet } }))).toBe("PROJECT_OS_COLLECTIONS_TRIAL_UNAVAILABLE");
     expect(await owner.collections.access()).toEqual({ state: "unavailable", trialEndsAt: null, exportAllowed: false });
     expect(await code(anonymous.collections.preview({ sheet: { fileName: "ar.xlsx", fileBase64: sheet } }))).toMatch(/login|UNAUTHORIZED|10001/i);
-  });
+  }));
 
-  it("imports and plans without writing a single row, with the person's own events; the trial starts at that first import", async () => {
+  it("imports and plans without writing a single row, with the person's own events; the trial starts at that first import", whileOwnFileClosed("COLLECTIONS", async () => {
     useCollectionsAccessProvider(layer);
     const before = await snapshot();
     const out = await owner.collections.preview({ sheet: { fileName: "ar.xlsx", fileBase64: sheet }, sender: "شركة المثال للمقاولات",
@@ -83,16 +84,16 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("Collections Agent (D127-
     expect(plan.debtors.find(d => d.debtor === "شركة المثال")!.nextReminder).toBe("2026-12-27"); // reminded today at the firm stage: 5 days, Saturday → Sunday
     expect(plan.board.remind.map(r => r.debtor)).toEqual(["Example Builders"]);
     expect(await snapshot()).toEqual(before);
-  });
+  }));
 
-  it("refuses an event the screen could not have made and a field it does not know", async () => {
+  it("refuses an event the screen could not have made and a field it does not know", whileOwnFileClosed("COLLECTIONS", async () => {
     useCollectionsAccessProvider(layer);
     expect(await code(owner.collections.preview({ sheet: { fileName: "ar.xlsx", fileBase64: sheet }, events: [{ type: "paid", itemId: "x", amount: -5, date: "2026-12-21" }] as never }))).toMatch(/too_small|greater than 0|Number must be/i);
     expect(await code(owner.collections.preview({ sheet: { fileName: "ar.xlsx", fileBase64: sheet }, events: [{ type: "reminded", debtor: "x", stage: "angry", channel: "email", date: "2026-12-21" }] as never }))).toMatch(/invalid_value|invalid_enum_value|Invalid enum|Invalid option/i);
     expect(await code(owner.collections.preview({ sheet: { fileName: "ar.xlsx", fileBase64: sheet }, send: true } as never))).toMatch(/unrecognized_keys|Unrecognized key/i);
-  });
+  }));
 
-  it("ends after 30 minutes of server time; export is refused until paid, then comes back without writing anything; another person has their own trial", async () => {
+  it("ends after 30 minutes of server time; export is refused until paid, then comes back without writing anything; another person has their own trial", whileOwnFileClosed("COLLECTIONS", async () => {
     useCollectionsAccessProvider(layer);
     const file = { fileName: "ar.xlsx", fileBase64: sheet };
     expect(await code(owner.collections.export({ sheet: file }))).toBe("PROJECT_OS_COLLECTIONS_EXPORT_NEEDS_PAYMENT");
@@ -107,5 +108,5 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("Collections Agent (D127-
     await book.xlsx.load(Buffer.from(out.fileBase64, "base64") as unknown as ArrayBuffer);
     expect(book.worksheets.map(ws => ws.name)).toEqual(["Today", "Debtors", "Invoices and claims", "Cash forecast"]);
     expect(await snapshot()).toEqual(before);
-  });
+  }));
 });

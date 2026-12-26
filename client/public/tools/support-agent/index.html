@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="dk-boot" data-family="agents" data-own="closed">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Customer Support Agent · DASHIO</title>
+<link rel="preload" href="../kit/fonts/plex-ar-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../kit/fonts/plex-ar-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../kit/kit.css">
+<link rel="stylesheet" href="../kit/tryout.css">
+<style>
+.verdict{font-size:clamp(20px,2.6vw,27px);font-weight:700;line-height:1.4}
+.verdict small{display:block;font-size:15px;font-weight:400;color:var(--ink2);margin-top:6px;line-height:1.7}
+.set{display:flex;flex-wrap:wrap;gap:8px}.set button[aria-pressed=true]{background:var(--fam);color:#0B1A2E;border-color:var(--fam);font-weight:700}
+.top{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:960px){.top{grid-template-columns:minmax(0,1fr)}}
+.stps{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-top:12px}
+.ords{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin:10px 0 14px}
+.ords button{flex:none;width:150px;display:grid;gap:2px;text-align:start;justify-content:stretch;border-radius:14px;padding:10px 12px;line-height:1.4;white-space:normal}.ords button[aria-pressed=true]{border-color:var(--fam);background:var(--deep)}.ords small{color:var(--mut);font-weight:400;font-size:13px}
+.chat{display:grid;gap:8px;margin-top:14px}
+.msg{max-width:90%;border-radius:16px;padding:11px 15px;line-height:1.7}
+.msg[data-from=me]{background:var(--fam);color:#0B1A2E;font-weight:600;justify-self:end;border-end-end-radius:4px}
+.msg[data-from=bot]{background:var(--deep);border:1px solid var(--line);justify-self:start;border-start-start-radius:4px}
+.msg small{display:block;margin-top:6px;padding-top:6px;border-top:1px solid var(--line);color:var(--ink2);font-size:13.5px}
+.tag{display:inline-block;border-radius:99px;padding:1px 10px;font-size:13px;font-weight:700;background:var(--k);color:#0B1A2E;margin-bottom:6px}
+.load{display:flex;height:26px;border-radius:9px;overflow:hidden;gap:2px;margin:12px 0 8px}.load i{background:var(--k);display:grid;place-content:center;font-style:normal;font-size:13px;font-weight:700;color:#0B1A2E}
+.desk{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:8px}.desk li{border:1px solid var(--line);border-inline-start:4px solid var(--warn);border-radius:12px;padding:10px 14px;line-height:1.65;background:rgba(11,26,46,.45)}
+</style>
+</head>
+<body>
+<header id="dk-top"></header>
+<main class="wrap">
+  <section class="hero">
+    <div><p class="eyebrow" data-t="eyebrow"></p><h1 data-t-html="h1"></h1><p class="lead" data-t="lead"></p></div>
+  </section>
+  <div class="top">
+    <section class="card"><h2 data-t="chatT"></h2><p class="sub" data-t="chatS"></p><div class="ords" id="ords"></div><div class="set" id="asks"></div><div class="chat" id="chat" role="log" aria-live="polite"></div></section>
+    <div><section class="card"><p class="verdict" id="verdict" role="status"></p><div class="load" id="load" role="img"></div><ul class="legend" id="legend"></ul></section>
+    <section class="card" style="margin-top:18px"><h2 data-t="ruleT"></h2><p class="sub" data-t="ruleS"></p><div class="stps" id="stps"></div></section></div>
+  </div>
+  <section class="card" style="margin-top:18px"><h2 data-t="deskT"></h2><p class="sub" data-t="deskS"></p><ul class="desk" id="desk"></ul>
+    <div class="row" style="margin-top:16px"><button type="button" class="lock" data-t="own"></button><button type="button" id="reset" data-t="reset"></button></div></section>
+  <section class="section how"><h2 data-t="howT"></h2><ol><li><b data-t="how1"></b><span data-t="how1b"></span></li><li><b data-t="how2"></b><span data-t="how2b"></span></li><li><b data-t="how3"></b><span data-t="how3b"></span></li></ol><p class="note" data-t="honest"></p></section>
+</main>
+<footer id="dk-foot"></footer>
+<script src="../kit/kit.js"></script>
+<script src="../kit/tryout.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

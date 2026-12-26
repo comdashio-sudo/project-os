@@ -1,0 +1,35 @@
+import React from "react";
+import { Link } from "wouter";
+import { useLanguage } from "@/contexts/LanguageContext";
+import { pickLanguage } from "@/lib/language";
+import { AUTO_SERVICE, SERVICE_WAYS, wayTool } from "@shared/storeServiceWays";
+import { serviceById, servicePath } from "@shared/storeServices";
+
+/** The ways to get a service's result, on its card, where a tool of ours does the same job (shared/storeServiceWays.ts). */
+export function ServiceWays({ service }: { service: string }) {
+  const { language } = useLanguage();
+  const t = pickLanguage(language, {
+    ar: { title: "اختر طريقتك", self: "بنفسك", us: "ننفذها لك", auto: "تعمل وحدها",
+      own: "استعمل الأداة على أرقامك مباشرة.", example: "جرّب الأداة على مثالها الجاهز. تُفتح لملفك بعد أن تجتاز فحص الدقة.",
+      usLine: "هذه الخدمة: ترسل ملفاتك، وتستلم النتيجة جاهزة بالسعر الذي في هذه البطاقة." },
+    en: { title: "Choose your way", self: "Do it yourself", us: "We do it for you", auto: "It runs by itself",
+      own: "Use the tool on your own figures now.", example: "Try the tool on its ready example. It opens to your file once it passes its accuracy check.",
+      usLine: "This service: you send your files and receive the finished result, at the price on this card." },
+    ur: { title: "اپنا طریقہ چنیں", self: "خود کریں", us: "ہم آپ کے لیے کریں", auto: "خود بخود چلے",
+      own: "ٹول ابھی اپنے اعداد پر استعمال کریں۔", example: "ٹول اس کی تیار مثال پر آزمائیں۔ درستگی کی جانچ پاس ہونے پر یہ آپ کی فائل کے لیے کھلے گا۔",
+      usLine: "یہی سروس: آپ فائلیں بھیجتے ہیں اور تیار نتیجہ پاتے ہیں، اسی کارڈ کی قیمت پر۔" },
+  });
+  const way = SERVICE_WAYS[service];
+  if (!way) return null;
+  const tool = wayTool(way.tool), auto = serviceById(AUTO_SERVICE)!;
+  return (
+    <div className="sv-ways" data-ways={service}>
+      <h4>{t.title}</h4>
+      <ul>
+        <li data-way="self"><b>{t.self}</b><span>{tool.own ? t.own : t.example}</span><Link href={tool.path} data-cta="way-tool">{tool.name[language]}</Link></li>
+        <li data-way="us"><b>{t.us}</b><span>{t.usLine}</span></li>
+        {way.auto ? <li data-way="auto"><b>{t.auto}</b><span>{way.auto[language]}</span><Link href={servicePath(auto)} data-cta="way-auto">{auto.name[language]}</Link></li> : null}
+      </ul>
+    </div>
+  );
+}

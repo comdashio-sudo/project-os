@@ -4,7 +4,7 @@
 // reminded) are kept on their device and passed back with each request. Nothing is ever sent from here: the drafts open in the person's OWN email app
 // or WhatsApp, and the screen asks them to confirm each day's batch first.
 //
-// Trial and payment follow the shared product layer exactly as Zero Data Entry does (server/zeroDataEntry.ts): one trial per person, 30 minutes of
+// Trial and payment follow the shared product layer exactly as Zero Data Entry does (server/zeroDataEntry.ts): one trial per person, a week (WEEK_TRIAL_TOOLS, drizzle/0087) of
 // server time from the first successful result, export only once a payment is verified on the server, never an automatic charge. This product has
 // its own seam (`useCollectionsAccessProvider`) so its trial is never confused with another product's; until the layer plugs in, every request is
 // refused (PROJECT_OS_COLLECTIONS_TRIAL_UNAVAILABLE) and the screen says the trial is not available yet.
@@ -177,7 +177,18 @@ export async function previewCollections(input: CollectionsInput) {
   const read = await readSources(input, today);
   // the timer starts at the first successful import, not at sign-up and not on a file that gave nothing
   if (access.state === "none" && read.items.length > 0) access = await provider!.startTrial({ userId: input.userId, product: COLLECTIONS_PRODUCT, now });
+  else if (access.state === "paid" && read.items.length > 0) await provider?.recordUse?.({ userId: input.userId, product: COLLECTIONS_PRODUCT, now }); // the first use of what was bought (drizzle/0087)
   return { access: accessOut(access), import: { imported: read.items.length, skipped: read.skipped, files: read.files }, plan: read.items.length ? planView(read.items, input.events ?? [], today, input.sender ?? "") : null };
+}
+
+/** collections.start: the browser agent (client/public/tools/collections) read a sheet and the person confirmed it. The week starts here, at the server's clock;
+ *  the call carries how many lines were read and nothing of the sheet. A running week or a purchase is answered as it is, so confirming a second file uses nothing. */
+export async function startCollections(input: { userId: number; lines: number; now?: Date }) {
+  const now = input.now ?? new Date(Date.now());
+  const access = await accessOf(input.userId, now);
+  if (access.state === "trial_ended") throw refuse("FORBIDDEN", "PROJECT_OS_COLLECTIONS_TRIAL_ENDED");
+  if (input.lines < 1) throw refuse("BAD_REQUEST", "PROJECT_OS_COLLECTIONS_NOTHING_TO_READ");
+  return accessOut(access.state === "none" ? await provider!.startTrial({ userId: input.userId, product: COLLECTIONS_PRODUCT, now }) : access);
 }
 
 /** collections.access: the person's state, for the timer and the locked export. */
@@ -217,6 +228,7 @@ export async function exportCollections(input: CollectionsInput & { language?: "
   const today = riyadhDay(now);
   const read = await readSources(input, today);
   if (!read.items.length) throw refuse("BAD_REQUEST", "PROJECT_OS_COLLECTIONS_NOTHING_IMPORTED");
+  await provider?.recordUse?.({ userId: input.userId, product: COLLECTIONS_PRODUCT, now });
   const plan = collectionsPlan(read.items, input.events ?? [], { today, sender: input.sender ?? "" });
   const w = input.language === "ar" ? BOOK.ar : BOOK.en;
   const book = new ExcelJS.Workbook();

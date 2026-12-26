@@ -1,13 +1,11 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" class="dk-boot">
+<html lang="ar" dir="rtl" data-langs="ar en ur" data-own="closed">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Menu Profit · DASHIO</title>
 <meta name="claude:search" content="DASHIO Menu Profit: recipe costing and menu pricing for restaurants, cafés and cloud kitchens in Saudi Arabia, in Arabic and English. Food cost per dish, profit per dish on dine-in, own delivery and delivery apps side by side, menu engineering matrix, prices for a target food cost or margin, and an automatic reading of the dishes that lose money on delivery apps. Navy and turquoise.">
-<link rel="preload" href="../kit/fonts/plex-ar-400.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="../kit/fonts/plex-ar-700.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../kit/kit.css">
+<link rel="stylesheet" href="kit.css">
 <style>
 [hidden]{display:none!important}
 .sm{min-height:44px}
@@ -26,21 +24,53 @@
 .kpi.bad b{color:var(--bad)}.kpi.good b{color:var(--tq)}.kpi.warn b{color:var(--warn)}
 .mp-top{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px;align-items:start}
 @media(max-width:1000px){.mp-top{grid-template-columns:minmax(0,1fr)}}
-/* profit matrix */
-.mx th,.mx td{padding:7px 8px}
+/* profit matrix: a table when it fits its box, one card per dish when it doesn't (figures rule 2026-12-24: no figure cut,
+   hidden or behind a sideways scroll at any width; the totals are always on screen) */
+.mx th,.mx td{padding:7px 6px}
+.mx th.dish{min-width:150px}
 .mx td.dish{min-width:150px}
+.mx th.chh,.mx td.cellp,.mx th.mon,.mx td.mon{width:1%}  /* number columns take what they need; the dish cell gets the rest */
 .mx .dbtn{all:unset;cursor:pointer;font-weight:600;color:var(--ink);display:block;min-height:44px;line-height:1.35;padding:4px 0;border-radius:6px}
 .mx .dbtn:focus-visible{outline:3px solid var(--tq);outline-offset:2px}
 .mx .dbtn small{display:block;font-weight:400;color:var(--mut);font-size:12px}
+.mx .meta{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;margin:2px 0 4px;font-size:12px;color:var(--mut)}
+.mx .dbtn small b{color:var(--ink2);font-weight:600;font-variant-numeric:tabular-nums}
+.mx .meta .pill{font-size:11px;padding:1px 7px}
+.mx th.chh,.mx td.cellp,.mx th.mon,.mx td.mon{padding-inline:4px}
+.mx td.mon{padding-inline-start:8px}
 .mx td.cellp{text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600;border-inline:2px solid var(--card);border-radius:6px}
 .mx td.cellp.neg{background:rgba(255,122,122,.18);color:#FFB3B3}
 .mx td.cellp.low{background:rgba(255,200,87,.12);color:#FFE1A3}
 .mx td.cellp.mid{background:rgba(46,211,198,.08)}
 .mx td.cellp.hi{background:rgba(46,211,198,.2);color:#BDF7F1}
-.mx th.chh{text-align:center;white-space:normal;min-width:88px;line-height:1.3}
+.mx th.chh{text-align:center;white-space:normal;min-width:62px;line-height:1.3}
+.mx th.mon{white-space:normal;text-align:end;line-height:1.3;min-width:70px}
+.mx td.mon{text-align:end;white-space:nowrap;font-variant-numeric:tabular-nums}
 .mx tr.sel td{box-shadow:inset 0 1px 0 var(--tq),inset 0 -1px 0 var(--tq)}
-.mx tfoot td{font-size:13px}
-@media(max-width:600px){.mx .hm{display:none}.mx th,.mx td{padding:6px 3px}.mx td.dish,.mx th.dish{position:sticky;inset-inline-start:0;background:var(--card);z-index:1;min-width:96px;max-width:118px}.mx .dbtn{font-size:13px}.mx th.chh{min-width:0;font-size:11px}.mx td.cellp{font-size:13px;border-inline-width:1px}.mx tfoot td{font-size:11px}}
+.mx tfoot td{font-size:13px;white-space:nowrap}
+.mx tfoot td.dish{white-space:normal}
+/* any wide table: .fit gets .cards when the table is wider than its box (measured in fitAll, not guessed from the screen) */
+.fit{max-width:100%}
+.fit.cards>.tbl,.fit.cards>.tbl>tbody,.fit.cards>.tbl>tfoot{display:block;width:100%}
+.fit.cards>.tbl>thead{display:none}
+.fit.cards>.tbl>tbody>tr,.fit.cards>.tbl>tfoot>tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;padding:12px;border:1px solid var(--line);border-radius:var(--r-m);background:rgba(11,26,46,.45);margin:0 0 10px}
+.fit.cards>.tbl td{display:block;border:0;padding:2px 0;text-align:start!important;white-space:normal;width:auto;min-width:0;max-width:none;font-size:14px}
+.fit.cards>.tbl td:first-child{grid-column:1/-1}
+.fit.cards>.tbl td[data-l]::before{content:attr(data-l);display:block;color:var(--mut);font-size:12px;font-weight:400;line-height:1.3;margin-bottom:2px}
+.fit.cards>.tbl td .row{justify-content:flex-start!important;flex-wrap:wrap!important}
+.fit.cards>.tbl tr.bad{background:rgba(255,122,122,.07);border-color:rgba(255,122,122,.45)}
+.fit.cards>.tbl tr.bad td{background:transparent}
+.fit.cards>.mx>tbody{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-bottom:10px}
+.fit.cards>.mx>tbody>tr{margin:0;align-content:start}
+.fit.cards>.mx td.cellp{display:flex;flex-direction:column;justify-content:space-between;gap:2px;padding:8px 10px;border:0;border-radius:8px;font-size:17px;white-space:normal}
+.fit.cards>.mx td.cellp:not(.neg):not(.low):not(.mid):not(.hi){background:rgba(255,255,255,.03)}
+.fit.cards>.mx td.mon{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 10px;border-top:1px solid var(--line);padding-top:8px;font-size:15px}
+.fit.cards>.mx td.mon::before{display:inline;margin:0}
+.fit.cards>.mx tr.sel{border-color:var(--tq)}
+.fit.cards>.mx tr.sel td{box-shadow:none}
+.fit.cards>.mx>tfoot>tr{background:var(--deep);border-color:rgba(46,211,198,.35);margin:0}
+.fit.cards>.mx>tfoot td{font-size:15px;white-space:normal}
+.fit.cards>.mx>tfoot td.dish{font-size:14px;color:var(--tq)}
 .leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--mut);margin-top:10px;padding:0;list-style:none}
 .leg li{display:flex;align-items:center;gap:6px}
 .leg i{width:12px;height:12px;border-radius:3px;display:inline-block}
@@ -48,12 +78,15 @@
 .work{margin-top:18px}
 .work .tabs{margin-bottom:18px}
 .dishbar{display:flex;gap:8px;padding:2px 2px 10px;margin-bottom:6px}
-@media(min-width:701px){.dishbar{flex-wrap:wrap}}
-.dishbar button{flex:none;min-height:44px;font-size:14px;gap:8px;background:var(--bg)}
+.dishbar{flex-wrap:wrap}
+.dishbar button{flex:none;min-height:44px;font-size:14px;gap:8px;background:var(--bg);max-width:100%;white-space:normal;text-align:start}
+.dishbar .fcd{flex:none}
 .dishbar button[aria-pressed=true]{background:var(--deep);border-color:var(--tq)}
 .dishbar .fcd{font-size:12px;font-weight:600;padding:1px 7px;border-radius:999px;background:rgba(255,255,255,.06)}
 .dishbar .fcd.bad{color:var(--bad)}.dishbar .fcd.warn{color:var(--warn)}.dishbar .fcd.good{color:var(--tq)}
-.dishform{display:grid;grid-template-columns:minmax(0,2fr) repeat(4,minmax(0,1fr));gap:12px 14px;align-items:end}
+.dishform{display:grid;grid-template-columns:minmax(0,2fr) repeat(4,minmax(0,1fr));gap:12px 14px;align-items:start}
+.dishform>label>span:first-child{display:flex;align-items:flex-end;min-height:2.7em}
+@media(max-width:1000px){.dishform>label>span:first-child{min-height:0}}
 @media(max-width:1000px){.dishform{grid-template-columns:repeat(2,minmax(0,1fr))}.dishform .wide{grid-column:1/-1}}
 @media(max-width:420px){.dishform{grid-template-columns:minmax(0,1fr)}}
 .h3{font-size:16px;margin:20px 0 10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -95,6 +128,8 @@ input[inputmode=decimal].plain{direction:ltr;text-align:right}
 .chc .pr span{color:var(--mut);font-size:13px}
 .chc dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;margin:0;font-size:13px;color:var(--ink2)}
 .chc dd{margin:0;text-align:end;font-variant-numeric:tabular-nums}
+.chc .sum{border-top:1px solid var(--line);padding-top:3px;color:var(--ink)}
+.chc .rnd{grid-column:1/-1;text-align:start;font-size:12px;color:var(--mut)}
 .chc .fix{font-size:13px;color:var(--warn);font-weight:600}
 .stk{position:relative;display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--bg)}
 .stk i{display:block;height:100%}
@@ -127,6 +162,8 @@ input[inputmode=decimal].plain{direction:ltr;text-align:right}
 .quad li{display:flex;gap:8px;justify-content:space-between}
 .quad li span:last-child{color:var(--mut);font-variant-numeric:tabular-nums;white-space:nowrap}
 .qtbl input.plain{max-width:130px}
+.fit.cards>.qtbl input.plain,.fit.cards>.btbl input.plain{max-width:none;width:100%}
+.qtbl td.dn{min-width:130px}
 /* pricing */
 .pgrid{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(2,minmax(0,1fr));gap:12px 14px;margin-bottom:14px}
 @media(max-width:700px){.pgrid{grid-template-columns:minmax(0,1fr)}}
@@ -134,12 +171,33 @@ input[inputmode=decimal].plain{direction:ltr;text-align:right}
 .fcprice .big{font-size:clamp(30px,5vw,40px)}
 .fcprice .grow{margin-inline-start:auto}
 .ptbl td .row{gap:6px;flex-wrap:nowrap}
-@media(max-width:600px){.ptbl thead{display:none}.ptbl,.ptbl tbody{display:block}.ptbl tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px;padding:10px 0;border-bottom:1px solid var(--line2)}.ptbl td{display:block;border:0;padding:2px 0;text-align:start!important;white-space:normal}.ptbl td:first-child{grid-column:1/-1}.ptbl td[data-l]::before{content:attr(data-l);display:block;color:var(--mut);font-size:12px;font-weight:400}.ptbl td .row{justify-content:flex-start!important}.ptbl tr.bad{background:rgba(255,122,122,.07);border-radius:10px;padding-inline:8px}.ptbl tr.bad td{background:transparent}}
-@media(max-width:600px){#measure{display:flex;width:100%;border-radius:var(--r-m)}#measure button{flex:1 1 0;white-space:normal;line-height:1.3;border-radius:10px}.qtbl input.plain{max-width:96px}}
+.ptbl td.n{white-space:nowrap}
+@media(max-width:600px){#measure{display:flex;width:100%;border-radius:var(--r-m)}#measure button{flex:1 1 0;white-space:normal;line-height:1.3;border-radius:10px}}
 .mob{display:none}@media(max-width:600px){.mob{display:inline}.dsk{display:none}}
 .ups{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:14px}
 .how{margin-top:22px}
 .honest{margin-top:12px;color:var(--mut);font-size:13px}
+.und{display:block;font-size:12px;color:var(--mut);margin-top:4px;line-height:1.35;font-variant-numeric:tabular-nums}
+.und.bad,.badt{color:var(--bad)!important}
+.und .lnk{all:unset;cursor:pointer;color:var(--tq);text-decoration:underline;margin-inline-start:4px;font-size:12px}
+.ask{margin-top:6px;padding:10px 12px;border:1px solid var(--warn);border-radius:var(--r-s,10px);background:rgba(255,200,87,.08);font-size:14px;display:grid;gap:8px}
+.ask p{margin:0}.ask .opts{display:flex;flex-wrap:wrap;gap:8px}.ask .opts button{border-color:var(--warn);font-weight:700;direction:ltr;font-variant-numeric:tabular-nums}.ask .w{color:var(--mut);font-size:13px}
+input[aria-invalid=true]{border-color:var(--bad)!important;box-shadow:0 0 0 1px var(--bad)}
+.field:has(input[aria-invalid=true]){border-color:var(--bad);box-shadow:0 0 0 1px var(--bad)}
+.ing .msg div{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:4px}
+.ing .cost .pu{font-size:11px;color:var(--mut);margin-top:3px}
+.dmsg{color:var(--bad);font-size:14px;margin:10px 0 0}
+.dmsg button{margin-inline-start:8px}
+.soldon{border:0;padding:0;margin:12px 0 0;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center}
+.soldon legend{font-size:13px;color:var(--mut);margin-bottom:4px;padding:0}
+.device{flex-basis:100%;margin:0;font-size:12px;color:var(--mut)}
+.imp textarea{width:100%;min-height:150px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-m);padding:10px;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;margin-top:8px;box-sizing:border-box}
+.impprob{color:var(--bad);font-size:14px;margin:12px 0 0;padding-inline-start:20px}
+#impCheck{margin-top:12px}
+.btbl input.plain{max-width:140px}
+.btbl tr.bad td{background:rgba(255,122,122,.07)}
+.own-off{background:rgba(255,200,87,.1);border:1px solid rgba(255,200,87,.5);border-radius:var(--r-m);padding:12px 14px;margin:0 0 14px;color:var(--ink2)}
+.note.bad{color:var(--bad)}
 #printArea{display:none}
 @media print{
   body>*:not(#printArea){display:none!important}
@@ -148,6 +206,20 @@ input[inputmode=decimal].plain{direction:ltr;text-align:right}
   #printArea table{width:100%;border-collapse:collapse}
   #printArea td,#printArea th{border-bottom:1px solid #e3e9ef;padding:4px 6px;text-align:start}
 }
+.field select.per{width:auto;min-width:0;flex:none;border:0;border-inline-start:1px solid var(--line);border-radius:0;background:transparent;color:var(--mut);font-size:13px;padding:0 8px;min-height:44px}
+.sales{width:100%;min-height:140px;font:inherit;font-size:15px;line-height:1.5;padding:10px 12px;border-radius:var(--r-s);border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.srows{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}.srows li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-m);background:var(--bg)}
+.srows li.need{border-color:rgba(255,200,87,.55)}.srows li.off{opacity:.65}.srows .nm{font-weight:600;overflow-wrap:anywhere}.srows .q{font-variant-numeric:tabular-nums;font-weight:700}
+.srows .st{grid-column:1/-1;font-size:13px;color:var(--mut)}.srows select{grid-column:1/-1;min-height:44px}.srows .row{grid-column:1/-1}
+.scount{font-weight:700;margin:12px 0 0}.scount.need{color:#FFC857}.sapply{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}.sapply input[type=date]{min-height:44px}
+.weeks{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}.weeks li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-m)}
+.weeks .v,.mtot .v{font-weight:700;font-variant-numeric:tabular-nums;text-align:end}.weeks small,.mtot small,.moves small{color:var(--mut);font-size:12px;font-variant-numeric:tabular-nums}
+.mtot{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;margin-top:10px;padding:12px;border-radius:var(--r-m);background:rgba(46,211,198,.08);border:1px solid rgba(46,211,198,.35)}
+.moves{margin:12px 0 0;padding:0;list-style:none;counter-reset:mv;display:grid;gap:10px}.moves li{counter-increment:mv;display:grid;grid-template-columns:28px minmax(0,1fr);gap:4px 10px;padding:12px;border:1px solid var(--line);border-radius:var(--r-m);background:var(--bg)}
+.moves li::before{content:counter(mv);grid-row:1/4;width:26px;height:26px;border-radius:50%;background:var(--deep);display:grid;place-items:center;font-weight:700;font-size:13px}
+.moves b{grid-column:2;overflow-wrap:anywhere;line-height:1.45}.moves .g{grid-column:2;font-weight:700;font-size:18px;color:var(--tq);font-variant-numeric:tabular-nums}.moves .x{grid-column:2;margin-top:-4px}.moves .g.bad{color:#FF9A9A}.weeks button{border:1px solid var(--line)}.moves li.more,.moves li.sep{display:block;padding:0;border:0;background:none;counter-increment:none}.moves li.more::before,.moves li.sep::before{content:none}.moves li.sep b{display:block;margin-top:8px}.moves li.sep{counter-set:mv 0}.moves li.more button{width:100%}.note.need,small.need{color:#FFC978}.sdates{margin:12px 0 4px}.sapply label{display:flex;flex-direction:column;gap:4px}
+@media(max-width:360px){.dk-top #dk-buy{padding-inline:10px;font-size:13px;white-space:normal;line-height:1.2}}.moves .n{grid-column:2;color:var(--mut);font-size:13px;line-height:1.5}
+.bchg{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}.bchg input{max-width:150px;min-height:40px}.blog{display:block;color:var(--mut);font-size:12px}
 </style>
 </head>
 <body>
@@ -160,16 +232,30 @@ input[inputmode=decimal].plain{direction:ltr;text-align:right}
     <ul class="chips"><li data-t="c1"></li><li data-t="c2"></li><li data-t="c3"></li><li data-t="c4"></li></ul>
   </section>
 
+  <p class="own-off" id="ownOff" data-t="ownOff" hidden></p>
   <section class="card bar-top" aria-label="menu">
     <div class="who"><b id="menuName"></b><span id="menuMode"></span></div>
     <div class="row">
       <button type="button" id="btnApply" class="primary"></button>
       <button type="button" id="btnUndo" hidden data-t="undo"></button>
       <button type="button" id="btnMode"></button>
+      <button type="button" id="btnImport" data-t="btnImport"></button>
       <button type="button" id="btnExport" class="lock" data-t="export"></button>
+      <button type="button" id="btnPL" class="lock" data-t="btnPL"></button>
       <button type="button" id="btnSave" class="lock" data-t="save"></button>
       <button type="button" id="btnPrint" class="lock" data-t="print"></button>
     </div>
+    <p class="device" id="deviceNote" data-t="device"></p>
+  </section>
+
+  <section class="card imp" id="impPanel" hidden aria-labelledby="impH">
+    <h2 class="card-h"><span id="impH" data-t="impT"></span><button type="button" class="sm ghost grow" id="impClose" data-t="impClose"></button></h2>
+    <p class="sub" data-t="impLead"></p>
+    <textarea id="impText" dir="auto" rows="7" spellcheck="false" aria-labelledby="impH"></textarea>
+    <div class="row" style="margin-top:10px"><button type="button" id="impRead" class="primary" data-t="impRead"></button><button type="button" id="impTpl" data-t="impTpl"></button></div>
+    <ul class="impprob" id="impProb" role="alert" hidden></ul>
+    <div id="impCheck" hidden></div>
+    <div class="row" style="margin-top:10px"><button type="button" id="impGo" class="primary" data-t="impGo" disabled></button><span class="sub" id="impNote"></span></div>
   </section>
 
   <section class="kpis mp-kpis" id="kpis" aria-live="polite"></section>
@@ -178,7 +264,7 @@ input[inputmode=decimal].plain{direction:ltr;text-align:right}
     <section class="card">
       <h2 class="card-h"><span data-t="mTitle"></span><span data-sample class="grow" id="sampleBadge"></span></h2>
       <p class="sub" data-t="mSub" style="margin:-8px 0 12px"></p>
-      <div class="scroll"><table class="tbl mx" id="matrix"></table></div>
+      <div class="fit" id="mxBox"><table class="tbl mx" id="matrix"></table></div>
       <ul class="leg" id="mxLeg"></ul>
     </section>
     <section id="ai"></section>
@@ -190,10 +276,13 @@ input[inputmode=decimal].plain{direction:ltr;text-align:right}
       <button type="button" role="tab" id="tab-channels" aria-controls="p-channels" data-tab="channels" data-t="tChannels"></button>
       <button type="button" role="tab" id="tab-eng" aria-controls="p-eng" data-tab="eng" data-t="tEng"></button>
       <button type="button" role="tab" id="tab-price" aria-controls="p-price" data-tab="price" data-t="tPrice"></button>
+      <button type="button" role="tab" id="tab-book" aria-controls="p-book" data-tab="book" data-t="tBook"></button>
+      <button type="button" role="tab" id="tab-sales" aria-controls="p-sales" data-tab="sales" data-t="tSales"></button>
+      <button type="button" role="tab" id="tab-moves" aria-controls="p-moves" data-tab="moves" data-t="tMoves"></button>
     </div>
 
     <div role="tabpanel" id="p-recipe" aria-labelledby="tab-recipe">
-      <div class="scroll"><div class="dishbar" id="dishbar"></div></div>
+      <div class="dishbar" id="dishbar"></div>
       <div id="dishForm"></div>
       <h3 class="h3"><span data-t="ingTitle"></span><span class="grow sub" id="ingCount"></span></h3>
       <div class="ings" id="ings"></div>
@@ -210,7 +299,8 @@ input[inputmode=decimal].plain{direction:ltr;text-align:right}
         <label class="toggle"><input type="checkbox" id="vatReg"><span data-t="vat"></span></label>
       </div>
       <div class="cheds" id="cheds"></div>
-      <div class="row" style="margin-top:12px"><button type="button" id="addApp" data-t="addApp"></button></div>
+      <p class="dmsg" id="shareMsg" role="alert" hidden></p>
+      <div class="row" style="margin-top:12px"><button type="button" id="addApp" data-t="addApp"></button><button type="button" id="addOwn" data-t="addOwn" hidden></button><button type="button" id="addDine" data-t="addDine" hidden></button></div>
       <p class="note" data-t="sharesNote"></p>
     </div>
 
@@ -227,20 +317,42 @@ input[inputmode=decimal].plain{direction:ltr;text-align:right}
         <div class="quads" id="quads"></div>
       </div>
       <h3 class="h3"><span data-t="qtyTitle"></span><span class="grow sub" data-t="qtySub"></span></h3>
-      <div class="scroll"><table class="tbl qtbl" id="qtbl"></table></div>
+      <div class="fit"><table class="tbl qtbl" id="qtbl"></table></div>
     </div>
 
     <div role="tabpanel" id="p-price" aria-labelledby="tab-price" hidden>
       <div class="pgrid">
         <label><span data-t="pDish"></span><select class="plain" id="pDish"></select></label>
-        <label><span data-t="tFc"></span><div class="field"><input id="tFc" inputmode="decimal"><span>%</span></div></label>
-        <label><span data-t="tMargin"></span><div class="field"><input id="tMargin" inputmode="decimal"><span>%</span></div></label>
+        <label><span data-t="tFc"></span><div class="field"><input id="tFc" data-path="m.targetFc" inputmode="decimal"><span>%</span></div><small class="und" data-und="m.targetFc" hidden></small><div class="ask" data-askp="m.targetFc" role="group" hidden></div></label>
+        <label><span data-t="tMargin"></span><div class="field"><input id="tMargin" data-path="m.targetMargin" inputmode="decimal"><span>%</span></div><small class="und" data-und="m.targetMargin" hidden></small><div class="ask" data-askp="m.targetMargin" role="group" hidden></div></label>
       </div>
       <div class="fcprice" id="fcprice"></div>
-      <div class="scroll"><table class="tbl ptbl" id="ptbl"></table></div>
+      <div class="fit"><table class="tbl ptbl" id="ptbl"></table></div>
       <h3 class="h3"><span data-t="upTitle"></span></h3>
       <div class="ups" id="ups"></div>
       <p class="note" data-t="pNote"></p>
+    </div>
+
+    <div role="tabpanel" id="p-book" aria-labelledby="tab-book" hidden>
+      <p class="sub" data-t="bookLead" style="max-width:75ch"></p>
+      <div class="fit"><table class="tbl btbl" id="btbl"></table></div>
+      <div class="row" style="margin-top:12px;align-items:center"><button type="button" id="bookNew" data-t="bookNew"></button><span class="sub" id="bookSaved"></span></div>
+      <p class="note" data-t="device"></p>
+      <div class="row"><button type="button" class="sm ghost" id="forget" data-t="forget"></button></div>
+    </div>
+    <div role="tabpanel" id="p-sales" aria-labelledby="tab-sales" hidden>
+      <p class="sub" data-t="sLead" style="max-width:75ch"></p>
+      <label class="sr" for="salesText" data-t="sRead"></label><textarea id="salesText" class="plain sales" dir="auto" spellcheck="false" rows="6"></textarea>
+      <div class="row" style="margin-top:10px"><button type="button" class="primary" id="salesRead" data-t="sRead"></button></div>
+      <div id="salesOut"></div>
+      <h3 class="h3"><span data-t="moTitle"></span></h3>
+      <p class="sub" data-t="moLead" style="max-width:75ch"></p>
+      <div id="monthOut"></div>
+    </div>
+
+    <div role="tabpanel" id="p-moves" aria-labelledby="tab-moves" hidden>
+      <p class="sub" data-t="vLead" style="max-width:75ch"></p>
+      <ol class="moves" id="movesOut"></ol>
     </div>
   </section>
 
@@ -252,9 +364,12 @@ input[inputmode=decimal].plain{direction:ltr;text-align:right}
 </main>
 <footer id="dk-foot"></footer>
 <div id="printArea" aria-hidden="true"></div>
-<script src="../kit/kit.js"></script>
-<script src="../profit-lens/engine.js"></script>
+<script src="../kit/vendor/xlsx.full.min.js"></script>
+<script src="../kit/own-lock.js"></script>
+<script src="kit.js"></script>
+<script src="pl-engine.js"></script>
 <script src="engine.js"></script>
 <script src="app.js"></script>
+<script src="store-bridge.js"></script>
 </body>
 </html>

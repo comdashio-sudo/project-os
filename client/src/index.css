@@ -86,22 +86,27 @@
   --radius-lg: 18px;
   --radius-pill: 999px;
   /* type */
-  --font-latin:  'Inter', system-ui, -apple-system, sans-serif;
-  --font-arabic: 'Inter', 'IBM Plex Sans Arabic', system-ui, sans-serif; /* Q-19: Latin letters and figures in Inter, Arabic letters in IBM Plex Sans Arabic */
-  --font-urdu:   'Noto Nastaliq Urdu', 'IBM Plex Sans Arabic', system-ui, sans-serif;
+  --font-latin:  'Inter', 'DASHIO Latin Fallback', system-ui, -apple-system, sans-serif;
+  --font-arabic: 'Inter', 'IBM Plex Sans Arabic', 'DASHIO Latin Fallback', 'DASHIO Arabic Fallback', system-ui, sans-serif; /* Q-19: Latin letters and figures in Inter, Arabic letters in IBM Plex Sans Arabic */
+  --font-urdu:   'Noto Nastaliq Urdu', 'IBM Plex Sans Arabic', 'DASHIO Arabic Fallback', system-ui, sans-serif;
 }
 
-/* Q-73 (5): the two interface faces, hosted with the app (client/public/fonts, SIL Open Font License; IBM-PLEX-SANS-ARABIC-OFL.txt, INTER-OFL.txt),
-   the four weights the interface uses (400/500/600/700). Arabic letters come from IBM Plex Sans Arabic, Latin letters and figures from Inter; each file is
-   fetched only when its range is on the page, and the text shows in the system font until it arrives (swap). 400 Arabic is preloaded in index.html. */
-@font-face { font-family: 'IBM Plex Sans Arabic'; font-style: normal; font-weight: 400; font-display: swap; src: url('/fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2') format('woff2'); unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC; }
-@font-face { font-family: 'IBM Plex Sans Arabic'; font-style: normal; font-weight: 500; font-display: swap; src: url('/fonts/ibm-plex-sans-arabic-arabic-500-normal.woff2') format('woff2'); unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC; }
-@font-face { font-family: 'IBM Plex Sans Arabic'; font-style: normal; font-weight: 600; font-display: swap; src: url('/fonts/ibm-plex-sans-arabic-arabic-600-normal.woff2') format('woff2'); unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC; }
-@font-face { font-family: 'IBM Plex Sans Arabic'; font-style: normal; font-weight: 700; font-display: swap; src: url('/fonts/ibm-plex-sans-arabic-arabic-700-normal.woff2') format('woff2'); unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC; }
-@font-face { font-family: 'Inter'; font-style: normal; font-weight: 400; font-display: swap; src: url('/fonts/inter-latin-400-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
-@font-face { font-family: 'Inter'; font-style: normal; font-weight: 500; font-display: swap; src: url('/fonts/inter-latin-500-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
-@font-face { font-family: 'Inter'; font-style: normal; font-weight: 600; font-display: swap; src: url('/fonts/inter-latin-600-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
-@font-face { font-family: 'Inter'; font-style: normal; font-weight: 700; font-display: swap; src: url('/fonts/inter-latin-700-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+/* Q-73 (5): the two interface faces, hosted with the app (client/public/fonts, SIL Open Font License; IBM-PLEX-SANS-ARABIC-OFL.txt, INTER-OFL.txt).
+   Arabic letters come from IBM Plex Sans Arabic, Latin letters and figures from Inter; each file is fetched only when its range is on the page, and the
+   text shows in a width-matched fallback until it arrives (swap). 400 Arabic is preloaded in index.html.
+   2026-12-24 (store-speed thread, a first visit on a weak phone line downloaded 10 font files, ~360 KB, alongside the app's code):
+   - three files per face, not four: 400 (it also draws 500: a medium label is drawn regular), 600 and 700, so headings and buttons keep their weight;
+   - each file holds only the letters its range names (scripts/fonts/subset.sh; scripts/fonts/check_subset.py proves every string of the app draws
+     exactly as with the full file). Plex Arabic ~43 KB -> ~30 KB a weight, Inter ~24 KB -> ~18 KB. */
+@font-face { font-family: 'IBM Plex Sans Arabic'; font-style: normal; font-weight: 400 500; font-display: swap; src: url('/fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2') format('woff2'); unicode-range: U+0600-06FF, U+200C-200F, U+2010-2011, U+25CC; }
+@font-face { font-family: 'IBM Plex Sans Arabic'; font-style: normal; font-weight: 600; font-display: swap; src: url('/fonts/ibm-plex-sans-arabic-arabic-600-normal.woff2') format('woff2'); unicode-range: U+0600-06FF, U+200C-200F, U+2010-2011, U+25CC; }
+@font-face { font-family: 'IBM Plex Sans Arabic'; font-style: normal; font-weight: 700; font-display: swap; src: url('/fonts/ibm-plex-sans-arabic-arabic-700-normal.woff2') format('woff2'); unicode-range: U+0600-06FF, U+200C-200F, U+2010-2011, U+25CC; }
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 400 500; font-display: swap; src: url('/fonts/inter-latin-400-normal.woff2') format('woff2'); unicode-range: U+0020-007E, U+00A0-00FF, U+2010-2027, U+2030-203A, U+2044, U+20AC, U+2122, U+2190-2194, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 600; font-display: swap; src: url('/fonts/inter-latin-600-normal.woff2') format('woff2'); unicode-range: U+0020-007E, U+00A0-00FF, U+2010-2027, U+2030-203A, U+2044, U+20AC, U+2122, U+2190-2194, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 700; font-display: swap; src: url('/fonts/inter-latin-700-normal.woff2') format('woff2'); unicode-range: U+0020-007E, U+00A0-00FF, U+2010-2027, U+2030-203A, U+2044, U+20AC, U+2122, U+2190-2194, U+2212, U+2215, U+FEFF, U+FFFD; }
+/* The width-matched fallbacks named in these stacks ('DASHIO Latin Fallback', 'DASHIO Arabic Fallback') are declared in the store's own stylesheet
+   (client/src/components/store/liveShift.css), which store pages carry inside their drawn copy: here they cost the start-up stylesheet its budget
+   (scripts/perf-budget.json; 2026-12-24, 29,205 > 29,000 bytes gzip). Elsewhere a name with no face is skipped and the system font stands in. */
 /* Urdu face, hosted with the app (client/public/fonts, SIL Open Font License; see NOTO-NASTALIQ-URDU-OFL.txt). Declared here, applied only
    under html[lang="ur"] below. The browser downloads it only when Urdu text is on the page. */
 @font-face {
@@ -120,21 +125,6 @@
   src: url('/fonts/noto-nastaliq-urdu-latin-400.woff2') format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212, U+FEFF, U+FFFD;
 }
-[data-theme="dark"] {
-  --surface:     var(--dashio-surface-dark);
-  --background:  var(--dashio-ink);
-  --text:        #E6EAF6;
-  --text-muted:  #8E9AB8;
-  --border:      var(--dashio-line-dark);
-}
-[data-theme="light"] {
-  --surface:     var(--dashio-white);
-  --background:  var(--dashio-paper);
-  --text:        var(--dashio-ink);
-  --text-muted:  var(--dashio-slate);
-  --border:      var(--dashio-line);
-}
-
 @theme inline {
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -260,84 +250,8 @@
   --hero: #0c1023; --hero-foreground: #f2f4fb;
 }
 
-.dark {
-  --primary: var(--dashio-indigo-soft);
-  --primary-foreground: var(--dashio-ink);
-  --sidebar-primary: var(--dashio-aqua);
-  --sidebar-primary-foreground: var(--dashio-ink);
-  --background: var(--dashio-bg-dark);
-  --foreground: #E6EAF6;
-  --card: var(--dashio-surface-dark);
-  --card-foreground: #E6EAF6;
-  --popover: var(--dashio-surface-dark);
-  --popover-foreground: #E6EAF6;
-  --secondary: var(--dashio-surface-dark);
-  --secondary-foreground: #E6EAF6;
-  --muted: var(--dashio-surface-dark);
-  --muted-foreground: #8E9AB8;
-  --accent: var(--dashio-aqua);
-  --accent-foreground: var(--dashio-ink);
-  --destructive: var(--status-blocked);
-  --destructive-foreground: var(--dashio-white);
-  --border: var(--dashio-line-dark);
-  --input: var(--dashio-control-dark);
-  --ring: var(--dashio-aqua);
-  --chart-1: var(--dashio-indigo-soft);
-  --chart-2: var(--dashio-aqua);
-  --chart-3: var(--status-review);
-  --chart-4: var(--status-late);
-  --chart-5: var(--status-blocked);
-  --sidebar: var(--dashio-surface-dark);
-  --sidebar-foreground: #E6EAF6;
-  --sidebar-accent: var(--dashio-bg-dark);
-  --sidebar-edge: var(--dashio-bg-dark);
-  --sidebar-accent-foreground: #E6EAF6;
-  --sidebar-border: var(--dashio-line-dark);
-  --sidebar-ring: var(--dashio-aqua);
-}
-
-/* owner's orders 09-12 19:59 and 22:11: Dashio's dark mode, from the approved command-centre concept (its .th-dark palette), in the navy + teal of 2026-12-22 (the owner: «اللون النيلي يزعجني»; it was purple). Switched from the top bar
-   (beside the language switch) and kept in this browser; while dark, data-board-theme="dark" is on <html> (the frame's design-direction wrapper sets its
-   own tokens, so it is named too) and every colour the frame and the screens draw comes from these tokens.
-   Contrast (boardDarkTheme.test): text and muted text ≥ 4.5:1 on the page, the cards and the muted fills; the primary pair ≥ 4.5:1; the block frames' text
-   ≥ 4.5:1 and their line ≥ 3:1. The villas keep the map's own greens and their text colours, so a villa's number reads the same as in light. */
-[data-board-theme="dark"], html[data-board-theme="dark"], html[data-board-theme="dark"] [data-direction] {
-  --background: #07111F;
-  --foreground: #EAF1F8;
-  --card: #0B1A2E;
-  --card-foreground: #EAF1F8;
-  --popover: #0B1A2E;
-  --popover-foreground: #EAF1F8;
-  --primary: #7FB0E6;
-  --primary-foreground: #07111F;
-  --secondary: #2ED3C6;
-  --secondary-foreground: #04302D;
-  --muted: #102440;
-  --muted-foreground: #A9BDD6;
-  --accent: #17325A;
-  --accent-foreground: #D9E6F5;
-  --border: #1F3A5E;
-  --input: #6E8DB5;
-  --ring: #7FB0E6;
-  --destructive: #F0707A;
-  --destructive-foreground: #07111F;
-  --success: #46C98C; --success-foreground: #04200F; --success-soft: #0F3A2A; --success-soft-foreground: #9FE6C4;
-  --warning: #FF8F61; --warning-foreground: #2A1000; --warning-soft: #3A1E12; --warning-soft-foreground: #FFC4A8;
-  --danger-soft: #45161B; --danger-soft-foreground: #F5A4AA;
-  --info: #7AA9F5; --info-foreground: #06142E; --info-soft: #14284D; --info-soft-foreground: #AECBF9;
-  --hero: #0B1A2E; --hero-foreground: #EAF1F8;
-  --sidebar-mark: #2ED3C6;
-  --status-late: #FF8F61;
-  --state-stopped: #FF7A66; --state-stopped-foreground: #07111F;
-  --chart-1: #7FB0E6; --chart-2: #2ED3C6; --chart-3: #A9BDD6; --chart-4: #FF8F61; --chart-5: #F0707A;
-  --map-frame: #102440; --map-frame-line: #6E8DB5; --map-frame-ink: #EAF1F8;
-  --map-badge: #7FB0E6; --map-badge-ink: #07111F;
-  --map-no-data: #34507A; --map-no-data-ink: #EAF1F8;
-  --map-late: #FF8F61;
-  --shadow-card: 0 0 0 1px #1F3A5E, 0 24px 60px rgb(0 0 0 / 45%);
-  color-scheme: dark;
-}
-
+/* The workspace's dark mode, its dark board theme and its printed sheet are in client/src/workspace.css, loaded with the product frame
+   (ProductShell): store pages never draw them, and in this start-up stylesheet they cost the store's first paint (scripts/perf-budget.json, 2026-12-24). */
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -521,37 +435,3 @@
 :is(h1, h2, h3) { font-weight: 700; }
 body { font-variant-numeric: lining-nums tabular-nums; }
 
-/* Q-57: the printed sheet. A4 landscape; the frame (menu, top bar, breadcrumb, buttons) is left off; the page's own header (PrintHeader) heads it; colours and charts
-   print as drawn; a long table continues on the next sheet with its header row repeated and no row cut in two. The scrolling boxes open to their full width so
-   nothing is hidden behind a scrollbar. Right-to-left pages print right to left, because the direction belongs to the page, not to this sheet. */
-@media print {
-  @page { size: A4 landscape; margin: 12mm; }
-  html, body { background: #fff !important; color: #000; width: auto; overflow: visible !important; }
-  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  #root, main { overflow: visible !important; max-width: none !important; }
-  [data-no-print], button, [role="button"], [role="tablist"], input:not([type="hidden"]), select, textarea, [data-sonner-toaster], [data-radix-popper-content-wrapper] { display: none !important; }
-  .overflow-x-auto, .overflow-auto, .overflow-y-auto, [class*="overflow-"] { overflow: visible !important; }
-  .sticky, .fixed:not([data-print-keep]) { position: static !important; }
-  [class*="max-w-"] { max-width: none !important; }
-  table { width: 100% !important; min-width: 0 !important; border-collapse: collapse; font-size: 10px; }
-  thead { display: table-header-group; }
-  tfoot { display: table-footer-group; }
-  tr, img, svg, figure, canvas { break-inside: avoid; page-break-inside: avoid; }
-  th, td { padding: 3px 6px !important; }
-  h1, h2, h3 { break-after: avoid; }
-  a[href] { color: inherit; text-decoration: none; }
-  .shadow-sm, .shadow, .shadow-md, .shadow-lg { box-shadow: none !important; }
-}
-
-/* Q-76 batch 2: «view only» prints the progress map and its key alone — everything else on the page is hidden on paper. */
-@media print {
-  body:has([data-site-map-clean]) * { visibility: hidden; }
-  [data-site-map-clean], [data-site-map-clean] * { visibility: visible; }
-  [data-site-map-clean] { position: absolute !important; inset: 0 !important; overflow: visible !important; }
-  [data-site-map-clean] [data-print-hide] { display: none !important; }
-}
-
-/* Owner's order 15-12 (faint text in dark mode): 123 surfaces hard-code `bg-white` while their text follows the theme, so in dark mode light text sat on a white card.
-   In dark mode such a surface takes the card colour instead. Pictures (a QR code, a saved signature, a logo) and drawing areas keep white on purpose, as does anything
-   marked data-keep-white. Unlayered, so it wins over the utility layer without !important. */
-.dark .bg-white:not(img):not(canvas):not([data-keep-white]) { background-color: var(--card); }

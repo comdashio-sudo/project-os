@@ -1,8 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { like, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { CLOSED_REFUSAL, whileOwnFileClosed } from "./testing/whileOwnFileClosed";
 import { users } from "../drizzle/schema";
 import { sampleInvestInput } from "../shared/investFeasibility";
+import { defaultCashflowOptions } from "../shared/investCashflow";
 import { plannedActuals } from "../shared/investMonitor";
 import type { TrpcContext } from "./_core/context";
 import { getDb } from "./db";
@@ -50,7 +52,7 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("Dashio Inves
   });
   const approveAll = async () => { for (const item of await caller("admin").productTrials.pendingIdentities()) await caller("admin").productTrials.reviewIdentity({ identityId: item.identityId, approve: true }); };
 
-  it("a follow-up on the sample is free; on own figures it goes through the trial; impossible facts and anonymous callers are refused", async () => {
+  it("a follow-up on the sample is free; on own figures it goes through the trial; impossible facts and anonymous callers are refused", whileOwnFileClosed("INVEST", async () => {
     const sample = await caller("owner").investSimulator.monitor({ data: sampleInvestInput(), actuals: { ...sold, soldArea: 1_000, soldValue: 1_000 * 5_200 } });
     expect(sample.kind).toBe("sample");
     expect(await code(caller("owner").investSimulator.monitor({ data: own, actuals: sold }))).toBe("PROJECT_OS_TRIAL_IDENTITY_REQUIRED");
@@ -62,9 +64,9 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("Dashio Inves
     const running = await caller("owner").investSimulator.monitor({ data: own, actuals: sold });
     expect(running.kind).toBe("result");
     if (running.kind === "result") expect(running.monitor.warnings).toContainEqual({ code: "priceBelowPlan", achieved: 4_900, planned: 5_200 });
-  });
+  }));
 
-  it("keeping a study is locked during the trial and writes nothing; after a recorded purchase it is kept, followed and listed", async () => {
+  it("keeping a study is locked during the trial and writes nothing; after a recorded purchase it is kept, followed and listed", whileOwnFileClosed("INVEST", async () => {
     expect(await caller("owner").investSimulator.saveStudy({ name: "North plot", data: own })).toEqual({ kind: "locked", access: { state: "trial", endsAt: expect.any(String) } });
     expect(await rows("invest_studies", ids.owner)).toBe(0);
     await caller("owner").productTrials.testPurchase({ product: "INVEST" });
@@ -82,9 +84,9 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("Dashio Inves
     expect(await caller("owner").investSimulator.saveStudy({ studyId, name: "North plot, revised", data: { ...own, landPrice: 17_500_000 } })).toEqual({ kind: "saved", id: studyId });
     expect((await caller("owner").investSimulator.getStudy({ studyId })).checks.length).toBe(1); // replacing the plan keeps its follow-ups
     expect(await rows("invest_study_checks", ids.owner)).toBe(1);
-  });
+  }));
 
-  it("another person sees none of it and cannot read, follow, change or delete it; deleting removes the follow-ups too", async () => {
+  it("another person sees none of it and cannot read, follow, change or delete it; deleting removes the follow-ups too", whileOwnFileClosed("INVEST", async () => {
     const [study] = await caller("owner").investSimulator.listStudies();
     expect(await caller("other").investSimulator.listStudies()).toEqual([]);
     expect(await code(caller("other").investSimulator.getStudy({ studyId: study.id }))).toBe("PROJECT_OS_INVEST_STUDY_NOT_FOUND");
@@ -95,5 +97,16 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("Dashio Inves
     expect(await caller("owner").investSimulator.deleteStudy({ studyId: study.id })).toEqual({ deleted: true });
     expect(await rows("invest_studies", ids.owner)).toBe(0);
     expect(await rows("invest_study_checks", ids.owner)).toBe(0);
-  });
+  }, async () => {
+    // closed: no study could be kept; a study kept before the tool closed stays the owner's alone, readable and deletable, while following it is refused
+    const db = await getDb(); const old = { id: randomUUID() };
+    await db!.execute(sql`INSERT INTO invest_studies (id, user_id, name, input, cashflow) VALUES (${old.id}, ${ids.owner}, ${"Kept before closing"}, ${JSON.stringify(own)}::jsonb, ${JSON.stringify(defaultCashflowOptions())}::jsonb)`);
+    expect((await caller("owner").investSimulator.listStudies()).map(study => study.id)).toContain(old.id);
+    expect(await caller("other").investSimulator.listStudies()).toEqual([]);
+    expect(await code(caller("other").investSimulator.getStudy({ studyId: old.id }))).toBe("PROJECT_OS_INVEST_STUDY_NOT_FOUND");
+    await expect(caller("owner").investSimulator.addStudyCheck({ studyId: old.id, actuals: sold })).rejects.toMatchObject(CLOSED_REFUSAL);
+    await expect(caller("owner").investSimulator.saveStudy({ studyId: old.id, name: "x", data: own })).rejects.toMatchObject(CLOSED_REFUSAL);
+    expect(await caller("owner").investSimulator.deleteStudy({ studyId: old.id })).toEqual({ deleted: true });
+    expect(await rows("invest_studies", ids.owner)).toBe(0);
+  }));
 });

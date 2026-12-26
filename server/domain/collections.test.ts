@@ -157,7 +157,9 @@ describe("reminder stages and cadence", () => {
 });
 
 describe("drafts", () => {
-  const firm = planFor([item({ dueDate: dueDaysAgo(40) }), item({ id: "i2", number: "INV-2", amount: 2500.5, dueDate: dueDaysAgo(35) })])[0];
+  // a firm letter says «despite our earlier reminder», so this debtor has one on record
+  const remindedOn = (stage: "polite" | "firm" | "final", date = "2026-12-10"): CollectionEvent => ({ type: "reminded", debtor: "Example Trading", stage, channel: "email", date });
+  const firm = planFor([item({ dueDate: dueDaysAgo(40) }), item({ id: "i2", number: "INV-2", amount: 2500.5, dueDate: dueDaysAgo(35) })], [remindedOn("polite")])[0];
   it("an English firm reminder lists each invoice, the total and a reply date, and is signed by the person's company", () => {
     const draft = draftReminder(firm, "en", { sender: "Example Contracting", today: TODAY })!;
     expect(draft.subject).toBe("Follow-up: 3,500.50 SAR overdue");
@@ -171,7 +173,7 @@ describe("drafts", () => {
     expect(draft.whatsapp).toContain("• الفاتورة INV-2: 2,500.50 ريال، مستحقة منذ 2026-11-16 (35 يوماً)");
   });
   it("the final notice is firm but never threatens", () => {
-    const final = planFor([item({ dueDate: dueDaysAgo(70) })])[0];
+    const final = planFor([item({ dueDate: dueDaysAgo(70) })], [remindedOn("firm")])[0];
     for (const language of ["ar", "en"] as const) {
       const text = draftReminder(final, language, { sender: "", today: TODAY })!.email;
       expect(text).not.toMatch(/legal action|lawsuit|court|police|محكمة|الشرطة|دعوى|قضائي/i);
@@ -189,6 +191,72 @@ describe("drafts", () => {
     expect(links.whatsapp).toMatch(/^https:\/\/wa\.me\/966500000001\?text=Hello/);
     const none = messageLinks({ ...draft, to: { email: null, phone: null } });
     expect(none).toEqual({ email: null, whatsapp: null });
+  });
+  // coordinator's buyer check 2026-12-23: a debtor 33 days late got «رغم تذكيرنا السابق» and one 69 days late «إشعار أخير قبل التصعيد» as their very
+  // first letter, while the screen showed «آخر تذكير: —». The wording comes from the reminders on record as well as the days.
+  describe("the letter claims only the reminders on record", () => {
+    const at = (days: number, events: CollectionEvent[] = []) => planFor([item({ dueDate: dueDaysAgo(days) })], events)[0];
+    const words = (plan: ReturnType<typeof at>) => (["ar", "en"] as const).map(language => { const d = draftReminder(plan, language, { sender: "", today: TODAY })!; return `${d.subject}\n${d.email}`; }).join("\n");
+    const CLAIMS_EARLIER = /رغم تذكيرنا|despite our earlier/i;
+    const ESCALATION = /إشعار أخير|التصعيد|final notice|escalation/i;
+    const cases: Array<[string, number, CollectionEvent[], "polite" | "firstLate" | "firstVeryLate" | "firm" | "final"]> = [
+      ["5 days, none on record", 5, [], "polite"],
+      ["33 days, none on record", 33, [], "firstLate"],
+      ["69 days, none on record", 69, [], "firstVeryLate"],
+      ["33 days, a polite one on record", 33, [remindedOn("polite")], "firm"],
+      ["69 days, only a polite one on record", 69, [remindedOn("polite")], "firm"],
+      ["69 days, a firm one on record", 69, [remindedOn("polite", "2026-12-01"), remindedOn("firm")], "final"],
+      ["69 days, a final one on record", 69, [remindedOn("final")], "final"],
+    ];
+    for (const [name, days, events, voice] of cases) it(`${name}: ${voice}, in Arabic and English`, () => {
+      const plan = at(days, events);
+      expect(draftReminder(plan, "ar", { sender: "", today: TODAY })!.voice).toBe(voice);
+      expect(draftReminder(plan, "en", { sender: "", today: TODAY })!.voice).toBe(voice);
+      const text = words(plan);
+      if (voice === "firm") expect(text).toMatch(CLAIMS_EARLIER);
+      else if (voice === "final") expect(text).toMatch(ESCALATION);
+      else expect(text).not.toMatch(CLAIMS_EARLIER);
+      if (voice !== "final") expect(text).not.toMatch(ESCALATION);
+    });
+    it("a first letter of a very late debt is firmer than a first letter of a late one, and still claims nothing", () => {
+      const late = draftReminder(at(33), "ar", { sender: "", today: TODAY })!;
+      const veryLate = draftReminder(at(69), "ar", { sender: "", today: TODAY })!;
+      expect(late.email).toContain("نذكّركم بالمبالغ التالية التي تجاوزت موعد استحقاقها:");
+      expect(veryLate.email).toContain("بأكثر من شهرين");
+      expect(veryLate.email).toContain("نرجو إعطاء هذا الأمر أولوية");
+      expect(draftReminder(at(69), "en", { sender: "", today: TODAY })!.subject).toBe("Important reminder: 1,000.00 SAR overdue");
+    });
+    it("the plan says how many reminders are on record and the highest stage among them", () => {
+      expect([at(69).remindersSent, at(69).highestReminderStage]).toEqual([0, null]);
+      const plan = at(69, [remindedOn("polite", "2026-12-01"), remindedOn("firm")]);
+      expect([plan.remindersSent, plan.highestReminderStage]).toEqual([2, "firm"]);
+    });
+  });
+  // coordinator, 2026-12-25: the store's example told a customer «we have not received payment despite our earlier reminder» for an invoice due in January
+  describe("asks only for what is late, in every voice", () => {
+    const histories: CollectionEvent[][] = [[], [remindedOn("polite")], [remindedOn("polite", "2026-12-01"), remindedOn("firm")]];
+    const HARD = /رغم تذكيرنا|متأخرة|إشعار أخير|نرجو السداد|despite our|overdue|final notice|please pay|arrange payment/i;
+    for (const language of ["ar", "en"] as const) it(`late beside not yet due (${language})`, () => {
+      const voices = new Set<string>();
+      for (const days of [1, 5, 33, 69]) for (const ahead of [0, 1, 3, 4, 20]) for (const events of histories) {
+        const plan = planFor([item({ dueDate: dueDaysAgo(days), amount: 57160 }), item({ id: "i2", number: "INV-2", amount: 24840, dueDate: dueDaysAgo(-ahead) })], events)[0];
+        const draft = draftReminder(plan, language, { sender: "", today: TODAY })!, said = `${days} late, ${ahead} ahead, ${events.length}`;
+        voices.add(draft.voice);
+        for (const text of [draft.email, draft.whatsapp]) {
+          const [asks, later = ""] = text.split(/ولم يحن موعد|Not due yet/);
+          expect(draft.subject + asks, said).toContain("57,160.00"); expect(text, said).not.toContain("82,000"); expect(asks, said).not.toContain("INV-2");
+          expect(later.includes("INV-2"), said).toBe(ahead <= 3); // named with its day only when it is three days off or less
+        }
+        expect(todayBoard([{ ...plan, nextReminder: TODAY }], TODAY).remind[0].amount, said).toBe(57160);
+      }
+      expect([...voices].sort()).toEqual(["final", "firm", "firstLate", "firstVeryLate", "polite"]);
+    });
+    it("nothing late: a note about the day, with no request to pay, whatever was sent before", () => {
+      for (const language of ["ar", "en"] as const) for (const events of histories) for (const ahead of [0, 2, 3]) {
+        const draft = draftReminder(planFor([item({ dueDate: dueDaysAgo(-ahead) })], events)[0], language, { sender: "", today: TODAY })!;
+        expect(draft.voice).toBe("polite"); expect(`${draft.subject}\n${draft.email}`).not.toMatch(HARD); expect(draft.email).toContain("INV-1");
+      }
+    });
   });
   it("no draft for a debtor with nothing to chase", () => {
     expect(draftReminder(planFor([item({ dueDate: "2027-02-01" })])[0], "en", { sender: "", today: TODAY })).toBeNull();

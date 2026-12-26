@@ -22,7 +22,8 @@ const PUBLIC_PROCEDURES: Record<string, string> = {
   companyQuote: "a company asks for a quote or a demo of the full platform (owner's order 2026-12-23): it only e-mails the owner and his alert addresses, reads nothing, is limited per address and overall, and a hidden field stops bots",
   companyIntent: "a sign of interest on the companies page with nothing personal in it (prices seen again, the form left): one e-mail to the owner, two per address in six hours and thirty a day, reads nothing",
   rate: "a rating of a product after use (owner's order 2026-12-23): stars, optional reasons and a note, e-mailed to the owner; limited per address, a hidden field stops bots, reads nothing",
-  paymentMode: "D126 journey: which payment this environment takes (\"test\" or \"bank_transfer\"), read from the environment only; the same for every visitor, no data",
+  paymentMode: "D126 journey: which payment this environment takes (\"moyasar\", \"test\" or \"contact\"), read from the environment only; the same for every visitor, no data",
+  seller: "the store's seller and contact details for the public policies page, read from the owner's own environment settings; the same for every visitor, no person's data",
   unsubscribe: "D126: the one-click link in an invitation mail must work signed out; it only withdraws the consent named by its 64-character random token, and answers nothing about anyone",
 };
 const OPEN_ROUTES: Record<string, string> = {
@@ -38,6 +39,7 @@ const OPEN_ROUTES: Record<string, string> = {
   "/api/auth/google/callback": "completes the optional Google sign-in (state-checked)",
   "/api/storage/file/:token": "D-79: a file from the database storage by a link this server signed (15 minutes, one key) for a caller that passed its checks — as an S3 presigned URL",
   "/api/storage/upload/:token": "D-79: a direct upload into the database storage by a link this server signed (15 minutes, one key of one company), within the 5 MB and company limits",
+  "/api/payments/moyasar/webhook": "owner's P0 order 2026-12-22: Moyasar's payment notice; its authority is the shared secret_token compared in constant time and the live flag equal to this server's mode; 404 when Moyasar is not set up; it opens a tool only when the payment matches the server's own frozen quote",
   "/openapi.json": "the integration API's public description, under /api/v1",
 };
 const SESSION_ROUTES = ["/api/tenant-export/:tenantId"]; // authenticate with the session cookie themselves (and the second-step gate)

@@ -3,7 +3,7 @@
 // Everything here is synchronous and talks to the outside only through `env` (see gas-adapter.js for Google Apps Script, and the
 // fake in test/fake-gas.mjs). The same file runs inside the customer's own Google account and in the tests.
 
-var AP_VERSION = "0.6.3";
+var AP_VERSION = "0.6.4";
 
 // Owner, 2026-12-21: every product in Arabic AND English. The customer picks the language once (AP_LANG, «ar» or «en», set by apSetLanguage or at
 // build time); the tab names, the headings, the statuses, the alerts, the reply draft and every message a person reads follow it.
@@ -44,6 +44,7 @@ var AP_I18N = {
     },
     section: { header: "رأس التقرير", manpower: "القوى العاملة", equipment: "المعدات", work: "الإنجاز اليومي", lines: "بنود الفواتير", file: "الملف", message: "الرسالة" },
     field: { invoiceNo: "رقم الفاتورة", date: "التاريخ", supplier: "المورد", amount: "المبلغ" },
+    review: { MISSING: "غير موجود في الملف", LABEL_LOOSE: "عنوانه غير مطابق تماماً", NOT_A_NUMBER: "ليس رقماً", NOT_A_DATE: "ليس تاريخاً", BAD_VAT_NUMBER: "رقم ضريبي غير صحيح", CHECK_FAILED: "لا يتفق مع الحساب" },
     issue: {
       TOTAL_MISMATCH: "الإجمالي المكتوب في الملف لا يساوي مجموع الأسطر", ROW_TOTAL_MISMATCH: "إجمالي السطر لا يساوي مجموع خانتيه", DUPLICATE_ROW: "سطر مكرر",
       NO_NAME: "سطر فيه أرقام بلا اسم", BAD_COUNT: "عدد غير صحيح", NOT_A_NUMBER: "قيمة ليست رقماً", VARIANCE_MISMATCH: "الفرق لا يساوي الفعلي ناقص المخطط",
@@ -103,6 +104,7 @@ var AP_I18N = {
     },
     section: { header: "Report header", manpower: "Manpower", equipment: "Equipment", work: "Daily progress", lines: "Invoice lines", file: "File", message: "Message" },
     field: { invoiceNo: "Invoice no.", date: "Date", supplier: "Supplier", amount: "Amount" },
+    review: { MISSING: "not in the file", LABEL_LOOSE: "its label is not an exact match", NOT_A_NUMBER: "not a number", NOT_A_DATE: "not a date", BAD_VAT_NUMBER: "not a valid VAT number", CHECK_FAILED: "does not add up" },
     issue: {
       TOTAL_MISMATCH: "The total written in the file does not equal the sum of the rows", ROW_TOTAL_MISMATCH: "The row total does not equal the sum of its two cells", DUPLICATE_ROW: "Duplicate row",
       NO_NAME: "A row with numbers but no name", BAD_COUNT: "Invalid count", NOT_A_NUMBER: "Value is not a number", VARIANCE_MISMATCH: "The variance does not equal actual minus planned",
@@ -220,7 +222,7 @@ function apEngineIssues_(answer) {
   var out = [], doc = answer.document || {};
   (doc.checks || []).forEach(function (c) { if (c.ok === false) out.push({ severity: "error", code: c.code, section: "file", line: null, detail: c.detail || null }); });
   (answer.history || []).forEach(function (h) { out.push({ severity: /^DUPLICATE_/.test(h.code) ? "error" : "warn", code: h.code, section: "file", line: null, detail: [h.detail, h.earlier].filter(Boolean).join(" — ") || null }); });
-  (doc.fields || []).forEach(function (f) { if (f.review && f.review.length) out.push({ severity: "warn", code: "FIELD_REVIEW", section: "file", line: null, detail: f.key + " (" + f.review.join(", ") + ")" }); });
+  (doc.fields || []).forEach(function (f) { if (f.review && f.review.length) out.push({ severity: "warn", code: "FIELD_REVIEW", section: "file", line: null, field: f.key, reasons: f.review, detail: null }); });
   return out;
 }
 /** What the register already holds for this kind, sent with the file so the engine can see duplicates and gaps (the last 200 rows). */
@@ -283,7 +285,8 @@ function apLedger_(inboxRows) {
     var r = inboxRows[i], id = String(r[1] || "").replace(/^'/, ""), sha = String(r[6] || "").replace(/^'/, "");
     if (!id) continue;
     byMessage[id + "|" + sha] = true;
-    if (sha && sha !== "-") byFile[sha] = true;
+    // the first copy's Drive link, so a repeat points to it instead of filing a second copy
+    if (sha && sha !== "-" && !byFile[sha]) byFile[sha] = String(r[11] || "") || true;
   }
   return { byMessage: byMessage, byFile: byFile };
 }
@@ -301,8 +304,14 @@ function apAnalyze_(name, bytes) {
   return { status: "READ", template: result.template, result: result, records: ZDE.records(result), issues: result.issues };
 }
 
+/** An engine field's name as the register's own column calls it (invoiceNo → «رقم الفاتورة»), in the sheet's language. */
+function apFieldName_(key) {
+  for (var tab in AP_COLS) { var at = AP_COLS[tab].indexOf(key); if (at >= 0 && /^reg/.test(tab) && AP_TABS[tab]) return AP_TABS[tab].headers[at]; }
+  return key;
+}
 function apIssueText_(i) {
   var pack = AP_I18N[AP_LANG], t = pack.issue[i.code] || i.code;
+  if (i.code === "FIELD_REVIEW" && i.field) return t + ": " + apFieldName_(i.field) + " (" + (i.reasons || []).map(function (r) { return pack.review[r] || r; }).join(pack.w.sep) + ")";
   if (i.code === "FIELD_REVIEW" && i.detail) return t + ": " + i.detail;
   if (i.code === "SECTION_MISSING") t += ": " + (pack.section[i.section] || i.section);
   if ((i.code === "COLUMN_MISSING" || i.code === "REQUIRED_EMPTY") && i.detail) t += ": " + (pack.field[i.detail] || i.detail);
@@ -379,7 +388,9 @@ function apRun(env, cfg) {
       }
       if (engine) analyzed = { status: "ENGINE", template: engineKind, issues: apEngineIssues_(engine) };
       var an = sameFile ? { status: "SAME_FILE", template: analyzed.template, issues: [{ severity: "warn", code: "SAME_FILE_EARLIER", section: "file", line: null, detail: null }] } : analyzed;
-      var saved = env.saveFile(env.stamp(m.date, "yyyy-MM-dd") + " — " + a.name, bytes, a.contentType, "DASHIO Autopilot: " + m.subject + " — " + m.from, apFilePath_(analyzed, env.stamp(m.date, "yyyy-MM"), engineKind));
+      // a file already received is not filed again (it would be a second copy, in a folder chosen without its reading): the row links to the first copy
+      var saved = sameFile ? { url: typeof ledger.byFile[sha] === "string" ? ledger.byFile[sha] : "" }
+        : env.saveFile(env.stamp(m.date, "yyyy-MM-dd") + " — " + a.name, bytes, a.contentType, "DASHIO Autopilot: " + m.subject + " — " + m.from, apFilePath_(analyzed, env.stamp(m.date, "yyyy-MM"), engineKind));
       var errCount = an.issues.filter(function (i) { return i.severity === "error"; }).length;
       var warnCount = an.issues.length - errCount;
       var status = an.status === "READ" || an.status === "ENGINE" ? (errCount ? AP_T.readErrors : warnCount ? AP_T.readWarnings : AP_T.readClean) : an.status === "SAME_FILE" ? AP_T.duplicate : apIssueText_(an.issues[0]);
@@ -396,7 +407,7 @@ function apRun(env, cfg) {
         if (!data[regTab]) data[regTab] = [];
         var regRow = apRegisterFields_(regTab).map(function (k) { var v = engine.fields ? engine.fields[k] : null; return v == null ? "" : typeof v === "number" ? v : apKeep_(v); });
         data[regTab].push(regRow.concat([(engine.document && engine.document.needsReview) || 0, an.issues.map(apIssueText_).join(" | "), saved.url, apKeep_(m.id), engine.engine || ""]));
-        ledger.byFile[sha] = true;
+        ledger.byFile[sha] = saved.url || true;
       }
       if (an.status === "READ") {
         var r = an.result, rec = an.records;
@@ -409,7 +420,7 @@ function apRun(env, cfg) {
         } else if (r.template === "invoices") {
           (rec.lines || []).forEach(function (x) { data.invoices.push([apKeep_(x.invoiceNo), x.date, x.supplier, x.description, x.qty, x.unitPrice, x.amount, x.vat, x.total, saved.url, apKeep_(m.id)]); });
         }
-        ledger.byFile[sha] = true;
+        ledger.byFile[sha] = saved.url || true;
       }
       ledger.byMessage[m.id + "|" + sha] = true;
       perFile.push({ name: a.name, analysis: an, issues: sameFile ? [] : an.issues });

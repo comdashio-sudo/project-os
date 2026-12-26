@@ -6,6 +6,7 @@ import path from "node:path";
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import FreeVatTemplate, { FREE_VAT_TEMPLATE_FILE } from "./FreeVatTemplate";
+import { ownFileOpen } from "@shared/storeCatalog";
 
 const state = vi.hoisted(() => ({ language: "ar" as "ar" | "en" | "ur" }));
 vi.mock("@/components/LanguageToggle", () => ({ LanguageToggle: () => <button type="button">Language</button> }));
@@ -15,15 +16,27 @@ vi.mock("wouter", () => ({ Link: ({ href, children, ...rest }: { href: string; c
 afterEach(() => { cleanup(); state.language = "ar"; });
 
 describe("the free VAT invoice-check template page (owner, 2026-12-23)", () => {
-  it("downloads the template straight from the site, with no sign-up, and leads on to Zero Data Entry and the TikTok contact", () => {
+  it("downloads the template straight from the site, with no sign-up, and leads on to Zero Data Entry and the store's order form", () => {
     const { container } = render(<FreeVatTemplate />);
     const download = container.querySelector('[data-cta="download-vat-template"]') as HTMLAnchorElement;
     expect(download.getAttribute("href")).toBe("/store/samples/dashio-vat-invoice-check.xlsx");
     expect(download.hasAttribute("download")).toBe(true);
     expect(container.querySelector('[data-cta="to-zde"]')?.getAttribute("href")).toBe("/products/zero-data-entry");
-    expect(container.querySelector('[data-cta="contact-tiktok"]')?.getAttribute("href")).toBe("https://www.tiktok.com/@dashio.sa");
+    expect(container.querySelector('[data-cta="to-order"]')?.getAttribute("href")).toBe("/services/documents-to-excel#order");
+    expect(container.textContent).not.toContain("TikTok");
     expect(container.querySelectorAll("[data-checks] li").length).toBe(4);
     expect(container.textContent).not.toMatch(/تسجيل الدخول|sign in/i);
+  });
+
+  it("while Zero Data Entry is closed to the buyer's own file, offers its sample, never a week on the buyer's files (coordinator, 2026-12-24)", () => {
+    expect(ownFileOpen("ZERO_DATA_ENTRY")).toBe(false); // when it opens, the page says «a week on your files» again: turn this test round then
+    for (const language of ["ar", "en", "ur"] as const) {
+      state.language = language;
+      const { container, unmount } = render(<FreeVatTemplate />);
+      expect(container.textContent).not.toMatch(/جرّبه أسبوعاً على ملفاتك|for a week on your files|ایک ہفتہ آزمائیں/);
+      expect(container.textContent).toMatch(/مثال جاهز|ready sample|تیار نمونے/);
+      unmount();
+    }
   });
 
   it("reads in English too", () => {
@@ -33,9 +46,9 @@ describe("the free VAT invoice-check template page (owner, 2026-12-23)", () => {
     expect(container.textContent).toContain("Download the template (Excel)");
   });
 
-  it("ships the exact file the marketing team made, a workbook with no macros and no link out", () => {
+  it("ships the exact file: v3's formulas as they passed the quality thread's 25 cases (2026-12-24), plain example names and stored results (2026-12-25), a workbook with no macros and no link out", () => {
     const file = readFileSync(path.join(process.cwd(), "client/public", FREE_VAT_TEMPLATE_FILE));
-    expect(createHash("sha256").update(file).digest("hex").startsWith("d02ae57d")).toBe(true);
+    expect(createHash("sha256").update(file).digest("hex").startsWith("59b53f97")).toBe(true);
     expect(file.subarray(0, 2).toString()).toBe("PK"); // an .xlsx is a zip
     expect(file.includes(Buffer.from("vbaProject"))).toBe(false);
     expect(file.includes(Buffer.from("externalLink"))).toBe(false);

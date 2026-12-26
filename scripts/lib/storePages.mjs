@@ -20,10 +20,25 @@ export function pageAssets(manifest, key) {
     for (const css of chunk.css ?? []) styles.push(css);
     for (const imported of chunk.imports ?? []) walk(imported);
   };
-  walk(key);
+  // a page that another page imports too is a shared chunk, keyed by its name and not its source path (manifestKey); live 2026-12-25: #993's documents
+  // page imports Services.tsx, and the release stopped at "src/pages/Services.tsx is not in the Vite manifest"
+  walk(manifest[key] ? key : manifestKey(manifest, key));
   if (!scripts.length) throw new Error(`storePages: ${key} is not in the Vite manifest`);
   return { scripts: [...new Set(scripts)], styles: [...new Set(styles)] };
 }
+
+/** The Vite manifest key of a source file that another page imports too: Vite keys such a shared chunk by its name ("_ZeroDataEntryScene-<hash>.js"),
+ *  not by its source path. */
+export function manifestKey(manifest, source) {
+  if (manifest[source]) return source;
+  const name = source.split("/").pop().replace(/\.[jt]sx?$/, "");
+  const shared = Object.keys(manifest).filter(key => key.startsWith(`_${name}-`) && key.endsWith(".js"));
+  if (shared.length !== 1) throw new Error(`storePages: ${source} is not in the Vite manifest (${shared.length} shared chunks by its name)`);
+  return shared[0];
+}
+
+/** Two pages' assets together (a page and the one scene it shows), each file once, the page's first. */
+export const withAssets = (first, second) => ({ scripts: [...new Set([...first.scripts, ...second.scripts])], styles: [...new Set([...first.styles, ...second.styles])] });
 
 export const STORE_FONTS = ["/fonts/alexandria-arabic-variable.woff2"];
 // the same id as client/src/components/store/firstPaint.ts (a test keeps them equal)
@@ -59,7 +74,11 @@ const STORE_BOOT = `<div class="boot" role="status" aria-busy="true" aria-label=
 export function storePageHtml(indexHtml, { scripts, styles }, fonts = STORE_FONTS, drawn = "", seed = "", readCss = null) {
   // a drawn page's styles are written into it (readCss gives a built stylesheet's text), so the first paint waits for the page alone and not for two more
   // requests sharing a slow line with the script and the fonts (measured live 2026-12-23: the phone's first paint was 1.8 s, the stylesheet arriving at 1.4 s)
-  const inline = drawn && readCss ? file => `<style data-inline="/${file}">${readCss(file).replace(/<\/style/gi, "<\\/style")}</style>` : null;
+  // Each written-in stylesheet keeps a disabled link to its file (never fetched, never applied), because the app's loader adds a stylesheet link for every
+  // file of a page it opens unless one is there already: added again at the end of the head, each file took its turn as the last one while it arrived,
+  // and the rule that won changed and changed back (measured live 2026-12-25: the store's title on a phone went 28 px, 34 px for 120 ms, then 28 px again,
+  // and the page below it jumped 36 px down and back; desktop 0.279)
+  const inline = drawn && readCss ? file => `<style data-inline="/${file}">${readCss(file).replace(/<\/style/gi, "<\\/style")}</style><link rel="stylesheet" href="/${file}" disabled />` : null;
   const boot = /<div id="root">[\s\S]*<\/div>\s*<\/body>/;
   const style = /<style>[\s\S]*?<\/style>/;
   if (!boot.test(indexHtml) || !style.test(indexHtml) || !indexHtml.includes("</head>")) throw new Error("storePages: index.html no longer has the first-paint block this build replaces");
@@ -100,6 +119,17 @@ export const STORE_PAGES = [
 export const DRAWN_PAGES = [
   { path: "/for-companies", page: "src/pages/ForCompanies.tsx", file: "store-pages/_for-companies.html" },
   { path: "/dashio", page: "src/pages/Home.tsx", file: "store-pages/_dashio.html" },
+  // the store's policies (owner, 2026-12-23 «انشره»): its seller details arrive live; only what he has set shows
+  { path: "/policies", page: "src/pages/StorePolicies.tsx", file: "store-pages/_policies.html" },
+  // the done-for-you services (owner, 2026-12-24): the seven groups, then a page for each (shared/storeServices.ts SERVICE_GROUPS; a test keeps them equal)
+  { path: "/services", page: "src/pages/Services.tsx", file: "store-pages/_services.html" },
+  ...["automation", "data", "dashboards", "ai", "planning", "cost", "real-estate"].map(group => ({ path: `/services/${group}`, page: "src/pages/Services.tsx", file: `store-pages/_services-${group}.html` })),
+  // a service with a worked sample has a page of its own (shared/storeServices.ts SAMPLE_PATHS)
+  { path: "/services/documents-to-excel", page: "src/pages/ServiceDocuments.tsx", file: "store-pages/_services-documents-to-excel.html" },
+  { path: "/services/sales-dashboard", page: "src/pages/ServiceDashboard.tsx", file: "store-pages/_services-sales-dashboard.html" },
+  { path: "/services/invoice-reminders", page: "src/pages/ServiceAutomation.tsx", file: "store-pages/_services-invoice-reminders.html" },
+  { path: "/services/website-test", page: "src/pages/ServiceSiteTest.tsx", file: "store-pages/_services-website-test.html" },
+  { path: "/services/app-repair", page: "src/pages/ServiceAppRepair.tsx", file: "store-pages/_services-app-repair.html" },
 ];
 
 /** What the browser-only code of the pages reads while they are drawn at build time: an empty storage, no stored language, no motion preference. */
@@ -129,3 +159,71 @@ export async function fetchStoreSeed(origin, fetchImpl = fetch) {
     return null;
   }
 }
+
+// ---- search and link previews (coordinator's order 2026-12-24, shared/storeSeo.ts): each store page's <head>, one copy per language ----
+const OG_LOCALE = { ar: "ar_SA", en: "en_US", ur: "ur_PK" };
+const attr = text => String(text).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const jsonBlock = (type, value, id) => `<script type="${type}"${id ? ` id="${id}"` : ""}>${JSON.stringify(value).replace(/</g, "\\u003c")}</script>`;
+export const SEO_ID = "store-seo";
+/** Where an English or Urdu copy of a store page is kept (the Arabic one is the page itself). */
+export const languagePageFile = (file, language) => (language === "ar" ? file : file.replace(/^(store-pages\/)?/, `store-pages/${language}/`));
+
+/**
+ * The <head> lines of one store page in one language: its title and description, canonical and the three language addresses (hreflang), the sharing
+ * card (og: and twitter:), the product data (schema.org Product, only with a true price, no rating, no stock claim), and the page's own words in all three
+ * languages for the app (#store-seo, read by ProductDetail when the visitor switches language). `page` comes from storeEntry's storeSeoPages.
+ */
+export function seoHead(page, language, { origin, siteName, image, imageSize, languages, pageUrl, site = null }) {
+  const url = pageUrl(page.path, language);
+  const title = page.seo.title[language]; const description = page.seo.description[language];
+  const imageUrl = `${origin}${image}`;
+  const lines = [
+    `<title>${attr(title)}</title>`,
+    `<meta name="description" content="${attr(description)}" />`,
+    `<link rel="canonical" href="${attr(url)}" />`,
+    ...languages.map(other => `<link rel="alternate" hreflang="${other}" href="${attr(pageUrl(page.path, other))}" />`),
+    `<link rel="alternate" hreflang="x-default" href="${attr(pageUrl(page.path, "ar"))}" />`,
+    `<meta property="og:site_name" content="${attr(siteName)}" />`,
+    `<meta property="og:type" content="${page.kind === "product" ? "product" : "website"}" />`,
+    `<meta property="og:title" content="${attr(title)}" />`,
+    `<meta property="og:description" content="${attr(description)}" />`,
+    `<meta property="og:url" content="${attr(url)}" />`,
+    `<meta property="og:locale" content="${OG_LOCALE[language]}" />`,
+    ...languages.filter(other => other !== language).map(other => `<meta property="og:locale:alternate" content="${OG_LOCALE[other]}" />`),
+    `<meta property="og:image" content="${attr(imageUrl)}" />`,
+    `<meta property="og:image:width" content="${imageSize.width}" />`,
+    `<meta property="og:image:height" content="${imageSize.height}" />`,
+    `<meta property="og:image:alt" content="${attr(title)}" />`,
+    `<meta name="twitter:card" content="summary_large_image" />`,
+    `<meta name="twitter:title" content="${attr(title)}" />`,
+    `<meta name="twitter:description" content="${attr(description)}" />`,
+    `<meta name="twitter:image" content="${attr(imageUrl)}" />`,
+  ];
+  if (page.path === "/") lines.push(jsonBlock("application/ld+json", { "@context": "https://schema.org", "@type": "WebSite", name: siteName, url: pageUrl("/", language), inLanguage: language }));
+  if (page.kind === "product" && page.prices.length) {
+    lines.push(jsonBlock("application/ld+json", {
+      "@context": "https://schema.org", "@type": "Product", name: title.split(" | ")[0], description, url, image: imageUrl, brand: { "@type": "Brand", name: siteName },
+      // the price a buyer pays, VAT included, as the live server gave it at build time; no availability and no rating are claimed
+      offers: page.prices.map(price => ({ "@type": "Offer", url, priceCurrency: "SAR", price: ((price.amountHalalas + price.vatHalalas) / 100).toFixed(2),
+        priceSpecification: { "@type": "UnitPriceSpecification", price: ((price.amountHalalas + price.vatHalalas) / 100).toFixed(2), priceCurrency: "SAR", valueAddedTaxIncluded: true, ...(price.unit === "month" ? { unitCode: "MON" } : {}) } })),
+    }));
+  }
+  // the store list's words ride with every page, so the list keeps its own title when the visitor reaches it inside the app
+  lines.push(jsonBlock("application/json", { path: page.path, title: page.seo.title, description: page.seo.description, ...(site && page.path !== "/" ? { site } : {}) }, SEO_ID));
+  return lines.map(line => `    ${line}`).join("\n");
+}
+
+/** A built page with its <title> replaced by the head lines of seoHead. */
+export function withSeoHead(html, head) {
+  if (!/<title>[^<]*<\/title>/.test(html)) throw new Error("storePages: the page has no <title> to replace");
+  return html.replace(/[ \t]*<title>[^<]*<\/title>/, head.replace(/\$/g, "$$$$"));
+}
+
+/** sitemap.xml: every store page in its three languages, each with its language siblings. */
+export function sitemapXml(paths, languages, pageUrl) {
+  const entry = path => languages.map(language => `  <url>\n    <loc>${attr(pageUrl(path, language))}</loc>\n${languages.map(other => `    <xhtml:link rel="alternate" hreflang="${other}" href="${attr(pageUrl(path, other))}" />`).join("\n")}\n    <xhtml:link rel="alternate" hreflang="x-default" href="${attr(pageUrl(path, "ar"))}" />\n  </url>`).join("\n");
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${paths.map(entry).join("\n")}\n</urlset>\n`;
+}
+
+/** robots.txt: the store is open to search engines; the signed-in app and the API are not pages to index. */
+export const robotsTxt = origin => `User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /workspace\nDisallow: /store-admin\n\nSitemap: ${origin}/sitemap.xml\n`;

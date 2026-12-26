@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -14,15 +14,33 @@ describe("vercel.json and the Vercel build", () => {
     expect(JSON.parse(text("package.json")).scripts["build:vercel"]).toBe("node --import tsx scripts/build-vercel.mjs");
   });
 
-  it("only main and production create a Vercel deployment: no other branch does (the free plan allows 100 a day, and each push to each branch used one), and Vercel's bot stays silent on pull requests", () => {
+  it("no branch creates a Vercel deployment from Git: production is deployed by the release's CLI step only, and Vercel's bot stays silent on pull requests", () => {
     // Vercel's rule (docs: project-configuration/git-configuration): patterns are minimatch; a branch matching several rules deploys when at least one is true; a branch matching none deploys.
-    // «*» does not cross a slash, so «claude/x» needs «**» — the reason both are listed.
+    // «*» does not cross a slash, so «claude/x» needs «**» — the reason both are listed. Dec 23: the free plan's 100 deployments a day were used up by a Preview of every push to main
+    // (nothing used it since the promote button was retired) and by a second, Git build of production after the CLI had already deployed it.
     const rules = (vercel.git as { deploymentEnabled: Record<string, boolean> }).deploymentEnabled;
     const deploys = (branch: string) => { const hits = Object.entries(rules).filter(([pattern]) => path.matchesGlob(branch, pattern)); return hits.length ? hits.some(([, enabled]) => enabled) : true; };
-    for (const branch of ["main", "production"]) expect(deploys(branch), branch).toBe(true); // main's Preview is kept (the release check needs it); production is built from this branch
-    for (const branch of ["claude/q-57-export-print-xax28c", "codex/dashio-review-fixes", "q51-workbook-prefill", "feature/a/b", "dependabot/npm_and_yarn/x"]) expect(deploys(branch), branch).toBe(false);
+    for (const branch of ["main", "production", "claude/q-57-export-print-xax28c", "codex/dashio-review-fixes", "q51-workbook-prefill", "feature/a/b", "dependabot/npm_and_yarn/x"]) expect(deploys(branch), branch).toBe(false);
     expect(vercel.github).toEqual({ silent: true });
     expect(vercel.ignoreCommand).toBe("bash scripts/ci/vercel-ignore.sh"); // the build-skip script stays as a second layer
+    expect(existsSync(path.join(root, ".github/workflows/promote-production.yml"))).toBe(false); // it waited for a main Preview and pushed production without the migrations
+  });
+
+  it("the release stops before any migration when the CLI cannot deploy, since Git no longer deploys production", () => {
+    const release = text(".github/workflows/migrate-production.yml");
+    const access = release.indexOf('bash scripts/ci/vercel-access.sh "$GITHUB_OUTPUT"');
+    const guard = release.indexOf("grep -qx 'cli=true' \"$GITHUB_OUTPUT\" || {");
+    expect(access).toBeGreaterThan(0);
+    expect(guard).toBeGreaterThan(access);
+    expect(guard).toBeLessThan(release.indexOf("- name: 1. Migrations are backward compatible"));
+  });
+
+  it("a branch of pictures pushed by a workflow (it has no vercel.json of its own) carries one that turns its deployment off", () => {
+    for (const workflow of readdirSync(path.join(root, ".github/workflows"))) {
+      const body = text(`.github/workflows/${workflow}`);
+      if (!/git init -q -b \S+-images/.test(body)) continue;
+      expect(body, workflow).toContain(`printf '{"git":{"deploymentEnabled":false}}\\n' > vercel.json`);
+    }
   });
 
   it("the old address dashio-lovat.vercel.app sends every visitor to dashio.tasleemsa.com, path kept, and only that host is redirected", () => {

@@ -42,6 +42,11 @@ export const NOT_COMPANY_DATA = [
   "product_trial_identities", "product_trial_accounts", "product_trials", "product_tool_purchases", // the store's trials and purchases: a person's, not a company's (0080)
   "store_prices", "store_offers", "store_offer_redemptions", "store_admin_log", "store_marketing_consents", "store_campaigns", "store_campaign_recipients", // the store's catalogue, offers and opt-in invitations (0081)
   "invest_studies", "invest_study_checks", // a person's own kept DASHIO Invest studies and their follow-ups, not a company's (0082)
+  "store_access_codes", "store_access_grants", // the store owner's free-access codes and who used them: a person's, not a company's (0088)
+  "store_invoices", // a person's store tax invoices and credit notes (append-only), not a company's (0089)
+  "store_transfer_account", // the one bank account services are paid to until card payment is live: the store owner's, not a company's (0089)
+  "store_service_orders", // one service the store owner agreed with a person, paid once by card (0089)
+  "store_payment_intents", // a person's card-payment attempt in the store (the server's frozen quote and Moyasar's payment id), not a company's (0089)
   "companies", // kept as a tombstone
 ] as const;
 

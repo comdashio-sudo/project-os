@@ -1,0 +1,60 @@
+/* The store's opening window (StoreWindow.tsx). Radio buttons switch the tabs with no script, so the page drawn before the app works the same; every
+   pane has a reserved height, the same in the drawing and in the app, so nothing jumps when the app takes over (coordinator's live measure, 2026-12-24:
+   0.249 on the old hero). Nothing moves by itself. */
+/* the store's general hero (liveShift.css) is a two-column grid; the window's hero is one centred column above a full-width window, as approved */
+.sl-hero.sl-hero-window{padding-top:clamp(28px,3.2vw,48px)}
+.sl-hero.sl-hero-window>.sl-wrap{display:block;text-align:center}.sl-hero-window .sl-lead{margin-inline:auto;max-width:760px}.sl-hero-window .sl-ctas{justify-content:center}
+.sw-proof{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:16px 0 0;padding:0;list-style:none}
+.sw-proof li{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--sl-soft);background:var(--sl-deep);border:1px solid var(--sl-line);border-radius:999px;padding:6px 12px}
+.sw-proof li::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--dashio-aqua)}
+/* the title takes .sl-h1's own size (liveShift.css): a second size here won or lost by which stylesheet arrived last, so the drawn page set the title on
+   one line more than the app did and the whole first screen moved (live measure of 2026-12-24: 0.279 on a computer) */
+.sw{position:relative;text-align:start;margin-top:22px;border:1px solid var(--sl-line);border-radius:26px;background:var(--sl-deep);overflow:hidden}
+.sw-r{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.sw-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:1px solid var(--sl-line)}
+.sw-tab{display:grid;gap:2px;min-height:64px;padding:12px 14px;border-inline-end:1px solid var(--sl-line);color:var(--sl-mute);font-size:14px;line-height:1.4;cursor:pointer;text-align:start}
+.sw-tab:last-child{border-inline-end:0}
+.sw-tab b{color:#fff;font-size:15.5px;font-weight:700}
+.sw-r[data-k=zde]:checked~.sw-tabs [data-tab=zde],.sw-r[data-k=dash]:checked~.sw-tabs [data-tab=dash],.sw-r[data-k=lens]:checked~.sw-tabs [data-tab=lens]{background:var(--sl-plane);color:var(--sl-soft);box-shadow:inset 0 -3px 0 var(--dashio-aqua)}
+.sw-r[data-k=zde]:focus-visible~.sw-tabs [data-tab=zde],.sw-r[data-k=dash]:focus-visible~.sw-tabs [data-tab=dash],.sw-r[data-k=lens]:focus-visible~.sw-tabs [data-tab=lens]{outline:3px solid var(--dashio-aqua);outline-offset:-3px}
+.sw-pane{display:none;grid-template-columns:minmax(0,.75fr) minmax(0,1.25fr);height:640px}
+.sw-r[data-k=zde]:checked~[data-pane=zde],.sw-r[data-k=dash]:checked~[data-pane=dash],.sw-r[data-k=lens]:checked~[data-pane=lens]{display:grid}
+.sw-pane[data-pane=lens]{height:auto;min-height:260px}
+.sw-buy{display:flex;flex-direction:column;gap:14px;padding:22px;text-align:start;border-inline-end:1px solid var(--sl-line);min-width:0}
+.sw-name{margin:0;font-size:22px;font-weight:700}
+.sw-line{margin:0;color:var(--sl-soft);line-height:1.7;font-size:15px}
+.sw-found{display:grid;gap:6px;padding:14px;border-radius:16px;border:1px solid color-mix(in srgb,var(--sl-alert) 50%,transparent);background:color-mix(in srgb,var(--sl-alert) 10%,transparent)}
+.sw-found b{font-size:13px;color:var(--sl-alert)}
+.sw-found span{font-size:15px;line-height:1.6;font-variant-numeric:tabular-nums}
+.sw-found strong{color:var(--sl-alert);font-size:20px}
+.sw-checks{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.sw-checks li{display:flex;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:12px;border:1px solid var(--sl-line);font-size:13.5px}
+.sw-checks li span{color:var(--sl-soft);font-variant-numeric:tabular-nums;white-space:nowrap}
+.sw-checks li[data-ok="0"]{border-color:color-mix(in srgb,var(--sl-alert) 50%,transparent)}
+.sw-checks li[data-ok="0"] span{color:var(--sl-alert)}
+.sw-checks li[data-ok="1"] span::before{content:"✓ ";color:var(--dashio-aqua)}
+.sw-tag{display:inline-flex;align-items:center;gap:6px;color:var(--sl-soft);font-size:13px}
+.sw-tag::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--sl-amber)}
+.sw-note{margin:0;font-size:13px;color:var(--sl-mute);line-height:1.6}
+.sw-buy .sl-btn{width:100%;justify-content:center}
+.sw-all{display:flex;align-items:center;justify-content:center;min-height:48px;border-top:1px solid var(--sl-line);color:var(--dashio-aqua);font-weight:700;font-size:15px;text-decoration:none}
+.sw-lens{display:grid;gap:14px;align-content:center;min-width:0;padding:22px}.sw-lens .sl-btn{justify-content:center}
+.sw-scene{position:relative;min-width:0;padding:16px;overflow:hidden}
+.sw-scene::after{content:"";position:absolute;inset:auto 0 0 0;height:110px;pointer-events:none;background:linear-gradient(transparent,var(--sl-deep))}
+.sw-more{position:absolute;z-index:1;inset:auto 16px 14px 16px;display:flex;align-items:center;justify-content:center;min-height:46px;border-radius:14px;border:1px solid var(--sl-line);background:var(--sl-plane);color:#fff;font-weight:700;font-size:15px;text-decoration:none}
+@media (max-width:820px){
+  .sw{border-radius:20px;margin-top:16px}
+  .sw-pane{grid-template-columns:minmax(0,1fr);height:auto}
+  .sw-buy{border-inline-end:0;border-bottom:1px solid var(--sl-line);padding:16px;min-height:380px}
+  .sw-scene{height:560px;padding:10px}
+  .sw-pane[data-pane=lens] .sw-buy{min-height:0}.sw-lens{padding:16px}
+}
+@media (max-width:600px){
+  .sl-hero.sl-hero-window>.sl-wrap{text-align:start}
+  .sw-proof{display:none}
+  .sw-tab{min-height:0;padding:10px 6px;font-size:13px;text-align:center}
+  .sw-tab b{display:none}
+  .sw-tab span{color:#fff;font-weight:700}
+  .sw-checks{display:none}
+  .sl-hero-window .sw-hero-cta{display:none}
+}

@@ -5,13 +5,13 @@ describe("profitability view helpers", () => {
   it("formats money with a sign and the currency, in both languages", () => {
     expect(formatMoney(1234567, "SAR", false)).toBe("1,234,567 SAR");
     expect(formatMoney(-250, "SAR", false)).toBe("-250 SAR");
-    expect(formatMoney(-250, "SAR", true)).toBe("\u2066-250 \u0631\u064a\u0627\u0644\u2069");
+    expect(formatMoney(-250, "SAR", true)).toBe("\u2067\u2066-250\u2069 \u0631\u064a\u0627\u0644\u2069");
     expect(formatPercent(-95.5, true)).toMatch(/^\u2066\u200e?-95\.5%\u2069$/);
     expect(formatPercent(null, true)).toBe("—");
   });
   it("shows the riyal whatever the stored code: a legacy USD amount is still displayed in riyals", () => {
     expect(formatMoney(1500, "USD", false)).toBe("1,500 SAR");
-    expect(formatMoney(250, "USD", true)).toBe("⁦250 ريال⁩");
+    expect(formatMoney(250, "USD", true)).toBe("\u2067\u2066250\u2069 ريال\u2069");
     expect(formatMoney(1500, "USD", false)).not.toContain("USD");
   });
   it("keeps the decimals a screen asks for", () => {

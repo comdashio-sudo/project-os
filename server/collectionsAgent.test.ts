@@ -1,7 +1,7 @@
 // D127-COLLECT: the Collections Agent's server side, against a product layer in memory plugged into its own seam. Every name and figure is made up.
 import { afterEach, describe, expect, it } from "vitest";
 import ExcelJS from "exceljs";
-import { collectionsAccess, exportCollections, previewCollections, riyadhDay, useCollectionsAccessProvider, COLLECTIONS_MAX_DEBTORS, COLLECTIONS_PRODUCT } from "./collectionsAgent";
+import { collectionsAccess, exportCollections, previewCollections, riyadhDay, startCollections, useCollectionsAccessProvider, COLLECTIONS_MAX_DEBTORS, COLLECTIONS_PRODUCT } from "./collectionsAgent";
 import type { ProductAccess, ProductAccessProvider } from "./zeroDataEntry";
 import { buildLabelledDocx, INVOICE_EN } from "./testing/constructionDocumentFixture";
 
@@ -17,6 +17,7 @@ function memoryLayer() {
   const provider: ProductAccessProvider = {
     async get({ userId, product, now }) { calls.push(`get:${product}`); return read(userId, product, now); },
     async startTrial({ userId, product, now }) { calls.push(`start:${product}`); if (!started.has(key(userId, product))) started.set(key(userId, product), now.getTime()); return read(userId, product, now); },
+    async recordUse({ userId, product }) { calls.push(`use:${product}:${userId}`); },
   };
   useCollectionsAccessProvider(provider);
   return { started, paid, calls };
@@ -129,6 +130,20 @@ describe("collections.preview (D127)", () => {
   });
 });
 
+describe("collections.start: the browser agent's week (2026-12-25)", () => {
+  it("starts once, at the first confirmed sheet, answers a running week as it is, and is refused after the end", async () => {
+    const m = memoryLayer();
+    expect(await startCollections({ userId: 21, lines: 9, now: at(0) })).toEqual({ state: "trial_running", trialEndsAt: at(30).toISOString(), exportAllowed: false });
+    expect((await startCollections({ userId: 21, lines: 4, now: at(10) })).trialEndsAt).toBe(at(30).toISOString());
+    expect(m.calls.filter(c => c.startsWith("start"))).toHaveLength(1); // a second file uses none of the try-out's results
+    await expect(startCollections({ userId: 21, lines: 4, now: at(31) })).rejects.toThrow("PROJECT_OS_COLLECTIONS_TRIAL_ENDED");
+    m.paid.add(21); expect(await startCollections({ userId: 21, lines: 4, now: at(40) })).toMatchObject({ state: "paid", exportAllowed: true });
+  });
+  it("a sheet with nothing in it starts nothing", async () => {
+    const m = memoryLayer(); await expect(startCollections({ userId: 22, lines: 0, now: at(0) })).rejects.toThrow("PROJECT_OS_COLLECTIONS_NOTHING_TO_READ"); expect(m.calls.filter(c => c.startsWith("start"))).toHaveLength(0);
+  });
+});
+
 describe("collections.export (D127)", () => {
   it("is refused during the trial and after it, and gives an Arabic workbook right to left once paid", async () => {
     const m = memoryLayer();
@@ -151,5 +166,17 @@ describe("the customer's day", () => {
   it("is Riyadh's date, not the server's UTC date", () => {
     expect(riyadhDay(new Date(Date.UTC(2026, 11, 21, 21, 30)))).toBe("2026-12-22"); // 00:30 in Riyadh
     expect(riyadhDay(new Date(Date.UTC(2026, 11, 21, 20, 59)))).toBe("2026-12-21");
+  });
+
+  it("a paid buyer's import and export are a use of what they bought (the refund rule, drizzle/0087); a trial's import and an empty paste are not", async () => {
+    const layer = memoryLayer();
+    layer.paid.add(21);
+    const pasted = "Customer,Amount,Due Date\nExample Co,100,2026-12-01";
+    await previewCollections({ userId: 20, pasted, now: at(0) });
+    await previewCollections({ userId: 21, pasted: "nothing here", now: at(0) });
+    expect(layer.calls.filter(call => call.startsWith("use:"))).toEqual([]);
+    await previewCollections({ userId: 21, pasted, now: at(0) });
+    await exportCollections({ userId: 21, pasted, now: at(0) });
+    expect(layer.calls.filter(call => call.startsWith("use:"))).toEqual([`use:${COLLECTIONS_PRODUCT}:21`, `use:${COLLECTIONS_PRODUCT}:21`]);
   });
 });

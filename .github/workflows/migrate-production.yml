@@ -108,6 +108,9 @@ jobs:
           # A missing token or a 401/403 (run 42738392972) is a warning and cli=false: Vercel then builds production from the branch step 6 moves (O-5) and step 6b waits for it.
           # Any other status (404, 429, 5xx, a timeout) stops the run here, before anything is migrated. The token is never on a command line nor printed.
           bash scripts/ci/vercel-access.sh "$GITHUB_OUTPUT"
+          # Since vercel.json turned Git deployments off for production too (the free plan's 100 a day were used up by duplicate builds), the CLI is the only way production is
+          # deployed: without it, stop here, before anything is migrated, rather than migrate and leave the site on the old release.
+          grep -qx 'cli=true' "$GITHUB_OUTPUT" || { echo "::error::VERCEL_TOKEN cannot deploy the project, and Git deployments are off (vercel.json): nothing was migrated. Renew the token (docs/OWNER_ACTIONS.md) and run the release again."; exit 1; }
           # url required; publishableKey empty = has_key=false (step 3 runs without the sign-in check); anything but sb_publishable_ fails (D-69)
           bash scripts/ci/public-config-check.sh config/supabase.public.json >> "$GITHUB_OUTPUT"
       - name: 1. Migrations are backward compatible
@@ -118,11 +121,17 @@ jobs:
         env:
           BOOTSTRAP_STATE: ${{ runner.temp }}/release-state.json
         run: node --import tsx scripts/bootstrap/run.ts direct
+      - name: 1b. Row counts of every table before the migrations (counts stay in the job; the log names none)
+        if: steps.scope.outputs.deploy == 'true'
+        run: node scripts/ci/row-counts.mjs snapshot "$RUNNER_TEMP/row-counts.json"
       - name: 2. Apply the migrations and prove the restricted role
         if: steps.scope.outputs.deploy == 'true'
         run: |
           set -o pipefail
           node --import tsx scripts/predeploy.mjs 2>&1 | tee "$RUNNER_TEMP/migrate.log"
+      - name: 2c. Row counts after the migrations (fails if an existing table lost rows; production keeps its previous release)
+        if: steps.scope.outputs.deploy == 'true'
+        run: node scripts/ci/row-counts.mjs compare "$RUNNER_TEMP/row-counts.json"
       - name: 2b. verify-db-security (read-only)
         if: steps.scope.outputs.deploy == 'true'
         run: |

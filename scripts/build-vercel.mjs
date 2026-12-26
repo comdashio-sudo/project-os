@@ -10,13 +10,15 @@
 // Region: the functions run in Singapore (sin1) to sit next to the Supabase project (vercel.json "regions" and the function's own config).
 import { build } from "esbuild";
 import { spawnSync } from "node:child_process";
-import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { DRAWN_PAGES, STORE_PAGES, fetchStoreSeed, installDrawingGlobals, offerPageFile, offerSlugs, pageAssets, storePageHtml } from "./lib/storePages.mjs";
+import { DRAWN_PAGES, STORE_PAGES, manifestKey, withAssets, fetchStoreSeed, installDrawingGlobals, languagePageFile, offerPageFile, offerSlugs, pageAssets, robotsTxt, seoHead, sitemapXml, storePageHtml, withSeoHead } from "./lib/storePages.mjs";
+import { DEFAULT_OG_IMAGE, OG_IMAGE_SIZE, SEO_LANGUAGES, SITE_NAME, SITE_ORIGIN, STORE_PAGE_SEO, pageUrl } from "../shared/storeSeo.ts";
 import { pathToFileURL } from "node:url";
 import superjson from "superjson";
-import { responseSecurityHeaders } from "../server/_core/securityHeaders.ts";
+import { payPageSecurityHeaders, responseSecurityHeaders } from "../server/_core/securityHeaders.ts";
 import { NO_CACHE, staticCacheRules } from "../server/_core/cacheRules.ts";
+import { stagingMigrationPlan } from "./lib/stagingMigrate.mjs";
 
 const root = new URL("..", import.meta.url).pathname;
 const output = join(root, ".vercel", "output");
@@ -26,6 +28,14 @@ const MAX_DURATION_SECONDS = Number(process.env.VERCEL_FUNCTION_MAX_DURATION ?? 
 // Vercel refuses a request body over 4.5 MB before it reaches the function. A file is sent as base64 inside the body (x4/3), so the largest file the
 // screens accept is held below that: 3,000,000 bytes becomes about 4.0 MB on the wire.
 const UPLOAD_LIMIT_BYTES = process.env.VITE_MAX_UPLOAD_BYTES ?? "3000000";
+
+// The staging Preview (Moyasar test environment) brings its test database up to date first; every other build migrates nothing (scripts/lib/stagingMigrate.mjs).
+const staging = stagingMigrationPlan(process.env);
+if (staging.action === "refuse") { console.error(staging.reason); process.exit(1); }
+if (staging.action === "migrate") {
+  const migrated = spawnSync("node", ["scripts/migrate.mjs"], { cwd: root, stdio: "inherit", env: process.env });
+  if (migrated.status !== 0) process.exit(migrated.status ?? 1);
+}
 
 rmSync(output, { recursive: true, force: true });
 mkdirSync(join(output, "functions", "api.func"), { recursive: true });
@@ -41,7 +51,15 @@ for (const store of STORE_PAGES) writeFileSync(join(output, "static", store.file
 const ssr = spawnSync("pnpm", ["exec", "vite", "build", "--ssr", "src/ssr/storeEntry.tsx", "--outDir", join(root, "dist", "ssr"), "--emptyOutDir"], { cwd: root, stdio: "inherit" });
 if (ssr.status !== 0) process.exit(ssr.status ?? 1);
 installDrawingGlobals();
-const { renderStorePage, allOfferPaths } = await import(pathToFileURL(join(root, "dist", "ssr", "storeEntry.js")).href);
+const { renderStorePage, allOfferPaths, ownFileOpenSlug, storeSeoPages, servicePageMoves, sceneFileFor } = await import(pathToFileURL(join(root, "dist", "ssr", "storeEntry.js")).href);
+// which browser-only tools take the buyer's own file: every page is committed closed, and only a tool out of the one setting (shared/storeCatalog.ts
+// OWN_FILE_CLOSED) is opened here, so a page the build does not reach stays closed
+for (const slug of readdirSync(join(output, "static", "tools")).filter(name => name !== "kit")) {
+  const page = join(output, "static", "tools", slug, "index.html");
+  const html = readFileSync(page, "utf8");
+  if (!/<html [^>]*data-own="closed"/.test(html)) throw new Error(`build-vercel: tools/${slug}/index.html must be written closed (data-own="closed"); the build opens it`);
+  if (ownFileOpenSlug(slug)) writeFileSync(page, html.replace(/(<html [^>]*?) data-own="closed"/, "$1"));
+}
 // the store's prices and payment mode as the live server gives them now (a public read), drawn into the pages and handed to the app; without an answer
 // the pages are drawn as before, the prices showing their placeholder until the app has asked
 const seed = await fetchStoreSeed(process.env.STORE_SEED_ORIGIN ?? "https://dashio.tasleemsa.com");
@@ -59,7 +77,9 @@ for (const slug of drawnOffers) {
   // no offer page ships as an empty screen: each drawing holds its title, and, when the build had the prices, its price section
   if (!/<h1[\s>]/.test(drawn)) throw new Error(`build-vercel: the drawn page of /products/${slug} has no title`);
   if (seedData && /data-price(-line)?="loading"/.test(drawn)) throw new Error(`build-vercel: the drawn page of /products/${slug} still waits for its price`);
-  writeFileSync(join(output, "static", offerPageFile(slug)), storePageHtml(indexHtml, pageAssets(viteManifest, offerPage.page), undefined, drawn, seedText, readBuiltCss));
+  // an offer with a working scene asks for that scene's file (and writes in its styles) with the page's own, and only that one (components/store/scenes/registry.ts)
+  const scene = sceneFileFor(`/products/${slug}`);
+  writeFileSync(join(output, "static", offerPageFile(slug)), storePageHtml(indexHtml, scene ? withAssets(pageAssets(viteManifest, offerPage.page), pageAssets(viteManifest, manifestKey(viteManifest, scene))) : pageAssets(viteManifest, offerPage.page), undefined, drawn, seedText, readBuiltCss));
 }
 console.log(JSON.stringify({ drawnOfferPages: drawnOffers.length }));
 for (const page of DRAWN_PAGES) {
@@ -67,6 +87,31 @@ for (const page of DRAWN_PAGES) {
   if (!/<h1[\s>]/.test(drawn)) throw new Error(`build-vercel: the drawn page of ${page.path} has no title`);
   writeFileSync(join(output, "static", page.file), storePageHtml(indexHtml, pageAssets(viteManifest, page.page), undefined, drawn, seedText, readBuiltCss));
 }
+
+// Search and link previews (coordinator's order 2026-12-24; shared/storeSeo.ts): each store page gets its own title, description, canonical, language
+// addresses, sharing card and, with a true price, its product data, in Arabic (the page itself) and in an English and an Urdu copy that the CDN serves
+// for ?lang=en and ?lang=ur. The copies differ in their <head> only: the drawing below it is the same Arabic page the app replaces.
+const seoPages = storeSeoPages(seedData?.storefront);
+const seoFile = page => (page.path === "/" ? listPage.file : page.slug ? offerPageFile(page.slug) : DRAWN_PAGES.find(drawnPage => drawnPage.path === page.path).file);
+const languageRoutes = [];
+for (const page of seoPages) {
+  const file = seoFile(page);
+  const arabic = readFileSync(join(output, "static", file), "utf8");
+  const own = page.slug ? `/store/og/${page.slug}.png` : null;
+  const image = own && existsSync(join(output, "static", own)) ? own : DEFAULT_OG_IMAGE;
+  if (!existsSync(join(output, "static", image))) throw new Error(`build-vercel: the sharing picture ${image} is missing`);
+  for (const language of SEO_LANGUAGES) {
+    const target = languagePageFile(file, language);
+    mkdirSync(join(output, "static", target, ".."), { recursive: true });
+    writeFileSync(join(output, "static", target), withSeoHead(arabic, seoHead(page, language, { origin: SITE_ORIGIN, siteName: SITE_NAME, image, imageSize: OG_IMAGE_SIZE, languages: SEO_LANGUAGES, pageUrl, site: STORE_PAGE_SEO["/"] })));
+    if (language === "ar") continue;
+    const paths = page.path === "/" ? ["^/$", "^/products/?$"] : [`^${page.path}/?$`];
+    for (const src of paths) languageRoutes.push({ src, has: [{ type: "query", key: "lang", value: language }], dest: `/${target}`, headers: { "Cache-Control": NO_CACHE } });
+  }
+}
+writeFileSync(join(output, "static", "sitemap.xml"), sitemapXml(seoPages.map(page => page.path), SEO_LANGUAGES, pageUrl));
+writeFileSync(join(output, "static", "robots.txt"), robotsTxt(SITE_ORIGIN));
+console.log(JSON.stringify({ seoPages: seoPages.length, withPrice: seoPages.filter(page => page.prices.length).map(page => page.path) }));
 
 await build({
   entryPoints: [join(root, "server", "vercel.ts")],
@@ -104,12 +149,18 @@ writeFileSync(join(output, "config.json"), JSON.stringify({
     { src: "/(.*)", has: [{ type: "host", value: "dashio-lovat.vercel.app" }], status: 308, headers: { Location: "https://dashio.tasleemsa.com/$1" } },
     // The page and its files come from the CDN, not from Express, so the security headers (CSP, HSTS, ...) are attached here to every response.
     { src: "/(.*)", headers: responseSecurityHeaders(true), continue: true },
+    // The card payment page alone also allows Moyasar's own form (server/_core/securityHeaders.ts); this later match replaces the policy for that path.
+    { src: "/pay/([^/]+)/?", headers: payPageSecurityHeaders(true), continue: true },
     // How long a browser keeps each kind of static file: one table with Express (server/_core/cacheRules.ts) — hashed /assets a year (scripts, styles,
     // the fonts the styles import, images), /fonts a week, brand marks a day, the page and the service worker always asked again.
     ...staticCacheRules.map(rule => ({ src: rule.pattern, headers: { "Cache-Control": rule.cacheControl }, continue: true })),
     { src: "/api/(.*)", dest: "/api" },
     { src: "/healthz", dest: "/api" },
+    // a done-for-you service has one address: its place on the services pages (owner, 2026-12-24)
+    ...servicePageMoves().map(move => ({ src: `^${move.from}/?$`, status: 308, headers: { Location: move.to } })),
     // the site's root is the store for a visitor (client/src/App.tsx Root), so it opens on the store's drawn page (before the filesystem, which would answer "/" with index.html); a signed-in person moves on to the workspace
+    // ?lang=en and ?lang=ur get the copy of the page whose <head> is in that language (search and link previews, above), before the Arabic page
+    ...languageRoutes,
     { src: "^/$", dest: "/products.html", headers: { "Cache-Control": NO_CACHE } },
     { handle: "filesystem" },
     // the store's pages open on the store's own first page (see above); every other route on the app's

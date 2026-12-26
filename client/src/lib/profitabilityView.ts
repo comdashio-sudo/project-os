@@ -11,6 +11,7 @@ export type Source = "progress" | "materials" | "labour";
 // the number and the currency in reading order.
 const LRI = "\u2066";
 const PDI = "\u2069";
+const RLI = "\u2067";
 const isolate = (text: string, language: Language | boolean) => (isRtlLanguage(resolveLanguage(language)) ? `${LRI}${text}${PDI}` : text);
 
 /** The riyal's label: "ريال" in Arabic, "SAR" in English and Urdu. V1 shows the riyal everywhere (owner decision, 22 Oct 2026). */
@@ -24,7 +25,10 @@ export function formatMoney(value: number, currency: string, language: Language 
   void currency;
   const lang = resolveLanguage(language);
   const number = formatNumber(Math.abs(value), fractionDigits);
-  return isolate(`${value < 0 ? "-" : ""}${number} ${riyalLabel(lang)}`, lang);
+  // In Arabic and Urdu the figure reads number first, then the riyal («79 ريال»): only the number (with its sign) is held left to right, inside a
+  // right-to-left isolate. The whole figure used to be one left-to-right run, so a right-to-left reader met «ريال 79» (owner's store, 2026-12-23).
+  if (isRtlLanguage(lang)) return `${RLI}${LRI}${value < 0 ? "-" : ""}${number}${PDI} ${riyalLabel(lang)}${PDI}`;
+  return `${value < 0 ? "-" : ""}${number} ${riyalLabel(lang)}`;
 }
 
 

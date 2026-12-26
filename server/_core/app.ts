@@ -14,6 +14,7 @@ import { scheduledWeightsReportsHandler } from "../scheduledWeightsReports";
 import { scheduledImportJobsHandler } from "../scheduledImportJobs";
 import { scheduledLicenseExpiryHandler } from "../scheduledLicenseExpiry";
 import { documentEngineHandler } from "../documentEngine";
+import { moyasarWebhookHandler } from "../moyasarWebhook";
 import { scheduledProfitabilitySnapshotsHandler } from "../scheduledProfitabilitySnapshots";
 import { apiRateLimit, apiRateLimitFromEnvironment } from "./apiRateLimit";
 import { registerDefaultAuthRoutes } from "./auth";
@@ -110,6 +111,8 @@ export function createApp(options: AppOptions) {
   }
   // The document employee's engine: the Autopilot posts a file with `Authorization: Bearer $DOCUMENT_ENGINE_SECRET`; read in memory, nothing kept.
   app.post("/api/engine/documents/read", documentEngineHandler);
+  // Moyasar's payment notices (owner's P0 order 2026-12-22): authenticated by the shared secret in the body, not by a session (server/moyasarWebhook.ts).
+  app.post("/api/payments/moyasar/webhook", asSystem("moyasar payment webhook"), moyasarWebhookHandler);
   // The documented integration API (company API keys): its own authentication and limits, not the signed-in user's session.
   app.use("/api/v1", integrationApiRouter());
   options.extraRoutes?.(app);

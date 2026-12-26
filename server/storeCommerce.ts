@@ -17,8 +17,13 @@ import { TRPCError } from "@trpc/server";
 import { getDb } from "./_core/database";
 import type { Mailer } from "./_core/auth/mailer";
 import { TOOL_CODES, testPaymentAllowed, type ToolCode } from "./productTrials";
+import { moyasarFormSettings, moyasarStoreConfig, servicesByTransfer, type MoyasarDecision, type MoyasarStoreConfig } from "./storeMoyasar";
+import { issueStoreCreditNote, issueStoreInvoice, storeInvoiceSeller } from "./storeInvoices";
+import { logError } from "./_core/logger";
+import { OFF_SALE_SKUS, PREVIEW_ONLY_TOOLS, SALE_NAMES } from "../shared/storeCatalog";
+import { saleBlocked, saleRefusal } from "./storeSaleGate";
+import { VAT_RATE_PERCENT, discountOf, vatOf } from "../shared/storeVat";
 
-export const VAT_RATE_PERCENT = 15;
 export const STORE_UNITS = ["month", "once", "file", "study", "service"] as const;
 export type StoreUnit = (typeof STORE_UNITS)[number];
 
@@ -51,10 +56,7 @@ async function log(runner: Runner, actor: number, entity: "price" | "offer" | "c
     VALUES (${randomUUID()}, ${actor}, ${entity}, ${entityId}, ${action}, ${before === null ? null : JSON.stringify(before)}::jsonb, ${after === null ? null : JSON.stringify(after)}::jsonb)`);
 }
 
-/** The VAT on an amount of halalas, rounded to the nearest halala (half up). */
-export const vatOf = (halalas: number) => Math.round((halalas * VAT_RATE_PERCENT) / 100);
-/** An offer's discount on an amount, never more than the amount (a price never goes below zero). */
-export const discountOf = (kind: "percent" | "fixed", value: number, halalas: number) => Math.min(halalas, kind === "percent" ? Math.round((halalas * value) / 100) : value);
+export { VAT_RATE_PERCENT, discountOf, vatOf };
 
 type PriceRow = { sku: string; name_ar: string; name_en: string; unit: StoreUnit; amount_halalas: number | null; tools: string[]; sort_order: number };
 type OfferRow = { id: string; title_ar: string; title_en: string; kind: "percent" | "fixed"; value: number; skus: string[]; starts_at: Date; ends_at: Date; code: string | null;
@@ -76,6 +78,9 @@ const live = (offer: OfferRow, now: Date) => offer.active && offer.starts_at.get
 const seatsLeft = (offer: OfferRow) => (offer.max_people === null ? null : Math.max(0, offer.max_people - offer.used));
 
 const priceOut = (row: PriceRow) => ({ sku: row.sku, name: { ar: row.name_ar, en: row.name_en }, unit: row.unit, amountHalalas: row.amount_halalas, tools: row.tools });
+/** What a buyer may see of a price row: none for a row off sale, and a row's tools without the ones only previewed (OFF_SALE_SKUS, PREVIEW_ONLY_TOOLS). */
+const onSale = (row: PriceRow) => !OFF_SALE_SKUS.includes(row.sku);
+const buyerPrice = (row: PriceRow) => ({ ...priceOut(row), name: SALE_NAMES[row.sku] ?? priceOut(row).name, tools: (row.tools as string[]).filter(tool => !PREVIEW_ONLY_TOOLS.includes(tool)) });
 
 /**
  * What the public store shows: every price with its VAT, and for each price the best offer anyone can use right now without a code (an offer behind a code is
@@ -88,11 +93,11 @@ export async function storefront(clock: Clock = serverClock) {
   const open = all.filter(offer => offer.code === null && live(offer, now));
   return {
     vatPercent: VAT_RATE_PERCENT,
-    items: rows.map(row => {
+    items: rows.filter(onSale).map(row => {
       const best = row.amount_halalas === null ? null : open.filter(offer => offer.skus.includes(row.sku))
         .map(offer => ({ offer, discount: discountOf(offer.kind, offer.value, row.amount_halalas as number) })).sort((a, b) => b.discount - a.discount)[0] ?? null;
       const net = row.amount_halalas === null ? null : row.amount_halalas - (best?.discount ?? 0);
-      return { ...priceOut(row), vatHalalas: row.amount_halalas === null ? null : vatOf(row.amount_halalas),
+      return { ...buyerPrice(row), vatHalalas: row.amount_halalas === null ? null : vatOf(row.amount_halalas),
         offer: best ? { id: best.offer.id, title: { ar: best.offer.title_ar, en: best.offer.title_en }, kind: best.offer.kind, value: best.offer.value, endsAt: best.offer.ends_at.toISOString(),
           netHalalas: net, netVatHalalas: vatOf(net as number), seatsLeft: best.offer.show_seats_left ? seatsLeft(best.offer) : null } : null };
     }),
@@ -214,7 +219,7 @@ async function identityIdOf(runner: Runner, userId: number) {
  */
 async function quoteIn(runner: Runner, userId: number, sku: string, code: string | null, now: Date, lockOfferId?: string) {
   const [row] = rowsOf<PriceRow>(await runner.execute(sql`SELECT sku, name_ar, name_en, unit, amount_halalas, tools, sort_order FROM store_prices WHERE sku = ${sku}`));
-  if (!row) throw refuse("NOT_FOUND", "PROJECT_OS_STORE_PRICE_NOT_FOUND");
+  if (!row || !onSale(row)) throw refuse("NOT_FOUND", "PROJECT_OS_STORE_PRICE_NOT_FOUND");
   if (row.amount_halalas === null) throw refuse("BAD_REQUEST", "PROJECT_OS_STORE_QUOTE_ONLY");
   const wanted = code?.trim() ? code.trim().toUpperCase() : null;
   const identityId = await identityIdOf(runner, userId);
@@ -257,6 +262,8 @@ export async function testCheckout(userId: number, input: { sku: string; code?: 
     const finalQuote = first.offer ? await quoteIn(tx, userId, input.sku, input.code ?? null, now, first.offer.id) : first;
     if (first.offer && !finalQuote.offer) throw refuse("CONFLICT", "PROJECT_OS_OFFER_FULL");
     if (!(finalQuote.row.tools as string[]).length) throw refuse("BAD_REQUEST", "PROJECT_OS_STORE_NOT_SELF_SERVE");
+    const blocked = saleRefusal(finalQuote.row.tools as string[], env);
+    if (blocked) throw refuse("FORBIDDEN", blocked);
     const ref = `MOCK-${randomUUID()}`;
     if (finalQuote.offer && finalQuote.identityId) {
       try {
@@ -279,32 +286,15 @@ export async function testCheckout(userId: number, input: { sku: string; code?: 
   return result;
 }
 
-/** Which payment the store takes in this environment: the TEST one off production, and in production a bank transfer that the owner confirms (D-37). */
-export const storePaymentMode = (env: NodeJS.ProcessEnv = process.env): "test" | "bank_transfer" => (testPaymentAllowed(env) ? "test" : "bank_transfer");
-
 /**
- * Where a buyer sends a bank transfer (owner's critique, 2026-12-22: «no visible way to pay»). The account is the owner's own setting on the server, never in
- * this code or the database: STORE_BANK_IBAN (a Saudi IBAN, SA and 22 digits; spaces allowed), STORE_BANK_HOLDER (the account holder's name as the bank shows
- * it) and STORE_BANK_NAME (optional). It is public on purpose, as it is printed on an invoice, but it is shown only when the IBAN is a well-formed Saudi IBAN
- * whose check digits are right (ISO 13616, mod 97) and a holder is set: a mistyped number is never shown to a buyer, and until both are set the store says
- * the details are not published yet.
+ * Which payment the store takes in this environment: the TEST one off production, and in production «contact us»: the buyer leaves a number or writes to
+ * the store, and no bank account is shown (owner's order V6, 2026-12-23: the store does not rely on bank transfer to sell; 2026-12-23 10:36: buyers contact
+ * us until payment is linked). The owner can still record a transfer he has seen on /store-admin (recordBankTransfer).
  */
-export const SAUDI_IBAN = /^SA\d{22}$/;
-export const ibanChecksumOk = (iban: string) => {
-  const moved = iban.slice(4) + iban.slice(0, 4);
-  const digits = moved.replace(/[A-Z]/g, letter => String(letter.charCodeAt(0) - 55));
-  let rest = 0;
-  for (const digit of digits) rest = (rest * 10 + Number(digit)) % 97;
-  return rest === 1;
-};
-export type StoreBankDetails = { iban: string; holder: string; bankName: string | null };
-export const storeBankDetails = (env: NodeJS.ProcessEnv = process.env): StoreBankDetails | null => {
-  const iban = (env.STORE_BANK_IBAN ?? "").replace(/\s+/g, "").toUpperCase();
-  const holder = (env.STORE_BANK_HOLDER ?? "").trim().slice(0, 120);
-  const bankName = (env.STORE_BANK_NAME ?? "").trim().slice(0, 80) || null;
-  if (!SAUDI_IBAN.test(iban) || !ibanChecksumOk(iban) || !holder) return null;
-  return { iban, holder, bankName };
-};
+// Moyasar's card form when its keys are set for this environment (server/storeMoyasar.ts: test keys off production, live keys in production only with
+// MOYASAR_LIVE_ENABLED=1); otherwise the TEST payment off production, and in production «contact us» (owner's order V6: no bank transfer in the buying path).
+export const storePaymentMode = (env: NodeJS.ProcessEnv = process.env): "moyasar" | "test" | "contact" =>
+  (moyasarStoreConfig(env) ? "moyasar" : testPaymentAllowed(env) ? "test" : "contact");
 
 /** A bank transfer's reference as the owner reads it on his statement: letters, digits and dashes, 4 to 40. */
 export const TRANSFER_REF = /^[A-Za-z0-9-]{4,40}$/;
@@ -325,10 +315,13 @@ export async function recordBankTransfer(actorUserId: number, input: { email: st
     if (buyers.length !== 1) throw refuse("NOT_FOUND", "PROJECT_OS_STORE_BUYER_NOT_FOUND");
     const buyer = buyers[0].id;
     const [row] = rowsOf<PriceRow>(await tx.execute(sql`SELECT sku, name_ar, name_en, unit, amount_halalas, tools, sort_order FROM store_prices WHERE sku = ${input.sku} FOR SHARE`));
-    if (!row) throw refuse("NOT_FOUND", "PROJECT_OS_STORE_PRICE_NOT_FOUND");
+    if (!row || !onSale(row)) throw refuse("NOT_FOUND", "PROJECT_OS_STORE_PRICE_NOT_FOUND");
     if (row.amount_halalas === null) throw refuse("BAD_REQUEST", "PROJECT_OS_STORE_QUOTE_ONLY");
     const tools = (row.tools as string[]).filter((tool): tool is ToolCode => (TOOL_CODES as readonly string[]).includes(tool));
     if (!tools.length) throw refuse("BAD_REQUEST", "PROJECT_OS_STORE_NOT_SELF_SERVE");
+    // a closed tool, or one held from sale, is not delivered by any route, the owner's own record included
+    const blocked = saleRefusal(tools, process.env, { manual: true });
+    if (blocked) throw refuse("FORBIDDEN", blocked);
     const ref = `BANK-${input.transferRef.trim().toUpperCase()}`;
     const [seen] = rowsOf<{ n: number }>(await tx.execute(sql`SELECT count(*)::int AS n FROM product_tool_purchases WHERE provider = 'manual' AND (provider_ref = ${ref} OR provider_ref LIKE ${`${ref}-%`})`));
     if (Number(seen?.n ?? 0) > 0) throw refuse("CONFLICT", "PROJECT_OS_STORE_TRANSFER_ALREADY_RECORDED");
@@ -464,3 +457,159 @@ export async function sendStoreCampaign(actorUserId: number, input: CampaignInpu
 
 /** A token's fingerprint for logs (never the token itself). */
 export const tokenFingerprint = (token: string) => createHash("sha256").update(token).digest("hex").slice(0, 8);
+
+/** How long a «pay» press holds its quoted price. A payment that lands later is kept for the owner, never applied at an old price by itself. */
+export const MOYASAR_INTENT_MINUTES = 30;
+
+/**
+ * Opens Moyasar's form for one item: the server's quote (offer and VAT included) is frozen on a new intent, and the form is started for exactly that total with
+ * the intent's id in the payment's metadata. Nothing is charged here and nothing opens; the webhook does that. Refused when Moyasar is not set up here.
+ */
+export async function startMoyasarCheckout(userId: number, input: { sku: string; code?: string | null; consent: boolean }, baseUrl: string,
+  env: NodeJS.ProcessEnv = process.env, clock: Clock = serverClock) {
+  const cfg = moyasarStoreConfig(env);
+  if (!cfg) throw refuse("FORBIDDEN", "PROJECT_OS_MOYASAR_NOT_CONFIGURED");
+  // no card sale starts while the tax invoice cannot name its seller (name, VAT number, address: the owner's settings)
+  if (!storeInvoiceSeller(env)) throw refuse("FORBIDDEN", "PROJECT_OS_STORE_SELLER_NOT_SET");
+  const db = await database();
+  const now = clock();
+  const { row, quote, codeRejected } = await quoteIn(db, userId, input.sku, input.code ?? null, now);
+  if (!(row.tools as string[]).length) throw refuse("BAD_REQUEST", "PROJECT_OS_STORE_NOT_SELF_SERVE");
+  const blocked = saleRefusal(row.tools as string[], env);
+  if (blocked) throw refuse("FORBIDDEN", blocked);
+  if (quote.totalHalalas < 100) throw refuse("BAD_REQUEST", "PROJECT_OS_MOYASAR_AMOUNT_TOO_SMALL");
+  const id = randomUUID();
+  const expires = new Date(now.getTime() + MOYASAR_INTENT_MINUTES * 60_000);
+  await db.execute(sql`INSERT INTO store_payment_intents (id, user_id, sku, offer_id, net_halalas, vat_halalas, total_halalas, live, consent, expires_at)
+    VALUES (${id}, ${userId}, ${quote.sku}, ${quote.offer?.id ?? null}, ${quote.netHalalas}, ${quote.vatHalalas}, ${quote.totalHalalas}, ${cfg.live}, ${input.consent},
+      ${expires.toISOString()}::timestamptz)`);
+  return { intentId: id, codeRejected, quote, payUrl: `/pay/${id}`, expiresAt: expires.toISOString(), baseUrl };
+}
+
+type IntentRow = { id: string; user_id: number; sku: string; offer_id: string | null; net_halalas: number; vat_halalas: number; total_halalas: number; currency: string;
+  live: boolean; consent: boolean; status: string; moyasar_payment_id: string | null; review_reason: string | null; expires_at: Date; paid_at: Date | null;
+  service_order_id: string | null };
+
+/** One intent of the signed-in person, with the settings the pay page starts Moyasar.js with while it is still payable. Another person's intent is not found. */
+export async function moyasarIntentForUser(userId: number, intentId: string, baseUrl: string, env: NodeJS.ProcessEnv = process.env, clock: Clock = serverClock) {
+  const db = await database();
+  const [intent] = rowsOf<IntentRow & { name_ar: string; name_en: string; tools: string[] }>(await db.execute(sql`SELECT i.*, p.name_ar, p.name_en, p.tools FROM store_payment_intents i
+    JOIN store_prices p ON p.sku = i.sku WHERE i.id = ${intentId} AND i.user_id = ${userId}`));
+  if (!intent) throw refuse("NOT_FOUND", "PROJECT_OS_MOYASAR_INTENT_NOT_FOUND");
+  const cfg = moyasarStoreConfig(env);
+  const expired = new Date(intent.expires_at).getTime() <= clock().getTime();
+  const payable = intent.status === "pending" && !expired && cfg !== null && cfg.live === intent.live;
+  return {
+    id: intent.id, sku: intent.sku, name: { ar: intent.name_ar, en: intent.name_en }, tools: intent.tools ?? [], status: intent.status === "pending" && expired ? "expired" : intent.status,
+    netHalalas: intent.net_halalas, vatHalalas: intent.vat_halalas, totalHalalas: intent.total_halalas, live: intent.live, expiresAt: new Date(intent.expires_at).toISOString(),
+    form: payable && cfg ? moyasarFormSettings(cfg, { intentId: intent.id, totalHalalas: intent.total_halalas, description: `DASHIO ${intent.sku}`,
+      callbackUrl: `${baseUrl.replace(/\/$/, "")}/pay/${intent.id}` }) : null,
+  };
+}
+
+export type MoyasarRecordResult = { outcome: "paid" | "duplicate" | "refunded" | "failed" | "needs_review" | "ignored"; reason?: string };
+
+/**
+ * What one verified webhook does (the decision comes from storeMoyasar.decideMoyasarWebhook, after the secret and the live flag were checked). Inside one
+ * transaction, with the intent row locked: a payment opens the item's tools only when the intent is pending, unexpired, of the same mode, and the payment's
+ * amount and currency equal the intent's; the same payment again records nothing; anything else is kept as needs_review with its reason, and nothing opens.
+ * A full refund (or a void) ends the access; a partial one is kept for the owner.
+ */
+export async function recordMoyasarEvent(decision: Exclude<MoyasarDecision, { kind: "reject" } | { kind: "ignore" }>, cfg: MoyasarStoreConfig,
+  clock: Clock = serverClock, env: NodeJS.ProcessEnv = process.env): Promise<MoyasarRecordResult> {
+  const db = await database();
+  const now = clock();
+  return db.transaction(async (tx: Tx) => {
+    const [intent] = rowsOf<IntentRow>(await tx.execute(sql`SELECT * FROM store_payment_intents WHERE id = ${decision.intentId} FOR UPDATE`));
+    if (!intent) return { outcome: "ignored", reason: "unknown_intent" } as MoyasarRecordResult;
+    // kept for the owner: a paid (or refunded) sale keeps its state and only carries the reason, so what was sold stays visible; anything else waits
+    const review = async (reason: string) => {
+      if (intent.status === "paid" || intent.status === "refunded") {
+        await tx.execute(sql`UPDATE store_payment_intents SET review_reason = ${`${reason}:${decision.paymentId}`.slice(0, 60)} WHERE id = ${intent.id}`);
+      } else {
+        await tx.execute(sql`UPDATE store_payment_intents SET status = 'needs_review', review_reason = ${reason},
+          moyasar_payment_id = coalesce(moyasar_payment_id, ${decision.paymentId}) WHERE id = ${intent.id}`);
+      }
+      return { outcome: "needs_review", reason } as MoyasarRecordResult;
+    };
+    if (decision.kind === "failed") {
+      if (intent.status === "pending") await tx.execute(sql`UPDATE store_payment_intents SET status = 'failed' WHERE id = ${intent.id}`);
+      return { outcome: "failed" } as MoyasarRecordResult;
+    }
+    if (decision.kind === "refunded") {
+      if (intent.moyasar_payment_id !== decision.paymentId) return review("refund_other_payment");
+      if (intent.status === "refunded") return { outcome: "duplicate" } as MoyasarRecordResult;
+      if (decision.refunded < intent.total_halalas) return review("partial_refund");
+      await tx.execute(sql`UPDATE product_tool_purchases SET status = 'refunded' WHERE provider = 'moyasar' AND (provider_ref = ${decision.paymentId} OR provider_ref LIKE ${`${decision.paymentId}-%`})`);
+      await tx.execute(sql`UPDATE store_payment_intents SET status = 'refunded' WHERE id = ${intent.id}`);
+      if (intent.service_order_id) await tx.execute(sql`UPDATE store_service_orders SET status = 'refunded', updated_at = now() WHERE id = ${intent.service_order_id} AND status = 'paid'`);
+      // the refund's credit note, naming the invoice it cancels (ZATCA: a note references its invoice)
+      await issueStoreCreditNote(tx, intent.id, now);
+      return { outcome: "refunded" } as MoyasarRecordResult;
+    }
+    // a payment
+    if (intent.moyasar_payment_id === decision.paymentId && intent.status === "paid") return { outcome: "duplicate" } as MoyasarRecordResult;
+    if (intent.live !== cfg.live) return review("mode_mismatch");
+    if (intent.status !== "pending" && intent.status !== "failed") return review(intent.status === "paid" ? "second_payment" : `intent_${intent.status}`);
+    if (decision.currency !== intent.currency) return review("currency_mismatch");
+    if (decision.amount !== intent.total_halalas) return review("amount_mismatch");
+    if (new Date(intent.expires_at).getTime() <= now.getTime()) return review("paid_after_expiry");
+    if (intent.service_order_id) {
+      // a done-for-you service (server/storeServiceOrders.ts): the order the owner fixed is paid once, at its own amount; it opens no tool
+      const [order] = rowsOf<{ status: string; total_halalas: number }>(await tx.execute(sql`SELECT status, total_halalas FROM store_service_orders WHERE id = ${intent.service_order_id} FOR UPDATE`));
+      if (!order) return review("order_missing");
+      if (order.status !== "awaiting_payment") return review(`order_${order.status}`);
+      if (order.total_halalas !== intent.total_halalas) return review("order_amount_changed");
+      await tx.execute(sql`UPDATE store_service_orders SET status = 'paid', paid_by = 'card', paid_at = ${now.toISOString()}::timestamptz, updated_at = now() WHERE id = ${intent.service_order_id}`);
+    } else {
+      const [price] = rowsOf<{ tools: string[] }>(await tx.execute(sql`SELECT tools FROM store_prices WHERE sku = ${intent.sku}`));
+      const tools = (price?.tools ?? []).filter((tool): tool is ToolCode => (TOOL_CODES as readonly string[]).includes(tool));
+      if (!tools.length) return review("no_tools");
+      // a tool closed after the order started opens nothing: the payment is kept for the owner, who refunds it
+      if (saleBlocked(tools, env)) return review("tool_closed");
+      for (let index = 0; index < tools.length; index++) {
+        await tx.execute(sql`INSERT INTO product_tool_purchases (id, user_id, product_code, provider, provider_ref, status, sku, amount_halalas, vat_halalas, offer_id)
+          VALUES (${randomUUID()}, ${intent.user_id}, ${tools[index]}, 'moyasar', ${index === 0 ? decision.paymentId : `${decision.paymentId}-${index}`}, 'paid', ${intent.sku},
+            ${index === 0 ? intent.net_halalas : null}, ${index === 0 ? intent.vat_halalas : null}, ${index === 0 ? intent.offer_id : null})`);
+      }
+    }
+    let reason: string | undefined;
+    if (intent.offer_id) {
+      const identityId = await identityIdOf(tx, intent.user_id);
+      // the buyer paid the price quoted with the offer, so the sale stands; a seat that filled meanwhile is only noted
+      if (identityId) {
+        const [taken] = rowsOf<{ n: number }>(await tx.execute(sql`SELECT count(*)::int AS n FROM store_offer_redemptions WHERE offer_id = ${intent.offer_id} AND identity_id = ${identityId}`));
+        if (Number(taken?.n ?? 0) === 0) {
+          await tx.execute(sql`INSERT INTO store_offer_redemptions (id, offer_id, identity_id, user_id, purchase_ref) VALUES (${randomUUID()}, ${intent.offer_id}, ${identityId}, ${intent.user_id}, ${decision.paymentId})`);
+        } else reason = "offer_already_used";
+      } else reason = "offer_without_identity";
+    }
+    if (intent.consent) await setConsentIn(tx, intent.user_id, true, now);
+    // the simplified tax invoice, in the same transaction as the sale, so a paid sale always has its invoice; a seller removed from the settings since the
+    // payment started keeps the sale (the buyer paid) and leaves it for the owner, without an invoice that would name no seller
+    const seller = storeInvoiceSeller(env);
+    if (seller) await issueStoreInvoice(tx, intent, seller, now);
+    else { reason = reason ?? "invoice_seller_missing"; logError("store.invoice.seller_missing", undefined, { intent: intent.id }); }
+    await tx.execute(sql`UPDATE store_payment_intents SET status = 'paid', moyasar_payment_id = ${decision.paymentId}, paid_at = ${now.toISOString()}::timestamptz,
+      review_reason = ${reason ?? null} WHERE id = ${intent.id}`);
+    return { outcome: "paid", reason } as MoyasarRecordResult;
+  });
+}
+
+/**
+ * Who sells in the store and how to reach them, for the public policies page (/policies): the owner's own settings on the server, never in this code
+ * (STORE_SELLER_NAME, STORE_SELLER_CR, STORE_SELLER_VAT, STORE_CONTACT_EMAIL, STORE_CONTACT_PHONE). Each is null until he sets it, and the page says so
+ * rather than show a made-up value. Moyasar reviews the seller, the prices, the refund policy and the contact channel before it enables live payments.
+ */
+export const storeSellerDetails = (env: NodeJS.ProcessEnv = process.env) => {
+  const pick = (name: string, pattern: RegExp, max: number) => { const value = (env[name] ?? "").trim().slice(0, max); return pattern.test(value) ? value : null; };
+  return {
+    name: pick("STORE_SELLER_NAME", /^[^\n]{2,}$/, 120),
+    cr: pick("STORE_SELLER_CR", /^\d{10}$/, 10),
+    vat: pick("STORE_SELLER_VAT", /^3\d{13}3$/, 15),
+    email: pick("STORE_CONTACT_EMAIL", /^[^\s@]+@[^\s@]+\.[^\s@]+$/, 200),
+    phone: pick("STORE_CONTACT_PHONE", /^\+?[0-9 ]{8,20}$/, 20),
+    // the policies page's services line: a bank transfer only while Moyasar is not live (server/storeMoyasar.ts servicesByTransfer)
+    servicesByTransfer: servicesByTransfer(env),
+  };
+};

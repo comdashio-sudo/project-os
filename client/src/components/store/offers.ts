@@ -1,8 +1,10 @@
 // Owner's order 2026-12-22 (P0): the store as the customer reads it. One list of offers, each an item of shared/storeCatalog.ts (or a done-for-you
 // service sold by its price SKU) with its words from shared/storeMarketing.ts. Links and access stay where they were: this file only joins and filters.
-import { toolSlug, tasleemUrl, TASLEEM_ORIGIN, STORE_ITEMS, type StoreItem } from "@shared/storeCatalog";
+import { toolSlug, tasleemUrl, TASLEEM_ORIGIN, STORE_ITEMS, type StoreItem, ownFileOpen, saleOpen, storeListed } from "@shared/storeCatalog";
+import { heldTrial } from "@shared/storeHeldTrial";
 import { STORE_PITCHES, TASLEEM_PRODUCT_PAGES_LIVE, type StoreNeed, type StorePitch, type StoreRole, type StoreSector, type Words } from "@shared/storeMarketing";
 import type { CatalogLanguage } from "@shared/productCatalog";
+import { TRYOUTS } from "@shared/storeTryouts";
 
 export type OfferKind = "tool" | "package" | "product" | "service" | "soon";
 export type Offer = { id: string; brand: "DASHIO" | "TASLEEM"; kind: OfferKind; item: StoreItem | null; pitch: StorePitch; name: Words | null };
@@ -18,9 +20,38 @@ const SERVICE_NAMES: Record<string, Words> = {
   FOLLOW_UP_WHATSAPP: { ar: "مدير المتابعة على واتساب", en: "The WhatsApp follow-up manager", ur: "واٹس ایپ پر فالو اپ مینیجر" },
 };
 
-/** Every offer, in the order a buyer should meet them: what can be tried now first, then companies' platforms, services, and what is coming. */
+/**
+ * Can a buyer try it or order it today? Not what is coming («soon»), not a preview (Autopilot), not a TASLEEM product closed to visitors (Money).
+ * Owner, 2026-12-23: «لماذا تعطي اهمية لمنتج غير موجود والمنتج الموجود لا يظهر بشكل افضل» — what works comes first, what is coming is one line at the bottom.
+ */
+export const availableToday = (offer: Offer) =>
+  storeListed(offer.id) && offer.kind !== "soon" && offer.pitch.readiness === "live" && !(offer.item?.platform === "TASLEEM" && offer.item.status !== "ready");
+/** Every product the store shows (owner, 2026-12-24: his whole list), each with its honest state: what can be tried first, one still being built last in its section. */
+export const shownInStore = (offer: Offer) => storeListed(offer.id) && offer.kind !== "soon";
+
+/** The honest state on a card, in the words of the owner's list (جاهز / تجريبي / قيد الاختبار): a tool closed to the buyer's own data runs on its ready example only;
+ *  one that passed its accuracy check and waits only for the sale (SALE_HELD) is «مفتوح للتجربة», never «check not finished» (live check, 2026-12-25). */
+/** A try-out that works with choices written beforehand, because its real job (free words, a voice) needs a language model that is not approved yet. */
+const READY_CHOICES = new Set(TRYOUTS.filter(item => item.choices).map(item => item.id));
+/** Company platforms the quality check has not covered yet: they read «تجريبي» like every other product that waits for its check (coordinator, 2026-12-25). One leaves
+ *  this list only with its quality result. The six the store does not list are here too: their own pages said «جاهز» beside «قيد الاختبار» (site check, 2026-12-25). */
+export const PLATFORMS_UNCHECKED: ReadonlySet<string> = new Set(["TSL-DOCS", "TSL-CONTROL", "PMO", "TSL-VALUATIONS", "TSL-DAILY", "TSL-ITP", "TSL-CLOSEOUT", "PROJECT", "EXECUTIVE"]);
+export type OfferState = "ready" | "open" | "trial" | "choices" | "testing" | "request" | "preview" | "soon";
+export const stateOf = (offer: Offer): OfferState =>
+  offer.kind === "soon" || offer.pitch.readiness === "soon" ? "soon"
+    : offer.item?.platform === "TASLEEM" && offer.item.status !== "ready" ? "testing"
+    : offer.kind === "service" ? "request"
+    : offer.pitch.readiness === "preview" ? "preview"
+    : offer.kind === "tool" && !saleOpen(offer.id) ? (READY_CHOICES.has(offer.id) ? "choices" : ownFileOpen(offer.id) ? "open" : "trial") : PLATFORMS_UNCHECKED.has(offer.id) ? "trial" : "ready";
+/** What sells first among what works today (coordinator's order for the owner, 2026-12-23); the rest follow in the store's own order. */
+export const SALES_ORDER: readonly string[] = ["ZERO_DATA_ENTRY", "INSTANT_DASHBOARD", "PROFIT_LENS", "COLLECTIONS", "MENU_PROFIT", "SHOP_STOCK", "QUOTE_BUILDER", "CASHFLOW_SIMULATOR"];
+
+/** Every offer, in the order a buyer should meet them: what can be tried or ordered today first (SALES_ORDER leading, the ones on ready choices last), then companies' platforms,
+ *  services, and last whatever is not available today. */
 export function buildOffers(items: readonly StoreItem[] = STORE_ITEMS): Offer[] {
-  const rank = (offer: Offer) => (offer.kind === "soon" ? 5 : offer.kind === "service" ? 4 : offer.kind === "package" ? 3 : offer.pitch.readiness === "preview" ? 2 : offer.kind === "tool" ? 0 : 1);
+  const kindRank = (offer: Offer) => (offer.kind === "soon" ? 5 : offer.kind === "service" ? 4 : offer.kind === "package" ? 3 : offer.pitch.readiness === "preview" ? 2 : offer.kind === "tool" ? 0 : 1);
+  const salesRank = (offer: Offer) => { const at = SALES_ORDER.indexOf(offer.id); return at === -1 ? SALES_ORDER.length : at; };
+  const rank = (offer: Offer) => (availableToday(offer) ? 0 : 1000) + (READY_CHOICES.has(offer.id) ? 500 : 0) + salesRank(offer) * 10 + kindRank(offer);
   return STORE_PITCHES.flatMap((pitch): Offer[] => {
     const item = items.find(candidate => candidate.id === pitch.id) ?? null;
     if (item) return [{ id: pitch.id, brand: item.platform, kind: pitch.readiness === "soon" ? "soon" : item.kind, item, pitch, name: item.name }];
@@ -48,3 +79,7 @@ export const tasleemPricing = (language: CatalogLanguage) => tasleemUrl("/pricin
 
 /** The offer behind a store page slug that is neither a DASHIO package nor a DASHIO tool (TASLEEM's products, services, what is coming). */
 export const offerFromSlug = (slug: string | undefined) => buildOffers().find(offer => toolSlug(offer.id) === (slug ?? "").toLowerCase()) ?? null;
+
+/** For sale in this store today (owner's order V6, 2026-12-23): live, not «قريباً», and with an approved store price SKU (a package on quote and a TASLEEM
+ *  product priced on TASLEEM's site are not). Every such offer's page carries the seven blocks of client/src/pages/productChecklist.test.tsx. */
+export const forSale = (offer: Offer) => availableToday(offer) && offer.pitch.priceSkus.length > 0 && !(offer.kind === "tool" && heldTrial(offer.id)); // only what the store lists today (STORE_LISTED)

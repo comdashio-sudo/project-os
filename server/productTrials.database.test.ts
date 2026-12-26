@@ -4,7 +4,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { users } from "../drizzle/schema";
 import type { TrpcContext } from "./_core/context";
 import { getDb } from "./db";
-import { TRIAL_MS, TRIAL_RESULT_LIMIT, WEEK_TRIAL_MS, assertToolOperation, getToolAccess, identityHash, normalisePhone, previewThroughTrial, recordTestPurchase } from "./productTrials";
+import { OWN_FILE_CLOSED_PERIODS, ownFileOpen } from "../shared/storeCatalog";
+import { TRIAL_MS, TRIAL_RESULT_LIMIT, WEEK_TRIAL_MS, assertToolOperation, getToolAccess, identityHash, normalisePhone, previewThroughTrial, recordTestPurchase, trialEnd } from "./productTrials";
 import { appRouter } from "./routers";
 import { isTestDatabaseUrl } from "./testing/testDatabase";
 
@@ -117,11 +118,26 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("the trial an
     const db = await getDb();
     const [trial] = (await db!.execute(sql`SELECT first_result_at, expires_at FROM product_trials WHERE started_by_user_id = ${ids.sameA} AND product_code = 'ZERO_DATA_ENTRY'`) as unknown as { rows: { first_result_at: Date; expires_at: Date }[] }).rows;
     const after = () => new Date(new Date(trial!.expires_at).getTime() + 1000);
-    const expired = await getToolAccess(ids.sameA, "ZERO_DATA_ENTRY", after);
-    expect(expired.state).toBe("trial_expired");
-    expect(Object.values(expired.allowed).every(value => value === false)).toBe(true);
-    await expect(assertToolOperation(ids.sameA, "ZERO_DATA_ENTRY", "preview", after)).rejects.toThrow("PROJECT_OS_TRIAL_EXPIRED");
-    await expect(previewThroughTrial(ids.sameA, "ZERO_DATA_ENTRY", success("again"), after)).rejects.toThrow("PROJECT_OS_TRIAL_EXPIRED");
+    if ((OWN_FILE_CLOSED_PERIODS.ZERO_DATA_ENTRY ?? []).some(period => !period.to)) {
+      // while the tool is closed to buyers' own files the week stands still: a second past its stored end it has not ended
+      const paused = await getToolAccess(ids.sameA, "ZERO_DATA_ENTRY", after);
+      expect(paused.state).not.toBe("trial_expired");
+      // and with no closing it ends exactly at its stored end, which is what getToolAccess reads through trialEnd
+      expect(trialEnd("ZERO_DATA_ENTRY", new Date(trial!.first_result_at), new Date(trial!.expires_at), after().getTime(), {}).getTime()).toBe(new Date(trial!.expires_at).getTime());
+    } else {
+      await expect(assertToolOperation(ids.sameA, "ZERO_DATA_ENTRY", "preview", after)).rejects.toThrow("PROJECT_OS_TRIAL_EXPIRED");
+      await expect(previewThroughTrial(ids.sameA, "ZERO_DATA_ENTRY", success("again"), after)).rejects.toThrow("PROJECT_OS_TRIAL_EXPIRED");
+    }
+    // the same trial with its tool open (no closing at all): the normal week ends on time, a second past its stored end, whether or not the tool is closed
+    // today, so this check never goes quiet while Zero Data Entry is closed (coordinator, 2026-12-24)
+    {
+      const ended = await getToolAccess(ids.sameA, "ZERO_DATA_ENTRY", after, {});
+      expect(ended.state).toBe("trial_expired");
+      expect(ended.trialEndsAt).toBe(new Date(trial!.expires_at).toISOString());
+      expect(Object.values(ended.allowed).every(value => value === false)).toBe(true);
+      const justBefore = await getToolAccess(ids.sameA, "ZERO_DATA_ENTRY", () => new Date(new Date(trial!.expires_at).getTime() - 1000), {});
+      expect(justBefore.state).not.toBe("trial_expired");
+    }
     // nothing was bought or charged on the way
     const purchases = await db!.execute(sql`SELECT count(*)::int AS n FROM product_tool_purchases WHERE user_id = ${ids.sameA}`);
     expect((purchases as unknown as { rows: { n: number }[] }).rows[0]!.n).toBe(0);
@@ -153,6 +169,39 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("the trial an
     await expect(db!.execute(sql`INSERT INTO product_trials (id, identity_id, product_code, started_by_user_id, first_result_at, expires_at) SELECT ${randomUUID()}, identity_id, 'INVEST', ${ids.payer}, now(), now() + interval '7 days' FROM product_trial_accounts WHERE user_id = ${ids.payer}`)).rejects.toThrow();
   });
 
+  it("an early 30-minute Collections trial has its week from the first result, once: it moves for nothing and nobody starts it again (coordinator, 2026-12-25)", async () => {
+    const db = await getDb();
+    const start = new Date(Date.now() - 2 * 86_400_000), week = start.getTime() + WEEK_TRIAL_MS;
+    const seed = (user: number, end: number, used = 1) => db!.execute(sql`INSERT INTO product_trials (id, identity_id, product_code, started_by_user_id, first_result_at, expires_at, results_used) SELECT ${randomUUID()}, identity_id, 'COLLECTIONS', ${user}, ${start.toISOString()}::timestamptz, ${new Date(end).toISOString()}::timestamptz, ${used} FROM product_trial_accounts WHERE user_id = ${user}`);
+    const stored = async (user: number) => ((await db!.execute(sql`SELECT first_result_at, expires_at, results_used FROM product_trials WHERE started_by_user_id = ${user} AND product_code = 'COLLECTIONS'`)) as unknown as { rows: { first_result_at: Date; expires_at: Date; results_used: number }[] }).rows;
+    // netC tried it when it lasted 30 minutes; today it runs, and ends seven days after that first result
+    await seed(ids.netC, start.getTime() + TRIAL_MS);
+    const running = await getToolAccess(ids.netC, "COLLECTIONS", undefined, {});
+    expect(running).toMatchObject({ state: "trial_active", trialEndsAt: new Date(week).toISOString(), resultsLeft: TRIAL_RESULT_LIMIT - 1 });
+    expect(running.allowed).toMatchObject({ preview: true, export: false });
+    // using it moves neither the start nor the end, and the row keeps the 30 minutes it was written with
+    await previewThroughTrial(ids.netC, "COLLECTIONS", success("file 2"));
+    expect((await getToolAccess(ids.netC, "COLLECTIONS", undefined, {})).trialEndsAt).toBe(new Date(week).toISOString());
+    const [row, ...others] = await stored(ids.netC);
+    expect(others).toHaveLength(0);
+    expect(new Date(row!.first_result_at).getTime()).toBe(start.getTime());
+    expect(new Date(row!.expires_at).getTime()).toBe(start.getTime() + TRIAL_MS);
+    // NEGATIVE: over a second after the week, and a month later nothing starts it again
+    expect((await getToolAccess(ids.netC, "COLLECTIONS", () => new Date(week - 1000), {})).state).toBe("trial_active");
+    expect((await getToolAccess(ids.netC, "COLLECTIONS", () => new Date(week + 1000), {})).state).toBe("trial_expired");
+    const monthLater = () => new Date(week + 30 * 86_400_000);
+    await expect(previewThroughTrial(ids.netC, "COLLECTIONS", success("again"), monthLater)).rejects.toThrow("PROJECT_OS_TRIAL_EXPIRED");
+    expect(await stored(ids.netC)).toHaveLength(1);
+    // NEGATIVE: netD had the full week, and gets nothing on top of it
+    await seed(ids.netD, week);
+    expect((await getToolAccess(ids.netD, "COLLECTIONS", undefined, {})).trialEndsAt).toBe(new Date(week).toISOString());
+    expect((await getToolAccess(ids.netD, "COLLECTIONS", () => new Date(week + 1000), {})).state).toBe("trial_expired");
+    // NEGATIVE: an early trial that used its 25 readings is told that, not that its week is over, and the week opens no more of them
+    await seed(ids.payer, start.getTime() + TRIAL_MS, TRIAL_RESULT_LIMIT);
+    expect(await getToolAccess(ids.payer, "COLLECTIONS", undefined, {})).toMatchObject({ state: "trial_limit_reached", resultsLeft: 0 });
+    await expect(previewThroughTrial(ids.payer, "COLLECTIONS", success("file 26"))).rejects.toThrow("PROJECT_OS_TRIAL_RESULT_LIMIT");
+  });
+
   it("opens every operation after a purchase the server recorded (test provider, test environment only), and refuses the test provider in production", async () => {
     await expect(recordTestPurchase(ids.payer, "AUTOPILOT", { NODE_ENV: "production" } as NodeJS.ProcessEnv)).rejects.toThrow("PROJECT_OS_TEST_PAYMENT_DISABLED");
     await expect(recordTestPurchase(ids.payer, "AUTOPILOT", { VERCEL_ENV: "production" } as NodeJS.ProcessEnv)).rejects.toThrow("PROJECT_OS_TEST_PAYMENT_DISABLED");
@@ -162,5 +211,17 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("the trial an
     for (const operation of ["export", "download", "share", "raw", "bulk_api", "storage_link"] as const) await expect(assertToolOperation(ids.payer, "AUTOPILOT", operation)).resolves.toMatchObject({ state: "paid" });
     // the purchase is for that tool only
     expect((await getToolAccess(ids.payer, "INVEST")).state).toBe("trial_available");
+  });
+  it("while a tool is closed to buyers' own files nobody can start its try-out: the server refuses the file and writes no trial (coordinator, 2026-12-24)", async () => {
+    const db = await getDb();
+    // netD has an approved identity and has never tried Zero Data Entry
+    const before = await getToolAccess(ids.netD, "ZERO_DATA_ENTRY");
+    expect(before.state).toBe("trial_available");
+    const tried = caller("netD").zeroDataEntry.preview({ fileName: "daily-report.docx", fileBase64: Buffer.from("PK synthetic").toString("base64") });
+    if (ownFileOpen("ZERO_DATA_ENTRY")) { await tried.catch(() => undefined); return; }
+    await expect(tried).rejects.toThrow("PROJECT_OS_OWN_FILE_CLOSED");
+    const rows = await db!.execute(sql`SELECT count(*)::int AS n FROM product_trials WHERE started_by_user_id = ${ids.netD} AND product_code = 'ZERO_DATA_ENTRY'`);
+    expect((rows as unknown as { rows: { n: number }[] }).rows[0]!.n).toBe(0);
+    expect((await getToolAccess(ids.netD, "ZERO_DATA_ENTRY")).state).toBe("trial_available");
   });
 });

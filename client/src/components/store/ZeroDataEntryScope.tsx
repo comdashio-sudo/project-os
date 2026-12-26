@@ -1,4 +1,5 @@
 import { useLanguage } from "@/contexts/LanguageContext";
+import { ZDE_PRIVACY } from "@shared/zeroDataEntryPrivacy";
 import { pickLanguage } from "@/lib/language";
 import React from "react";
 
@@ -11,14 +12,14 @@ export function ZeroDataEntryScope() {
   const t = pickLanguage(language, {
     ar: {
       title: "ما يُسلَّم اليوم بالضبط",
-      readyTitle: "جاهز ويعمل الآن",
+      readyTitle: "ما تفعله الأداة",
       ready: [
         "يقرأ ملف Word (.docx) أو PDF نصياً حتى 3 ميجابايت، بالعربية أو الإنجليزية.",
         "يتعرّف على أربعة أنواع: الفاتورة الضريبية لأي نشاط تجاري، ومن مستندات المقاولات التقرير اليومي للموقع وطلب الفحص والمستخلص مع أسطر بنوده.",
         "يعرض كل حقل مقروء بدرجة ثقة (عالية، متوسطة، منخفضة)، ويعلّم ما يحتاج مراجعتك.",
         "يراجع الحساب قبل أن يُكتب: المجاميع، وضريبة 15%، والرقم الضريبي، و«هذه الفترة = حتى تاريخه − السابق»، والمحتجزات والصافي.",
-        "بعد الدفع: تصدير Excel بالعربية أو الإنجليزية، والمستخلص بقالب استيراد TASLEEM Money.",
-        "لا يحفظ ملفك: يُقرأ في الذاكرة ويُحذف بعد العرض.",
+        "في النسخة الكاملة: تصدير Excel بالعربية أو الإنجليزية، والمستخلص بقالب استيراد TASLEEM Money.",
+        ZDE_PRIVACY.ar,
       ],
       limitsTitle: "حدود اليوم",
       limits: [
@@ -26,20 +27,20 @@ export function ZeroDataEntryScope() {
         "في PDF عربي بجداول مرسومة من اليسار قد تندمج بعض الأسطر أو تنعكس حروف في الأسماء، ويظهر تنبيه بذلك.",
         "مستند من نوع آخر، كعرض سعر أو كشف حساب أو أي جدول عام، يُرفض اليوم برسالة واضحة.",
         "في الفاتورة تُقرأ حقولها ومبالغها الإجمالية، لا أسطر أصنافها بعد.",
-        "Excel وCSV لا يُقرآن في هذه الأداة (يقرؤهما Autopilot في معاينته).",
+        "Excel وCSV لا يُقرآن في هذه الأداة.",
         "لا قوالب خاصة بشركتك بعد، ولا ربط تلقائي ببريدك.",
       ],
     },
     en: {
       title: "Exactly what it delivers today",
-      readyTitle: "Ready and working now",
+      readyTitle: "What the tool does",
       ready: [
         "Reads a Word file (.docx) or a text PDF up to 3 MB, in Arabic or English.",
         "Recognises four kinds: the tax invoice, for any business, and the contracting documents: the site daily report, the inspection request, and the payment claim with its item lines.",
         "Shows every field it read with a confidence (high, medium, low) and marks what needs your look.",
         "Checks the arithmetic before anything is written: totals, the 15% VAT, the VAT number, «this period = to date − previous», retention and net.",
-        "After payment: an Excel export in Arabic or English, and the payment claim in TASLEEM Money's import template.",
-        "Keeps no file: it is read in memory and discarded after the preview.",
+        "In the full version: an Excel export in Arabic or English, and the payment claim in TASLEEM Money's import template.",
+        ZDE_PRIVACY.en,
       ],
       limitsTitle: "Today's limits",
       limits: [
@@ -47,20 +48,20 @@ export function ZeroDataEntryScope() {
         "In an Arabic PDF whose tables were drawn left to right, some rows can merge or letters in names can come out swapped; a warning says so.",
         "Any other kind of document, such as a quotation, a statement or a general table, is refused today with a clear message.",
         "On an invoice, its fields and totals are read, not its item lines yet.",
-        "Excel and CSV are not read by this tool (Autopilot's preview reads them).",
+        "Excel and CSV are not read by this tool.",
         "No templates of your own company yet, and no automatic link to your mailbox.",
       ],
     },
     ur: {
       title: "آج بالکل کیا ملتا ہے",
-      readyTitle: "ابھی تیار اور کام کر رہا ہے",
+      readyTitle: "ٹول کیا کرتا ہے",
       ready: [
         "Word (.docx) یا متنی PDF، 3 MB تک، عربی یا انگریزی میں پڑھتا ہے۔",
         "چار اقسام پہچانتا ہے: ٹیکس انوائس کسی بھی کاروبار کے لیے، اور تعمیراتی دستاویزات: روزانہ سائٹ رپورٹ، معائنہ کی درخواست، اور بل اس کی سطروں کے ساتھ۔",
         "ہر پڑھا گیا خانہ اعتماد کے درجے (زیادہ، درمیانہ، کم) کے ساتھ دکھاتا ہے اور جو آپ کے دیکھنے کا ہے اس پر نشان لگاتا ہے۔",
         "لکھنے سے پہلے حساب جانچتا ہے: مجموعے، 15% ٹیکس، ٹیکس نمبر، «یہ مدت = آج تک − پچھلا»، روکی رقم اور خالص۔",
-        "ادائیگی کے بعد: عربی یا انگریزی میں Excel، اور بل TASLEEM Money کے سانچے میں۔",
-        "آپ کی فائل نہیں رکھتا: میموری میں پڑھ کر پیش منظر کے بعد ہٹا دیتا ہے۔",
+        "مکمل ورژن میں: عربی یا انگریزی میں Excel، اور بل TASLEEM Money کے سانچے میں۔",
+        ZDE_PRIVACY.ur,
       ],
       limitsTitle: "آج کی حدود",
       limits: [
@@ -68,7 +69,7 @@ export function ZeroDataEntryScope() {
         "بائیں سے بنی جدولوں والے عربی PDF میں کچھ سطریں مل سکتی ہیں یا ناموں کے حروف الٹ سکتے ہیں؛ انتباہ دکھایا جاتا ہے۔",
         "کسی اور قسم کی دستاویز، جیسے کوٹیشن، اسٹیٹمنٹ یا عام جدول، آج واضح پیغام کے ساتھ رد ہوتی ہے۔",
         "انوائس میں اس کے خانے اور کل رقمیں پڑھی جاتی ہیں، اشیاء کی سطریں ابھی نہیں۔",
-        "یہ ٹول Excel اور CSV نہیں پڑھتا (Autopilot کا پیش منظر پڑھتا ہے)۔",
+        "یہ ٹول Excel اور CSV نہیں پڑھتا۔",
         "ابھی آپ کی کمپنی کے اپنے سانچے نہیں، اور میل سے خودکار ربط نہیں۔",
       ],
     },

@@ -14,12 +14,45 @@ import { applyStoreSeed, type StoreSeed } from "@/lib/storeSeed";
 import ProductDetail from "@/pages/ProductDetail";
 import Products from "@/pages/Products";
 import ForCompanies from "@/pages/ForCompanies";
+import ServiceAutomation from "@/pages/ServiceAutomation";
+import ServiceDashboard from "@/pages/ServiceDashboard";
+import ServiceDocuments from "@/pages/ServiceDocuments";
+import ServiceAppRepair from "@/pages/ServiceAppRepair";
+import ServiceSiteTest from "@/pages/ServiceSiteTest";
+import Services from "@/pages/Services";
+import StorePolicies from "@/pages/StorePolicies";
 import { PlatformLanding } from "@/pages/Home";
 import { buildOffers, offerPath } from "@/components/store/offers";
+import { OFF_SALE_SKUS, ownFileOpen, saleOpen, storeListed } from "@shared/storeCatalog";
+import { heldTrial } from "@shared/storeHeldTrial";
+import { offerSeo, STORE_PAGE_SEO, type OfferState, type SeoEntry } from "@shared/storeSeo";
+import { SAMPLE_PAGE_PATHS, SERVICE_GROUPS, SERVICES_PATH, serviceById, serviceGroupPath, servicePath } from "@shared/storeServices";
+import { SERVICE_PAGE_SEO } from "@shared/storeServiceSeo";
+import { UR } from "@shared/storeMarketingUr";
+import { setStoreUrdu } from "@shared/storeUrdu";
+import { SCENE_FILES, hasScene, registerScenes } from "@/components/store/scenes/registry";
+import { ALL_SCENES } from "@/components/store/scenes/allScenes";
+// the drawing is made at build time, so it holds the whole Urdu dictionary (the browser's first load does not: shared/storeUrdu.ts)
+setStoreUrdu(UR);
+// ... and every offer's working scene, which the browser loads one at a time, each with its own page (components/store/scenes/registry.ts)
+registerScenes(ALL_SCENES);
+/** The Vite manifest key of the working scene on the offer page at this path (none for an offer without one), so its drawn page asks for it at once. */
+export const sceneFileFor = (path: string): string | null => {
+  const offer = buildOffers().find(candidate => offerPath(candidate, "ar") === path);
+  return offer && hasScene(offer.id) ? SCENE_FILES[offer.id] ?? null : null;
+};
+// the build opens a browser-only tool's page only when the one setting does (shared/storeCatalog.ts OWN_FILE_CLOSED)
+export { ownFileOpenSlug } from "@shared/storeCatalog";
 
 /** Every offer page of the catalogue (its /products/<slug> path), so each one is drawn, not only those the list shows first (since #951 the list opens on
  *  four best sellers, and the other pages were left as an empty navy screen until the app had started). */
 export const allOfferPaths = (): string[] => Array.from(new Set(buildOffers().map(offer => offerPath(offer, "ar")).filter(path => /^\/products\/[^/]+$/.test(path))));
+
+/** The old pages of the six services that had one (/products/p6-medium and so on), and their place on the services pages (scripts/build-vercel.mjs). */
+export const servicePageMoves = (): { from: string; to: string }[] => buildOffers().flatMap(offer => {
+  const service = offer.kind === "service" ? serviceById(offer.id) : null;
+  return service ? [{ from: offerPath(offer, "ar"), to: servicePath(service) }] : [];
+});
 
 export function renderStorePage(path: string, seed: StoreSeed | null = null): string {
   // nothing is fetched while drawing: a query stays pending and its component shows the placeholder it shows while loading
@@ -32,10 +65,46 @@ export function renderStorePage(path: string, seed: StoreSeed | null = null): st
       <QueryClientProvider client={queryClient}>
         <LanguageProvider>
           <Router ssrPath={path}>
-            <Switch><Route path="/products" component={Products} /><Route path="/products/:code" component={ProductDetail} /><Route path="/for-companies" component={ForCompanies} /><Route path="/dashio" component={PlatformLanding} /></Switch>
+            <Switch><Route path="/products" component={Products} /><Route path="/products/:code" component={ProductDetail} /><Route path="/for-companies" component={ForCompanies} /><Route path="/dashio" component={PlatformLanding} /><Route path="/policies" component={StorePolicies} /><Route path="/services" component={Services} /><Route path="/services/documents-to-excel" component={ServiceDocuments} /><Route path="/services/sales-dashboard" component={ServiceDashboard} /><Route path="/services/invoice-reminders" component={ServiceAutomation} /><Route path="/services/website-test" component={ServiceSiteTest} /><Route path="/services/app-repair" component={ServiceAppRepair} /><Route path="/services/:group" component={Services} /></Switch>
           </Router>
         </LanguageProvider>
       </QueryClientProvider>
     </trpc.Provider>
   );
+}
+
+// ---- search and link previews (coordinator's order 2026-12-24): what each store page's <head> says, in the three languages (shared/storeSeo.ts) ----
+
+type SeedPrice = { sku: string; amountHalalas: number; vatHalalas: number; unit: string; tools?: readonly string[] };
+export type SeoPage = { path: string; slug: string | null; seo: SeoEntry; kind: "website" | "product"; state: OfferState; prices: SeedPrice[]; image: string | null };
+
+const offerState = (offer: ReturnType<typeof buildOffers>[number]): OfferState => {
+  if (offer.kind === "soon" || offer.pitch.readiness === "soon") return "soon";
+  if (offer.pitch.readiness === "preview") return "preview";
+  if (!storeListed(offer.id) || (offer.item?.platform === "TASLEEM" && offer.item.status !== "ready")) return "testing";
+  if (offer.item?.kind === "tool" && !ownFileOpen(offer.id)) return "sample_only";
+  if (offer.item?.kind === "tool" && heldTrial(offer.id)) return "trial_only"; // tried for a week, not sold yet: no price is announced to a search engine
+  return "open";
+};
+
+/** Every store page the build writes, with its words and, for an open product, the prices the live server gave at build time (none otherwise). */
+export function storeSeoPages(storefront: { items?: readonly SeedPrice[] } | null | undefined): SeoPage[] {
+  const priced = new Map((storefront?.items ?? []).filter(row => !OFF_SALE_SKUS.includes(row.sku)).map(row => [row.sku, row] as const));
+  const pages: SeoPage[] = [
+    { path: "/", slug: null, seo: STORE_PAGE_SEO["/"], kind: "website", state: "open", prices: [], image: null },
+    { path: "/policies", slug: null, seo: STORE_PAGE_SEO["/policies"], kind: "website", state: "open", prices: [], image: null },
+    // the done-for-you services (owner, 2026-12-24): the six groups and a page for each
+    ...[SERVICES_PATH, ...SERVICE_GROUPS.map(group => serviceGroupPath(group.id)), ...SAMPLE_PAGE_PATHS].map((path): SeoPage => ({ path, slug: null, seo: SERVICE_PAGE_SEO[path], kind: "website", state: "open", prices: [], image: null })),
+  ];
+  const seen = new Set<string>();
+  for (const offer of buildOffers()) {
+    const path = offerPath(offer, "ar");
+    if (!/^\/products\/[^/]+$/.test(path) || seen.has(path) || (offer.kind === "service" && serviceById(offer.id))) continue; // a service's old page leads to its place on the services pages
+    seen.add(path);
+    const state = offerState(offer);
+    const name = offer.name ?? offer.item?.name ?? offer.pitch.outcome;
+    const prices = state === "open" ? offer.pitch.priceSkus.map(sku => priced.get(sku)).filter((row): row is SeedPrice => !!row && (row.tools ?? []).every(saleOpen)) : [];
+    pages.push({ path, slug: path.slice("/products/".length), seo: offerSeo({ id: offer.id, name, outcome: offer.pitch.outcome, state }), kind: "product", state, prices, image: null });
+  }
+  return pages;
 }

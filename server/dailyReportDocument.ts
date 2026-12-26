@@ -7,6 +7,7 @@
 //
 // The PDF gives text only: its pictures are not read (the Word file is the source of the photos), and a cell's text that wraps is put back together from the
 // lines around the row. Nothing here touches the database; server/dailyReportDocumentImport.ts maps the result into one report.
+import "./pdfjsNode"; // first: pdf.js needs a DOMMatrix when it loads (server/pdfjsNode.ts)
 import JSZip from "jszip";
 import { assertSafeZip } from "./domain/zipGuard";
 import { dateFromText } from "./manpowerSheet";

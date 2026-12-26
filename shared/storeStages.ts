@@ -10,7 +10,7 @@ export type StageRow = { label: Words; value: string; tone?: Tone };
 // Owner 2026-12-23 10:03 «كل المنتجات تشبه بعضها فقط فرق كتابه»: no two neighbours share a picture. week (days as approved tiles), ring (one gauge of
 // approved against planned), tiles (the modules of one platform), heat (projects placed on a risk grid by their tone) and columns (a dashboard's monthly
 // columns) draw from the same fields as bars, so every figure stays the one the offer's words support.
-export type StageKind = "ledger" | "bars" | "gantt" | "flow" | "invest" | "chat" | "week" | "ring" | "tiles" | "heat" | "columns";
+export type StageKind = "ledger" | "bars" | "gantt" | "flow" | "invest" | "chat" | "week" | "ring" | "tiles" | "heat" | "columns" | "quiz";
 export type StageSpec = {
   kind: StageKind;
   /** the paper behind: what the customer starts from today */
@@ -25,10 +25,14 @@ export type StageSpec = {
   nodes?: readonly Words[];
   kpis?: readonly StageRow[];
   chat?: readonly { from: "bot" | "team"; text: Words }[];
+  /** one exercise: the sentence (in English in every language), what was picked, what is right and why */
+  quiz?: { sentence: string; choices: readonly string[]; picked: string; answer: string; why: Words };
   verdict: { tone: Tone; text: Words };
   /** how a ledger is drawn, so lists of rows do not look alike: checklist (ticks and photo marks), alerts (one card per exception), stamp (an approval stamp
-   *  lands when done), aging (each debtor as a card coloured by how late it is) */
-  look?: "checklist" | "alerts" | "stamp" | "aging";
+   *  lands when done), aging (each debtor as a card coloured by how late it is), figures (each row a large figure over its words) */
+  look?: "checklist" | "alerts" | "stamp" | "aging" | "figures";
+  /** a checklist whose ticked rows carry a photo as proof */
+  photos?: true;
   /** an accessible name for the whole picture */
   label: Words;
 };
@@ -55,19 +59,150 @@ export const STAGES: Readonly<Record<string, StageSpec>> = {
     rows: [{ label: w("المبلغ قبل الضريبة", "Amount before VAT"), value: "1,200" }, { label: w("الضريبة 15%", "VAT 15%"), value: "180", tone: "ok" }, { label: w("الإجمالي المحسوب", "Calculated total"), value: "1,380", tone: "bad" }],
     verdict: { tone: "bad", text: w("لا يطابق: المحسوب 1,380 والفاتورة تقول 1,400.", "Doesn't match: we count 1,380, the invoice says 1,400.") },
   },
+  // the figures of the open try-out's own example (client/public/tools/invest/engine.js sample()), held to it by shared/storeTryouts.test.ts
   INVEST: {
-    kind: "invest", label: w("مثال متحرك: هامش الربح يحرّك أقصى ثمن للأرض", "Moving example: the margin moves the most you can pay for the land"),
-    paper: { title: w("دراسة الجدوى في Excel", "The feasibility study in Excel"), meta: MADE_UP, lines: [{ label: w("مساحة البيع", "Sellable area"), value: "18,400" }, { label: w("سعر البيع للمتر", "Sale price per m²"), value: "5,200" }, { label: w("تكلفة البناء للمتر", "Build cost per m²"), value: "2,350" }, { label: w("مدة المشروع (شهر)", "Duration (months)"), value: "30" }] },
-    title: w("المحاكي", "The simulator"), status: [w("يستورد الدراسة", "Importing the study"), w("يحسب الحساسية", "Working out sensitivity"), w("جاهز للتفاوض", "Ready to negotiate")],
-    kpis: [{ label: w("أقصى ثمن للأرض", "Most for the land"), value: "31.6M" }, { label: w("IRR", "IRR"), value: "18.4%" }, { label: w("NPV", "NPV"), value: "6.2M" }],
-    verdict: { tone: "ok", text: w("بهامش 20%، لا تدفع أكثر من 31.6 مليون للأرض.", "At a 20% margin, pay no more than 31.6 million for the land.") },
+    kind: "invest", label: w("مثال متحرك: مشروع يُختبر بسعر أقل وبناء أغلى", "Moving example: a project tested with a lower price and a dearer build"),
+    paper: { title: w("دراسة مشروع شقق", "A study for an apartment project"), meta: MADE_UP, lines: [{ label: w("المساحة المبيعة (م²)", "Area sold (m²)"), value: "8,900" }, { label: w("سعر بيع المتر", "Sale price per m²"), value: "6,000" }, { label: w("تكلفة بناء المتر", "Build cost per m²"), value: "2,300" }, { label: w("مدة المشروع (شهر)", "Duration (months)"), value: "24" }] },
+    title: w("المحاكي", "The simulator"), status: [w("يحسب شهراً بشهر", "Working month by month"), w("يختبر عشرين حالة", "Testing twenty cases"), w("جاهز للتفاوض", "Ready to negotiate")],
+    kpis: [{ label: w("الربح كما هو", "Profit as planned"), value: "7.5M" }, { label: w("لو ساءت الأمور", "If things go wrong"), value: "−1.3M", tone: "bad" }, { label: w("أقصى ثمن للأرض", "Most for the land"), value: "16.0M" }],
+    verdict: { tone: "warn", text: w("بهامش 15%، لا تدفع أكثر من 16.0 مليون للأرض.", "At a 15% margin, pay no more than 16.0 million for the land.") },
   },
+  // the open example's own product (client/public/tools/profit-lens), worked out by its engine and held to it by shared/storeTryouts.test.ts: 100 less the
+  // product 44, shipping 20, packaging 3 and ads 17 is 16; less the payment fees with their VAT, 12.32; averaged over all orders with 5% returned, 9.15
+  PROFIT_LENS: {
+    kind: "ledger", label: w("مثال متحرك: كم يبقى من سعر البيع بعد كل التكاليف", "Moving example: what is left of the selling price after every cost"),
+    paper: { title: w("منتج في متجر مثال", "A product in a sample store"), meta: MADE_UP, lines: [{ label: w("سعر البيع", "Selling price"), value: "100" }, { label: w("تكلفة المنتج", "Product cost"), value: "44" }, { label: w("الشحن والتغليف", "Shipping and packaging"), value: "23" }, { label: w("الإعلان لكل طلب", "Ads per order"), value: "17" }] },
+    title: w("ما يبقى لك من الطلب", "What you keep per order"), status: [w("يطرح التكاليف", "Taking off the costs"), w("يحسب الرسوم والمرتجعات", "Working out fees and returns"), w("نتيجة المثال", "The example's result")],
+    rows: [{ label: w("قبل رسوم الدفع والمرتجعات", "Before payment fees and returns"), value: "16" }, { label: w("بعد رسوم الدفع", "After payment fees"), value: "12.32", tone: "warn" }, { label: w("بعد مرتجعات 5%", "After 5% returns"), value: "9.15", tone: "bad" }],
+    verdict: { tone: "warn", text: w("من كل 100 يبقى لك 9.15، أي نحو 2,744 في الشهر من 300 طلب.", "Of every 100 you keep 9.15, which is about 2,744 a month from 300 orders.") },
+  },
+  // the figures of each tool's own ready example (client/public/tools/<slug>/engine.js sample()), held to it by shared/storeTryouts.test.ts
+  SHIFT_PLANNER: {
+    kind: "ledger", look: "alerts", label: w("مثال متحرك: تعارضات جدول مكتوب باليد تُحل", "Moving example: a hand-written week's clashes get solved"),
+    paper: { title: w("جدول المقهى بخط اليد", "The café's week by hand"), meta: MADE_UP, lines: [{ label: w("أماكن مطلوبة في الأسبوع", "Places to fill in the week"), value: "37" }, { label: w("موظفون", "Staff"), value: "8" }, { label: w("هل يغطي الجدول كل وردية؟", "Is every shift covered?"), value: "?" }] },
+    title: w("جدول الأسبوع", "The week's shifts"), status: [w("يقرأ الإجازات والراحة", "Reading days off and rest"), w("يملأ الورديات", "Filling the shifts"), w("بلا تعارض", "No clash")],
+    rows: [{ label: w("عمر: 8 ساعات راحة فقط بين ورديتين", "Omar: only 8 hours between two shifts"), value: "✕", tone: "bad" }, { label: w("تعارضات الجدول المكتوب", "Clashes in the written week"), value: "4", tone: "bad" }, { label: w("أماكن مغطاة بعد الملء", "Places covered after filling"), value: "37", tone: "ok" }],
+    verdict: { tone: "ok", text: w("37 مكاناً من 37 مغطاة، وكل موظف ضمن ساعاته.", "37 of 37 places covered, everyone within their hours.") },
+  },
+  LIFE_BUDGET: {
+    kind: "ledger", look: "aging", label: w("مثال متحرك: سنة راتب تكشف الشهر الذي ينكسر فيه الرصيد", "Moving example: a year of one salary shows the month the balance breaks"),
+    paper: { title: w("أرقام أسرة مثال", "An example family's figures"), meta: MADE_UP, lines: [{ label: w("الدخل الشهري", "Monthly income"), value: "11,500" }, { label: w("الثابت والأقساط", "Fixed bills and instalments"), value: "6,480" }, { label: w("هل تكفي السنة؟", "Does the year add up?"), value: "?" }] },
+    title: w("السنة شهراً بشهر", "The year, month by month"), status: [w("يوزّع الراتب", "Splitting the salary"), w("يمشي على 12 شهراً", "Walking 12 months"), w("وجد الشهر الصعب", "Found the hard month")],
+    rows: [{ label: w("أدنى رصيد، في أغسطس", "Lowest balance, in August"), value: "−6,940", tone: "bad" }, { label: w("لو أُلغي سفر الصيف", "If the summer trip is skipped"), value: "−440", tone: "warn" }, { label: w("ومعه المطاعم أقل 30%", "And 30% less eating out"), value: "2,200", tone: "ok" }],
+    verdict: { tone: "ok", text: w("تغييران اثنان يبقيان كل شهر فوق الصفر.", "Two changes keep every month above zero.") },
+  },
+  PROPERTY_SIMULATOR: {
+    kind: "ledger", look: "figures", label: w("مثال متحرك: عائد شقة للتأجير يتغير مع المخاطر", "Moving example: a rental flat's return moves with the risks"),
+    paper: { title: w("شقة معروضة للبيع", "A flat for sale"), meta: MADE_UP, lines: [{ label: w("السعر", "Price"), value: "640,000" }, { label: w("الإيجار الشهري", "Monthly rent"), value: "3,900" }, { label: w("هل تربح بعد القسط؟", "Does it pay after the instalment?"), value: "?" }] },
+    title: w("محاكي العقار", "The property simulator"), status: [w("يحسب القسط", "Working out the instalment"), w("يضيف المخاطر", "Adding the risks"), w("الحكم جاهز", "The verdict is ready")],
+    rows: [{ label: w("العائد السنوي على ما دفعته، مع البيع بعد 10 سنوات", "Yearly return on your money, sold after 10 years"), value: "9.9%", tone: "ok" }, { label: w("مع شهرين فارغين وسعر ثابت", "With two empty months and a flat price"), value: "3.9%", tone: "warn" }, { label: w("ما يبقى كل شهر عندها", "What is left each month then"), value: "−393", tone: "bad" }],
+    verdict: { tone: "warn", text: w("يبقى رابحاً، لكنك تدفع 393 من جيبك كل شهر.", "It still gains, but you add 393 of your own each month.") },
+  },
+  BOOKING_AGENT: {
+    kind: "chat", label: w("مثال متحرك: عميلة تحجز في الوقت الذي يصلح", "Moving example: a customer books at a time that works"),
+    title: w("حجوزات الصالون", "The salon's bookings"), status: [w("يقرأ جدول الخميس", "Reading Thursday's calendar"), w("يبحث عن وقت يصلح", "Finding a time that works"), w("تم الحجز بلا تعارض", "Booked with no clash")],
+    chat: [{ from: "team", text: w("أريد قص وتصفيف الخميس مساءً", "A cut and style on Thursday evening") }, { from: "bot", text: w("عندي الخميس 8:30 مساءً مع رنا. أحجزه لك؟", "I have Thursday 8:30 PM with Rana. Shall I book it?") }, { from: "team", text: w("نعم، احجزه", "Yes, book it") }],
+    verdict: { tone: "ok", text: w("وإن غابت موظفة ذلك اليوم، نُقلت مواعيدها وجُهّزت الرسائل.", "And if someone is away that day, her bookings move and the messages are ready.") },
+  },
+  WEDDING_PLANNER: {
+    kind: "ledger", look: "figures", label: w("مثال متحرك: ميزانية زواج تتحول إلى عدد ضيوف ومواعيد", "Moving example: a wedding budget becomes a guest count and dates"),
+    paper: { title: w("قائمة الزواج", "The wedding list"), meta: MADE_UP, lines: [{ label: w("الميزانية", "Budget"), value: "120,000" }, { label: w("المدعوون", "Invited"), value: "180" }, { label: w("هل تكفي؟", "Is it enough?"), value: "?" }] },
+    title: w("خطة الحفل", "The wedding plan"), status: [w("يفصل الثابت عن المتغيّر", "Splitting fixed from per guest"), w("يحسب المواعيد", "Working out the dates"), w("الخطة جاهزة", "The plan is ready")],
+    rows: [{ label: w("التكلفة بهذا العدد", "Cost at this count"), value: "123,560", tone: "bad" }, { label: w("أكثر عدد تتحمله الميزانية", "The most the budget can take"), value: "168", tone: "ok" }, { label: w("طاولات الأهل والأصدقاء", "Tables for family and friends"), value: "8" }],
+    verdict: { tone: "warn", text: w("12 ضيفاً أقل تعيدك إلى الميزانية.", "12 fewer guests bring you back inside the budget.") },
+  },
+  TRAVEL_PLANNER: {
+    kind: "ledger", look: "aging", label: w("مثال متحرك: قائمة أماكن تتحول إلى رحلة مرتبة", "Moving example: a list of places becomes an ordered trip"),
+    paper: { title: w("قائمة الأماكن", "The list of places"), meta: MADE_UP, lines: [{ label: w("أماكن نريد زيارتها", "Places to visit"), value: "12" }, { label: w("أيام", "Days"), value: "3" }, { label: w("بأي ترتيب؟", "In what order?"), value: "?" }] },
+    title: w("الرحلة مرتبة", "The trip in order"), status: [w("يقرأ ساعات العمل", "Reading opening hours"), w("يجمع القريب مع القريب", "Putting near with near"), w("كل يوم جاهز", "Every day is ready")],
+    rows: [{ label: w("أماكن بترتيب القائمة", "Places down the list"), value: "10", tone: "bad" }, { label: w("أماكن بعد الترتيب", "Places after ordering"), value: "12", tone: "ok" }, { label: w("دقائق أقل في الطريق", "Fewer minutes on the road"), value: "38", tone: "ok" }],
+    verdict: { tone: "ok", text: w("الأماكن الاثنا عشر كلها في ثلاثة أيام، ومع ذلك وقت أقل في الطريق.", "All twelve places in three days, and still less time on the road.") },
+  },
+  FOLLOW_UP_MANAGER: {
+    kind: "ledger", look: "alerts", label: w("مثال متحرك: قائمة عملاء تتحول إلى متابعات اليوم", "Moving example: a customer list becomes today's follow-ups"),
+    paper: { title: w("دفتر العملاء", "The customer book"), meta: MADE_UP, lines: [{ label: w("عملاء مفتوحون", "Open customers"), value: "12" }, { label: w("قيمتهم", "What they are worth"), value: "180,400" }, { label: w("من أكلم اليوم؟", "Who do I call today?"), value: "?" }] },
+    title: w("متابعات اليوم", "Today's follow-ups"), status: [w("يحسب دور كل عميل", "Working out who is due"), w("يرتّب الأهم أولاً", "Putting what matters first"), w("القائمة جاهزة", "The list is ready")],
+    rows: [{ label: w("رسائل اليوم", "Messages today"), value: "5", tone: "ok" }, { label: w("متابعات تأخرت", "Follow-ups running late"), value: "4", tone: "bad" }, { label: w("قيمة المتأخر", "Worth of the late ones"), value: "59,400", tone: "warn" }],
+    verdict: { tone: "ok", text: w("ابدأ بمن حدّد لك هذا اليوم، ثم بالأكبر قيمة.", "Start with whoever named today, then the largest amount.") },
+  },
+  RECRUITMENT_ASSISTANT: {
+    kind: "bars", label: w("مثال متحرك: متقدمون يُرتبون بحسب الشروط", "Moving example: applicants ranked by the needs"),
+    paper: { title: w("ثمانية طلبات توظيف", "Eight applications"), meta: MADE_UP, lines: [{ label: w("خبرة المبيعات", "Sales experience"), value: "5" }, { label: w("قيادة فريق", "Leading a team"), value: "3" }, { label: w("من أقابل أولاً؟", "Who do I meet first?"), value: "?" }] },
+    title: w("ترتيب المتقدمين", "The applicants, ranked"), status: [w("يقيس كل شرط", "Measuring each need"), w("يستبعد من ينقصه شرط لازم", "Setting aside who lacks a must"), w("الترتيب وسببه", "The order and why")],
+    bars: [{ label: w("متقدم 4", "Applicant 4"), value: 95 }, { label: w("متقدم 1", "Applicant 1"), value: 84 }, { label: w("متقدم 2", "Applicant 2"), value: 70, tone: "warn" }],
+    verdict: { tone: "ok", text: w("ابدأ بمتقدم 4، واسأله عن الإنجليزية: هي أضعف ما عنده.", "Start with applicant 4 and ask about English: it is their weakest need.") },
+  },
+  CV_STUDIO: {
+    kind: "ledger", look: "figures", label: w("مثال متحرك: سيرة تُقارن بوظيفة", "Moving example: a CV compared with a job"),
+    paper: { title: w("سيرة محاسب", "An accountant's CV"), meta: MADE_UP, lines: [{ label: w("وظائف سابقة", "Past jobs"), value: "3" }, { label: w("إنجازات مكتوبة", "Achievements written"), value: "7" }, { label: w("هل تناسب «محلل مالي»؟", "Does it suit “financial analyst”?"), value: "?" }] },
+    title: w("السيرة أمام الوظيفة", "The CV against the job"), status: [w("يقرأ المطالب", "Reading the needs"), w("يرتّب السطور", "Ordering the lines"), w("النتيجة جاهزة", "The result is ready")],
+    rows: [{ label: w("مطالب تثبتها السيرة", "Needs the CV proves"), value: "2", tone: "ok" }, { label: w("مذكورة بلا دليل", "Listed with no proof"), value: "2", tone: "warn" }, { label: w("ليست في السيرة", "Not in the CV"), value: "1", tone: "bad" }],
+    verdict: { tone: "warn", text: w("ينقصها مطلب أساسي واحد: لا نكتبه عنك، بل نخبرك به.", "One main need is missing: we do not write it for you, we tell you.") },
+  },
+  EXAM_BUILDER: {
+    kind: "ledger", look: "stamp", label: w("مثال متحرك: خطة اختبار تتحول إلى ثلاثة نماذج", "Moving example: an exam plan becomes three versions"),
+    paper: { title: w("خطة الاختبار", "The exam plan"), meta: MADE_UP, lines: [{ label: w("أسئلة", "Questions"), value: "11" }, { label: w("مواضيع", "Topics"), value: "4" }, { label: w("نماذج مختلفة؟", "Different versions?"), value: "?" }] },
+    title: w("النماذج الثلاثة", "The three versions"), status: [w("يكتب الأسئلة", "Writing the questions"), w("يحسب الإجابات", "Working out the answers"), w("النماذج جاهزة", "The versions are ready")],
+    rows: [{ label: w("أسئلة مختلفة في النماذج", "Different questions in all"), value: "33", tone: "ok" }, { label: w("درجة كل نموذج", "Marks in each version"), value: "21", tone: "ok" }, { label: w("أسئلة مكررة", "Repeated questions"), value: "0", tone: "ok" }],
+    verdict: { tone: "ok", text: w("الدرجات والوقت نفسها في كل نموذج، والأرقام مختلفة.", "The same marks and time in each version, with different numbers.") },
+  },
+  TEACHER_KIT: {
+    kind: "columns", label: w("مثال متحرك: درجات فصل تتحول إلى حصة الغد", "Moving example: a class's marks become tomorrow's lesson"),
+    paper: { title: w("كشف الدرجات", "The mark sheet"), meta: MADE_UP, lines: [{ label: w("طلاب", "Pupils"), value: "20" }, { label: w("مهارات", "Skills"), value: "5" }, { label: w("ماذا أعيد شرحه؟", "What do I teach again?"), value: "?" }] },
+    title: w("إتقان كل مهارة", "Mastery of each skill"), status: [w("يقرأ الدرجات", "Reading the marks"), w("يبحث عن الأضعف", "Finding the weakest"), w("خطة الغد جاهزة", "Tomorrow's plan is ready")],
+    bars: [{ label: w("لفظية", "Word problems"), value: 45, tone: "bad" }, { label: w("نسبة", "Percent"), value: 47, tone: "bad" }, { label: w("كسور", "Fractions"), value: 60, tone: "warn" }, { label: w("جمع", "Addition"), value: 79 }, { label: w("أشكال", "Shapes"), value: 88 }],
+    kpis: DASH_KPIS({ label: w("يحتاجون شرح النسبة", "Need percent taught"), value: "12", tone: "bad" }, { label: w("دقائق الشرح", "Teaching minutes"), value: "20" }, { label: w("مجموعات", "Groups"), value: "5" }),
+    verdict: { tone: "warn", text: w("اشرح النسبة للجميع، واجلس مع تسعة طلاب في المسائل اللفظية.", "Teach percent to everyone, and sit with nine pupils on word problems.") },
+  },
+  VIEWER_3D: {
+    kind: "tiles", label: w("مثال متحرك: فيلا تُفتح غرفة غرفة", "Moving example: a villa opened room by room"),
+    paper: { title: w("مخطط الفيلا", "The villa's plan"), meta: MADE_UP, lines: [{ label: w("أدوار", "Floors"), value: "2" }, { label: w("مساحة الدور", "One floor's area"), value: "140" }, { label: w("كيف تبدو؟", "What will it look like?"), value: "?" }] },
+    title: w("المجسم الحي", "The live model"), status: [w("يبني الجدران", "Raising the walls"), w("يفصل الأدوار", "Lifting the floors apart"), w("المس أي غرفة", "Tap any room")],
+    bars: [{ label: w("المجلس: 33 م²", "Majlis: 33 m²"), value: 100 }, { label: w("المطبخ: 28 م²", "Kitchen: 28 m²"), value: 100 }, { label: w("المدخل: 27 م²", "Entrance: 27 m²"), value: 100 }, { label: w("الطعام: 24 م²", "Dining: 24 m²"), value: 100 }],
+    verdict: { tone: "ok", text: w("كل مساحة محسوبة من أبعاد المجسم نفسه.", "Every area is worked out from the model's own dimensions.") },
+  },
+  SUPPORT_AGENT: {
+    kind: "chat", label: w("مثال متحرك: عميلة تطلب استرجاعاً فيُجاب من السياسة", "Moving example: a customer asks for a return and is answered from the rules"),
+    title: w("خدمة العملاء", "Customer support"), status: [w("يقرأ الطلب 1041", "Reading order 1041"), w("يطبّق سياسة 7 أيام", "Applying the 7-day rule"), w("بدأ الاسترجاع", "Return started")],
+    chat: [{ from: "team", text: w("أريد استرجاع الفستان", "I want to return the dress") }, { from: "bot", text: w("نعم، بقي لك يومان. بدأت الطلب.", "Yes, you have 2 days left. I started it.") }, { from: "team", text: w("والعطر المفتوح؟", "And the opened perfume?") }, { from: "bot", text: w("لا، المفتوح لا يُسترجع حسب السياسة.", "No, opened items are not returned under the rules.") }],
+    verdict: { tone: "ok", text: w("36 من 49 سؤالاً تنتهي وحدها، و13 تذهب إلى موظفك.", "36 of 49 questions settle alone, and 13 go to your staff.") },
+  },
+  MEETING_TO_ACTION: {
+    kind: "ledger", look: "checklist", label: w("مثال متحرك: نص اجتماع يتحول إلى مهام", "Moving example: a meeting's text becomes tasks"),
+    paper: { title: w("نص الاجتماع", "The meeting's text"), meta: MADE_UP, lines: [{ label: w("سطور قيلت", "Lines said"), value: "12" }, { label: w("حضور", "People"), value: "4" }, { label: w("من يفعل ماذا؟", "Who does what?"), value: "?" }] },
+    title: w("المحضر", "The minutes"), status: [w("يبحث عن الوعود", "Looking for promises"), w("أنت تؤكد", "You confirm"), w("المهام جاهزة", "The tasks are ready")],
+    rows: [{ label: w("مهام", "Tasks"), value: "4", tone: "ok" }, { label: w("قرارات", "Decisions"), value: "2", tone: "ok" }, { label: w("مهام ينقصها موعد", "Tasks with no day"), value: "1", tone: "warn" }],
+    verdict: { tone: "warn", text: w("طلبية المورد بلا موعد: حدده قبل أن تنسى.", "The supplier order has no day: set one before it is forgotten.") },
+  },
+  // four made-up answers, counted by the tool's own report (held to it by shared/storeTryouts.test.ts)
+  INTERVIEW_SIMULATOR: {
+    kind: "bars", label: w("مثال متحرك: مقابلة تكشف أي جزء تنساه من إجابتك", "Moving example: an interview shows which part of your answer you forget"),
+    paper: { title: w("أربع إجابات قلتها", "Four answers you gave"), meta: MADE_UP, lines: [{ label: w("أسئلة", "Interview questions"), value: "4" }, { label: w("درجتك", "Your score"), value: "65" }, { label: w("ماذا أنسى دائماً؟", "What do I keep forgetting?"), value: "?" }] },
+    title: w("ما ذكرته في إجاباتك", "What your answers held"), status: [w("يسمع إجابتك", "Listening to your answer"), w("يسأل عن الناقص", "Asking for what is missing"), w("التقرير جاهز", "The report is ready")],
+    bars: [{ label: w("الموقف", "The situation"), value: 100 }, { label: w("ما فعلته أنت", "What you did"), value: 75 }, { label: w("النتيجة", "The result"), value: 50, tone: "warn" }, { label: w("رقم يثبتها", "A figure to prove it"), value: 25, tone: "bad" }],
+    verdict: { tone: "warn", text: w("ابدأ بالنتيجة: نصف إجاباتك لا تقول كيف انتهى الأمر.", "Start with the result: half your answers never say how it ended.") },
+  },
+  ENGLISH_COACH: {
+    kind: "quiz", label: w("مثال متحرك: تمرين إنجليزي يشرح السبب", "Moving example: an English exercise that explains why"),
+    title: w("تمرين اليوم", "Today's practice"), status: [w("سؤال من مستواك", "A question at your level"), w("إجابتك", "Your answer"), w("السبب في سطر", "Why, in one line")],
+    quiz: { sentence: "She is ___ engineer.", choices: ["a", "an", "the"], picked: "a", answer: "an", why: w("an: لأن engineer تبدأ بصوت متحرك.", "an: “engineer” starts with a vowel sound.") },
+    verdict: { tone: "ok", text: w("يعود إليك السؤال بعد قليل حتى تتقنه.", "The question comes back shortly until you have it.") },
+  },
+  // the figures of the tool's own ready example (client/public/tools/feasibility-builder, the car wash)
+  FEASIBILITY_BUILDER: {
+    kind: "ledger", look: "checklist", label: w("مثال متحرك: أرقام مشروع تتحول إلى حكم وسببه", "Moving example: a business's figures become a verdict and its reason"),
+    paper: { title: w("تقدير مغسلة سيارات", "A car wash on paper"), meta: MADE_UP, lines: [{ label: w("سيارات يومياً", "Cars a day"), value: "45" }, { label: w("المصاريف الثابتة شهرياً", "Fixed costs a month"), value: "36,770" }, { label: w("متى أسترد مالي؟", "When do I get my money back?"), value: "?" }] },
+    title: w("دراسة الجدوى", "The feasibility study"), status: [w("يحسب التعادل", "Working out break-even"), w("يمشي على 36 شهراً", "Walking 36 months"), w("الحكم وسببه", "The verdict and why")],
+    rows: [{ label: w("التعادل: سيارة يومياً", "Break-even: cars a day"), value: "37", tone: "ok" }, { label: w("شهر استرداد رأس المال", "Payback month"), value: "29", tone: "warn" }, { label: w("أدنى رصيد، في الشهر 5", "Lowest cash, in month 5"), value: "−14,622", tone: "bad" }],
+    verdict: { tone: "warn", text: w("ممكن لكن هامشه ضيّق: الاحتياطي لا يكفي أصعب شهر.", "Possible, but tight: the reserve does not cover the hardest month.") },
+  },
+  // the figures of the open try-out's own example (client/public/tools/collections/example.js), held to it by shared/collectionsPlan.test.ts
   COLLECTIONS: {
-    kind: "ledger", look: "aging", label: w("مثال متحرك: ترتيب المتأخرات حسب العمر وتجهيز التذكير", "Moving example: what is overdue sorted by age, with the reminder ready"),
-    paper: { title: w("كشف الفواتير المفتوحة", "Open invoices list"), meta: MADE_UP, lines: [{ label: w("عميل أ — فاتورة 114", "Customer A — inv. 114"), value: "48,000" }, { label: w("عميل ب — مستخلص 6", "Customer B — claim 6"), value: "120,500" }, { label: w("عميل ج — فاتورة 131", "Customer C — inv. 131"), value: "9,800" }] },
-    title: w("أعمار المتأخرات", "Overdue by age"), status: [w("يقرأ الفواتير", "Reading the invoices"), w("يرتّب حسب العمر", "Sorting by age"), w("التذكير جاهز", "Reminder ready")],
-    rows: [{ label: w("عميل ب — متأخر 94 يوماً", "Customer B — 94 days late"), value: "120,500", tone: "bad" }, { label: w("عميل أ — متأخر 41 يوماً", "Customer A — 41 days late"), value: "48,000", tone: "warn" }, { label: w("عميل ج — متأخر 12 يوماً", "Customer C — 12 days late"), value: "9,800" }],
-    verdict: { tone: "ok", text: w("رسالة التذكير لعميل ب جاهزة، وأنت من يرسلها.", "Customer B's reminder is ready, and you send it yourself.") },
+    kind: "ledger", look: "aging", label: w("مثال متحرك: كشف ذمم يتحول إلى قائمة اليوم ورسائلها", "Moving example: a receivables sheet becomes today's list, with its messages"),
+    paper: { title: w("كشف الذمم", "The receivables sheet"), meta: MADE_UP, lines: [{ label: w("إجمالي ما لم يُسدَّد", "Unpaid in all"), value: "158,062.50" }, { label: w("05/11/2026: مايو أم نوفمبر؟", "05/11/2026: May or November?"), value: "?" }, { label: w("من يُذكَّر اليوم؟", "Who gets a reminder today?"), value: "?" }] },
+    title: w("قائمة اليوم", "Today's list"), status: [w("يسأل عما لا يتضح", "Asking what isn't clear"), w("تؤكد ما قرأه", "You confirm what it read"), w("الرسائل جاهزة", "Messages ready")],
+    rows: [{ label: w("مثال الأفق: متأخر 52 يوماً", "Example Horizon: 52 days late"), value: "57,160", tone: "warn" }, { label: w("مثال القمة: متأخر 146 يوماً", "Example Summit: 146 days late"), value: "30,000", tone: "bad" }, { label: w("مثال النخبة: وعد ولم يسدد", "Example Elite: promised, not paid"), value: "10,125", tone: "bad" }],
+    verdict: { tone: "ok", text: w("4 رسائل جاهزة اليوم، وأنت من يرسلها.", "4 messages are ready today, and you send them yourself.") },
   },
   AUTOPILOT: {
     kind: "flow", label: w("مثال متحرك: مرفق بريد يُحفظ ويُرتّب في جدول", "Moving example: a mail attachment filed and laid out in a sheet"),
@@ -123,7 +258,7 @@ export const STAGES: Readonly<Record<string, StageSpec>> = {
     verdict: { tone: "warn", text: w("تعرف عند من كل طلب الآن، ويُنبَّه على المتأخر.", "You know who holds each request now, and what is overdue is flagged.") },
   },
   "TSL-CLOSEOUT": {
-    kind: "ledger", look: "checklist", label: w("مثال متحرك: ملاحظات تُقفل بصورة قبل التسليم", "Moving example: snags closed with a photo before handover"),
+    kind: "ledger", look: "checklist", photos: true, label: w("مثال متحرك: ملاحظات تُقفل بصورة قبل التسليم", "Moving example: snags closed with a photo before handover"),
     paper: { title: w("قائمة الملاحظات", "Snag list"), meta: MADE_UP, lines: [{ label: w("تشقق دهان — غرفة 2", "Paint crack — room 2"), value: "!" }, { label: w("باب لا يُغلق — المدخل", "Door won't close — entrance"), value: "!" }, { label: w("بلاط مكسور — المطبخ", "Broken tile — kitchen"), value: "!" }] },
     title: w("سجل الإقفال", "Close-out record"), status: [w("يجمع الملاحظات", "Gathering snags"), w("يقفل بالصور", "Closing with photos"), w("جاهز للتسليم", "Ready for handover")],
     rows: [{ label: w("تشقق دهان — مقفل بصورة", "Paint crack — closed with photo"), value: "✓", tone: "ok" }, { label: w("باب المدخل — مقفل بصورة", "Entrance door — closed with photo"), value: "✓", tone: "ok" }, { label: w("بلاط المطبخ — مفتوح", "Kitchen tile — open"), value: "1", tone: "bad" }],
@@ -201,7 +336,9 @@ export const STAGES: Readonly<Record<string, StageSpec>> = {
  * out as the result's lines, and its outcome as the verdict. It says only what its page already says. */
 export const fallbackStage = (pitch: StorePitch): StageSpec => ({
   kind: "flow", label: pitch.outcome, title: pitch.outcome,
-  status: [w("يعمل", "Working"), w("يعمل", "Working"), w("جاهز", "Ready")],
+  // coordinator, 2026-12-23: no «جاهز» on a picture of a tool that has not passed its quality card; the picture is an example and says so. Its rows
+  // are what comes out, with no figure, so it never calls them a result (site check, 2026-12-25)
+  status: [w("يقرأ المثال", "Reading the example"), w("يحسب", "Working it out"), w("ما تستلمه", "What you get")],
   nodes: pitch.how.slice(0, 3), rows: pitch.outputs.slice(0, 3).map(output => ({ label: output, value: "✓", tone: "ok" as const })),
   verdict: { tone: pitch.readiness === "live" ? "ok" : "warn", text: pitch.limits && pitch.readiness !== "live" ? pitch.limits : pitch.solution },
 });

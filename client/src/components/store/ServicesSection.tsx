@@ -1,0 +1,135 @@
+import { useLanguage } from "@/contexts/LanguageContext";
+import { trpc } from "@/lib/trpc";
+import { forBuyers } from "@shared/storeCatalog";
+import { AI_SERVICES, aiServicePath, LEAD_SERVICES, SERVICE_GROUPS, SERVICE_SPEEDS, SERVICES_PATH, STORE_SERVICES, serviceById, serviceGroupPath, serviceHalalas, servicePath, servicesOf, speedDays, speedHalalas, workingDays, type AiState, type ServiceGroupId, type ServiceSpeed, type StoreService } from "@shared/storeServices";
+import React from "react";
+import { Link } from "wouter";
+import { beforeAndWithVat, storeMoney, withVat } from "./money";
+import { serviceWords } from "./serviceWords";
+import "./services.css";
+
+// Owner, 2026-12-24 («جهّز قسم الخدمات»): the done-for-you services on the store's front, on a ground of their own so nobody takes them for the tools: seven
+// groups, each with its own picture and colour, every service with its two speeds side by side (price before and with VAT, working days), and a page where
+// it is ordered. The AI services show a state instead of a price: available, on quote or in development.
+
+type Rows = Parameters<typeof serviceHalalas>[1];
+/** The live price rows (an owner's change in the store's admin shows at once); while they load, or if they fail, the approved prices stand. */
+export function useServiceRows(): NonNullable<Rows> {
+  const prices = trpc.storeCommerce.storefront.useQuery(undefined, { staleTime: 60_000 });
+  return forBuyers({ items: (prices.isError ? [] : prices.data?.items ?? []) as unknown as (NonNullable<Rows>[number] & { tools?: unknown })[] }).items;
+}
+
+/** One speed of a service: its name, its price before and with VAT, and its working days. */
+export function SpeedFigures({ service, speed, rows }: { service: StoreService; speed: ServiceSpeed; rows: NonNullable<Rows> }) {
+  const { language } = useLanguage();
+  const t = serviceWords(language), halalas = speedHalalas(service, speed, rows);
+  return <><i>{t.speeds[speed]}</i><b>{storeMoney(halalas, language)}</b><small>{t.beforeVat}{language === "en" ? "," : "،"} {withVat(halalas, language)}</small><em>{workingDays(speedDays(service, speed), language)}</em></>;
+}
+/** The two speeds side by side, to read, on the front's list: the price before VAT, then the total with it. The service's own page has them to choose from
+ *  (SpeedChoice.tsx). */
+export function ServiceSpeeds({ service, rows }: { service: StoreService; rows: NonNullable<Rows> }) {
+  const { language } = useLanguage();
+  const t = serviceWords(language);
+  return <span className="sv-speeds" data-service-price={service.id}>{SERVICE_SPEEDS.map(speed => {
+    const halalas = speedHalalas(service, speed, rows);
+    return <span key={speed} data-speed={speed}><span className="sv-speed-hd"><i>{t.speeds[speed]}</i><em>{workingDays(speedDays(service, speed), language)}</em></span><b>{storeMoney(halalas, language)}</b><small>{withVat(halalas, language).replace(/^و/, "")}</small></span>;
+  })}</span>;
+}
+export function StateBadge({ state }: { state: AiState }) {
+  const { language } = useLanguage();
+  return <span className="sv-state" data-state={state}>{serviceWords(language).states[state]}</span>;
+}
+
+const lowest = (services: readonly StoreService[], rows: NonNullable<Rows>) => Math.min(...services.map(service => serviceHalalas(service, rows)));
+const AI_STATES: readonly AiState[] = ["open", "quote", "soon"];
+
+/** The groups as cards: the picture and the starting price always, every service with its two speeds where there is room (from 760 px). */
+export function ServiceGroups({ except }: { except?: ServiceGroupId }) {
+  const { language } = useLanguage();
+  const t = serviceWords(language);
+  const rows = useServiceRows();
+  return (
+    <div className="sv-groups" data-full={except ? undefined : ""}>
+      {SERVICE_GROUPS.filter(group => group.id !== except).map(group => {
+        const services = servicesOf(group.id), ai = group.id === "ai", low = ai ? 0 : lowest(services, rows), from = storeMoney(low, language);
+        return (
+          <article key={group.id} className="sv-group" data-service-group={group.id}>
+            <Link href={serviceGroupPath(group.id)} className="sv-group-hd" data-cta="service-group">
+              <picture>{group.id === "planning" && !except ? <source media="(min-width:1000px)" srcSet="/store/services/planning-wide.svg" width={1280} height={360} /> : null}<img src={`/store/services/${group.id}.svg`} alt="" width={320} height={180} loading="lazy" decoding="async" /></picture>
+              <span className="sv-group-text">
+                <strong>{group.title[language]}</strong>
+                <span>{group.line[language]}</span>
+                {ai ? <span className="sv-from sv-states">{AI_STATES.map(state => <span key={state} data-state={state}>{AI_SERVICES.filter(service => service.state === state).length} {t.byState[state]}</span>)}</span> : <span className="sv-from"><span className="sv-count">{t.count(services.length)}<i>{language === "en" ? ", " : "، "}</i></span>{language === "ur" ? `${from} ${services.length > 1 ? t.from : ""}`.trim() : `${services.length > 1 ? t.from : t.price} ${from}`} <small>{beforeAndWithVat(low, language)}</small></span>}
+              </span>
+            </Link>
+            {except ? null : (
+              <ul className="sv-rows">{ai ? AI_SERVICES.map(service => (
+                <li key={service.id}><Link href={aiServicePath(service)} data-ai-service={service.id}><span className="sv-name">{service.name[language]}</span><StateBadge state={service.state} /></Link></li>
+              )) : services.map(service => (
+                <li key={service.id}><Link href={servicePath(service)} data-service={service.id}><span className="sv-name">{service.name[language]}</span><ServiceSpeeds service={service} rows={rows} /></Link></li>
+              ))}</ul>
+            )}
+          </article>
+        );
+      })}
+    </div>
+  );
+}
+
+// one still line drawing per leading service, in its group's colour
+const LEAD_ART: Record<string, string> = {
+  automation: "M5 8h6M5 14h4M20 5v5h-5M20 10a8 8 0 1 0 1 6",
+  documents: "M4 3h8l4 4v5M4 3v18h6M7 9h5M7 13h3M13 14h9v7h-9zM13 17.5h9M17.5 14v7",
+  dashboards: "M3 4h20v15H3zM8 15v-4M13 15V8M18 15v-5M9 22h8",
+  "site-test": "M3 4h20v12h-7M3 4v12h5M3 8h20M12 18a4 4 0 1 0 0-.1M15 21l3 3",
+  "app-repair": "M7 2h12v22H7zM11 21h4M10 11l2.5 2.5L17 9",
+};
+/** The five services the store leads with: what comes out of each, and its lowest price before and with VAT or that it is priced on request. */
+export function LeadServices() {
+  const { language } = useLanguage();
+  const t = serviceWords(language);
+  const rows = useServiceRows();
+  return (
+    <ol className="sv-lead" aria-label={t.leadTitle}>{LEAD_SERVICES.map(lead => {
+      const from = lead.from?.map(id => serviceById(id)!), low = from ? lowest(from, rows) : 0, price = storeMoney(low, language);
+      return <li key={lead.id}><Link href={lead.path} data-lead={lead.id} data-service-group={lead.group}>
+        {lead.id === "documents" ? <img src="/store/services/documents-before-after.webp" alt={t.leadPicture} width={960} height={400} loading="lazy" decoding="async" /> : null}
+        <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d={LEAD_ART[lead.id]} fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        <span className="sv-lead-text"><strong>{lead.name[language]}</strong><span>{lead.line[language]}</span></span>
+        {from ? <span className="sv-from">{language === "ur" ? `${price} ${from.length > 1 ? t.from : ""}`.trim() : `${from.length > 1 ? `${t.from} ` : ""}${price}`} <small>{beforeAndWithVat(low, language)}</small></span> : <StateBadge state="quote" />}
+      </Link></li>;
+    })}</ol>
+  );
+}
+
+const CHECK = <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 9.5l4 4 8-9" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+export function ServiceFacts() {
+  const { language } = useLanguage();
+  return <ul className="sv-facts">{serviceWords(language).facts.map(fact => <li key={fact}>{CHECK}<span>{fact}</span></li>)}</ul>;
+}
+
+/** On a phone, where the store's first screen has no buttons: one line that leads to the services. */
+export function ServicesLink() {
+  const { language } = useLanguage();
+  const t = serviceWords(language);
+  const rows = useServiceRows();
+  const price = storeMoney(lowest(STORE_SERVICES, rows), language);
+  return <a href="#services" className="sv-hero-link" data-cta="hero-services-phone">{t.title}{language === "en" ? ", " : "، "}{language === "ur" ? `${price} ${t.from}` : `${t.from} ${price}`} {t.beforeVat}<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 4.5l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg></a>;
+}
+
+export function ServicesSection() {
+  const { language } = useLanguage();
+  const t = serviceWords(language);
+  return (
+    <section id="services" className="sv-band" data-section="services" aria-labelledby="services-title"><div className="sl-wrap">
+      <div className="sv-band-hd">
+        <div><h2 id="services-title" className="sl-h2">{t.title}</h2><p className="sl-h2-line">{t.line}</p></div>
+        <Link href={`${SERVICES_PATH}#order`} className="sl-btn sl-btn-main" data-cta="order-service">{t.order}</Link>
+      </div>
+      <ServiceFacts />
+      <LeadServices />
+      <h3 className="sv-all">{t.everything}</h3>
+      <ServiceGroups />
+    </div></section>
+  );
+}

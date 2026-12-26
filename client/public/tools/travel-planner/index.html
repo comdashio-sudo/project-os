@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="dk-boot" data-family="careers" data-own="closed">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Travel Planner · DASHIO</title>
+<link rel="preload" href="../kit/fonts/plex-ar-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../kit/fonts/plex-ar-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../kit/kit.css">
+<link rel="stylesheet" href="../kit/tryout.css">
+<style>
+.top{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(300px,1fr);gap:18px;align-items:start}
+@media(max-width:960px){.top{grid-template-columns:minmax(0,1fr)}}
+.verdict{font-size:clamp(20px,3vw,28px);font-weight:700;line-height:1.4;margin-bottom:14px;color:var(--good)}
+.verdict small{display:block;font-size:15px;font-weight:400;color:var(--ink2);margin-top:6px;line-height:1.7}
+.map{width:100%;height:auto;border-radius:14px;background:#0d2038;display:block}
+.map text{font:700 15px "IBM Plex Sans",sans-serif;text-anchor:middle;dominant-baseline:central}
+.map path{fill:none;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.map [data-dim]{opacity:.22}
+.dtabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.dtabs button{border-color:var(--c)}.dtabs button[aria-pressed=true]{background:var(--c);color:#0B1A2E;font-weight:700}
+.line{list-style:none;padding:0;margin:0;display:grid}
+.line li{display:grid;grid-template-columns:74px 26px minmax(0,1fr);gap:10px;align-items:start;padding-bottom:14px;position:relative;line-height:1.5}
+.line li>b{font-variant-numeric:tabular-nums;font-size:14px;font-weight:600;padding-top:2px}
+.line li>i{width:26px;height:26px;border-radius:50%;display:grid;place-content:center;background:var(--c);color:#0B1A2E;font-style:normal;font-weight:700;font-size:14px;z-index:1}
+.line li::before{content:"";position:absolute;inset-inline-start:96px;top:4px;bottom:-4px;width:2px;background:var(--line2)}.line li:last-child::before{display:none}
+.line li[data-soft]>i{background:var(--deep);color:var(--ink2);border:1px solid var(--line2)}
+.line small{display:block;color:var(--mut);font-size:13.5px}
+.pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:8px}
+.pick button{display:grid;gap:2px;text-align:start;justify-content:stretch;border-radius:var(--r-m);padding:9px 12px;line-height:1.4;white-space:normal;opacity:.62}
+.pick button[aria-pressed=true]{border-color:var(--fam);background:var(--deep);opacity:1}
+.pick small{color:var(--mut);font-size:12.5px;font-weight:400}.pick [data-out]{border-color:var(--bad)}
+.stps{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:16px 0 0}
+</style>
+</head>
+<body>
+<header id="dk-top"></header>
+<main class="wrap">
+  <section class="hero">
+    <div><p class="eyebrow" data-t="eyebrow"></p><h1 data-t-html="h1"></h1><p class="lead" data-t="lead"></p></div>
+  </section>
+  <section class="card"><p class="verdict" id="verdict" role="status"></p><div class="kpis" id="kpis"></div><div class="stps" id="stps"></div></section>
+  <div class="top" style="margin-top:18px">
+    <section class="card"><h2 data-t="mapT"></h2><p class="sub" data-t="mapS" style="margin-bottom:12px"></p><svg class="map" id="map" viewBox="0 0 640 520" role="img"></svg></section>
+    <section class="card"><div class="dtabs" id="tabs"></div><ol class="line" id="line"></ol></section>
+  </div>
+  <section class="card" style="margin-top:18px"><h2 data-t="pickT"></h2><p class="sub" data-t="pickS" style="margin-bottom:12px"></p><div class="pick" id="pick"></div>
+    <div class="row" style="margin-top:16px"><button type="button" id="reset" data-t="reset"></button><button type="button" class="lock" data-t="own"></button></div></section>
+  <section class="section how"><h2 data-t="howT"></h2><ol><li><b data-t="how1"></b><span data-t="how1b"></span></li><li><b data-t="how2"></b><span data-t="how2b"></span></li><li><b data-t="how3"></b><span data-t="how3b"></span></li></ol><p class="note" data-t="honest"></p></section>
+</main>
+<footer id="dk-foot"></footer>
+<script src="../kit/kit.js"></script>
+<script src="../kit/tryout.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

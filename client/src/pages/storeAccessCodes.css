@@ -1,0 +1,8 @@
+/* The free-access code pages only (/store-admin/codes, /redeem), loaded with them: the start-up stylesheet has no room (scripts/perf-budget.json). */
+.ac-side{direction:rtl}
+.ac-date{color-scheme:dark}
+.ac-code{letter-spacing:.05em}
+@media (min-width:640px){.ac-fit{width:fit-content}}
+/* a tool's whole name on a phone: the choice takes a second line instead of ending in dots */
+[data-page="store-access-codes"] [role="combobox"]{height:auto}
+[data-page="store-access-codes"] [role="combobox"]>span:first-child{white-space:normal;overflow:visible}
