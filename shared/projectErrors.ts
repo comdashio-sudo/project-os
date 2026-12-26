@@ -216,6 +216,7 @@ export const projectErrorMessages = {
   PROJECT_OS_STORE_TRANSFER_ALREADY_RECORDED: { ar: "هذا التحويل مسجّل من قبل، ولم يُسجَّل مرة ثانية.", en: "This transfer is already recorded; nothing was recorded twice.", ur: "یہ منتقلی پہلے سے درج ہے؛ دوبارہ درج نہیں ہوئی۔" },
   PROJECT_OS_STORE_LEAD_TOO_MANY: { ar: "أرسلت طلبات كثيرة في وقت قصير. حاول بعد عشر دقائق.", en: "Too many requests in a short time. Try again in ten minutes.", ur: "کم وقت میں بہت زیادہ درخواستیں۔ دس منٹ بعد کوشش کریں۔" },
   PROJECT_OS_STORE_LEAD_BAD_PHONE: { ar: "اكتب رقم جوال صحيحاً، مثل 05xxxxxxxx.", en: "Enter a valid mobile number, such as 05xxxxxxxx.", ur: "درست موبائل نمبر لکھیں، جیسے 05xxxxxxxx۔" },
+  PROJECT_OS_STORE_SAMPLE_CLOSED: { ar: "انتهى عرض العينة المجانية. يمكنك طلب الخدمة بسعرها.", en: "The free sample offer has ended. You can order the service at its price.", ur: "مفت نمونے کی پیشکش ختم ہو گئی۔ آپ سروس اس کی قیمت پر منگوا سکتے ہیں۔" },
   PROJECT_OS_STORE_LEAD_NOT_SENT: { ar: "لم يصل طلبك الآن. راسلنا على TikTok ‎@dashio.sa ونرد عليك.", en: "Your request did not go through just now. Message us on TikTok @dashio.sa and we will reply.", ur: "آپ کی درخواست ابھی نہیں پہنچی۔ TikTok پر ‎@dashio.sa کو پیغام بھیجیں۔" },
   PROJECT_OS_TEST_PAYMENT_DISABLED: { ar: "الدفع التجريبي غير متاح في هذه البيئة.", en: "Test payment is not available in this environment.", ur: "اس ماحول میں ٹیسٹ ادائیگی دستیاب نہیں۔" },
   PROJECT_OS_PROFILE_IMAGE_INVALID: {

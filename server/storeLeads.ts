@@ -10,6 +10,7 @@ import { logError, logWarn } from "./_core/logger";
 import { mailerFromEnv } from "./emailNotifications";
 import { newLeadRef, sendLeadConfirmation } from "./leadConfirmation";
 import { latinDigits } from "../shared/latinDigits";
+import { FREE_SAMPLE, freeSampleOpen, isFreeSample } from "../shared/freeSample";
 import { STORE_ITEMS } from "../shared/storeCatalog";
 import { aiServiceById, serviceById, speedDays, speedHalalas, workingDays, type ServiceSpeed } from "../shared/storeServices";
 import { validPostCode } from "../shared/postCode";
@@ -62,9 +63,10 @@ export function buildLeadEmail(lead: { name: string; phone?: string | null; emai
   // a done-for-you service (owner, 2026-12-24, /services) by its Arabic name, the chosen speed first; the price and days of that speed follow, so the answer
   // can be written from the mail. An AI service on quote has no price to state, and one in development only wants to be told when it opens.
   const service = serviceById(lead.product), ai = service ? null : aiServiceById(lead.product), speed = lead.speed ?? "normal";
-  const named = service ?? ai ? `خدمة: ${(service ?? ai)!.name.ar}` : STORE_ITEMS.find(item => item.id === lead.product)?.name.ar;
+  const free = isFreeSample(lead.product);
+  const named = free ? FREE_SAMPLE.name.ar : service ?? ai ? `خدمة: ${(service ?? ai)!.name.ar}` : STORE_ITEMS.find(item => item.id === lead.product)?.name.ar;
   const product = lead.product === STORE_LEAD_GENERAL ? "المتجر عموماً" : named ? `${named} (${lead.product})` : lead.product;
-  const first = service ? `${SPEED_LABEL[speed]} — ` : ai?.state === "soon" ? "تنبيه عند الفتح — " : ai ? `عرض سعر، ${SPEED_LABEL[speed]} — ` : "";
+  const first = free ? "عينة مجانية — " : service ? `${SPEED_LABEL[speed]} — ` : ai?.state === "soon" ? "تنبيه عند الفتح — " : ai ? `عرض سعر، ${SPEED_LABEL[speed]} — ` : "";
   const subject = oneLine(`مهتم جديد في متجر داشيو: ${first}${product} — ${lead.name}`).slice(0, 180);
   const price = service ? speedHalalas(service, speed, rows) : 0;
   const lines = [
@@ -73,6 +75,7 @@ export function buildLeadEmail(lead: { name: string; phone?: string | null; emai
     lead.email ? `البريد: ${lead.email}` : "",
     lead.phone ? `الجوال${lead.email ? "" : " أو واتساب"}: +${lead.phone}` : "",
     `المنتج: ${product}`,
+    free ? `عينة مجانية: بلا سعر ولا التزام، حتى ${FREE_SAMPLE.invoices} فواتير بشكل واحد ونص مطبوع، والنتيجة خلال يومي عمل من وصولها. عينة واحدة لكل منشأة: تأكد أنه لم يأخذها قبل ذلك.` : "",
     service ? `السرعة: ${SPEED_LABEL[speed]}` : "",
     service ? `السعر المعتمد: ${riyals(price)} قبل الضريبة، و${riyals(price + Math.round((price * 15) / 100))} شامل الضريبة، والمدة ${workingDays(speedDays(service, speed), "ar")} من الدفع واكتمال الملفات` : "",
     ai?.state === "soon" ? "الخدمة قيد التطوير: يريد أن نخبره حين تُفتح، ولم يطلب عملاً." : ai ? `السرعة: ${SPEED_LABEL[speed]}. السعر بعرض مكتوب بعد فهم النطاق، ولا سعر معتمد لها.` : "",
@@ -109,6 +112,8 @@ export async function submitStoreLead(raw: StoreLeadInput, address: string, env:
   const phone = input.phone ? normalizeLeadPhone(input.phone) : null;
   // a number that is not one is refused, and so is a request that leaves neither a number nor an address
   if (input.phone ? !phone : !input.email) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_STORE_LEAD_BAD_PHONE" });
+  // a page left open past the offer's end, or after it was closed: said plainly, and nothing is promised by mail
+  if (isFreeSample(input.product) && !freeSampleOpen(now, env as { STORE_FREE_SAMPLE?: string })) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_STORE_SAMPLE_CLOSED" });
   const rows = await priceRowsFor(input.product);
   await sendToOwner(to => buildLeadEmail({ name: input.name, phone, email, product: input.product, message: input.message, language: input.language, page: input.page, speed: input.speed, post, ref }, to, now, rows), env, "lead");
   // only after the request has reached the store: the visitor is never told «we received it» for one that did not arrive

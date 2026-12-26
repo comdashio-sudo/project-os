@@ -135,6 +135,12 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
     if (!got.ok() || (await got.body()).length < 15_000) fail(at("documents"), `${href} answers ${got.status()}`);
   }
   if (!/\b199\b/.test(await page.locator("[data-order=form] .sv-chosen").innerText())) fail(at("documents"), "the form does not hold the service");
+  // «أول 5 فواتير مجاناً» (shared/freeSample.ts, until January 4, 2027): the offer, the form opened on it, and the page after sending
+  if (await page.locator("[data-cta=free-sample]").count()) {
+    await page.locator("[data-section=free-sample]").screenshot({ path: file("43-free-sample") });
+    await page.locator("[data-cta=free-sample]").click(); await settle(); await look("free-sample-form");
+    await page.locator("[data-order=form]").screenshot({ path: file("44-free-sample-form") });
+  } else if (Date.now() < Date.parse("2027-01-04T21:00:00Z")) fail(at("documents"), "the free sample is not offered");
   // sending with fields missing, on the store's three request forms: the first one, its label and the words beside it stand on the screen under the header,
   // with the cursor in it, and nothing is sent
   const missing = async (step, form, field) => {
