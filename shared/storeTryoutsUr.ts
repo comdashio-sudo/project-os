@@ -2,6 +2,23 @@
 // tools of shared/storeCatalog.ts, keyed by their exact English like the rest of the store's dictionary (storeMarketingUr.ts, which spreads this file in), so it
 // arrives only for an Urdu reader. A text missing here fails shared/storeMarketingUr.test.ts.
 export const TRYOUTS_UR: Record<string, string> = {
+  // Deck Builder (2026-12-25)
+  "Deck Builder": "ڈیک بلڈر",
+  "Fill in the monthly tracking template and download a PowerPoint for your management, its figures checked across sheets before they are shown": "ماہانہ ٹریکنگ ٹیمپلیٹ بھریں اور اپنی انتظامیہ کے لیے PowerPoint ڈاؤن لوڈ کریں، جس کے اعداد دکھانے سے پہلے شیٹوں میں جانچے جاتے ہیں",
+  "The file checked first, by sheet and cell": "پہلے فائل کی جانچ، شیٹ اور خانے کے ساتھ",
+  "A PowerPoint whose charts you edit inside it": "ایسا PowerPoint جس کے چارٹ آپ اسی کے اندر بدلتے ہیں",
+  "The decision asked for and what each option does": "مطلوبہ فیصلہ اور ہر متبادل کا اثر",
+  "Moving example: the tracking template checked before the deck, and the cell with a problem named": "متحرک مثال: پریزنٹیشن سے پہلے ٹریکنگ ٹیمپلیٹ کی جانچ، اور مسئلے والے خانے کی نشاندہی",
+  "Project data": "پروجیکٹ کا ڈیٹا",
+  "Cost budget": "لاگت کا بجٹ",
+  "Data date": "ڈیٹا کی تاریخ",
+  "Contract value: typed as words": "معاہدے کی مالیت: الفاظ میں لکھی گئی",
+  "File check before the deck": "پریزنٹیشن سے پہلے فائل کی جانچ",
+  "Reading the template's sheets": "ٹیمپلیٹ کی شیٹیں پڑھ رہا ہے",
+  "Checking every cell": "ہر خانہ جانچ رہا ہے",
+  "1 problem": "1 مسئلہ",
+  "Contract value is not a number": "معاہدے کی مالیت عدد نہیں",
+  "“Contract value” in cell B6 must be a number. Fix it and upload the file again, and the deck is built.": "خانہ B6 میں «معاہدے کی مالیت» عدد ہونی چاہیے۔ اسے درست کریں اور فائل دوبارہ اپ لوڈ کریں، تو پریزنٹیشن بن جائے گی۔",
   "A cover letter from your own lines, for the same job": "آپ کی اپنی سطروں سے اسی نوکری کے لیے خط",
   "Books your customers at a time that really works, and rearranges the day when someone is away or cancels": "آپ کے گاہکوں کی بکنگ ایسے وقت پر کرتا ہے جو واقعی موزوں ہو، اور کوئی ملازم غیر حاضر ہو یا اپائنٹمنٹ منسوخ ہو تو دن دوبارہ ترتیب دیتا ہے",
   "Bookings that never clash": "بکنگ جو کبھی نہ ٹکرائے",

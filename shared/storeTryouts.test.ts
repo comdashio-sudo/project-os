@@ -59,8 +59,8 @@ describe("the try-outs in the store", () => {
     expect(app).toContain("sahl.io"); expect(app + pitch.covers!.ar).not.toMatch(/حسب كتاب الوزارة/);
   });
   // coordinator, 2026-12-25: the frozen version 2026-12-25c (quality: 3,156 figures, none wrong) opens for a free try; sale is refused by the server (SALE_HELD)
-  it("opens only the ones that passed; Life Budget in the version that was checked, with nothing sent from its page and no claim over an AI", () => {
-    expect(TRYOUTS.filter(item => item.open).map(item => item.id).sort()).toEqual(["BOOKING_AGENT", "CV_STUDIO", "EXAM_BUILDER", "LIFE_BUDGET", "SHIFT_PLANNER"]);
+  it("opens only the ones that passed (the Deck Builder's checked version is held in shared/deckBuilder.test.ts); Life Budget in the version that was checked, with nothing sent from its page and no claim over an AI", () => {
+    expect(TRYOUTS.filter(item => item.open).map(item => item.id).sort()).toEqual(["BOOKING_AGENT", "CV_STUDIO", "DECK_BUILDER", "EXAM_BUILDER", "LIFE_BUDGET", "SHIFT_PLANNER"]);
     const dir = "client/public/tools/life-budget", text = (file: string) => readFileSync(`${dir}/${file}`, "utf8"), sha = (file: string) => createHash("sha256").update(readFileSync(`${dir}/${file}`)).digest("hex").slice(0, 12);
     expect([sha("engine.js"), sha("sheet.js")]).toEqual(["fb2cc6120a04", "55e04ea74d08"]); // the arithmetic and the Excel writer that were checked
     for (const file of ["app.js", "engine.js", "sheet.js"]) expect(text(file), file).not.toMatch(/fetch\(|XMLHttpRequest|sendBeacon|WebSocket|new Image/);

@@ -24,7 +24,9 @@ const ARABIC_SCRIPT = /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/;
 const EXERCISE = /She is ___ engineer\.|an: «engineer»/g;
 const latinWords = (text: string) => text.replace(EXERCISE, "").match(/[A-Za-z][A-Za-z0-9]*/g) ?? [];
 /** Unknown Latin words (a single letter, as in a unit code "A-12", is a symbol). */
-const foreign = (text: string) => latinWords(text).filter(word => word.length > 1 && !LATIN_ALLOWED.has(word));
+/** A spreadsheet cell's address (B6, AA12) is a symbol, the same in every language: the Deck Builder names the cell with a problem. */
+const CELL = /^[A-Z]{1,3}[0-9]+$/;
+const foreign = (text: string) => latinWords(text).filter(word => word.length > 1 && !LATIN_ALLOWED.has(word) && !CELL.test(word));
 /** A text made only of allowed Latin names, figures and symbols is the same in every language («IRR», «Gmail», «VAT 15%»). */
 const neutral = (text: string) => !ARABIC_SCRIPT.test(text) && foreign(text).length === 0;
 

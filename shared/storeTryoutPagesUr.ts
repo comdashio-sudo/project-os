@@ -1,6 +1,19 @@
 // The Urdu of the product pages' own words (shared/storeTryoutPages.ts), keyed by their exact English like the rest of the store's dictionary
 // (storeMarketingUr.ts spreads this file in), so it arrives only for an Urdu reader. A text missing here fails shared/storeMarketingUr.test.ts.
 export const TRYOUT_PAGES_UR: Record<string, string> = {
+  // Deck Builder (2026-12-25)
+  "The monthly status report takes a day of copying into PowerPoint, and a figure that disagrees between two sheets reaches management unnoticed.": "ماہانہ صورتِ حال کی رپورٹ PowerPoint میں نقل کرنے میں ایک دن لیتی ہے، اور دو شیٹوں میں مختلف ایک عدد کسی کی نظر میں آئے بغیر انتظامیہ تک پہنچ جاتا ہے۔",
+  "Download the Excel template, fill it with your project's data, then upload it. The tool reads that template only, names the cell with a problem, asks what your file leaves unclear, then builds a deck with the decision asked for, cash, risks and next steps. The file is read and the deck built inside your browser.": "Excel ٹیمپلیٹ ڈاؤن لوڈ کریں، اسے اپنے پروجیکٹ کے ڈیٹا سے بھریں، پھر اپ لوڈ کریں۔ ٹول صرف یہی ٹیمپلیٹ پڑھتا ہے، مسئلے والے خانے کی نشاندہی کرتا ہے، جو بات آپ کی فائل سے واضح نہ ہو وہ پوچھتا ہے، پھر مطلوبہ فیصلے، نقدی، خطرات اور اگلے اقدامات کے ساتھ پریزنٹیشن بناتا ہے۔ فائل آپ کے براؤزر کے اندر پڑھی جاتی ہے اور پریزنٹیشن وہیں بنتی ہے۔",
+  "For project managers, PMOs and planning engineers, and anyone who presents a monthly status report.": "پروجیکٹ مینیجرز، PMO اور پلاننگ انجینئرز کے لیے، اور ہر اس شخص کے لیے جو ماہانہ صورتِ حال کی رپورٹ پیش کرتا ہے۔",
+  "Download the template or try the example": "ٹیمپلیٹ ڈاؤن لوڈ کریں یا مثال آزمائیں",
+  "Upload your file and confirm what the tool read": "اپنی فائل اپ لوڈ کریں اور ٹول کی پڑھی ہوئی بات کی تصدیق کریں",
+  "Download the first 5 slides free": "پہلی 5 سلائیڈیں مفت ڈاؤن لوڈ کریں",
+  "Is my file uploaded to a server?": "کیا میری فائل کسی سرور پر اپ لوڈ ہوتی ہے؟",
+  "No. The file is read and the deck built inside your browser, and your file is not sent anywhere.": "نہیں۔ فائل آپ کے براؤزر کے اندر پڑھی جاتی ہے اور پریزنٹیشن وہیں بنتی ہے، اور آپ کی فائل کہیں نہیں بھیجی جاتی۔",
+  "Does it read any Excel file?": "کیا یہ کوئی بھی Excel فائل پڑھتا ہے؟",
+  "No. It reads our template only. Any other file is refused with the reason, and no figure is guessed from it.": "نہیں۔ یہ صرف ہمارا ٹیمپلیٹ پڑھتا ہے۔ کوئی اور فائل وجہ کے ساتھ رد کر دی جاتی ہے، اور اس سے کوئی عدد اندازے سے نہیں لیا جاتا۔",
+  "What does the free try give me?": "مفت آزمائش مجھے کیا دیتی ہے؟",
+  "The whole deck on screen, and the first 5 slides to download, watermarked. Sale is not open yet.": "پوری پریزنٹیشن اسکرین پر، اور پہلی 5 سلائیڈیں ڈاؤن لوڈ کے لیے، واٹر مارک کے ساتھ۔ فروخت ابھی نہیں کھلی۔",
   "Two Word files you can edit: the pupils' papers ready to print with their drawings, one for each version or each name, and the teacher's file with every paper's answers and what each wrong choice means. Every exam carries a number that brings it back as it was.": "دو Word فائلیں جنہیں آپ بدل سکتے ہیں: طلبہ کے پرچے ڈرائنگ سمیت پرنٹ کے لیے تیار، ہر نسخے یا ہر نام کے لیے ایک، اور استاد کی فائل جس میں ہر پرچے کے جواب اور ہر غلط انتخاب کا مطلب ہے۔ ہر امتحان کا ایک نمبر ہے جو اسے جوں کا توں واپس لاتا ہے۔",
   "Your CV as a Word file you can edit any time, and a PDF from the print window, in three looks and five colours, with a cover letter made of your own lines. Your details stay on your device, so for each new job you change the advert and never retype your CV.": "آپ کی سی وی Word فائل میں جسے آپ جب چاہیں بدل سکیں، اور پرنٹ ونڈو سے PDF، تین انداز اور پانچ رنگوں میں، اور آپ کی اپنی سطروں سے بنا خط۔ آپ کی معلومات آپ کے آلے پر رہتی ہیں، اس لیے ہر نئی نوکری پر صرف اشتہار بدلیں، سی وی دوبارہ نہ لکھیں۔",
   "What do I get in the end?": "آخر میں مجھے کیا ملتا ہے؟",

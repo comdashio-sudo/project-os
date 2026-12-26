@@ -178,6 +178,10 @@ export const STORE_SEO: Readonly<Record<string, SeoEntry>> = {
     title: { ar: "دراسة جدوى مشروع صغير ونقطة التعادل | DASHIO", en: "Small business feasibility and break-even | DASHIO", ur: "چھوٹے کاروبار کی فزیبلٹی اور برابری کا نقطہ | DASHIO" },
     description: { ar: "من أرقام مشروعك: كم رأس مال تحتاج، ومتى تتعادل، ومتى تسترد مالك، وأصعب شهر في 36 شهراً، وماذا لو نزل السعر أو المبيعات.", en: "From your figures: the capital you need, when you break even, when you get your money back, and the hardest month of the first 36.", ur: "آپ کے اعداد سے: کتنا سرمایہ چاہیے، برابری کب، رقم کب واپس، اور پہلے 36 مہینوں کا سب سے مشکل مہینہ۔" },
   },
+  DECK_BUILDER: {
+    title: { ar: "عرض PowerPoint لتقرير حالة المشروع من ملف Excel | DASHIO", en: "Project status PowerPoint from an Excel file | DASHIO", ur: "ایکسل فائل سے پروجیکٹ کی صورتِ حال کا PowerPoint | DASHIO" },
+    description: { ar: "املأ قالب المتابعة الشهري فتنزّل عرضاً لإدارتك: الأرقام مفحوصة بين الأوراق، والقرار المطلوب والنقد والمخاطر والخطوات التالية. داخل متصفحك.", en: "Fill in the monthly tracking template and download a deck for management: figures checked across sheets, the decision asked for, cash, risks, next steps.", ur: "ماہانہ ٹریکنگ ٹیمپلیٹ بھریں اور اپنی انتظامیہ کے لیے پریزنٹیشن ڈاؤن لوڈ کریں: شیٹوں میں جانچے گئے اعداد، مطلوبہ فیصلہ، نقدی، خطرات اور اگلے اقدامات۔ آپ کے براؤزر میں۔" },
+  },
   VIEWER_3D: {
     title: { ar: "عرض ثلاثي الأبعاد لفيلا داخل موقعك | DASHIO", en: "3D villa viewer inside your website | DASHIO", ur: "آپ کی سائٹ میں ولا کا تھری ڈی ماڈل | DASHIO" },
     description: { ar: "نموذج يدوّره المشتري على الجوال أو الكمبيوتر، ويفتح الأدوار ويقطعها، ويعرف مساحة كل غرفة من أبعاد النموذج نفسه.", en: "A model the buyer turns on a phone or computer, lifting and cutting the floors, with each room's area taken from the model's own dimensions.", ur: "ایک ماڈل جسے خریدار فون یا کمپیوٹر پر گھماتا ہے، منزلیں کھولتا ہے، اور ہر کمرے کا رقبہ ماڈل کی پیمائش سے دیکھتا ہے۔" },

@@ -196,6 +196,14 @@ export const STAGES: Readonly<Record<string, StageSpec>> = {
     rows: [{ label: w("التعادل: سيارة يومياً", "Break-even: cars a day"), value: "37", tone: "ok" }, { label: w("شهر استرداد رأس المال", "Payback month"), value: "29", tone: "warn" }, { label: w("أدنى رصيد، في الشهر 5", "Lowest cash, in month 5"), value: "−14,622", tone: "bad" }],
     verdict: { tone: "warn", text: w("ممكن لكن هامشه ضيّق: الاحتياطي لا يكفي أصعب شهر.", "Possible, but tight: the reserve does not cover the hardest month.") },
   },
+  // the tool's own «file with a mistake» example (client/public/tools/deck-builder/templates/examples.js): the contract value typed as words in B6
+  DECK_BUILDER: {
+    kind: "ledger", look: "stamp", label: w("مثال متحرك: قالب المتابعة يُفحص قبل العرض، وتُسمّى الخلية التي فيها مشكلة", "Moving example: the tracking template checked before the deck, and the cell with a problem named"),
+    paper: { title: w("بيانات المشروع", "Project data"), meta: MADE_UP, lines: [{ label: w("ميزانية التكلفة", "Cost budget"), value: "192.6" }, { label: w("تاريخ البيانات", "Data date"), value: "2026-11-30" }, { label: w("قيمة العقد: كُتبت بالحروف", "Contract value: typed as words"), value: "B6", tone: "bad" }] },
+    title: w("فحص الملف قبل العرض", "File check before the deck"), status: [w("يقرأ أوراق القالب", "Reading the template's sheets"), w("يفحص كل خلية", "Checking every cell"), w("مشكلة واحدة", "1 problem")],
+    rows: [{ label: w("ميزانية التكلفة", "Cost budget"), value: "192.6", tone: "ok" }, { label: w("تاريخ البيانات", "Data date"), value: "2026-11-30", tone: "ok" }, { label: w("قيمة العقد ليست رقماً", "Contract value is not a number"), value: "B6", tone: "bad" }],
+    verdict: { tone: "bad", text: w("«قيمة العقد» في الخلية B6 يجب أن تكون رقماً. صحّحها ثم ارفع الملف، فيُبنى العرض.", "“Contract value” in cell B6 must be a number. Fix it and upload the file again, and the deck is built.") },
+  },
   // the figures of the open try-out's own example (client/public/tools/collections/example.js), held to it by shared/collectionsPlan.test.ts
   COLLECTIONS: {
     kind: "ledger", look: "aging", label: w("مثال متحرك: كشف ذمم يتحول إلى قائمة اليوم ورسائلها", "Moving example: a receivables sheet becomes today's list, with its messages"),

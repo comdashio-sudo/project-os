@@ -5,6 +5,17 @@ const w = (ar: string, en: string): Words => ({ ar, en });
 export type TryoutPage = { problem: Words; solution: Words; how: readonly Words[]; audience?: Words; faq?: readonly { q: Words; a: Words }[]; /** what the tool covers today, said by the title */ covers?: Words };
 
 export const TRYOUT_PAGES: Readonly<Record<string, TryoutPage>> = {
+  DECK_BUILDER: {
+    problem: w("تقرير الحالة الشهري يأخذ يوماً من النسخ إلى PowerPoint، ورقم لا يتفق بين ورقتين يصل إلى الإدارة دون أن يلاحظه أحد.", "The monthly status report takes a day of copying into PowerPoint, and a figure that disagrees between two sheets reaches management unnoticed."),
+    solution: w("نزّل قالب Excel واملأه ببيانات مشروعك، ثم ارفعه. تقرأ الأداة القالب وحده، وتسمّي الخلية التي فيها مشكلة، وتسألك عما لا يتضح من ملفك، ثم تبني عرضاً فيه القرار المطلوب والنقد والمخاطر والخطوات التالية. يُقرأ الملف ويُبنى العرض داخل متصفحك.", "Download the Excel template, fill it with your project's data, then upload it. The tool reads that template only, names the cell with a problem, asks what your file leaves unclear, then builds a deck with the decision asked for, cash, risks and next steps. The file is read and the deck built inside your browser."),
+    audience: w("لمديري المشاريع ومكاتب إدارة المشاريع ومهندسي التخطيط، ومن يقدّم تقرير حالة شهرياً.", "For project managers, PMOs and planning engineers, and anyone who presents a monthly status report."),
+    how: [w("نزّل القالب أو جرّب المثال", "Download the template or try the example"), w("ارفع ملفك وأكّد ما قرأته الأداة", "Upload your file and confirm what the tool read"), w("نزّل أول 5 شرائح مجاناً", "Download the first 5 slides free")],
+    faq: [
+      { q: w("هل يُرفع ملفي إلى خادم؟", "Is my file uploaded to a server?"), a: w("لا. يُقرأ الملف ويُبنى العرض داخل متصفحك، ولا يُرسل ملفك إلى أي مكان.", "No. The file is read and the deck built inside your browser, and your file is not sent anywhere.") },
+      { q: w("هل يقرأ أي ملف Excel؟", "Does it read any Excel file?"), a: w("لا. يقرأ قالبنا وحده. ملف آخر يُرفض مع السبب، ولا يُخمَّن منه رقم.", "No. It reads our template only. Any other file is refused with the reason, and no figure is guessed from it.") },
+      { q: w("ماذا تعطيني التجربة المجانية؟", "What does the free try give me?"), a: w("العرض كاملاً على الشاشة، وتنزيل أول 5 شرائح بعلامة مائية. البيع لم يُفتح بعد.", "The whole deck on screen, and the first 5 slides to download, watermarked. Sale is not open yet.") },
+    ],
+  },
   SUPPORT_AGENT: {
     problem: w("السؤال نفسه يصلك عشرين مرة، وموظف يعد باسترجاع لا تسمح به سياستك.", "The same question reaches you twenty times, and someone promises a return your rules do not allow."),
     solution: w("يقرأ حالة الطلب وسياستك، فيجيب أو يبدأ الاسترجاع أو يعتذر مع السبب. وتحت كل رد القاعدة التي بُني عليها. والمنتج المعيب والمبلغ الكبير والسؤال الغريب يذهب إلى موظفك مع ملخص جاهز.", "It reads the order's state and your rules, then answers, starts the return or declines with the reason. Under each answer is the rule it used. A faulty item, a large amount or an unusual question goes to your staff with a summary ready."),

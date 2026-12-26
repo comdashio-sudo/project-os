@@ -132,6 +132,13 @@ export const TRYOUTS: readonly Tryout[] = [
     outcome: w("مجسم يدور حوله المشتري داخل موقعك، ويفتح أدواره ويعرف مساحة كل غرفة", "A model the buyer turns inside your site, opens floor by floor and reads each room's area"),
     outputs: [w("مجسم حي على الجوال والكمبيوتر", "A live model on phone and computer"), w("أدوار مفصولة ومخطط مقطوع", "Floors lifted apart and a cut plan"), w("مساحة كل غرفة", "Each room's area")],
   },
+  {
+    // the first try-out open to the buyer's own file (its frozen version v1m passed quality's hidden files with no wrong figure, coordinator 2026-12-25); not sold yet (SALE_HELD)
+    id: "DECK_BUILDER", open: true, need: "automation", roles: ["operations", "owner"], sectors: ["contracting", "consulting"],
+    name: { ar: "Deck Builder — منشئ عروض المشاريع", en: "Deck Builder" },
+    outcome: w("املأ قالب المتابعة الشهري فتنزّل عرض PowerPoint لإدارتك، بأرقام فُحصت بين الأوراق قبل أن تُعرض", "Fill in the monthly tracking template and download a PowerPoint for your management, its figures checked across sheets before they are shown"),
+    outputs: [w("فحص الملف أولاً بالورقة والخلية", "The file checked first, by sheet and cell"), w("عرض PowerPoint برسوم تُعدَّل بياناتها من داخله", "A PowerPoint whose charts you edit inside it"), w("القرار المطلوب وأثر كل خيار", "The decision asked for and what each option does")],
+  },
 ];
 export const TRYOUT_IDS: readonly string[] = TRYOUTS.map(item => item.id);
 export const isTryout = (id: string) => TRYOUT_IDS.includes(id);
