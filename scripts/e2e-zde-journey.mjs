@@ -84,7 +84,9 @@ const call = async (who, procedure, input, method = "GET") => {
 
 // the analytics check below serves this server under the live address, so the visitor counter (client/src/lib/visitStats.ts, on the live host only) runs
 const LIVE_HOST = "dashio.tasleemsa.com";
-const browser = await chromium.launch(CHROMIUM ? { executablePath: CHROMIUM } : {});
+// the live name resolves to this machine and skips any proxy, so not even the browser's early connection to it reaches the real site; every request under it
+// is answered by the routes of that check
+const browser = await chromium.launch({ ...(CHROMIUM ? { executablePath: CHROMIUM } : {}), args: [`--host-resolver-rules=MAP ${LIVE_HOST} 127.0.0.1`, `--proxy-bypass-list=${LIVE_HOST}`] });
 const open = async (who, viewport) => {
   const context = await browser.newContext({ viewport, isMobile: viewport.width < 600, hasTouch: viewport.width < 600, locale: "ar-SA", acceptDownloads: true });
   if (who) await context.addCookies([{ name: "app_session_id", value: people[who].token, url: BASE_URL }]);
@@ -151,7 +153,8 @@ const closedJourney = async (size, me) => {
   // analytics included (coordinator 2026-12-26): on the live address the page loads the visitor counter, and Vercel's script posts what it is handed to
   // /_vercel/insights/event. A stand-in for that script records every call and posts it the same way; a press may be counted (its button name and the
   // page's path), but no call and no request may hold a file's name or anything from inside it
-  const counted = await browser.newContext({ viewport: size.viewport, locale: "ar-SA" });
+  // no service worker: under the live address its own fetches would bypass these routes and reach the real site (CI run 2883)
+  const counted = await browser.newContext({ viewport: size.viewport, locale: "ar-SA", serviceWorkers: "block" });
   // nothing reaches the real site or any other: every request is answered here, by this server or by the stand-in
   const elsewhere = [];
   await counted.route("**", route => { elsewhere.push(route.request().url()); return route.abort(); });
@@ -163,15 +166,19 @@ const closedJourney = async (size, me) => {
     const post = args => { window.__counted.push(JSON.stringify(args)); fetch("/_vercel/insights/event", { method: "POST", body: JSON.stringify(args) }).catch(() => {}); };
     window.__counted = []; for (const args of window.vaq || []) post(args); window.va = (...args) => post(args); })();` }));
   await counted.route("**/_vercel/insights/event", route => route.fulfill({ status: 200, body: "" }));
-  const live = await counted.newPage(); const liveSent = [];
+  const live = await counted.newPage(); const liveSent = []; const liveErrors = [];
+  live.on("pageerror", e => liveErrors.push(String(e.message).slice(0, 160))); live.on("console", m => { if (m.type() === "error") liveErrors.push(m.text().slice(0, 160)); });
   live.on("request", r => { const body = r.postData() ?? ""; if (r.method() !== "GET" && !/\/_vercel\/insights\/event$/.test(r.url())) liveSent.push(`${r.method()} ${r.url()}`); if (/T-10\d|310000000000003|مؤسسة الاختبار|PD94bWwg|<\?xml|Invoice/.test(r.url() + body)) liveSent.push(`file in ${r.method()} ${r.url()}`); });
   await live.goto(`https://${LIVE_HOST}/zero-data-entry/xml`); await live.waitForLoadState("networkidle");
-  await live.locator('[data-cta="zx-sample"]').click(); await live.waitForSelector("[data-counts]"); await live.waitForTimeout(500);
+  await live.locator('[data-cta="zx-sample"]').click();
+  const liveSample = await waitFor(async () => (await live.locator("[data-counts]").count()) === 1); await live.waitForTimeout(500);
+  check(`${v}: on the live address the try-out month opens too`, liveSample, { liveErrors, elsewhere });
   const callsSample = await live.evaluate(() => window.__counted ?? null);
   await live.goto(`https://${LIVE_HOST}/zero-data-entry/xml`); await live.waitForLoadState("networkidle");
   await live.locator('[data-cta="zx-own"]').click().catch(() => undefined);
   await live.locator('[data-cta="zx-own"] input[type="file"]').setInputFiles(xmlMonthFiles());
-  await waitFor(async () => /T-101/.test(await live.locator("[data-faults]").innerText())); await live.waitForTimeout(1500);
+  check(`${v}: on the live address the visitor's own month is answered too`, await waitFor(async () => /T-101/.test(await live.locator("[data-faults]").innerText())), { liveErrors, elsewhere });
+  await live.waitForTimeout(1500);
   const callsOwn = await live.evaluate(() => window.__counted ?? null);
   const calls = Array.isArray(callsSample) && Array.isArray(callsOwn) ? [...callsSample, ...callsOwn] : null;
   check(`${v}: on the live address the visitor counter runs, and of the check it gets only the button pressed and the page`, Array.isArray(calls) && calls.some(c => /"cta":"zx-sample"/.test(c)) && calls.some(c => /"cta":"zx-own"/.test(c)) &&
