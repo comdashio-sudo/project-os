@@ -1,7 +1,7 @@
 // Instant Dashboard in the store (coordinator, 2026-12-25): version 7.9 passed 278 files and six months in a row with no wrong total, so the page takes the visitor's own sales file; it is
 // not sold yet (SALE_HELD), and the names screen says what the tool cannot see.
 import { readFileSync } from "node:fs";
-import { runInNewContext } from "node:vm";
+import { runInNewContext, runInThisContext } from "node:vm";
 import { describe, expect, it } from "vitest";
 import { ownFileOpen, saleOpen } from "./storeCatalog";
 
@@ -50,5 +50,30 @@ describe("Instant Dashboard in the store", () => {
     expect(page).toContain('id="whereBody"');
     // the taps are a sum over the months the page has just read
     expect(read("app.js")).toContain("T('sixSum', l.reduce((t, x) => t + x.taps, 0), l[0].taps)");
+  });
+  it("does not call an invoice missing when it stands in the file as cancelled, and still names one that is not there (critic, 2026-12-26)", () => {
+    const loaded: Record<string, { exports: Record<string, any> }> = {};
+    const load = (name: string): any => {
+      if (name.startsWith("xlsx")) return {}; // opens Excel files; the rows are given here
+      if (loaded[name]) return loaded[name].exports;
+      const module = (loaded[name] = { exports: {} });
+      runInThisContext(`(function (module, exports, require) {${read(`${name}.js`)}\n})`)(module, module.exports, (path: string) => load(path.replace(/^.*\/|\.js$/g, "")));
+      return module.exports;
+    };
+    const R = load("read"), U = load("understand"), E = load("engine");
+    const file = (gone: number) => [["التاريخ", "رقم الفاتورة", "الصنف", "الحالة", "المبلغ"], ...Array.from({ length: 40 }, (_, i) => [`2026-10-${String(1 + (i >> 1)).padStart(2, "0")}`, `INV-${1001 + i}`, ["قهوة", "شاي", "كيك"][i % 3], [8, 17, 30].includes(i) ? "ملغي" : "مدفوع", 20 + i])].filter((_, line) => line !== gone);
+    const missing = (rows: unknown[][]) => {
+      let answers = {}, u = U.understand([R.fromRows(rows)], answers, { lang: "ar", today: new Date(2026, 11, 26), review: false });
+      while (!u.ready && u.asks.length) { answers = E.decide(answers, u.asks[0], "out"); u = U.understand([R.fromRows(rows)], answers, { lang: "ar", today: new Date(2026, 11, 26), review: false }); }
+      expect(u.recs.length).toBeLessThanOrEqual(37); // the three cancelled ones are not counted
+      return Array.from((u.flags.find((flag: any) => flag.k === "INVOICE_GAP" || flag.kind === "INVOICE_GAP") ?? { list: [] }).list);
+    };
+    expect(missing(file(-1))).toEqual([]);
+    expect(missing(file(21))).toEqual(["INV-1021"]);
+  });
+  it("turns the comparison's bars around in Arabic and Urdu, never a heading (critic, 2026-12-26: the phone's headings were mirrored)", () => {
+    const css = read("board.css");
+    for (const [, selector] of css.matchAll(/([^{}]*)\{[^{}]*scaleX\(-1\)[^{}]*\}/g)) expect(selector.trim()).toMatch(/svg(\.[\w-]+)?$/);
+    expect(css).not.toMatch(/(^|\})\.fb\{display:block/);
   });
 });
