@@ -8,6 +8,7 @@ import { StoreTitle } from "@/components/store/LiveStage";
 import { useFirstMissing } from "@/components/store/useFirstMissing";
 import { latinDigits } from "@shared/latinDigits";
 import React, { useEffect, useRef, useState } from "react";
+import { StoreWay } from "@/components/store/StoreWay";
 import { Link } from "wouter";
 import "./Products.store.css";
 import "@/components/store/liveShift.css";
@@ -89,7 +90,7 @@ export default function ForCompanies() {
         <header className="sl-top"><div className="sl-wrap">
           <Link href="/" aria-label={t.home} className="sl-brand"><img src="/brand/icon-primary.svg" alt="" width={36} height={36} /><span dir="ltr">Dashio</span></Link>
           <div className="sl-actions"><LanguageToggle dark /></div>
-        </div></header>
+        </div><StoreWay back="/products" /></header>
         <section className="sl-hero" data-section="hero"><div className="sl-wrap co-hero">
           <div>
             <Link href="/products" className="sl-crumb">{t.store}</Link>
