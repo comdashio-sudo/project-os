@@ -92,8 +92,9 @@
 
 @media (max-width:1100px){.pd-page .pd-hero>.sl-wrap{grid-template-columns:minmax(0,1fr)}}
 /* beside a tall scene the words were centred on the whole of it, so the one action fell under the first screen of a laptop (live, 2026-12-25: at 1440x900 the
-   button started at 910 px on the collections page). They are centred on the scene's first 640 px instead; a scene no taller than that keeps its words where they were */
-@media (min-width:1101px){.pd-page .pd-hero-text{align-self:start;align-content:center;min-height:min(100%,640px)}}
+   button started at 910 px on the collections page). Beside a scene or a stage they start at its top: centring them on part of the scene's height moved them
+   each time that height changed while the page loaded (live 2026-12-25: the ZDE page jumped 0.114 at 1440 when its scene's text took its font) */
+@media (min-width:1101px){.pd-page .pd-hero[data-stage] .pd-hero-text{align-self:start}}
 @media (max-width:760px){
   .pd-ba{grid-template-columns:minmax(0,1fr)}
   .pd-arrow{transform:rotate(90deg);height:28px}
@@ -133,7 +134,11 @@
   /* the stage's first sheet is tilted, and with less room its corner covers the line above it on a phone; the room is on that line because the stage
      carries its own margin:0 */
   .pd-hero>.sl-wrap>:not(.pd-hero-text){order:6;margin-block-end:4px}
-  .pd-hero-text>.sl-ctas{order:5;margin-block:18px 30px}.pd-hero-text>.pd-price:not(:has(+.sl-ctas)){margin-block-end:34px}.pd-hero-text>.sl-ctas .sl-btn{flex:1 1 auto}.pd-hero-text>.pd-facts{order:7}.pd-hero-text>.sl-fine{order:8}
+  .pd-hero-text>.sl-ctas{order:5;margin-block:18px 30px}.pd-hero-text>.pd-price:not(:has(~.sl-ctas)){margin-block-end:34px}.pd-hero-text>.sl-ctas .sl-btn{flex:1 1 auto}.pd-hero-text>.pd-facts{order:7}.pd-hero-text>.sl-fine{order:8}
+  /* what starting a trial week takes stands above its button on a phone too (coordinator, 2026-12-25) */
+  .pd-hero-text>.sl-fine[data-needs-account]{order:4}
+  /* the e-invoice checker's line of what it takes and where the files go stays under its button on a phone, before the picture (coordinator, 2026-12-25) */
+  .pd-hero-text>.sl-fine[data-try-line]{order:5;margin-block:-14px 26px}
   /* the picture comes after the words in the page's source, and a slow line can paint before it arrives: until then what stands below it waits unseen,
      so the ticks do not jump down when it does (live measure of 2026-12-24: 0.145 on the risk simulator) */
   .pd-hero[data-stage] .pd-hero-text:last-child>:is(.pd-facts,.sl-fine){visibility:hidden}

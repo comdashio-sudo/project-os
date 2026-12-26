@@ -64,6 +64,20 @@ export const STORE_SEO: Readonly<Record<string, SeoEntry>> = {
       ur: "ٹیکس انوائس پڑھی جاتی ہے: نمبر، تاریخ، سپلائر، VAT نمبر اور رقمیں، اور 15% VAT اور کل جانچا جاتا ہے۔ آپ کی فائل محفوظ نہیں ہوتی۔",
     },
   },
+  // Zero Data Entry's page while it offers the e-invoice month checker (PAGE_GATE in shared/storeCatalog.ts): the reader of PDF and Word above stays for
+  // the day that gate closes again (coordinator, 2026-12-25: the shared link still promised PDF and Word and «the trial on your file opens soon»)
+  ZDE_XML: {
+    title: {
+      ar: "فحص فواتير الشهر الإلكترونية XML بقواعد الهيئة | DASHIO",
+      en: "Month's e-invoice XML checked by ZATCA rules | DASHIO",
+      ur: "مہینے کی XML ای انوائسز ZATCA اصولوں سے جانچ | DASHIO",
+    },
+    description: {
+      ar: "ارفع ملفات XML لفواتير الشهر، فتُحسب كل فاتورة من أسطرها بقواعد الهيئة: أيها تُرد للمورد وبكم ريال. لا تُحفظ ملفاتك.",
+      en: "Upload the month's XML e-invoices: each is recomputed from its lines by ZATCA's rules, showing which go back to the supplier and by how much. Files are not kept.",
+      ur: "مہینے کی XML ای انوائسز اپ لوڈ کریں: ہر انوائس اپنی سطروں سے ZATCA کے اصولوں پر دوبارہ حساب ہوتی ہے، کون سی سپلائر کو واپس جائے اور کتنے کی۔ فائلیں محفوظ نہیں ہوتیں۔",
+    },
+  },
   INSTANT_DASHBOARD: {
     title: {
       ar: "داشبورد مبيعات من ملف Excel بلا قوالب | DASHIO",
@@ -170,10 +184,15 @@ export const STORE_SEO: Readonly<Record<string, SeoEntry>> = {
   },
 };
 
-export type OfferState = "open" | "trial_only" | "sample_only" | "preview" | "soon" | "testing";
+export type OfferState = "open" | "free_try" | "trial_only" | "sample_only" | "preview" | "soon" | "testing";
 
 /** The honest state, added after the description (and to the title when it is not open), so a search result never promises what the page cannot do. */
 export const OFFER_STATE: Readonly<Record<Exclude<OfferState, "open">, { title: SeoWords; line: SeoWords }>> = {
+  // open to the buyer's own figures or files, free, and held from sale (SALE_HELD): the page says the same (SALE_HELD_LINE, TRYOUT_OPEN_LINE)
+  free_try: {
+    title: { ar: "تجربة مجانية", en: "free try", ur: "مفت ٹرائل" },
+    line: { ar: "جرّبه الآن مجاناً. البيع لم يُفتح بعد.", en: "Try it now, free. Sale has not opened yet.", ur: "ابھی مفت آزمائیں۔ فروخت ابھی شروع نہیں ہوئی۔" },
+  },
   trial_only: {
     title: { ar: "تجربة أسبوع على ملفك", en: "one-week trial on your file", ur: "اپنی فائل پر ایک ہفتے کا ٹرائل" },
     line: { ar: "جرّبه أسبوعاً على ملفك بلا بطاقة. الاشتراك لم يُفتح بعد.", en: "Try it on your own file for a week, with no card. Subscriptions are not open yet.", ur: "بغیر کارڈ اپنی فائل پر ایک ہفتہ آزمائیں۔ سبسکرپشن ابھی نہیں کھلی۔" },

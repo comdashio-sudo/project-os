@@ -16,7 +16,7 @@ describe("the store window drawn at build time", () => {
     expect(html).not.toContain('name="sw-tab"');
     // the first tab is chosen in the drawing too, and the caught mistake is drawn as text
     expect(html).toMatch(/id="swd-zde"[^>]*checked|checked[^>]*id="swd-zde"/);
-    expect(html).toContain("يزيد 20 ريال");
+    expect(html).toContain("1,469.23"); // the e-invoice checker's try-out month, drawn as text
     // the profit tab shows its example's figure, not an empty space (site check, 2026-12-25)
     expect(html).toContain("9.15");
   });

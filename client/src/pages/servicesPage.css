@@ -9,6 +9,13 @@
 .sv-crumbs{display:flex;flex-wrap:wrap;gap:4px 18px;margin-bottom:6px}
 .sv-crumbs a{display:inline-flex;align-items:center;min-height:44px;color:var(--sl-soft);font-size:15px}
 .sv-hero-count{margin-top:14px;color:var(--sv);font-weight:700}
+/* the price right under the title (ServicePriceTop.tsx) */
+.sv-top{max-width:560px;margin:16px 0 0}
+.sv-top-name{margin:0 0 8px;color:var(--sl-soft);font-size:15px;line-height:1.7}.sv-top-name b{color:#fff}
+.sv-top .sv-speeds>span{padding:10px 12px;background:var(--sl-night)}
+.sv-top .sv-speeds b{font-size:clamp(20px,1.8vw,25px)}
+.sv-top-quote{color:var(--sl-soft);font-size:16px;line-height:1.75}.sv-top-quote b{color:#fff}
+.sv-top-note{max-width:560px;margin:10px 0 0;color:var(--sl-soft);font-size:14.5px;line-height:1.75}
 @media (min-width:1000px){.sv-hero>.sl-wrap{grid-template-columns:minmax(0,1fr) minmax(0,1.08fr)}}
 .sv-page[data-group=planning] .sv-hero{background:#0F2F52 linear-gradient(180deg,transparent 40%,#0B2341)}
 .sv-page[data-group=dashboards] .sv-hero{background:linear-gradient(100deg,#0B1A2E 30%,#0F4A55)}
@@ -60,7 +67,13 @@
 .sv-order .sv-speeds{gap:12px}
 /* the AI services: the state beside the name, and the priced services that do an open one */
 .sv-ai-item h3{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px}
-.sv-ai-item[data-state=soon]{border-inline-start-color:var(--sl-amber)}
+.sv-stage+.sv-stage{margin-top:36px}.sv-stage>h3{margin:26px 0 0;font:800 clamp(19px,1.7vw,23px)/1.5 var(--sl-display);color:var(--sv)}.sv-stage>.sv-list{margin-top:14px}
+.sv-stage[data-stage=quote]>h3{color:#fff}.sv-stage[data-stage=soon]>h3{color:var(--sl-amber)}
+/* what cannot be ordered yet is short: its line, what it waits for, and a small button */
+.sv-ai-item[data-state=soon]{border-inline-start-color:var(--sl-amber);gap:8px;padding:16px 18px;grid-template-columns:minmax(0,1fr)}
+.sv-ai-item[data-state=soon] h3{font-size:18px}.sv-ai-item[data-state=soon] .sv-purpose{margin-top:6px;font-size:15px}.sv-ai-item[data-state=soon] .sv-outside{margin-top:6px}
+.sv-ai-item[data-state=soon] .sv-buy{padding:0;background:none}.sv-ai-item[data-state=soon] .sv-buy .sl-btn{width:auto;align-self:start;min-height:44px;margin-top:4px;font-size:15px}
+@media (min-width:1000px){.sv-stage[data-stage=soon]>.sv-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .sv-ai-item[data-state=quote]{border-inline-start-color:#fff}
 .sv-through{margin:18px 0 8px;font-weight:700}
 .sv-by{display:grid;gap:12px;margin:0;padding:0;list-style:none}
@@ -71,7 +84,7 @@
 @media (min-width:1000px){.sv-by{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .sv-buy .sl-btn{margin-top:12px;width:100%;white-space:normal;text-align:center}
 @media (min-width:640px){.sv-cols{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (min-width:1000px){.sv-item{grid-template-columns:minmax(0,1fr) 384px}.sv-ai-item{grid-template-columns:minmax(0,1fr) 316px}}
+@media (min-width:1000px){.sv-item{grid-template-columns:minmax(0,1fr) 384px}.sv-ai-item:not([data-state=soon]){grid-template-columns:minmax(0,1fr) 316px}}
 
 /* how it goes, the terms and the order */
 .sv-how{display:grid;gap:clamp(28px,4vw,64px);grid-template-columns:minmax(0,1fr)}
@@ -93,6 +106,8 @@ html:has(.sv-page) [role=listbox]{--popover:#102440;--popover-foreground:#fff;--
 .sv-done-reply{margin:0;font-size:18px;font-weight:700;line-height:1.7;color:var(--sv)}
 .sv-done h3{margin:8px 0 0;font:700 17px var(--sl-display)}
 .sv-next{margin:0;padding-inline-start:22px;display:grid;gap:8px;list-style:decimal;color:var(--sl-soft);line-height:1.8}
+/* the total with its halalas stays on one line inside a card on a phone */
+@media (max-width:480px){.sv-item{padding-inline:14px}.sv-item .sv-buy{padding:12px}.sv-item .sv-speed-pick label>span{padding-inline:7px}.sv-item .sv-speed-pick label b{font-size:16px;white-space:nowrap}.sv-crumbs{column-gap:12px;margin-bottom:0}.sv-crumbs a{font-size:13px}.sv-hero .sl-lead{margin-top:10px}.sv-hero .sl-ctas{margin-top:16px}.sv-hero .sl-ctas .sl-btn{padding:10px 14px;line-height:1.35;white-space:normal;text-align:center}}
 @media (max-width:760px){.sv-hero .sl-h1{font-size:28px}.sv-page .sl-foot{padding-bottom:130px}}
 
 /* ── the drawn samples */

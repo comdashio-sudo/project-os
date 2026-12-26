@@ -15,6 +15,7 @@
   var LV = { easy: ['سهل', 'Easy'], mid: ['متوسط', 'Medium'], hard: ['صعب', 'Hard'] }, F = ['title', 'school', 'teacher', 'date', 'minutes'];
   // open to the teacher's own exam: on sale, on trial, or the store owner's own preview (kit.js), whose files carry the notice
   var NOTE = window.DASHIO_EXPERIMENTAL, OPEN = !TRYOUT.closed || Boolean(NOTE);
+  if (!TRYOUT.closed) document.documentElement.setAttribute('data-free', ''); // nothing is held back in the free try, so no «full version» button
   var x, on, show, names, info, east, all, titled, timed, old = null; // old: an exam printed by the first version, opened by the file that made it
   var HARD = [['أسهل', 'Easier'], ['متوازن', 'Balanced'], ['أصعب', 'Harder']], FIG = window.ExamFigures;
   var count = function (n, one, two, few, many) { var t = n % 100; return n === 1 ? one : n === 2 ? two : n + ' ' + (t >= 3 && t <= 10 ? few : t >= 11 ? many : one.split(' ')[0]); };

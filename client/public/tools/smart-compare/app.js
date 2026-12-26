@@ -1,12 +1,13 @@
 {
 const E = window.SmartCompareEngine;
-const P = { slug: 'smart-compare', name: { ar: 'مقارنة عروض الموردين', en: 'Smart Compare' }, tagline: { ar: 'Smart Compare · حلول DASHIO الجاهزة', en: 'Supplier quote comparison · DASHIO' }, status: 'trial',
+const P = { slug: 'smart-compare', name: { ar: 'مقارنة عروض الموردين', en: 'Smart Compare', ur: 'سپلائرز کی کوٹیشنز کا موازنہ' }, tagline: { ar: 'Smart Compare · حلول DASHIO الجاهزة', en: 'Supplier quote comparison · DASHIO', ur: 'Smart Compare · DASHIO کے تیار حل' }, status: 'trial',
   full: { ar: ['تصدير المقارنة كاملة إلى Excel', 'مذكرة توصية جاهزة للطباعة أو حفظها PDF', 'عدد غير محدود من الموردين في المقارنة', 'حفظ نسخ من المقارنات والرجوع إليها'],
-    en: ['Export the full comparison to Excel', 'A recommendation memo ready to print or save as PDF', 'Any number of suppliers per comparison', 'Save versions of your comparisons and come back to them'] } };
+    en: ['Export the full comparison to Excel', 'A recommendation memo ready to print or save as PDF', 'Any number of suppliers per comparison', 'Save versions of your comparisons and come back to them'],
+    ur: ['پورا موازنہ Excel میں ایکسپورٹ', 'پرنٹ یا PDF کے لیے تیار سفارشی میمو', 'ایک موازنے میں جتنے چاہیں سپلائرز', 'اپنے موازنوں کے ورژن محفوظ کریں اور بعد میں کھولیں'] } };
 const ar = {
   h1: 'كل مورد يكتب عرضه بطريقته… فأيّ العروض أوفر فعلاً؟',
   lead: 'ألصق عروض الأسعار كما وصلتك: نص من واتساب أو خلايا من Excel أو ملف. DASHIO يطابق البنود حتى لو اختلفت كتابتها، يوحّد الوحدات والضريبة، ثم يقول لك من أين تشتري، وكم توفر، وعلى ماذا تفاوض.',
-  c1: 'عربي وإنجليزي في نفس المقارنة', c2: 'طن مقابل كيلو، كرتون مقابل حبة', c3: 'شامل الضريبة أو غير شامل', c4: 'يعمل في متصفحك ولا يرفع بياناتك',
+  c1: 'عربي وإنجليزي وأردو في نفس المقارنة', c2: 'طن مقابل كيلو، كرتون مقابل حبة', c3: 'شامل الضريبة أو غير شامل', c4: 'يعمل في متصفحك ولا يرفع بياناتك',
   presetLabel: 'مثال جاهز:', pBuild: 'تشطيب محل', pFood: 'مشتريات مطعم', own: 'ابدأ بعروضك',
   kSingle: 'الأفضل كمورد واحد', kSingleSub: function (v) { return v + ' شامل الضريبة'; }, kSingleNone: 'لا يوجد عرض كامل',
   kSave: 'توفيرك مقابل أغلى عرض كامل', kSaveSub: function (p) { return 'أقل بـ ' + p; },
@@ -30,7 +31,7 @@ const ar = {
   convFrom: function (u) { return 'من ' + u; }, assumedPack: function (f) { return f > 1 ? 'افترضته لكل ' + f : 'افترضته لكل 1/' + Math.round(1 / f); },
   totalRow: 'الإجمالي قبل الضريبة', covered: function (c, n) { return c + ' من ' + n + ' بنود'; },
   mxNote: 'السعر لكل وحدة البند (المكتوبة تحت اسمه) بعد توحيد الضريبة والوحدات. الخلية المضيئة أرخص عرض في السطر.',
-  linksLead: 'طابقتُ البنود حسب المعنى لا الحرف (عربي وإنجليزي، مفرد وجمع، اختصارات الوحدات). إن أخطأت، اختر البند الصحيح أو افصل السطر.',
+  linksLead: 'طابقتُ البنود حسب المعنى لا الحرف (عربي وإنجليزي وأردو، مفرد وجمع، اختصارات الوحدات). إن أخطأت، اختر البند الصحيح أو افصل السطر.',
   relinkAll: 'أعد المطابقة التلقائية', notThere: '— غير موجود عنده —', splitBtn: 'افصل السطر', confHi: 'ثقة عالية', confMid: 'ثقة متوسطة', confLo: 'راجعها', manual: 'عدّلته أنت',
   negFor: 'فاوض:', negLead: 'البنود التي يكون فيها هذا المورد أغلى من أفضل عرض لديك، مرتبة حسب ما توفره لو طابقه.',
   negNone: 'لا يوجد بند أغلى من أفضل عرض: هذا المورد الأرخص في كل ما سعّره.', negRow: function (now, t, by) { return now + ' ← ' + t + ' عند «' + by + '»'; },
@@ -56,7 +57,7 @@ const ar = {
 const en = {
   h1: 'Every supplier writes its quote its own way… so which one is really cheaper?',
   lead: 'Paste quotes as they arrive: WhatsApp text, Excel cells or a file. DASHIO matches the same item even when it is spelled differently, normalises units and VAT, then tells you where to buy, how much you save and what to negotiate.',
-  c1: 'Arabic and English in one comparison', c2: 'Ton vs kg, carton vs piece', c3: 'With or without VAT', c4: 'Runs in your browser; nothing is uploaded',
+  c1: 'Arabic, English and Urdu in one comparison', c2: 'Ton vs kg, carton vs piece', c3: 'With or without VAT', c4: 'Runs in your browser; nothing is uploaded',
   presetLabel: 'Ready example:', pBuild: 'Shop fit-out', pFood: 'Restaurant supplies', own: 'Start with your quotes',
   kSingle: 'Best single supplier', kSingleSub: function (v) { return v + ' incl. VAT'; }, kSingleNone: 'No complete quote',
   kSave: 'You save vs the dearest full quote', kSaveSub: function (p) { return p + ' lower'; },
@@ -80,7 +81,7 @@ const en = {
   convFrom: function (u) { return 'from ' + u; }, assumedPack: function (f) { return f > 1 ? 'read as per ' + f : 'read as per 1/' + Math.round(1 / f); },
   totalRow: 'Total before VAT', covered: function (c, n) { return c + ' of ' + n + ' lines'; },
   mxNote: 'Price per unit of the line (shown under its name) after VAT and units are normalised. The lit cell is the cheapest offer on the line.',
-  linksLead: 'I matched lines by meaning, not spelling (Arabic and English, singular and plural, unit abbreviations). If I got one wrong, pick the right item or split the line.',
+  linksLead: 'I matched lines by meaning, not spelling (Arabic, English and Urdu, singular and plural, unit abbreviations). If I got one wrong, pick the right item or split the line.',
   relinkAll: 'Redo automatic matching', notThere: '— not in this quote —', splitBtn: 'Split line', confHi: 'High confidence', confMid: 'Medium confidence', confLo: 'Check it', manual: 'Edited by you',
   negFor: 'Negotiate with:', negLead: 'Lines where this supplier is dearer than your best offer, ranked by what you save if they match it.',
   negNone: 'No line is dearer than your best offer: this supplier is the cheapest on everything it priced.', negRow: function (now, t, by) { return now + ' → ' + t + ' at ' + by; },
@@ -95,7 +96,7 @@ const en = {
   export: 'Export Excel', memo: 'Recommendation memo PDF', saveV: 'Save a version', copySum: 'Copy the summary',
   gExport: 'Excel export of the comparison', gMemo: 'Recommendation memo', gSave: 'Saved versions', gMore: 'More than 3 suppliers',
   howT: 'How it works', h1t: '1. Reads', h1b: 'Text, Excel cells or a file: it picks up item, quantity, unit and price, plus delivery, payment, warranty and VAT when the supplier wrote them.',
-  h2t: '2. Matches and normalises', h2b: 'It knows «اسمنت مقاوم كيس50كغ» is "Resistant cement 50kg", turns tons into kg and cartons into pieces, and tells you what it cannot normalise instead of guessing.',
+  h2t: '2. Matches and normalises', h2b: 'It knows that "SRC cement bag 50kg" in one quote and the Arabic or Urdu name for resistant cement in another are the same item, turns tons into kg and cartons into pieces, and tells you what it cannot normalise instead of guessing.',
   h3t: '3. Decides', h3b: 'Best single supplier, best split after the cost of an extra supplier, a score with your weights, and what to negotiate with whom, with a ready message.',
   honest: 'Automatic analysis in your browser (rules and statistics), not an AI chat. A quotation is not a tax invoice, and the final call is yours after checking specifications.',
   restored: 'Restored your last draft from this browser', realigned: 'Re-matched the lines after the quote changed', fileOk: function (n, k) { return 'Read \u2068' + n + '\u2069: ' + k + ' lines'; },
@@ -103,15 +104,147 @@ const en = {
   memoTitle: 'Recommendation memo: supplier quote comparison', memoDate: 'Date', sheetCmp: 'Comparison', sheetSup: 'Suppliers', sheetPlan: 'Decision', sheetNeg: 'Negotiation', sheetMemo: 'Memo',
   planBeforeOh: 'before the cost of handling more suppliers', savedV: 'Comparison version saved', colCost: 'Line cost', colUnitP: 'Unit price', colStatus: 'Note', colCheapest: 'Cheapest at'
 };
-DK.init(P, { ar: ar, en: en });
+const ur = {
+  h1: 'ہر سپلائر کوٹیشن اپنے انداز میں لکھتا ہے… تو اصل میں سستا کون ہے؟',
+  lead: 'کوٹیشنز جیسے آئیں ویسے ہی پیسٹ کریں: واٹس ایپ کا متن، Excel کے سیل یا فائل۔ DASHIO ایک ہی آئٹم کو پہچان لیتا ہے چاہے اس کی لکھائی مختلف ہو، یونٹ اور VAT کو ایک جیسا کرتا ہے، پھر بتاتا ہے کہ کہاں سے خریدیں، کتنی بچت ہوگی اور کس بات پر مول تول کریں۔',
+  c1: 'اردو، انگریزی اور عربی ایک ہی موازنے میں', c2: 'ٹن بمقابلہ کلو، کارٹن بمقابلہ پیس', c3: 'VAT سمیت یا VAT کے بغیر', c4: 'آپ کے براؤزر میں چلتا ہے؛ کچھ اپ لوڈ نہیں ہوتا',
+  presetLabel: 'تیار مثال:', pBuild: 'دکان کی فٹ آؤٹ', pFood: 'ریسٹورنٹ کی خریداری', own: 'اپنی کوٹیشنز سے شروع کریں',
+  kSingle: 'بہترین واحد سپلائر', kSingleSub: function (v) { return v + ' (VAT سمیت)'; }, kSingleNone: 'کوئی مکمل کوٹیشن نہیں',
+  kSave: 'سب سے مہنگی مکمل کوٹیشن کے مقابلے میں بچت', kSaveSub: function (p) { return p + ' کم'; },
+  kSplit: 'سمارٹ تقسیم سے مزید بچت', kSplitSub: function (n) { return n + ' سپلائرز میں'; }, kSplitNo: 'ایک سپلائر کافی ہے',
+  kLines: 'خودکار طور پر ملائے گئے آئٹمز', kLinesSub: function (c, f) { return 'ملانے کا اعتماد ' + c + ' · ' + f + ' نوٹس'; },
+  inTitle: 'سپلائرز کی کوٹیشنز', addSup: 'سپلائر شامل کریں', supName: 'سپلائر کا نام', removeSup: 'سپلائر ہٹائیں',
+  pasteLabel: 'کوٹیشن یہاں پیسٹ کریں', pasteHelp: 'ہر آئٹم کی ایک لائن: نام، پھر مقدار اور یونٹ، پھر قیمت۔ یا Excel سے سیل کاپی کر کے جوں کے توں پیسٹ کریں۔',
+  drop: 'یا کوٹیشن کی فائل اپ لوڈ کریں', dropSub: 'Excel یا CSV · آپ کے براؤزر میں پڑھی جاتی ہے',
+  delivery: 'ڈیلیوری کا وقت', payment: 'ادائیگی کی مہلت (0 = نقد)', warranty: 'وارنٹی', days: 'دن', months: 'ماہ', sar: 'SAR',
+  vatInc: 'اس کوٹیشن کی قیمتوں میں 15% VAT شامل ہے',
+  readOk: function (n, f) { return n + ' ' + (n === 1 ? 'آئٹم' : 'آئٹمز') + ' پڑھے گئے (' + f + ')'; },
+  fText: 'متن', fCells: 'Excel سیل', fFile: 'فائل', readNone: 'ابھی کوئی آئٹم نہیں ملا۔ ہر آئٹم کی ایک لائن لکھیں، جیسے: سیمنٹ 50 کلو 120 بوری × 19',
+  metaRead: 'کوٹیشن سے پڑھا گیا:', mDel: function (d) { return 'ڈیلیوری ' + d + ' دن'; }, mPay: function (d) { return d ? 'ادائیگی ' + d + ' دن بعد' : 'نقد ادائیگی'; }, mWar: function (m) { return m + ' ماہ وارنٹی'; }, mVatY: 'VAT سمیت', mVatN: 'VAT کے بغیر',
+  skipped: function (n) { return n + (n === 1 ? ' لائن سمجھ نہیں آئی' : ' لائنیں سمجھ نہیں آئیں'); },
+  supCount: function (n) { return n + ' سپلائرز'; },
+  trialNote: 'مفت ٹرائل: مثال پر سب کچھ کھلا ہے، اور اپنے ڈیٹا سے 3 سپلائرز تک کا موازنہ کر سکتے ہیں۔ Excel ایکسپورٹ، سفارشی میمو، ورژن محفوظ کرنا اور لامحدود سپلائرز مکمل ورژن میں ہیں۔',
+  resTitle: 'آئٹم بہ آئٹم موازنہ', resSub: function (n, s) { return n + ' آئٹمز · ' + s + ' سپلائرز · قیمتیں VAT سے پہلے'; },
+  tabCompare: 'موازنہ', tabLinks: 'جوڑ کا جائزہ', tabNeg: 'مول تول', onlyFlags: 'صرف وہ آئٹمز دکھائیں جن پر نوٹس ہیں',
+  colItem: 'آئٹم', colGap: 'مہنگے اور سستے کا فرق', qty: 'مقدار', per: 'فی', missing: 'قیمت نہیں دی', forQty: 'پوری مقدار',
+  pQty: 'دی گئی مقدار', qtyDiffT: 'مقداریں مختلف ہیں؛ موازنہ سب سے بڑی مقدار پر کیا گیا ہے', pBest: 'سب سے سستا', pCheap: 'بہت کم', pHigh: 'مارکیٹ سے زیادہ', pConv: 'یونٹ تبدیل', pAssumed: 'یونٹ فرض کیا', pUnclear: 'یونٹ غیر واضح', pConf: 'غیر یقینی جوڑ', pManual: 'دستی جوڑ',
+  convFrom: function (u) { return u + ' سے'; }, assumedPack: function (f) { return f > 1 ? 'فی ' + f + ' مانا گیا' : 'فی 1/' + Math.round(1 / f) + ' مانا گیا'; },
+  totalRow: 'کل، VAT سے پہلے', covered: function (c, n) { return n + ' میں سے ' + c + ' آئٹمز'; },
+  mxNote: 'قیمت آئٹم کے یونٹ (نام کے نیچے لکھا) کے حساب سے ہے، VAT اور یونٹ ایک جیسے کرنے کے بعد۔ روشن خانہ اس لائن کی سب سے سستی آفر ہے۔',
+  linksLead: 'آئٹمز ہجے سے نہیں بلکہ مطلب سے ملائے گئے ہیں (اردو، انگریزی اور عربی، واحد اور جمع، یونٹ کے مخففات)۔ اگر کوئی جوڑ غلط ہو تو صحیح آئٹم چنیں یا لائن الگ کر دیں۔',
+  relinkAll: 'خودکار جوڑ دوبارہ کریں', notThere: '— اس کوٹیشن میں نہیں —', splitBtn: 'لائن الگ کریں', confHi: 'زیادہ اعتماد', confMid: 'درمیانہ اعتماد', confLo: 'چیک کریں', manual: 'آپ نے بدلا',
+  negFor: 'مول تول:', negLead: 'وہ آئٹمز جن میں یہ سپلائر آپ کی بہترین آفر سے مہنگا ہے، اس ترتیب سے کہ برابر آنے پر کتنی بچت ہوگی۔',
+  negNone: 'کوئی آئٹم بہترین آفر سے مہنگا نہیں: جن آئٹمز کی قیمت دی، ان سب میں یہی سپلائر سب سے سستا ہے۔', negRow: function (now, t, by) { return now + ' ← ' + t + ' "' + by + '" کے ہاں'; },
+  negMsgNote: 'یہ متن آپ خود کاپی کر کے بھیجیں؛ یہاں سے کچھ نہیں بھیجا جاتا۔', copyMsg: 'مول تول کے نکات کاپی کریں',
+  decTitle: 'فیصلہ', planSingle: 'ایک سپلائر', planPractical: 'عملی تقسیم', planSplit: 'ہر آئٹم کی سب سے کم قیمت', recommended: 'تجویز کردہ',
+  planInc: 'VAT سمیت', planSave: function (v, p) { return v + ' کی بچت (' + p + ')'; }, planVs: function (n) { return 'صرف "' + n + '" کے مقابلے میں'; }, planSups: function (n) { return n === 1 ? '1 سپلائر' : n + ' سپلائرز'; },
+  planWho: 'کس سے کیا خریدیں', planNA: 'کسی سپلائر نے تمام آئٹمز کی قیمت نہیں دی', planOh: function (v) { return 'اضافی سپلائر کے ' + v + ' نکالنے کے بعد'; }, planNoSave: 'اضافی سپلائر کی لاگت کے بعد کوئی بچت نہیں', planSame: 'ایک سپلائر والے پلان جیسا',
+  whoLine: function (n, k, v) { return n + ': ' + k + ' ' + (k === 1 ? 'آئٹم' : 'آئٹمز') + ' · ' + v; },
+  supTable: 'سپلائرز', thSup: 'سپلائر', thLines: 'آئٹمز', thEx: 'VAT سے پہلے', thInc: 'VAT سمیت', thBasis: 'کوٹیشن کیسے لکھی', thScore: 'اسکور', basisInc: 'VAT سمیت',
+  weights: 'اسکور کے وزن (اپنی ترجیح کے مطابق بدلیں)', wPrice: 'قیمت', wDelivery: 'ڈیلیوری کی رفتار', wPayment: 'ادائیگی کی مہلت', wWarranty: 'وارنٹی',
+  overhead: 'ہر اضافی سپلائر سے نمٹنے کی لاگت', overheadSub: 'ڈیلیوری، فالو اپ اور ایک اور انوائس۔ "عملی تقسیم" کے حساب میں شامل ہوتی ہے۔', scoreTitle: '100 میں سے وزنی اسکور',
+  export: 'Excel ایکسپورٹ کریں', memo: 'سفارشی میمو PDF', saveV: 'ورژن محفوظ کریں', copySum: 'خلاصہ کاپی کریں',
+  gExport: 'موازنے کا Excel ایکسپورٹ', gMemo: 'سفارشی میمو', gSave: 'موازنے کے ورژن محفوظ کرنا', gMore: '3 سے زیادہ سپلائرز',
+  howT: 'یہ کیسے کام کرتا ہے', h1t: '1. پڑھتا ہے', h1b: 'متن، Excel سیل یا فائل: آئٹم، مقدار، یونٹ اور قیمت نکالتا ہے، اور اگر سپلائر نے لکھا ہو تو ڈیلیوری، ادائیگی، وارنٹی اور VAT بھی۔',
+  h2t: '2. ملاتا اور یکساں کرتا ہے', h2b: 'وہ جانتا ہے کہ "ریزسٹنٹ سیمنٹ بوری 50 کلو" اور "Resistant cement 50kg" ایک ہی چیز ہیں، ٹن کو کلو اور کارٹن کو پیس میں بدلتا ہے، اور جو یکساں نہ کر سکے وہ بتا دیتا ہے، اندازہ نہیں لگاتا۔',
+  h3t: '3. فیصلہ کرتا ہے', h3b: 'بہترین واحد سپلائر، اضافی سپلائر کی لاگت کے بعد بہترین تقسیم، آپ کے وزن کے مطابق اسکور، اور کس سے کس بات پر مول تول کرنا ہے، تیار پیغام کے ساتھ۔',
+  honest: 'یہ آپ کے براؤزر میں خودکار تجزیہ ہے (قواعد اور شماریات)، AI چیٹ نہیں۔ کوٹیشن ٹیکس انوائس نہیں ہوتی، اور اسپیسیفکیشن چیک کرنے کے بعد آخری فیصلہ آپ کا ہے۔',
+  restored: 'اس براؤزر سے آپ کا آخری مسودہ بحال کر دیا گیا', realigned: 'کوٹیشن بدلنے کے بعد آئٹمز دوبارہ ملائے گئے', fileOk: function (n, k) { return 'فائل \u2068' + n + '\u2069 پڑھی گئی: ' + k + ' آئٹمز'; },
+  newSup: function (i) { return 'سپلائر ' + (i + 1); }, ownStarted: 'شروع کرنے کے لیے پہلی دو کوٹیشنز پیسٹ کریں۔ مثالیں اوپر موجود ہیں، جب چاہیں کھولیں۔', copiedSum: 'خلاصہ کاپی ہو گیا', minTwo: 'موازنے کے لیے کم از کم دو سپلائرز چاہییں',
+  memoTitle: 'سفارشی میمو: سپلائرز کی کوٹیشنز کا موازنہ', memoDate: 'تاریخ', sheetCmp: 'موازنہ', sheetSup: 'سپلائرز', sheetPlan: 'فیصلہ', sheetNeg: 'مول تول', sheetMemo: 'میمو',
+  planBeforeOh: 'ایک سے زیادہ سپلائرز سے نمٹنے کی لاگت سے پہلے', savedV: 'موازنے کا ورژن محفوظ ہو گیا', colCost: 'آئٹم کی لاگت', colUnitP: 'یونٹ قیمت', colStatus: 'نوٹ', colCheapest: 'سب سے سستا'
+};
 
+/* ---------- v2 strings (2026-12-25): proof by arithmetic, one tap per item card ---------- */
+const bandAr = n => n === 1 ? 'بند واحد' : n === 2 ? 'بندان' : n <= 10 ? n + ' بنود' : n + ' بنداً';
+const linesAr = n => n === 1 ? 'سطر واحد' : n === 2 ? 'سطران' : n <= 10 ? n + ' أسطر' : n + ' سطراً';
+Object.assign(ar, {
+  pvOk: (n, t) => bandAr(n) + '، ومجموعها يطابق إجمالي العرض (' + t + ')',
+  pvGap: (sum, t, g) => 'البنود الثابتة ' + sum + '، وإجمالي العرض ' + t + ': ' + (g > 0 ? 'ينقص ' : 'يزيد ') + money(Math.abs(g)) + ' قبل الضريبة. اضغط الأسطر الناقصة أولاً.',
+  pvNoTotal: 'لا يذكر العرض إجمالياً أثبت به البنود، فاضغط كل سطر هو بند تشتريه.',
+  pvNone: 'لم أجد أسطراً بأرقام بعد.',
+  pvAsk: n => 'اضغط ' + (n === 1 ? 'السطر الذي هو بند' : 'كل سطر هو بند') + ' (' + linesAr(n) + ' لم يثبتها الحساب)',
+  pvPicked: (k, n) => 'اخترت ' + k + ' من ' + n,
+  pvProven: n => linesAr(n) + ' ثابتة بالحساب: الكمية × السعر = إجمالي السطر',
+  pvLeft: n => 'لم نضفها (' + linesAr(n) + ')',
+  pvLeftSub: 'ليست ضمن مجموع العرض. اضغط سطراً إن كان بنداً.',
+  pvStyleQ: (r) => '«' + r + '» في هذا العرض تعني:', pvStyleSub: 'جواب واحد يقرأ كل أرقام هذا العرض.', pvStyleWait: 'أرقام هذا العرض تُقرأ بطريقتين. أجب عن السؤال تحته، ثم نثبت البنود بحسابها.', pvStyleA: (r, v) => v,
+  pvOrd: 'في هذا العرض، أي رقم هو الكمية؟',
+  pvOrdQ: (q, p) => 'الكمية ' + q + ' والسعر ' + p,
+  pvVat: 'أسعار هذا العرض:', pvVatEx: 'قبل الضريبة', pvVatInc: 'شامل الضريبة',
+  pvVatProven: 'الأسعار قبل الضريبة (يثبتها إجمالي العرض شاملاً الضريبة)',
+  rName: 'الصنف', rQty: 'الكمية', rUnit: 'الوحدة', rPrice: 'السعر',
+  rDrop: 'ليس صنفاً', rDone: 'تم', rFixed: 'عدّلتَه',
+  mcLead: 'بطاقة لكل بند: ضغطة واحدة تؤكد أنه الصنف نفسه عند كل مورد، وبالتحويل الظاهر بين الوحدات. لا يدخل المقارنة إلا ما أكّدته.',
+  mcWait: 'بانتظار تأكيدك', mcOk: 'مؤكد', mcConfirm: 'الصنف نفسه ✓', mcSplit: 'ليس الصنف نفسه؟ افصله', mcOne: (n, c) => n + (n === 2 ? ' موردَين' : ' موردين') + (c ? ' · الأرخص ' + c : ''), mcUndo: 'تراجع', mcAllOk: 'أكّدتَ كل البطاقات',
+  mcConv: (u, ref) => '1 ' + (u || 'وحدة') + ' = ', mcConvRef: ref => ref || 'وحدة', mcNeed: 'اكتب كم تساوي الوحدة قبل التأكيد',
+  mcCount: (k, n) => 'أكّدت ' + k + ' من ' + n,
+  tabLinks2: n => n ? 'طابِق البنود (' + n + ')' : 'طابِق البنود',
+  kConf: 'بطاقات مؤكدة', kConfSub: n => n ? 'تنتظر ' + bandAr(n) + ' تأكيدك' : 'كل البنود مؤكدة',
+  pendRow: n => 'لا تدخل المقارنة حتى تؤكدها: ' + bandAr(n),
+  sampleOk: 'مثال: البطاقات مؤكدة مسبقاً'
+});
+Object.assign(en, {
+  pvOk: (n, t) => n + (n === 1 ? ' line' : ' lines') + ', and they add up to the quote total (' + t + ')',
+  pvGap: (sum, t, g) => 'Proven lines ' + sum + ', quote total ' + t + ': ' + money(Math.abs(g)) + (g > 0 ? ' missing' : ' over') + ' before VAT. Tap the missing lines first.',
+  pvNoTotal: 'The quote has no total I can check against, so tap every line that is an item you buy.',
+  pvNone: 'No lines with numbers yet.',
+  pvAsk: n => 'Tap ' + (n === 1 ? 'the line that is an item' : 'every line that is an item') + ' (' + n + (n === 1 ? ' line' : ' lines') + ' not proven by the arithmetic)',
+  pvPicked: (k, n) => k + ' of ' + n + ' picked',
+  pvProven: n => n + (n === 1 ? ' line' : ' lines') + ' proven by the arithmetic: qty × price = line total',
+  pvLeft: n => 'Not added (' + n + (n === 1 ? ' line' : ' lines') + ')',
+  pvLeftSub: 'Not part of the quote total. Tap one if it is an item.',
+  pvStyleQ: (r) => 'In this quote, “' + r + '” means:', pvStyleSub: 'One answer reads every number in this quote.', pvStyleWait: 'This quote’s numbers read two ways. Answer the question below, then its lines are proven by their arithmetic.', pvStyleA: (r, v) => v,
+  pvOrd: 'In this quote, which number is the quantity?',
+  pvOrdQ: (q, p) => 'Qty ' + q + ', price ' + p,
+  pvVat: 'Prices in this quote are:', pvVatEx: 'before VAT', pvVatInc: 'incl. VAT',
+  pvVatProven: 'Prices before VAT (proven by the quote total incl. VAT)',
+  rName: 'Item', rQty: 'Qty', rUnit: 'Unit', rPrice: 'Price',
+  rDrop: 'Not an item', rDone: 'Done', rFixed: 'edited by you',
+  mcLead: 'One card per item: one tap confirms it is the same item at every supplier, with the unit conversion shown. Only what you confirm goes into the comparison.',
+  mcWait: 'Waiting for you', mcOk: 'Confirmed', mcConfirm: 'Same item ✓', mcSplit: 'Not the same item? Split it', mcOne: (n, c) => n + ' suppliers' + (c ? ' · cheapest ' + c : ''), mcUndo: 'Undo', mcAllOk: 'All cards confirmed',
+  mcConv: (u) => '1 ' + (u || 'unit') + ' = ', mcConvRef: ref => ref || 'unit', mcNeed: 'Type what one unit holds before you confirm',
+  mcCount: (k, n) => k + ' of ' + n + ' confirmed',
+  tabLinks2: n => n ? 'Match lines (' + n + ')' : 'Match lines',
+  kConf: 'Confirmed cards', kConfSub: n => n ? n + (n === 1 ? ' line waits' : ' lines wait') + ' for you' : 'All lines confirmed',
+  pendRow: n => 'Not in the comparison until you confirm: ' + n + (n === 1 ? ' line' : ' lines'),
+  sampleOk: 'Sample: cards confirmed in advance'
+});
+Object.assign(ur, {
+  pvOk: (n, t) => n + ' آئٹمز، اور ان کا مجموعہ کوٹیشن کے کل سے ملتا ہے (' + t + ')',
+  pvGap: (sum, t, g) => 'ثابت شدہ آئٹمز ' + sum + '، کوٹیشن کا کل ' + t + ': VAT سے پہلے ' + money(Math.abs(g)) + (g > 0 ? ' کم' : ' زیادہ') + '۔ پہلے رہ جانے والی لائنیں دبائیں۔',
+  pvNoTotal: 'کوٹیشن میں ایسا کل نہیں جس سے آئٹمز ثابت ہوں، اس لیے ہر وہ لائن دبائیں جو آپ کا آئٹم ہے۔',
+  pvNone: 'ابھی نمبروں والی کوئی لائن نہیں۔',
+  pvAsk: n => 'ہر وہ لائن دبائیں جو آئٹم ہے (' + n + ' لائنیں حساب سے ثابت نہیں ہوئیں)',
+  pvPicked: (k, n) => n + ' میں سے ' + k + ' چنے گئے',
+  pvProven: n => n + ' لائنیں حساب سے ثابت: مقدار × قیمت = لائن کا کل',
+  pvLeft: n => 'شامل نہیں کیں (' + n + ' لائنیں)',
+  pvLeftSub: 'یہ کوٹیشن کے کل کا حصہ نہیں۔ اگر کوئی آئٹم ہے تو دبائیں۔',
+  pvStyleQ: (r) => 'اس کوٹیشن میں «' + r + '» کا مطلب:', pvStyleSub: 'ایک جواب اس کوٹیشن کے سب نمبر پڑھتا ہے۔', pvStyleWait: 'اس کوٹیشن کے نمبر دو طرح پڑھے جاتے ہیں۔ نیچے کے سوال کا جواب دیں، پھر سطریں حساب سے ثابت ہوں گی۔', pvStyleA: (r, v) => v,
+  pvOrd: 'اس کوٹیشن میں مقدار کون سا نمبر ہے؟',
+  pvOrdQ: (q, p) => 'مقدار ' + q + '، قیمت ' + p,
+  pvVat: 'اس کوٹیشن کی قیمتیں:', pvVatEx: 'VAT سے پہلے', pvVatInc: 'VAT سمیت',
+  pvVatProven: 'قیمتیں VAT سے پہلے ہیں (VAT سمیت کل سے ثابت)',
+  rName: 'آئٹم', rQty: 'مقدار', rUnit: 'یونٹ', rPrice: 'قیمت',
+  rDrop: 'آئٹم نہیں', rDone: 'ٹھیک ہے', rFixed: 'آپ نے بدلا',
+  mcLead: 'ہر آئٹم کا ایک کارڈ: ایک ٹیپ تصدیق کرتا ہے کہ ہر سپلائر کے ہاں یہی آئٹم ہے، دکھائی گئی یونٹ تبدیلی کے ساتھ۔ موازنے میں صرف وہی جاتا ہے جس کی آپ تصدیق کریں۔',
+  mcWait: 'آپ کی تصدیق باقی', mcOk: 'تصدیق شدہ', mcConfirm: 'یہی آئٹم ✓', mcSplit: 'یہ ایک آئٹم نہیں؟ الگ کریں', mcOne: (n, c) => n + ' سپلائرز' + (c ? ' · سب سے سستا ' + c : ''), mcUndo: 'واپس', mcAllOk: 'تمام کارڈز کی تصدیق ہو گئی',
+  mcConv: (u) => '1 ' + (u || 'یونٹ') + ' = ', mcConvRef: ref => ref || 'یونٹ', mcNeed: 'تصدیق سے پہلے لکھیں کہ ایک یونٹ میں کتنا ہے',
+  mcCount: (k, n) => n + ' میں سے ' + k + ' کی تصدیق',
+  tabLinks2: n => n ? 'آئٹمز ملائیں (' + n + ')' : 'آئٹمز ملائیں',
+  kConf: 'تصدیق شدہ کارڈز', kConfSub: n => n ? n + ' آئٹمز آپ کی تصدیق کے منتظر' : 'تمام آئٹمز کی تصدیق ہو گئی',
+  pendRow: n => 'تصدیق تک موازنے میں شامل نہیں: ' + n + ' آئٹمز',
+  sampleOk: 'مثال: کارڈز کی پہلے سے تصدیق شدہ'
+});
+DK.init(P, { ar: ar, en: en, ur: ur });
 const COLORS = ['#2ED3C6', '#7FB2FF', '#FFC857', '#FF9F7A', '#B8E986', '#9DB3C8', '#5AE0A8', '#4E7BA6'];
 const TRIAL_MAX = 3;
 const st = { preset: 'build', own: false, sups: [], groups: null, edited: false, active: 0, tab: 'compare', negSup: null, overhead: 250, weights: { price: 50, delivery: 20, payment: 15, warranty: 15 }, onlyFlags: false };
 let res = null;
 const $ = DK.$, esc = DK.esc, T = DK.t;
-const F = (k, ...a) => { const v = (DK.lang === 'en' ? en : ar)[k]; return typeof v === 'function' ? v(...a) : v; };
-const L = () => DK.lang === 'en' ? 'en' : 'ar';
+const DICT = { ar: ar, en: en, ur: ur };
+const F = (k, ...a) => { const d = DICT[DK.lang] || ar, v = d[k] !== undefined ? d[k] : (DK.lang === 'ur' ? en[k] : ar[k]); return typeof v === 'function' ? v(...a) : v; };
+const L = () => DK.lang === 'en' || DK.lang === 'ur' ? DK.lang : 'ar';
 const money = (n, d) => E.money(n, L(), d);
 const unitP = n => DK.fmt(n, Math.abs(n) >= 100 || Math.round(n * 100) % 100 === 0 ? 0 : 2);
 const pct = x => DK.fmt(x * 100, Math.abs(x) < 0.1 ? 1 : 0) + '%';
@@ -122,18 +255,80 @@ function loadSample(key) {
   st.preset = key; st.own = false; st.edited = false; st.active = Math.min(st.active, 2);
   st.sups = E.sample(key, L()).map(s => ({ name: s.name, text: s.text, mode: s.mode, items: s.items, meta: s.meta, read: Object.assign({}, s.meta), skipped: s.skipped, fmt: s.mode === 'cells' ? 'cells' : 'text' }));
   st.overhead = E.SAMPLES[key].overhead; st.negSup = null; st.weights = { price: 50, delivery: 20, payment: 15, warranty: 15 }; if ($('#weights')) $('#weights').dataset.lang = '';
-  realign(); syncEditor(); draw();
+  // our sample's own lines that are items (the old reading's items, by name) count as tapped
+  st.sups.forEach(s => { s.pick = {}; s.drop = {}; s.fix = {}; s.numStyle = 'dot'; /* our own samples are written «1,250.00» */ parseSup(s); const names = new Set(E.parseQuote(s.text).items.map(it => it.name)); s.pv.asks.forEach(i => { const it = E.parseLine(s.pv.lines[i].raw); if (it && names.has(it.name)) s.pick[i] = true; }); buildItems(s); });
+  st.groups = null; realign(); sampleDone(); syncEditor(); draw();
+}
+// the samples are our own fictional quotes: their taps and cards are done in advance, and the page says so
+function sampleDone() {
+  compute();
+  resAll.lines.forEach(l => { const g = st.groups[l.gi], fac = {}; l.offers.forEach(o => { if (needsConv(o)) fac[o.s] = o.perRef > 0 ? o.priceEx / o.perRef : 1; }); g.ok = true; g.fac = Object.keys(fac).length ? fac : null; });
 }
 function parseSup(s) {
   const q = E.parseQuote(s.text || '');
-  s.items = q.items; s.skipped = q.skipped; s.fmt = s.mode === 'file' ? 'file' : q.format;
+  s.skipped = q.skipped; s.fmt = s.mode === 'file' ? 'file' : q.format;
   // what the quote itself says fills the fields, unless the user typed over them
   const read = q.meta; s.read = read;
   ['deliveryDays', 'paymentDays', 'warrantyMonths', 'vatIncluded'].forEach(k => { if (read[k] !== undefined && !(s.touched && s.touched[k])) s.meta[k] = read[k]; });
+  // v2: only lines proven by their own arithmetic, or tapped by the buyer, become items
+  s.pick = s.pick || {}; s.drop = s.drop || {}; s.fix = s.fix || {};
+  s.pv = E.proveQuote(s.text || '', { qtyFirst: s.qtyFirst, style: s.numStyle });
+  if (s.pv.total && s.pv.total.basis === 'vat' && !(s.touched && s.touched.vatIncluded)) s.meta.vatIncluded = false;
+  s.vatSrc = s.touched && s.touched.vatIncluded ? 'buyer' : s.pv.total && s.pv.total.basis === 'vat' ? 'total' : read.vatIncluded !== undefined ? 'text' : null;
+  buildItems(s);
 }
-function realign() { st.groups = E.align(st.sups.map(s => ({ items: s.items }))); st.edited = false; }
-function compute() { res = E.compare(st.sups, st.groups, { overhead: st.overhead, weights: st.weights }); return res; }
-function saveDraft() { if (!st.own) return; DK.save('draft', { sups: st.sups.map(s => ({ name: s.name, text: s.text, mode: s.mode, meta: s.meta, touched: s.touched || {} })), overhead: st.overhead, weights: st.weights }); }
+function readOf(s, l) {
+  let r = l.read ? Object.assign({}, l.read) : null;
+  if (!r) { const it = E.parseLine(l.raw); r = it ? { name: it.name, qty: it.qty, price: it.price, unit: it.unit || '', total: it.qty * it.price } : { name: String(l.raw).replace(/\t/g, ' ').trim(), qty: 1, price: 0, unit: '', total: 0 }; }
+  const f = s.fix[l.i]; if (f) { r = Object.assign(r, f); r.total = (+r.qty || 0) * (+r.price || 0); }
+  return r;
+}
+function buildItems(s) {
+  s.items = [];
+  if (s.pv && s.pv.needStyle && !s.numStyle) return; // nothing of this quote counts until the buyer says how its numbers are written
+  (s.pv ? s.pv.lines : []).forEach(l => {
+    if (!((l.settled && !s.drop[l.i]) || s.pick[l.i])) return;
+    const r = readOf(s, l);
+    s.items.push({ name: r.name, unit: r.unit || '', qty: +r.qty || 0, price: +r.price || 0, total: s.fix[l.i] ? (+r.qty || 0) * (+r.price || 0) : (l.settled ? l.read.total : (+r.qty || 0) * (+r.price || 0)), src: l.i, proven: !!l.settled && !s.fix[l.i] });
+  });
+}
+const sig = g => Object.keys(g.members).map(s => s + ':' + ((st.sups[s] && st.sups[s].items[g.members[s]]) || {}).src).sort().join('|');
+function keepOk(old, groups) {
+  const was = {}; (old || []).forEach(g => { if (g.ok) was[g._sig] = g.fac; });
+  groups.forEach(g => { g._sig = sig(g); if (Object.prototype.hasOwnProperty.call(was, g._sig)) { g.ok = true; if (was[g._sig]) g.fac = was[g._sig]; } });
+  return groups;
+}
+function realign() { const old = st.groups; st.groups = keepOk(old, E.align(st.sups.map(s => ({ items: s.items })))); st.edited = false; }
+let resAll = null;
+function compute() {
+  const o = { overhead: st.overhead, weights: st.weights };
+  resAll = E.compare(st.sups, st.groups, o);
+  res = E.compare(st.sups, st.groups, Object.assign({ confirmedOnly: true }, o));
+  return res;
+}
+// what each offer's unit holds in the line's reference unit, as the card shows it (empty = the buyer must type it)
+function facOf(l, o) {
+  const g = st.groups[l.gi];
+  if (g.fac && g.fac[o.s] > 0) return g.fac[o.s];
+  if (o.status === 'converted' && o.perRef > 0) return Math.round(o.priceEx / o.perRef * 1e6) / 1e6;
+  return null;
+}
+const fmtF = v => { const r = +(+v).toFixed(6); return DK.fmt(r, Math.abs(r - Math.round(r)) < 1e-9 ? 0 : Math.min(6, (String(r).split('.')[1] || '').length)); };
+const DIM_U = { ar: { kg: 'كجم', l: 'لتر', m: 'م', m2: 'م2', m3: 'م3', pc: 'حبة' }, en: { kg: 'kg', l: 'L', m: 'm', m2: 'm²', m3: 'm³', pc: 'pcs' }, ur: { kg: 'kg', l: 'L', m: 'm', m2: 'm²', m3: 'm³', pc: 'pcs' } };
+function refDesc(l) {
+  const ref = l.offers.find(o => o.status === 'same' && (o.item.unit || '') === (l.refUnit || '')) || l.offers[0];
+  const c = ref && ref.cont && ref.cont.explicit && l.dim ? ref.cont.c[l.dim] : null;
+  return (l.refUnit || T('mcConvRef', '')) + (c && !(c === 1 && l.dim === 'pc') && DIM_U[L()][l.dim] && (l.refUnit || '') !== DIM_U[L()][l.dim] ? ' (' + fmtF(c) + ' ' + DIM_U[L()][l.dim] + ')' : '');
+}
+const needsConv = o => o.status !== 'same' || (o.confirmed && o.status === 'converted');
+function confirmCard(gi, quiet) {
+  const l = resAll.lines[gi], g = st.groups[gi], fac = {};
+  let ok = true;
+  l.offers.forEach(o => { if (!needsConv(o)) return; const inp = DK.$('[data-fac="' + gi + '-' + o.s + '"]'), v = inp ? DK.num(inp.value) : facOf(l, o); if (!(v > 0)) ok = false; else fac[o.s] = v; });
+  if (!ok) { if (!quiet) DK.toast(T('mcNeed')); return false; }
+  g.ok = true; g.fac = Object.keys(fac).length ? fac : null; return true;
+}
+function saveDraft() { if (!st.own) return; DK.save('draft', { v: 2, okSigs: (st.groups || []).filter(g => g.ok).map(g => [sig(g), g.fac || null]), sups: st.sups.map(s => ({ name: s.name, text: s.text, mode: s.mode, meta: s.meta, touched: s.touched || {}, pick: s.pick || {}, drop: s.drop || {}, fix: s.fix || {}, qtyFirst: s.qtyFirst, numStyle: s.numStyle })), overhead: st.overhead, weights: st.weights }); }
 
 /* ---------- supplier editor ---------- */
 function drawSupTabs() {
@@ -152,22 +347,86 @@ function syncEditor() {
 }
 function drawReadout() {
   const s = st.sups[st.active]; if (!s) return;
-  const f = s.fmt === 'cells' ? T('fCells') : s.fmt === 'file' ? T('fFile') : T('fText');
-  let h = s.items.length ? '<span class="pill good">' + esc(F('readOk', s.items.length, f)) + '</span>' : '<span class="pill warn">' + esc(T('readNone')) + '</span>';
+  const pv = s.pv || { lines: [], asks: [], left: [] }, h = [];
+  const asks = pv.asks.length ? pv.asks : [], left = pv.left || [];
+  const proven = pv.lines.filter(l => l.settled);
+  const sum = s.items.reduce((a, it) => a + it.total, 0), chk = E.reachesTotal(pv, sum, s.items.length);
+  // 1. where the quote stands
+  const styleWait = pv.needStyle && !s.numStyle; // until the buyer says how the numbers are written, no figure of this quote is shown
+  if (styleWait) h.push('<p class="pv info">' + esc(T('pvStyleWait')) + '</p>');
+  else if (!pv.lines.some(l => l.kind === 'cand' || l.settled)) h.push('<p class="pv warn">' + esc(T('pvNone')) + '</p>');
+  else if (chk && chk.ok && s.items.length) h.push('<p class="pv good">✓ ' + esc(F('pvOk', s.items.length, money(chk.n))) + '</p>');
+  else if (chk) h.push('<p class="pv warn">' + esc(F('pvGap', money(sum), money(chk.n), chk.gap)) + '</p>');
+  else h.push('<p class="pv info">' + esc(T('pvNoTotal')) + '</p>');
+  // 2. one answer per quote when the quote does not say it: first how its numbers are written, then which number is the quantity
+  if (pv.needStyle && !s.numStyle) {
+    const ns = pv.needStyle;
+    h.push('<div class="pq"><b>' + esc(F('pvStyleQ', ns.raw)) + '</b><span class="sub">' + esc(T('pvStyleSub')) + '</span><div class="row"><button type="button" data-rst="dot">' + esc(F('pvStyleA', ns.raw, String(ns.dot))) + '</button><button type="button" data-rst="comma">' + esc(F('pvStyleA', ns.raw, String(ns.comma))) + '</button></div></div>');
+  }
+  if (styleWait) { $('#readout').innerHTML = h.join(''); return; }
+  if (pv.needOrder && s.qtyFirst === undefined) {
+    const ex = pv.lines.find(l => l.proof && !l.how) || {}, a = ex.read ? DK.fmt(ex.read.qty) : '?', b = ex.read ? DK.fmt(ex.read.price) : '?';
+    h.push('<div class="pq"><b>' + esc(T('pvOrd')) + '</b><span class="sub" dir="auto">' + esc(String(ex.raw || '').replace(/\t/g, ' · ')) + '</span><div class="row"><button type="button" data-rq="1">' + esc(F('pvOrdQ', a, b)) + '</button><button type="button" data-rq="0">' + esc(F('pvOrdQ', b, a)) + '</button></div></div>');
+  }
+  if (!s.vatSrc && s.items.length) h.push('<div class="pq"><b>' + esc(T('pvVat')) + '</b><div class="row"><button type="button" data-rvat="0">' + esc(T('pvVatEx')) + '</button><button type="button" data-rvat="1">' + esc(T('pvVatInc')) + '</button></div></div>');
+  else if (s.vatSrc === 'total') h.push('<p class="sub">' + esc(T('pvVatProven')) + '</p>');
+  // 3. what is not proven comes first: each line one big button
+  const row = (l, open) => {
+    const r = readOf(s, l), on = (l.settled && !s.drop[l.i]) || s.pick[l.i];
+    if (open && on) return '<div class="rl open"><div class="rf"><label class="nm"><span>' + esc(T('rName')) + '</span><input class="cell" data-rf="' + l.i + '" data-k="name" value="' + esc(r.name) + '"></label>' +
+      '<label><span>' + esc(T('rQty')) + '</span><input class="cell" inputmode="decimal" data-rf="' + l.i + '" data-k="qty" value="' + esc(DK.fmt(r.qty)) + '"></label>' +
+      '<label><span>' + esc(T('rUnit')) + '</span><input class="cell" data-rf="' + l.i + '" data-k="unit" value="' + esc(r.unit || '') + '"></label>' +
+      '<label><span>' + esc(T('rPrice')) + '</span><input class="cell" inputmode="decimal" data-rf="' + l.i + '" data-k="price" value="' + esc(DK.fmt(r.price, 2)) + '"></label></div>' +
+      '<div class="ra"><button type="button" class="ghost sm" data-rdrop="' + l.i + '">' + esc(T('rDrop')) + '</button><button type="button" class="sm" data-rclose>' + esc(T('rDone')) + '</button></div></div>';
+    const fig = r.price ? DK.fmt(r.qty) + (r.unit ? ' ' + r.unit : '') + ' × ' + DK.fmt(r.price, 2) : '';
+    return '<button type="button" class="rl' + (on ? ' on' : '') + (l.settled ? ' proven' : '') + '" ' + (on ? 'data-ropen' : 'data-rpick') + '="' + l.i + '">' +
+      '<span class="t" dir="auto">' + esc(on ? r.name : String(l.raw).replace(/\t/g, '  ')) + '</span><span class="v" dir="auto">' + esc(fig) + (s.fix[l.i] ? ' · ' + esc(T('rFixed')) : '') + '</span><span class="m" aria-hidden="true">' + (on ? '✓' : '+') + '</span></button>';
+  };
+  const ask = asks.map(i => pv.lines[i]);
+  if (ask.length) {
+    const k = ask.filter(l => s.pick[l.i]).length;
+    h.push('<div class="rtap"><b>' + esc(F('pvAsk', ask.length)) + '</b><span class="cnt">' + esc(F('pvPicked', k, ask.length)) + '</span></div>');
+    h.push('<div class="rls">' + ask.map(l => row(l, st.open === st.active + ':' + l.i)).join('') + '</div>');
+  }
+  if (proven.length) h.push('<details class="rls pr"' + (proven.some(l => st.open === st.active + ':' + l.i) || !ask.length && proven.length <= 6 ? ' open' : '') + '><summary>' + esc(F('pvProven', proven.length)) + '</summary>' + proven.map(l => row(l, st.open === st.active + ':' + l.i)).join('') + '</details>');
+  if (left.length) h.push('<details class="rls lf"><summary>' + esc(F('pvLeft', left.length)) + '</summary><p class="sub">' + esc(T('pvLeftSub')) + '</p>' + left.map(i => row(pv.lines[i], st.open === st.active + ':' + i)).join('') + '</details>');
   const r = s.read || {}, bits = [];
   if (r.deliveryDays !== undefined) bits.push(F('mDel', DK.fmt(r.deliveryDays)));
   if (r.paymentDays !== undefined) bits.push(F('mPay', r.paymentDays));
   if (r.warrantyMonths !== undefined) bits.push(F('mWar', DK.fmt(r.warrantyMonths)));
-  if (r.vatIncluded !== undefined) bits.push(r.vatIncluded ? T('mVatY') : T('mVatN'));
-  if (bits.length) h += '<span class="sub">' + esc(T('metaRead')) + ' ' + esc(bits.join(' · ')) + '</span>';
-  if (s.skipped && s.skipped.length) h += '<details class="sk"><summary>' + esc(F('skipped', s.skipped.length)) + '</summary><ul>' + s.skipped.slice(0, 8).map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></details>';
-  $('#readout').innerHTML = h;
+  if (bits.length) h.push('<p class="sub">' + esc(T('metaRead')) + ' ' + esc(bits.join(' · ')) + '</p>');
+  $('#readout').innerHTML = h.join('');
 }
+function afterPick(s) { buildItems(s); realign(); drawSupTabs(); drawReadout(); draw(); saveDraft(); }
+$('#readout').addEventListener('click', e => {
+  const s = st.sups[st.active]; if (!s) return;
+  const b = e.target.closest('button'); if (!b) return;
+  st.own = st.own || false;
+  if (b.dataset.rpick !== undefined) { s.pick[+b.dataset.rpick] = true; delete s.drop[+b.dataset.rpick]; return afterPick(s); }
+  if (b.dataset.ropen !== undefined) { st.open = st.active + ':' + b.dataset.ropen; return drawReadout(); }
+  if (b.dataset.rclose !== undefined) { st.open = null; return drawReadout(); }
+  if (b.dataset.rdrop !== undefined) { const i = +b.dataset.rdrop, l = s.pv.lines[i]; if (l.settled) s.drop[i] = true; delete s.pick[i]; st.open = null; return afterPick(s); }
+  if (b.dataset.rq !== undefined) { s.qtyFirst = b.dataset.rq === '1'; parseSup(s); return afterPick(s); }
+  if (b.dataset.rst !== undefined) { s.numStyle = b.dataset.rst === 'comma' ? 'comma' : 'dot'; parseSup(s); return afterPick(s); }
+  if (b.dataset.rvat !== undefined) { setVat(st.active, b.dataset.rvat === '1'); s.vatSrc = 'buyer'; return drawReadout(); }
+});
+$('#readout').addEventListener('change', e => {
+  const f = e.target.closest('[data-rf]'); if (!f) return;
+  const s = st.sups[st.active], i = +f.dataset.rf, k = f.dataset.k, l = s.pv.lines[i], r = readOf(s, l);
+  const v = k === 'qty' || k === 'price' ? DK.num(f.value) : f.value.trim();
+  if (String(v) === String(r[k])) return;
+  s.fix[i] = Object.assign({}, s.fix[i], { [k]: v });
+  // a corrected figure keeps the item's card place; the card is asked again
+  const old = s.items.findIndex(it => it.src === i); buildItems(s);
+  (st.groups || []).forEach(g => { if (g.members[st.active] === old) g.ok = false; });
+  drawSupTabs(); draw(); saveDraft();
+});
 let tmr = null;
 function onQuoteChange() {
+  const tt = document.getElementById('dk-toast'); if (tt) tt.hidden = true;
   const s = st.sups[st.active]; s.text = $('#quote').value; if (s.mode === 'file') s.mode = 'text';
   st.own = true; DK.$$('[data-sample]').forEach(el => el.hidden = true);
-  clearTimeout(tmr); tmr = setTimeout(() => { const was = st.edited; parseSup(s); realign(); if (was) DK.toast(T('realigned')); syncMetaInputs(); drawSupTabs(); drawReadout(); draw(); saveDraft(); }, 220);
+  clearTimeout(tmr); tmr = setTimeout(() => { const was = st.edited; s.pick = {}; s.drop = {}; s.fix = {}; delete s.qtyFirst; delete s.numStyle; st.open = null; parseSup(s); realign(); if (was) DK.toast(T('realigned')); syncMetaInputs(); drawSupTabs(); drawReadout(); draw(); saveDraft(); }, 220);
 }
 function syncMetaInputs() { const s = st.sups[st.active]; $('#mDel').value = s.meta.deliveryDays ?? ''; $('#mPay').value = s.meta.paymentDays ?? ''; $('#mWar').value = s.meta.warrantyMonths ?? ''; $('#mVat').checked = !!s.meta.vatIncluded; }
 $('#quote').addEventListener('input', onQuoteChange);
@@ -185,7 +444,7 @@ $('#stabs').addEventListener('click', e => {
 $('#stabs').addEventListener('keydown', e => {
   if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
   const btns = DK.$$('#stabs [role=tab]'), i = btns.indexOf(document.activeElement); if (i < 0) return;
-  const dir = (e.key === 'ArrowLeft') === (DK.lang === 'ar') ? 1 : -1, n = (i + dir + btns.length) % btns.length;
+  const dir = (e.key === 'ArrowLeft') === DK.rtl() ? 1 : -1, n = (i + dir + btns.length) % btns.length;
   btns[n].focus(); btns[n].click();
 });
 function addSup() {
@@ -208,9 +467,9 @@ DK.dropzone($('#drop'), f => DK.readFile(f).then(r => {
   const s = st.sups[st.active];
   s.text = sh.rows.filter(row => row && row.some(c => c !== null && c !== '')).map(row => row.map(c => c === null || c === undefined ? '' : String(c)).join('\t')).join('\n');
   s.mode = 'file'; s.fileName = r.name;
-  if (/^(مورد|supplier) /i.test(s.name || '') || !s.name) s.name = r.name.replace(/\.(xlsx|xls|csv|txt)$/i, '');
+  if (/^(مورد|supplier|سپلائر) /i.test(s.name || '') || !s.name) s.name = r.name.replace(/\.(xlsx|xls|csv|txt)$/i, '');
   st.own = true; DK.$$('[data-sample]').forEach(el => el.hidden = true);
-  parseSup(s); realign(); syncEditor(); draw(); saveDraft();
+  s.pick = {}; s.drop = {}; s.fix = {}; delete s.qtyFirst; delete s.numStyle; parseSup(s); realign(); syncEditor(); draw(); saveDraft();
   DK.toast(F('fileOk', r.name, s.items.length));
 }, err => DK.toast(err.message)));
 
@@ -223,22 +482,26 @@ function draw() {
 function drawKpis() {
   const r = res, s = r.single, complete = r.sup.filter(x => x.complete);
   const dear = r.dearestComplete, p = r.practical;
-  const flags = r.lines.reduce((a, l) => a + l.offers.filter(o => o.flags.length).length + (l.offers.length < st.sups.filter(x => x.items.length).length ? 1 : 0), 0);
-  const multi = r.lines.filter(l => l.offers.length > 1), conf = multi.length ? multi.reduce((a, l) => a + l.conf, 0) / multi.length : 1;
+  const done = r.lines.filter(l => !l.pending), pend = r.lines.length - done.length;
+  const flags = done.reduce((a, l) => a + l.offers.filter(o => o.flags.length).length + (l.offers.length < st.sups.filter(x => x.items.length).length ? 1 : 0), 0);
+  const multi = done.filter(l => l.offers.length > 1), conf = multi.length ? multi.reduce((a, l) => a + l.conf, 0) / multi.length : 1;
   const useSplit = p && p.used.length > 1 && p.saving >= Math.max(100, 0.01 * ((s && s.totalEx) || 0));
   const k = [];
   k.push('<div class="kpi hl"><span>' + esc(T('kSingle')) + '</span><b class="name">' + esc(s && s.complete ? s.name : T('kSingleNone')) + '</b><i>' + (s && s.complete ? esc(F('kSingleSub', money(s.totalInc))) : '&nbsp;') + '</i></div>');
   const save = s && s.complete && dear && dear.s !== s.s ? dear.totalInc - s.totalInc : 0;
   k.push('<div class="kpi"><span>' + esc(T('kSave')) + '</span><b>' + (save > 0 ? esc(money(save)) : '—') + '</b><i class="up">' + (save > 0 ? esc(F('kSaveSub', pct((dear.totalEx - s.totalEx) / dear.totalEx))) : '&nbsp;') + '</i></div>');
   k.push('<div class="kpi"><span>' + esc(T('kSplit')) + '</span><b>' + (useSplit ? esc(money(p.savingInc)) : '—') + '</b><i class="up">' + esc(useSplit ? F('kSplitSub', p.used.length) : T('kSplitNo')) + '</i></div>');
-  k.push('<div class="kpi"><span>' + esc(T('kLines')) + '</span><b>' + multi.length + ' / ' + r.lines.length + '</b><i>' + esc(F('kLinesSub', pct(conf), flags)) + '</i></div>');
+  k.push('<div class="kpi' + (pend ? ' warn' : '') + '"><span>' + esc(T('kConf')) + '</span><b>' + done.length + ' / ' + r.lines.length + '</b><i>' + esc(F('kConfSub', pend)) + (st.own ? '' : ' · ' + esc(T('sampleOk'))) + '</i></div>');
   $('#kpis').innerHTML = k.join('');
 }
 function drawReading() { DK.analyst($('#ai'), E.insights(res, L())); }
 function drawTabs() {
+  const pend = st.groups.filter(g => !g.ok).length;
+  if (pend && !res.priced.length && st.tab === 'compare') st.tab = 'links';
+  $('#rtabs [data-tab=links]').textContent = F('tabLinks2', pend);
   DK.$$('#rtabs [role=tab]').forEach(b => { const on = b.dataset.tab === st.tab; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
   ['compare', 'links', 'neg'].forEach(k => $('#pane-' + k).hidden = st.tab !== k);
-  $('#resSub').textContent = F('resSub', res.lines.length, st.sups.length);
+  $('#resSub').textContent = F('resSub', res.lines.filter(l => !l.pending).length, st.sups.length);
   if (st.tab === 'compare') drawMatrix(); else if (st.tab === 'links') drawLinks(); else drawNeg();
 }
 function statusPills(o, l) {
@@ -257,6 +520,7 @@ function drawMatrix() {
   const r = res, n = st.sups.length;
   let h = '<thead><tr><th class="it">' + esc(T('colItem')) + '</th>' + st.sups.map((s, i) => '<th><span class="sh">' + dot(i) + esc(s.name) + '</span></th>').join('') + '<th class="n">' + esc(T('colGap')) + '</th></tr></thead><tbody>';
   r.lines.forEach(l => {
+    if (l.pending) return;
     const noted = l.offers.some(o => o.flags.length || o.status !== 'same') || l.offers.length < st.sups.filter(x => x.items.length).length;
     if (st.onlyFlags && !noted) return;
     h += '<tr><td class="it"><b>' + esc(l.label) + '</b><small>' + esc(T('qty')) + ': ' + DK.fmt(l.refQty) + ' ' + esc(l.refUnit) + (l.manual ? ' · ' + esc(T('pManual')) : '') + '</small></td>';
@@ -271,29 +535,50 @@ function drawMatrix() {
     h += '<td class="n gap" data-s="' + esc(T('colGap')) + '">' + (us.length > 1 ? esc(money((l.max - l.min) * l.refQty)) + '<small style="display:block;color:var(--mut)">' + pct(l.min ? (l.max - l.min) / l.min : 0) + '</small>' : '—') + '</td></tr>';
   });
   h += '</tbody><tfoot><tr><td class="it">' + esc(T('totalRow')) + '</td>' + r.sup.map(x => '<td class="ft" data-s="' + esc(x.name) + '" style="--c:' + COLORS[x.s % COLORS.length] + '">' + esc(money(x.totalEx)) + '<small style="display:block;color:var(--mut);font-weight:400">' + esc(F('covered', x.covered, x.lines)) + '</small></td>').join('') + '<td></td></tr></tfoot>';
+  const pn = r.lines.filter(l => l.pending).length;
+  if (pn) h = h.replace('<tbody>', '<tbody><tr class="pend"><td colspan="' + (n + 2) + '"><button type="button" class="sm" data-gotab="links">' + esc(F('pendRow', pn)) + '</button></td></tr>');
   $('#matrix').innerHTML = h;
 }
 function drawLinks() {
-  const r = res, n = st.sups.length;
+  const r = resAll, n = st.sups.length;
+  const pend = st.groups.filter(g => !g.ok).length;
+  $('#mcCount').textContent = pend ? F('mcCount', st.groups.length - pend, st.groups.length) : T('mcAllOk');
   $('#links').innerHTML = r.lines.map(l => {
-    const g = st.groups[l.gi], c = l.conf, multi = l.offers.length > 1;
-    const cp = l.manual ? '<span class="pill info">' + esc(T('manual')) + '</span>' : !multi ? '' : c >= 0.8 ? '<span class="pill good">' + esc(T('confHi')) + ' ' + pct(c) + '</span>' : c >= 0.62 ? '<span class="pill info">' + esc(T('confMid')) + ' ' + pct(c) + '</span>' : '<span class="pill warn">' + esc(T('confLo')) + ' ' + pct(c) + '</span>';
+    const g = st.groups[l.gi], ok = !!g.ok;
     const cells = [];
     for (let s = 0; s < n; s++) {
-      const cur = g.members[s], id = 'lk-' + l.gi + '-' + s;
-      cells.push('<div><label for="' + id + '">' + dot(s) + '<span>' + esc(st.sups[s].name) + '</span></label><select class="plain" id="' + id + '" data-gi="' + l.gi + '" data-s="' + s + '"><option value="">' + esc(T('notThere')) + '</option>' +
-        st.sups[s].items.map((it, i) => '<option value="' + i + '"' + (cur === i ? ' selected' : '') + '>' + esc(it.name) + '</option>').join('') + '</select></div>');
+      const cur = g.members[s], id = 'lk-' + l.gi + '-' + s, o = l.bySup[s];
+      let conv = '';
+      if (o && needsConv(o) && !ok) { const f = facOf(l, o); conv = '<div class="cv"><span dir="auto">' + esc(F('mcConv', o.item.unit)) + '</span><input class="cell" inputmode="decimal" data-fac="' + l.gi + '-' + s + '" value="' + (f ? esc(fmtF(f)) : '') + '" aria-label="' + esc(F('mcConv', o.item.unit)) + '"><span dir="auto">' + esc(refDesc(l)) + '</span></div>'; }
+      else if (o && ok && g.fac && g.fac[s] && Math.abs(g.fac[s] - 1) > 1e-9) conv = '<div class="cv done" dir="auto">' + esc(F('mcConv', o.item.unit)) + fmtF(g.fac[s]) + ' ' + esc(refDesc(l)) + '</div>';
+      const fig = o ? DK.fmt(o.item.qty) + (o.item.unit ? ' ' + o.item.unit : '') + ' × ' + DK.fmt(o.item.price, 2) : '';
+      cells.push('<div><label for="' + id + '">' + dot(s) + '<span>' + esc(st.sups[s].name) + '</span></label>' + (ok ? '<p class="ok" dir="auto">' + (o ? esc(o.item.name) + '<small>' + esc(fig) + '</small>' : '<small>' + esc(T('notThere')) + '</small>') + '</p>' :
+        '<select class="plain" id="' + id + '" data-gi="' + l.gi + '" data-s="' + s + '"><option value="">' + esc(T('notThere')) + '</option>' +
+        st.sups[s].items.map((it, i) => '<option value="' + i + '"' + (cur === i ? ' selected' : '') + '>' + esc(it.name) + '</option>').join('') + '</select>' + (o ? '<small class="fg" dir="auto">' + esc(fig) + '</small>' : '')) + conv + '</div>');
     }
-    return '<li><div class="lh"><b>' + esc(l.label) + '</b>' + cp + (multi ? '<button type="button" class="sm" data-split="' + l.gi + '">' + esc(T('splitBtn')) + '</button>' : '') + '</div><div class="ls">' + cells.join('') + '</div></li>';
+    // a confirmed card closes to one line, so the next one is in reach; a tap opens it again
+    if (ok && st.mOpen !== l.gi) {
+      const lc = res.lines[l.gi], ch = lc && lc.cheapest !== null && lc.cheapest !== undefined ? st.sups[lc.cheapest].name : '';
+      return '<li class="ok one"><button type="button" class="mline" data-mopen="' + l.gi + '"><b dir="auto">' + esc(l.label) + '</b><small>' + esc(F('mcOne', l.offers.length, ch)) + '</small><span class="m" aria-hidden="true">✓</span></button></li>';
+    }
+    return '<li class="' + (ok ? 'ok' : 'wait') + '"><div class="lh"><b>' + esc(l.label) + '</b><span class="pill ' + (ok ? 'good' : 'warn') + '">' + esc(ok ? T('mcOk') : T('mcWait')) + '</span>' +
+      (ok ? '<button type="button" class="sm ghost" data-unok="' + l.gi + '">' + esc(T('mcUndo')) + '</button>' : '') + '</div><div class="ls">' + cells.join('') + '</div>' +
+      (ok ? '' : '<button type="button" class="primary mcb" data-ok="' + l.gi + '">' + esc(T('mcConfirm')) + '</button>' + (l.offers.length > 1 ? '<button type="button" class="lnk" data-split="' + l.gi + '">' + esc(T('mcSplit')) + '</button>' : '')) + '</li>';
   }).join('');
 }
 $('#links').addEventListener('change', e => {
   const sl = e.target.closest('select[data-gi]'); if (!sl) return;
-  st.groups = E.relink(st.groups, +sl.dataset.gi, +sl.dataset.s, sl.value === '' ? null : +sl.value); st.edited = true; draw();
+  st.groups = keepOk(st.groups, E.relink(st.groups, +sl.dataset.gi, +sl.dataset.s, sl.value === '' ? null : +sl.value)); st.edited = true; draw();
   const again = DK.$('select[data-s="' + sl.dataset.s + '"][data-gi="' + sl.dataset.gi + '"]'); if (again) again.focus();
 });
-$('#links').addEventListener('click', e => { const b = e.target.closest('[data-split]'); if (!b) return; st.groups = E.split(st.groups, +b.dataset.split); st.edited = true; draw(); });
-$('#relinkAll').addEventListener('click', () => { realign(); draw(); });
+$('#links').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.split !== undefined) { st.groups = keepOk(st.groups, E.split(st.groups, +b.dataset.split)); st.edited = true; return draw(); }
+  if (b.dataset.ok !== undefined) { if (confirmCard(+b.dataset.ok)) { st.mOpen = null; draw(); const nx = DK.$('#links li.wait [data-ok]'); if (nx) nx.focus({ preventScroll: true }); } return; }
+  if (b.dataset.unok !== undefined) { const g = st.groups[+b.dataset.unok]; g.ok = false; g.fac = null; st.mOpen = null; return draw(); }
+  if (b.dataset.mopen !== undefined) { st.mOpen = st.mOpen === +b.dataset.mopen ? null : +b.dataset.mopen; return drawLinks(); }
+});
+$('#relinkAll').addEventListener('click', () => { st.groups = null; realign(); draw(); });
 function drawNeg() {
   const r = res;
   if (st.negSup === null || st.negSup >= st.sups.length) st.negSup = r.single ? r.single.s : 0;
@@ -304,10 +589,11 @@ function drawNeg() {
 }
 $('#negSeg').addEventListener('click', e => { const b = e.target.closest('[data-neg]'); if (b) { st.negSup = +b.dataset.neg; drawNeg(); } });
 $('#copyMsg').addEventListener('click', () => DK.copy($('#negMsg').textContent));
+$('#matrix').addEventListener('click', e => { const b = e.target.closest('[data-gotab]'); if (b) { st.tab = b.dataset.gotab; drawTabs(); $('#rtabs').scrollIntoView({ block: 'nearest' }); } });
 $('#rtabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) { st.tab = b.dataset.tab; drawTabs(); } });
 $('#rtabs').addEventListener('keydown', e => {
   if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-  const ks = ['compare', 'links', 'neg'], i = ks.indexOf(st.tab), dir = (e.key === 'ArrowLeft') === (DK.lang === 'ar') ? 1 : -1;
+  const ks = ['compare', 'links', 'neg'], i = ks.indexOf(st.tab), dir = (e.key === 'ArrowLeft') === DK.rtl() ? 1 : -1;
   st.tab = ks[(i + dir + 3) % 3]; drawTabs(); DK.$('#rtabs [data-tab="' + st.tab + '"]').focus();
 });
 $('#onlyFlags').addEventListener('change', () => { st.onlyFlags = $('#onlyFlags').checked; drawMatrix(); });
@@ -334,8 +620,8 @@ function drawDecision() {
   $('#plans').innerHTML = h;
   // suppliers table
   $('#supTable').innerHTML = '<thead><tr><th>' + esc(T('thSup')) + '</th><th class="n">' + esc(T('thLines')) + '</th><th class="n">' + esc(T('thEx')) + '</th><th class="n">' + esc(T('thInc')) + '</th><th>' + esc(T('thBasis')) + '</th><th class="n">' + esc(T('thScore')) + '</th></tr></thead><tbody>' +
-    r.sup.map(x => '<tr' + (s && x.s === s.s ? ' class="hl"' : '') + '><td>' + dot(x.s) + ' ' + esc(x.name) + '</td><td class="n">' + x.covered + '/' + x.lines + '</td><td class="n">' + esc(money(x.totalEx)) + '</td><td class="n">' + esc(money(x.totalInc)) + '</td>' +
-      '<td><label class="vt"><input type="checkbox" data-vat="' + x.s + '"' + (x.vatIncluded ? ' checked' : '') + '><span>' + esc(T('basisInc')) + '</span></label></td><td class="n"><b>' + x.score + '</b></td></tr>').join('') + '</tbody>';
+    r.sup.map(x => '<tr' + (s && x.s === s.s ? ' class="hl"' : '') + '><td class="sn">' + dot(x.s) + ' ' + esc(x.name) + '</td><td class="n" data-l="' + esc(T('thLines')) + '">' + x.covered + '/' + x.lines + '</td><td class="n" data-l="' + esc(T('thEx')) + '">' + esc(money(x.totalEx)) + '</td><td class="n" data-l="' + esc(T('thInc')) + '">' + esc(money(x.totalInc)) + '</td>' +
+      '<td><label class="vt"><input type="checkbox" data-vat="' + x.s + '"' + (x.vatIncluded ? ' checked' : '') + '><span>' + esc(T('basisInc')) + '</span></label></td><td class="n" data-l="' + esc(T('thScore')) + '"><b>' + x.score + '</b></td></tr>').join('') + '</tbody>';
   // weights
   if (!$('#weights').children.length || $('#weights').dataset.lang !== DK.lang) {
     $('#weights').dataset.lang = DK.lang;
@@ -350,10 +636,11 @@ $('#weights').addEventListener('input', e => { const w = e.target.closest('[data
 $('#overhead').addEventListener('input', () => { st.overhead = Math.max(0, DK.num($('#overhead').value)); compute(); drawReading(); drawKpis(); drawDecision(); saveDraft(); });
 
 /* ---------- full version ---------- */
+const FLAG = { cheap: 'pCheap', high: 'pHigh', unit: 'pUnclear', conf: 'pConf' };
 function exportRows() {
   const r = res, rows = [[T('colItem'), T('qty'), ''].concat(st.sups.map(s => s.name + ' · ' + T('colUnitP')), st.sups.map(s => s.name + ' · ' + T('colCost')), [T('colCheapest'), T('colStatus')])];
-  r.lines.forEach(l => rows.push([l.label, DK.r2(l.refQty), l.refUnit].concat(l.bySup.map(o => o ? DK.r2(o.perRef) : ''), l.bySup.map(o => o ? DK.r2(o.cost) : ''),
-    [l.cheapest !== null ? st.sups[l.cheapest].name : '', l.offers.filter(o => o.flags.length).map(o => st.sups[o.s].name + ': ' + o.flags.join('/')).join('; ')])));
+  r.lines.filter(l => !l.pending).forEach(l => rows.push([l.label, DK.r2(l.refQty), l.refUnit].concat(l.bySup.map(o => o ? DK.r2(o.perRef) : ''), l.bySup.map(o => o ? DK.r2(o.cost) : ''),
+    [l.cheapest !== null ? st.sups[l.cheapest].name : '', l.offers.filter(o => o.flags.length).map(o => st.sups[o.s].name + ': ' + o.flags.map(f => T(FLAG[f] || f)).join(' / ')).join(' · ')])));
   return rows;
 }
 $('#export').addEventListener('click', () => {
@@ -368,7 +655,7 @@ $('#export').addEventListener('click', () => {
 $('#memoBtn').addEventListener('click', () => {
   if (!DK.gate('gMemo')) return;
   const lines = E.memo(res, L());
-  $('#memo').innerHTML = '<h2>' + esc(T('memoTitle')) + '</h2><p>' + esc(T('memoDate')) + ': ' + new Date().toLocaleDateString(DK.lang === 'en' ? 'en-GB' : 'ar-SA-u-nu-latn') + '</p>' + lines.map(x => '<p>' + esc(x) + '</p>').join('');
+  $('#memo').innerHTML = '<h2>' + esc(T('memoTitle')) + '</h2><p>' + esc(T('memoDate')) + ': ' + new Date().toLocaleDateString(DK.lang === 'en' ? 'en-GB' : DK.lang === 'ur' ? 'ur-PK-u-nu-latn' : 'ar-SA-u-nu-latn') + '</p>' + lines.map(x => '<p>' + esc(x) + '</p>').join('');
   window.print();
 });
 $('#saveV').addEventListener('click', () => {
@@ -384,8 +671,8 @@ document.addEventListener('dk:lang', () => {
 const draft = DK.load('draft', null);
 if (draft && draft.sups && draft.sups.length >= 2) {
   st.own = true; st.overhead = draft.overhead || 0; st.weights = Object.assign(st.weights, draft.weights || {});
-  st.sups = draft.sups.slice(0, DK.entitled() ? 99 : TRIAL_MAX).map(s => { const o = { name: s.name, text: s.text, mode: s.mode || 'text', meta: Object.assign({ vatIncluded: false }, s.meta), touched: s.touched || {}, items: [], read: {}, skipped: [] }; parseSup(o); return o; });
+  st.sups = draft.sups.slice(0, DK.entitled() ? 99 : TRIAL_MAX).map(s => { const o = { name: s.name, text: s.text, mode: s.mode || 'text', meta: Object.assign({ vatIncluded: false }, s.meta), touched: s.touched || {}, items: [], read: {}, skipped: [], pick: s.pick || {}, drop: s.drop || {}, fix: s.fix || {} }; if (s.qtyFirst !== undefined) o.qtyFirst = s.qtyFirst; if (s.numStyle === 'dot' || s.numStyle === 'comma') o.numStyle = s.numStyle; parseSup(o); return o; });
   DK.$$('[data-sample]').forEach(el => el.hidden = true);
-  realign(); syncEditor(); draw(); DK.toast(T('restored'));
+  st.groups = (draft.okSigs || []).map(x => ({ ok: true, _sig: x[0], fac: x[1] })); realign(); syncEditor(); draw(); DK.toast(T('restored'));
 } else loadSample('build');
 }

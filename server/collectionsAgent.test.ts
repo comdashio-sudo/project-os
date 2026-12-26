@@ -17,6 +17,7 @@ function memoryLayer() {
   const provider: ProductAccessProvider = {
     async get({ userId, product, now }) { calls.push(`get:${product}`); return read(userId, product, now); },
     async startTrial({ userId, product, now }) { calls.push(`start:${product}`); if (!started.has(key(userId, product))) started.set(key(userId, product), now.getTime()); return read(userId, product, now); },
+    async recordUse({ userId, product }) { calls.push(`use:${product}:${userId}`); },
   };
   useCollectionsAccessProvider(provider);
   return { started, paid, calls };
@@ -165,5 +166,17 @@ describe("the customer's day", () => {
   it("is Riyadh's date, not the server's UTC date", () => {
     expect(riyadhDay(new Date(Date.UTC(2026, 11, 21, 21, 30)))).toBe("2026-12-22"); // 00:30 in Riyadh
     expect(riyadhDay(new Date(Date.UTC(2026, 11, 21, 20, 59)))).toBe("2026-12-21");
+  });
+
+  it("a paid buyer's import and export are a use of what they bought (the refund rule, drizzle/0087); a trial's import and an empty paste are not", async () => {
+    const layer = memoryLayer();
+    layer.paid.add(21);
+    const pasted = "Customer,Amount,Due Date\nExample Co,100,2026-12-01";
+    await previewCollections({ userId: 20, pasted, now: at(0) });
+    await previewCollections({ userId: 21, pasted: "nothing here", now: at(0) });
+    expect(layer.calls.filter(call => call.startsWith("use:"))).toEqual([]);
+    await previewCollections({ userId: 21, pasted, now: at(0) });
+    await exportCollections({ userId: 21, pasted, now: at(0) });
+    expect(layer.calls.filter(call => call.startsWith("use:"))).toEqual([`use:${COLLECTIONS_PRODUCT}:21`, `use:${COLLECTIONS_PRODUCT}:21`]);
   });
 });

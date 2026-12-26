@@ -1,6 +1,6 @@
 // Owner's order 2026-12-22 (P0): the store as the customer reads it. One list of offers, each an item of shared/storeCatalog.ts (or a done-for-you
 // service sold by its price SKU) with its words from shared/storeMarketing.ts. Links and access stay where they were: this file only joins and filters.
-import { toolSlug, tasleemUrl, TASLEEM_ORIGIN, STORE_ITEMS, type StoreItem, ownFileOpen, saleOpen, storeListed } from "@shared/storeCatalog";
+import { toolSlug, tasleemUrl, TASLEEM_ORIGIN, STORE_ITEMS, type StoreItem, ownFileOpen, pageGate, saleOpen, storeListed } from "@shared/storeCatalog";
 import { heldTrial } from "@shared/storeHeldTrial";
 import { STORE_PITCHES, TASLEEM_PRODUCT_PAGES_LIVE, type StoreNeed, type StorePitch, type StoreRole, type StoreSector, type Words } from "@shared/storeMarketing";
 import type { CatalogLanguage } from "@shared/productCatalog";
@@ -42,7 +42,8 @@ export const stateOf = (offer: Offer): OfferState =>
     : offer.item?.platform === "TASLEEM" && offer.item.status !== "ready" ? "testing"
     : offer.kind === "service" ? "request"
     : offer.pitch.readiness === "preview" ? "preview"
-    : offer.kind === "tool" && !saleOpen(offer.id) ? (READY_CHOICES.has(offer.id) ? "choices" : ownFileOpen(offer.id) ? "open" : "trial") : PLATFORMS_UNCHECKED.has(offer.id) ? "trial" : "ready";
+    // by the gate the page's try runs under (pageGate): Zero Data Entry's page opens the e-invoice checker, so its badge is that checker's, not the closed reader's
+    : offer.kind === "tool" && !saleOpen(pageGate(offer.id)) ? (READY_CHOICES.has(offer.id) ? "choices" : ownFileOpen(pageGate(offer.id)) ? "open" : "trial") : PLATFORMS_UNCHECKED.has(offer.id) ? "trial" : "ready";
 /** What sells first among what works today (coordinator's order for the owner, 2026-12-23); the rest follow in the store's own order. */
 export const SALES_ORDER: readonly string[] = ["ZERO_DATA_ENTRY", "INSTANT_DASHBOARD", "PROFIT_LENS", "COLLECTIONS", "MENU_PROFIT", "SHOP_STOCK", "QUOTE_BUILDER", "CASHFLOW_SIMULATOR"];
 

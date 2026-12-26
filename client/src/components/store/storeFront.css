@@ -1,0 +1,154 @@
+/* The store's front (owner's review 2026-12-25): shopping, not demos. Drawn on the shared navy frame (liveShift.css); each way keeps its colour
+   (storePaths.css): self aqua, done amber, auto sky. Every colour on --sl-night/--sl-deep is above 7:1. Sizes are fixed so nothing moves when the app starts. */
+.sf-item,.sf-card,.sf-ways button{--sp:var(--dashio-aqua)}
+:is(.sf-item,.sf-card,.sf-ways button,.sf-now-part)[data-path=done]{--sp:var(--sl-amber)}
+:is(.sf-item,.sf-card,.sf-ways button)[data-path=auto]{--sp:#6FC3FF}
+.sf-ways button[data-path=all]{--sp:#fff}
+
+/* fixed menu */
+.sf-menu{display:none;gap:22px;margin-inline-end:auto;margin-inline-start:28px}
+.sf-menu a{color:var(--sl-soft);font-weight:600;font-size:15px;text-decoration:none}
+.sf-menu a:hover{color:#fff}
+@media (min-width:900px){.sf-menu{display:flex}.sf-mmenu{display:none}}
+/* the phone's menu: one button that opens the same three places, a <details> so it opens before the app starts */
+.sf-mmenu{position:relative;margin-inline-end:auto}
+.sf-mmenu summary{display:grid;place-items:center;width:44px;height:44px;border:1px solid var(--sl-line);border-radius:10px;color:#fff;cursor:pointer;list-style:none}
+.sf-mmenu summary::-webkit-details-marker{display:none}
+.sf-mmenu nav{position:absolute;inset-inline-start:0;top:calc(100% + 6px);z-index:30;display:flex;flex-direction:column;min-width:200px;padding:6px;background:var(--sl-deep);border:1px solid var(--sl-line);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.35)}
+.sf-mmenu nav a{display:flex;align-items:center;min-height:48px;padding:0 14px;border-radius:8px;color:#fff;font-weight:600;text-decoration:none}
+.sf-mmenu nav a:hover{background:var(--sl-plane)}
+.sf-lang .sf-lang-short{display:none}
+@media (max-width:520px){.sf-lang .sf-lang-name{display:none}.sf-lang .sf-lang-short{display:inline}.sf-lang summary{padding:0 10px}}
+.sf-top .sl-brand{margin-inline-end:4px}
+.sf-lang{position:relative}
+.sf-lang summary{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border:1px solid var(--sl-line);border-radius:10px;color:#fff;font-weight:600;font-size:14px;cursor:pointer;list-style:none}
+.sf-lang summary::-webkit-details-marker{display:none}
+.sf-lang ul{position:absolute;inset-inline-end:0;top:calc(100% + 6px);z-index:30;min-width:150px;margin:0;padding:6px;list-style:none;background:var(--sl-deep);border:1px solid var(--sl-line);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.35)}
+.sf-lang li button{display:block;width:100%;min-height:44px;padding:0 12px;border:0;border-radius:8px;background:none;color:var(--sl-soft);font-size:15px;text-align:start;cursor:pointer}
+.sf-lang li button[aria-pressed=true]{background:var(--sl-plane);color:#fff;font-weight:700}
+
+/* first screen */
+.store-live .sf-hero>.sl-wrap{grid-template-columns:minmax(0,1fr);justify-items:center}
+.store-live .sf-hero{padding-bottom:clamp(28px,3vw,44px)}
+.store-live .sf-paths{padding-top:clamp(8px,1.5vw,20px)}
+.sf-hero-text{width:100%}
+.sf-hero-text{max-width:860px;margin-inline:auto;text-align:center}
+.sf-brandline{margin:0 0 10px;font:800 14px var(--sl-display);letter-spacing:.22em;color:var(--dashio-aqua)}
+.sf-h1{font-size:clamp(34px,5vw,64px)}
+.sf-lead{margin-inline:auto;max-width:40em}
+.sf-ctas{justify-content:center}
+@media (max-width:640px){.store-live .sf-ctas{display:grid;grid-template-columns:1fr 1fr;gap:10px}.store-live .sf-ctas .sl-btn{width:100%;min-width:0}}
+.sf-open{scroll-margin-top:80px}
+.sf-search{margin:28px auto 0;max-width:680px;text-align:start}
+.sf-ask{display:block;margin-bottom:10px;font:700 18px var(--sl-display);color:#fff;text-align:center}
+.sf-box{display:flex;align-items:center;gap:10px;min-height:58px;padding:0 18px;border-radius:16px;background:#fff;color:#0B1A2E;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.sf-box svg{flex:none;color:#4A6285}
+.sf-box input{flex:1;min-width:0;height:56px;border:0;outline:0;background:none;color:#0B1A2E;font-size:17px}
+.sf-box input::placeholder{color:#5C7290}
+.store-live .sf-box input:focus,.store-live .sf-box input:focus-visible{outline:none;box-shadow:none}
+.sf-box:focus-within{box-shadow:0 0 0 3px var(--dashio-aqua),0 10px 30px rgba(0,0,0,.25)}
+.sf-results{margin-top:10px;padding:14px;border-radius:16px;background:var(--sl-deep);border:1px solid var(--sl-line)}
+.sf-results-head{margin:0 0 10px;color:var(--sl-soft);font-size:14.5px;font-weight:600}
+.sf-results-head a{color:var(--dashio-aqua)}
+.sf-more{margin-top:10px;min-height:44px;padding:0 14px;border:1px solid var(--sl-line);border-radius:10px;background:none;color:#fff;font-weight:600;cursor:pointer}
+
+/* the one offer on the first screen */
+.sf-hero-offer{--sp:var(--sl-amber);display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"proof proof" "text go";align-items:center;gap:12px 14px;max-width:680px;margin:22px auto 0;padding:14px 16px;border-radius:16px;background:var(--sl-deep);
+  border:1px solid var(--sl-line);border-inline-start:4px solid var(--sp);text-align:start}
+.sf-hero-offer-text{grid-area:text;display:flex;flex-direction:column;gap:4px;min-width:0}
+.sf-hero-offer>.sf-go{grid-area:go}
+.sf-hero-proof{grid-area:proof;display:block;aspect-ratio:12/5;border-radius:10px;overflow:hidden;background:#F4F7FB}
+.sf-hero-proof img{display:block;width:100%;height:100%;object-fit:cover}
+.sf-hero-offer-text>b{color:#fff;font-size:16px;line-height:1.45}
+
+/* one item on a list */
+.sf-list{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.sf-item{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px 16px;padding:12px 14px;border-radius:14px;background:var(--sl-night);border:1px solid var(--sl-line);border-inline-start:4px solid var(--sp)}
+.sf-item-text{display:flex;flex-direction:column;gap:3px;min-width:0}
+.sf-item-text b{color:#fff;font-size:16px;line-height:1.5}
+.sf-item-kind{color:var(--sp);font-size:12.5px;font-weight:700}
+.sf-item-line{color:var(--sl-mute);font-size:14px;line-height:1.6}
+.sf-item-end{display:flex;align-items:center;gap:14px}
+.sf-go{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;background:var(--sp);color:#0B1A2E;font-weight:700;font-size:14.5px;text-decoration:none;white-space:nowrap}
+.sf-state{color:var(--sl-soft);font-weight:600}
+.sf-state[data-state=testing],.sf-state[data-state=soon],.sf-state[data-state=preview]{color:var(--sl-mute)}
+@media (max-width:640px){.sf-item{grid-template-columns:minmax(0,1fr)}.sf-item-end{flex-direction:column;align-items:stretch;gap:10px}.sf-go{justify-content:center}}
+
+/* the price: the total with VAT first and large, the price before VAT under it */
+.sf-price{display:flex;flex-direction:column;gap:1px;line-height:1.35}
+.sf-price b{color:#fff;font-size:19px;font-weight:800;white-space:nowrap}
+.sf-price b span{font-size:12.5px;font-weight:600;color:var(--sl-soft)}
+.sf-price small{color:var(--sl-mute);font-size:12.5px}
+/* Urdu only: Nastaliq is taller than the Arabic face, so at 1.35 the price with VAT and the smaller price before it overlapped (live check, 2026-12-26). */
+html[lang="ur"] .sf-price{line-height:2;gap:4px}
+
+/* the nine sections */
+.sf-needs{scroll-margin-top:76px}
+.sf-ways{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.sf-ways button{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--sl-line);background:none;color:var(--sl-soft);font-weight:600;font-size:14.5px;cursor:pointer}
+.sf-ways button[aria-pressed=true]{border-color:var(--sp);background:color-mix(in srgb,var(--sp) 16%,transparent);color:#fff}
+.sf-tiles{display:grid;gap:10px;margin:18px 0 0;padding:0;list-style:none;grid-template-columns:repeat(3,minmax(0,1fr))}
+/* each tile in its section's colour: on a phone three to a row, the drawing, the name and the real count; from 760px the first names too */
+.sf-tile[data-category=ai]{--cat:#6FC3FF}.sf-tile[data-category=commerce]{--cat:#5EE3A1}.sf-tile[data-category=files]{--cat:#2ED3C6}.sf-tile[data-category=code]{--cat:#F5A35C}
+.sf-tile[data-category=learning]{--cat:#F59EC2}.sf-tile[data-category=design]{--cat:#F5C451}.sf-tile[data-category=engineering]{--cat:#C9D8EC}.sf-tile[data-category=invest]{--cat:#B7E36B}.sf-tile[data-category=life]{--cat:#FF8FA6}
+.sf-tile{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"icon head" "icon names";gap:6px 14px;align-content:start;width:100%;height:100%;min-height:108px;padding:16px 18px;
+  border-radius:16px;border:1px solid var(--sl-line);background:var(--sl-deep);color:#fff;text-align:start;cursor:pointer}
+.sf-tile:hover,.sf-tile[aria-expanded=true]{border-color:var(--cat);background:var(--sl-plane)}
+.sf-cat-icon{grid-area:icon;display:grid;place-items:center;width:48px;height:48px;border-radius:13px;background:color-mix(in srgb,var(--cat) 15%,transparent);color:var(--cat)}
+.sf-tile-head{grid-area:head;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 10px;min-width:0}
+.sf-tile-head b{font:800 18px/1.4 var(--sl-display)}
+.sf-count{flex:none;max-width:100%;white-space:nowrap;padding:2px 10px;border-radius:999px;background:color-mix(in srgb,var(--cat) 16%,transparent);color:var(--cat);font-size:13px;font-weight:700}
+.sf-tile-names{grid-area:names;color:var(--sl-mute);font-size:14px;line-height:1.65}
+@media (max-width:899px){
+  .sf-tile{grid-template-columns:minmax(0,1fr);grid-template-areas:"icon" "head";justify-items:center;text-align:center;gap:8px;min-height:132px;padding:14px 6px}
+  .sf-tile-head{flex-direction:column;align-items:center;gap:6px}
+  .sf-tile-head b{font-size:14.5px;line-height:1.45}
+  .sf-count{font-size:12px;padding:1px 8px}
+  .sf-tile-names{display:none}
+}
+.sf-open{margin-top:16px;padding:16px;border-radius:18px;background:var(--sl-deep);border:1px solid var(--dashio-aqua)}
+.sf-open-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.sf-open-head h3{margin:0;font:800 20px var(--sl-display);color:#fff}
+.sf-open-head button{min-height:44px;padding:0 12px;border:1px solid var(--sl-line);border-radius:10px;background:none;color:var(--sl-soft);cursor:pointer}
+
+/* order or try today */
+.sf-now{scroll-margin-top:76px}
+.sf-now-part{margin-top:22px}
+.sf-now-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:12px}
+.sf-now-head h3{margin:0;font:800 19px var(--sl-display);color:var(--sp,#fff)}
+.sf-now-part[data-path=self]{--sp:var(--dashio-aqua)}
+.sf-now-head a{color:var(--sl-soft);font-weight:600;font-size:14.5px}
+.sf-cards{display:grid;gap:12px;margin:0;padding:0;list-style:none;grid-template-columns:minmax(0,1fr)}
+@media (min-width:640px){.sf-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:1024px){.sf-cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.sf-card{display:flex;flex-direction:column;gap:8px;padding:16px 18px;border-radius:16px;background:var(--sl-deep);border:1px solid var(--sl-line);border-top:4px solid var(--sp)}
+.sf-card>b{color:#fff;font-size:16.5px;line-height:1.5}
+.sf-card>.sf-price{margin-top:auto}
+.sf-card-go{align-self:stretch;justify-content:center;margin-top:6px}
+.sf-card .sl-btn-main{background:var(--sp);color:#0B1A2E}
+
+/* the three ways on a phone: one short row each, so the sections follow soon after */
+@media (max-width:640px){
+  .store-live .sf-paths .sp-path{grid-template-areas:"icon text";grid-template-columns:auto minmax(0,1fr);align-items:center;padding:12px 14px}
+  .store-live .sf-paths .sp-path-text>span{display:none}
+  .store-live .sf-paths .sp-path-text{flex-direction:row;align-items:baseline;justify-content:space-between;gap:8px}
+  .store-live .sf-paths .sp-path-count{display:none}
+  .store-live .sf-paths .sp-path-text b{font-size:17px}
+  .store-live .sf-paths .sp-path-text b::after{content:attr(data-count);margin-inline-start:8px;font:700 13px var(--sl-display);color:var(--sl-mute)}
+  .store-live .sf-paths .sp-choose{margin-top:0}
+}
+
+/* a service card: a small picture of its own real sample (lazy), the price with its delivery time beside it */
+.sf-thumb{display:block;aspect-ratio:12/5;margin:-4px -6px 4px;border-radius:10px;overflow:hidden;background:#F4F7FB}
+.sf-thumb img{display:block;width:100%;height:100%;object-fit:cover;object-position:top center}
+.sf-card-price{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-top:auto}
+.sf-days{flex:none;padding:3px 10px;border-radius:999px;background:color-mix(in srgb,var(--sp) 14%,transparent);color:var(--sp);font-size:12.5px;font-weight:700}
+@media (min-width:760px){.sf-hero-offer{grid-template-columns:240px minmax(0,1fr) auto;grid-template-areas:"proof text go"}}
+/* desktop: the last row of tools sits in the middle, never beside an empty cell (coordinator, 2026-12-25) */
+@media (min-width:640px){.sf-cards-tools{display:flex;flex-wrap:wrap;justify-content:center}.sf-cards-tools>li{flex:0 0 calc((100% - 12px)/2)}}
+@media (min-width:1024px){.sf-cards-tools>li{flex-basis:calc((100% - 24px)/3)}}
+/* tighter bands between the front's sections: one rhythm of 48px at most on a wide screen */
+.store-live main>.sf-needs,.store-live .sf-needs,.store-live .sf-now,.store-live [data-section=why],.store-live [data-section=trial],.store-live [data-section=lead]{padding-block:clamp(28px,3vw,48px)}
+.sf-thumb{position:relative}
+.sf-thumb-note{position:absolute;inset-block-end:6px;inset-inline-start:6px;padding:2px 8px;border-radius:6px;background:rgba(11,26,46,.85);color:#fff;font-size:11.5px;font-style:normal;font-weight:700}
+.sf-price b span em{font-style:normal}

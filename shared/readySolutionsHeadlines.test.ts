@@ -5,6 +5,8 @@
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import { describe, expect, it } from "vitest";
+// @ts-expect-error a plain .mjs script, no types
+import { instantDashboardScene } from "../scripts/store-scenes/instant-dashboard.mjs";
 
 const load = (engine: string, name: string) => {
   const context: Record<string, unknown> = {};
@@ -35,12 +37,10 @@ describe("shop stock: the order headline is the whole order list", () => {
 });
 
 describe("instant dashboard: growth names the months it covers", () => {
-  const { E } = load("client/public/tools/instant-dashboard/engine.js", "InstantDashEngine");
-  it.each(["ar", "en"])("in %s, the growth tile's line gives the number of months and their range", lang => {
-    const prep = E.prepare(E.sample(lang), { limit: 0, lang });
-    const o = E.analyze(E.build(prep, prep.mapping), { lang, filters: {} });
-    expect(o.growth).toBeTruthy();
-    expect(o.growthLabel).toContain(o.growth.curLabel);
-    expect(o.growthLabel).toContain(lang === "ar" ? "آخر 3 أشهر" : "last 3 months");
+  it.each(["ar", "en"] as const)("in %s, the growth tile's line names the months on both sides", lang => {
+    const { growth } = instantDashboardScene()[lang];
+    expect(growth.months).toBe(3);
+    expect(growth.label).toContain(growth.curLabel);
+    expect(growth.label).toContain(growth.prevLabel);
   });
 });

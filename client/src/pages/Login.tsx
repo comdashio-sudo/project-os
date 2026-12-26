@@ -15,7 +15,7 @@ import "./Products.store.css";
 /** Whether the sign-in returns to a store page (a try-out, the card payment page or the store itself), and which tool, for the store's own look. */
 export function storeLogin(search: string): { item: ReturnType<typeof toolFromSlug> } | null {
   const next = safeNext(new URLSearchParams(search).get("next"));
-  const slug = /^\/try\/([a-z0-9-]+)/.exec(next)?.[1] ?? (next.startsWith("/zero-data-entry/try") ? "zero-data-entry" : next.startsWith("/collections/try") ? "collections" : null);
+  const slug = /^\/try\/([a-z0-9-]+)/.exec(next)?.[1] ?? (next.startsWith("/zero-data-entry/try") || next.startsWith("/zero-data-entry/xml") ? "zero-data-entry" : next.startsWith("/collections/try") ? "collections" : null);
   if (slug) return { item: toolFromSlug(slug) };
   return /^\/(?:products(?:\/|$|\?)|pay\/)/.test(next) ? { item: null } : null;
 }

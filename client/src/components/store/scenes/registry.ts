@@ -7,7 +7,8 @@ import { lazy, type ComponentType } from "react";
 
 type SceneModule = { default: ComponentType };
 const LOADERS: Record<string, () => Promise<SceneModule>> = {
-  ZERO_DATA_ENTRY: () => import("./ZeroDataEntryScene").then(module => ({ default: module.ZeroDataEntryScene })),
+  // Zero Data Entry's page offers its e-invoice month checker (coordinator, 2026-12-25); the reader's scene stays for when the reader passes
+  ZERO_DATA_ENTRY: () => import("./ZeroDataEntryXmlScene").then(module => ({ default: module.ZeroDataEntryXmlScene })),
   COLLECTIONS: () => import("./CollectionsScene").then(module => ({ default: module.CollectionsScene })),
   MENU_PROFIT: () => import("./MenuProfitScene").then(module => ({ default: module.MenuProfitScene })),
   SHOP_STOCK: () => import("./ShopStockScene").then(module => ({ default: module.ShopStockScene })),
@@ -18,7 +19,7 @@ const LOADERS: Record<string, () => Promise<SceneModule>> = {
 
 /** The Vite manifest key of each scene's file, so the build can name it in the drawn page of its offer. */
 export const SCENE_FILES: Record<string, string> = {
-  ZERO_DATA_ENTRY: "src/components/store/scenes/ZeroDataEntryScene.tsx",
+  ZERO_DATA_ENTRY: "src/components/store/scenes/ZeroDataEntryXmlScene.tsx",
   COLLECTIONS: "src/components/store/scenes/CollectionsScene.tsx",
   MENU_PROFIT: "src/components/store/scenes/MenuProfitScene.tsx",
   SHOP_STOCK: "src/components/store/scenes/ShopStockScene.tsx",
@@ -29,6 +30,9 @@ export const SCENE_FILES: Record<string, string> = {
 
 const ready = new Map<string, ComponentType>();
 const loading = new Map<string, Promise<ComponentType | null>>();
+
+/** The offers that have a working scene. */
+export const SCENE_IDS: readonly string[] = Object.keys(LOADERS);
 
 /** Whether this offer's page has a working scene. */
 export const hasScene = (id: string | undefined): boolean => !!id && id in LOADERS;

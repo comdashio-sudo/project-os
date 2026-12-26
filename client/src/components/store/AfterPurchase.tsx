@@ -72,6 +72,20 @@ const AFTER = {
 };
 
 /** «بعد الدفع»: delivery, support and the refund rule, on an offer page that is for sale. */
+// What counts as the first use of a tool whose free try is the tool itself (coordinator 2026-12-25, with the payment thread's first-use record): the first
+// paid-only action after paying. The free try before paying never counts.
+export const FIRST_USE: Readonly<Record<string, Readonly<Record<CatalogLanguage, string>>>> = {
+  MENU_PROFIT: {
+    ar: "في ربح المنيو أول استعمال هو أول ملف Excel أو طباعة أو نسخة محفوظة أو طبق سادس من أطباقك بعد الدفع؛ ما جرّبته مجاناً قبل الدفع لا يُحسب.",
+    en: "For Menu Profit, first use is the first Excel file, print, saved version or sixth dish of your own after paying; what you tried free before paying does not count.",
+    ur: "مینو کا منافع میں پہلا استعمال ادائیگی کے بعد پہلی Excel فائل، پرنٹ، محفوظ ورژن یا آپ کی چھٹی ڈش ہے؛ ادائیگی سے پہلے مفت آزمائش شمار نہیں ہوتی۔",
+  },
+  PROFIT_LENS: {
+    ar: "في عدسة الربح أول استعمال هو أول تنزيل لملف Excel الكامل بعد الدفع؛ ما جرّبته مجاناً قبل الدفع لا يُحسب.",
+    en: "For Profit Lens, first use is the first download of the full Excel file after paying; what you tried free before paying does not count.",
+    ur: "پرافٹ لینس میں پہلا استعمال ادائیگی کے بعد مکمل Excel فائل کا پہلا ڈاؤن لوڈ ہے؛ ادائیگی سے پہلے مفت آزمائش شمار نہیں ہوتی۔",
+  },
+};
 export function AfterPayment({ offer }: { offer: Offer }) {
   const { language } = useLanguage();
   const t = pickLanguage(language, AFTER);
@@ -79,7 +93,7 @@ export function AfterPayment({ offer }: { offer: Offer }) {
   const rows: [keyof typeof ICONS, string, React.ReactNode][] = [
     ["delivery", t.delivery, t[kind]],
     ["support", t.support, t.supportLine],
-    ["refund", t.refund, <>{kind === "service" ? t.refundService : t.refundTool} <Link href="/policies" data-cta="policies">{t.policies}</Link></>],
+    ["refund", t.refund, <>{kind === "service" ? t.refundService : t.refundTool}{FIRST_USE[offer.id] ? <> <span data-first-use={offer.id}>{pickLanguage(language, FIRST_USE[offer.id])}</span></> : null} <Link href="/policies" data-cta="policies">{t.policies}</Link></>],
   ];
   return (
     <section className="sl-panel pd-paid" aria-label={t.title} data-section="after-pay" data-after-kind={kind}>

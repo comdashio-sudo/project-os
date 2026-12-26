@@ -1,5 +1,86 @@
 // Written by scripts/store-scenes/menu-profit.mjs from the Menu Profit tool's own sample and engine: do not edit by hand (menuProfitScene.test.ts).
 export const MENU_PROFIT_SCENE = {
+  "month": {
+    "periods": [
+      {
+        "start": "2026-12-01",
+        "end": "2026-12-21",
+        "days": 21,
+        "profit": 15837.62
+      },
+      {
+        "start": "2026-12-22",
+        "end": "2026-12-31",
+        "days": 10,
+        "profit": 7552.83
+      }
+    ],
+    "profit": 23390.45,
+    "days": 31,
+    "daysInMonth": 31
+  },
+  "moves": [
+    {
+      "kind": "appRise",
+      "dish": null,
+      "channel": {
+        "ar": "تطبيق توصيل (أ)",
+        "en": "Delivery app (A)"
+      },
+      "from": null,
+      "to": null,
+      "pct": 21,
+      "gain": 4149.64
+    },
+    {
+      "kind": "promo",
+      "dish": null,
+      "channel": {
+        "ar": "تطبيق توصيل (أ)",
+        "en": "Delivery app (A)"
+      },
+      "from": null,
+      "to": null,
+      "pct": 10,
+      "gain": 3226.16
+    },
+    {
+      "kind": "pack",
+      "dish": null,
+      "channel": {
+        "ar": "تطبيق توصيل (أ)",
+        "en": "Delivery app (A)"
+      },
+      "from": null,
+      "to": null,
+      "pct": null,
+      "gain": 2934.64
+    },
+    {
+      "kind": "hallFc",
+      "dish": {
+        "ar": "دبل تشيز برجر",
+        "en": "Double cheeseburger"
+      },
+      "channel": null,
+      "from": 39,
+      "to": 52,
+      "pct": null,
+      "gain": 2318.86
+    },
+    {
+      "kind": "hallFc",
+      "dish": {
+        "ar": "برجر دجاج مقرمش",
+        "en": "Crispy chicken burger"
+      },
+      "channel": null,
+      "from": 26,
+      "to": 35,
+      "pct": null,
+      "gain": 1883.21
+    }
+  ],
   "dish": {
     "ar": "برجر الورد الكلاسيكي",
     "en": "Al Ward classic burger"
@@ -35,7 +116,8 @@ export const MENU_PROFIT_SCENE = {
       "payment": 0.35,
       "delivery": 0,
       "returns": 0
-    }
+    },
+    "month": 4272.92
   },
   "steps": [
     {
@@ -54,7 +136,8 @@ export const MENU_PROFIT_SCENE = {
         "payment": 0,
         "delivery": 0,
         "returns": 0
-      }
+      },
+      "month": -555.51
     },
     {
       "price": 30,
@@ -72,7 +155,8 @@ export const MENU_PROFIT_SCENE = {
         "payment": 0,
         "delivery": 0,
         "returns": 0
-      }
+      },
+      "month": -392.53
     },
     {
       "price": 31,
@@ -90,7 +174,8 @@ export const MENU_PROFIT_SCENE = {
         "payment": 0,
         "delivery": 0,
         "returns": 0
-      }
+      },
+      "month": -229.55
     },
     {
       "price": 32,
@@ -108,7 +193,8 @@ export const MENU_PROFIT_SCENE = {
         "payment": 0,
         "delivery": 0,
         "returns": 0
-      }
+      },
+      "month": -66.57
     },
     {
       "price": 33,
@@ -126,7 +212,8 @@ export const MENU_PROFIT_SCENE = {
         "payment": 0,
         "delivery": 0,
         "returns": 0
-      }
+      },
+      "month": 96.41
     },
     {
       "price": 34,
@@ -144,7 +231,8 @@ export const MENU_PROFIT_SCENE = {
         "payment": 0,
         "delivery": 0,
         "returns": 0
-      }
+      },
+      "month": 259.39
     },
     {
       "price": 35,
@@ -162,7 +250,8 @@ export const MENU_PROFIT_SCENE = {
         "payment": 0,
         "delivery": 0,
         "returns": 0
-      }
+      },
+      "month": 422.36
     },
     {
       "price": 36,
@@ -180,7 +269,8 @@ export const MENU_PROFIT_SCENE = {
         "payment": 0,
         "delivery": 0,
         "returns": 0
-      }
+      },
+      "month": 585.34
     },
     {
       "price": 37,
@@ -198,7 +288,8 @@ export const MENU_PROFIT_SCENE = {
         "payment": 0,
         "delivery": 0,
         "returns": 0
-      }
+      },
+      "month": 748.32
     },
     {
       "price": 38,
@@ -216,7 +307,8 @@ export const MENU_PROFIT_SCENE = {
         "payment": 0,
         "delivery": 0,
         "returns": 0
-      }
+      },
+      "month": 911.3
     },
     {
       "price": 39,
@@ -234,7 +326,8 @@ export const MENU_PROFIT_SCENE = {
         "payment": 0,
         "delivery": 0,
         "returns": 0
-      }
+      },
+      "month": 1074.28
     },
     {
       "price": 40,
@@ -252,7 +345,8 @@ export const MENU_PROFIT_SCENE = {
         "payment": 0,
         "delivery": 0,
         "returns": 0
-      }
+      },
+      "month": 1237.25
     },
     {
       "price": 41,
@@ -270,7 +364,8 @@ export const MENU_PROFIT_SCENE = {
         "payment": 0,
         "delivery": 0,
         "returns": 0
-      }
+      },
+      "month": 1400.23
     }
   ]
 } as const;

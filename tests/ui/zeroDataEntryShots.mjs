@@ -53,7 +53,7 @@ const READ = { ar: "اقرأ الملف وأظهر النتيجة", en: "Read th
 
 const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM || undefined });
 // closed to buyers' own files (shared/storeCatalog.ts): photograph where its screen sends a visitor, the tool's lead form (tests/ui/closedToolShots.mjs)
-if (!ownFileOpen("ZERO_DATA_ENTRY")) process.exit(await closedToolShots({ browser, BASE_URL, OUT_DIR, token, screen: "/zero-data-entry/try", slug: "zero-data-entry", viewports: VIEWPORTS, label: "zero-data-entry" }));
+if (!ownFileOpen("ZERO_DATA_ENTRY")) process.exit(await closedToolShots({ browser, BASE_URL, OUT_DIR, token, screen: "/zero-data-entry/try", slug: "zero-data-entry", viewports: VIEWPORTS, label: "zero-data-entry" , panel: ownFileOpen("ZDE_XML") ? "held" : "closed"}));
 const report = [];
 let hard = 0;
 for (const language of LANGUAGES) for (const vp of VIEWPORTS) {

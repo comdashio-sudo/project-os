@@ -2,6 +2,7 @@
 if (document.documentElement.getAttribute('data-own') === 'closed' && typeof DashioOwnLock !== 'function') throw new Error('DASHIO own-data lock missing');
 {
   const EN = {
+    back: 'Back to the store', backShort: 'Store',
     h1: 'You sell a lot… but how much do you <em>actually keep</em>?',
     lead: 'Enter your price and costs. Profit Lens works out your net profit per order and per month, shows where your money leaks, and ranks steps you can take, each with what it earns you.',
     inTitle: 'Product details', gSale: 'Sale', price: 'Selling price to customer', product: 'What the product costs you', orders: 'Orders per month', ord: 'orders', sar: 'SAR',
@@ -18,10 +19,11 @@ if (document.documentElement.getAttribute('data-own') === 'closed' && typeof Das
     h2t: 'Returns', h2d: 'A returned product goes back to stock, but you lose shipping, packaging, ads, the fixed payment fee and any extra loss you enter. We assume the platform and the payment gateway refund their fees on a return; if yours keep them, add them to the extra loss per return.',
     h4t: 'Same numbers, same answer', h4d: 'The maths is fixed, written rules, not a guess: the same numbers give the same result every time, and each number shows under its box as we read it.',
     h3t: 'Your privacy', h3d: 'All the maths runs in your browser. No number is sent anywhere. Your last numbers are kept on this device only, and you can delete them.',
-    foot: 'A DASHIO preview. The figures shown are examples to explain the maths, not tax or accounting advice.'
+    foot: 'The figures shown are examples to explain the maths, not tax or accounting advice.', stickL: 'You keep per order'
   };
   // Urdu, for an Urdu-speaking seller in Saudi Arabia (English words Urdu sellers use, such as VAT, stay in Latin letters)
   const UR = {
+    back: 'اسٹور پر واپس', backShort: 'اسٹور',
     h1: 'آپ بہت بیچتے ہیں… مگر آپ کے پاس <em>اصل میں کتنا بچتا</em> ہے؟',
     lead: 'اپنی قیمت اور لاگت لکھیں۔ Profit Lens فی آرڈر اور ماہانہ آپ کا خالص منافع نکالتا ہے، دکھاتا ہے کہ پیسہ کہاں ضائع ہو رہا ہے، اور وہ قدم ترتیب سے بتاتا ہے جو آپ اٹھا سکتے ہیں، ہر قدم کے فائدے کے ساتھ۔',
     inTitle: 'پروڈکٹ کی تفصیل', gSale: 'فروخت', price: 'گاہک کے لیے فروخت کی قیمت', product: 'پروڈکٹ آپ کو کتنے میں پڑتی ہے', orders: 'ماہانہ آرڈرز', ord: 'آرڈر', sar: 'SAR',
@@ -38,7 +40,7 @@ if (document.documentElement.getAttribute('data-own') === 'closed' && typeof Das
     h2t: 'واپسیاں', h2d: 'واپس آئی پروڈکٹ اسٹاک میں لوٹ جاتی ہے، مگر شپنگ، پیکنگ، اشتہار، ادائیگی کی مقررہ فیس اور آپ کا لکھا ہوا اضافی نقصان ضائع ہو جاتا ہے۔ ہم فرض کرتے ہیں کہ واپسی پر پلیٹ فارم اور پیمنٹ گیٹ وے اپنی فیس واپس کر دیتے ہیں؛ اگر آپ کے ساتھ ایسا نہیں ہوتا تو اسے ہر واپسی پر اضافی نقصان میں شامل کریں۔',
     h4t: 'وہی اعداد، وہی جواب', h4d: 'حساب لکھے ہوئے مقررہ اصولوں سے ہوتا ہے، اندازے سے نہیں: وہی اعداد ہر بار وہی نتیجہ دیتے ہیں، اور ہر عدد اپنے خانے کے نیچے ویسا ہی دکھایا جاتا ہے جیسا ہم نے پڑھا۔',
     h3t: 'آپ کی پرائیویسی', h3d: 'سارا حساب آپ کے براؤزر میں ہوتا ہے۔ کوئی عدد کہیں نہیں بھیجا جاتا۔ آپ کے آخری اعداد صرف اسی ڈیوائس پر رکھے جاتے ہیں، اور آپ انہیں مٹا سکتے ہیں۔',
-    foot: 'DASHIO کا پیش نظارہ۔ دکھائے گئے اعداد حساب سمجھانے کی مثالیں ہیں، ٹیکس یا اکاؤنٹنگ کا مشورہ نہیں۔'
+    foot: 'دکھائے گئے اعداد حساب سمجھانے کی مثالیں ہیں، ٹیکس یا اکاؤنٹنگ کا مشورہ نہیں۔', stickL: 'فی آرڈر آپ کو بچتا ہے'
   };
   const TITLE = { ar: 'Profit Lens · حاسبة الربح الحقيقي', en: 'Profit Lens · true profit calculator', ur: 'Profit Lens · اصل منافع کا کیلکولیٹر' };
   // Words the script writes. Every function gets numbers already formatted.
@@ -341,6 +343,7 @@ if (document.documentElement.getAttribute('data-own') === 'closed' && typeof Das
     $('err').hidden = !bad.length; $('err').textContent = badText;
     const lvl = bad.length ? 'err' : asks.length ? 'ask' : !(P > 0) ? 'none' : null;
     if (blocked) {
+      $('stickV').textContent = '—'; $('stickV').classList.remove('neg'); $('stickM').textContent = '';
       $('profit').textContent = '—'; shown = 0; $('profit').classList.remove('neg'); $('profitSub').textContent = ''; $('gv').textContent = '—';
       DASH.forEach((i) => { $(i).textContent = '—'; }); $('kAdsWhy').textContent = ''; $('kBreakWhy').textContent = ''; $('arc').setAttribute('stroke-dasharray', '0 302');
       $('acts').innerHTML = ''; $('bars').innerHTML = ''; $('avgNote').hidden = true; $('rndNote').hidden = true; $('warns').hidden = true; $('warns').innerHTML = '';
@@ -354,6 +357,8 @@ if (document.documentElement.getAttribute('data-own') === 'closed' && typeof Das
     const R = PL.run(I), r = R.r, orders = I.orders;
     $('check').textContent = checkLine(I, X);
     countTo($('profit'), R.perOrder);
+    // critic 2026-12-25: the answer stays in view at the foot of the screen from the first second, and moves with every figure
+    $('stickV').textContent = money(R.perOrder); $('stickV').classList.toggle('neg', halalas(R.perOrder) < 0); $('stickM').textContent = '· ' + tx('monthL') + ' ' + money(R.perMonth, true);
     $('profit').classList.toggle('neg', R.perOrder < 0);
     $('profitSub').textContent = X.of(pct(R.margin));
     $('monthly').textContent = money(R.perMonth, true);
@@ -473,6 +478,7 @@ if (document.documentElement.getAttribute('data-own') === 'closed' && typeof Das
     try { c = localStorage.getItem('pl-lang'); } catch (e) {}
     return [a, b, c].filter(isLang)[0] || 'ar';
   }
+  const backEl = document.querySelector('[data-back]'); if (backEl) backEl.addEventListener('click', () => { try { sessionStorage.setItem('dashio.store.restore', '1'); } catch (e) { } });
   function setLang(l, keep) {
     lang = isLang(l) ? l : 'ar';
     document.documentElement.lang = lang; document.documentElement.dir = rtl() ? 'rtl' : 'ltr';

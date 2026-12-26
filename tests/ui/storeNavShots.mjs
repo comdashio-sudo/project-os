@@ -101,7 +101,8 @@ for (const vp of VIEWPORTS) {
   await page.emulateMedia({ reducedMotion: "reduce" });
   for (const slug of ["zero-data-entry", "collections", "shop-stock", "quote-builder", "cashflow-simulator", "instant-dashboard", "menu-profit"]) {
     await page.goto(`${BASE_URL}/products/${slug}`, { waitUntil: "domcontentloaded" }); await settle();
-    const one = page.locator(`[data-scene="${slug}"]`);
+    // Zero Data Entry's page shows the e-invoice checker's try-out month (#1014), whose scene is named for it
+    const one = page.locator(`[data-scene="${slug === "zero-data-entry" ? "zero-data-entry-xml" : slug}"]`);
     if (!(await one.count())) { fail(where(slug), "no working scene"); continue; }
     await shot(`20-${slug}-first-screen`);
     // the scene alone: the page's sticky header and language bar would otherwise cover its top in the picture

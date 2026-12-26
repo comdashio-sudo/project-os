@@ -1,551 +1,275 @@
-/* Instant Dashboard engine — turns any sales sheet (array of rows) into a clean dashboard model and a plain-language reading.
-   Pure: no DOM, no network. Works in Node (require) and in the browser (window.InstantDashEngine, uses window.DK).
-   Steps: prepare(aoa)  -> finds the header, cleans totals/empty/repeated-header rows, types every column, guesses its role
-          build(prep, mapping) -> normalised records {d, ym, day, wd, amt, qty, order, dims}
-          analyze(model, opts) -> KPIs, monthly series + forecast, rankings, concentration, outliers, summary + insights (ar/en)
-          sample(lang) -> 18 months of a fictional coffee chain, about 600 rows */
+/* Instant Dashboard V7, step 3: figures, reading, wording and exports.
+   analyze(u.model, {lang, from, to, filters}) -> KPIs, months, rankings, growth, forecast, insights. Every figure keeps the records behind it
+   (pick()), so a tap on any number can list the exact cells it was added from.
+   Words for the questions (askText), the findings (flagText) and what was done to the file (noteText) live here too, in Arabic, English and Urdu. */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('../_kit/kit.js'));
-  else root.InstantDashEngine = factory(root.DK);
-})(typeof window !== 'undefined' ? window : globalThis, function (DK) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./kit.js'), require('./understand.js'));
+  else root.InstantDashEngine = factory(root.DK, root.DashUnderstand);
+})(typeof window !== 'undefined' ? window : globalThis, function (DK, U) {
   'use strict';
-  var num = DK.num, norm = DK.norm, toDate = DK.toDate, isNumeric = DK.isNumeric;
+  const norm = DK.norm, add = U.add, median = U.median, nextYm = U.nextYm, daysIn = U.daysIn, r2 = DK.r2;
+  const GENERIC_CUSTOMER = U.GENERIC_CUSTOMER;
+  const MON = { ar: ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'], en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], ur: ['جنوری', 'فروری', 'مارچ', 'اپریل', 'مئی', 'جون', 'جولائی', 'اگست', 'ستمبر', 'اکتوبر', 'نومبر', 'دسمبر'] };
+  const WD = { ar: ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'], en: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], ur: ['اتوار', 'پیر', 'منگل', 'بدھ', 'جمعرات', 'جمعہ', 'ہفتہ'] };
+  const LRI = '\u2066', PDI = '\u2069', FSI = '\u2068';
+  /** «1 USD = 3.75 SAR», always left to right. The rate is written as the buyer typed it. */
+  const ratePair = (c, rate, to) => '\u2066' + ['1', c, '=', String(rate), to].join('\u00A0') + '\u2069', rateText = rs => Object.keys(rs || {}).map(c => ratePair(c, rs[c].rate, CC)).join(' · ');
+  const CUR = { SAR: ['ر.س', 'SAR'], AED: ['د.إ', 'AED'], KWD: ['د.ك', 'KWD'], BHD: ['د.ب', 'BHD'], QAR: ['ر.ق', 'QAR'], OMR: ['ر.ع', 'OMR'], EGP: ['ج.م', 'EGP'], USD: ['دولار', 'USD'], EUR: ['يورو', 'EUR'], GBP: ['جنيه إسترليني', 'GBP'] };
+  let CC = 'SAR'; // the currency on screen, set from the model
+  const lg = l => (l === 'en' || l === 'ur' ? l : 'ar');
+  /** Exact amounts: cents are shown whenever the figure has them. */
+  function money(n, L) { const v = r2(n), d = Math.abs(v - Math.round(v)) > 0.004 ? 2 : 0, c = CUR[CC] || [CC, CC], s = DK.fmt(v, d); return lg(L) === 'ar' ? s + ' ' + c[0] : LRI + c[1] + ' ' + s + PDI; }
+  const num = (n, d) => DK.fmt(n, d);
+  function pct(x, dec) { if (!isFinite(x)) return '—'; if (Math.abs(x) < 0.0005) return '0%'; const d = dec === undefined ? (Math.abs(x) < 0.1 ? 1 : 0) : dec; return DK.fmt(x * 100, d) + '%'; }
+  const spct = x => (!isFinite(x) ? '—' : LRI + (x > 0 ? '+' : x < 0 ? '−' : '') + pct(Math.abs(x)) + PDI), up = x => LRI + pct(x) + PDI;
+  const monthLabel = (ym, L) => { const p = ym.split('-'); return MON[lg(L)][+p[1] - 1] + ' ' + p[0]; };
+  function rangeLabel(yms, L) { if (!yms.length) return ''; const a = yms[0].split('-'), b = yms[yms.length - 1].split('-'), M = MON[lg(L)]; if (yms.length === 1) return M[+a[1] - 1] + ' ' + a[0]; if (a[0] === b[0]) return M[+a[1] - 1] + ' – ' + M[+b[1] - 1] + ' ' + a[0]; return M[+a[1] - 1] + ' ' + a[0] + ' – ' + M[+b[1] - 1] + ' ' + b[0]; }
+  function monthsBetween(a, b) { const out = []; let x = a, g = 0; while (x <= b && g++ < 600) { out.push(x); x = nextYm(x); } return out; }
+  const iso = d => (d ? d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') : '');
+  const dayText = (d, L) => (d instanceof Date ? d : new Date(d)).getDate() + ' ' + MON[lg(L)][(d instanceof Date ? d : new Date(d)).getMonth()] + ' ' + (d instanceof Date ? d : new Date(d)).getFullYear();
+  /** Arabic counts: صف واحد، صفّان، 3 صفوف، 11 صفاً. */
+  const arN = (n, one, two, few, many) => (n === 1 ? one : n === 2 ? two : (n % 100 >= 3 && n % 100 <= 10 ? num(n) + ' ' + few : num(n) + ' ' + many));
+  const rowsAr = n => arN(n, 'صف واحد', 'صفّان', 'صفوف', 'صفاً'), salesAr = n => arN(n, 'عملية واحدة', 'عمليتان', 'عمليات', 'عملية'), monthsAr = n => arN(n, 'شهر واحد', 'شهران', 'أشهر', 'شهراً');
+  const T3 = (L, a, e, u) => (L === 'en' ? e : L === 'ur' ? u : a);
+  const q = (s, L) => (L === 'ar' ? '«' + FSI + s + PDI + '»' : '“' + FSI + s + PDI + '”');
 
-  /* ---------------- roles ---------------- */
-  var ROLES = ['date', 'amount', 'qty', 'price', 'cost', 'order', 'product', 'category', 'branch', 'customer', 'person', 'dim', 'ignore'];
-  var MEASURE = { amount: 1, qty: 1, price: 1, cost: 1 };
-  var DIM = { product: 1, category: 1, branch: 1, customer: 1, person: 1, dim: 1 };
-  var SINGLE = ['date', 'amount', 'qty', 'price', 'cost', 'order', 'product', 'category', 'branch', 'customer', 'person'];
-  var WORDS = {
-    date: ['date', 'day', 'month', 'period', 'time', 'order date', 'invoice date', 'تاريخ', 'التاريخ', 'يوم', 'شهر', 'الشهر', 'الفتره', 'تاريخ الفاتوره', 'تاريخ البيع', 'وقت'],
-    amount: ['amount', 'total', 'sales', 'revenue', 'value', 'net', 'net sales', 'gross', 'line total', 'subtotal', 'مبلغ', 'المبلغ', 'اجمالي', 'الاجمالي', 'مبيعات', 'المبيعات', 'ايراد', 'ايرادات', 'الايرادات', 'قيمه', 'القيمه', 'صافي', 'قيمه البيع', 'اجمالي المبيعات', 'المجموع'],
-    qty: ['qty', 'quantity', 'units', 'unit sold', 'units sold', 'pcs', 'pieces', 'count', 'كميه', 'الكميه', 'العدد', 'عدد', 'وحدات', 'حبه', 'عدد الوحدات', 'الكميه المباعه'],
-    price: ['price', 'unit price', 'rate', 'unit cost price', 'سعر', 'السعر', 'سعر الوحده', 'سعر البيع', 'سعر الحبه'],
-    cost: ['cost', 'cogs', 'unit cost', 'cost of goods', 'تكلفه', 'التكلفه', 'كلفه', 'تكلفه البضاعه'],
-    order: ['invoice', 'invoice no', 'invoice number', 'order', 'order id', 'order no', 'order number', 'receipt', 'receipt no', 'bill', 'bill no', 'transaction', 'transaction id', 'ref', 'reference', 'رقم الفاتوره', 'الفاتوره', 'فاتوره', 'رقم الطلب', 'الطلب', 'طلب', 'ايصال', 'رقم الايصال', 'مرجع', 'رقم العمليه'],
-    category: ['category', 'type', 'group', 'class', 'segment', 'department', 'family', 'فئه', 'الفئه', 'تصنيف', 'التصنيف', 'نوع', 'النوع', 'مجموعه', 'المجموعه', 'قسم', 'القسم', 'تصنيف الصنف'],
-    person: ['salesperson', 'sales rep', 'rep', 'salesman', 'employee', 'agent', 'staff', 'cashier', 'seller', 'موظف', 'الموظف', 'مندوب', 'المندوب', 'البائع', 'بائع', 'الكاشير', 'كاشير', 'مندوب المبيعات'],
-    customer: ['customer', 'client', 'buyer', 'account', 'customer name', 'client name', 'عميل', 'العميل', 'زبون', 'الزبون', 'المشتري', 'اسم العميل'],
-    branch: ['branch', 'store', 'shop', 'outlet', 'location', 'region', 'city', 'channel', 'site', 'فرع', 'الفرع', 'منطقه', 'المنطقه', 'مدينه', 'المدينه', 'قناه', 'القناه', 'المتجر', 'المعرض', 'نقطه البيع'],
-    product: ['product', 'item', 'sku', 'service', 'description', 'product name', 'item name', 'منتج', 'المنتج', 'صنف', 'الصنف', 'خدمه', 'الخدمه', 'البند', 'بند', 'الوصف', 'اسم المنتج', 'اسم الصنف', 'الماده']
-  };
-  var MEASURE_ORDER = ['price', 'qty', 'cost', 'amount'];
-  var DIM_ORDER = ['category', 'person', 'customer', 'branch', 'product'];
-  var NWORDS = {};
-  Object.keys(WORDS).forEach(function (r) { NWORDS[r] = WORDS[r].map(norm).filter(Boolean); });
-  /** Which roles the header text suggests, with the length of the best matching word. */
-  function wordHits(name) {
-    var n = ' ' + norm(name) + ' ', hits = {};
-    Object.keys(NWORDS).forEach(function (r) {
-      NWORDS[r].forEach(function (w) { if (n.indexOf(' ' + w + ' ') >= 0 && w.length > (hits[r] || 0)) hits[r] = w.length; });
-    });
-    return hits;
-  }
-  var TOTAL_RE = /^(total|totals|grand total|sub ?total|sum|اجمالي|الاجمالي|المجموع|مجموع|الكلي|الاجمالي العام|اجمالي عام)( |$)/;
-  var GENERIC_CUSTOMER = /^(cash|cash customer|walk ?in|walkin|walk in customer|general|retail|guest|unknown|n a|na|none|عميل نقدي|نقدي|نقدا|كاش|عميل عام|زبون عام|عميل كاش|عملاء نقديين|افراد|غير محدد|عميل)$/;
+  function countOrders(recs) { const seen = new Set(); let n = 0; recs.forEach(r => { if (!(r.amt > 0)) return; if (r.order !== null) { if (!seen.has(r.order)) { seen.add(r.order); n++; } } else n++; }); return n; }
+  function groupBy(recs, ci) { const m = new Map(); recs.forEach(r => { const k = r.dims[ci]; let g = m.get(k); if (!g) m.set(k, g = { key: k, vals: [], count: 0, qty: 0, recs: [] }); g.vals.push(r.amt); g.count++; g.qty += r.qty; g.recs.push(r); }); return Array.from(m.values()).map(g => ({ key: g.key, value: add(g.vals), gross: add(g.vals.filter(v => v > 0)), count: g.count, qty: r2(g.qty), orders: countOrders(g.recs) })).sort((a, b) => b.value - a.value || (a.key < b.key ? -1 : 1)); }
+  function robustOut(ys, k) { const r = DK.outliers(ys, k); if (r.length || ys.length < 4) return r; const med = median(ys); if (!med || median(ys.map(y => Math.abs(y - med)))) return r; return ys.map((y, i) => (Math.abs(y - med) > 0.2 * Math.abs(med) ? i : -1)).filter(i => i >= 0); }
 
-  function filled(c) { return c !== null && c !== undefined && String(c).trim() !== ''; }
-  function isTextCell(c) { return filled(c) && typeof c !== 'number' && !(c instanceof Date) && !isNumeric(c) && !toDate(c); }
-  function hasIndic(c) { return typeof c === 'string' && /[٠-٩۰-۹]/.test(c); }
-
-  /* ---------------- 1. prepare: understand the sheet ---------------- */
-  /** aoa: array of arrays (first sheet). opts.limit: keep only the first N clean data rows (trial). */
-  function prepare(aoa, opts) {
-    opts = opts || {};
-    var rows = (aoa || []).map(function (r) { return Array.isArray(r) ? r : []; });
-    var nonEmpty = rows.filter(function (r) { return r.some(filled); });
-    var rep = { totalRows: nonEmpty.length, headerRow: 0, skippedTotals: 0, skippedEmpty: 0, skippedHeaders: 0, indicDigits: 0, textDates: 0, serialDates: 0, textNumbers: 0, noDate: 0, noAmount: 0, computedAmount: false, truncated: false, limit: opts.limit || 0, dataRows: 0 };
-    if (!nonEmpty.length) return { ok: false, error: 'empty', report: rep, header: [], rows: [], cols: [] };
-    // header: the early row with the most text cells that look like column names
-    var hi = -1, best = -1;
-    for (var i = 0; i < Math.min(rows.length, 25); i++) {
-      var r = rows[i], f = r.filter(filled).length, tx = r.filter(isTextCell).length;
-      if (tx < 2 || tx / f < 0.5) continue;
-      var hits = r.filter(function (c) { return isTextCell(c) && Object.keys(wordHits(c)).length; }).length;
-      var next = rows.slice(i + 1, i + 4).filter(function (x) { return x.some(function (c) { return filled(c) && !isTextCell(c); }); }).length;
-      var sc = hits * 3 + tx + (next ? 2 : 0);
-      if (sc > best) { best = sc; hi = i; }
-    }
-    if (hi < 0) return { ok: false, error: 'noHeader', report: rep, header: [], rows: [], cols: [] };
-    rep.headerRow = hi + 1; rep.titleRows = rows.slice(0, hi).filter(function (r) { return r.some(filled); }).length;
-    var width = 0; rows.forEach(function (r) { if (r.length > width) width = r.length; });
-    var headCells = []; for (var c = 0; c < width; c++) headCells.push(rows[hi][c]);
-    // drop columns that are empty everywhere (common in exports)
-    var keep = [];
-    for (c = 0; c < width; c++) { if (filled(headCells[c]) || rows.slice(hi + 1).some(function (r) { return filled(r[c]); })) keep.push(c); }
-    var headNorm = keep.map(function (k) { return norm(headCells[k]); }).join('|');
-    var body = [];
-    rows.slice(hi + 1).forEach(function (r0) {
-      var r = keep.map(function (k) { return r0[k] === undefined ? null : r0[k]; });
-      if (!r.some(filled)) { rep.skippedEmpty++; return; }
-      if (r.map(norm).join('|') === headNorm) { rep.skippedHeaders++; return; }
-      var texts = r.filter(isTextCell);
-      if (texts.some(function (t) { return TOTAL_RE.test(norm(t)); }) && texts.length <= 2) { rep.skippedTotals++; return; }
-      body.push(r);
-    });
-    var header = keep.map(function (k, j) { var h = headCells[k]; return filled(h) ? String(h).trim() : (opts.lang === 'en' ? 'Column ' : 'عمود ') + (j + 1); });
-    if (opts.limit && body.length > opts.limit) { rep.truncated = true; rep.fullRows = body.length; body = body.slice(0, opts.limit); }
-    rep.dataRows = body.length;
-    var sensed = DK.sense([header].concat(body));
-    var cols = header.map(function (name, ci) {
-      var sc0 = sensed.cols[ci] || { type: 'text', unique: 0, filled: 0, sum: 0 };
-      var vals = body.map(function (r) { return r[ci]; }).filter(filled);
-      var nNum = vals.filter(function (v) { return typeof v === 'number' || isNumeric(v); }).length;
-      var nDate = vals.filter(function (v) { return toDate(v) && !(typeof v === 'number'); }).length;
-      var type = sc0.type, hits = wordHits(name);
-      // kit sense counts any number 30000..60000 as an Excel date: undo that for money/qty columns
-      if (type === 'date' && nNum === vals.length && !hits.date) {
-        var anyMeasure = MEASURE_ORDER.some(function (m) { return hits[m]; });
-        var nonInt = vals.some(function (v) { return Math.round(num(v)) !== num(v); });
-        if (anyMeasure || nonInt || hits.order) type = 'number';
-      }
-      // a column named like a date whose cells are serials or date text is a date even if sense missed it
-      if (type !== 'date' && hits.date && vals.length && vals.filter(function (v) { return toDate(v); }).length / vals.length >= 0.7) type = 'date';
-      if (type === 'percent') type = 'number';
-      var uniq = {}; vals.forEach(function (v) { uniq[String(v).trim()] = 1; });
-      var samples = []; for (var k = 0; k < vals.length && samples.length < 3; k++) { var s = String(vals[k]).trim(); if (samples.indexOf(s) < 0) samples.push(s); }
-      return { i: ci, name: name, type: type, hits: hits, unique: Object.keys(uniq).length, filled: vals.length, sum: type === 'number' ? vals.reduce(function (a, v) { return a + num(v); }, 0) : 0,
-        intOnly: type === 'number' && vals.every(function (v) { return Math.round(num(v)) === num(v); }), samples: samples, nDateText: nDate };
-    });
-    var mapping = guessMapping(cols, body.length);
-    return { ok: true, header: header, rows: body, cols: cols, mapping: mapping, report: rep };
-  }
-
-  function guessMapping(cols, n) {
-    var m = {}; // role -> col index ; plus m.roles[colIndex] = role
-    var roles = cols.map(function () { return null; });
-    function compatible(role, c) {
-      if (role === 'date') return c.type === 'date';
-      if (MEASURE[role]) return c.type === 'number';
-      if (role === 'order') return c.type !== 'date' && (c.type !== 'number' || c.intOnly);
-      return c.type === 'text' || c.type === 'category' || (c.type === 'number' && c.intOnly && false);
-    }
-    cols.forEach(function (c, ci) {
-      var h = c.hits, pick = null;
-      if (c.type === 'date') pick = 'date';
-      else if (c.type === 'number') {
-        MEASURE_ORDER.forEach(function (r) { if (!pick && h[r]) pick = r; });
-        if (!pick && h.order && c.intOnly) pick = 'order';
-      } else {
-        if (h.order && !DIM_ORDER.some(function (r) { return h[r] && h[r] > h.order; })) pick = 'order';
-        DIM_ORDER.forEach(function (r) { if (!pick && h[r]) pick = r; });
-      }
-      if (pick && !compatible(pick, c)) pick = null;
-      roles[ci] = pick;
-    });
-    // one column per single role: keep the best, demote the rest
-    SINGLE.forEach(function (role) {
-      var idx = []; roles.forEach(function (r, ci) { if (r === role) idx.push(ci); });
-      if (idx.length < 2) return;
-      var keepI = idx[0];
-      if (role === 'amount') idx.forEach(function (ci) { if (cols[ci].sum > cols[keepI].sum) keepI = ci; });
-      idx.forEach(function (ci) { if (ci !== keepI) roles[ci] = null; });
-    });
-    var has = function (r) { return roles.indexOf(r) >= 0; };
-    // fill the gaps from the data itself
-    if (!has('date')) { var dc = cols.filter(function (c) { return c.type === 'date' && roles[c.i] === null; })[0]; if (dc) roles[dc.i] = 'date'; }
-    if (!has('amount') && !(has('qty') && has('price'))) {
-      var cand = cols.filter(function (c) { return c.type === 'number' && roles[c.i] === null && !(c.intOnly && c.unique === c.filled && c.filled > 5); }).sort(function (a, b) { return b.sum - a.sum; })[0];
-      if (cand) roles[cand.i] = 'amount';
-    }
-    if (!has('order')) { var oc = cols.filter(function (c) { return roles[c.i] === null && c.type !== 'date' && c.filled > 5 && c.unique / c.filled > 0.3 && c.samples.some(function (s) { return /\d/.test(s); }) && (c.type !== 'number' || c.intOnly); })[0]; if (oc && (oc.type !== 'number' || oc.unique / oc.filled > 0.6)) roles[oc.i] = 'order'; }
-    cols.forEach(function (c, ci) {
-      if (roles[ci]) return;
-      if ((c.type === 'text' || c.type === 'category') && c.unique <= Math.max(40, n * 0.5) && c.unique > 1) roles[ci] = 'dim';
-      else roles[ci] = 'ignore';
-    });
-    roles.forEach(function (r, ci) { if (SINGLE.indexOf(r) >= 0) m[r] = ci; });
-    m.roles = roles;
-    return m;
-  }
-
-  /** Changes one column's role, keeping one column per single role. Returns a new mapping. */
-  function setRole(mapping, cols, colIdx, role) {
-    var roles = mapping.roles.slice();
-    if (SINGLE.indexOf(role) >= 0) roles.forEach(function (r, ci) { if (r === role && ci !== colIdx) roles[ci] = (cols[ci].type === 'text' || cols[ci].type === 'category') ? 'dim' : 'ignore'; });
-    roles[colIdx] = role;
-    var m = { roles: roles }; roles.forEach(function (r, ci) { if (SINGLE.indexOf(r) >= 0) m[r] = ci; });
-    return m;
-  }
-
-  /* ---------------- 2. build normalised records ---------------- */
-  function build(prep, mapping) {
-    var m = mapping || prep.mapping, rep = prep.report, rows = prep.rows, cols = prep.cols;
-    rep.noDate = 0; rep.noAmount = 0; rep.filledAmounts = 0; rep.indicDigits = 0; rep.textDates = 0; rep.serialDates = 0; rep.textNumbers = 0;
-    var dimIdx = []; m.roles.forEach(function (r, ci) { if (DIM[r]) dimIdx.push(ci); });
-    var useQP = m.amount === undefined && m.qty !== undefined && m.price !== undefined;
-    rep.computedAmount = useQP;
-    var hasAmount = m.amount !== undefined || useQP;
-    var recs = [], anyDay = false;
-    rows.forEach(function (r) {
-      r.forEach(function (c, ci) { if (hasIndic(c) && m.roles[ci] !== 'ignore') rep.indicDigits++; });
-      var d = null;
-      if (m.date !== undefined) {
-        var dv = r[m.date];
-        d = toDate(dv);
-        if (!d) { rep.noDate++; return; }
-        if (typeof dv === 'number') rep.serialDates++; else if (!(dv instanceof Date)) rep.textDates++;
-      }
-      var amt = NaN, qty = m.qty !== undefined ? num(r[m.qty], NaN) : NaN, price = m.price !== undefined ? num(r[m.price], NaN) : NaN;
-      if (m.amount !== undefined) {
-        var av = r[m.amount]; amt = num(av, NaN);
-        if (typeof av === 'string' && isFinite(amt)) rep.textNumbers++;
-        if (!isFinite(amt) && isFinite(qty) && isFinite(price)) { amt = qty * price; rep.filledAmounts++; }
-      } else if (useQP && isFinite(qty) && isFinite(price)) amt = qty * price;
-      if (!hasAmount) amt = 1;
-      if (!isFinite(amt)) { rep.noAmount++; return; }
-      var cost = m.cost !== undefined ? num(r[m.cost], NaN) : NaN;
-      var dims = {};
-      dimIdx.forEach(function (ci) { var v = r[ci]; dims[ci] = filled(v) ? DK.latinDigits(String(v)).trim() : '—'; });
-      var rec = { amt: amt, qty: isFinite(qty) ? qty : 0, cost: isFinite(cost) ? cost : null, order: m.order !== undefined && filled(r[m.order]) ? String(r[m.order]).trim() : null, dims: dims, d: d };
-      if (d) { rec.ym = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); rec.day = d.getDate(); rec.wd = d.getDay(); if (rec.day !== 1) anyDay = true; }
-      recs.push(rec);
-    });
-    return { recs: recs, mapping: m, cols: cols, header: prep.header, report: rep, hasDate: m.date !== undefined, hasAmount: hasAmount, hasQty: m.qty !== undefined, hasCost: m.cost !== undefined, dailyDates: anyDay };
-  }
-
-  /* ---------------- helpers ---------------- */
-  var MON = { ar: ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'], en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] };
-  var WD = { ar: ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'], en: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] };
-  function monthLabel(ym, lang, short) { var p = ym.split('-'); return MON[lang][+p[1] - 1] + (short ? (lang === 'en' ? " '" + p[0].slice(2) : ' ' + p[0].slice(2)) : ' ' + p[0]); }
-  function rangeLabel(yms, L) {
-    if (!yms.length) return '';
-    var a = yms[0].split('-'), b = yms[yms.length - 1].split('-');
-    if (yms.length === 1) return MON[L][+a[1] - 1] + ' ' + a[0];
-    if (a[0] === b[0]) return MON[L][+a[1] - 1] + ' – ' + MON[L][+b[1] - 1] + ' ' + a[0];
-    return MON[L][+a[1] - 1] + ' ' + a[0] + ' – ' + MON[L][+b[1] - 1] + ' ' + b[0];
-  }
-  function nextYm(ym, k) { var p = ym.split('-'), y = +p[0], mo = +p[1] - 1 + (k === undefined ? 1 : k); y += Math.floor(mo / 12); mo = ((mo % 12) + 12) % 12; return y + '-' + String(mo + 1).padStart(2, '0'); }
-  function monthsBetween(a, b) { var out = [], x = a, guard = 0; while (x <= b && guard++ < 600) { out.push(x); x = nextYm(x); } return out; }
-  function daysIn(ym) { var p = ym.split('-'); return new Date(+p[0], +p[1], 0).getDate(); }
-  function money(n, lang) { var v = Math.abs(n) >= 100 ? Math.round(n) : DK.r2(n); return lang === 'en' ? 'SAR ' + DK.fmt(v) : DK.fmt(v) + ' ر.س'; }
-  function moneyC(n, lang) { // compact money for sentences: 1.2 million / 84K
-    var a = Math.abs(n);
-    if (a >= 1e6) return lang === 'en' ? 'SAR ' + DK.fmt(n / 1e6, 2) + 'M' : DK.fmt(n / 1e6, 2) + ' مليون ر.س';
-    return money(n, lang);
-  }
-  function pct(x, dec) { if (!isFinite(x)) return '—'; if (Math.abs(x) < 0.0005) return '0%'; var d = dec === undefined ? (Math.abs(x) < 0.1 ? 1 : 0) : dec; return DK.fmt(x * 100, d) + '%'; }
-  var LRI = '\u2066', PDI = '\u2069'; // keep signs and % with their numbers inside Arabic text
-  function spct(x) { if (!isFinite(x)) return '—'; return LRI + (x > 0 ? '+' : x < 0 ? '−' : '') + pct(Math.abs(x)) + PDI; }
-  function sum(a, f) { var s = 0; for (var i = 0; i < a.length; i++) s += f ? f(a[i]) : a[i]; return s; }
-  function median(a) { if (!a.length) return 0; var s = a.slice().sort(function (x, y) { return x - y; }), h = Math.floor(s.length / 2); return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2; }
-  function countOrders(recs) { var seen = {}, n = 0, any = false; recs.forEach(function (r) { if (r.order !== null) { any = true; if (!seen[r.order]) { seen[r.order] = 1; n++; } } else n++; }); return n; }
-  function groupBy(recs, ci) { var m = {}; recs.forEach(function (r) { var k = r.dims[ci]; if (!m[k]) m[k] = { key: k, value: 0, count: 0 }; m[k].value += r.amt; m[k].count++; }); return Object.keys(m).map(function (k) { return m[k]; }).sort(function (a, b) { return b.value - a.value; }); }
-
-  /** DK.outliers, plus a fallback when most values are identical (median absolute deviation 0). */
-  function robustOut(ys, k) {
-    var r = DK.outliers(ys, k); if (r.length || ys.length < 4) return r;
-    var med = median(ys); if (!med) return [];
-    var mad = median(ys.map(function (y) { return Math.abs(y - med); })); if (mad) return r;
-    // most values are identical: anything 20% away from them is unusual
-    return ys.map(function (y, i) { return Math.abs(y - med) > 0.2 * Math.abs(med) ? i : -1; }).filter(function (i) { return i >= 0; });
-  }
-  /* ---------------- 3. analyze ---------------- */
-  /** model: output of build. opts: {lang, from, to, filters:{colIndex:value}} */
+  /* ---------------- figures ---------------- */
   function analyze(model, opts) {
-    opts = opts || {}; var L = opts.lang === 'en' ? 'en' : 'ar', ar = L === 'ar';
-    var m = model.mapping, filters = opts.filters || {};
-    var fkeys = Object.keys(filters).filter(function (k) { return filters[k] !== null && filters[k] !== undefined && filters[k] !== ''; });
-    var recsCat = model.recs.filter(function (r) { return fkeys.every(function (k) { return r.dims[k] === filters[k]; }); });
-    var out = { lang: L, empty: false, hasDate: model.hasDate, hasAmount: model.hasAmount };
-    // month universe from all records (so the range selects stay stable while filtering)
-    var monthsAll = [];
-    if (model.hasDate) {
-      var ms = {}; model.recs.forEach(function (r) { ms[r.ym] = 1; });
-      var keys = Object.keys(ms).sort();
-      if (keys.length) monthsAll = monthsBetween(keys[0], keys[keys.length - 1]);
-    }
-    out.monthsAll = monthsAll;
-    // partial last month: the data stops well before the month ends while other months run to their end
-    var partial = null;
-    if (model.hasDate && model.dailyDates && monthsAll.length >= 3) {
-      var lastYm = monthsAll[monthsAll.length - 1], maxDay = {};
-      model.recs.forEach(function (r) { if (!maxDay[r.ym] || r.day > maxDay[r.ym]) maxDay[r.ym] = r.day; });
-      var others = monthsAll.slice(0, -1).filter(function (y) { return maxDay[y]; }).map(function (y) { return daysIn(y) - maxDay[y]; });
-      if (maxDay[lastYm] && daysIn(lastYm) - maxDay[lastYm] >= 7 && median(others) <= 3) partial = { ym: lastYm, day: maxDay[lastYm], days: daysIn(lastYm) };
-    }
-    out.partial = partial;
-    var from = opts.from && monthsAll.indexOf(opts.from) >= 0 ? opts.from : monthsAll[0];
-    var to = opts.to && monthsAll.indexOf(opts.to) >= 0 ? opts.to : monthsAll[monthsAll.length - 1];
-    if (from && to && from > to) { var tmp = from; from = to; to = tmp; }
-    out.from = from; out.to = to;
-    var range = model.hasDate && from ? monthsBetween(from, to) : [];
-    var cur = model.hasDate && from ? recsCat.filter(function (r) { return r.ym >= from && r.ym <= to; }) : recsCat;
-    out.rows = cur.length;
-    if (!cur.length) { out.empty = true; out.summary = ar ? 'لا توجد مبيعات تطابق هذه التصفية. وسّع الفترة أو اختر «الكل».' : 'No sales match these filters. Widen the period or pick “All”.'; out.insights = []; return out; }
+    opts = opts || {}; const L = lg(opts.lang), m = model.mapping, filters = opts.filters || {}; CC = model.currency || 'SAR';
+    const fk = Object.keys(filters).filter(k => filters[k] !== null && filters[k] !== undefined && filters[k] !== ''), pass = r => fk.every(k => r.dims[k] === filters[k]);
+    const recsCat = model.recs.filter(pass), line = model.recs.filter(r => r.d && !r.far), out = { lang: L, empty: false, hasDate: model.hasDate, currency: CC };
+    const keys = model.hasDate ? Array.from(new Set(line.map(r => r.ym))).sort() : [], monthsAll = keys.length ? monthsBetween(keys[0], keys[keys.length - 1]) : []; out.monthsAll = monthsAll;
+    const partial = model.partial, first = model.partialFirst; out.partial = partial;
+    let from = opts.from && monthsAll.indexOf(opts.from) >= 0 ? opts.from : monthsAll[0], to = opts.to && monthsAll.indexOf(opts.to) >= 0 ? opts.to : monthsAll[monthsAll.length - 1]; if (from && to && from > to) { const t = from; from = to; to = t; }
+    out.from = from; out.to = to; const range = from ? monthsBetween(from, to) : [], isFull = !from || (from === monthsAll[0] && to === monthsAll[monthsAll.length - 1]);
+    // sales without a usable date belong to the whole period only
+    const cur = from ? recsCat.filter(r => (r.d && !r.far ? r.ym >= from && r.ym <= to : isFull)) : recsCat; out.recs = cur; out.rows = cur.length; out.isFull = isFull; out.filtered = fk.length > 0 || !isFull;
+    if (!cur.length) { out.empty = true; out.summary = T3(L, 'لا توجد مبيعات تطابق هذه التصفية. وسّع الفترة أو اختر «الكل».', 'No sales match these filters. Widen the period or pick “All”.', 'ان فلٹرز سے کوئی فروخت نہیں ملتی۔ عرصہ بڑھائیں یا “سب” منتخب کریں۔'); out.insights = []; return out; }
+    const total = add(cur.map(r => r.amt)), orders = countOrders(cur), gross = add(cur.filter(r => r.amt > 0).map(r => r.amt)), returns = add(cur.filter(r => r.amt < 0).map(r => -r.amt));
+    const withCost = model.hasCost ? cur.filter(r => r.cost !== null) : [], cost = withCost.length ? add(withCost.map(r => r.cost)) : null, costBase = withCost.length ? add(withCost.map(r => r.amt)) : 0;
+    out.kpi = { total: total, orders: orders, avg: orders ? total / orders : 0, units: r2(add(cur.map(r => r.qty))), returns: returns, gross: gross, returnShare: gross ? returns / gross : 0, cost: cost, margin: cost !== null && costBase ? (costBase - cost) / costBase : null, costRows: withCost.length, ordersAreRows: m.order === undefined };
+    const und = cur.filter(r => !r.d || r.far); out.undated = und.length ? { value: add(und.map(r => r.amt)), count: und.length } : null;
 
-    // KPIs
-    var total = sum(cur, function (r) { return r.amt; }), orders = countOrders(cur), units = sum(cur, function (r) { return r.qty; });
-    var returns = sum(cur.filter(function (r) { return r.amt < 0; }), function (r) { return -r.amt; });
-    var gross = sum(cur.filter(function (r) { return r.amt > 0; }), function (r) { return r.amt; });
-    var costTot = model.hasCost ? sum(cur, function (r) { return r.cost === null ? 0 : (model.hasQty && r.qty ? r.cost * (Math.abs(r.cost * r.qty) <= Math.abs(r.amt) * 1.5 ? r.qty : 1) : r.cost); }) : null;
-    out.kpi = { total: total, orders: orders, avg: orders ? total / orders : 0, units: units, returns: returns, returnShare: gross ? returns / gross : 0, cost: costTot, margin: costTot !== null && total ? (total - costTot) / total : null, ordersAreRows: m.order === undefined };
+    const byM = new Map(range.map(y => [y, []])); cur.forEach(r => { if (r.d && !r.far && byM.has(r.ym)) byM.get(r.ym).push(r); });
+    const inFile = new Set(keys), monthly = range.map(y => { const rs = byM.get(y); return { ym: y, label: monthLabel(y, L), value: add(rs.map(r => r.amt)), orders: countOrders(rs), rows: rs.length, partial: !!(partial && partial.ym === y), first: !!(first && first.ym === y), missing: !inFile.has(y) }; });
+    out.monthly = monthly; const complete = monthly.filter(x => !x.partial && !x.first && !x.missing); out.complete = complete.length;
 
-    // monthly series
-    var byM = {}; range.forEach(function (y) { byM[y] = { ym: y, value: 0, orders: 0, recs: [] }; });
-    cur.forEach(function (r) { if (byM[r.ym]) { byM[r.ym].value += r.amt; byM[r.ym].recs.push(r); } });
-    var monthly = range.map(function (y) { var b = byM[y]; return { ym: y, value: b.value, orders: countOrders(b.recs), partial: !!(partial && partial.ym === y) }; });
-    out.monthly = monthly.map(function (x) { return { ym: x.ym, value: x.value, orders: x.orders, partial: x.partial, label: monthLabel(x.ym, L, true) }; });
-    var complete = monthly.filter(function (x) { return !x.partial; });
-    out.complete = complete.length;
-
-    // growth: same months last year when available (removes season), else previous equal period, else last k vs k before
-    var growth = null;
-    function windowSum(yms) { var set = {}; yms.forEach(function (y) { set[y] = 1; }); var rs = recsCat.filter(function (r) { return set[r.ym]; }); return { value: sum(rs, function (r) { return r.amt; }), orders: countOrders(rs), recs: rs, months: yms }; }
+    // growth: the same months last year when they exist, else the previous equal stretch. Only months that are complete and next to each other are compared.
+    let growth = null; const win = yms => { const s = new Set(yms), rs = recsCat.filter(r => r.d && !r.far && s.has(r.ym)); return { value: add(rs.map(r => r.amt)), orders: countOrders(rs), recs: rs, months: yms }; };
+    out.growthWhy = null;
     if (model.hasDate && complete.length >= 2) {
-      var cms = complete.map(function (x) { return x.ym; }), firstAll = monthsAll[0];
-      var hasMonth = {}; recsCat.forEach(function (r) { hasMonth[r.ym] = 1; });
-      var isFull = from === monthsAll[0] && to === monthsAll[monthsAll.length - 1];
-      var k = Math.min(3, Math.floor(cms.length / 2)) || 1;
-      var lastK = cms.slice(-k), yoy = lastK.map(function (y) { return nextYm(y, -12); });
-      var curW, prevW, kind;
-      if (!isFull && cms.length <= 12) {
-        var prevMonths = cms.map(function (y) { return nextYm(y, -cms.length); });
-        if (prevMonths.every(function (y) { return y >= firstAll && hasMonth[y]; })) { curW = windowSum(cms); prevW = windowSum(prevMonths); kind = 'prev'; }
-      }
-      if (!curW && yoy.every(function (y) { return hasMonth[y]; })) { curW = windowSum(lastK); prevW = windowSum(yoy); kind = 'yoy'; }
-      if (!curW) { curW = windowSum(lastK); prevW = windowSum(cms.slice(-2 * k, -k)); kind = 'seq'; }
-      if (prevW && prevW.value > 0) {
-        growth = { kind: kind, k: kind === 'prev' ? cms.length : k, cur: curW.value, prev: prevW.value, g: curW.value / prevW.value - 1,
-          curLabel: rangeLabel(curW.months, L), prevLabel: rangeLabel(prevW.months, L),
-          ordersG: prevW.orders ? curW.orders / prevW.orders - 1 : null, avgG: prevW.orders && curW.orders ? (curW.value / curW.orders) / (prevW.value / prevW.orders) - 1 : null };
-        // drivers: which member of each dimension moved the result
-        growth.drivers = {};
-        ['branch', 'product', 'category', 'customer', 'person'].forEach(function (role) {
-          var ci = m[role]; if (ci === undefined) return;
-          var a = {}, b = {};
-          curW.recs.forEach(function (r) { a[r.dims[ci]] = (a[r.dims[ci]] || 0) + r.amt; });
-          prevW.recs.forEach(function (r) { b[r.dims[ci]] = (b[r.dims[ci]] || 0) + r.amt; });
-          var keysD = {}; Object.keys(a).concat(Object.keys(b)).forEach(function (x) { keysD[x] = 1; });
-          var list = Object.keys(keysD).map(function (x) { return { key: x, cur: a[x] || 0, prev: b[x] || 0, delta: (a[x] || 0) - (b[x] || 0), g: b[x] ? (a[x] || 0) / b[x] - 1 : null }; }).sort(function (p, q) { return q.delta - p.delta; });
-          growth.drivers[role] = list;
-        });
+      const cms = complete.map(x => x.ym), ok = new Set(monthsAll.filter(y => inFile.has(y) && !(partial && partial.ym === y) && !(first && first.ym === y))); let tail = [cms[cms.length - 1]]; while (ok.has(nextYm(tail[0], -1)) && nextYm(tail[0], -1) >= from) tail.unshift(nextYm(tail[0], -1));
+      let k = Math.min(3, Math.floor(tail.length / 2)), a = null, b = null, kind = null;
+      if (!isFull && cms.length <= 12) { const pv = cms.map(y => nextYm(y, -cms.length)); if (pv.every(y => ok.has(y)) && cms.every((y, i) => !i || y === nextYm(cms[i - 1]))) { a = cms; b = pv; kind = 'prev'; } }
+      if (!a) { const last = tail.slice(-Math.max(1, Math.min(3, tail.length))), yoy = last.map(y => nextYm(y, -12)); if (yoy.every(y => ok.has(y))) { a = last; b = yoy; kind = 'yoy'; } }
+      if (!a && k >= 1) { a = tail.slice(-k); b = tail.slice(-2 * k, -k); kind = 'seq'; }
+      if (!a) out.growthWhy = 'gap';
+      else {
+        const A = win(a), B = win(b);
+        if (B.value > 0) {
+          growth = { kind: kind, k: a.length, cur: A.value, prev: B.value, g: A.value / B.value - 1, months: a, prevMonths: b, curLabel: rangeLabel(a, L), prevLabel: rangeLabel(b, L), n: Math.min(A.recs.length, B.recs.length), thin: Math.min(A.recs.length, B.recs.length) < 8 * a.length || Math.min(A.recs.length, B.recs.length) < 10,
+            ordersG: B.orders ? A.orders / B.orders - 1 : null, avgG: B.orders && A.orders ? (A.value / A.orders) / (B.value / B.orders) - 1 : null, drivers: {} };
+          ['branch', 'product', 'category', 'customer', 'person'].forEach(role => { const ci = m[role]; if (ci === undefined) return; const p = {}, o = {}; A.recs.forEach(r => { p[r.dims[ci]] = (p[r.dims[ci]] || 0) + r.amt; }); B.recs.forEach(r => { o[r.dims[ci]] = (o[r.dims[ci]] || 0) + r.amt; }); growth.drivers[role] = Array.from(new Set(Object.keys(p).concat(Object.keys(o)))).map(x => ({ key: x, cur: r2(p[x] || 0), prev: r2(o[x] || 0), delta: r2((p[x] || 0) - (o[x] || 0)), g: o[x] ? (p[x] || 0) / o[x] - 1 : null })).sort((x, y) => y.delta - x.delta); });
+        }
       }
     }
     out.growth = growth;
-
-    // forecast for the month after the last complete month (linear trend, DK.trend)
-    var fc = null;
-    if (model.hasDate && complete.length >= 4) {
-      var tail = complete.slice(-Math.min(12, complete.length)), ys = tail.map(function (x) { return x.value; });
-      var tr = DK.trend(ys), n = ys.length, mx = (n - 1) / 2, my = sum(ys) / n, icpt = my - tr.slope * mx;
-      var pred = icpt + tr.slope * n, resid = Math.sqrt(sum(ys.map(function (y, i) { var e = y - (icpt + tr.slope * i); return e * e; })) / Math.max(1, n - 2));
-      var target = nextYm(complete[complete.length - 1].ym);
-      fc = { ym: target, label: monthLabel(target, L), short: monthLabel(target, L, true), value: Math.max(0, pred), lo: Math.max(0, pred - resid), hi: pred + resid, slope: tr.slope, monthlyG: my ? tr.slope / my : 0, n: n };
-      if (partial && partial.ym === target && byM[target] && partial.day >= 7) { fc.soFar = byM[target].value; fc.runRate = byM[target].value / partial.day * partial.days; fc.day = partial.day; }
-    }
+    // an estimate for the next month: a straight line through at least six complete months in a row
+    let fc = null; if (model.hasDate && complete.length >= 6) { const run = [complete[complete.length - 1]]; for (let i = complete.length - 2; i >= 0 && nextYm(complete[i].ym) === run[0].ym; i--) run.unshift(complete[i]); if (run.length >= 6 && complete.reduce((s, x) => s + x.rows, 0) >= 60) { const ys = run.slice(-12).map(x => x.value), tr = DK.trend(ys), n = ys.length, mx = (n - 1) / 2, my = add(ys) / n, ic = my - tr.slope * mx, pred = ic + tr.slope * n, res = Math.sqrt(add(ys.map((y, i) => Math.pow(y - (ic + tr.slope * i), 2))) / Math.max(1, n - 2)), target = nextYm(run[run.length - 1].ym); fc = { ym: target, label: monthLabel(target, L), value: Math.max(0, pred), lo: Math.max(0, pred - res), hi: pred + res, n: n }; } }
+    if (partial && byM.has(partial.ym) && partial.day >= 7) { const so = add(byM.get(partial.ym).map(r => r.amt)); if (so > 0) out.pace = { ym: partial.ym, label: monthLabel(partial.ym, L), day: partial.day, days: partial.days, soFar: so, runRate: so / partial.day * partial.days }; }
     out.forecast = fc;
 
-    // rankings per dimension
-    out.tops = {};
-    ['product', 'branch', 'customer', 'category', 'person'].forEach(function (role) {
-      var ci = m[role]; if (ci === undefined) return;
-      var g = groupBy(cur, ci); out.tops[role] = { col: ci, name: model.header[ci], list: g.map(function (x) { return { key: x.key, value: x.value, count: x.count, share: total ? x.value / total : 0 }; }) };
-    });
-    // concentration on named customers (cash / walk-in rows are not one customer)
-    var conc = null;
-    if (m.customer !== undefined) {
-      var named = out.tops.customer.list.filter(function (x) { return !GENERIC_CUSTOMER.test(norm(x.key)) && x.key !== '—'; });
-      var generic = out.tops.customer.list.filter(function (x) { return GENERIC_CUSTOMER.test(norm(x.key)) || x.key === '—'; });
-      if (named.length) conc = { top: named[0], top3: sum(named.slice(0, 3), function (x) { return x.share; }), named: named.length, genericShare: sum(generic, function (x) { return x.share; }), genericKeys: generic.map(function (x) { return x.key; }), list: named };
-    }
-    out.concentration = conc;
-
-    // best / worst complete month, unusual months, unusual single sales
-    if (complete.length >= 2) {
-      var sorted = complete.slice().sort(function (a, b) { return b.value - a.value; });
-      out.best = { ym: sorted[0].ym, label: monthLabel(sorted[0].ym, L), value: sorted[0].value };
-      out.worst = { ym: sorted[sorted.length - 1].ym, label: monthLabel(sorted[sorted.length - 1].ym, L), value: sorted[sorted.length - 1].value };
-      out.avgMonth = sum(complete, function (x) { return x.value; }) / complete.length;
-    }
-    out.outMonths = [];
-    if (complete.length >= 6) {
-      var vals = complete.map(function (x) { return x.value; }), med = median(vals);
-      robustOut(vals, 2.5).forEach(function (i) { out.outMonths.push({ ym: complete[i].ym, label: monthLabel(complete[i].ym, L), value: vals[i], vsMedian: med ? vals[i] / med - 1 : 0 }); });
-    }
-    var amts = cur.map(function (r) { return r.amt; }), medAmt = median(amts.filter(function (a) { return a > 0; }));
-    var oIdx = cur.length >= 20 ? DK.outliers(amts, 5) : [];
-    out.outRows = oIdx.map(function (i) { return cur[i]; }).filter(function (r) { return r.amt > 0; }).sort(function (a, b) { return b.amt - a.amt; }).slice(0, 5).map(function (r) {
-      var lab = []; ['customer', 'product', 'branch'].forEach(function (role) { if (m[role] !== undefined && r.dims[m[role]] && r.dims[m[role]] !== '—') lab.push(r.dims[m[role]]); });
-      return { date: r.d ? r.d.getFullYear() + '-' + String(r.d.getMonth() + 1).padStart(2, '0') + '-' + String(r.d.getDate()).padStart(2, '0') : '', order: r.order, what: lab.join(' · '), amt: r.amt, times: medAmt ? r.amt / medAmt : 0 };
-    });
-    out.medianSale = medAmt;
-    // weekday pattern (only when the file has real days)
-    out.weekday = null;
-    if (model.hasDate && model.dailyDates && cur.length >= 30) {
-      var wd = [0, 0, 0, 0, 0, 0, 0], wdays = [{}, {}, {}, {}, {}, {}, {}];
-      cur.forEach(function (r) { wd[r.wd] += r.amt; wdays[r.wd][r.ym + '-' + r.day] = 1; });
-      var perDay = wd.map(function (v, i) { var c = Object.keys(wdays[i]).length; return c ? v / c : 0; });
-      var avgDay = sum(perDay) / 7, order = [6, 0, 1, 2, 3, 4, 5]; // Saturday first, as Saudi weeks run
-      var top = perDay.indexOf(Math.max.apply(null, perDay)), low = perDay.indexOf(Math.min.apply(null, perDay.filter(function (x) { return x > 0; })));
-      out.weekday = { order: order, labels: order.map(function (i) { return WD[L][i]; }), values: order.map(function (i) { return perDay[i]; }), top: top, low: low, topName: WD[L][top], lowName: WD[L][low], lift: avgDay ? perDay[top] / avgDay - 1 : 0, share: total ? wd[top] / total : 0 };
-    }
-    // donut: category shares (or products)
-    var shareRole = out.tops.category ? 'category' : (out.tops.product ? 'product' : (out.tops.branch ? 'branch' : null));
-    if (shareRole) {
-      var lst = out.tops[shareRole].list, head = lst.slice(0, 5), rest = sum(lst.slice(5), function (x) { return x.value; });
-      out.share = { role: shareRole, name: out.tops[shareRole].name, parts: head.map(function (x) { return { label: x.key, value: x.value }; }).concat(rest > 0 ? [{ label: ar ? 'أخرى' : 'Other', value: rest }] : []) };
-    }
-    reading(out, model, L);
-    return out;
+    /* Shares: of the net total, as long as nobody in the column gave back more than they bought. Once somebody did, net shares pass 100% and contradict each other, so every share in that column is of sales before returns, and says so (before: true). */
+    out.tops = {}; m.roles.forEach((role, ci) => { if (['product', 'branch', 'customer', 'category', 'person', 'dim', 'status'].indexOf(role) < 0) return; const g0 = groupBy(cur, ci), before = g0.some(x => x.value < 0), l = g0.map(x => Object.assign(x, { share: before ? (gross ? x.gross / gross : 0) : total ? x.value / total : 0 })), o = { col: ci, name: model.header[ci], list: l, before: before, base: before ? gross : total }; if (role === 'dim' || role === 'status') { (out.dims = out.dims || []).push(o); } else out.tops[role] = o; });
+    if (out.tops.customer) { const C = out.tops.customer, size = x => (C.before ? x.gross : x.value), gen = x => GENERIC_CUSTOMER.test(norm(x.key)) || x.key === '—', named = C.list.filter(x => !gen(x)).sort((a, b) => size(b) - size(a)), g = out.tops.customer.list.filter(gen); if (named.length >= 2) out.concentration = { top: named[0], top3: add(named.slice(0, 3).map(x => x.share)), named: named.length, genericShare: add(g.map(x => x.share)), genericKeys: g.map(x => x.key), list: named, before: C.before, value: size(named[0]) }; out.gaveBack = C.list.filter(x => x.value < 0 && x.key !== '—').sort((a, b) => a.value - b.value); }
+    if (complete.length >= 2) { const s = complete.slice().sort((a, b) => b.value - a.value); out.best = s[0].value > 0 ? s[0] : null; out.worst = s[s.length - 1]; out.avgMonth = add(complete.map(x => x.value)) / complete.length; }
+    out.outMonths = []; if (complete.length >= 6) { const v = complete.map(x => x.value), med = median(v); robustOut(v, 2.5).forEach(i => out.outMonths.push(Object.assign({ vsMedian: med ? v[i] / med - 1 : 0 }, complete[i]))); }
+    if (model.hasDate && model.dailyDates && cur.length >= 60 && monthsAll.length >= 2) { const w = [[], [], [], [], [], [], []], days = w.map(() => new Set()); cur.forEach(r => { if (!r.d || r.far) return; w[r.wd].push(r.amt); days[r.wd].add(r.ym + r.day); }); if (days.every(d => d.size >= 3)) { const per = w.map((x, i) => add(x) / days[i].size), avg = add(per) / 7, ord = [6, 0, 1, 2, 3, 4, 5], hi = per.indexOf(Math.max.apply(null, per)), lo = per.indexOf(Math.min.apply(null, per)); out.weekday = { order: ord, labels: ord.map(i => WD[L][i]), values: ord.map(i => r2(per[i])), top: hi, low: lo, topName: WD[L][hi], lowName: WD[L][lo], lift: avg ? per[hi] / avg - 1 : 0 }; } }
+    reading(out, model, L); if (L === 'en') out.insights.forEach(i => { i.title = i.title.charAt(0).toUpperCase() + i.title.slice(1); }); return out;
+  }
+  /** The records behind one figure of an analysis. ref: {t:'total'|'orders'|'returns'|'month'|'dim'|'cross'|'undated'|'rows', …} */
+  function pick(o, ref) {
+    const c = o.recs; if (ref.t === 'month') return c.filter(r => r.d && !r.far && r.ym === ref.ym); if (ref.t === 'months') { const s = new Set(ref.yms); return c.filter(r => r.d && !r.far && s.has(r.ym)); }
+    if (ref.t === 'monthdim') return c.filter(r => r.d && !r.far && r.ym === ref.ym && r.dims[ref.col] === ref.key); if (ref.t === 'dim') return c.filter(r => r.dims[ref.col] === ref.key); if (ref.t === 'returns') return c.filter(r => r.amt < 0); if (ref.t === 'orders') return c.filter(r => r.amt > 0); if (ref.t === 'undated') return c.filter(r => !r.d || r.far); if (ref.t === 'weekday') return c.filter(r => r.d && !r.far && r.wd === ref.wd); return c;
   }
 
-  /* ---------------- 4. the reading: summary + insights ---------------- */
+  /* ---------------- the reading ---------------- */
+  const ROLE = { branch: ['فرع', 'branch', 'برانچ'], product: ['منتج', 'product', 'پروڈکٹ'], category: ['فئة', 'category', 'کیٹیگری'], customer: ['العميل', 'customer', 'گاہک'], person: ['البائع', 'sales rep', 'سیلز مین'] };
   function reading(o, model, L) {
-    var ar = L === 'ar', k = o.kpi, ins = [], m = model.mapping;
-    var M = function (n) { return money(n, L); }, MC = function (n) { return moneyC(n, L); };
-    var period = o.hasDate && o.monthly.length ? rangeLabel(o.monthly.map(function (x) { return x.ym; }), L) : '';
-    var ordWord = k.ordersAreRows ? (ar ? 'عملية بيع' : 'sales') : (ar ? 'فاتورة' : 'orders');
-    var parts = [];
-    if (ar) parts.push((period ? 'خلال ' + period + ' (' + o.monthly.length + ' ' + (o.monthly.length > 10 ? 'شهراً' : o.monthly.length > 2 ? 'أشهر' : 'شهر') + ') ' : '') + 'بلغت مبيعاتك ' + MC(k.total) + ' من ' + DK.fmt(k.orders) + ' ' + ordWord + '، بمتوسط ' + M(k.avg) + ' للعملية.');
-    else parts.push((period ? 'From ' + period + ' (' + o.monthly.length + ' months) ' : '') + 'you sold ' + MC(k.total) + ' across ' + DK.fmt(k.orders) + ' ' + ordWord + ', an average of ' + M(k.avg) + ' each.');
-    var g = o.growth, br = o.tops.branch, pr = o.tops.product;
-    function cmpText(gr) {
-      if (gr.kind === 'yoy') return ar ? (gr.k > 1 ? 'آخر ' + gr.k + ' أشهر' : 'آخر شهر') + ' (' + gr.curLabel + ') بنفس الفترة من العام الماضي' : 'the last ' + (gr.k > 1 ? gr.k + ' months' : 'month') + ' (' + gr.curLabel + ') with the same period last year';
-      if (gr.kind === 'prev') return ar ? 'الفترة المختارة (' + gr.curLabel + ') بالفترة التي قبلها (' + gr.prevLabel + ')' : 'the selected period (' + gr.curLabel + ') with the one before it (' + gr.prevLabel + ')';
-      return ar ? (gr.k > 1 ? 'آخر ' + gr.k + ' أشهر (' + gr.curLabel + ') بالـ' + gr.k + ' التي قبلها' : 'آخر شهر بالذي قبله') : 'the last ' + (gr.k > 1 ? gr.k + ' months (' + gr.curLabel + ') with the ' + gr.k + ' before' : 'month with the one before');
-    }
-    o.growthVs = g ? (g.kind === 'yoy' ? (ar ? 'مقابل نفس الفترة العام الماضي' : 'vs same period last year') : g.kind === 'prev' ? (ar ? 'مقابل الفترة السابقة' : 'vs previous period') : (ar ? 'آخر ' + g.k + ' مقابل ' + g.k + ' قبلها' : 'last ' + g.k + ' vs ' + g.k + ' before')) : '';
-    // the growth figure always names the months it covers (owner's product check 2026-12-23: «3.4%» did not say it is the last 3 months only)
-    function lastMonths(n) { return ar ? (n === 1 ? 'آخر شهر' : n === 2 ? 'آخر شهرين' : 'آخر ' + n + (n <= 10 ? ' أشهر' : ' شهراً')) : 'last ' + (n === 1 ? 'month' : n + ' months'); }
-    o.growthLabel = g ? (g.kind === 'prev' ? g.curLabel + (ar ? ' مقابل ' : ' vs ') + g.prevLabel : lastMonths(g.k) + ' (' + g.curLabel + ') ' + (g.kind === 'yoy' ? (ar ? 'مقابل نفس الأشهر قبل عام' : 'vs the same months a year earlier') : (ar ? 'مقابل التي قبلها' : 'vs the ones before'))) : '';
-    if (g) {
-      var up = g.g >= 0, drv = null, drvRole = null, drag = null;
-      ['branch', 'product', 'category', 'customer'].some(function (role) {
-        var list = g.drivers[role]; if (!list || list.length < 2) return false;
-        var change = g.cur - g.prev;
-        var lead = up ? list[0] : list[list.length - 1];
-        if (change && lead.delta / change > 0.35) { drv = lead; drvRole = role; drag = up ? list[list.length - 1] : list[0]; return true; }
-        return false;
-      });
-      if (!drv && g.drivers.branch && g.drivers.branch.length > 1) { drvRole = 'branch'; drv = up ? g.drivers.branch[0] : g.drivers.branch[g.drivers.branch.length - 1]; drag = up ? g.drivers.branch[g.drivers.branch.length - 1] : g.drivers.branch[0]; }
-      var roleName0 = function (role) { return ar ? { branch: 'فرع', product: 'منتج', category: 'فئة', customer: 'العميل' }[role] : { branch: 'branch', product: 'product', category: 'category', customer: 'customer' }[role]; };
-      var roleName = function (role) { var w = roleName0(role); return drv && norm(drv.key).indexOf(norm(w)) === 0 ? '' : w; };
-      var change = g.cur - g.prev, share = drv && change ? drv.delta / change : 0;
-      var why = '';
-      if (g.ordersG !== null && g.avgG !== null && isFinite(g.ordersG) && isFinite(g.avgG)) {
-        var fromOrders = Math.abs(g.ordersG) >= Math.abs(g.avgG);
-        why = ar ? (fromOrders ? ' والسبب الأكبر عدد العمليات (' + spct(g.ordersG) + ') أكثر من متوسط قيمتها (' + spct(g.avgG) + ').' : ' والسبب الأكبر متوسط قيمة العملية (' + spct(g.avgG) + ') أكثر من عددها (' + spct(g.ordersG) + ').')
-          : (fromOrders ? ' Mostly from the number of sales (' + spct(g.ordersG) + ') rather than their average value (' + spct(g.avgG) + ').' : ' Mostly from the average sale value (' + spct(g.avgG) + ') rather than the number of sales (' + spct(g.ordersG) + ').');
-      }
-      var dAmt = LRI + (drv && drv.delta >= 0 ? '+' : '−') + PDI + (drv ? M(Math.abs(drv.delta)) : ''), net = LRI + (change >= 0 ? '+' : '−') + PDI + M(Math.abs(change));
-      var cap = function (x) { return x.charAt(0).toUpperCase() + x.slice(1); };
-      var drvTxt = !drv ? '' : share >= 0.95 ? (ar ? ' ' + (roleName(drvRole) ? roleName(drvRole) + ' ' : '') + '«' + drv.key + '» وحده ' + (up ? 'أضاف ' : 'خسر ') + dAmt + '، أي أكثر من صافي ' + (up ? 'الزيادة' : 'التراجع') + ' كله (' + net + ')، لأن غيره ' + (up ? 'تراجع' : 'تحسّن') + '.'
-          : ' ' + (roleName(drvRole) ? cap(roleName(drvRole)) + ' ' : '') + '“' + drv.key + '” alone ' + (up ? 'added ' : 'lost ') + dAmt + ', more than the whole net ' + (up ? 'gain' : 'drop') + ' (' + net + '), because others went the other way.')
-        : (ar ? ' ' + pct(share) + ' من ' + (up ? 'الزيادة' : 'التراجع') + ' مصدره ' + (roleName(drvRole) ? roleName(drvRole) + ' ' : '') + '«' + drv.key + '» (' + dAmt + ').'
-          : ' ' + cap(pct(share)) + ' of the ' + (up ? 'increase' : 'drop') + ' came from ' + (roleName(drvRole) ? roleName(drvRole) + ' ' : '') + '“' + drv.key + '” (' + dAmt + ').');
-      if (Math.abs(g.g) < 0.03) ins.push({ key: 'growth', tone: 'info', title: ar ? 'المبيعات مستقرة (' + spct(g.g) + ')' : 'Sales are flat (' + spct(g.g) + ')', body: (ar ? 'قارنت ' : 'I compared ') + cmpText(g) + ': ' + M(g.cur) + (ar ? ' مقابل ' : ' vs ') + M(g.prev) + '.' + why, action: ar ? 'الثبات فرصة لتجربة عرض واحد مدروس على أضعف منتج أو فرع وقياس أثره.' : 'Flat sales are a good moment to test one offer on the weakest product or branch and measure it.' });
-      else ins.push({ key: 'growth', tone: up ? 'good' : 'bad', title: ar ? (up ? 'المبيعات تنمو ' : 'المبيعات تتراجع ') + spct(g.g) : (up ? 'Sales are growing ' : 'Sales are falling ') + spct(g.g),
-        body: (ar ? 'قارنت ' : 'I compared ') + cmpText(g) + ': ' + M(g.cur) + (ar ? ' مقابل ' : ' vs ') + M(g.prev) + '.' + drvTxt + why,
-        action: up ? (ar ? 'ادرس ما الذي تغيّر في ' + (drv ? '«' + drv.key + '»' : 'أفضل فرع') + ' وانقله إلى بقية الفروع.' : 'Find what changed in ' + (drv ? '“' + drv.key + '”' : 'the best branch') + ' and copy it elsewhere.')
-          : (ar ? 'ابدأ بـ' + (drv ? '«' + drv.key + '»' : 'أكبر تراجع') + ': راجع الأسعار والمخزون والطاقم في فترة التراجع.' : 'Start with ' + (drv ? '“' + drv.key + '”' : 'the biggest drop') + ': check prices, stock and staffing over the drop.') });
-      // a branch going the other way
-      if (g.drivers.branch && g.drivers.branch.length > 1) {
-        var lag = g.drivers.branch.filter(function (x) { return x.g !== null && x.prev > 0 && x.g < -0.05; }).sort(function (a, b) { return a.g - b.g; })[0];
-        if (lag && up && (!drv || lag.key !== drv.key)) ins.push({ key: 'lag', tone: 'bad', title: ar ? (/^فرع/.test(lag.key) ? '' : 'فرع ') + '«' + lag.key + '» يسير عكس الاتجاه (' + spct(lag.g) + ')' : (/^branch/i.test(lag.key) ? '' : 'Branch ') + '“' + lag.key + '” is going the other way (' + spct(lag.g) + ')',
-          body: ar ? 'بينما ينمو الإجمالي، انخفضت مبيعات هذا الفرع من ' + M(lag.prev) + ' إلى ' + M(lag.cur) + ' في نفس المقارنة.' : 'While the total grows, this branch fell from ' + M(lag.prev) + ' to ' + M(lag.cur) + ' over the same comparison.',
-          action: ar ? 'قارن أسعاره وساعات عمله وطاقمه بالفرع الأفضل، وراجع المنافسين الجدد حوله.' : 'Compare its prices, hours and staff with the best branch, and check for new competitors nearby.' });
-      }
-    } else if (o.hasDate && o.complete < 2) {
-      ins.push({ key: 'growth', tone: 'info', title: ar ? 'لا تكفي الأشهر لحساب النمو' : 'Not enough months to measure growth', body: ar ? 'الملف يغطي أقل من شهرين كاملين.' : 'The file covers less than two full months.', action: ar ? 'أضف أشهراً سابقة لترى الاتجاه والتوقع.' : 'Add earlier months to see the trend and forecast.' });
-    }
-    if (g) {
-      var subj = g.kind === 'prev' ? (ar ? 'الفترة المختارة' : 'The selected period') : (ar ? (g.k > 1 ? 'آخر ' + g.k + ' أشهر' : 'آخر شهر') : (g.k > 1 ? 'The last ' + g.k + ' months' : 'The last month'));
-      var vs = g.kind === 'yoy' ? (ar ? 'نفس الفترة من العام الماضي' : 'the same period last year') : (ar ? 'الفترة التي قبلها' : 'the period before');
-      parts.push(ar ? subj + (Math.abs(g.g) < 0.03 ? ' قريبة من ' + vs + ' (' + spct(g.g) + ').' : (g.g > 0 ? ' أعلى بـ' : ' أقل بـ') + pct(Math.abs(g.g)) + ' من ' + vs + '.')
-        : subj + (Math.abs(g.g) < 0.03 ? ' are close to ' + vs + ' (' + spct(g.g) + ').' : (g.g > 0 ? ' are ' + pct(Math.abs(g.g)) + ' above ' : ' are ' + pct(Math.abs(g.g)) + ' below ') + vs + '.'));
-    }
-
-    // who carries the result
-    if (br && br.list.length > 1) {
-      var b0 = br.list[0], bl = br.list[br.list.length - 1];
-      ins.push({ key: 'carrier', tone: b0.share > 0.6 ? 'warn' : 'info', title: ar ? '«' + b0.key + '» يحمل ' + pct(b0.share) + ' من المبيعات' : '“' + b0.key + '” carries ' + pct(b0.share) + ' of sales',
-        body: ar ? M(b0.value) + ' من أصل ' + M(k.total) + (pr && pr.list.length ? '، وأقوى منتج «' + pr.list[0].key + '» بحصة ' + pct(pr.list[0].share) : '') + '. أضعف ' + (br.list.length > 2 ? 'فرع' : 'الفرعين') + ' «' + bl.key + '» بحصة ' + pct(bl.share) + '.'
-          : M(b0.value) + ' of ' + M(k.total) + (pr && pr.list.length ? '; the strongest product is “' + pr.list[0].key + '” at ' + pct(pr.list[0].share) : '') + '. The weakest is “' + bl.key + '” at ' + pct(bl.share) + '.',
-        action: ar ? 'اجعل «' + bl.key + '» أول ما تراجعه: هل المشكلة في الموقع أم التشكيلة أم الأسعار؟' : 'Review “' + bl.key + '” first: is it location, range or price?' });
-      parts.push(ar ? 'يقود النتيجة «' + b0.key + '» بحصة ' + pct(b0.share) + '.' : '“' + b0.key + '” leads with ' + pct(b0.share) + '.');
-    } else if (pr && pr.list.length > 1) {
-      var p0 = pr.list[0], top3 = sum(pr.list.slice(0, 3), function (x) { return x.share; });
-      ins.push({ key: 'carrier', tone: top3 > 0.8 ? 'warn' : 'info', title: ar ? '«' + p0.key + '» أقوى منتج بحصة ' + pct(p0.share) : '“' + p0.key + '” is the top product with ' + pct(p0.share),
-        body: ar ? 'أكبر 3 منتجات تصنع ' + pct(top3) + ' من المبيعات من أصل ' + pr.list.length + ' منتجاً.' : 'The top 3 products make ' + pct(top3) + ' of sales out of ' + pr.list.length + '.',
-        action: ar ? 'تأكد ألا ينفد مخزون هذه المنتجات أبداً، وراجع المنتجات التي لا تبيع.' : 'Never let these run out of stock, and review the ones that do not sell.' });
-      parts.push(ar ? 'أقوى منتج «' + p0.key + '» بحصة ' + pct(p0.share) + '.' : '“' + p0.key + '” is the top product at ' + pct(p0.share) + '.');
-    }
-    // concentration
-    var c = o.concentration;
-    if (c) {
-      var risky = c.top.share >= 0.15 || c.top3 >= 0.45;
-      var genTxt = c.genericKeys.length ? (ar ? ' (استبعدت «' + c.genericKeys[0] + '» لأنه ليس عميلاً واحداً، وحصته ' + pct(c.genericShare) + ')' : ' (I left out “' + c.genericKeys[0] + '” because it is not one customer; it is ' + pct(c.genericShare) + ')') : '';
-      ins.push({ key: 'conc', tone: c.top.share >= 0.25 ? 'bad' : risky ? 'warn' : 'good', title: ar ? (risky ? 'عميل واحد = ' + pct(c.top.share) + ' من مبيعاتك' : 'لا يوجد اعتماد خطِر على عميل واحد') : (risky ? 'One customer = ' + pct(c.top.share) + ' of your sales' : 'No risky dependence on one customer'),
-        body: ar ? 'مشتريات «' + c.top.key + '» بلغت ' + M(c.top.value) + '، وأكبر 3 عملاء معاً ' + pct(c.top3) + ' من المبيعات' + genTxt + '.' : '“' + c.top.key + '” bought ' + M(c.top.value) + ', and the top 3 customers together make ' + pct(c.top3) + ' of sales' + genTxt + '.',
-        action: risky ? (ar ? 'ثبّت هذا العميل بعقد أو خصم سنوي، وابدأ بجلب عميلين بنفس الحجم لتقليل المخاطرة.' : 'Lock this customer in with a contract or yearly deal, and win two more of the same size to spread the risk.') : (ar ? 'حافظ على هذا التوزيع، وتابع حصة أكبر عميل كل شهر.' : 'Keep it spread out, and watch the top customer share monthly.') });
-      if (risky) parts.push(ar ? 'انتبه: ' + pct(c.top.share) + ' من المبيعات تأتي من عميل واحد هو «' + c.top.key + '».' : 'Watch out: “' + c.top.key + '” alone is ' + pct(c.top.share) + ' of sales.');
-    }
-    // unusual months and best/worst gap
-    if (o.outMonths.length) {
-      var om = o.outMonths.slice().sort(function (a, b) { return Math.abs(b.vsMedian) - Math.abs(a.vsMedian); })[0];
-      ins.push({ key: 'outm', tone: om.vsMedian > 0 ? 'info' : 'warn', title: ar ? om.label + ' شهر غير معتاد (' + spct(om.vsMedian) + ' عن المعتاد)' : om.label + ' was unusual (' + spct(om.vsMedian) + ' vs a typical month)',
-        body: ar ? 'مبيعاته ' + M(om.value) + ' بينما الشهر المعتاد قرابة ' + M(om.value / (1 + om.vsMedian)) + '. ' + (o.best ? 'أفضل شهر ' + o.best.label + ' وأضعف شهر ' + o.worst.label + '.' : '') : 'It made ' + M(om.value) + ' while a typical month is about ' + M(om.value / (1 + om.vsMedian)) + '. ' + (o.best ? 'Best month: ' + o.best.label + '; weakest: ' + o.worst.label + '.' : ''),
-        action: ar ? (om.vsMedian > 0 ? 'اعرف سبب هذه القفزة (موسم، عرض، طلب كبير) وخطّط لتكرارها.' : 'تحقق من سبب الهبوط: إغلاق، نقص مخزون، أو بيانات ناقصة في الملف.') : (om.vsMedian > 0 ? 'Find what drove the jump (season, offer, a big order) and plan to repeat it.' : 'Check the cause: closure, stock-out, or rows missing from the file.') });
-    } else if (o.best && o.worst && o.worst.value > 0) {
-      var gap = o.best.value / o.worst.value - 1;
-      if (gap > 0.25) ins.push({ key: 'season', tone: 'info', title: ar ? 'الفرق بين أفضل وأضعف شهر ' + pct(gap) : pct(gap) + ' gap between the best and weakest month',
-        body: ar ? 'أفضل شهر ' + o.best.label + ' (' + M(o.best.value) + ') وأضعف شهر ' + o.worst.label + ' (' + M(o.worst.value) + ').' : 'Best: ' + o.best.label + ' (' + M(o.best.value) + '); weakest: ' + o.worst.label + ' (' + M(o.worst.value) + ').',
-        action: ar ? 'جهّز عرضاً ومخزوناً أقل قبل الشهر الضعيف، وطاقماً أكبر قبل الشهر القوي.' : 'Plan leaner stock and an offer before the weak month, and more staff before the strong one.' });
-    }
-    // single unusual sales
-    if (o.outRows.length) {
-      var r0 = o.outRows[0];
-      ins.push({ key: 'outr', tone: 'info', title: ar ? o.outRows.length + (o.outRows.length > 2 ? ' عمليات' : ' عملية') + ' أكبر بكثير من المعتاد' : o.outRows.length + ' sale' + (o.outRows.length > 1 ? 's' : '') + ' far above normal',
-        body: ar ? 'أكبرها ' + M(r0.amt) + (r0.what ? ' (' + r0.what + ')' : '') + (r0.date ? ' بتاريخ ' + r0.date : '') + '، أي ما يعادل ' + DK.fmt(r0.times, 0) + ' عملية معتادة (العملية المعتادة ' + M(o.medianSale) + ').' : 'The largest is ' + M(r0.amt) + (r0.what ? ' (' + r0.what + ')' : '') + (r0.date ? ' on ' + r0.date : '') + ', as much as ' + DK.fmt(r0.times, 0) + ' typical sales (a typical sale is ' + M(o.medianSale) + ').',
-        action: ar ? 'تأكد أنها صحيحة وليست إدخالاً مكرراً، ثم احسب نتيجتك بدونها لترى الأداء الحقيقي.' : 'Confirm it is real and not a duplicate entry, then judge performance without it.' });
-    }
-    // returns
-    if (k.returns > 0 && k.returnShare >= 0.02) ins.push({ key: 'ret', tone: k.returnShare >= 0.05 ? 'bad' : 'warn', title: ar ? 'المرتجعات ' + pct(k.returnShare) + ' من المبيعات' : 'Returns are ' + pct(k.returnShare) + ' of sales', body: ar ? 'قيمة المرتجعات ' + M(k.returns) + '، وهي مخصومة من الإجمالي.' : 'Returns total ' + M(k.returns) + ' and are netted from the total.', action: ar ? 'اعرف أكثر المنتجات إرجاعاً وسببه.' : 'Find which products come back most, and why.' });
-    // margin
-    if (k.margin !== null && isFinite(k.margin)) ins.push({ key: 'margin', tone: k.margin < 0.15 ? 'bad' : k.margin < 0.3 ? 'warn' : 'good', title: ar ? 'هامش الربح الإجمالي ' + pct(k.margin) : 'Gross margin ' + pct(k.margin), body: ar ? 'المبيعات ' + M(k.total) + ' والتكلفة ' + M(k.cost) + ' حسب عمود التكلفة في ملفك.' : 'Sales ' + M(k.total) + ', cost ' + M(k.cost) + ' from the cost column in your file.', action: ar ? 'راجع الأسعار أو التكلفة للمنتجات ذات الهامش الأقل.' : 'Revisit price or cost on the lowest-margin products.' });
-    // weekday rhythm
-    if (o.weekday && o.weekday.lift > 0.15) ins.push({ key: 'wd', tone: 'info', title: ar ? 'يوم ' + o.weekday.topName + ' أقوى أيامك (' + spct(o.weekday.lift) + ' عن المتوسط)' : o.weekday.topName + ' is your strongest day (' + spct(o.weekday.lift) + ' above average)', body: ar ? 'متوسط مبيعات يوم ' + o.weekday.topName + ' أعلى من بقية الأيام، وأضعف الأيام ' + o.weekday.lowName + '.' : 'An average ' + o.weekday.topName + ' sells more than other days; the weakest is ' + o.weekday.lowName + '.', action: ar ? 'ضع أفضل طاقمك ومخزونك يوم ' + o.weekday.topName + '، وجرّب عرضاً يوم ' + o.weekday.lowName + '.' : 'Put your best staff and stock on ' + o.weekday.topName + ', and test an offer on ' + o.weekday.lowName + '.' });
-    // forecast and partial month
-    var f = o.forecast;
-    if (f) {
-      var body = ar ? 'حسب اتجاه آخر ' + f.n + (f.n > 10 ? ' شهراً' : ' أشهر') + '، المتوقع لشهر ' + f.label + ' بين ' + M(f.lo) + ' و' + M(f.hi) + '.' : 'From the trend of the last ' + f.n + ' months, ' + f.label + ' should land between ' + M(f.lo) + ' and ' + M(f.hi) + '.';
-      if (f.soFar !== undefined) body += ar ? ' حتى يوم ' + f.day + ' بعت ' + M(f.soFar) + '، وبنفس الوتيرة سينتهي الشهر عند قرابة ' + M(f.runRate) + '.' : ' By day ' + f.day + ' you have sold ' + M(f.soFar) + '; at this pace the month ends near ' + M(f.runRate) + '.';
-      ins.push({ key: 'fc', tone: f.soFar !== undefined && f.runRate < f.lo ? 'warn' : 'info', title: ar ? 'توقع ' + f.label + ': قرابة ' + M(f.value) : f.label + ' forecast: about ' + M(f.value), body: body,
-        action: ar ? 'التوقع اتجاه رياضي بسيط وليس وعداً؛ استخدمه لتجهيز المخزون والطاقم، وحدّثه كل شهر.' : 'It is a simple trend line, not a promise: use it to plan stock and staff, and refresh it monthly.' });
-    }
-    if (o.partial) ins.push({ key: 'partial', tone: 'info', title: ar ? monthLabel(o.partial.ym, L) + ' غير مكتمل في الملف' : monthLabel(o.partial.ym, L) + ' is incomplete in the file', body: (ar ? 'البيانات تتوقف عند يوم ' + o.partial.day + ' من ' + o.partial.days + (model.report.truncated ? ' بسبب حد صفوف التجربة' : '') + '، لذلك لم أحسبه في النمو ولا في أفضل وأضعف شهر.' : 'The data stops at day ' + o.partial.day + ' of ' + o.partial.days + (model.report.truncated ? ' because of the trial row limit' : '') + ', so I left it out of growth and best/worst month.'), action: ar ? 'لا تقارن هذا الشهر بغيره قبل اكتماله.' : 'Do not compare this month with others until it is complete.' });
-
-    // pick 4-6 insights: most important first
-    var prio = ['growth', 'lag', 'conc', 'carrier', 'fc', 'outm', 'season', 'ret', 'margin', 'outr', 'wd', 'partial'];
-    if (o.forecast && o.forecast.soFar !== undefined) ins = ins.filter(function (x) { return x.key !== 'partial'; });
-    ins.sort(function (a, b) { return prio.indexOf(a.key) - prio.indexOf(b.key); });
-    var chosen = ins.slice(0, 6);
-    // "what to check next": one line from what is missing or weakest
-    var next = null;
-    if (!model.hasDate) next = ar ? 'اختر عمود التاريخ في «فهمت ملفك هكذا» لترى الاتجاه الشهري والتوقع.' : 'Pick the date column under “How I read your file” to see the monthly trend and forecast.';
-    else if (m.customer === undefined) next = ar ? 'لو أضفت عمود العميل سأكشف لك من يعتمد عليه نشاطك.' : 'Add a customer column and I will show who your business depends on.';
-    else if (m.branch === undefined && m.product !== undefined) next = ar ? 'لو أضفت عمود الفرع أو القناة سأقارن بينها وأحدد من يقود النتيجة.' : 'Add a branch or channel column and I will compare them and show who leads.';
-    if (next && chosen.length < 6) chosen.push({ key: 'next', tone: 'info', title: ar ? 'ماذا أراجع بعد ذلك؟' : 'What to check next', body: next });
-    if (chosen.length < 3 && pr && pr.list.length) chosen.push({ key: 'prod', tone: 'info', title: ar ? 'أقوى منتج «' + pr.list[0].key + '»' : 'Top product “' + pr.list[0].key + '”', body: ar ? 'حصته ' + pct(pr.list[0].share) + ' بقيمة ' + M(pr.list[0].value) + '.' : 'It is ' + pct(pr.list[0].share) + ' of sales, ' + M(pr.list[0].value) + '.', action: ar ? 'احرص على توفره دائماً.' : 'Keep it always in stock.' });
-    o.insights = chosen.map(function (x) { return { tone: x.tone, title: x.title, body: x.body, action: x.action, key: x.key }; });
-    o.summary = parts.join(' ');
+    const t = (a, e, u) => T3(L, a, e, u), k = o.kpi, ins = [], M = n => money(n, L), Q = s => q(s, L), parts = [], role = r => ROLE[r][L === 'ar' ? 0 : L === 'en' ? 1 : 2];
+    const withRole = (r, key) => (norm(key).indexOf(norm(ROLE[r][0])) === 0 || (' ' + norm(key) + ' ').indexOf(' ' + norm(role(r)) + ' ') >= 0 ? '' : role(r) + ' ') + Q(key);
+    const period = o.monthly.length ? rangeLabel(o.monthly.map(x => x.ym), L) : '', sales = k.ordersAreRows;
+    parts.push(t((period ? 'خلال ' + period + ' ' : '') + 'بلغت مبيعاتك ' + M(k.total) + ' من ' + (sales ? salesAr(k.orders) : arN(k.orders, 'فاتورة واحدة', 'فاتورتين', 'فواتير', 'فاتورة')) + '، بمتوسط ' + M(k.avg) + '.', (period ? 'From ' + period + ' ' : '') + 'you sold ' + M(k.total) + ' across ' + num(k.orders) + (sales ? (k.orders === 1 ? ' sale' : ' sales') : (k.orders === 1 ? ' invoice' : ' invoices')) + ', ' + M(k.avg) + ' on average.', (period ? period + ' میں ' : '') + 'آپ کی فروخت ' + M(k.total) + ' رہی، ' + num(k.orders) + (sales ? ' فروختوں' : ' انوائسز') + ' سے، اوسط ' + M(k.avg) + '۔'));
+    const g = o.growth;
+    const base = g ? (g.kind === 'yoy' ? t('نفس الفترة من العام الماضي', 'the same period last year', 'پچھلے سال کے اسی عرصے') : g.prevLabel) : ''; o.growthLabel = g ? t(g.curLabel + ' مقابل ' + g.prevLabel, g.curLabel + ' vs ' + g.prevLabel, g.curLabel + ' بمقابلہ ' + g.prevLabel) : '';
+    if (g && g.thin) ins.push({ key: 'growth', ref: { t: 'months', yms: g.months }, tone: 'info', title: t(g.curLabel + ': ' + M(g.cur) + '، وقبلها ' + M(g.prev), g.curLabel + ': ' + M(g.cur) + ', before it ' + M(g.prev), g.curLabel + ': ' + M(g.cur) + '، اس سے پہلے ' + M(g.prev)), body: t('عدد العمليات في كل فترة قليل، فلا أسمّي الفرق نمواً ولا تراجعاً.', 'Each period holds few sales, so I don’t call the difference growth or decline.', 'ہر عرصے میں فروختیں کم ہیں، اس لیے اس فرق کو بڑھوتری یا کمی نہیں کہتا۔'), action: t('أضف أشهراً أكثر ليظهر الاتجاه.', 'Add more months to see a trend.', 'رجحان دیکھنے کے لیے مزید مہینے شامل کریں۔') });
+    else if (g) {
+      const upG = g.g >= 0, flat = Math.abs(g.g) < 0.03, change = r2(g.cur - g.prev); let drv = null, dr = null;
+      ['branch', 'product', 'category', 'customer'].some(r => { const l = g.drivers[r]; if (!l || l.length < 2) return false; const x = upG ? l[0] : l[l.length - 1]; if (change && x.delta / change > 0.35) { drv = x; dr = r; return true; } return false; });
+      const why = g.ordersG !== null && g.avgG !== null ? (Math.abs(g.ordersG) >= Math.abs(g.avgG) ? t(' السبب الأكبر عدد العمليات (' + spct(g.ordersG) + ').', ' Mostly the number of sales (' + spct(g.ordersG) + ').', ' بڑی وجہ فروختوں کی تعداد ہے (' + spct(g.ordersG) + ')۔') : t(' السبب الأكبر متوسط قيمة العملية (' + spct(g.avgG) + ').', ' Mostly the average sale value (' + spct(g.avgG) + ').', ' بڑی وجہ فی فروخت اوسط مالیت ہے (' + spct(g.avgG) + ')۔')) : '';
+      const dt = drv && !flat ? t(' أكبر أثر من ' + withRole(dr, drv.key) + ' (' + LRI + (drv.delta >= 0 ? '+' : '−') + PDI + M(Math.abs(drv.delta)) + ').', ' The biggest mover is ' + withRole(dr, drv.key) + ' (' + (drv.delta >= 0 ? '+' : '−') + M(Math.abs(drv.delta)) + ').', ' سب سے بڑا اثر ' + withRole(dr, drv.key) + ' کا ہے (' + LRI + (drv.delta >= 0 ? '+' : '−') + PDI + M(Math.abs(drv.delta)) + ')۔') : '';
+      const oo = change ? oneOff(model, pick(o, { t: 'months', yms: g.months }), pick(o, { t: 'months', yms: g.prevMonths }), change) : null, os = oo ? t(' منها ' + M(oo.amt) + ' من عملية واحدة' + (oo.now ? '' : ' في ' + base) + ' تحتاج مراجعة.', ' One sale of ' + M(oo.amt) + (oo.now ? '' : ' in ' + base) + ' makes most of it and needs a check.', ' اس میں ' + M(oo.amt) + ' کی ایک فروخت' + (oo.now ? '' : ' (' + base + ')') + ' ہے جسے دیکھنا چاہیے۔') : '';
+      ins.push({ key: 'growth', ref: { t: 'months', yms: g.months }, tone: flat ? 'info' : upG ? 'good' : 'bad', title: flat ? t('المبيعات مستقرة (' + spct(g.g) + ')', 'Sales are flat (' + spct(g.g) + ')', 'فروخت مستحکم ہے (' + spct(g.g) + ')') : upG ? t('المبيعات أعلى بـ' + up(g.g), 'Sales are up ' + up(g.g), 'فروخت ' + up(g.g) + ' زیادہ ہے') : t('المبيعات أقل بـ' + up(-g.g), 'Sales are down ' + up(-g.g), 'فروخت ' + up(-g.g) + ' کم ہے'),
+        body: t(g.curLabel + ': ' + M(g.cur) + ' مقابل ' + M(g.prev) + ' في ' + base + '.', g.curLabel + ': ' + M(g.cur) + ' against ' + M(g.prev) + ' in ' + base + '.', g.curLabel + ': ' + M(g.cur) + '، بمقابلہ ' + base + ' میں ' + M(g.prev) + '۔') + os + (oo ? '' : dt + why),
+        action: oo ? t('تأكد من هذا المبلغ في ملفك قبل أن تبني على الفرق.', 'Confirm that amount in your file before you act on the difference.', 'فرق پر فیصلہ کرنے سے پہلے فائل میں یہ رقم دیکھ لیں۔') : flat ? t('جرّب عرضاً واحداً على أضعف منتج أو فرع وقِس أثره.', 'Test one offer on the weakest product or branch and measure it.', 'سب سے کمزور پروڈکٹ یا برانچ پر ایک آفر آزمائیں اور اثر ناپیں۔') : upG ? t('اعرف ما تغيّر في ' + (drv ? Q(drv.key) : 'أفضل فرع') + ' وكرّره في غيره.', 'Find what changed in ' + (drv ? Q(drv.key) : 'the best branch') + ' and repeat it elsewhere.', 'دیکھیں ' + (drv ? Q(drv.key) : 'بہترین برانچ') + ' میں کیا بدلا اور اسے باقی جگہ دہرائیں۔') : t('ابدأ بمراجعة ' + (drv ? Q(drv.key) : 'أكبر تراجع') + ': السعر والمخزون والطاقم.', 'Start with ' + (drv ? Q(drv.key) : 'the biggest drop') + ': price, stock and staff.', 'شروعات ' + (drv ? Q(drv.key) : 'سب سے بڑی کمی') + ' سے کریں: قیمت، اسٹاک اور عملہ۔') });
+      parts.push(flat ? t(g.curLabel + ' قريبة من ' + base + '.', g.curLabel + ' is close to ' + base + '.', g.curLabel + ' ' + base + ' کے قریب ہے۔') : t(g.curLabel + (upG ? ' أعلى من ' : ' أقل من ') + base + ' بـ' + up(Math.abs(g.g)) + '.', g.curLabel + ' is ' + up(Math.abs(g.g)) + (upG ? ' above ' : ' below ') + base + '.', g.curLabel + ' ' + base + ' سے ' + up(Math.abs(g.g)) + (upG ? ' زیادہ' : ' کم') + ' ہے۔'));
+      const lag = upG && g.drivers.branch && g.drivers.branch.length > 1 ? g.drivers.branch.filter(x => x.g !== null && x.prev > 0 && x.g < -0.05).sort((a, b) => a.g - b.g)[0] : null;
+      if (lag && (!drv || lag.key !== drv.key)) ins.push({ key: 'lag', ref: { t: 'dim', col: model.mapping.branch, key: lag.key }, tone: 'bad', title: t(withRole('branch', lag.key) + ' يتراجع ' + spct(lag.g), withRole('branch', lag.key) + ' is falling ' + spct(lag.g), withRole('branch', lag.key) + ' کم ہو رہی ہے ' + spct(lag.g)), body: t('نزل من ' + M(lag.prev) + ' إلى ' + M(lag.cur) + ' بينما ارتفع الإجمالي.', 'It went from ' + M(lag.prev) + ' to ' + M(lag.cur) + ' while the total rose.', 'یہ ' + M(lag.prev) + ' سے ' + M(lag.cur) + ' پر آ گئی جبکہ کل فروخت بڑھی۔'), action: t('قارن أسعاره وساعات عمله بالفرع الأفضل.', 'Compare its prices and hours with the best branch.', 'اس کی قیمتیں اور اوقات بہترین برانچ سے ملا کر دیکھیں۔') });
+    } else if (o.hasDate) ins.push({ key: 'growth', tone: 'info', title: t('لا أقارن النمو بعد', 'No growth comparison yet', 'نمو کا موازنہ ابھی نہیں'), body: o.growthWhy === 'gap' ? t('الأشهر المكتملة في الملف ليست متتالية.', 'The complete months in the file are not next to each other.', 'فائل کے مکمل مہینے ایک دوسرے کے ساتھ نہیں۔') : t('المقارنة تحتاج شهرين مكتملين على الأقل.', 'A comparison needs at least two complete months.', 'موازنے کے لیے کم از کم دو مکمل مہینے چاہئیں۔'), action: t('ارفع ملفاً فيه أشهر أكثر، أو عدة ملفات معاً.', 'Load a file with more months, or several files together.', 'زیادہ مہینوں والی فائل، یا کئی فائلیں ایک ساتھ دیں۔') });
+    const br = o.tops.branch, pr = o.tops.product, real = l => l.filter(x => x.key !== '—'), ranked = T => (T.before ? real(T.list).sort((a, b) => b.gross - a.gross) : real(T.list)), size = (T, x) => (T.before ? x.gross : x.value);
+    const ofSales = b => t('من المبيعات' + (b ? ' قبل المرتجعات' : ''), 'of sales' + (b ? ' before returns' : ''), (b ? 'واپسی سے پہلے کی ' : '') + 'فروخت');
+    if (br && real(br.list).length > 1) { const l = ranked(br), b = l[0], z = real(br.list)[real(br.list).length - 1]; if (b.share > 0) { const self = br.before && z.key === b.key; ins.push({ key: 'carrier', ref: { t: 'dim', col: br.col, key: b.key }, tone: b.share > 0.6 ? 'warn' : 'info', title: t(Q(b.key) + ' يحمل ' + up(b.share) + ' ' + ofSales(br.before), Q(b.key) + ' carries ' + up(b.share) + ' ' + ofSales(br.before), Q(b.key) + ' کا ' + ofSales(br.before) + ' میں ' + up(b.share) + ' حصہ'), body: t(M(size(br, b)) + ' من أصل ' + M(br.base) + (br.before ? ' قبل المرتجعات' : '') + (self ? '، وبعدها ' + M(z.value) + '، وهو الأضعف.' : '. الأضعف ' + Q(z.key) + ' بـ' + M(z.value) + (br.before ? ' بعدها' : '') + '.'), M(size(br, b)) + ' of ' + M(br.base) + (br.before ? ' before returns' : '') + (self ? '. After them it stands at ' + M(z.value) + ', the weakest.' : '. The weakest is ' + Q(z.key) + ' at ' + M(z.value) + (br.before ? ' after them' : '') + '.'), (br.before ? 'واپسی سے پہلے ' : '') + M(br.base) + ' میں سے ' + M(size(br, b)) + (self ? '۔ واپسی کے بعد ' + M(z.value) + '، یعنی سب سے کمزور۔' : '۔ سب سے کمزور ' + Q(z.key) + ' ہے، ' + (br.before ? 'واپسی کے بعد ' : '') + M(z.value) + '۔')), action: t('راجع ' + Q(z.key) + ' أولاً: الموقع أم التشكيلة أم السعر؟', 'Review ' + Q(z.key) + ' first: location, range or price?', 'پہلے ' + Q(z.key) + ' دیکھیں: جگہ، ورائٹی یا قیمت؟') }); parts.push(t('يقود النتيجة ' + Q(b.key) + ' بحصة ' + up(b.share) + (br.before ? ' ' + ofSales(true) : '') + '.', Q(b.key) + ' leads with ' + up(b.share) + (br.before ? ' ' + ofSales(true) : '') + '.', 'سب سے آگے ' + Q(b.key) + ' ہے (' + (br.before ? ofSales(true) + ' کا ' : '') + up(b.share) + ')۔')); } }
+    if (pr && real(pr.list).length > 2 && ranked(pr)[0].share > 0) { const l = ranked(pr), p = l[0], top3 = add(l.slice(0, 3).map(x => x.share)); ins.push({ key: 'product', ref: { t: 'dim', col: pr.col, key: p.key }, tone: 'info', title: t(Q(p.key) + ' أقوى منتج بحصة ' + up(p.share), Q(p.key) + ' is the top product at ' + up(p.share), Q(p.key) + ' سب سے مضبوط پروڈکٹ، ' + up(p.share)), body: t('أكبر 3 منتجات من ' + num(l.length) + ' تصنع ' + up(top3) + ' ' + ofSales(pr.before) + '.', 'The top 3 of ' + num(l.length) + ' products make ' + up(top3) + ' ' + ofSales(pr.before) + '.', num(l.length) + ' میں سے سب سے بڑے 3 پروڈکٹس ' + ofSales(pr.before) + ' کا ' + up(top3) + ' بناتے ہیں۔'), action: t('لا تدع مخزونها ينفد، وراجع ما لا يبيع.', 'Never let them run out, and review what doesn’t sell.', 'ان کا اسٹاک ختم نہ ہونے دیں، اور جو نہیں بکتا اسے دیکھیں۔') }); }
+    const c = o.concentration; if (c && c.top.share >= 0.15) { const two = c.named === 2, bf = c.before; ins.push({ key: 'conc', ref: { t: 'dim', col: o.tops.customer.col, key: c.top.key }, tone: c.top.share >= 0.25 ? 'bad' : 'warn', title: t('عميل واحد = ' + up(c.top.share) + (bf ? ' ' + ofSales(true) : ' من مبيعاتك'), 'One customer = ' + up(c.top.share) + (bf ? ' ' + ofSales(true) : ' of your sales'), 'ایک گاہک = ' + (bf ? ofSales(true) : 'آپ کی فروخت') + ' کا ' + up(c.top.share)), body: t('اشترى ' + Q(c.top.key) + ' بقيمة ' + M(c.value) + (bf ? ' قبل المرتجعات' : '') + '. ' + (two ? 'أكبر عميلين' : 'أكبر 3 عملاء') + ' معاً ' + up(c.top3) + (bf ? ' من الأساس نفسه' : '') + '.', Q(c.top.key) + ' bought ' + M(c.value) + (bf ? ' before returns' : '') + '. The top ' + (two ? 2 : 3) + ' together make ' + up(c.top3) + (bf ? ' on the same basis' : '') + '.', Q(c.top.key) + ' نے ' + (bf ? 'واپسی سے پہلے ' : '') + M(c.value) + ' خریدا۔ سب سے بڑے ' + (two ? 2 : 3) + ' مل کر ' + (bf ? 'اسی بنیاد پر ' : '') + up(c.top3) + '۔') + (c.genericShare > 0 ? t(' لم أحسب ' + Q(c.genericKeys[0]) + ' عميلاً واحداً.', ' I didn’t count ' + Q(c.genericKeys[0]) + ' as one customer.', ' ' + Q(c.genericKeys[0]) + ' کو ایک گاہک نہیں گنا۔') : ''), action: c.top.value < 0 ? t('راجع مرتجعاته قبل أي اتفاق جديد معه.', 'Look at their returns before any new deal with them.', 'ان سے نئے معاہدے سے پہلے ان کی واپسیاں دیکھیں۔') : t('ثبّته بعقد، وابحث عن عميلين بحجمه.', 'Secure them with a contract, and find two more of that size.', 'اسے معاہدے سے پکا کریں، اور اسی سائز کے دو اور ڈھونڈیں۔') }); }
+    const gb = o.gaveBack || []; if (gb.length) { const x = gb[0], back = r2(x.gross - x.value), n = gb.length; ins.push({ key: 'gaveback', ref: { t: 'dim', col: o.tops.customer.col, key: x.key }, tone: 'bad', title: n === 1 ? t(Q(x.key) + ' أرجع أكثر مما اشترى', Q(x.key) + ' returned more than they bought', Q(x.key) + ' نے خریداری سے زیادہ واپس کیا') : t(arN(n, '', 'عميلان أرجعا أكثر مما اشتريا', 'عملاء أرجعوا أكثر مما اشتروا', 'عميلاً أرجعوا أكثر مما اشتروا'), num(n) + ' customers returned more than they bought', num(n) + ' گاہکوں نے خریداری سے زیادہ واپس کیا'), body: (n > 1 ? t('أكبرهم ' + Q(x.key) + ': ', 'The largest is ' + Q(x.key) + ': ', 'سب سے بڑا ' + Q(x.key) + ': ') : '') + t('مرتجعات ' + M(back) + ' مقابل مشتريات ' + M(x.gross) + '، والصافي ' + M(x.value) + '.', M(back) + ' returned against ' + M(x.gross) + ' bought, ' + M(x.value) + ' net.', 'واپسی ' + M(back) + '، خریداری ' + M(x.gross) + '، خالص ' + M(x.value) + '۔'), action: t('راجع فواتير المرتجعات: قد يعود بعضها لمبيعات خارج هذا الملف.', 'Check those returns: some may belong to sales outside this file.', 'ان واپسیوں کو دیکھیں: کچھ اس فائل سے باہر کی فروخت کی ہو سکتی ہیں۔') }); }
+    if (o.outMonths.length) { const x = o.outMonths.slice().sort((a, b) => Math.abs(b.vsMedian) - Math.abs(a.vsMedian))[0]; ins.push({ key: 'outm', ref: { t: 'month', ym: x.ym }, tone: x.vsMedian > 0 ? 'info' : 'warn', title: t(x.label + ' شهر غير معتاد (' + spct(x.vsMedian) + ')', x.label + ' was unusual (' + spct(x.vsMedian) + ')', x.label + ' غیر معمولی تھا (' + spct(x.vsMedian) + ')'), body: t('مبيعاته ' + M(x.value) + '، والشهر المعتاد قرابة ' + M(Math.round(x.value / (1 + x.vsMedian))) + '.', 'It made ' + M(x.value) + '; a usual month is about ' + M(Math.round(x.value / (1 + x.vsMedian))) + '.', 'اس کی فروخت ' + M(x.value) + ' رہی؛ عام مہینہ تقریباً ' + M(Math.round(x.value / (1 + x.vsMedian))) + '۔'), action: x.vsMedian > 0 ? t('اعرف السبب (موسم أو عرض أو طلب كبير) وخطّط لتكراره.', 'Find the reason (season, offer, big order) and plan to repeat it.', 'وجہ (سیزن، آفر، بڑا آرڈر) معلوم کریں اور دہرانے کا پلان بنائیں۔') : t('تحقق: إغلاق، أو نقص مخزون، أو صفوف ناقصة؟', 'Check: closure, stock-out, or missing rows?', 'دیکھیں: بندش، اسٹاک کی کمی، یا قطاریں غائب؟') }); }
+    else if (o.best && o.worst && o.complete >= 3 && o.worst.value > 0 && o.best.value / o.worst.value > 1.25) ins.push({ key: 'season', ref: { t: 'month', ym: o.best.ym }, tone: 'info', title: t('أفضل شهر ' + o.best.label + ' وأضعف شهر ' + o.worst.label, 'Best month ' + o.best.label + ', weakest ' + o.worst.label, 'بہترین مہینہ ' + o.best.label + '، سب سے کمزور ' + o.worst.label), body: t(M(o.best.value) + ' مقابل ' + M(o.worst.value) + '.', M(o.best.value) + ' against ' + M(o.worst.value) + '.', M(o.best.value) + ' بمقابلہ ' + M(o.worst.value) + '۔'), action: t('جهّز عرضاً قبل الشهر الضعيف وطاقماً قبل القوي.', 'Plan an offer before the weak month and staff before the strong one.', 'کمزور مہینے سے پہلے آفر اور مضبوط مہینے سے پہلے عملہ تیار رکھیں۔') });
+    if (k.returns > 0 && k.returnShare >= 0.02) ins.push({ key: 'ret', ref: { t: 'returns' }, tone: k.returnShare >= 0.05 ? 'bad' : 'warn', title: t('المرتجعات ' + up(k.returnShare) + ' ' + ofSales(true), 'Returns are ' + up(k.returnShare) + ' ' + ofSales(true), 'واپسیاں ' + ofSales(true) + ' کا ' + up(k.returnShare)), body: t(M(k.returns) + '، وهي مخصومة من الإجمالي.', M(k.returns) + ', already taken off the total.', M(k.returns) + '، جو کل میں سے منہا ہو چکی ہیں۔'), action: t('اعرف أكثر المنتجات إرجاعاً وسببه.', 'Find which products come back most, and why.', 'دیکھیں کون سے پروڈکٹس زیادہ واپس آتے ہیں اور کیوں۔') });
+    if (k.margin !== null && isFinite(k.margin)) ins.push({ key: 'margin', tone: k.margin < 0.15 ? 'bad' : k.margin < 0.3 ? 'warn' : 'good', title: t('هامش الربح الإجمالي ' + up(k.margin), 'Gross margin ' + up(k.margin), 'مجموعی منافع کا مارجن ' + up(k.margin)), body: t('من ' + rowsAr(k.costRows) + ' فيها تكلفة: ' + M(k.cost) + '.', 'From the ' + num(k.costRows) + ' rows that have a cost: ' + M(k.cost) + '.', 'لاگت والی ' + num(k.costRows) + ' قطاروں سے: ' + M(k.cost) + '۔'), action: t('راجع السعر أو التكلفة للمنتجات الأقل هامشاً.', 'Review price or cost of the lowest-margin products.', 'سب سے کم مارجن والے پروڈکٹس کی قیمت یا لاگت دیکھیں۔') });
+    if (o.weekday && o.weekday.lift > 0.15) ins.push({ key: 'wd', ref: { t: 'weekday', wd: o.weekday.top }, tone: 'info', title: t(o.weekday.topName + ' أقوى يوم في أسبوعك', o.weekday.topName + ' is your strongest day', o.weekday.topName + ' آپ کا سب سے مضبوط دن'), body: t('أعلى من متوسط اليوم بـ' + up(o.weekday.lift) + '، والأضعف ' + o.weekday.lowName + '.', up(o.weekday.lift) + ' above an average day; the weakest is ' + o.weekday.lowName + '.', 'اوسط دن سے ' + up(o.weekday.lift) + ' زیادہ؛ سب سے کمزور ' + o.weekday.lowName + '۔'), action: t('ضع الطاقم والعروض حسب ذلك.', 'Set staff and offers around it.', 'عملہ اور آفرز اسی حساب سے رکھیں۔') });
+    if (o.pace) ins.push({ key: 'pace', ref: { t: 'month', ym: o.pace.ym }, tone: 'info', title: t(o.pace.label + ' لم يكتمل: الملف يقف عند يوم ' + o.pace.day, o.pace.label + ' isn’t complete: the file stops on day ' + o.pace.day, o.pace.label + ' مکمل نہیں: فائل ' + o.pace.day + ' تاریخ پر رکتی ہے'), body: t('حتى الآن ' + M(o.pace.soFar) + '. بنفس الوتيرة ينتهي قرب ' + M(Math.round(o.pace.runRate)) + ' (تقدير).', M(o.pace.soFar) + ' so far. At this pace it ends near ' + M(Math.round(o.pace.runRate)) + ' (estimate).', 'اب تک ' + M(o.pace.soFar) + '۔ اسی رفتار سے تقریباً ' + M(Math.round(o.pace.runRate)) + ' (اندازہ)۔'), action: t('لا تقارنه بشهر كامل.', 'Don’t compare it with a full month.', 'اس کا موازنہ پورے مہینے سے نہ کریں۔') });
+    const W = { bad: 0, warn: 1, good: 2, info: 3 }, head = ins.filter(x => x.key === 'growth'), rest = ins.filter(x => x.key !== 'growth').map((x, i) => [x, i]).sort((a, b) => W[a[0].tone] - W[b[0].tone] || a[1] - b[1]).map(x => x[0]);
+    o.insights = head.concat(rest).slice(0, 6); o.summary = parts.join(' ');
   }
 
-  /* ---------------- 5. summaries for Excel export ---------------- */
-  function exportSheets(o, L) {
-    var ar = L === 'ar', s = [];
-    var k = o.kpi;
-    s.push({ name: ar ? 'المؤشرات' : 'KPIs', rows: [[ar ? 'المؤشر' : 'Metric', ar ? 'القيمة' : 'Value'], [ar ? 'إجمالي المبيعات' : 'Total sales', Math.round(k.total * 100) / 100], [ar ? 'عدد العمليات' : 'Orders', k.orders], [ar ? 'متوسط العملية' : 'Average order', Math.round(k.avg * 100) / 100], [ar ? 'الوحدات' : 'Units', k.units], [ar ? 'النمو' : 'Growth', o.growth ? Math.round(o.growth.g * 1000) / 10 + '%' : '—'], [ar ? 'أساس المقارنة' : 'Compared', o.growthLabel || '—']] });
-    if (o.monthly && o.monthly.length) s.push({ name: ar ? 'شهري' : 'Monthly', rows: [[ar ? 'الشهر' : 'Month', ar ? 'المبيعات' : 'Sales', ar ? 'العمليات' : 'Orders', ar ? 'ملاحظة' : 'Note']].concat(o.monthly.map(function (x) { return [x.ym, Math.round(x.value * 100) / 100, x.orders, x.partial ? (ar ? 'غير مكتمل' : 'incomplete') : '']; })).concat(o.forecast ? [[o.forecast.ym, Math.round(o.forecast.value), '', ar ? 'توقع' : 'forecast']] : []) });
-    Object.keys(o.tops).forEach(function (role) {
-      var tp = o.tops[role];
-      s.push({ name: String(tp.name).slice(0, 28), rows: [[tp.name, ar ? 'المبيعات' : 'Sales', ar ? 'الحصة' : 'Share', ar ? 'عدد الصفوف' : 'Rows']].concat(tp.list.map(function (x) { return [x.key, Math.round(x.value * 100) / 100, Math.round(x.share * 1000) / 10 + '%', x.count]; })) });
-    });
-    s.push({ name: ar ? 'قراءة DASHIO' : 'DASHIO reading', rows: [[o.summary]].concat(o.insights.map(function (i) { return [i.title, i.body || '', i.action || '']; })) });
-    return s;
+  /* ---------------- words: questions ---------------- */
+  /** {title, help, options:[{v, label, sub}]} for one question. */
+  function askText(a, L) {
+    L = lg(L); const t = (x, y, z) => T3(L, x, y, z), Q = s => q(s, L), o = (v, label, sub) => ({ v: v, label: label, sub: sub || '' }), N = n => num(n, Number.isInteger(n) ? 0 : Math.min(4, (String(n).split('.')[1] || '').length)), M = n => money(n, L);
+    const S = { net: t('قبل الضريبة', 'before VAT', 'ٹیکس سے پہلے'), gross: t('شامل الضريبة', 'with VAT', 'ٹیکس سمیت'), before: t('قبل الخصم', 'before discount', 'رعایت سے پہلے') };
+    switch (a.kind) {
+      case 'number': return { title: t('كيف أقرأ ' + Q(a.raw) + ' في عمود ' + Q(a.column) + '؟', 'How should I read ' + Q(a.raw) + ' in ' + Q(a.column) + '?', Q(a.column) + ' میں ' + Q(a.raw) + ' کو کیسے پڑھوں؟'), help: a.mixed ? t('العمود يخلط طريقتين في كتابة الأرقام: ' + Q(a.mixed[0]) + ' و' + Q(a.mixed[1]) + '.', 'The column mixes two number styles: ' + Q(a.mixed[0]) + ' and ' + Q(a.mixed[1]) + '.', 'کالم میں نمبر لکھنے کے دو طریقے ہیں: ' + Q(a.mixed[0]) + ' اور ' + Q(a.mixed[1]) + '۔') : t('لا شيء في الملف يحسمها، وأي تخمين قد يضرب كل رقم في ألف.', 'Nothing in the file settles it, and a guess could be off by a thousand times.', 'فائل میں کچھ بھی اسے طے نہیں کرتا، اور اندازہ ہزار گنا غلط ہو سکتا ہے۔'), options: [o('dot', N(a.dot)), o('comma', N(a.comma))] };
+      case 'date': return { title: t('ما التاريخ ' + Q(a.raw) + '؟', 'Which date is ' + Q(a.raw) + '?', Q(a.raw) + ' کون سی تاریخ ہے؟'), help: a.hint ? t('ترتيب الصفوف يرجّح ' + dayText(a.hint === 'dmy' ? a.dmy : a.mdy, L) + '. أكّده لي.', 'The order of the rows points to ' + dayText(a.hint === 'dmy' ? a.dmy : a.mdy, L) + '. Please confirm.', 'قطاروں کی ترتیب ' + dayText(a.hint === 'dmy' ? a.dmy : a.mdy, L) + ' بتاتی ہے۔ تصدیق کریں۔') : t('يُقرأ يوماً ثم شهراً، أو شهراً ثم يوماً.', 'It reads as day-month or month-day.', 'یہ دن-مہینہ یا مہینہ-دن دونوں پڑھی جا سکتی ہے۔'), options: [o('dmy', dayText(a.dmy, L)), o('mdy', dayText(a.mdy, L))] };
+      case 'flip': return { title: t('هل قلب Excel اليوم والشهر في ' + num(a.n) + ' تاريخاً؟', 'Did Excel swap day and month in ' + num(a.n) + ' dates?', 'کیا Excel نے ' + num(a.n) + ' تاریخوں میں دن اور مہینہ بدل دیا؟'), help: t('كل التواريخ المحفوظة كتاريخ يومها 12 أو أقل، وما بعد 12 بقي نصاً. هذا يحدث غالباً عند فتح ملف بإعداد أمريكي.', 'Every stored date has a day of 12 or less, and later days stayed as text. That usually happens when a file is opened with US settings.', 'محفوظ ہر تاریخ کا دن 12 یا کم ہے، باقی متن رہ گئیں۔ ایسا عموماً امریکی سیٹنگ سے ہوتا ہے۔'), options: [o('swap', t('نعم، الصحيح ' + dayText(a.options[0].d, L), 'Yes, it should be ' + dayText(a.options[0].d, L), 'ہاں، درست ' + dayText(a.options[0].d, L))), o('keep', t('لا، هو ' + dayText(a.options[1].d, L), 'No, it is ' + dayText(a.options[1].d, L), 'نہیں، یہ ' + dayText(a.options[1].d, L) + ' ہے'))] };
+      case 'amount': return { title: t('أي عمود هو مبيعاتك؟', 'Which column is your sales?', 'آپ کی فروخت کون سا کالم ہے؟'), help: a.incl ? t(Q(a.incl.gross) + ' = ' + Q(a.incl.net) + ' + الضريبة. المعتاد في متابعة المبيعات هو المبلغ قبل الضريبة.', Q(a.incl.gross) + ' = ' + Q(a.incl.net) + ' + VAT. Sales are usually tracked before VAT.', Q(a.incl.gross) + ' = ' + Q(a.incl.net) + ' + ٹیکس۔ عموماً فروخت ٹیکس سے پہلے دیکھی جاتی ہے۔') : t('أكثر من عمود يصلح، والمجموع يختلف بينها.', 'More than one column fits, and their totals differ.', 'ایک سے زیادہ کالم ہو سکتے ہیں، اور ان کے مجموعے مختلف ہیں۔'), options: a.options.map(x => o(x.v, x.name, M(x.sum) + (x.sub && S[x.sub] ? ' · ' + S[x.sub] : ''))) };
+      case 'dateCol': return { title: t('أي تاريخ أعتمد للمبيعات؟', 'Which date should sales follow?', 'فروخت کس تاریخ سے گنوں؟'), help: t('الشهر الذي تُحسب فيه العملية يتغير حسب اختيارك.', 'It decides which month each sale falls in.', 'اس سے طے ہوتا ہے کہ فروخت کس مہینے میں آئے گی۔'), options: a.options.map(x => o(x.v, x.name, x.sample)) };
+      case 'currency': return { title: t('في الملف أكثر من عملة. أيها أعرض؟', 'The file has more than one currency. Which one should I show?', 'فائل میں ایک سے زیادہ کرنسیاں ہیں۔ کون سی دکھاؤں؟'), help: t('لا أجمع عملتين معاً. وإن أردت التحويل فاكتب السعر بنفسك، فأنا لا أقترح سعراً.', 'I never add two currencies as they are. To convert, type your own rate: I don’t suggest one.', 'میں دو کرنسیاں یونہی جمع نہیں کرتا۔ تبدیل کرنا ہو تو ریٹ خود لکھیں، میں کوئی ریٹ تجویز نہیں کرتا۔'), options: a.options.map(x => o(x.v, x.v, t(rowsAr(x.rows), num(x.rows) + (x.rows === 1 ? ' row' : ' rows'), num(x.rows) + ' قطاریں') + ' · ' + DK.fmt(x.sum, 2))).concat([o({ convert: true }, t('حوّلها كلها إلى عملة واحدة', 'Convert all to one currency', 'سب کو ایک کرنسی میں بدلیں'), t('بسعر تكتبه أنت', 'at a rate you type', 'آپ کے لکھے ریٹ پر'))]) };
+      case 'cancelled': case 'returned': { if (a.whole) return { title: t('في عمود ' + Q(a.column) + ' مبلغ ' + M(a.sum) + '. هل أطرحه من المبيعات؟', 'The ' + Q(a.column) + ' column holds ' + M(a.sum) + '. Subtract it from sales?', 'کالم ' + Q(a.column) + ' میں ' + M(a.sum) + ' ہیں۔ فروخت سے گھٹاؤں؟'), help: t('أحسب المبيعات من عمود ' + Q(a.amount) + '.', 'I count sales from the ' + Q(a.amount) + ' column.', 'فروخت کالم ' + Q(a.amount) + ' سے گنتا ہوں۔'), options: [o('minus', t('نعم، اطرحه', 'Yes, subtract it', 'ہاں، گھٹائیں')), o('out', t('لا، ' + Q(a.amount) + ' كما هو', 'No, ' + Q(a.amount) + ' is right as it is', 'نہیں، ' + Q(a.amount) + ' جیسا ہے ٹھیک ہے'))] }; const c = a.kind === 'cancelled', l = { out: t('لا تحسبها', 'Leave them out', 'نہ گنیں'), in: t('احسبها مبيعات', 'Count them as sales', 'فروخت میں گنیں'), minus: t('اطرحها من المبيعات', 'Subtract them', 'فروخت سے گھٹائیں') }; return { title: t(rowsAr(a.rows) + ' حالتها ' + Q(a.value) + ' بقيمة ' + M(a.sum) + '. كيف أحسبها؟', num(a.rows) + (a.rows === 1 ? ' row is' : ' rows are') + ' marked ' + Q(a.value) + ', worth ' + M(a.sum) + '. How should I count ' + (a.rows === 1 ? 'it' : 'them') + '?', num(a.rows) + ' قطاروں پر ' + Q(a.value) + ' لکھا ہے، مالیت ' + M(a.sum) + '۔ کیسے گنوں؟'), help: t('عمود ' + Q(a.column) + '.', 'Column ' + Q(a.column) + '.', 'کالم ' + Q(a.column) + '۔'), options: a.options.map(x => o(x.v, l[x.v])) }; }
+      case 'fill': return { title: t('خلايا ' + Q(a.column) + ' الفارغة: مثل الخلية التي فوقها؟', 'Blank ' + Q(a.column) + ' cells: same as the one above?', Q(a.column) + ' کے خالی خانے: اوپر والے جیسے؟'), help: t('منها الصف ' + a.row + '، وفوقه ' + Q(a.above) + '. عددها ' + num(a.n) + '.', 'For example row ' + a.row + ', under ' + Q(a.above) + '. There are ' + num(a.n) + '.', 'مثلاً قطار ' + a.row + '، جس کے اوپر ' + Q(a.above) + ' ہے۔ کل ' + num(a.n) + '۔'), options: [o(true, t('نعم، مثل ما فوقها', 'Yes, same as above', 'ہاں، اوپر جیسا')), o(false, t('لا، اتركها فارغة', 'No, leave them blank', 'نہیں، خالی رہنے دیں'))] };
+      case 'spread': return { title: t('هل كل عمود من ' + a.names.slice(0, 3).map(Q).join('، ') + ' مبيعات فرع أو قناة؟', 'Is each of ' + a.names.slice(0, 3).map(Q).join(', ') + ' the sales of a branch or channel?', 'کیا ' + a.names.slice(0, 3).map(Q).join('، ') + ' ہر ایک کسی برانچ یا چینل کی فروخت ہے؟'), help: t('إن كانت كذلك أجمعها كلها وأقارن بينها.', 'If so I add them all and compare them.', 'اگر ہاں تو سب جمع کر کے موازنہ کروں گا۔'), options: a.options.map(x => (x.v === 'yes' ? o('yes', t('نعم، اجمعها كلها', 'Yes, add them all', 'ہاں، سب جمع کریں')) : o(x.v, t('المبيعات هي ' + Q(x.name) + ' فقط', 'Only ' + Q(x.name) + ' is sales', 'صرف ' + Q(x.name) + ' فروخت ہے')))) };
+      case 'year': return { title: t('الأشهر مكتوبة بلا سنة. أي سنة هي؟', 'The months have no year. Which year is it?', 'مہینوں کے ساتھ سال نہیں۔ کون سا سال ہے؟'), help: t('إن مرّت الأشهر بنهاية السنة فهذه سنة أول شهر.', 'If the months cross a year end, this is the year of the first one.', 'اگر مہینے سال بدلتے ہیں تو یہ پہلے مہینے کا سال ہے۔'), options: a.options.map(x => o(x.v, String(x.v))) };
+      case 'sheet': return { title: a.side ? t('في الورقة جداول متجاورة. أيها مبيعات؟', 'There are tables side by side. Which are sales?', 'ایک شیٹ میں ساتھ ساتھ ٹیبل ہیں۔ کون سے فروخت ہیں؟') : t('وجدت أكثر من جدول فيه مبالغ. أيها مبيعات؟', 'I found more than one table with amounts. Which are sales?', 'رقموں والے ایک سے زیادہ ٹیبل ملے۔ کون سے فروخت ہیں؟'), help: t('لا أجمع جدولين ولا أترك أحدهما قبل جوابك.', 'I don’t add two tables together, or leave one out, before you answer.', 'جواب سے پہلے نہ دو ٹیبل جمع کرتا ہوں نہ کوئی چھوڑتا ہوں۔'), options: a.options.map(x => (x.v === 'all' ? o('all', a.options.length === 3 ? t('كلاهما مبيعات، اجمعهما', 'Both are sales, add them', 'دونوں فروخت ہیں، جمع کریں') : t('كلها مبيعات، اجمعها', 'All are sales, add them', 'سب فروخت ہیں، جمع کریں'), M(a.options.reduce((q, y) => q + (y.sum || 0), 0))) : o(x.v, t('فقط ', 'Only ', 'صرف ') + Q(x.names.slice(0, 3).join(t('، ', ', ', '، ')) + (x.names.length > 3 ? '…' : '')), M(x.sum) + ' · ' + t(rowsAr(x.rows), num(x.rows) + (x.rows === 1 ? ' row' : ' rows'), num(x.rows) + ' قطاریں') + (x.dated ? '' : t(' · بلا تاريخ', ' · no dates', ' · تاریخ نہیں'))))) };
+      case 'block': { const rg = a.from === a.to ? t('الصف ' + a.from, 'Row ' + a.from, 'قطار ' + a.from) : t('الصفوف ' + a.from + ' إلى ' + a.to, 'Rows ' + a.from + ' to ' + a.to, 'قطاریں ' + a.from + ' تا ' + a.to); return { title: rg + (a.title ? t(' تحت عنوان ', ' under ', '، عنوان ') + Q(a.title) : '') + t(': هل هي مبيعات؟', a.rows === 1 ? ': is it a sale?' : ': are they sales?', '، کیا یہ فروخت ہیں؟'), help: (a.noDate ? t('مبالغها بلا تاريخ، بخلاف مبيعاتك: ', 'They have amounts but no date, unlike your sales: ', 'رقمیں ہیں مگر تاریخ نہیں، باقی فروخت کے برعکس: ') : a.newNames ? t('أسماؤها لم تظهر في بقية مبيعاتك: ', 'Their names appear nowhere else in your sales: ', 'یہ نام باقی فروخت میں کہیں نہیں: ') : t('شكلها يختلف عن مبيعاتك: ', 'They look different from your sales: ', 'یہ باقی فروخت جیسی نہیں: ')) + a.items.slice(0, 3).map(x => (x.what ? Q(x.what) + ' ' : '') + M(x.v)).join(t('، ', ', ', '، ')) + (a.rows > 3 ? '…' : '') + (L === 'ur' ? '۔' : '.'), options: [o('out', t('لا، اتركها', a.rows === 1 ? 'No, leave it out' : 'No, leave them out', 'نہیں، چھوڑ دیں'), M(a.sum)), o('in', t('نعم، احسبها', a.rows === 1 ? 'Yes, count it' : 'Yes, count them', 'ہاں، گنیں'), M(a.sum))] }; }
+      case 'alias': { const n = a.words.length, one = a.words[0], same = { branch: t('المكان نفسه', 'the same place', 'ایک ہی جگہ'), customer: t('العميل نفسه', 'the same customer', 'ایک ہی گاہک'), person: t('الشخص نفسه', 'the same person', 'ایک ہی شخص'), product: t('المنتج نفسه', 'the same product', 'ایک ہی پروڈکٹ') }[a.role] || t('الاسم نفسه', 'the same thing', 'ایک ہی چیز'); return { title: n === 1 ? t('هل ' + Q(one.forms[0]) + ' و' + Q(one.forms[1]) + ' ' + same + '؟', 'Are ' + Q(one.forms[0]) + ' and ' + Q(one.forms[1]) + ' ' + same + '?', 'کیا ' + Q(one.forms[0]) + ' اور ' + Q(one.forms[1]) + ' ' + same + ' ہیں؟') : t('في عمود ' + Q(a.column) + ' أسماء بالعربية والإنجليزية قد تكون واحدة', 'Arabic and English names in ' + Q(a.column) + ' that may be the same', Q(a.column) + ' میں عربی اور انگریزی نام جو ایک ہو سکتے ہیں'), help: n === 1 ? t(Q(one.forms[0]) + ' ' + M(one.each[0]) + '، و' + Q(one.forms[1]) + ' ' + M(one.each[1]) + '. الإجمالي لا يتغير بجوابك، يتغير التقسيم فقط.', Q(one.forms[0]) + ' ' + M(one.each[0]) + ', ' + Q(one.forms[1]) + ' ' + M(one.each[1]) + '. Your answer does not change the total, only the split.', Q(one.forms[0]) + ' ' + M(one.each[0]) + '، ' + Q(one.forms[1]) + ' ' + M(one.each[1]) + '۔ جواب سے کل نہیں بدلے گا، صرف تقسیم۔') : t('اختر لكل زوج الاسم الذي يظهر في اللوحة، أو أبقهما منفصلين. الإجمالي لا يتغير.', 'For each pair, pick the name to show, or keep them apart. The total stays the same.', 'ہر جوڑے کے لیے دکھانے والا نام چنیں یا الگ رکھیں۔ کل نہیں بدلے گا۔'), options: n > 1 ? [o('ar', t('كلها واحدة، بالعربي', 'All the same, in Arabic', 'سب ایک، عربی نام')), o('en', t('كلها واحدة، بالإنجليزي', 'All the same, in English', 'سب ایک، انگریزی نام')), o('no', t('كلها مختلفة', 'All different', 'سب الگ'))] : [o('ar', t('نعم، باسم ', 'Yes, as ', 'ہاں، بنام ') + Q(one.forms[0]), M(one.sum)), o('en', t('نعم، باسم ', 'Yes, as ', 'ہاں، بنام ') + Q(one.forms[1]), M(one.sum)), o('no', t('لا، اسمان مختلفان', 'No, two different names', 'نہیں، دو الگ نام'), '')] }; }
+      case 'labels': { const more = a.known.n; return { title: a.lot && !more ? t('هل كل هذه الأسماء مبيعات؟', 'Are all of these names sales?', 'کیا یہ سب نام فروخت ہیں؟') : more ? t('أسماء جديدة: هل هي مبيعات؟', 'New names: are they sales?', 'نئے نام: کیا یہ فروخت ہیں؟') : a.mode === 'list' ? t('هل هذا كله مبيعات؟', 'Is all of this sales?', 'کیا یہ سب فروخت ہے؟') : t('هل هذه مبيعات؟', 'Are these sales?', 'کیا یہ فروخت ہیں؟'), help: a.lot && !more ? t('لا أستطيع معرفة ذلك من الأسماء. ألغِ ما ليس بيعاً.', 'The names alone don’t tell me. Untick what isn’t a sale.', 'صرف ناموں سے پتہ نہیں چلتا۔ جو فروخت نہیں اسے ہٹائیں۔') : a.mode === 'list' ? t('ألغِ ما ليس بيعاً، ثم اعرض النتيجة.', 'Untick what isn’t a sale, then show the result.', 'جو فروخت نہیں اسے ہٹائیں، پھر نتیجہ دیکھیں۔') : t('حدّد كل اسم، ثم اعرض النتيجة.', 'Answer for each name, then show the result.', 'ہر نام کا جواب دیں، پھر نتیجہ دیکھیں۔'), options: a.words.some(w => w.top) ? [] : [o('in', t('اعرض النتيجة بالمحدد', 'Show the result with what is ticked', 'منتخب کے ساتھ نتیجہ دکھائیں'))] }; }
+      case 'blocks': { const kn = a.known.rows; return { title: a.several ? t('أيّ أجزاء الملف مبيعات؟', 'Which parts of the file are sales?', 'فائل کے کون سے حصے فروخت ہیں؟') : a.words.some(w => w.why !== 'names' && w.why !== 'shape' && w.why !== 'nodate') ? t('صفوف لست متأكداً منها: هل هي مبيعات؟', 'Rows I’m not sure of: are they sales?', 'ان قطاروں کا یقین نہیں: کیا یہ فروخت ہیں؟') : t('أيّ هذه المجموعات مبيعات؟', 'Which of these groups are sales?', 'ان میں سے کون سے گروپ فروخت ہیں؟'), help: t('لا أحسب إلا ما تختاره.' + (kn ? ' بقية الصفوف محسوبة: ' + rowsAr(kn) + ' بقيمة ' + M(a.known.sum) + '.' : ''), 'I count only what you choose.' + (kn ? ' The other rows count: ' + num(kn) + ', worth ' + M(a.known.sum) + '.' : ''), 'صرف وہی گنوں گا جو آپ چنیں۔' + (kn ? ' باقی قطاریں گنی جائیں گی: ' + num(kn) + '، مالیت ' + M(a.known.sum) + '۔' : '')), options: [o('out', t('لا تحسب شيئاً منها', 'Leave them all out', 'نہ گنیں'), M(a.words.reduce((q, w) => q + w.sum, 0))), o('in', t('كلها مبيعات', 'They are all sales', 'سب فروخت'), M(a.words.reduce((q, w) => q + w.sum, 0)))] }; }
+      case 'words': { const n = a.words.length, one = a.words[0]; return { title: n === 1 ? t(Q(one.v) + ' في عمود ' + Q(a.column) + ': هل هي مبيعات؟', Q(one.v) + ' in ' + Q(a.column) + ': is that a sale?', Q(a.column) + ' میں ' + Q(one.v) + '، کیا یہ فروخت ہے؟') : t('في عمود ' + Q(a.column) + ' كلمات لا أعرف إن كانت مبيعات', 'Words in ' + Q(a.column) + ' that may not mean a sale', Q(a.column) + ' میں ایسے الفاظ جو شاید فروخت نہیں'), help: (n === 1 && a.known.rows && one.rows ? t(rowsAr(one.rows) + ' بقيمة ' + M(one.sum) + '. ', num(one.rows) + (one.rows === 1 ? ' row, ' : ' rows, ') + M(one.sum) + '. ', num(one.rows) + (one.rows === 1 ? ' قطار، ' : ' قطاریں، ') + M(one.sum) + '۔ ') : '') + t(a.known.rows ? 'بقية الصفوف محسوبة: ' + rowsAr(a.known.rows) + ' بقيمة ' + M(a.known.sum) + '.' : 'جوابك يحدد الإجمالي.', a.known.rows ? 'The other rows count: ' + num(a.known.rows) + ', worth ' + M(a.known.sum) + '.' : 'Your answer sets the total.', a.known.rows ? 'باقی قطاریں گنی جائیں گی: ' + num(a.known.rows) + '، مالیت ' + M(a.known.sum) + '۔' : 'آپ کے جواب سے کل طے ہوگا۔'), options: [o('out', t(n === 1 ? 'لا تحسبها' : 'لا تحسب شيئاً منها', n === 1 ? 'Leave it out' : 'Leave them all out', 'نہ گنیں'), M(a.words.reduce((q, w) => q + w.sum, 0))), o('in', t(n === 1 ? 'احسبها مبيعات' : 'كلها مبيعات', n === 1 ? 'Count it as a sale' : 'They are all sales', 'فروخت میں گنیں'), M(a.words.reduce((q, w) => q + w.sum, 0)))], minus: t('اطرحها', 'Subtract', 'گھٹائیں') }; }
+      case 'meaning': { const K = { quote: t('عروض أسعار', 'quotations', 'کوٹیشن'), target: t('مستهدفات أو ميزانية', 'targets or a budget', 'اہداف یا بجٹ'), draft: t('مسودات أو طلبات غير مؤكدة', 'drafts or unconfirmed orders', 'ڈرافٹ یا غیر مصدقہ آرڈر'), summary: t('ملخص أو أرصدة أو فترة سابقة', 'a summary, balances or an earlier period', 'خلاصہ، بیلنس یا پچھلی مدت'), purchase: t('مبالغ ليست مبيعات، كالمصروفات والإيداعات', 'money that isn’t sales, like expenses or deposits', 'ایسی رقم جو فروخت نہیں، جیسے اخراجات یا ڈپازٹ'), returns: t('مرتجعات', 'returns', 'واپسی') }[a.word], P = { file: t('اسم الملف', 'The file name', 'فائل کا نام'), sheet: t('اسم الورقة', 'The sheet name', 'شیٹ کا نام'), title: t('العنوان', 'The heading', 'عنوان'), section: t('العنوان', 'The heading', 'عنوان'), column: t('اسم العمود', 'The column name', 'کالم کا نام') }[a.scope], l = { in: a.word === 'returns' ? t('احسبها مبيعات', 'Count them as sales', 'فروخت میں گنیں') : t('نعم، احسبها', 'Yes, count them', 'ہاں، گنیں'), out: a.word === 'returns' ? t('اتركها', 'Leave them out', 'چھوڑ دیں') : t('لا، اتركها', 'No, leave them out', 'نہیں، چھوڑ دیں'), minus: t('اطرحها من المبيعات', 'Subtract them', 'فروخت سے گھٹائیں') }; return { title: a.word === 'returns' ? t(Q(a.text) + ': كيف أحسب هذه الصفوف؟', Q(a.text) + ': how should I count these rows?', Q(a.text) + ': یہ قطاریں کیسے گنوں؟') : t(Q(a.text) + ': هل هذه مبيعات فعلية؟', Q(a.text) + ': are these actual sales?', Q(a.text) + ': کیا یہ اصل فروخت ہیں؟'), help: t(P + ' يدل على ' + K + '. تحته ' + rowsAr(a.rows) + ' بقيمة ' + M(a.sum) + '.', P + ' suggests ' + K + '. It covers ' + num(a.rows) + (a.rows === 1 ? ' row' : ' rows') + ' worth ' + M(a.sum) + '.', P + ' سے لگتا ہے یہ ' + K + ' ہیں۔ ' + num(a.rows) + ' قطاریں، مالیت ' + M(a.sum) + '۔'), options: a.options.map(x => o(x.v, l[x.v])) }; }
+      case 'gap': { if (a.what === 'mark') return { title: t(rowsAr(a.rows) + ' بجانبها ' + Q(a.cur) + '، والبقية بلا عملة. هل كلها بعملة واحدة؟', num(a.rows) + (a.rows === 1 ? ' row shows ' : ' rows show ') + Q(a.cur) + '; the rest show no currency. Are they all the same currency?', num(a.rows) + ' قطاروں پر ' + Q(a.cur) + ' لکھا ہے، باقی پر کوئی کرنسی نہیں۔ کیا سب ایک ہی کرنسی میں ہیں؟'), help: t('لا أجمع عملتين معاً.', 'I never add two currencies together.', 'میں دو کرنسیاں جمع نہیں کرتا۔'), options: [o('in', t('نعم، كلها ' + Q(a.cur), 'Yes, all ' + Q(a.cur), 'ہاں، سب ' + Q(a.cur))), o('out', t('لا، اترك هذه الصفوف', 'No, leave those rows out', 'نہیں، یہ قطاریں چھوڑ دیں'))] }; if (a.what === 'paste') return { title: t('الصفوف ' + a.from + ' إلى ' + a.to + ' تكرر الصفوف ' + a.from0 + ' إلى ' + a.to0 + '. هل أحسبها؟', 'Rows ' + a.from + ' to ' + a.to + ' repeat rows ' + a.from0 + ' to ' + a.to0 + '. Count them?', 'قطاریں ' + a.from + ' تا ' + a.to + '، قطاریں ' + a.from0 + ' تا ' + a.to0 + ' کو دہراتی ہیں۔ گنوں؟'), help: t('المكررة ' + M(a.diff) + '، وبقية الصفوف ' + M(a.sum) + '.', 'The repeated rows are worth ' + M(a.diff) + '; the others ' + M(a.sum) + '.', 'دہرائی گئی قطاروں کی مالیت ' + M(a.diff) + '، باقی ' + M(a.sum) + '۔'), options: [o('out', t('لا، احسبها مرة واحدة', 'No, count them once', 'نہیں، ایک بار گنیں')), o('in', t('نعم، بيانات مختلفة', 'Yes, they are separate', 'ہاں، یہ الگ ہیں'))] }; if (a.what === 'invoice') return { title: t(Q(a.column) + ' يتكرر في كل صفوف الفاتورة الواحدة. هل أحسبه مرة واحدة؟', Q(a.column) + ' repeats on every row of the same invoice. Count it once?', Q(a.column) + ' ایک ہی انوائس کی ہر قطار میں دہرایا گیا ہے۔ ایک بار گنوں؟'), help: t(Q(a.example) + ' في ' + rowsAr(a.times) + '، وفي كل منها ' + M(a.one) + '.', Q(a.example) + ' has ' + num(a.times) + ' rows, each showing ' + M(a.one) + '.', Q(a.example) + ' کی ' + num(a.times) + ' قطاریں ہیں، ہر ایک میں ' + M(a.one) + '۔'), options: [o('out', t('مرة واحدة لكل فاتورة', 'Once per invoice', 'ہر انوائس ایک بار'), M(a.sum)), o('in', t('كل صف مبلغ مستقل', 'Every row is its own amount', 'ہر قطار الگ رقم ہے'), M(a.sum + a.diff))] }; if (a.what === 'future') return { title: t(rowsAr(a.rows) + ' بتاريخ لم يأتِ بعد: أحسبها؟', num(a.rows) + (a.rows === 1 ? ' row is' : ' rows are') + ' dated in the future: count ' + (a.rows === 1 ? 'it' : 'them') + '?', num(a.rows) + ' قطاریں آنے والی تاریخ کی ہیں: گنوں؟'), help: t('أولها ' + dayText(a.first, L) + '. قيمتها ' + M(a.diff) + '، وبقية الصفوف ' + M(a.sum) + '.', 'The first is ' + dayText(a.first, L) + '. They are worth ' + M(a.diff) + '; the other rows ' + M(a.sum) + '.', 'پہلی ' + dayText(a.first, L) + '۔ ان کی مالیت ' + M(a.diff) + '، باقی قطاریں ' + M(a.sum) + '۔'), options: [o('out', t('لا، اتركها', 'No, leave them out', 'نہیں، چھوڑ دیں')), o('in', t('نعم، احسبها', 'Yes, count them', 'ہاں، گنیں'))] }; const K = { hidden: t('مخفية', 'hidden', 'چھپی ہوئی'), repeat: t('مكررة', 'repeated', 'دہرائی گئی'), undated: t('بلا تاريخ', 'undated', 'بغیر تاریخ') }[a.what]; return { title: t(rowsAr(a.rows) + ' ' + K + ': أحسبها؟', num(a.rows) + ' ' + K + (a.rows === 1 ? ' row: count it?' : ' rows: count them?'), num(a.rows) + ' ' + K + ' قطاریں: گنوں؟'), help: t('الإجمالي المكتوب ' + Q(a.label) + ' هو ' + M(a.printed) + '، ومجموع الصفوف ' + M(a.sum) + '. الفرق يساوي هذه الصفوف تماماً.', 'The printed ' + Q(a.label) + ' is ' + M(a.printed) + ' and the rows add up to ' + M(a.sum) + '. The difference is exactly these rows.', 'لکھا ہوا ' + Q(a.label) + ' ' + M(a.printed) + ' ہے، قطاروں کا مجموعہ ' + M(a.sum) + '۔ فرق بالکل یہی قطاریں ہیں۔'), options: [o('out', t('لا، الإجمالي المكتوب صحيح', 'No, the printed total is right', 'نہیں، لکھا ہوا کل درست ہے'), M(a.printed)), o('in', t('نعم، احسبها', 'Yes, count them', 'ہاں، گنیں'), M(a.sum))] }; }
+      case 'copy': return { title: t('ورقة ' + Q(a.b) + ' تكرر ' + Q(a.a) + '. هل أحسبها؟', Q(a.b) + ' repeats ' + Q(a.a) + '. Count it?', Q(a.b) + '، ' + Q(a.a) + ' کو دہراتی ہے۔ گنوں؟'), help: t('وجدت ' + rowsAr(a.n) + ' مكررة بين الورقتين.', 'I found ' + num(a.n) + ' identical rows in both.', 'دونوں میں ' + num(a.n) + ' ایک جیسی قطاریں ملیں۔'), options: [o('out', t('لا، احسبها مرة واحدة', 'No, count them once', 'نہیں، ایک بار گنیں')), o('in', t('نعم، بيانات مختلفة', 'Yes, they are separate', 'ہاں، یہ الگ ہیں'))] };
+      case 'cost': return { title: t('عمود ' + Q(a.column) + ': تكلفة الوحدة أم السطر كله؟', Q(a.column) + ': cost of one unit or of the whole line?', Q(a.column) + ': ایک یونٹ کی لاگت یا پوری لائن کی؟'), help: t('أحسب هامش الربح بعد جوابك.', 'I work out the margin once you answer.', 'جواب کے بعد مارجن نکالوں گا۔'), options: [o('unit', t('الوحدة', 'One unit', 'ایک یونٹ')), o('line', t('السطر كله', 'The whole line', 'پوری لائن'))] };
+    } return { title: '', help: '', options: [] };
+  }
+  /** The same answer, kept by name and reason for next month's file, where the rows have other places. */
+  function usual(d, l) { const m = {}; if (l.some(x => !(x[0] || []).length)) d.loose = true; /* a part with no heading has nothing to be known by next month */ l.forEach(x => (x[0] || []).forEach(k => { m[k] = m[k] === undefined || m[k] === x[1] ? x[1] : null; })); if (!Object.keys(m).length) return; d.usual = Object.assign({}, d.usual); Object.keys(m).forEach(k => { if (m[k] === null) delete d.usual[k]; else d.usual[k] = m[k]; }); } // two rows of one name with two answers: next month it is asked again
+  /** Turns an answer into the decisions object understand() reads. */
+  function decide(dec, a, v) { const d = Object.assign({}, dec), put = (k, id) => { d[k] = Object.assign({}, d[k], { [id]: v }); }, tail = a.id.slice(a.id.indexOf(':') + 1); if (a.kind === 'number') put('style', tail); else if (a.kind === 'date') put('order', tail); else if (a.kind === 'flip') put('flip', tail); else if (a.kind === 'amount') d.amount = v; else if (a.kind === 'dateCol') d.dateCol = v; else if (a.kind === 'currency') { d.currency = v && v.to ? v.to : v; if (v && v.rates) d.rates = v.rates; else delete d.rates; } else if (a.kind === 'cancelled' || a.kind === 'returned') put('status', a.id); else if (a.kind === 'fill') put('fill', tail); else if (a.kind === 'spread') put('spread', a.id); else if (a.kind === 'year') d.year = v; else if (a.kind === 'sheet') d.sheet = v; else if (a.kind === 'block') { put('block', a.id); usual(d, [[a.keys, v]]); } else if (a.kind === 'meaning') put('meaning', a.id); else if (a.kind === 'words') { const m = {}; a.words.forEach(w => { const x = v && typeof v === 'object' ? (v[w.n] !== undefined ? v[w.n] : v[w.v]) : v; if (x) m[w.n] = x === 'out' && w.w === 'return' && v === 'out' ? 'minus' : x; }); d.words = Object.assign({}, d.words, { [tail]: Object.assign({}, (d.words || {})[tail], m) }); } else if (a.kind === 'gap') { if (v === 'out') { d.gapKeys = Object.assign({}, d.gapKeys, { [a.id]: a.keys }); d.skip = Object.assign({}, d.skip); a.keys.forEach(k => { d.skip[k] = true; }); } put('gap', a.id); } else if (a.kind === 'alias') { d.merge = Object.assign({}, d.merge); a.words.forEach(w => { const x = v && typeof v === 'object' ? v[w.n] || v[w.v] : v; if (x) d.merge[w.n] = x === 'no' ? false : x; }); } else if (a.kind === 'blocks') { d.block = Object.assign({}, d.block); const l = []; a.words.forEach(w => { const x = v && typeof v === 'object' ? v[w.n] : v; if (x) { d.block[w.n] = x; l.push([w.keys, x]); } }); usual(d, l); } else if (a.kind === 'labels') { d.labels = Object.assign({}, d.labels); a.words.forEach(w => { const x = v && typeof v === 'object' ? (v[w.n] !== undefined ? v[w.n] : v[w.v] !== undefined ? v[w.v] : w.top ? undefined : 'in') : v; if (x) d.labels[w.n] = x; }); } else if (a.kind === 'copy') put('copy', a.id); else if (a.kind === 'cost') d.cost = { v: v }; return d; }
+
+  /* ---------------- words: findings ---------------- */
+  /** Where a record sits in the buyer's file: «الصف 14» or «المبيعات · K26». */
+  function where(s, u, L) { const cell = s.cell || (L === 'ar' ? 'الصف ' : L === 'ur' ? 'قطار ' : 'row ') + s.row, pre = u && u.many ? (s.sheet || s.file) + ' · ' : ''; return pre + (s.cell ? LRI + s.cell + PDI : cell); }
+  function flagText(f, u, L) {
+    L = lg(L); const t = (x, y, z) => T3(L, x, y, z), Q = s => q(s, L), M = n => money(n, L), R = i => u.recs[i], at = i => where(R(i).src, u, L), list = (a, k) => a.slice(0, k || 3).join(t('، ', ', ', '، ')) + (a.length > (k || 3) ? t(' و' + num(a.length - (k || 3)) + ' غيرها', ' and ' + num(a.length - (k || 3)) + ' more', ' اور ' + num(a.length - (k || 3)) + ' مزید') : ''), rowsEn = n => num(n) + (n === 1 ? ' row' : ' rows'), rowsUr = n => num(n) + (n === 1 ? ' قطار' : ' قطاریں'), one = (f.rows || []).length === 1, n = (f.rows || []).length;
+    switch (f.kind) {
+      case 'OLD_CHANGED': { const x = f.list[0]; return { title: t('شهر سابق تغيّر عن ملفك الماضي', 'An earlier month changed since your last file', 'پچھلی فائل کے بعد ایک پرانا مہینہ بدل گیا'), body: list(f.list.map(m => t(monthLabel(m.ym, L) + ': كان ' + M(m.was) + ' وصار ' + M(m.now), monthLabel(m.ym, L) + ': was ' + M(m.was) + ', now ' + M(m.now), monthLabel(m.ym, L) + ': پہلے ' + M(m.was) + '، اب ' + M(m.now)))) + t('. ربما أُضيفت فواتير أو حُذفت بعد التصدير السابق.', '. Invoices may have been added or removed since that export.', '۔ شاید پچھلے ایکسپورٹ کے بعد انوائسز شامل یا حذف ہوئیں۔'), fix: null }; }
+      case 'DUPLICATE_ROW': { const g = f.groups[0]; return { title: t(f.n === 1 ? 'صف مكرر في ملفك' : 'صفوف مكررة: ' + num(f.n), f.n === 1 ? 'One repeated row' : num(f.n) + ' repeated rows', f.n === 1 ? 'ایک دہرائی گئی قطار' : num(f.n) + ' دہرائی گئی قطاریں'), body: t(at(g[0]) + ' و' + at(g[1]) + ' متطابقان في كل الأعمدة (' + M(R(g[0]).amt) + ').', at(g[0]) + ' and ' + at(g[1]) + ' match in every column (' + M(R(g[0]).amt) + ').', at(g[0]) + ' اور ' + at(g[1]) + ' ہر کالم میں ایک جیسے ہیں (' + M(R(g[0]).amt) + ')۔') + (f.usual ? t(' التكرار شائع في هذا الملف ولا يوجد رقم فاتورة، فقد تكون مبيعات عادية.', ' Repeats are common in this file and it has no invoice number, so they may be normal sales.', ' اس فائل میں تکرار عام ہے اور انوائس نمبر نہیں، شاید عام فروختیں ہوں۔') : '') + t(' محسوبة الآن كلها. إن حُذف التكرار نقص الإجمالي ' + M(f.sum) + '.', ' All are counted now. Without the repeats the total drops by ' + M(f.sum) + '.', ' ابھی سب گنی گئی ہیں۔ تکرار ہٹانے سے کل ' + M(f.sum) + ' کم ہو گا۔'), fix: 'once' }; }
+      case 'OUTLIER_LOW': return { title: t(one ? 'مبلغ أصغر بكثير من المعتاد' : 'مبالغ أصغر بكثير من المعتاد: ' + num(n), one ? 'An amount far below the usual' : num(n) + ' amounts far below the usual', one ? 'معمول سے بہت کم رقم' : 'معمول سے بہت کم رقمیں: ' + num(n)), body: t(list(f.rows.map(i => at(i) + ': ' + M(R(i).amt))) + '. المبلغ المعتاد ' + M(f.usual) + '. قد يكون نقص رقماً عند الكتابة.', list(f.rows.map(i => at(i) + ': ' + M(R(i).amt))) + '. The usual amount is ' + M(f.usual) + '. A digit may be missing.', list(f.rows.map(i => at(i) + ': ' + M(R(i).amt))) + '۔ عام رقم ' + M(f.usual) + ' ہے۔ شاید کوئی ہندسہ رہ گیا ہو۔'), fix: 'edit' };
+      case 'OUTLIER_HIGH': return { title: t(one ? 'مبلغ أكبر بكثير من المعتاد' : 'مبالغ أكبر بكثير من المعتاد: ' + num(n), one ? 'An amount far above the usual' : num(n) + ' amounts far above the usual', one ? 'معمول سے بہت زیادہ رقم' : 'معمول سے بہت زیادہ رقمیں: ' + num(n)), body: t(list(f.rows.map(i => at(i) + ': ' + M(R(i).amt))) + '. المعتاد ' + M(f.usual) + '. ' + (f.said ? 'قلت إن هذا بيع.' : 'تأكد أنها عملية حقيقية وليست صفراً زائداً.'), list(f.rows.map(i => at(i) + ': ' + M(R(i).amt))) + '. The usual is ' + M(f.usual) + '. ' + (f.said ? 'You said this is a sale.' : 'Check it is a real sale and not an extra zero.'), list(f.rows.map(i => at(i) + ': ' + M(R(i).amt))) + '۔ معمول ' + M(f.usual) + ' ہے۔ ' + (f.said ? 'آپ نے بتایا کہ یہ فروخت ہے۔' : 'دیکھیں یہ اصل فروخت ہے یا ایک صفر زیادہ۔')), fix: 'edit' };
+      case 'PRICE_JUMP': { const b = f.list[0]; return { title: t('سعر وحدة خارج المعتاد', 'A unit price out of line', 'یونٹ قیمت معمول سے ہٹ کر'), body: t(at(b.i) + ': ' + Q(b.p) + ' بسعر ' + M(b.u) + ' للوحدة، والمعتاد ' + M(b.usual) + '.', at(b.i) + ': ' + Q(b.p) + ' at ' + M(b.u) + ' a unit; it is usually ' + M(b.usual) + '.', at(b.i) + ': ' + Q(b.p) + ' کی قیمت ' + M(b.u) + ' فی یونٹ، عموماً ' + M(b.usual) + '۔'), fix: 'edit' }; }
+      case 'ARITHMETIC': { const b = f.list[0]; return { title: t('المبلغ لا يساوي الكمية × السعر: ' + num(f.list.length), 'Amount isn’t quantity × price: ' + rowsEn(f.list.length), 'رقم، مقدار × قیمت کے برابر نہیں: ' + rowsUr(f.list.length)), body: t(at(b.i) + ': مكتوب ' + M(b.is) + ' والحساب ' + M(b.should) + '. استخدمت المكتوب.', at(b.i) + ': written ' + M(b.is) + ', works out to ' + M(b.should) + '. I used what is written.', at(b.i) + ': لکھا ' + M(b.is) + '، حساب ' + M(b.should) + '۔ میں نے لکھا ہوا لیا۔'), fix: 'edit' }; }
+      case 'VAT': { const b = f.list[0]; return { title: t('ضريبة لا تطابق ' + num(f.rate * 100) + '%: ' + num(f.list.length), 'VAT that isn’t ' + num(f.rate * 100) + '%: ' + rowsEn(f.list.length), 'ٹیکس ' + num(f.rate * 100) + '% نہیں: ' + rowsUr(f.list.length)), body: t(at(b.i) + ': مكتوب ' + M(b.is) + '، والمتوقع ' + M(b.should) + '. قد يكون البند معفى أو خطأ إدخال.', at(b.i) + ': written ' + M(b.is) + ', expected ' + M(b.should) + '. It may be exempt or a typing slip.', at(b.i) + ': لکھا ' + M(b.is) + '، متوقع ' + M(b.should) + '۔ شاید مستثنیٰ ہو یا لکھنے کی غلطی۔'), fix: 'see' }; }
+      case 'TOTAL_MISMATCH': return { title: t('الإجمالي المكتوب لا يطابق صفوفه', 'A printed total doesn’t match its rows', 'لکھا ہوا ٹوٹل قطاروں سے نہیں ملتا'), body: t(Q(f.label) + ' (' + (f.cell || f.row) + ') يقول ' + M(f.printed) + '، ومجموع الصفوف ' + M(f.sum) + '. الفرق ' + M(Math.abs(f.diff)) + '. اعتمدت الصفوف.', Q(f.label) + ' (' + (f.cell || f.row) + ') says ' + M(f.printed) + ', the rows add up to ' + M(f.sum) + '. That is ' + M(Math.abs(f.diff)) + ' apart. I used the rows.', Q(f.label) + ' (' + (f.cell || f.row) + ') ' + M(f.printed) + ' کہتا ہے، قطاروں کا مجموعہ ' + M(f.sum) + ' ہے۔ فرق ' + M(Math.abs(f.diff)) + '۔ میں نے قطاریں لیں۔') + (f.holes ? t(' قد يفسّره صف بلا مبلغ مقروء.', ' A row without a readable amount may explain it.', ' شاید بغیر رقم والی قطار اس کی وجہ ہو۔') : ''), fix: null };
+      case 'NO_AMOUNT': return { title: t('صفوف بلا مبلغ مقروء: ' + num(f.list.length), rowsEn(f.list.length) + ' without a readable amount', 'بغیر پڑھی جانے والی رقم: ' + rowsUr(f.list.length)), body: t('لم أحسبها: ' + list(f.list.map(x => where(x, u, L) + (x.raw ? ' ' + Q(x.raw) : ' (فارغ)'))) + '. اكتب المبلغ الصحيح وسأضيفه.', 'Not counted: ' + list(f.list.map(x => where(x, u, L) + (x.raw ? ' ' + Q(x.raw) : ' (blank)'))) + '. Type the right amount and I add it.', 'نہیں گنی گئیں: ' + list(f.list.map(x => where(x, u, L) + (x.raw ? ' ' + Q(x.raw) : ' (خالی)'))) + '۔ درست رقم لکھیں، شامل کر دوں گا۔'), fix: 'type' };
+      case 'BROKEN_ROW': return { title: t('صفوف اختلطت أعمدتها: ' + num(f.list.length), rowsEn(f.list.length) + ' with mixed-up columns', 'گڈمڈ کالموں والی قطاریں: ' + num(f.list.length)), body: t('الصف ' + list(f.list.map(x => String(x.row))) + ' فيه فواصل زائدة لا أعرف مكانها، فلم أحسبه. صدّر الملف بصيغة Excel وارفعه.', 'Row ' + list(f.list.map(x => String(x.row))) + ' has extra commas I can’t place, so I left it out. Export the file as Excel and load that.', 'قطار ' + list(f.list.map(x => String(x.row))) + ' میں اضافی کوما ہیں، اس لیے نہیں گنی۔ فائل Excel میں نکال کر دیں۔'), fix: null };
+      case 'BARE_NUMBER': return { title: t('رقم وحده بلا اسم ولا تاريخ', 'A number alone, with no name or date', 'اکیلا نمبر، نام یا تاریخ کے بغیر'), body: t(list(f.list.map(x => where(x, u, L) + ': ' + M(x.v))) + '. لا يطابق مجموع ما فوقه، ولم أحسبه.', list(f.list.map(x => where(x, u, L) + ': ' + M(x.v))) + '. It isn’t the sum of the rows above, and I left it out.', list(f.list.map(x => where(x, u, L) + ': ' + M(x.v))) + '۔ یہ اوپر کا مجموعہ نہیں، اور اسے نہیں گنا۔'), fix: null };
+      case 'SECOND_TABLE': return { title: t('جدول آخر أسفل البيانات', 'Another table under the data', 'ڈیٹا کے نیچے ایک اور ٹیبل'), body: t('يبدأ من الصف ' + f.row + ' وعناوينه ' + list(f.names.map(Q)) + '. ' + (f.why === 'summary' ? 'أرقامه مجموع الصفوف فوقه، فلم أجمعه.' : f.why === 'choice' ? 'تركته حسب جوابك.' : f.why === 'word' ? 'اسمه أو عموده يقول إنه ليس مبيعات، فلم أجمعه.' : 'لم أجمعه مع مبيعاتك.'), 'It starts at row ' + f.row + ' with the headings ' + list(f.names.map(Q)) + '. ' + (f.why === 'summary' ? 'Its figures are the sums of the rows above, so I didn’t add it.' : f.why === 'choice' ? 'You said to leave it out.' : f.why === 'word' ? 'Its name or column says it isn’t sales, so I didn’t add it.' : 'I didn’t add it to your sales.'), 'قطار ' + f.row + ' سے شروع، عنوان ' + list(f.names.map(Q)) + '۔ ' + (f.why === 'summary' ? 'اس کے اعداد اوپر کی قطاروں کا مجموعہ ہیں، اس لیے جمع نہیں کیا۔' : f.why === 'choice' ? 'آپ کے جواب پر چھوڑ دیا۔' : f.why === 'word' ? 'نام یا کالم کہتا ہے یہ فروخت نہیں، اس لیے جمع نہیں کیا۔' : 'آپ کی فروخت میں جمع نہیں کیا۔')), fix: null };
+      case 'NO_DATE': return { title: t('مبيعات بلا تاريخ مقروء: ' + num(n), num(n) + (one ? ' sale' : ' sales') + ' without a readable date', 'بغیر تاریخ کی فروخت: ' + num(n)), body: t(list(f.rows.map(at)) + '، قيمتها ' + M(f.sum) + '. محسوبة في الإجمالي، وليست في أي شهر.', list(f.rows.map(at)) + ', worth ' + M(f.sum) + '. They count in the total but in no month.', list(f.rows.map(at)) + '، مالیت ' + M(f.sum) + '۔ کل میں شامل ہیں، کسی مہینے میں نہیں۔'), fix: 'see' };
+      case 'DATE_FAR': return { title: t('تاريخ بعيد عن بقية الملف', 'A date far from the rest', 'باقی فائل سے دور تاریخ'), body: t(list(f.rows.map(i => at(i) + ': ' + dayText(R(i).d, L))) + '. قد تكون السنة خطأ. محسوبة في الإجمالي وليست في الأشهر.', list(f.rows.map(i => at(i) + ': ' + dayText(R(i).d, L))) + '. The year may be wrong. Counted in the total, not in the months.', list(f.rows.map(i => at(i) + ': ' + dayText(R(i).d, L))) + '۔ شاید سال غلط ہے۔ کل میں شامل، مہینوں میں نہیں۔'), fix: 'see' };
+      case 'FUTURE': return { title: t('تواريخ لم تأتِ بعد: ' + num(n), num(n) + (one ? ' date' : ' dates') + ' in the future', 'آنے والی تاریخیں: ' + num(n)), body: t('أولها ' + at(f.rows[0]) + ': ' + dayText(R(f.rows[0]).d, L) + '. محسوبة كما كُتبت.', 'The first is ' + at(f.rows[0]) + ': ' + dayText(R(f.rows[0]).d, L) + '. Counted as written.', 'پہلی ' + at(f.rows[0]) + ': ' + dayText(R(f.rows[0]).d, L) + '۔ جیسے لکھی ہیں ویسے گنی گئیں۔'), fix: 'see' };
+      case 'MISSING_MONTH': return { title: t(f.months.length === 1 ? 'شهر ناقص: ' + monthLabel(f.months[0], L) : 'أشهر ناقصة: ' + num(f.months.length), f.months.length === 1 ? 'A missing month: ' + monthLabel(f.months[0], L) : num(f.months.length) + ' missing months', f.months.length === 1 ? 'غائب مہینہ: ' + monthLabel(f.months[0], L) : 'غائب مہینے: ' + num(f.months.length)), body: t('لا يوجد في الملف أي بيع في ' + list(f.months.map(m => monthLabel(m, L))) + '. هل كان إغلاقاً أم بيانات لم تُصدَّر؟', 'The file has no sale in ' + list(f.months.map(m => monthLabel(m, L))) + '. Were you closed, or was it not exported?', 'فائل میں ' + list(f.months.map(m => monthLabel(m, L))) + ' کی کوئی فروخت نہیں۔ بند تھا یا ایکسپورٹ رہ گیا؟'), fix: null };
+      case 'PARTIAL_LAST_MONTH': return { title: t(monthLabel(f.ym, L) + ' غير مكتمل', monthLabel(f.ym, L) + ' isn’t complete', monthLabel(f.ym, L) + ' مکمل نہیں'), body: t('آخر بيع فيه يوم ' + f.day + ' من ' + f.days + '. لا أقارنه بشهر كامل.', 'Its last sale is on day ' + f.day + ' of ' + f.days + '. I don’t compare it with a full month.', 'آخری فروخت ' + f.days + ' میں سے ' + f.day + ' تاریخ کو ہے۔ پورے مہینے سے موازنہ نہیں کرتا۔'), fix: null };
+      case 'PARTIAL_FIRST_MONTH': return { title: t(monthLabel(f.ym, L) + ' يبدأ متأخراً', monthLabel(f.ym, L) + ' starts late', monthLabel(f.ym, L) + ' دیر سے شروع'), body: t('أول بيع فيه يوم ' + f.day + '، فلا أدخله في المقارنات.', 'Its first sale is on day ' + f.day + ', so I keep it out of comparisons.', 'پہلی فروخت ' + f.day + ' تاریخ کو ہے، اس لیے موازنے میں نہیں۔'), fix: null };
+      case 'BRANCH_HOLE': return { title: t('فرع بلا مبيعات في شهر كامل', 'A branch with an empty month', 'ایک برانچ کا خالی مہینہ'), body: t(list(f.list.map(x => Q(x.b) + ' في ' + monthLabel(x.ym, L))) + '. بقية الفروع باعت في الشهر نفسه.', list(f.list.map(x => Q(x.b) + ' in ' + monthLabel(x.ym, L))) + '. The other branches sold that month.', list(f.list.map(x => Q(x.b) + '، ' + monthLabel(x.ym, L))) + '۔ باقی برانچوں نے اس مہینے بیچا۔'), fix: null };
+      case 'INVOICE_GAP': return { title: t('أرقام فواتير ناقصة من التسلسل: ' + num(f.list.length), num(f.list.length) + ' invoice number' + (f.list.length === 1 ? '' : 's') + ' missing from the run', 'سلسلے سے غائب انوائس نمبر: ' + num(f.list.length)), body: t(list(f.list, 5) + '. قد تكون فواتير ملغاة أو لم تُصدَّر.', list(f.list, 5) + '. They may be cancelled or not exported.', list(f.list, 5) + '۔ شاید منسوخ ہوئیں یا ایکسپورٹ نہیں ہوئیں۔'), fix: null };
+      case 'INVOICE_REUSED': return { title: t('رقم فاتورة واحد لبيعين مختلفين', 'One invoice number on different sales', 'ایک انوائس نمبر مختلف فروختوں پر'), body: t(list(f.list) + ' يظهر بتاريخين أو لعميلين.', list(f.list) + ' appears on two dates or for two customers.', list(f.list) + ' دو تاریخوں یا دو گاہکوں پر ہے۔'), fix: 'see' };
+      case 'NAMES': { const x = f.list[0], v = x.forms.slice(0, 3).map(k => Q(k) + ' (' + M(add(u.recs.filter(r => r.dims[x.col] === k).map(r => r.amt))) + ')'); return { title: t('أسماء قد تكون اسماً واحداً: ' + num(f.list.length), num(f.list.length) + (f.list.length === 1 ? ' pair' : ' pairs') + ' of names that may be one', 'شاید ایک ہی نام: ' + num(f.list.length)), body: t('في عمود ' + Q(x.column) + ': ' + v.join(' و') + '. مبيعاتها مقسومة بينها حتى تقرر.', 'In ' + Q(x.column) + ': ' + v.join(' and ') + '. Their sales are split until you decide.', 'کالم ' + Q(x.column) + ' میں: ' + v.join(' اور ') + '۔ آپ کے فیصلے تک فروخت الگ الگ گنی ہے۔'), fix: 'merge' }; }
+      case 'HIDDEN': return { title: t('صفوف مخفية في Excel: ' + num(f.n), rowsEn(f.n) + ' hidden in Excel', 'Excel میں چھپی قطاریں: ' + num(f.n)), body: t('حسبتها مع البقية، وقد لا تراها عند فتح الملف.', 'I counted them; you may not see them when you open the file.', 'انہیں گنا ہے؛ فائل کھولنے پر شاید نظر نہ آئیں۔'), fix: 'see' };
+      case 'ZERO': return { title: t('صفوف مبلغها صفر: ' + num(n), rowsEn(n) + ' with a zero amount', 'صفر رقم والی: ' + rowsUr(n)), body: t(list(f.rows.map(at)) + '. لا أعدّها عملية بيع في المتوسط.', list(f.rows.map(at)) + '. I don’t count them as sales in the average.', list(f.rows.map(at)) + '۔ اوسط میں انہیں فروخت نہیں گنتا۔'), fix: 'see' };
+    } return { title: f.kind, body: '', fix: null };
   }
 
+  /* ---------------- words: how the file was read ---------------- */
+  /** The account of the file in words: {n, line, counted, groups:[{title, why, n, sum, money, rows}]}. Headings and printed totals are one group. */
+  function ledgerText(u, L) {
+    L = lg(L); const g = u && u.ledger; if (!g) return null; const t = (x, y, z) => T3(L, x, y, z), Q = s => q(s, L), R = n => t(rowsAr(n), num(n) + (n === 1 ? ' row' : ' rows'), num(n) + (n === 1 ? ' قطار' : ' قطاریں'));
+    const W = (x, k, i) => { switch (k) {
+      case 'word': return [Q(i), t('كلمة تعني أنها ليست بيعاً، وتركتها حسب جوابك', 'You said this word means it isn’t a sale', 'آپ نے کہا یہ لفظ فروخت نہیں')];
+      case 'meaning': return [Q(i), t('قلت إنها ليست مبيعات فعلية', 'You said these aren’t actual sales', 'آپ نے کہا یہ اصل فروخت نہیں')];
+      case 'block': if (i && i[0] === '\u0001') return [t('صفوف تختلف عن البقية', 'Rows unlike the rest', 'باقی سے مختلف قطاریں') + (i.length > 1 ? ' · ' + Q(i.slice(1)) : ''), t('قلت إنها ليست مبيعات', 'You said these aren’t sales', 'آپ نے کہا یہ فروخت نہیں')]; return [i ? Q(i) : t('صفوف خارج الجدول', 'Rows outside the table', 'ٹیبل سے باہر قطاریں'), t('قلت إنها ليست مبيعات', 'You said these aren’t sales', 'آپ نے کہا یہ فروخت نہیں')];
+      case 'user': return [t('تركتها أنت', 'You left out', 'آپ نے چھوڑیں'), t('استبعدتها من الحساب بنفسك', 'You took them out of the total yourself', 'آپ نے خود کل سے نکالیں')];
+      case 'currency': return [t('بعملة ', 'In ', 'کرنسی ') + i, t('لا أجمع عملتين معاً', 'Two currencies are never added together', 'دو کرنسیاں جمع نہیں ہوتیں')];
+      case 'noAmount': return [t('بلا مبلغ مقروء', 'No readable amount', 'پڑھنے کے قابل رقم نہیں'), t('خلية المبلغ فارغة أو نص', 'The amount cell is blank or text', 'رقم کا خانہ خالی یا متن ہے')];
+      case 'broken': return [t('اختلطت أعمدتها', 'Mixed-up columns', 'گڈمڈ کالم'), t('عدد خلاياها لا يطابق الجدول', 'Their cells don’t line up with the table', 'خانے ٹیبل سے نہیں ملتے')];
+      case 'bare': return [t('رقم وحده', 'A number alone', 'اکیلا نمبر'), t('بلا اسم ولا تاريخ، ولا يساوي مجموع ما فوقه', 'No name or date, and it isn’t the sum of the rows above', 'نام یا تاریخ نہیں، اوپر کا مجموعہ بھی نہیں')];
+      case 'copy': return [t('ورقة مكررة', 'A copied sheet', 'دہرائی گئی شیٹ'), t('حسبتها مرة واحدة حسب جوابك', 'Counted once, as you said', 'آپ کے جواب پر ایک بار گنی')];
+      case 'above': return [t('سطور فوق الجدول', 'Lines above the table', 'ٹیبل کے اوپر کی سطریں'), t('مكتوبة فوق عناوين الجدول، وليست من صفوفه', 'Written above the table’s headings, not among its rows', 'ٹیبل کے عنوان سے اوپر لکھی ہیں، اس کی قطاریں نہیں')];
+      case 'summary': return [t('ملخص تحت الجدول', 'A summary under the table', 'ٹیبل کے نیچے خلاصہ'), t('أرقامه مجموع صفوف حسبتها', 'Its figures are the sums of rows already counted', 'اس کے اعداد گنی ہوئی قطاروں کا مجموعہ ہیں')];
+      case 'foreign': return [t('جدول آخر في الورقة', 'Another table on the sheet', 'شیٹ پر ایک اور ٹیبل'), t('عناوينه مختلفة عن جدول المبيعات', 'Its headings differ from the sales table', 'عنوان فروخت کے ٹیبل سے مختلف ہیں')];
+      case 'trial': return [t('بعد حد التجربة', 'Past the trial limit', 'آزمائشی حد سے آگے'), t('النسخة الكاملة تقرأ الملف كله', 'The full version reads the whole file', 'مکمل ورژن پوری فائل پڑھتا ہے')];
+      case 'table': return [Q(i), { word: t('اسمه أو عموده يقول إنه ليس مبيعات', 'Its name or column says it isn’t sales', 'نام یا کالم کہتا ہے یہ فروخت نہیں'), choice: t('تركته حسب جوابك', 'Left out, as you said', 'آپ کے جواب پر چھوڑا'), summary: t('أرقامه مجموع صفوف حسبتها', 'Its figures are the sums of rows already counted', 'اس کے اعداد گنی ہوئی قطاروں کا مجموعہ ہیں'), noCash: t('لا مبالغ مبيعات فيه', 'It holds no sales amounts', 'اس میں فروخت کی رقمیں نہیں') }[x.split(':')[1]] || t('أعمدته مختلفة', 'Its columns differ', 'کالم مختلف ہیں')];
+      default: return [t('سطور أخرى', 'Other lines', 'دیگر سطریں'), t('ليست من صفوف المبيعات', 'Not among the sales rows', 'فروخت کی قطاروں میں سے نہیں')]; } };
+    const plain = g.groups.filter(x => x.k === 'head' || x.k === 'total'), groups = g.groups.filter(x => plain.indexOf(x) < 0).map(x => { const w = W(x.k, x.k.split(':')[0], x.info); return { title: w[0], why: w[1], n: x.n, sum: x.sum, money: x.money && x.k.split(':')[1] !== 'noCash', rows: x.rows, k: x.k }; });
+    if (plain.length) { const h = plain.some(x => x.k === 'head'), T = plain.some(x => x.k === 'total'); groups.push({ k: 'plain', title: h && T ? t('عناوين وإجماليات', 'Headings and totals', 'عنوان اور کل') : h ? t('عناوين وسطور نص', 'Headings and text lines', 'عنوان اور متن') : t('إجماليات مكتوبة', 'Printed totals', 'لکھے ہوئے کل'), why: t('ليست عمليات بيع', 'Not sales themselves', 'یہ خود فروخت نہیں'), n: plain.reduce((a, x) => a + x.n, 0), sum: 0, money: false, rows: [].concat.apply([], plain.map(x => x.rows)).sort((a, b) => (a.sheet === b.sheet ? a.row - b.row : 0)) }); }
+    const out = groups.reduce((a, x) => a + x.n, 0); const pk = (u.notes || []).find(x => x.kind === 'picked'); return { n: g.n, counted: g.counted, picked: pk ? noteText(pk, L) : '', out: out, groups: groups.map(x => Object.assign(x, { count: R(x.n), amount: x.money ? money(x.sum, L) : '' })), line: out ? t(rowsAr(g.n) + ' في الملف = ' + num(g.counted.n) + ' محسوبة + ' + num(out) + ' متروكة', num(g.n) + ' rows in the file = ' + num(g.counted.n) + ' counted + ' + num(out) + ' left out', 'فائل کی ' + num(g.n) + ' قطاریں = ' + num(g.counted.n) + ' گنی گئیں + ' + num(out) + ' چھوڑی گئیں') : t(rowsAr(g.n) + ' في الملف، كلها محسوبة', num(g.n) + (g.n === 1 ? ' row in the file, and it counts' : ' rows in the file, all counted'), 'فائل کی ' + num(g.n) + ' قطاریں، سب گنی گئیں') };
+  }
+  function noteText(x, L) {
+    L = lg(L); const t = (a, e, u) => T3(L, a, e, u), Q = s => q(s, L), n = num(x.n || 0);
+    switch (x.kind) {
+      case 'title': return t('الجدول يبدأ من الصف ' + x.row + '، تحت سطور العنوان', 'The table starts at row ' + x.row + ', under the title lines', 'ٹیبل قطار ' + x.row + ' سے شروع ہے، عنوان کے نیچے');
+      case 'headless': return t('لا يوجد صف عناوين، فسمّيت الأعمدة بحروفها', 'No header row, so columns are named by letter', 'عنوان کی قطار نہیں، کالم حروف سے ہیں');
+      case 'totals': return t('تركت صفوف الإجمالي خارج الجمع (' + n + ')' + (x.ok === x.n ? ' وكلها مطابقة' : ''), 'Kept total rows out of the sum (' + n + ')' + (x.ok === x.n ? '; all of them match' : ''), 'ٹوٹل کی قطاریں جمع سے باہر (' + n + ')' + (x.ok === x.n ? '؛ سب درست' : ''));
+      case 'headers': return t('حذفت عناوين مكررة وسط البيانات (' + n + ')', 'Removed headers repeated inside the data (' + n + ')', 'بیچ میں دہرائے گئے عنوان ہٹائے (' + n + ')');
+      case 'texts': return t('تركت سطور نص بلا أرقام: الصف ' + x.rows.join('، '), 'Skipped text lines without figures: row ' + x.rows.join(', '), 'بغیر اعداد کی سطریں چھوڑیں: قطار ' + x.rows.join('، '));
+      case 'sections': return t('قرأت عناوين الأقسام داخل الجدول (' + n + ')', 'Read the section headings inside the table (' + n + ')', 'ٹیبل کے اندر حصوں کے عنوان پڑھے (' + n + ')');
+      case 'comma': return t('الفاصلة هنا هي العلامة العشرية: ' + Q(x.raw) + ' = ' + DK.fmt(x.n, 2), 'The comma is the decimal sign here: ' + Q(x.raw) + ' = ' + DK.fmt(x.n, 2), 'یہاں کوما اعشاریہ ہے: ' + Q(x.raw) + ' = ' + DK.fmt(x.n, 2));
+      case 'mixedStyle': return t('عمود ' + Q(x.column) + ' يخلط ' + Q(x.a) + ' و' + Q(x.b) + '، وكل منهما له قراءة واحدة ممكنة', Q(x.column) + ' mixes ' + Q(x.a) + ' and ' + Q(x.b) + '; each has only one possible reading', Q(x.column) + ' میں ' + Q(x.a) + ' اور ' + Q(x.b) + ' دونوں ہیں؛ ہر ایک کی ایک ہی قراءت ممکن ہے');
+      case 'proved': return x.d ? t(Q(x.raw) + ' = ' + dayText(x.d, L) + '، أثبته مجموع مكتوب في الملف', Q(x.raw) + ' = ' + dayText(x.d, L) + ', proved by a total printed in the file', Q(x.raw) + ' = ' + dayText(x.d, L) + '، فائل کے ٹوٹل سے ثابت') : t(Q(x.raw) + ' = ' + DK.fmt(x.n, Number.isInteger(x.n) ? 0 : 2) + '، أثبته ' + (x.by === 'totals' ? 'مجموع مكتوب في الملف' : 'ضرب الكمية في السعر'), Q(x.raw) + ' = ' + DK.fmt(x.n, Number.isInteger(x.n) ? 0 : 2) + ', proved by ' + (x.by === 'totals' ? 'a total printed in the file' : 'quantity × price'), Q(x.raw) + ' = ' + DK.fmt(x.n, Number.isInteger(x.n) ? 0 : 2) + '، ' + (x.by === 'totals' ? 'فائل کے ٹوٹل سے ثابت' : 'مقدار × قیمت سے ثابت'));
+      case 'scale': return t('العنوان ' + Q(x.column) + ' يقول ' + (x.n === 1000 ? 'بالآلاف' : 'بالملايين') + '، فضربت في ' + n, 'The heading ' + Q(x.column) + ' says ' + (x.n === 1000 ? 'thousands' : 'millions') + ', so I multiplied by ' + n, 'عنوان ' + Q(x.column) + ' ' + (x.n === 1000 ? 'ہزاروں' : 'ملین') + ' کہتا ہے، اس لیے ' + n + ' سے ضرب دی');
+      case 'hijri': return t('حوّلت تواريخ هجرية إلى ميلادية بتقويم أم القرى (' + n + ')', 'Converted Hijri dates with the Umm al-Qura calendar (' + n + ')', 'ہجری تاریخیں ام القریٰ کیلنڈر سے بدلیں (' + n + ')');
+      case 'picked': { const nm = z => (z.v ? Q(z.v) : t('الصفوف ', 'rows ', 'قطاریں ') + (z.from === z.to ? z.from : z.from + '-' + z.to)) + ' (' + z.rows + ')', l = x.list.slice(0, 12).map(nm).join(t('، ', ', ', '، ')) + (x.list.length > 12 ? '…' : ''); return t('حسبت ما اخترته من أجزاء الملف: ' + l, 'Counted the parts you chose: ' + l, 'آپ کے چنے ہوئے حصے گنے: ' + l); }
+      case 'yearFrom': return t('السنة ' + x.n + ' من عنوان الملف', 'The year ' + x.n + ' comes from the file’s title', 'سال ' + x.n + ' فائل کے عنوان سے');
+      case 'calc': return t('حسبت خلايا معادلات بلا نتيجة محفوظة (' + n + ')', 'Worked out formula cells with no stored result (' + n + ')', 'بغیر نتیجے کے فارمولے خود نکالے (' + n + ')');
+      case 'repaired': return t('أعدت وصل مبالغ قطعتها الفاصلة (' + n + ')', 'Rejoined amounts split by a comma (' + n + ')', 'کوما سے کٹی رقمیں جوڑیں (' + n + ')');
+      case 'filledQP': return t('أكملت مبالغ فارغة من الكمية × السعر (' + n + ')', 'Filled blank amounts from quantity × price (' + n + ')', 'خالی رقمیں مقدار × قیمت سے (' + n + ')');
+      case 'qp': return t('لا يوجد عمود مبلغ: المبيعات = الكمية × السعر', 'No amount column: sales = quantity × price', 'رقم کا کالم نہیں: فروخت = مقدار × قیمت');
+      case 'priceAsAmount': return t('استخدمت ' + Q(x.column) + ' مبلغاً للبيع لأنه لا يوجد عمود كمية', 'Used ' + Q(x.column) + ' as the sale amount, as there is no quantity', Q(x.column) + ' کو فروخت کی رقم لیا، مقدار کا کالم نہیں');
+      case 'aliased': return t('جمعت بجوابك: ', 'Joined on your answer: ', 'آپ کے جواب پر ملایا: ') + x.list.slice(0, 3).map(m => m.forms.map(Q).join(' = ')).join(t('، ', ', ', '، ')) + (x.list.length > 3 ? ' +' + num(x.list.length - 3) : '');
+      case 'merged': return t('جمعت أسماء تختلف في المسافات أو حالة الأحرف: ' + x.list.slice(0, 2).map(m => m.forms.map(Q).join(' = ')).join('، '), 'Joined names that differ only in spaces or case: ' + x.list.slice(0, 2).map(m => m.forms.map(Q).join(' = ')).join(', '), 'ایک جیسے نام ملا دیے: ' + x.list.slice(0, 2).map(m => m.forms.map(Q).join(' = ')).join('، '));
+      case 'filled': return t('أكملت خلايا ' + Q(x.column) + ' الفارغة مما فوقها (' + n + ')', 'Filled blank ' + Q(x.column) + ' cells from above (' + n + ')', Q(x.column) + ' کے خالی خانے اوپر سے بھرے (' + n + ')');
+      case 'status': { const w = { out: ['لم أحسب', 'left out', 'نہیں گنا'], in: ['حسبت', 'counted', 'گنا'], minus: ['طرحت', 'subtracted', 'گھٹایا'] }[x.a]; return t(w[0] + ' ' + Q(x.value) + ' (' + n + ')', Q(x.value) + ' ' + w[1] + ' (' + n + ')', Q(x.value) + ' ' + w[2] + ' (' + n + ')'); }
+      case 'sheetsIn': return t('جمعت ' + n + ' أوراق متشابهة: ' + x.names.slice(0, 4).join('، ') + (x.names.length > 4 ? '…' : ''), 'Combined ' + n + ' sheets with the same columns: ' + x.names.slice(0, 4).join(', ') + (x.names.length > 4 ? '…' : ''), n + ' ایک جیسی شیٹس ملائیں: ' + x.names.slice(0, 4).join('، ') + (x.names.length > 4 ? '…' : ''));
+      case 'sheetOut': if (x.why === 'summary') return t('لم أجمع ' + Q(x.name) + ' (' + rowsAr(x.n) + '): أرقامه مجموع الصفوف نفسها', 'Didn’t add ' + Q(x.name) + ' (' + n + (x.n === 1 ? ' row' : ' rows') + '): its figures are the sums of the same rows', Q(x.name) + ' جمع نہیں کیا (' + n + ' قطاریں): اس کے اعداد انہی قطاروں کا مجموعہ ہیں'); if (x.why === 'word') return t('لم أجمع ' + Q(x.name) + ' (' + rowsAr(x.n) + '): اسمه أو عموده يقول إنه ليس مبيعات', 'Didn’t add ' + Q(x.name) + ' (' + n + (x.n === 1 ? ' row' : ' rows') + '): its name or column says it isn’t sales', Q(x.name) + ' جمع نہیں کیا (' + n + ' قطاریں): نام یا کالم کہتا ہے یہ فروخت نہیں'); if (x.why === 'choice') return t('تركت ' + Q(x.name) + ' (' + rowsAr(x.n) + ') حسب جوابك', 'Left out ' + Q(x.name) + ' (' + n + (x.n === 1 ? ' row' : ' rows') + '), as you said', 'آپ کے جواب پر ' + Q(x.name) + ' چھوڑا (' + n + ' قطاریں)'); if (x.why === 'noCash') return t(Q(x.name) + ' بلا مبالغ مبيعات (' + rowsAr(x.n) + ')', Q(x.name) + ' holds no sales amounts (' + n + (x.n === 1 ? ' row' : ' rows') + ')', Q(x.name) + ' میں فروخت کی رقمیں نہیں (' + n + ' قطاریں)'); return t('لم أستخدم ' + Q(x.name) + ' (' + rowsAr(x.n) + '): أعمدتها مختلفة', 'Didn’t use ' + Q(x.name) + ' (' + n + ' rows): its columns differ', Q(x.name) + ' استعمال نہیں کی (' + n + ' قطاریں): کالم مختلف');
+      case 'tablesIn': return t('جمعت ' + n + ' جداول حسب جوابك: ' + x.names.slice(0, 4).join('، '), 'Added ' + n + ' tables together, as you said: ' + x.names.slice(0, 4).join(', '), 'آپ کے جواب پر ' + n + ' ٹیبل جمع کیے: ' + x.names.slice(0, 4).join('، '));
+      case 'tableOnly': return t('حسبت ' + Q(x.name) + ' وحده حسب جوابك', 'Counted only ' + Q(x.name) + ', as you said', 'آپ کے جواب پر صرف ' + Q(x.name) + ' گنا');
+      case 'spreadCols': return t('الأعمدة موزعة: كل عمود فترة أو فرع (' + n + ')', 'Each column is a period or a branch (' + n + ')', 'ہر کالم ایک مدت یا برانچ ہے (' + n + ')');
+      case 'converted': return t('حوّلت إلى ' + x.to + ' بسعرك: ', 'Converted to ' + x.to + ' at your rate: ', 'آپ کے ریٹ پر ' + x.to + ' میں بدلا: ') + Object.keys(x.used).map(c => ratePair(c, x.used[c].rate, x.to) + ' (' + '\u2066' + DK.fmt(x.used[c].sum, 2) + ' ' + c + '\u2069' + t('، ' + rowsAr(x.used[c].n), ', ' + num(x.used[c].n) + (x.used[c].n === 1 ? ' row' : ' rows'), '، ' + num(x.used[c].n) + ' قطاریں') + ')').join(lg(L) === 'en' ? '; ' : '؛ ');
+      case 'noCurrency': return t('صفوف بلا عملة، عددتها ' + x.cur + ' (' + n + ')', 'Rows with no currency, counted as ' + x.cur + ' (' + n + ')', 'بغیر کرنسی قطاریں، ' + x.cur + ' شمار کیں (' + n + ')');
+      case 'currencyOut': return t('عرضت ' + x.cur + ' فقط، وتركت صفوف العملات الأخرى (' + n + ')', 'Showing ' + x.cur + ' only; rows in other currencies left out (' + n + ')', 'صرف ' + x.cur + '؛ دوسری کرنسیوں کی قطاریں باہر (' + n + ')');
+      case 'copyOut': return t('حسبت الورقة المكررة مرة واحدة (' + n + ' صفاً)', 'Counted the copied sheet once (' + n + ' rows)', 'دہرائی گئی شیٹ ایک بار گنی (' + n + ' قطاریں)');
+    } return null;
+  }
+  function checkText(c, L) {
+    if (c.k === 'names') { // say what was compared, and what was not
+      const t = (a, e, u) => T3(lg(L), a, e, u), sep = t('، ', ', ', '، '), nm = l => l.map(x => q(x.column, lg(L))).join(sep), typo = c.cols.filter(x => x.typo).length === c.cols.length, mix = c.cols.filter(x => x.scripts && !x.tooMany), far = c.cols.filter(x => x.tooMany);
+      return t('الأسماء في ' + nm(c.cols) + ' (' + num(c.n) + '): المسافات والهمزات، وكلمات مثل «فرع» و«شركة»' + (typo ? '، وحرف واحد مختلف' : ''), 'Names in ' + nm(c.cols) + ' (' + num(c.n) + '): spaces and case, words like “branch” and “store”' + (typo ? ', one letter apart' : ''), nm(c.cols) + ' کے نام (' + num(c.n) + '): خالی جگہیں، “برانچ” اور “کمپنی” جیسے الفاظ' + (typo ? '، ایک حرف کا فرق' : '')) + (mix.length ? t('. قارنت العربي بالإنجليزي في ' + nm(mix) + ' بالنطق وبالكلمات الشائعة فقط', '. Arabic and English names in ' + nm(mix) + ' were compared by sound and by common words only', '۔ ' + nm(mix) + ' میں عربی اور انگریزی نام صرف تلفظ اور عام الفاظ سے ملائے') : '') + (far.length ? t('. الأسماء في ' + nm(far) + ' كثيرة، فلم أقارن عربيها بإنجليزيها', '. ' + nm(far) + ' has too many names, so Arabic ones were not compared with English ones', '۔ ' + nm(far) + ' میں نام بہت زیادہ ہیں، عربی اور انگریزی کا موازنہ نہیں کیا') : '');
+    }
+    const t = (a, e, u) => T3(lg(L), a, e, u), n = num(c.n);
+    return { rows: t('كل صف له مصدر معروف في ملفك', 'Every row traced to its place in your file', 'ہر قطار کا ماخذ آپ کی فائل میں'), totals: t('مطابقة الإجماليات المكتوبة مع صفوفها', 'Printed totals against their rows', 'لکھے ٹوٹل بمقابلہ قطاریں'), dup: t('الصفوف المكررة', 'Repeated rows', 'دہرائی گئی قطاریں'), odd: t('المبالغ البعيدة عن المعتاد', 'Amounts far from the usual', 'معمول سے ہٹی رقمیں'), arith: t('الكمية × السعر = المبلغ', 'Quantity × price = amount', 'مقدار × قیمت = رقم'), vat: t('نسبة الضريبة في كل صف', 'The VAT rate on every row', 'ہر قطار میں ٹیکس کی شرح'), months: t('أشهر بلا مبيعات', 'Months with no sales', 'بغیر فروخت کے مہینے'), invoices: t('تسلسل أرقام الفواتير', 'The run of invoice numbers', 'انوائس نمبروں کا سلسلہ'), names: t('أسماء مكتوبة بطريقتين', 'Names spelled two ways', 'دو طرح لکھے نام') }[c.k] + ' (' + n + ')';
+  }
   /* ---------------- 6. sample data: a fictional coffee chain ---------------- */
   function rng(seed) { var a = seed >>> 0; return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   var SAMPLE = {
@@ -553,16 +277,22 @@
       branches: ['الرياض – العليا', 'جدة – الروضة', 'الدمام – الشاطئ'], staff: [['سلطان', 'ريم'], ['فهد', 'هيا'], ['ماجد', 'لمى']],
       cats: ['مشروبات ساخنة', 'مشروبات باردة', 'حلويات ومخبوزات'],
       products: [['قهوة سعودية', 0, 12], ['لاتيه', 0, 17], ['سبانش لاتيه', 0, 19], ['V60 مقطّرة', 0, 21], ['آيس لاتيه', 1, 18], ['كولد برو', 1, 20], ['موهيتو ليمون', 1, 16], ['كيكة التمر', 2, 15], ['كرواسون زعتر', 2, 11]],
-      cash: 'عميل نقدي', corp: ['شركة الأفق للتقنية', 'مكتب الريادة للمحاماة', 'مجموعة السدرة', 'أكاديمية نماء', 'فندق الواحة'] },
+      cash: 'عميل نقدي', corp: ['شركة المثال للتقنية', 'مكتب المثال للمحاماة', 'مجموعة المثال', 'أكاديمية المثال', 'فندق المثال'] },
     en: { head: ['Date', 'Invoice No', 'Branch', 'Product', 'Category', 'Customer', 'Sales Rep', 'Qty', 'Unit Price', 'Total'],
       branches: ['Riyadh – Al Olaya', 'Jeddah – Al Rawdah', 'Dammam – Corniche'], staff: [['Sultan', 'Reem'], ['Fahad', 'Haya'], ['Majed', 'Lama']],
       cats: ['Hot drinks', 'Cold drinks', 'Bakery & sweets'],
       products: [['Saudi coffee', 0, 12], ['Latte', 0, 17], ['Spanish latte', 0, 19], ['V60 pour-over', 0, 21], ['Iced latte', 1, 18], ['Cold brew', 1, 20], ['Lemon mojito', 1, 16], ['Date cake', 2, 15], ['Zaatar croissant', 2, 11]],
-      cash: 'Cash customer', corp: ['Al Ufuq Tech Co.', 'Al Riyada Law Office', 'Al Sidra Group', 'Namaa Academy', 'Al Waha Hotel'] }
+      cash: 'Cash customer', corp: ['Example Tech Co.', 'Example Law Office', 'Example Group', 'Example Academy', 'Example Hotel'] },
+    // the same chain for an Urdu-speaking owner or manager in the Kingdom: Urdu headers, menu, team and customer names (all fictional)
+    ur: { head: ['تاریخ', 'انوائس نمبر', 'برانچ', 'پروڈکٹ', 'کیٹیگری', 'گاہک', 'سیلز مین', 'مقدار', 'یونٹ قیمت', 'کل رقم'],
+      branches: ['ریاض – العلیا', 'جدہ – الروضہ', 'دمام – کورنیش'], staff: [['عمران', 'ثنا'], ['بلال', 'عائشہ'], ['حمزہ', 'مریم']],
+      cats: ['گرم مشروبات', 'ٹھنڈے مشروبات', 'بیکری اور میٹھا'],
+      products: [['سعودی قہوہ', 0, 12], ['لاتے', 0, 17], ['اسپینش لاتے', 0, 19], ['V60 پور اوور', 0, 21], ['آئسڈ لاتے', 1, 18], ['کولڈ برو', 1, 20], ['لیموں موہیتو', 1, 16], ['کھجور کیک', 2, 15], ['زعتر کروسان', 2, 11]],
+      cash: 'نقد گاہک', corp: ['مثال ٹیک کمپنی', 'مثال لاء آفس', 'مثال گروپ', 'مثال اکیڈمی', 'مثال ہوٹل'] }
   };
   /** Rows (array of arrays, header first) for 2025-07-01 .. 2026-12-18: a fictional 3-branch coffee chain, ~600 rows. */
   function sample(lang) {
-    var S = SAMPLE[lang === 'en' ? 'en' : 'ar'], R = rng(20251), rows = [S.head.slice()], inv = 250100;
+    var S = SAMPLE[lang === 'en' || lang === 'ur' ? lang : 'ar'], R = rng(20251), rows = [S.head.slice()], inv = 250100;
     var season = { 1: 1.14, 2: 1.04, 3: 0.95, 4: 1.0, 5: 0.96, 6: 0.9, 7: 0.84, 8: 0.82, 9: 1.03, 10: 1.0, 11: 1.06, 12: 1.12 };
     var base = [1150, 980, 900], wdF = [1.0, 0.92, 0.9, 0.95, 1.22, 1.3, 1.08]; // Sun..Sat: Thursday/Friday nights are busiest
     function dayF(d) {
@@ -603,13 +333,25 @@
     return [h].concat(rows);
   }
 
+  /** The same café as six monthly files, June to November 2026: its own sales, and what a real export carries beside them: rent, wages and a supplier with no invoice number, a second supplier from the fourth month, one invoice typed twice in the fifth. */
+  function monthFiles(lang) {
+    var src = sample(lang) /* the costs are paid by one branch, as in a real export */, W = { en: ['Shop rent', 'Salaries', 'Milk supplier', 'Packaging supplier'], ur: ['دکان کا کرایہ', 'تنخواہیں', 'دودھ سپلائر', 'پیکنگ سپلائر'], ar: ['إيجار المحل', 'رواتب', 'مورد الحليب', 'مورد العلب'] }[lang === 'en' || lang === 'ur' ? lang : 'ar'], A = [9000, 21000, 2350, 1180];
+    return [6, 7, 8, 9, 10, 11].map(function (m, i) {
+      var ym = '2026-' + (m < 10 ? '0' : '') + m, l = src.slice(1).filter(function (r) { return r[0].slice(0, 7) === ym; }).map(function (r) { return r.slice(); });
+      W.forEach(function (w, j) { if (j === 3 && i < 3) return; var at = 3 + j * 6, x = l[at]; l.splice(at, 0, [x[0], '', src[1][2], w, '', '', '', '', '', A[j] + (j > 1 ? i * 40 : 0)]); });
+      if (i === 4) { var d = l.filter(function (r) { return r[1]; })[20]; l.splice(l.indexOf(d) + 1, 0, d.slice()); }
+      return { ym: ym, rows: [src[0].slice()].concat(l), costs: W };
+    });
+  }
   /** The same sample, exported the messy way real systems do: title rows, Excel serial dates mixed with Arabic-Indic text dates,
       amounts typed as text, month subtotals, a repeated header and a grand total. Cleaning it must give the same dashboard. */
   function messy(lang) {
-    var en = lang === 'en', src = sample(lang), head = src[0], R = rng(9), ind = function (x) { return String(x).replace(/\d/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[d]; }); };
-    var out = [[en ? 'Detailed sales report — Rukn Al Bun cafés' : 'تقرير المبيعات التفصيلي — مقاهي ركن البن'], [en ? 'Printed by the POS system' : 'مستخرج من نظام نقاط البيع', null, null, en ? 'Page 1' : 'صفحة ١'], [], head.slice()];
+    var en = lang === 'en', urd = lang === 'ur', src = sample(lang), head = src[0], R = rng(9);
+    // local digits typed in the file: Arabic-Indic in the Arabic export, Urdu (extended Arabic-Indic) in the Urdu one
+    var ind = function (x) { return String(x).replace(/\d/g, function (d) { return (urd ? '۰۱۲۳۴۵۶۷۸۹' : '٠١٢٣٤٥٦٧٨٩')[d]; }); }; // numreader-ok: writes the made-up messy example, reads nothing
+    var out = [[en ? 'Detailed sales report — Example Cafés' : urd ? 'تفصیلی سیلز رپورٹ — مثال کیفے' : 'تقرير المبيعات التفصيلي — مقاهي المثال'], [en ? 'Printed by the POS system' : urd ? 'POS سسٹم سے نکالی گئی' : 'مستخرج من نظام نقاط البيع', null, null, en ? 'Page 1' : urd ? 'صفحہ ' + ind(1) : 'صفحة ١'], [], head.slice()];
     var curM = null, mSum = 0, total = 0, n = 0;
-    function sub() { out.push([en ? 'Subtotal ' + curM : 'إجمالي ' + ind(curM), null, null, null, null, null, null, null, null, Math.round(mSum)]); }
+    function sub() { out.push([en ? 'Subtotal ' + curM : urd ? 'ٹوٹل ' + ind(curM) : 'إجمالي ' + ind(curM), null, null, null, null, null, null, null, null, Math.round(mSum)]); }
     src.slice(1).forEach(function (r) {
       var ym = r[0].slice(0, 7);
       if (curM && ym !== curM) { sub(); mSum = 0; if (++n === 9) { out.push([]); out.push(head.slice()); } }
@@ -617,13 +359,31 @@
       var p = r[0].split('-'), f = R(), d;
       if (f < 0.5) d = (Date.UTC(+p[0], +p[1] - 1, +p[2]) - Date.UTC(1899, 11, 30)) / 864e5;
       else if (f < 0.8) d = ind(p[2] + '/' + p[1] + '/' + p[0]); else d = r[0];
-      var g = R(), amt = r[9], a = g < 0.2 ? ind(amt.toLocaleString('en-US')).replace(/,/g, '٬') : g < 0.3 ? amt.toLocaleString('en-US') + (en ? ' SAR' : ' ر.س') : g < 0.33 ? null : amt;
+      var g = R(), amt = r[9], a = g < 0.2 ? ind(amt.toLocaleString('en-US')).replace(/,/g, '٬') : g < 0.3 ? amt.toLocaleString('en-US') + (en || urd ? ' SAR' : ' ر.س') : g < 0.33 ? null : amt;
       out.push([d, r[1], r[2], r[3], r[4], g < 0.05 ? null : r[5], r[6], R() < 0.15 ? ind(r[7]) : r[7], r[8], a]);
       mSum += amt; total += amt;
     });
-    sub(); out.push([]); out.push([en ? 'GRAND TOTAL' : 'الإجمالي العام', null, null, null, null, null, null, null, null, Math.round(total)]);
+    sub(); out.push([]); out.push([en ? 'GRAND TOTAL' : urd ? 'کل میزان' : 'الإجمالي العام', null, null, null, null, null, null, null, null, Math.round(total)]);
     return out;
   }
 
-  return { messy: messy, rangeLabel: rangeLabel, ROLES: ROLES, prepare: prepare, guessMapping: guessMapping, setRole: setRole, build: build, analyze: analyze, exportSheets: exportSheets, sample: sample, monthLabel: monthLabel, nextYm: nextYm, money: money, spct: spct, pct: pct, GENERIC_CUSTOMER: GENERIC_CUSTOMER, wordHits: wordHits };
+  /* ---------------- from one month to the next ---------------- */
+  /** Decisions about the kind of file, without the ones about single rows and cells of this file. A rate is never kept: next month's rate is the buyer's to type again. */
+  function lasting(d, u) { const o = Object.assign({}, d); if (u && u.labels && u.labels.items && u.labels.items.length <= 400) { o.size = Object.assign({}, o.size); u.labels.items.forEach(x => { if (x.state !== 'out' && x.state !== 'total' && x.hi > 0 && x.nm) o.size[x.nm] = Math.max(o.size[x.nm] || 0, r2(x.hi)); }); }  if (o.rates) { delete o.rates; delete o.currency; } ['edits', 'skip', 'year', 'copy', 'block', 'gap', 'gapKeys', 'both', 'loose'].forEach(k => { delete o[k]; }); if (o.labels) { o.labels = Object.assign({}, o.labels); Object.keys(o.labels).forEach(k => { if (/^rows?\|/.test(k)) delete o.labels[k]; }); } if (o.meaning) { o.meaning = Object.assign({}, o.meaning); Object.keys(o.meaning).forEach(k => { if (o.meaning[k] === 'out') delete o.meaning[k]; }); } return o; }
+  /** Totals of complete months, kept so that a later export can be compared with them. */
+  function savedMonths(o, prev) { const m = Object.assign({}, prev); o.monthly.forEach(x => { if (!x.partial && !x.first && !x.missing) m[x.ym] = r2(x.value); }); return m; }
+  /** Months whose total differs from what an earlier export said: [{ym, was, now}] */
+  function compareSaved(prev, o) { return o.monthly.filter(x => !x.partial && !x.first && prev[x.ym] !== undefined && Math.abs(prev[x.ym] - x.value) > 0.005).map(x => ({ ym: x.ym, was: prev[x.ym], now: r2(x.value) })); }
+  /** The figure is called sales only when the names behind it were looked through. */
+  const reviewed = u => !u || !u.labels || u.labels.reviewed, totalName = (u, L) => { L = lg(L); return reviewed(u) ? T3(L, 'إجمالي المبيعات', 'Total sales', 'کل فروخت') : T3(L, 'مجموع الصفوف المحددة', 'Total of the selected rows', 'منتخب قطاروں کا مجموعہ'); };
+  /** One line on the result: how many names were counted, or that the rows were not looked through. */
+  function namesLine(u, L) {
+    L = lg(L); const b = u && u.labels; if (!b) return null; const t = (x, y, z) => T3(L, x, y, z), nms = b.items.filter(x => !/^(rows?\||neg$)/.test(x.n)), n = nms.length, on = nms.filter(x => x.state !== 'out').length, nm = z => arN(z, 'اسماً واحداً', 'اسمين', 'أسماء', 'اسماً');
+    if (!b.reviewed) return { reviewed: false, open: b.items.length > 0, text: b.mode === 'many' ? t('لم تُراجع الصفوف: في عمود ' + q(b.name, L) + ' ' + num(b.distinct) + (b.distinct > 4000 ? '+' : '') + ' اسم، ولا يوجد عمود للنوع.', 'The rows weren’t reviewed: ' + q(b.name, L) + ' holds ' + num(b.distinct) + (b.distinct > 4000 ? '+' : '') + ' names and there is no column for the kind.', 'قطاروں کا جائزہ نہیں ہوا: ' + q(b.name, L) + ' میں ' + num(b.distinct) + (b.distinct > 4000 ? '+' : '') + ' نام ہیں اور قسم کا کوئی کالم نہیں۔') : t('لم تُراجع الصفوف: لا يوجد في الملف عمود يقول ما هو كل صف.', 'The rows weren’t reviewed: no column in the file says what each row is.', 'قطاروں کا جائزہ نہیں ہوا: فائل میں کوئی کالم نہیں بتاتا کہ ہر قطار کیا ہے۔') };
+    return { reviewed: true, open: b.items.length > 1, n: n, on: on, text: on === n ? t('حسبت كل الأسماء في ' + q(b.name, L) + ': ' + num(n), 'Counted every name in ' + q(b.name, L) + ': ' + num(n), q(b.name, L) + ' کے سب نام گنے: ' + num(n)) : t('حسبت ' + nm(on) + ' من ' + num(n) + ' في ' + q(b.name, L), 'Counted ' + num(on) + ' of ' + num(n) + ' names in ' + q(b.name, L), q(b.name, L) + ' میں ' + num(n) + ' میں سے ' + num(on) + ' نام گنے') };
+  }
+  const ledgerRows = (n, L) => { L = lg(L); return T3(L, rowsAr(n), num(n) + (n === 1 ? ' row' : ' rows'), num(n) + (n === 1 ? ' قطار' : ' قطاریں')); };
+  /** One amount already flagged for review that makes at least half of a change between two sets of rows: {d, amt, now, src, flag}. */
+  function oneOff(model, A, B, delta) { if (Math.abs(delta) < 0.005) return null; const at = new Map(); (model.flags || []).forEach((f, fi) => { if (/^(OUTLIER_HIGH|OUTLIER_LOW|PRICE_JUMP|ARITHMETIC)$/.test(f.kind)) (f.rows || (f.list || []).map(x => x.i)).forEach(i => { if (i !== undefined && !at.has(model.recs[i])) at.set(model.recs[i], f); }); }); let top = null; const see = (l, s) => l.forEach(r => { const d = r.amt * s; if (!at.has(r) || d * delta <= 0 || Math.abs(d) < Math.abs(delta) * 0.5) return; if (!top || Math.abs(d) > Math.abs(top.d)) top = { d: d, amt: r.amt, now: s > 0, src: r.src, flag: at.get(r) }; }); see(A, 1); see(B, -1); return top; }
+  return { monthFiles: monthFiles, oneOff: oneOff, reviewed: reviewed, totalName: totalName, namesLine: namesLine, ledgerText: ledgerText, ledgerRows: ledgerRows, ratePair: ratePair, rateText: rateText, CUR: CUR, setCurrency: c => { CC = c; }, genericCustomer: k => GENERIC_CUSTOMER.test(norm(k)), roleName: (r, L) => ROLE[r][lg(L) === 'ar' ? 0 : lg(L) === 'en' ? 1 : 2], lasting: lasting, savedMonths: savedMonths, compareSaved: compareSaved, analyze: analyze, pick: pick, askText: askText, decide: decide, flagText: flagText, noteText: noteText, checkText: checkText, where: where, sample: sample, messy: messy, money: money, pct: pct, spct: spct, monthLabel: monthLabel, rangeLabel: rangeLabel, dayText: dayText, iso: iso, nextYm: nextYm, rowsAr: rowsAr, salesAr: salesAr, monthsAr: monthsAr, arN: arN, countOrders: countOrders, groupBy: groupBy, T3: T3, q: q, CUR: CUR, setCurrency: c => { CC = c; }, currency: () => CC, MON: MON };
 });

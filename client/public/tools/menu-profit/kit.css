@@ -8,6 +8,9 @@
 @font-face{font-family:"Plex";font-weight:600;font-display:swap;src:url(../kit/fonts/plex-la-600.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F,U+20AC,U+2122,U+2190-21FF,U+2212}
 @font-face{font-family:"Plex";font-weight:700;font-display:swap;src:url(../kit/fonts/plex-la-700.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F,U+20AC,U+2122,U+2190-21FF,U+2212}
 
+/* until kit.js and the tool have written the page (its words are empty in the HTML), it is not shown: seen once, written, not a frame that jumps. Shown after 4 s whatever happens. */
+html.dk-boot body{visibility:hidden;animation:dk-boot-show 0s 4s forwards}
+@keyframes dk-boot-show{to{visibility:visible}}
 :root{color-scheme:dark;
   --bg:#0B1A2E;--card:#102440;--deep:#123A63;--tq:#2ED3C6;--tq-ink:#04211F;--ink:#FFFFFF;--ink2:#D5E2EE;--mut:#9DB3C8;
   --line:#1E3A5C;--line2:#28507A;--good:#2ED3C6;--warn:#FFC857;--bad:#FF7A7A;--info:#7FB2FF;
@@ -36,7 +39,11 @@ p{margin:0}
 .dk-status{font-size:12px;font-weight:600;padding:4px 10px;border-radius:var(--pill);border:1px solid var(--line2);color:var(--ink2);white-space:nowrap}
 .dk-status[data-s=ready]{border-color:var(--tq);color:var(--tq)}
 .dk-status[data-s=trial]{border-color:var(--warn);color:var(--warn)}
-@media(max-width:520px){.dk-status,.dk-brand small{display:none}.dk-top .wrap{min-height:58px}}
+.dk-back{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px 0 10px;border-radius:999px;background:var(--tq);color:var(--bg);font-weight:700;font-size:14px;text-decoration:none}
+.dk-back svg{width:16px;height:16px;flex:none}
+[dir=ltr] .dk-back svg{transform:scaleX(-1)}
+.dk-back-short{display:none}
+@media(max-width:520px){.dk-status,.dk-brand small{display:none}.dk-top .wrap{min-height:58px;flex-wrap:nowrap}.dk-back-long{display:none}.dk-back-short{display:inline}.dk-top .dk-brand{display:none}.dk-top .dk-back{margin-inline-end:auto}}
 
 /* buttons and controls */
 button,.btn{font:inherit;font-size:15px;font-weight:600;min-height:44px;padding:0 16px;border-radius:var(--pill);border:1px solid var(--line2);background:transparent;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;white-space:nowrap}

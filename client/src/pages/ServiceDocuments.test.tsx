@@ -55,6 +55,17 @@ describe("documents to Excel, on its own page (owner, 2026-12-25)", () => {
     expect(container.querySelector("[data-sample]")?.textContent).toContain("مختلق");
   });
 
+  it("says under its title what the buyer pays with VAT, how long each speed takes from payment, and how the files reach us (critic's walk, 26 Dec 2026)", () => {
+    const { container } = render(<ServiceDocuments />);
+    const top = container.querySelector(".sl-h1")?.nextElementSibling as HTMLElement;
+    expect(top.dataset.priceTop).toBe("DOCS_TO_EXCEL_100");
+    expect(Array.from(top.querySelectorAll(".sv-speeds b")).map(price => price.textContent)).toEqual([expect.stringContaining("228.85"), expect.stringContaining("320.85")]);
+    for (const part of ["حتى 100 صف", "199", "279", "يوما عمل", "يوم عمل واحد", "من وصول دفعك وملفاتك"]) expect(top.textContent, part).toContain(part);
+    expect(container.querySelector("[data-order-how]")?.textContent).toContain("ترسل ملفاتك على واتساب");
+    expect(container.textContent).not.toMatch(/اليوم أو غد/);
+    expect(container.querySelector(".sl-steps")?.textContent).toContain("ترسل ملفاتك في محادثة واتساب");
+  });
+
   it("no Arabic on the English page but the names copied from the paper", () => {
     state.language = "en";
     const { container } = render(<ServiceDocuments />);

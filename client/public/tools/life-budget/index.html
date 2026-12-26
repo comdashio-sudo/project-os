@@ -35,6 +35,18 @@
 .ifs button[aria-pressed=true]{border-color:var(--fam);background:var(--deep)}
 .ifs .hit{font-size:13.5px;color:var(--good);white-space:nowrap}.ifs .hit.x{color:var(--bad)}
 .stps{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.own{display:grid;gap:16px}
+.own-top{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.own-f{display:grid;gap:4px;min-width:0;font-size:13px;color:var(--mut)}
+.own-l{border:1px solid var(--line);border-radius:var(--r-m);padding:10px 14px 14px;margin:0;min-width:0;display:grid;gap:10px}
+.own-l legend{font-weight:600;padding:0 6px;color:var(--ink)}
+.own-r{display:grid;gap:8px;align-items:end;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) 44px}
+.m .own-r{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr) 44px}.d .own-r{grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(0,1fr)) 44px}
+.own .num{font-variant-numeric:tabular-nums;text-align:start}[dir=rtl] .own .num{text-align:right}
+.own [aria-invalid]{border-color:var(--bad);box-shadow:0 0 0 1px var(--bad)}
+.own .del{min-width:44px;min-height:44px;padding:0;font-size:20px;background:transparent}.own .add{justify-self:start}
+@media(max-width:600px){.m .own-r,.d .own-r{grid-template-columns:repeat(2,minmax(0,1fr)) 44px}.m .own-r>:first-child,.d .own-r>:first-child{grid-column:1/-1}.d .own-r>:nth-child(4){grid-column:1/3}.own-r+.own-r{border-top:1px solid var(--line);padding-top:10px}}
+.late{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px;border:1px solid var(--warn);border-radius:var(--r-m);padding:10px 14px}.late[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -47,16 +59,17 @@
   <section class="card" style="margin-top:18px"><h2 data-t="yearT"></h2><p class="sub" data-t="yearS"></p><div class="year scroll" id="year"></div><p class="said" id="said" role="status"></p></section>
   <div class="two">
     <section class="card"><h2 data-t="ifT"></h2><p class="sub" data-t="ifS" style="margin-bottom:12px"></p><div class="ifs" id="ifs"></div></section>
-    <section class="card"><h2 data-t="debtT"></h2><p class="sub" data-t="debtS" style="margin-bottom:12px"></p><div id="extra"></div><div class="scroll" style="margin-top:12px"><table class="tbl" id="debt"></table></div><p class="note" id="debtN"></p></section>
+    <section class="card"><h2 data-t="debtT"></h2><p class="sub" data-t="debtS" style="margin-bottom:12px"></p><div id="debts"><div id="extra"></div><div class="scroll" style="margin-top:12px"><table class="tbl" id="debt"></table></div><p class="note" id="debtN"></p></div></section>
   </div>
-  <section class="card" style="margin-top:18px"><h2 data-t="numsT"></h2><div class="stps" id="stps"></div>
-    <div class="row" style="margin-top:16px"><button type="button" id="reset" data-t="reset"></button><button type="button" class="lock" data-t="xlsx"></button><button type="button" class="lock" data-t="own"></button></div></section>
-  <section class="section how"><h2 data-t="howT"></h2><ol><li><b data-t="how1"></b><span data-t="how1b"></span></li><li><b data-t="how2"></b><span data-t="how2b"></span></li><li><b data-t="how3"></b><span data-t="how3b"></span></li></ol><p class="note" data-t="honest"></p></section>
+  <section class="card" style="margin-top:18px"><h2 data-t="numsT"></h2><p class="late" id="late" hidden></p><div class="stps" id="stps"></div>
+    <div class="row" style="margin-top:16px"><button type="button" id="reset" data-t="reset"></button><button type="button" id="xlsx" class="lock" data-t="xlsx"></button><button type="button" id="own" class="lock" data-t="own"></button></div></section>
+  <section class="section how"><h2 data-t="howT"></h2><ol><li><b data-t="how1"></b><span data-t="how1b"></span></li><li><b data-t="how2"></b><span data-t="how2b"></span></li><li><b data-t="how3"></b><span data-t="how3b"></span></li></ol><p data-t="edge" style="margin-top:14px"></p><p class="note" data-t="honest"></p></section>
 </main>
 <footer id="dk-foot"></footer>
 <script src="../kit/kit.js"></script>
 <script src="../kit/tryout.js"></script>
 <script src="engine.js"></script>
+<script src="sheet.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

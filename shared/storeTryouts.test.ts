@@ -51,13 +51,31 @@ describe("the try-outs in the store", () => {
       expect(states.lastIndexOf("trial"), need).toBeLessThan(states.indexOf("choices"));
     }
   });
-  // coordinator, 2026-12-25: the frozen version 2026-12-25a (12,169 questions, none wrong) opens for a free try; sale is refused by the server (SALE_HELD)
-  it("opens only the exam builder, which says by its title the grade, how much of the book it covers and whose list of lessons it follows", () => {
-    expect(TRYOUTS.filter(item => item.open).map(item => item.id)).toEqual(["EXAM_BUILDER"]);
+  // coordinator, 2026-12-25: the frozen version 2026-12-25f (quality: 30,119 questions, none wrong) opens for a free try; sale is refused by the server (SALE_HELD)
+  it("opens the exam builder, which says by its title the grade, how much of the book it covers and whose list of lessons it follows", () => {
     const pitch = withPageWords(STORE_PITCHES.find(item => item.id === "EXAM_BUILDER")!), app = readFileSync("client/public/tools/exam-builder/app.js", "utf8");
     expect(pitch.outcome.ar).toContain("رياضيات للصف السادس"); expect(pitch.outcome.en).toMatch(/sixth-grade maths/i);
     for (const words of [pitch.covers!.ar, pitch.covers!.en]) { expect(words).toContain("66"); expect(words).toContain("sahl.io"); }
     expect(app).toContain("sahl.io"); expect(app + pitch.covers!.ar).not.toMatch(/حسب كتاب الوزارة/);
+  });
+  // coordinator, 2026-12-25: the frozen version 2026-12-25c (quality: 3,156 figures, none wrong) opens for a free try; sale is refused by the server (SALE_HELD)
+  it("opens only the ones that passed; Life Budget in the version that was checked, with nothing sent from its page and no claim over an AI", () => {
+    expect(TRYOUTS.filter(item => item.open).map(item => item.id).sort()).toEqual(["BOOKING_AGENT", "EXAM_BUILDER", "LIFE_BUDGET", "SHIFT_PLANNER"]);
+    const dir = "client/public/tools/life-budget", text = (file: string) => readFileSync(`${dir}/${file}`, "utf8"), sha = (file: string) => createHash("sha256").update(readFileSync(`${dir}/${file}`)).digest("hex").slice(0, 12);
+    expect([sha("engine.js"), sha("sheet.js")]).toEqual(["fb2cc6120a04", "55e04ea74d08"]); // the arithmetic and the Excel writer that were checked
+    for (const file of ["app.js", "engine.js", "sheet.js"]) expect(text(file), file).not.toMatch(/fetch\(|XMLHttpRequest|sendBeacon|WebSocket|new Image/);
+    expect(readFileSync("client/public/tools/kit/tryout.css", "utf8")).toContain("[data-free] #dk-buy{display:none}"); // no «full version» button where nothing is held back or on sale
+    const pitch = withPageWords(STORE_PITCHES.find(item => item.id === "LIFE_BUDGET")!);
+    expect(text("app.js") + JSON.stringify(pitch)).not.toMatch(/الذكاء الاصطناعي|AI chat|ChatGPT/);
+    expect(pitch.covers!.ar).toContain("اثنا عشر شهراً"); expect(JSON.stringify(pitch.faq)).toContain("flat rate");
+  });
+  // coordinator, 2026-12-25: Booking Agent c1e6bcb (480 made-up places, 27,000 requests, no rule broken) and Shift Planner for one week (engine of 4be1176) open for a free try; sale is refused
+  it("opens the Booking Agent and the Shift Planner with the engines that were checked, nothing sent from their pages, and their limits said", () => {
+    const sha = (file: string) => createHash("sha256").update(readFileSync(`client/public/tools/${file}`)).digest("hex").slice(0, 12);
+    expect(["booking-agent/engine.js", "booking-agent/diary.js", "booking-agent/setup.js", "shift-planner/engine.js", "shift-planner/team.js", "shift-planner/setup.js"].map(sha)).toEqual(["a3375b1badac", "8b3c44f345a8", "c8a0356d7aa8", "8cafb4afa222", "a202eb34aee2", "71fd7d36c807"]);
+    for (const [slug, files] of [["booking-agent", ["app", "engine", "diary", "setup", "own"]], ["shift-planner", ["app", "engine", "team", "setup", "more"]]] as const) for (const file of files) expect(readFileSync(`client/public/tools/${slug}/${file}.js`, "utf8"), `${slug} ${file}`).not.toMatch(/fetch\(|XMLHttpRequest|sendBeacon|WebSocket|new Image/);
+    const page = (id: string) => JSON.stringify(withPageWords(STORE_PITCHES.find(item => item.id === id)!));
+    expect(page("BOOKING_AGENT")).toContain("no booking link for customers"); expect(page("SHIFT_PLANNER")).toContain("One week at a time");
   });
   it("keeps the page's words out of the store's first load", () => {
     expect(Object.keys(TRYOUT_PAGES).sort()).toEqual(TRYOUTS.map(item => item.id).sort());
@@ -123,8 +141,8 @@ describe("property simulator", () => {
 
 type Line = { id: string; amount: number };
 type Budget = { start: number; savings: number; income: number; fixed: Line[]; spend: Line[]; once: (Line & { month: number })[]; debts: { id: string; balance: number; rate: number; pay: number }[] };
-type Year = { months: { month: number; net: number; balance: number }[]; low: { month: number; balance: number }; left: number; end: number };
-type Life = { sample: () => Budget; run: (b: Budget) => Year; change: (b: Budget, on: string[]) => Budget; need: (b: Budget, floor: number) => number; payoff: (b: Budget, extra: number, how: string) => { months: number | null; interest: number | null } };
+type Year = { months: { month: number; net: number; balance: number }[]; low: { month: number; balance: number }; left: number; end: number; most: number };
+type Life = { roll: (b: Budget, months: number) => Budget; amount: (text: string) => number | null; sample: () => Budget; run: (b: Budget) => Year; change: (b: Budget, on: string[]) => Budget; need: (b: Budget, floor: number) => number; payoff: (b: Budget, extra: number, how: string) => { months: number | null; interest: number | null } };
 
 describe("life budget", () => {
   const E = engine<Life>("life-budget", "BudgetEngine"), family = E.sample();
@@ -139,6 +157,15 @@ describe("life budget", () => {
     expect(after(more)).toBeGreaterThan(-0.01); expect(after(more - 1)).toBeLessThan(0);
     expect(E.payoff({ ...family, debts: [{ id: "x", balance: 10000, rate: 0.24, pay: 150 }] }, 0, "as_is").months).toBeNull();
     const dear = E.payoff(family, 300, "avalanche"), small = E.payoff(family, 300, "snowball"); expect(dear.interest!).toBeLessThanOrEqual(small.interest!);
+  });
+  it("the most to spend is exact with the months' timing counted, and next month starts from where this one ended", () => {
+    const living = (amount: number) => E.run({ ...family, spend: [{ id: "x", amount }] }).low.balance, most = E.run(family).most;
+    expect(living(Math.floor(most * 100) / 100)).toBeGreaterThanOrEqual(0); expect(living(most + 0.02)).toBeLessThan(0);
+    const year = E.run(family), later = E.run(E.roll(family, 5)); expect(later.months.slice(0, 7).map(month => month.balance)).toEqual(year.months.slice(5).map(month => month.balance));
+  });
+  it("reads an amount one way or not at all", () => {
+    expect(["2,500", "٢٬٥٠٠", "2.500", "2500.50", "1.250,75", "٣٠٠ ريال"].map(E.amount)).toEqual([2500, 2500, 2500, 2500.5, 1250.75, 300]);
+    expect(["5k", "1.2.3", "1,23,456", "-5", "", "0,500"].map(E.amount)).toEqual([null, null, null, null, null, null]);
   });
   it("the store's picture shows its figures", () => {
     expect(figures("LIFE_BUDGET")).toEqual([[], ["trip"], ["trip", "eat"]].map(on => whole(E.run(E.change(family, on)).low.balance)));
@@ -550,8 +577,8 @@ describe("Profit Lens' picture", () => {
   it("shows the figures the open example works out from the boxes it opens with", () => {
     const steps = [order(false, false), order(true, false), order(true, true)].map(input => E.compute(input).profit);
     expect(figures("PROFIT_LENS")).toEqual(steps.map(String));
-    // the month is the unrounded profit per order times the orders, as the tool works it out (live check 2026-12-25: the picture said 2,745, the tool 2,744)
-    expect(STAGES.PROFIT_LENS.verdict.text.en).toContain(`keep ${steps[2]}, which is ${whole(E.compute(order(true, true)).profitRaw * box("orders"))} a month from ${box("orders")} orders`);
+    // the month is the unrounded profit per order times the orders, as the tool works it out (live check 2026-12-25: the picture said 2,745, the tool 2,744; "about", because 9.15 times 300 reads 2,745)
+    expect(STAGES.PROFIT_LENS.verdict.text.en).toContain(`keep ${steps[2]}, which is about ${whole(E.compute(order(true, true)).profitRaw * box("orders"))} a month from ${box("orders")} orders`);
   });
   // coordinator, 2026-12-25: the frozen version 2026-12-24a passed its 50 hidden cases, so the page takes typed figures; it is not sold yet (SALE_HELD)
   it("is open to typed figures, read by the kit's shared reader, and its full version leads to the form, never to a purchase section", () => {

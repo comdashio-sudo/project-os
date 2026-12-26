@@ -1,0 +1,22 @@
+/* The store's three ways (owner 2026-12-25): one colour each on the shared navy frame (liveShift.css): self the aqua of the tools, done the amber of the
+   services, auto a sky blue (no indigo: owner 2026-12-22). Contrast of each colour on --sl-deep is above 7:1. */
+.sp-path,.sp-head{--sp:var(--dashio-aqua)}
+.sp-path[data-path=done],.sp-head[data-path=done]{--sp:var(--sl-amber)}
+.sp-path[data-path=auto],.sp-head[data-path=auto]{--sp:#6FC3FF}
+.sp-choose{margin-top:28px}
+.sp-choose-title{margin:0 0 12px;font:700 18px var(--sl-display);color:#fff}
+.sp-choose-title span{display:block;margin-top:4px;font:400 15px var(--sl-display);color:var(--sl-mute)}
+.sp-choose ul{display:grid;gap:12px;margin:0;padding:0;list-style:none;grid-template-columns:minmax(0,1fr)}
+@media (min-width:900px){.sp-choose ul{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.sp-path{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"icon text" "icon count";align-items:start;gap:4px 14px;height:100%;padding:16px 18px;border-radius:18px;
+  background:var(--sl-deep);border:1px solid var(--sl-line);border-inline-start:4px solid var(--sp);color:#fff;text-decoration:none;transition:border-color .15s,background .15s}
+.sp-path:hover,.sp-path:focus-visible{background:var(--sl-plane);border-color:var(--sp)}
+.sp-path .sp-icon{grid-area:icon}
+.sp-path-text{grid-area:text;display:flex;flex-direction:column;gap:4px}
+.sp-path-text b{font:800 19px var(--sl-display);color:var(--sp)}
+.sp-path-text span{color:var(--sl-soft);font-size:14.5px;line-height:1.6}
+.sp-path-count{grid-area:count;margin-top:4px;font-size:13.5px;font-weight:700;color:var(--sl-mute)}
+.sp-icon{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:color-mix(in srgb,var(--sp) 16%,transparent);color:var(--sp);flex:none}
+.sp-part{scroll-margin-top:84px;padding-top:56px}
+.sp-head{display:flex;align-items:flex-start;gap:14px;padding-bottom:8px}
+.sp-head .sl-h2{color:var(--sp)}

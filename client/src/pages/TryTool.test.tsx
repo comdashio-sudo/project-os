@@ -11,6 +11,7 @@ vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: "
 vi.mock("wouter", () => ({ Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a>, useParams: () => ({ slug: state.slug }), useLocation: () => ["/try", () => undefined] }));
 // the checkout card has its own test (CheckoutPanel.test.tsx); here it only has to appear while a trial is open
 vi.mock("@/components/store/CheckoutPanel", () => ({ CheckoutPanel: ({ sku }: { sku: string }) => <section data-checkout={sku} /> }));
+vi.mock("@/components/store/StoreInvoices", () => ({ StoreInvoices: ({ intentId }: { intentId?: string }) => <section data-store-invoices={intentId ?? "all"} /> }));
 vi.mock("@/lib/trpc", () => ({ trpc: { storeCommerce: { rate: { useMutation: () => ({ mutate: () => undefined, isPending: false, isError: false }) } }, productTrials: {
   access: { useQuery: () => ({ data: state.access, refetch: state.refetch, isLoading: false, isError: false, error: null, status: "success" }) },
   registerIdentity: { useMutation: () => ({ mutate: (input: unknown) => state.register(input), isPending: false, error: null }) },
@@ -48,7 +49,7 @@ describe("the trial screen of a tool (D126)", () => {
     expect(container.querySelector("[data-countdown]")?.textContent).toMatch(/2[45]:\d\d/);
     expect(screen.getByText("التصدير: مقفل")).toBeTruthy();
     expect(screen.getByText("المعاينة: مفتوح")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "افتح الأداة وارفع ملفك" }).getAttribute("href")).toBe("/zero-data-entry/try");
+    expect(screen.getByRole("link", { name: "افتح الأداة وارفع ملفك" }).getAttribute("href")).toBe("/zero-data-entry/xml"); // the tool's screen is now the e-invoice month checker (coordinator, 2026-12-25)
   });
 
   it("says plainly when the trial is over and that nothing was charged", () => {
@@ -56,6 +57,20 @@ describe("the trial screen of a tool (D126)", () => {
     render(<TryTool />);
     expect(screen.getByRole("status").textContent).toContain("لم يُخصم شيء");
     expect(screen.queryByRole("link", { name: "افتح الأداة وارفع ملفك" })).toBeNull();
+  });
+
+  it("tells a used-up collections trial apart from an ended week, and offers no price or payment in either (coordinator, 2026-12-25)", () => {
+    state.slug = "collections";
+    state.access = { state: "trial_limit_reached", trialEndsAt: new Date(Date.now() + 86_400_000).toISOString(), allowed: locked, reviewRequired: false };
+    const used = render(<TryTool />);
+    expect(screen.getByRole("status").textContent).toContain("استعملت كل قراءات التجربة");
+    expect(screen.getByRole("status").textContent).not.toContain("انتهى أسبوع");
+    expect(used.container.querySelector("[data-checkout]")).toBeNull();
+    used.unmount();
+    state.access = { state: "trial_expired", trialEndsAt: new Date(Date.now() - 1000).toISOString(), allowed: locked, reviewRequired: false };
+    const ended = render(<TryTool />);
+    expect(screen.getByRole("status").textContent).toContain("انتهى أسبوع التجربة");
+    expect(ended.container.querySelector("[data-checkout]")).toBeNull();
   });
 
   // owner, 2026-12-24: free access opened by his code is «paid» for the tools, and this page says it is free and when it ends
@@ -94,5 +109,20 @@ describe("the trial screen of a tool (D126)", () => {
     state.slug = "nothing";
     render(<TryTool />);
     expect(screen.getByRole("alert").textContent).toBe("هذه الأداة غير موجودة.");
+  });
+
+  it("shows a paid month's end, and after it «the period ended, renew» with the renewal checkout (owner, 2026-12-23: «لا يُجدَّد تلقائياً»)", () => {
+    const all = { ...locked, preview: true, export: true };
+    state.access = { state: "paid", trialEndsAt: null, allowed: all, reviewRequired: false, paidUntil: "2027-01-23T10:00:00.000Z", subscriptionEnded: false } as never;
+    const paid = render(<TryTool />);
+    expect(paid.container.querySelector("[data-paid-until]")?.textContent).toContain("اشتراكك ساري حتى");
+    expect(paid.container.querySelector("[data-store-invoices]")).not.toBeNull(); // the buyer's invoices beside the paid tool
+    expect(paid.container.querySelector("[data-subscription-ended]")).toBeNull();
+    paid.unmount();
+    state.access = { state: "trial_expired", trialEndsAt: "2026-12-10T10:00:00.000Z", allowed: locked, reviewRequired: false, paidUntil: "2027-01-23T10:00:00.000Z", subscriptionEnded: true } as never;
+    const ended = render(<TryTool />);
+    expect(ended.container.querySelector("[data-subscription-ended]")?.textContent).toContain("انتهت المدة، جدّد");
+    expect(ended.container.querySelector("[data-subscription-ended]")?.textContent).toContain("ما حفظته سابقاً يبقى لك");
+    expect(ended.container.querySelector("[data-checkout]")).not.toBeNull();
   });
 });

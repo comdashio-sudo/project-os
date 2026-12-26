@@ -121,11 +121,17 @@ jobs:
         env:
           BOOTSTRAP_STATE: ${{ runner.temp }}/release-state.json
         run: node --import tsx scripts/bootstrap/run.ts direct
+      - name: 1b. Row counts of every table before the migrations (counts stay in the job; the log names none)
+        if: steps.scope.outputs.deploy == 'true'
+        run: node scripts/ci/row-counts.mjs snapshot "$RUNNER_TEMP/row-counts.json"
       - name: 2. Apply the migrations and prove the restricted role
         if: steps.scope.outputs.deploy == 'true'
         run: |
           set -o pipefail
           node --import tsx scripts/predeploy.mjs 2>&1 | tee "$RUNNER_TEMP/migrate.log"
+      - name: 2c. Row counts after the migrations (fails if an existing table lost rows; production keeps its previous release)
+        if: steps.scope.outputs.deploy == 'true'
+        run: node scripts/ci/row-counts.mjs compare "$RUNNER_TEMP/row-counts.json"
       - name: 2b. verify-db-security (read-only)
         if: steps.scope.outputs.deploy == 'true'
         run: |

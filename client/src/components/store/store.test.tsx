@@ -4,7 +4,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const state = vi.hoisted(() => ({ storefront: null as unknown, quote: null as unknown, mutate: vi.fn(), language: "ar" as "ar" | "en", mode: "test" as "test" | "contact" }));
+const state = vi.hoisted(() => ({ storefront: null as unknown, quote: null as unknown, mutate: vi.fn(), cardMutate: vi.fn(), language: "ar" as "ar" | "en", mode: "test" as "test" | "contact" | "moyasar", bank: null as null | { iban: string; holder: string; bankName: string | null } }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: state.language, isArabic: state.language === "ar" }) }));
 const leadMutation = vi.hoisted(() => ({ mutate: vi.fn(), isPending: false, isSuccess: false, error: null as null | { message: string } }));
 vi.mock("@/lib/trpc", () => ({ trpc: { storeCommerce: { lead: { useMutation: () => leadMutation },
@@ -12,11 +12,12 @@ vi.mock("@/lib/trpc", () => ({ trpc: { storeCommerce: { lead: { useMutation: () 
   quote: { useQuery: () => ({ data: state.quote, refetch: vi.fn() }) },
   paymentMode: { useQuery: () => ({ data: { mode: state.mode } }) },
   testCheckout: { useMutation: () => ({ mutate: state.mutate, isPending: false, data: undefined, error: null }) },
+  moyasarStart: { useMutation: () => ({ mutate: state.cardMutate, isPending: false, data: undefined, error: null }) },
 } } }));
 import { StorePrices } from "./StorePrices";
 import { CheckoutPanel } from "./CheckoutPanel";
 
-afterEach(() => { cleanup(); state.mutate.mockClear(); state.language = "ar"; state.mode = "test"; });
+afterEach(() => { cleanup(); state.mutate.mockClear(); state.cardMutate.mockClear(); state.language = "ar"; state.mode = "test"; state.bank = null; });
 
 describe("the store's prices and checkout (D126-STORE)", () => {
   it("shows the server's price before VAT with its VAT, and an offer with the original price struck through and the seats left", () => {
@@ -75,5 +76,27 @@ describe("the store's prices and checkout (D126-STORE)", () => {
     expect(container.querySelector('[data-bank], [data-iban], [data-cta="copy-iban"]')).toBeNull();
     expect(container.textContent).not.toMatch(/SA84|آيبان|IBAN|شركة اختبار/);
     expect(container.querySelector('[data-payment="contact"] [data-lead-form]')).toBeTruthy();
+  });
+  it("with Moyasar set up here, the button opens the card payment with the server's quote and never records a test purchase (owner's P0 order 2026-12-22)", async () => {
+    state.language = "en";
+    state.mode = "moyasar";
+    state.quote = { sku: "DOCS_EMPLOYEE", unit: "month", listHalalas: 9900, discountHalalas: 0, netHalalas: 9900, vatHalalas: 1485, totalHalalas: 11385, offer: null, needsIdentityForOffers: false, codeRejected: false };
+    const { container } = render(<CheckoutPanel sku="DOCS_EMPLOYEE" onBought={() => undefined} />);
+    expect(container.querySelector('[data-cta="test-checkout"]')).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: /Pay by card/ }));
+    expect(state.cardMutate).toHaveBeenCalledWith({ sku: "DOCS_EMPLOYEE", code: null, consent: false });
+    expect(state.mutate).not.toHaveBeenCalled();
+  });
+  it("says beside the card button that there is no refund after the first use, with the policy's link, only when card payment is on (owner, 2026-12-23)", () => {
+    state.language = "en";
+    state.quote = { sku: "DOCS_EMPLOYEE", unit: "month", listHalalas: 9900, discountHalalas: 0, netHalalas: 9900, vatHalalas: 1485, totalHalalas: 11385, offer: null, needsIdentityForOffers: false, codeRejected: false };
+    state.mode = "moyasar";
+    const card = render(<CheckoutPanel sku="DOCS_EMPLOYEE" onBought={() => undefined} />);
+    const line = card.container.querySelector("[data-no-refund]") as HTMLElement;
+    expect(line.textContent).toContain("No refund after the first use");
+    expect(line.querySelector('a[href="/policies"]')).toBeTruthy();
+    card.unmount();
+    state.mode = "test";
+    expect(render(<CheckoutPanel sku="DOCS_EMPLOYEE" onBought={() => undefined} />).container.querySelector("[data-no-refund]")).toBeNull();
   });
 });

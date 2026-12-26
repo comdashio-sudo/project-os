@@ -27,6 +27,7 @@ describe("collections plan against the server's engine", () => {
       const b = collectionsPlan(items.map(i => ({ id: i.id, kind: "invoice", number: i.num, debtor: i.who, email: null, phone: null, issueDate: null, dueDate: i.due, amount: i.v, paid: 0, currency: "SAR", government: false, submittedDate: null, row: 1 })) as any, theirs as any, { today: day });
       const sorted = (l: any[]) => l.sort((x, y) => (x[0] < y[0] ? -1 : 1));
       expect(sorted(a.customers.map((c: any) => [c.who, c.open, c.overdue, c.stage, c.next, c.decide, Object.values(c.ages)]))).toEqual(sorted(b.debtors.map(d => [d.debtor, d.open, d.overdue, d.stage, d.nextReminder, d.needsDecision, Object.values(d.buckets)])));
+      expect(sorted(a.remind.map((c: any) => [c.who, c.asked]))).toEqual(sorted(b.board.remind.map(r => [r.debtor, r.amount]))); // and both ask for the same money: what is late
       n += a.customers.length;
     }
     expect(n).toBeGreaterThan(2000);
@@ -38,6 +39,15 @@ describe("collections plan: letters and the next file", () => {
   it("writes the day in words and keeps the number apart from the amount", () => {
     const c = P.today(ledger([item("Alpha", "INV-1", 1000, "2026-11-05")]), day).remind[0];
     expect(P.letter(c, "ar", "مثال", day).body).toContain("الفاتورة INV-1 بمبلغ 1,000.00 ريال، مستحقة منذ 5 نوفمبر 2026"); expect(P.letter(c, "en", "Example", day).body).toContain("Invoice INV-1: SAR 1,000.00, due 5 November 2026 (52 days ago)");
+  });
+  it("asks only for what is late, at every stage and after any reminders; what is near is told apart, and what is far is left out", () => {
+    const voices = new Set<string>();
+    for (const late of [1, 5, 33, 69]) for (const ahead of [0, 1, 3, 4, 14]) for (const sent of [[], ["polite"], ["polite", "firm"]]) for (const lang of ["ar", "en"]) {
+      const l = ledger([item("Alpha", "INV-1", 57160, P.addDays(day, -late)), item("Alpha", "INV-2", 24840, P.addDays(day, ahead))], sent.map((stage, i) => ({ type: "reminded", group: "alpha|SAR", stage, date: P.addDays(day, i * 7 - 30) })));
+      const m = P.letter(P.today(l, day).customers[0], lang, "", day), [asks, near = ""] = m.body.split(/ولم يحن موعد|Not due yet/), said = `${late} late, ${ahead} ahead, ${sent.length} sent, ${lang}`;
+      voices.add(m.voice); expect(m.subject, said).toContain("57,160.00"); expect(asks, said).toMatch(/(المطلوب|Total): (SAR )?57,160\.00/); expect(m.body, said).not.toContain("82,000"); expect(asks, said).not.toContain("INV-2"); expect(near.includes("INV-2"), said).toBe(ahead <= 3);
+    }
+    expect([...voices].sort()).toEqual(["final", "firm", "first", "polite", "very"]);
   });
   it("a first message never claims an earlier one and is never called final, however late", () => {
     const m = P.letter(P.today(ledger([item("Alpha", "1", 1000, "2026-06-01")]), day).remind[0], "en", "", day); expect(m.voice).toBe("very"); expect(m.body).not.toMatch(/final|earlier reminder/i);

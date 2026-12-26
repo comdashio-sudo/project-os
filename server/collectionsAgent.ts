@@ -177,6 +177,7 @@ export async function previewCollections(input: CollectionsInput) {
   const read = await readSources(input, today);
   // the timer starts at the first successful import, not at sign-up and not on a file that gave nothing
   if (access.state === "none" && read.items.length > 0) access = await provider!.startTrial({ userId: input.userId, product: COLLECTIONS_PRODUCT, now });
+  else if (access.state === "paid" && read.items.length > 0) await provider?.recordUse?.({ userId: input.userId, product: COLLECTIONS_PRODUCT, now }); // the first use of what was bought (drizzle/0087)
   return { access: accessOut(access), import: { imported: read.items.length, skipped: read.skipped, files: read.files }, plan: read.items.length ? planView(read.items, input.events ?? [], today, input.sender ?? "") : null };
 }
 
@@ -227,6 +228,7 @@ export async function exportCollections(input: CollectionsInput & { language?: "
   const today = riyadhDay(now);
   const read = await readSources(input, today);
   if (!read.items.length) throw refuse("BAD_REQUEST", "PROJECT_OS_COLLECTIONS_NOTHING_IMPORTED");
+  await provider?.recordUse?.({ userId: input.userId, product: COLLECTIONS_PRODUCT, now });
   const plan = collectionsPlan(read.items, input.events ?? [], { today, sender: input.sender ?? "" });
   const w = input.language === "ar" ? BOOK.ar : BOOK.en;
   const book = new ExcelJS.Workbook();
