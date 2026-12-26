@@ -127,7 +127,7 @@ export const SERVICE_PAGES: Record<string, ServicePage> = {
   },
   APPS_SCRIPT_TASK: {
     purpose: w("مهمة واحدة في Google Sheets تعيدها بيدك كل يوم.", "One job in Google Sheets that you repeat by hand every day.", "Google Sheets کا ایک کام جو آپ روز ہاتھ سے دہراتے ہیں۔"),
-    gets: [w("سكربت ينفذ المهمة: إرسال تقرير بالبريد، أو دمج ملفات، أو نسخ بيانات بين جداول", "A script that does the job: e-mailing a report, merging files or copying data between sheets", "کام کرنے والا اسکرپٹ: رپورٹ ای میل کرنا، فائلیں ملانا یا شیٹس میں ڈیٹا نقل کرنا"), w("يعمل على حسابك في Google", "It runs in your own Google account", "آپ کے اپنے Google اکاؤنٹ پر چلتا ہے")],
+    gets: [w("سكربت ينفذ المهمة: إرسال تقرير بالبريد، أو دمج ملفات، أو نسخ بيانات بين جداول", "A script that does the job: e-mailing a report, merging files or copying data between sheets", "کام کرنے والا اسکرپٹ: رپورٹ ای میل کرنا، فائلیں ملانا یا شیٹس میں ڈیٹا نقل کرنا"), w("يعمل على حسابك في Google، ونجرّبه على نسخة من ملفك قبل أن تستخدمه", "It runs in your own Google account, tested on a copy of your file before you use it", "آپ کے اپنے Google اکاؤنٹ پر چلتا ہے، اور استعمال سے پہلے آپ کی فائل کی نقل پر آزمایا جاتا ہے")],
     needs: [w("وصف المهمة خطوة بخطوة", "The job described step by step", "کام کی مرحلہ وار تفصیل"), w("نسخة من الجداول بلا بيانات حساسة", "A copy of the sheets without sensitive data", "شیٹس کی نقل، حساس ڈیٹا کے بغیر")],
     outside: w("أكثر من مهمة واحدة.", "More than one job.", "ایک سے زیادہ کام۔"),
   },
