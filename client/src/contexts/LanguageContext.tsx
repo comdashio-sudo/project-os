@@ -18,8 +18,10 @@ const LanguageContext = createContext<LanguageContextValue | null>(null);
 /** The language a ?lang= link opened this tab's visit in (sessionStorage). */
 export const VISIT_LANGUAGE_KEY = "project-os-visit-language";
 
-export function LanguageProvider({ children }: { children: React.ReactNode }) {
+/** `drawnIn`: the language a page is drawn in at build time (client/src/ssr/storeEntry.tsx), where there is no address and no stored choice to read. */
+export function LanguageProvider({ children, drawnIn }: { children: React.ReactNode; drawnIn?: Language }) {
   const [language, setLanguageState] = useState<Language>(() => {
+    if (drawnIn) return drawnIn;
     const requested = new URLSearchParams(window.location.search).get("lang");
     // a link that names a language (a search result in English or Urdu, a shared ?lang= link) holds for the rest of the visit in this tab, so a reload or
     // the next page opened from it stays in that language (coordinator, 2026-12-24); it is not the device's choice, so nothing goes into localStorage
