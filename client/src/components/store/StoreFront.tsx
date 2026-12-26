@@ -9,6 +9,7 @@ import { searchStore } from "@shared/storeSearch";
 import { AI_SERVICES, STORE_SERVICES, aiServicePath, servicePath, workingDays, type AiState } from "@shared/storeServices";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
+import { LeadForm } from "./LeadForm";
 import { storeMoney, storeVat } from "./money";
 import { SALES_ORDER, buildOffers, offerPath, shownInStore, stateOf, type OfferState } from "./offers";
 import "./storeFront.css";
@@ -58,36 +59,36 @@ function priceOf(item: FrontItem, rows: readonly Row[]) {
 
 const words = (language: Language) => pickLanguage(language, {
   ar: {
-    brand: "DASHIO", title: "أنجز أكثر. في وقت أقل.", line: "لأصحاب المحلات والمحاسبين والمهندسين: فواتير تُفحص، وملفات تتحول إلى Excel، وتقارير وجداول تُنجز لك، بسعر واضح.",
+    title: "أنجز أكثر. في وقت أقل.", line: "لأصحاب المحلات والمحاسبين والمهندسين: فواتير تُفحص، وملفات تتحول إلى Excel، وتقارير وجداول تُنجز لك، بسعر واضح.",
     ask: "ماذا تريد أن تنجز اليوم؟", askHint: "مثلاً: فواتير، راتب، ملف PDF…", discover: "اكتشف الحلول", order: "اطلب خدمة",
-    results: (n: number) => (n === 1 ? "حل واحد يطابق بحثك" : n === 2 ? "حلان يطابقان بحثك" : `${n} ${n <= 10 ? "حلول تطابق" : "حلاً يطابق"} بحثك`), none: "لم نجد حلاً بهذا الاسم بعد.", noneAsk: "اكتب لنا ما تحتاجه", all: "كل النتائج",
+    results: (n: number) => (n === 1 ? "حل واحد يطابق بحثك" : n === 2 ? "حلان يطابقان بحثك" : `${n} ${n <= 10 ? "حلول تطابق" : "حلاً يطابق"} بحثك`), none: "لم نجد حلاً بهذا الاسم بعد.", noneAsk: "اطلب أداتك", all: "كل النتائج",
     needsTitle: "تسوق حسب احتياجك", needsLine: "اختر القسم الذي يخص عملك. العدد هو ما فيه اليوم فعلاً.", count: (n: number) => (n === 1 ? "حل واحد" : n === 2 ? "حلان" : `${n} ${n <= 10 ? "حلول" : "حلاً"}`), held: (open: number, all: number) => (open === 0 ? `${all} على مثال` : (open === 1 ? "واحد مفتوح الآن" : `${open} مفتوحة الآن`)), more: (n: number) => `و${n} غيرها`,
     every: "كل الطرق", close: "إغلاق القسم",
-    nowTitle: "اطلبها أو جرّبها الآن", illustrative: "تصميم توضيحي", proofAlt: "عينة حقيقية: ورقة ممسوحة، وبجانبها الجدول نفسه في Excel", sampleOf: (name: string) => `عينة حقيقية من ${name}`, orderToday: "خدمة تُطلب اليوم", nowServices: "خدمات تُطلب اليوم", nowTools: "أدوات مفتوحة للتجربة", allServices: "كل الخدمات", allTools: "كل الأدوات",
+    customTitle: "اطلب أداتك", customLine: "لا تجد ما تحتاجه؟ صِف لنا عملك، فنبني أداتك ونراجعها بأنفسنا قبل أن نسلّمها لك.", nowTitle: "اطلبها أو جرّبها الآن", illustrative: "تصميم توضيحي", proofAlt: "عينة حقيقية: ورقة ممسوحة، وبجانبها الجدول نفسه في Excel", sampleOf: (name: string) => `عينة حقيقية من ${name}`, orderToday: "خدمة تُطلب اليوم", nowServices: "خدمات تُطلب اليوم", nowTools: "أدوات مفتوحة للتجربة", allServices: "كل الخدمات", allTools: "كل الأدوات",
     withVat: "شامل الضريبة", beforeVat: (money: string) => `${money} قبل الضريبة`, request: "اطلب الخدمة", tryIt: "جرّبها مجاناً", tryOwn: "جرّب على ملفك", tryNumbers: "جرّب على أرقامك", signTry: "سجّل وجرّب", seeExample: "شاهد المثال", details: "التفاصيل", whenOpen: "سعرها عند فتح البيع",
     states: { ready: "جاهز", open: "مفتوح للتجربة", trial: "تجريبي", choices: "تجريبي", testing: "قيد الاختبار", request: "يُطلب اليوم", preview: "معاينة", soon: "قيد التطوير", quote: "بعرض سعر" } as Record<string, string>,
     kinds: { tool: "أداة", agent: "موظف رقمي", platform: "منصة شركات", service: "خدمة", ai: "خدمة ذكاء" } as Record<Kind, string>,
     lang: "اللغة", menu: { solutions: "الحلول", services: "الخدمات", companies: "للشركات", open: "القائمة" },
   },
   en: {
-    brand: "DASHIO", title: "Get more done. In less time.", line: "For shop owners, accountants and engineers: invoices checked, files turned into Excel, reports and schedules done for you, at a clear price.",
+    title: "Get more done. In less time.", line: "For shop owners, accountants and engineers: invoices checked, files turned into Excel, reports and schedules done for you, at a clear price.",
     ask: "What do you want to get done today?", askHint: "e.g. invoices, salary, a PDF file…", discover: "Explore solutions", order: "Order a service",
-    results: (n: number) => `${n} ${n === 1 ? "solution matches" : "solutions match"} your search`, none: "No solution by that name yet.", noneAsk: "Tell us what you need", all: "All results",
+    results: (n: number) => `${n} ${n === 1 ? "solution matches" : "solutions match"} your search`, none: "No solution by that name yet.", noneAsk: "Ask for your tool", all: "All results",
     needsTitle: "Shop by what you need", needsLine: "Pick the section for your work. The count is what it really holds today.", count: (n: number) => `${n} ${n === 1 ? "solution" : "solutions"}`, held: (open: number, all: number) => (open === 0 ? `${all} on examples` : `${open} open now`), more: (n: number) => `and ${n} more`,
     every: "Every way", close: "Close section",
-    nowTitle: "Order or try today", illustrative: "Illustrative design", proofAlt: "A real sample: a scanned page, and the same table in Excel beside it", sampleOf: (name: string) => `A real sample of ${name}`, orderToday: "A service to order today", nowServices: "Services you can order today", nowTools: "Tools open to try", allServices: "All services", allTools: "All tools",
+    customTitle: "Ask for your tool", customLine: "Not finding what you need? Describe your work, and we build your tool and check it ourselves before we hand it over.", nowTitle: "Order or try today", illustrative: "Illustrative design", proofAlt: "A real sample: a scanned page, and the same table in Excel beside it", sampleOf: (name: string) => `A real sample of ${name}`, orderToday: "A service to order today", nowServices: "Services you can order today", nowTools: "Tools open to try", allServices: "All services", allTools: "All tools",
     withVat: "with VAT", beforeVat: (money: string) => `${money} before VAT`, request: "Order the service", tryIt: "Try it free", tryOwn: "Try it on your file", tryNumbers: "Try it on your numbers", signTry: "Sign up and try", seeExample: "See the example", details: "Details", whenOpen: "Price when sale opens",
     states: { ready: "Ready", open: "Open to try", trial: "On trial", choices: "On trial", testing: "Being tested", request: "Order today", preview: "Preview", soon: "In development", quote: "On quote" } as Record<string, string>,
     kinds: { tool: "Tool", agent: "Digital employee", platform: "Company platform", service: "Service", ai: "AI service" } as Record<Kind, string>,
     lang: "Language", menu: { solutions: "Solutions", services: "Services", companies: "For companies", open: "Menu" },
   },
   ur: {
-    brand: "DASHIO", title: "زیادہ کام، کم وقت میں۔", line: "دکان داروں، اکاؤنٹنٹس اور انجینئرز کے لیے: انوائسز کی جانچ، فائلیں Excel میں، رپورٹس اور شیڈول تیار، واضح قیمت پر۔",
+    title: "زیادہ کام، کم وقت میں۔", line: "دکان داروں، اکاؤنٹنٹس اور انجینئرز کے لیے: انوائسز کی جانچ، فائلیں Excel میں، رپورٹس اور شیڈول تیار، واضح قیمت پر۔",
     ask: "آج آپ کیا مکمل کرنا چاہتے ہیں؟", askHint: "مثلاً: انوائسز، تنخواہ، PDF فائل…", discover: "حل دیکھیں", order: "سروس منگوائیں",
-    results: (n: number) => `${n} حل آپ کی تلاش سے ملتے ہیں`, none: "اس نام سے ابھی کوئی حل نہیں۔", noneAsk: "ہمیں اپنی ضرورت لکھیں", all: "تمام نتائج",
+    results: (n: number) => `${n} حل آپ کی تلاش سے ملتے ہیں`, none: "اس نام سے ابھی کوئی حل نہیں۔", noneAsk: "اپنا ٹول منگوائیں", all: "تمام نتائج",
     needsTitle: "اپنی ضرورت کے مطابق خریدیں", needsLine: "اپنے کام کا حصہ چنیں۔ تعداد وہ ہے جو آج واقعی اس میں ہے۔", count: (n: number) => `${n} حل`, held: (open: number, all: number) => (open === 0 ? `${all} مثال پر` : `${open} ابھی کھلے`), more: (n: number) => `اور ${n} مزید`,
     every: "تمام طریقے", close: "حصہ بند کریں",
-    nowTitle: "آج منگوائیں یا آزمائیں", illustrative: "وضاحتی ڈیزائن", proofAlt: "اصل نمونہ: اسکین شدہ صفحہ، اور ساتھ وہی جدول Excel میں", sampleOf: (name: string) => `${name} کا اصل نمونہ`, orderToday: "آج منگوائی جانے والی سروس", nowServices: "آج منگوائی جانے والی خدمات", nowTools: "آزمانے کے لیے کھلے ٹولز", allServices: "تمام خدمات", allTools: "تمام ٹولز",
+    customTitle: "اپنا ٹول منگوائیں", customLine: "جو چاہیے نہیں مل رہا؟ اپنا کام بتائیں، ہم آپ کا ٹول بنائیں گے اور حوالے کرنے سے پہلے خود جانچیں گے۔", nowTitle: "آج منگوائیں یا آزمائیں", illustrative: "وضاحتی ڈیزائن", proofAlt: "اصل نمونہ: اسکین شدہ صفحہ، اور ساتھ وہی جدول Excel میں", sampleOf: (name: string) => `${name} کا اصل نمونہ`, orderToday: "آج منگوائی جانے والی سروس", nowServices: "آج منگوائی جانے والی خدمات", nowTools: "آزمانے کے لیے کھلے ٹولز", allServices: "تمام خدمات", allTools: "تمام ٹولز",
     withVat: "ٹیکس سمیت", beforeVat: (money: string) => `${money} ٹیکس سے پہلے`, request: "سروس منگوائیں", tryIt: "مفت آزمائیں", tryOwn: "اپنی فائل پر آزمائیں", tryNumbers: "اپنے اعداد پر آزمائیں", signTry: "سائن اپ کر کے آزمائیں", seeExample: "مثال دیکھیں", details: "تفصیل", whenOpen: "فروخت کھلنے پر قیمت",
     states: { ready: "تیار", open: "آزمانے کے لیے کھلا", trial: "آزمائشی", choices: "آزمائشی", testing: "زیرِ جانچ", request: "آج منگوائیں", preview: "پیش نظارہ", soon: "زیرِ تیاری", quote: "قیمت کی پیشکش پر" } as Record<string, string>,
     kinds: { tool: "ٹول", agent: "ڈیجیٹل ملازم", platform: "کمپنی پلیٹ فارم", service: "سروس", ai: "AI سروس" } as Record<Kind, string>,
@@ -183,10 +184,39 @@ export function FrontSearch({ items, rows }: { items: readonly FrontItem[]; rows
             <p className="sf-results-head">{t.results(hits.length)}</p>
             <ul className="sf-list">{shown.map(item => <ItemRow key={item.id} item={item} rows={rows} language={language} />)}</ul>
             {hits.length > 5 && !all ? <button type="button" className="sf-more" onClick={() => setAll(true)}>{t.all} ({hits.length})</button> : null}
-          </> : <p className="sf-results-head">{t.none} <a href="#store-lead" data-cta="search-none">{t.noneAsk}</a></p>}
+          </> : <p className="sf-results-head">{t.none} <a href="#store-custom" data-cta="search-none" onClick={() => askForTool(query.trim())}>{t.noneAsk}</a></p>}
         </div>
       ) : null}
     </div>
+  );
+}
+
+/** «اطلب أداتك» (owner, 2026-12-23; row 16 of the owner's asks): a visitor who does not find what he needs describes his work and we build the tool. The
+ *  form is drawn only once it is opened, so the first load stays light; a search that finds nothing opens it with the visitor's words already written,
+ *  and the old links to /products#store-custom open it too. Its requests go where they always went: the store's lead form, product CUSTOM_TOOL. */
+/** The store's name over the title: a name, the same in every language. */
+const BRAND = "DASHIO";
+const CUSTOM_TOOL_EVENT = "dashio:custom-tool";
+const askForTool = (words: string) => window.dispatchEvent(new CustomEvent(CUSTOM_TOOL_EVENT, { detail: words }));
+export function CustomTool() {
+  const { language } = useLanguage();
+  const t = words(language);
+  const [open, setOpen] = useState(false);
+  const [asked, setAsked] = useState<string | undefined>(undefined);
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (window.location.hash === "#store-custom") { setOpen(true); window.setTimeout(() => ref.current?.scrollIntoView?.({ block: "start" }), 0); }
+    const onAsk = (event: Event) => { setAsked((event as CustomEvent<string>).detail || undefined); setOpen(true); window.setTimeout(() => ref.current?.scrollIntoView?.({ behavior: "smooth", block: "start" }), 0); };
+    window.addEventListener(CUSTOM_TOOL_EVENT, onAsk);
+    return () => window.removeEventListener(CUSTOM_TOOL_EVENT, onAsk);
+  }, []);
+  return (
+    <section id="store-custom" ref={ref} className="sl-sec sf-custom" aria-labelledby="store-custom-title" data-section="custom-tool"><div className="sl-wrap"><div className="sl-panel">
+      <h2 id="store-custom-title" className="sl-h2">{t.customTitle}</h2>
+      <p className="sl-h2-line">{t.customLine}</p>
+      {open ? <LeadForm key={asked ?? ""} product="CUSTOM_TOOL" compact heading="h3" forTool initialMessage={asked} />
+        : <div className="sl-ctas"><button type="button" className="sl-btn sl-btn-main" data-cta="custom-tool-open" onClick={() => setOpen(true)}>{t.customTitle}</button></div>}
+    </div></div></section>
   );
 }
 
@@ -256,7 +286,7 @@ export function FrontHero({ items, rows, children }: { items: readonly FrontItem
   return (
     <section className="sl-hero sf-hero" data-section="hero"><div className="sl-wrap">
       <div className="sf-hero-text">
-        <p className="sf-brandline" dir="ltr">{t.brand}</p>
+        <p className="sf-brandline" dir="ltr">{BRAND}</p>
         <h1 className="sl-h1 sf-h1">{t.title}</h1>
         <p className="sl-lead sf-lead">{t.line}</p>
         <FrontSearch items={items} rows={rows} />

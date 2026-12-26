@@ -7,7 +7,7 @@ import React, { useEffect, useState } from "react";
 import { Link } from "wouter";
 import { LeadForm } from "@/components/store/LeadForm";
 import { PathChooser } from "@/components/store/PathChooser";
-import { FrontHero, FrontMenu, NeedSections, NowStrip, availableNow, frontItems, usePriceRows, type FrontItem } from "@/components/store/StoreFront";
+import { CustomTool, FrontHero, FrontMenu, NeedSections, NowStrip, availableNow, frontItems, usePriceRows, type FrontItem } from "@/components/store/StoreFront";
 import type { StorePath } from "@shared/storePaths";
 import "./Products.store.css";
 import "@/components/store/liveShift.css";
@@ -86,6 +86,7 @@ export default function Products() {
         <section className="sl-sec sf-paths" data-section="paths"><div className="sl-wrap"><PathChooser counts={counts} onPick={setPath} /></div></section>
         <NeedSections items={items} rows={rows} path={path} setPath={setPath} />
         <NowStrip items={items} rows={rows} />
+        <CustomTool />
         <div className="sl-wrap">
           <section className="sl-sec" aria-label={t.whyTitle} data-section="why" style={{ paddingTop: 0 }}>
             <h2 className="sl-h2">{t.whyTitle}</h2>

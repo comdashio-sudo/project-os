@@ -52,10 +52,32 @@ describe("the store's front", () => {
     expect(found(search(container, "تطبيق معطل"))[0]).toBe("AI_APP_REPAIR");
     expect(found(search(container, "invoices"))).toContain("ZERO_DATA_ENTRY");
     expect(found(search(container, "تنخواہ"))).toEqual(["LIFE_BUDGET"]);
-    // nothing found leads to the form, never to an empty page
+    // nothing found leads to «اطلب أداتك», never to an empty page
     const none = search(container, "زززز");
     expect(none.getAttribute("data-results")).toBe("0");
-    expect(none.querySelector('[data-cta="search-none"]')?.getAttribute("href")).toBe("#store-lead");
+    expect(none.querySelector('[data-cta="search-none"]')?.getAttribute("href")).toBe("#store-custom");
+  });
+
+  // owner, 2026-12-23 (row 16 of his asks): «اطلب أداتك» stays on the front, drawn only once opened, and its requests go where they always went
+  it("«اطلب أداتك» opens from a search that found nothing with the visitor's words written in, and sends as CUSTOM_TOOL", () => {
+    const { container } = render(<Products />);
+    const custom = container.querySelector('[data-section="custom-tool"]') as HTMLElement;
+    expect(custom.id).toBe("store-custom");
+    expect(custom.querySelector('[data-lead-form="CUSTOM_TOOL"]')).toBeNull();
+    fireEvent.click(search(container, "ززز ققق").querySelector('[data-cta="search-none"]') as HTMLElement);
+    const form = custom.querySelector('[data-lead-form="CUSTOM_TOOL"]') as HTMLElement;
+    expect(form.querySelector("textarea")?.value).toBe("ززز ققق");
+    const [name, phone] = Array.from(form.querySelectorAll("input:not([name=website])")) as HTMLInputElement[];
+    fireEvent.change(name, { target: { value: "أحمد" } });
+    fireEvent.change(phone, { target: { value: "0500000000" } });
+    fireEvent.submit(form.querySelector("form") as HTMLFormElement);
+    expect(leadMutation.mutate).toHaveBeenCalledWith(expect.objectContaining({ product: "CUSTOM_TOOL", message: "ززز ققق", name: "أحمد" }));
+  });
+
+  it("the old link to /products#store-custom opens the form", () => {
+    window.history.replaceState(null, "", "/products#store-custom");
+    const { container } = render(<Products />);
+    expect(container.querySelector('#store-custom [data-lead-form="CUSTOM_TOOL"]')).toBeTruthy();
   });
 
   it("shows the nine sections with what is open now, never an empty section, and a way narrows them", () => {
