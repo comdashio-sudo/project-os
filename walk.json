@@ -1,0 +1,926 @@
+{
+ "pages": [
+  {
+   "size": "phone",
+   "url": "/",
+   "status": 200,
+   "ms": 21,
+   "err": [],
+   "bad": [],
+   "title": "الرئيسية | محمصة المثال",
+   "wide": 0,
+   "sticks": [],
+   "noImg": [],
+   "pale": [],
+   "covered": [],
+   "viewport": "width=device-width,initial-scale=1",
+   "english": [],
+   "text": "قهوة طازجة إلى بابك / محمّصة هذا الأسبوع، وتصلك من يومين إلى 4 أيام عمل. / تسوّق الآن",
+   "out": [
+    "https://wa.me/966500000119"
+   ]
+  },
+  {
+   "size": "phone",
+   "url": "/shop",
+   "status": 200,
+   "ms": 18,
+   "err": [],
+   "bad": [
+    "404 /img/missing-3.png"
+   ],
+   "title": "المنتجات | محمصة المثال",
+   "wide": 0,
+   "sticks": [],
+   "noImg": [
+    "ميزان قهوة رقمي /img/missing-3.png"
+   ],
+   "pale": [
+    [
+     "62 ريال",
+     1.5
+    ],
+    [
+     "118 ريال",
+     1.5
+    ],
+    [
+     "149 ريال",
+     1.5
+    ],
+    [
+     "189 ريال",
+     1.5
+    ],
+    [
+     "84 ريال",
+     1.5
+    ],
+    [
+     "27 ريال",
+     1.5
+    ]
+   ],
+   "covered": [
+    "الشحن",
+    "الاسترجاع",
+    "من نحن",
+    "واتساب"
+   ],
+   "viewport": "width=device-width,initial-scale=1",
+   "english": [],
+   "text": "المنتجات / قهوة إثيوبية 250 جم / 62 ريال / محمصة تنقيط سيراميك / 118 ريال / ميزان قهوة رقمي / 149 ريال / مطحنة يدوية / 189 ريال / أكواب زجاج مزدوج (قطعتان) / 84 ريال / فلاتر ورقية 100 حبة / 27 ريال / نفد",
+   "out": [
+    "https://wa.me/966500000119"
+   ]
+  },
+  {
+   "size": "phone",
+   "url": "/faq",
+   "status": 200,
+   "ms": 9,
+   "err": [],
+   "bad": [],
+   "title": "أسئلة شائعة | محمصة المثال",
+   "wide": 0,
+   "sticks": [],
+   "noImg": [],
+   "pale": [],
+   "covered": [],
+   "viewport": "width=device-width,initial-scale=1",
+   "english": [],
+   "text": "أسئلة شائعة / هل يمكنني الاسترجاع؟ / نعم، خلال 14 أيام من الاستلام للمنتجات غير المفتوحة. / كم الشحن؟ / 25 ريالاً لكل الطلبات.",
+   "out": [
+    "https://wa.me/966500000119"
+   ]
+  },
+  {
+   "size": "phone",
+   "url": "/contact",
+   "status": 200,
+   "ms": 8,
+   "err": [
+    "Cannot set properties of null (setting 'onsubmit')"
+   ],
+   "bad": [],
+   "title": "تواصل | محمصة المثال",
+   "wide": 0,
+   "sticks": [],
+   "noImg": [],
+   "pale": [],
+   "covered": [],
+   "viewport": "width=device-width,initial-scale=1",
+   "english": [],
+   "text": "تواصل / واتساب: +966 50 000 0110 / رسالتك / أرسل",
+   "out": [
+    "https://wa.me/966500000119"
+   ]
+  },
+  {
+   "size": "phone",
+   "url": "/cart",
+   "status": 200,
+   "ms": 11,
+   "err": [],
+   "bad": [],
+   "title": "السلة | محمصة المثال",
+   "wide": 0,
+   "sticks": [],
+   "noImg": [],
+   "pale": [],
+   "covered": [],
+   "viewport": "width=device-width,initial-scale=1",
+   "english": [],
+   "text": "السلة / المنتج\tالكمية\tالمبلغ / المجموع: 0 ريال / كود الخصم:  تطبيق / العرض: كود AHLAN يخصم 10%. / إتمام الطلب",
+   "out": [
+    "https://wa.me/966500000119"
+   ]
+  },
+  {
+   "size": "phone",
+   "url": "/shipping",
+   "status": 200,
+   "ms": 9,
+   "err": [],
+   "bad": [],
+   "title": "الشحن | محمصة المثال",
+   "wide": 0,
+   "sticks": [],
+   "noImg": [],
+   "pale": [],
+   "covered": [],
+   "viewport": "width=device-width,initial-scale=1",
+   "english": [],
+   "text": "الشحن / الشحن مجاني للطلبات فوق 100 ريال، و25 ريالاً لما دونها. / المدة من يومين إلى 4 أيام عمل.",
+   "out": [
+    "https://wa.me/966500000119"
+   ]
+  },
+  {
+   "size": "phone",
+   "url": "/refunds",
+   "status": 200,
+   "ms": 9,
+   "err": [],
+   "bad": [],
+   "title": "الاسترجاع | محمصة المثال",
+   "wide": 0,
+   "sticks": [],
+   "noImg": [],
+   "pale": [],
+   "covered": [],
+   "viewport": "width=device-width,initial-scale=1",
+   "english": [],
+   "text": "سياسة الاسترجاع / تسترجع المنتج غير المفتوح خلال 7 أيام من الاستلام.",
+   "out": [
+    "https://wa.me/966500000119"
+   ]
+  },
+  {
+   "size": "phone",
+   "url": "/about",
+   "status": 200,
+   "ms": 8,
+   "err": [],
+   "bad": [],
+   "title": "من نحن | محمصة المثال",
+   "wide": 0,
+   "sticks": [],
+   "noImg": [],
+   "pale": [],
+   "covered": [],
+   "viewport": "width=device-width,initial-scale=1",
+   "english": [],
+   "text": "من نحن / متجر مختلق صنعناه لتجربة خدمة اختبار المواقع.",
+   "out": [
+    "https://wa.me/966500000119"
+   ]
+  },
+  {
+   "size": "phone",
+   "url": "/p/1",
+   "status": 200,
+   "ms": 9,
+   "err": [],
+   "bad": [],
+   "title": "قهوة إثيوبية 250 جم | محمصة المثال",
+   "wide": 0,
+   "sticks": [],
+   "noImg": [],
+   "pale": [
+    [
+     "62 ريال",
+     1.5
+    ]
+   ],
+   "covered": [],
+   "viewport": "width=device-width,initial-scale=1",
+   "english": [],
+   "text": "قهوة إثيوبية 250 جم / 62 ريال / السعر شامل الضريبة. يصلك من يومين إلى 4 أيام عمل. / أضف إلى السلة",
+   "out": [
+    "https://wa.me/966500000119"
+   ]
+  },
+  {
+   "size": "phone",
+   "url": "/p/2",
+   "status": 200,
+   "ms": 10,
+   "err": [],
+   "bad": [],
+   "title": "محمصة تنقيط سيراميك | محمصة المثال",
+   "wide": 0,
+   "sticks": [],
+   "noImg": [],
+   "pale": [
+    [
+     "118 ريال",
+     1.5
+    ]
+   ],
+   "covered": [],
+   "viewport": "width=device-width,initial-scale=1",
+   "english": [],
+   "text": "محمصة تنقيط سيراميك / 118 ريال / السعر شامل الضريبة. يصلك من يومين إلى 4 أيام عمل. / أضف إلى السلة",
+   "out": [
+    "https://wa.me/966500000119"
+   ]
+  },
+  {
+   "size": "phone",
+   "url": "/p/3",
+   "status": 200,
+   "ms": 11,
+   "err": [],
+   "bad": [],
+   "title": "ميزان قهوة رقمي | محمصة المثال",
+   "wide": 0,
+   "sticks": [],
+   "noImg": [],
+   "pale": [
+    [
+     "149 ريال",
+     1.5
+    ]
+   ],
+   "covered": [],
+   "viewport": "width=device-width,initial-scale=1",
+   "english": [],
+   "text": "ميزان قهوة رقمي / 149 ريال / السعر شامل الضريبة. يصلك من يومين إلى 4 أيام عمل. / أضف إلى السلة",
+   "out": [
+    "https://wa.me/966500000119"
+   ]
+  },
+  {
+   "size": "phone",
+   "url": "/p/4",
+   "status": 200,
+   "ms": 10,
+   "err": [],
+   "bad": [],
+   "title": "مطحنة يدوية | محمصة المثال",
+   "wide": 0,
+   "sticks": [],
+   "noImg": [],
+   "pale": [
+    [
+     "189 ريال",
+     1.5
+    ]
+   ],
+   "covered": [],
+   "viewport": "width=device-width,initial-scale=1",
+   "english": [],
+   "text": "مطحنة يدوية / 189 ريال / السعر شامل الضريبة. يصلك من يومين إلى 4 أيام عمل. / أضف إلى السلة",
+   "out": [
+    "https://wa.me/966500000119"
+   ]
+  },
+  {
+   "size": "phone",
+   "url": "/p/5",
+   "status": 200,
+   "ms": 11,
+   "err": [],
+   "bad": [],
+   "title": "أكواب زجاج مزدوج (قطعتان) | محمصة المثال",
+   "wide": 0,
+   "sticks": [],
+   "noImg": [],
+   "pale": [
+    [
+     "84 ريال",
+     1.5
+    ]
+   ],
+   "covered": [
+    "الشحن",
+    "الاسترجاع",
+    "من نحن",
+    "واتساب"
+   ],
+   "viewport": "width=device-width,initial-scale=1",
+   "english": [],
+   "text": "أكواب زجاج مزدوج (قطعتان) / 84 ريال / السعر شامل الضريبة. يصلك من يومين إلى 4 أيام عمل. / أضف إلى السلة",
+   "out": [
+    "https://wa.me/966500000119"
+   ]
+  },
+  {
+   "size": "phone",
+   "url": "/p/6",
+   "status": 200,
+   "ms": 13,
+   "err": [],
+   "bad": [],
+   "title": "فلاتر ورقية 100 حبة | محمصة المثال",
+   "wide": 0,
+   "sticks": [],
+   "noImg": [],
+   "pale": [
+    [
+     "27 ريال",
+     1.5
+    ]
+   ],
+   "covered": [
+    "الشحن",
+    "الاسترجاع",
+    "من نحن",
+    "واتساب"
+   ],
+   "viewport": "width=device-width,initial-scale=1",
+   "english": [],
+   "text": "فلاتر ورقية 100 حبة / 27 ريال / السعر شامل الضريبة. يصلك من يومين إلى 4 أيام عمل. / نفد من المخزون / أضف إلى السلة",
+   "out": [
+    "https://wa.me/966500000119"
+   ]
+  },
+  {
+   "size": "phone",
+   "url": "/checkout",
+   "status": 200,
+   "ms": 8,
+   "err": [],
+   "bad": [],
+   "title": "إتمام الطلب | محمصة المثال",
+   "wide": 0,
+   "sticks": [],
+   "noImg": [],
+   "pale": [],
+   "covered": [
+    "أرسل الطلب",
+    "الشحن",
+    "الاسترجاع",
+    "من نحن",
+    "واتساب"
+   ],
+   "viewport": "width=device-width,initial-scale=1",
+   "english": [],
+   "text": "إتمام الطلب / المنتجات: 0 / الشحن: 0 / الأسعار شاملة الضريبة, ومنها ضريبة 0 / الإجمالي: 0.00 ريال / الاسم / الجوال / البريد / العنوان / التوصيل من يومين إلى 4 أيام عمل. / أرسل الطلب",
+   "out": [
+    "https://wa.me/966500000119"
+   ]
+  },
+  {
+   "size": "desk",
+   "url": "/",
+   "status": 200,
+   "ms": 16,
+   "err": [],
+   "bad": [],
+   "title": "الرئيسية | محمصة المثال",
+   "wide": 0,
+   "sticks": [],
+   "noImg": [],
+   "pale": [],
+   "covered": [],
+   "viewport": "width=device-width,initial-scale=1",
+   "english": [],
+   "text": "قهوة طازجة إلى بابك / محمّصة هذا الأسبوع، وتصلك من يومين إلى 4 أيام عمل. / تسوّق الآن",
+   "out": [
+    "https://wa.me/966500000119"
+   ]
+  },
+  {
+   "size": "desk",
+   "url": "/shop",
+   "status": 200,
+   "ms": 13,
+   "err": [],
+   "bad": [
+    "404 /img/missing-3.png"
+   ],
+   "title": "المنتجات | محمصة المثال",
+   "wide": 0,
+   "sticks": [],
+   "noImg": [
+    "ميزان قهوة رقمي /img/missing-3.png"
+   ],
+   "pale": [
+    [
+     "62 ريال",
+     1.5
+    ],
+    [
+     "118 ريال",
+     1.5
+    ],
+    [
+     "149 ريال",
+     1.5
+    ],
+    [
+     "189 ريال",
+     1.5
+    ],
+    [
+     "84 ريال",
+     1.5
+    ],
+    [
+     "27 ريال",
+     1.5
+    ]
+   ],
+   "covered": [],
+   "viewport": "width=device-width,initial-scale=1",
+   "english": [],
+   "text": "المنتجات / قهوة إثيوبية 250 جم / 62 ريال / محمصة تنقيط سيراميك / 118 ريال / ميزان قهوة رقمي / 149 ريال / مطحنة يدوية / 189 ريال / أكواب زجاج مزدوج (قطعتان) / 84 ريال / فلاتر ورقية 100 حبة / 27 ريال / نفد",
+   "out": [
+    "https://wa.me/966500000119"
+   ]
+  },
+  {
+   "size": "desk",
+   "url": "/faq",
+   "status": 200,
+   "ms": 8,
+   "err": [],
+   "bad": [],
+   "title": "أسئلة شائعة | محمصة المثال",
+   "wide": 0,
+   "sticks": [],
+   "noImg": [],
+   "pale": [],
+   "covered": [],
+   "viewport": "width=device-width,initial-scale=1",
+   "english": [],
+   "text": "أسئلة شائعة / هل يمكنني الاسترجاع؟ / نعم، خلال 14 أيام من الاستلام للمنتجات غير المفتوحة. / كم الشحن؟ / 25 ريالاً لكل الطلبات.",
+   "out": [
+    "https://wa.me/966500000119"
+   ]
+  },
+  {
+   "size": "desk",
+   "url": "/contact",
+   "status": 200,
+   "ms": 9,
+   "err": [
+    "Cannot set properties of null (setting 'onsubmit')"
+   ],
+   "bad": [],
+   "title": "تواصل | محمصة المثال",
+   "wide": 0,
+   "sticks": [],
+   "noImg": [],
+   "pale": [],
+   "covered": [],
+   "viewport": "width=device-width,initial-scale=1",
+   "english": [],
+   "text": "تواصل / واتساب: +966 50 000 0110 / رسالتك / أرسل",
+   "out": [
+    "https://wa.me/966500000119"
+   ]
+  },
+  {
+   "size": "desk",
+   "url": "/cart",
+   "status": 200,
+   "ms": 9,
+   "err": [],
+   "bad": [],
+   "title": "السلة | محمصة المثال",
+   "wide": 0,
+   "sticks": [],
+   "noImg": [],
+   "pale": [],
+   "covered": [],
+   "viewport": "width=device-width,initial-scale=1",
+   "english": [],
+   "text": "السلة / المنتج\tالكمية\tالمبلغ / المجموع: 0 ريال / كود الخصم:  تطبيق / العرض: كود AHLAN يخصم 10%. / إتمام الطلب",
+   "out": [
+    "https://wa.me/966500000119"
+   ]
+  },
+  {
+   "size": "desk",
+   "url": "/shipping",
+   "status": 200,
+   "ms": 10,
+   "err": [],
+   "bad": [],
+   "title": "الشحن | محمصة المثال",
+   "wide": 0,
+   "sticks": [],
+   "noImg": [],
+   "pale": [],
+   "covered": [],
+   "viewport": "width=device-width,initial-scale=1",
+   "english": [],
+   "text": "الشحن / الشحن مجاني للطلبات فوق 100 ريال، و25 ريالاً لما دونها. / المدة من يومين إلى 4 أيام عمل.",
+   "out": [
+    "https://wa.me/966500000119"
+   ]
+  },
+  {
+   "size": "desk",
+   "url": "/refunds",
+   "status": 200,
+   "ms": 7,
+   "err": [],
+   "bad": [],
+   "title": "الاسترجاع | محمصة المثال",
+   "wide": 0,
+   "sticks": [],
+   "noImg": [],
+   "pale": [],
+   "covered": [],
+   "viewport": "width=device-width,initial-scale=1",
+   "english": [],
+   "text": "سياسة الاسترجاع / تسترجع المنتج غير المفتوح خلال 7 أيام من الاستلام.",
+   "out": [
+    "https://wa.me/966500000119"
+   ]
+  },
+  {
+   "size": "desk",
+   "url": "/about",
+   "status": 200,
+   "ms": 9,
+   "err": [],
+   "bad": [],
+   "title": "من نحن | محمصة المثال",
+   "wide": 0,
+   "sticks": [],
+   "noImg": [],
+   "pale": [],
+   "covered": [],
+   "viewport": "width=device-width,initial-scale=1",
+   "english": [],
+   "text": "من نحن / متجر مختلق صنعناه لتجربة خدمة اختبار المواقع.",
+   "out": [
+    "https://wa.me/966500000119"
+   ]
+  },
+  {
+   "size": "desk",
+   "url": "/p/1",
+   "status": 200,
+   "ms": 8,
+   "err": [],
+   "bad": [],
+   "title": "قهوة إثيوبية 250 جم | محمصة المثال",
+   "wide": 0,
+   "sticks": [],
+   "noImg": [],
+   "pale": [
+    [
+     "62 ريال",
+     1.5
+    ]
+   ],
+   "covered": [],
+   "viewport": "width=device-width,initial-scale=1",
+   "english": [],
+   "text": "قهوة إثيوبية 250 جم / 62 ريال / السعر شامل الضريبة. يصلك من يومين إلى 4 أيام عمل. / أضف إلى السلة",
+   "out": [
+    "https://wa.me/966500000119"
+   ]
+  },
+  {
+   "size": "desk",
+   "url": "/p/2",
+   "status": 200,
+   "ms": 10,
+   "err": [],
+   "bad": [],
+   "title": "محمصة تنقيط سيراميك | محمصة المثال",
+   "wide": 0,
+   "sticks": [],
+   "noImg": [],
+   "pale": [
+    [
+     "118 ريال",
+     1.5
+    ]
+   ],
+   "covered": [],
+   "viewport": "width=device-width,initial-scale=1",
+   "english": [],
+   "text": "محمصة تنقيط سيراميك / 118 ريال / السعر شامل الضريبة. يصلك من يومين إلى 4 أيام عمل. / أضف إلى السلة",
+   "out": [
+    "https://wa.me/966500000119"
+   ]
+  },
+  {
+   "size": "desk",
+   "url": "/p/3",
+   "status": 200,
+   "ms": 11,
+   "err": [],
+   "bad": [],
+   "title": "ميزان قهوة رقمي | محمصة المثال",
+   "wide": 0,
+   "sticks": [],
+   "noImg": [],
+   "pale": [
+    [
+     "149 ريال",
+     1.5
+    ]
+   ],
+   "covered": [],
+   "viewport": "width=device-width,initial-scale=1",
+   "english": [],
+   "text": "ميزان قهوة رقمي / 149 ريال / السعر شامل الضريبة. يصلك من يومين إلى 4 أيام عمل. / أضف إلى السلة",
+   "out": [
+    "https://wa.me/966500000119"
+   ]
+  },
+  {
+   "size": "desk",
+   "url": "/p/4",
+   "status": 200,
+   "ms": 11,
+   "err": [],
+   "bad": [],
+   "title": "مطحنة يدوية | محمصة المثال",
+   "wide": 0,
+   "sticks": [],
+   "noImg": [],
+   "pale": [
+    [
+     "189 ريال",
+     1.5
+    ]
+   ],
+   "covered": [],
+   "viewport": "width=device-width,initial-scale=1",
+   "english": [],
+   "text": "مطحنة يدوية / 189 ريال / السعر شامل الضريبة. يصلك من يومين إلى 4 أيام عمل. / أضف إلى السلة",
+   "out": [
+    "https://wa.me/966500000119"
+   ]
+  },
+  {
+   "size": "desk",
+   "url": "/p/5",
+   "status": 200,
+   "ms": 10,
+   "err": [],
+   "bad": [],
+   "title": "أكواب زجاج مزدوج (قطعتان) | محمصة المثال",
+   "wide": 0,
+   "sticks": [],
+   "noImg": [],
+   "pale": [
+    [
+     "84 ريال",
+     1.5
+    ]
+   ],
+   "covered": [],
+   "viewport": "width=device-width,initial-scale=1",
+   "english": [],
+   "text": "أكواب زجاج مزدوج (قطعتان) / 84 ريال / السعر شامل الضريبة. يصلك من يومين إلى 4 أيام عمل. / أضف إلى السلة",
+   "out": [
+    "https://wa.me/966500000119"
+   ]
+  },
+  {
+   "size": "desk",
+   "url": "/p/6",
+   "status": 200,
+   "ms": 10,
+   "err": [],
+   "bad": [],
+   "title": "فلاتر ورقية 100 حبة | محمصة المثال",
+   "wide": 0,
+   "sticks": [],
+   "noImg": [],
+   "pale": [
+    [
+     "27 ريال",
+     1.5
+    ]
+   ],
+   "covered": [],
+   "viewport": "width=device-width,initial-scale=1",
+   "english": [],
+   "text": "فلاتر ورقية 100 حبة / 27 ريال / السعر شامل الضريبة. يصلك من يومين إلى 4 أيام عمل. / نفد من المخزون / أضف إلى السلة",
+   "out": [
+    "https://wa.me/966500000119"
+   ]
+  },
+  {
+   "size": "desk",
+   "url": "/checkout",
+   "status": 200,
+   "ms": 8,
+   "err": [],
+   "bad": [],
+   "title": "إتمام الطلب | محمصة المثال",
+   "wide": 0,
+   "sticks": [],
+   "noImg": [],
+   "pale": [],
+   "covered": [],
+   "viewport": "width=device-width,initial-scale=1",
+   "english": [],
+   "text": "إتمام الطلب / المنتجات: 0 / الشحن: 0 / الأسعار شاملة الضريبة, ومنها ضريبة 0 / الإجمالي: 0.00 ريال / الاسم / الجوال / البريد / العنوان / التوصيل من يومين إلى 4 أيام عمل. / أرسل الطلب",
+   "out": [
+    "https://wa.me/966500000119"
+   ]
+  }
+ ],
+ "steps": [
+  [
+   "phone menu opens",
+   false
+  ],
+  [
+   "product /p/1",
+   {
+    "list": "62 ريال",
+    "page": "62 ريال",
+    "soldOut": false,
+    "canAdd": true
+   }
+  ],
+  [
+   "product /p/2",
+   {
+    "list": "118 ريال",
+    "page": "118 ريال",
+    "soldOut": false,
+    "canAdd": true
+   }
+  ],
+  [
+   "product /p/3",
+   {
+    "list": "149 ريال",
+    "page": "149 ريال",
+    "soldOut": false,
+    "canAdd": true
+   }
+  ],
+  [
+   "product /p/4",
+   {
+    "list": "189 ريال",
+    "page": "189 ريال",
+    "soldOut": false,
+    "canAdd": true
+   }
+  ],
+  [
+   "product /p/5",
+   {
+    "list": "84 ريال",
+    "page": "84 ريال",
+    "soldOut": false,
+    "canAdd": true
+   }
+  ],
+  [
+   "product /p/6",
+   {
+    "list": "27 ريال",
+    "page": "27 ريال",
+    "soldOut": true,
+    "canAdd": true
+   }
+  ],
+  [
+   "phone cart after 2×محمصة تنقيط سيراميك + 1×مطحنة يدوية",
+   "المنتج\tالكمية\tالمبلغ / قهوة إثيوبية 250 جم\t− 2 +\t124 ريال / مطحنة يدوية\t− 1 +\t189 ريال / المجموع: 251 ريال"
+  ],
+  [
+   "phone cart after reload",
+   "المنتج\tالكمية\tالمبلغ / قهوة إثيوبية 250 جم\t− 2 +\t124 ريال / مطحنة يدوية\t− 1 +\t189 ريال / المجموع: 251 ريال"
+  ],
+  [
+   "phone coupon says",
+   "طُبّق الخصم"
+  ],
+  [
+   "phone checkout summary",
+   "المنتجات: 251 / الخصم: 25.1 / الشحن: 25 / الأسعار شاملة الضريبة, ومنها ضريبة 32.73 / الإجمالي: 250.90 ريال"
+  ],
+  [
+   "phone cart after Back from checkout",
+   "المنتج\tالكمية\tالمبلغ / قهوة إثيوبية 250 جم\t− 2 +\t124 ريال / مطحنة يدوية\t− 1 +\t189 ريال / المجموع: 251 ريال"
+  ],
+  [
+   "phone send empty form",
+   [
+    "cannot press: <div class=\"bar\">نستعمل ملفات الارتباط لتحسين تجربتك.</div> intercepts",
+    ""
+   ]
+  ],
+  [
+   "phone without e-mail",
+   [
+    "cannot press: <div class=\"bar\">نستعمل ملفات الارتباط لتحسين تجربتك.</div> intercepts",
+    ""
+   ]
+  ],
+  [
+   "phone mobile 05…, pressed twice",
+   [
+    "cannot press: <div class=\"bar\">نستعمل ملفات الارتباط لتحسين تجربتك.</div> intercepts",
+    ""
+   ]
+  ],
+  [
+   "phone after sending",
+   [
+    "/done",
+    "وصل طلبك / رقم طلبك 1001. نرسل التفاصيل إلى بريدك. / تابع التسوق"
+   ]
+  ],
+  [
+   "phone orders the shop received so far",
+   1
+  ],
+  [
+   "desk cart after 2×محمصة تنقيط سيراميك + 1×مطحنة يدوية",
+   "المنتج\tالكمية\tالمبلغ / قهوة إثيوبية 250 جم\t− 2 +\t124 ريال / مطحنة يدوية\t− 1 +\t189 ريال / المجموع: 251 ريال"
+  ],
+  [
+   "desk cart after reload",
+   "المنتج\tالكمية\tالمبلغ / قهوة إثيوبية 250 جم\t− 2 +\t124 ريال / مطحنة يدوية\t− 1 +\t189 ريال / المجموع: 251 ريال"
+  ],
+  [
+   "desk coupon says",
+   "طُبّق الخصم"
+  ],
+  [
+   "desk checkout summary",
+   "المنتجات: 251 / الخصم: 25.1 / الشحن: 25 / الأسعار شاملة الضريبة, ومنها ضريبة 32.73 / الإجمالي: 250.90 ريال"
+  ],
+  [
+   "desk cart after Back from checkout",
+   "المنتج\tالكمية\tالمبلغ / قهوة إثيوبية 250 جم\t− 2 +\t124 ريال / مطحنة يدوية\t− 1 +\t189 ريال / المجموع: 251 ريال"
+  ],
+  [
+   "desk send empty form",
+   [
+    true,
+    "اكتب الاسم والعنوان."
+   ]
+  ],
+  [
+   "desk without e-mail",
+   [
+    true,
+    "البريد غير صحيح."
+   ]
+  ],
+  [
+   "desk mobile 05…, pressed twice",
+   [
+    true,
+    ""
+   ]
+  ],
+  [
+   "desk after sending",
+   [
+    "/done",
+    "وصل طلبك / رقم طلبك 1002. نرسل التفاصيل إلى بريدك. / تابع التسوق"
+   ]
+  ],
+  [
+   "desk orders the shop received so far",
+   2
+  ],
+  [
+   "quantity brought to zero and below",
+   "المنتج\tالكمية\tالمبلغ / المجموع: 0 ريال"
+  ],
+  [
+   "contact form",
+   [
+    "/contact?m=%D8%B3%D8%A4%D8%A7%D9%84",
+    "",
+    [
+     "Cannot set properties of null (setting 'onsubmit')",
+     "Cannot set properties of null (setting 'onsubmit')"
+    ]
+   ]
+  ]
+ ]
+}
