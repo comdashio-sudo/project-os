@@ -381,6 +381,9 @@ describe("CV studio", () => {
     const begun = { ...named, jobs: [{ ...blank.jobs[0], title: ["بائعة", ""] as Pair }] }; expect(E.holes(begun, 0).map(hole => hole.at)).toEqual(["start"]);
     const rows = E.match(blank, { wants: E.wants("- دورة في التسويق الرقمي\n- إجادة اللغة الإنجليزية") }, {}, now).rows; expect(rows.map(row => [row.kind, row.line?.id, row.line?.t[0]])).toEqual([["ask", "c", "دورة التسويق الرقمي"], ["ask", "g", "الإنجليزية، بطلاقة"]]);
     expect(alone("Valid Iqama until 2028", "Valid iqama").warn.flat()).toEqual([]); expect(alone("إقامة سارية حتى 2028", "إقامة سارية").warn.flat()).toEqual([]); expect(alone("Iqama valid until 2024", "Valid iqama").warn.flat().map(flag => flag.id)).toContain("expired");
+    for (const [line, need] of [["SOCPA membership, valid till 2023", "SOCPA membership"], ["عضوية الهيئة السعودية للمراجعين سارية حتى نهاية شهر ديسمبر من عام 2025", "عضوية الهيئة السعودية للمراجعين"], ["رخصة قيادة سارية حتى عام 2025", "رخصة قيادة"]]) expect(alone(line, need).warn.flat().map(flag => flag.id), line).toContain("expired");
+    for (const [line, need] of [["SOCPA membership, valid till 2028", "SOCPA membership"], ["رخصة قيادة سارية حتى نهاية عام 2029", "رخصة قيادة"]]) expect(alone(line, need).warn.flat(), line).toEqual([]);
+    for (const [line, need] of [["Worked alongside the procurement team", "Procurement"], ["عملت مع فريق المشتريات", "المشتريات"]]) expect(alone(line, need).warn.flat().map(flag => flag.id), line).toContain("part");
     expect(alone("Completed a site safety induction on day one", "Site safety").warn.flat().map(flag => flag.id)).toContain("learn");
     for (const [line, need] of [["Managed a team of 9 site engineers", "Leadership skills"], ["توليت حساب العميل ومراجعاته الشهرية", "Account management"], ["توليت حساب العميل ومراجعاته الشهرية", "إدارة علاقات العملاء"]]) expect(alone(line, need).kind, need).toBe("ask");
   });
@@ -389,7 +392,8 @@ describe("CV studio", () => {
     for (const lang of ["ar", "en"] as const) { const k = lang === "ar" ? 0 : 1, lines = W.letter({ cv, rows, lang, job: "محاسب أول", firm: "" }).split("\n").filter(line => line.startsWith("•")); expect(lines.length).toBe(4); for (const line of lines) expect(cv.jobs.some(work => work.points.some(point => line.endsWith(point.t[k]))), line).toBe(true); }
     // Word keeps a table row whole when a paragraph in it is «kept with the next»: a long two-column CV then left its first page empty
     const xml = Buffer.from(W.word({ cv: { ...cv, link: "" }, lang: "ar", look: "side", color: "green" })).toString("utf8"), body = xml.slice(xml.indexOf("<w:tbl>"), xml.indexOf("</w:tbl>")); expect(body.match(/<w:p>/g)!.length).toBeGreaterThan(20); expect(body.match(/<w:pStyle w:val="Heading\d"\/>(?!<w:keepNext w:val="0"\/>)/g)).toBeNull(); expect(xml).toContain("1F5C46");
-    expect(W.letter({ cv, rows: [], lang: "en", job: "", firm: "" })).toContain("the advertised position"); expect(Object.keys(W.COLOR).length).toBe(5);
+    expect(W.letter({ cv, rows: [], lang: "en", job: "", firm: "" })).toContain("the advertised position"); expect(W.letter({ cv, rows: [], lang: "en", job: "", firm: "" })).not.toContain("•"); expect(W.letter({ cv, rows: E.match(cv, job, {}).rows, lang: "ar", job: "", firm: "" })).not.toContain("•"); // no yes, no line of theirs
+    expect(Object.keys(W.COLOR).length).toBe(5);
   });
   it("finds the seven-month gap and counts the months at work once", () => { expect(E.gaps(cv, now).map(gap => gap.months)).toEqual([7]); expect(E.months(cv, now)).toBe(57 + 26 + 9); });
 });
