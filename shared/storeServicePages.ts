@@ -27,7 +27,7 @@ export const GROUP_PAGES: Record<ServiceGroupId, { headline: ServiceWords; lead:
   },
   automation: {
     headline: w("العمل المتكرر ينجز نفسه، وفريقك يتابع", "Repeated work does itself, and your team follows up", "دہرایا جانے والا کام خود ہو، اور آپ کی ٹیم نگرانی کرے"),
-    lead: w("لفريق يكتب البيان أكثر من مرة ولا يرى المتأخر إلا عند السؤال: نموذج واحد يرقّم ويذكّر ويكتب التقرير، على حسابك أنت.", "For a team that types the same data twice and sees what is late only when someone asks: one form that numbers, reminds and writes the report, in your own account.", "ایسی ٹیم کے لیے جو ایک ہی ڈیٹا بار بار لکھتی ہے اور تاخیر صرف پوچھنے پر دیکھتی ہے: ایک فارم جو نمبر دے، یاد دلائے اور رپورٹ لکھے، آپ کے اپنے اکاؤنٹ میں۔"),
+    lead: w("لمن يعيد العمل نفسه كل أسبوع أو كل شهر: مطابقة ملفات، أو تقرير، أو نموذج يرقّم ويذكّر. نبنيه مرة، ثم تشغّله أنت.", "For anyone who repeats the same work every week or month: matching files, a report, or a form that numbers and reminds. We build it once, and you run it.", "ان کے لیے جو ہر ہفتے یا ہر ماہ وہی کام دہراتے ہیں: فائلیں ملانا، رپورٹ، یا ایسا فارم جو نمبر دے اور یاد دلائے۔ ہم ایک بار بناتے ہیں، پھر آپ چلاتے ہیں۔"),
   },
   data: {
     headline: w("من ملفات مبعثرة إلى جدول واحد نظيف", "From scattered files to one clean table", "بکھری فائلوں سے ایک صاف جدول تک"),
