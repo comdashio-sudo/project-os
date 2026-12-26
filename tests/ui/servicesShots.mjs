@@ -87,6 +87,7 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
     await page.locator("img").evaluateAll(images => images.forEach(image => { image.loading = "eager"; })); await settle();
     if (lang === "ar" || group === "planning" || group === "ai") await page.screenshot({ path: file(`${10 + index}-${group}-full`), fullPage: true });
     await page.locator("[data-sample]").screenshot({ path: file(`${20 + index}-${group}-sample`) });
+    if (group === "automation") await page.locator("[data-section=month-match]").screenshot({ path: file("22b-month-match") });
     // the samples of what the buyer receives: each picture drawn, each file open
     for (const sample of await page.locator("[data-delivery]").all()) {
       const id = await sample.getAttribute("data-delivery");
