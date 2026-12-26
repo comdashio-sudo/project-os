@@ -137,12 +137,13 @@ describe("product page (V4.0 §02)", () => {
     expect(document.title).toBe("فحص فواتير الشهر الإلكترونية (XML) بقواعد هيئة الزكاة والضريبة والجمارك | داشيو");
     expect(document.querySelector('meta[name="description"]')?.getAttribute("content")).toContain("ارفع ملفات XML لفواتير الشهر");
     expect(container.querySelector('[data-section="audience"]')?.textContent).toContain("فواتير إلكترونية");
-    // the free try line, near the start: what it takes, what it doesn't check, and that the files go to the server and are not kept
+    // the free try line, near the start: what it takes, what it doesn't check, and that the check runs on the device with no account (2026-12-26)
     expect(container.textContent).toContain(XML_TRY_LINE.ar);
     const faq = container.querySelector('[data-section="faq"]') as HTMLElement;
     expect(faq.querySelectorAll("dt").length).toBe(3);
     expect(faq.textContent).toContain("هل يقرأ ملفات PDF أو صور الفواتير؟");
-    expect(faq.textContent).toContain("تُقرأ في الذاكرة أثناء الطلب ولا تُحفظ");
+    expect(faq.textContent).toContain("يجري الفحص على جهازك، فلا تغادر ملفاتك جهازك ولا تُحفظ");
+    expect(container.textContent).not.toMatch(/يطلب تسجيل الدخول|تُرسل الملفات إلى خادمنا وتُقرأ في الذاكرة ولا تُحفظ\. يطلب/);
     // the reader of PDF, Word and photos has not passed: the page promises none of it, and no week's trial clock
     expect(container.textContent).not.toMatch(/من PDF وWord|Word · PDF|يقرأ الفاتورة/);
     expect(container.querySelector('[data-scene="zero-data-entry-xml"]')).toBeTruthy();

@@ -187,7 +187,8 @@ const closedBySlug = (Page: ComponentType<{ params: { slug: string } }>) => (pro
 const ProtectedTryTool = closedBySlug(withAuth(storePage(lazy(() => import("./pages/TryTool")))));
 const ProtectedZeroDataEntryTry = closedOr("ZERO_DATA_ENTRY", "zero-data-entry", withAuth(ZeroDataEntryTry));
 // Zero Data Entry's e-invoice month checker: open on the buyer's own XML files (ZDE_XML), not sold (coordinator, 2026-12-25)
-const ProtectedZeroDataEntryXml = closedOr("ZDE_XML", "zero-data-entry", withAuth(ZeroDataEntryXmlMonth));
+// the free check runs in the visitor's browser, so the page needs no account (coordinator 2026-12-26); the workbook asks for one by its own route
+const ProtectedZeroDataEntryXml = closedOr("ZDE_XML", "zero-data-entry", ZeroDataEntryXmlMonth);
 const ProtectedCollectionsTry = closedOr("COLLECTIONS", "collections", withAuth(CollectionsTry));
 const ProtectedAutopilotPreview = closedOr("AUTOPILOT", "autopilot", withAuth(AutopilotPreview));
 const ProtectedEvm = withAuth(EvmCalculator);

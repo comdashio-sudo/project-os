@@ -10,6 +10,7 @@ export default defineConfig({
   base: "./",
   resolve: { alias: [
     { find: "@/lib/trpc", replacement: path.join(import.meta.dirname, "trpcMock.ts") },
+    { find: "@/_core/hooks/useAuth", replacement: path.join(import.meta.dirname, "authMock.ts") },
     { find: "@", replacement: path.join(repo, "client", "src") },
     { find: "@shared", replacement: path.join(repo, "shared") },
   ] },
