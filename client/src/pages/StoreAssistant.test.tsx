@@ -1,16 +1,17 @@
 // @vitest-environment jsdom
 import React from "react";
 import { cleanup, fireEvent, render } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const state = vi.hoisted(() => ({ language: "ar" as "ar" | "en" | "ur", sent: [] as Record<string, unknown>[] }));
+const state = vi.hoisted(() => ({ language: "ar" as "ar" | "en" | "ur", sent: [] as Record<string, unknown>[], freeSample: true }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: state.language, isArabic: state.language === "ar" }) }));
 vi.mock("@/components/LanguageToggle", () => ({ LanguageToggle: () => <button type="button">Language</button> }));
 vi.mock("wouter", () => ({ Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a>, useParams: () => ({}), useLocation: () => ["/assistant", vi.fn()] }));
-vi.mock("@/lib/trpc", () => ({ trpc: { storeCommerce: { storefront: { useQuery: () => ({ data: { items: [] }, isError: false }) }, lead: { useMutation: () => ({ mutate: (input: Record<string, unknown>) => { state.sent.push(input); }, isPending: false, isSuccess: false, error: null }) } } } }));
+vi.mock("@/lib/trpc", () => ({ trpc: { storeCommerce: { storefront: { useQuery: () => ({ data: { items: [], freeSample: state.freeSample }, isError: false }) }, lead: { useMutation: () => ({ mutate: (input: Record<string, unknown>) => { state.sent.push(input); }, isPending: false, isSuccess: false, error: null }) } } } }));
 import StoreAssistant from "./StoreAssistant";
 
-afterEach(() => { cleanup(); state.language = "ar"; state.sent = []; window.history.replaceState(null, "", "/"); });
+beforeEach(() => { vi.useFakeTimers({ now: Date.parse("2026-12-27T09:00:00Z"), toFake: ["Date"] }); });
+afterEach(() => { cleanup(); vi.useRealTimers(); state.freeSample = true; state.language = "ar"; state.sent = []; window.history.replaceState(null, "", "/"); });
 const open = (address = "/assistant") => { window.history.replaceState(null, "", address); return render(<StoreAssistant />).container; };
 const tap = (box: HTMLElement, choice: string) => fireEvent.click(box.querySelector(`[data-choice="${choice}"]`)!);
 const write = (box: HTMLElement, words: string) => { const field = box.querySelector<HTMLInputElement>(".sa-box input")!; fireEvent.change(field, { target: { value: words } }); fireEvent.submit(field.form!); };
@@ -63,6 +64,52 @@ describe("the store's automatic sales assistant (owner, 2026-12-26)", () => {
     const message = other.querySelector<HTMLTextAreaElement>('[data-lead-form="STORE"] textarea')!.value;
     expect(message).toContain("عندي 80 فاتورة");
     expect(message).toContain("خارج حدود السعر المكتوب (أكثر من شكل للأوراق)");
+  });
+
+  it("the free sample opens the same form without a price, and is gone when the server or the date says so, or the papers do not fit", () => {
+    const start = (last = "printed") => { const box = open(); write(box, "عندي 80 فاتورة إلى اكسل"); tap(box, "100"); tap(box, last); return box; };
+    const box = start();
+    fireEvent.click(box.querySelector('[data-cta="assistant-free-sample"]')!);
+    const form = box.querySelector('[data-section="order"]')!;
+    expect(form.querySelector("[data-sample-terms]")).not.toBeNull();
+    expect(form.textContent).not.toMatch(/ريال/);
+    fireEvent.change(form.querySelector("input[autocomplete=name]")!, { target: { value: "أحمد" } });
+    fireEvent.change(form.querySelector("input[type=email]")!, { target: { value: "buyer@example.com" } });
+    fireEvent.submit(form.querySelector("form")!);
+    expect(state.sent[0]).toMatchObject({ product: "DOCS_FREE_SAMPLE", email: "buyer@example.com" });
+    expect(String(state.sent[0].message)).toContain("عندي 80 فاتورة");
+    cleanup();
+    expect(start("hand").querySelector("[data-free-sample]")).toBeNull();
+    cleanup();
+    state.freeSample = false;
+    expect(start().querySelector("[data-free-sample]")).toBeNull();
+    cleanup();
+    state.freeSample = true;
+    vi.setSystemTime(Date.parse("2027-01-04T21:00:01Z"));
+    const late = start();
+    expect(late.querySelector("[data-free-sample]")).toBeNull();
+    write(late, "عندكم عينة مجانية؟");
+    expect(late.querySelector('[role="log"]')?.textContent).not.toContain("أول 5 فواتير");
+  });
+
+  it("a service under its final check shows its price, says so, and asks for a quote instead of an order", () => {
+    const box = open();
+    write(box, "بناء جدول زمني بريمافيرا لمشروع");
+    answerAll(box);
+    expect(result(box)?.querySelector('[data-state="check"]')).not.toBeNull();
+    expect(result(box)?.querySelector("[data-under-check]")).not.toBeNull();
+    expect(box.querySelector('[data-cta="assistant-order"]')?.textContent).toBe("اطلب عرض سعر");
+  });
+
+  it("branch closing is named, links its own page, and stays named in the order that goes under the wider service", () => {
+    const box = open();
+    write(box, "إغلاق الفروع كل ليلة");
+    tap(box, "branch-4");
+    expect(result(box)?.querySelector("h2")?.textContent).toBe("إغلاق الفروع في تقرير واحد");
+    expect(result(box)?.textContent).toContain("تطلبها باسم «أتمتة سير عمل واحد»");
+    expect(box.querySelector('[data-cta="assistant-sample"]')?.getAttribute("href")).toBe("/services/branch-closing");
+    fireEvent.click(box.querySelector('[data-cta="assistant-order"]')!);
+    expect(box.querySelector<HTMLTextAreaElement>('[data-section="order"] textarea')!.value).toContain("إغلاق الفروع في تقرير واحد");
   });
 
   it("promises no discount, asks for no money now, and never calls itself a person", () => {

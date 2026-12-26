@@ -13,6 +13,6 @@ else {
   console.log("| الرمز | الخدمة أو الأداة | الحالة | عادي شاملاً الضريبة | مستعجل شاملاً الضريبة | نحتاج من العميل | الصفحة | نموذج |\n|---|---|---|---|---|---|---|---|");
   for (const line of lines) {
     const price = (at: number) => (line.prices[at] ? `${riyals(line.prices[at].total)} ريال، ${workingDays(line.prices[at].days, "ar")}` : "");
-    console.log(`| ${[line.id, line.name.ar, STATE[line.state], price(0), price(1), line.needs.map(one => one.ar).join("، "), line.path, line.sample ?? ""].join(" | ")} |`);
+    console.log(`| ${[line.id, line.name.ar, line.checking ? "في الفحص الأخير، بعرض سعر ولا تُطلب بعد" : STATE[line.state], price(0), price(1), line.needs.map(one => one.ar).join("، "), line.path, line.sample ?? ""].join(" | ")} |`);
   }
 }

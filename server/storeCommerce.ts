@@ -20,6 +20,7 @@ import { TOOL_CODES, testPaymentAllowed, type ToolCode } from "./productTrials";
 import { moyasarFormSettings, moyasarStoreConfig, servicesByTransfer, type MoyasarDecision, type MoyasarStoreConfig } from "./storeMoyasar";
 import { issueStoreCreditNote, issueStoreInvoice, storeInvoiceSeller } from "./storeInvoices";
 import { logError } from "./_core/logger";
+import { freeSampleOpen } from "../shared/freeSample";
 import { OFF_SALE_SKUS, PREVIEW_ONLY_TOOLS, SALE_NAMES } from "../shared/storeCatalog";
 import { saleBlocked, saleRefusal } from "./storeSaleGate";
 import { VAT_RATE_PERCENT, discountOf, vatOf } from "../shared/storeVat";
@@ -93,6 +94,7 @@ export async function storefront(clock: Clock = serverClock) {
   const open = all.filter(offer => offer.code === null && live(offer, now));
   return {
     vatPercent: VAT_RATE_PERCENT,
+    freeSample: freeSampleOpen(now, process.env as { STORE_FREE_SAMPLE?: string }), // «أول 5 فواتير مجاناً»: the page stops offering it when this is false
     items: rows.filter(onSale).map(row => {
       const best = row.amount_halalas === null ? null : open.filter(offer => offer.skus.includes(row.sku))
         .map(offer => ({ offer, discount: discountOf(offer.kind, offer.value, row.amount_halalas as number) })).sort((a, b) => b.discount - a.discount)[0] ?? null;
