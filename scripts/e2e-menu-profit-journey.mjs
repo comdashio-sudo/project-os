@@ -183,7 +183,8 @@ for (const { label: v, viewport } of SIZES) {
   await page.locator("#rtabs [role=tab]").nth(1).click();
   for (let g = 0; g < 12; g++) { const card = page.locator("#links [data-ok]").first(); if (!(await card.count())) break; await card.click(); await page.waitForTimeout(150); }
   const plans = await say("#plans");
-  check("Own quotes 390: once every line is read and every card confirmed, the recommendation is a real total, never SAR 0", (await page.locator("#plans [data-hold]").count()) === 0 && /Recommended/.test(plans) && !/SAR 0\b/.test(plans), plans.slice(0, 200));
+  const rec = Number(((plans.match(/Recommended\D*?SAR ([\d,]+)/) || [])[1] || "0").replace(/,/g, ""));
+  check("Own quotes 390: once every line is read and every card confirmed, the recommendation is a real total, never SAR 0", (await page.locator("#plans [data-hold]").count()) === 0 && rec > 0, [rec, plans.slice(0, 120)]);
   check("Own quotes 390: no page error", errors.length === 0, errors);
   await page.screenshot({ path: path.join(OUT_DIR, "7-smart-compare-own.png"), fullPage: false });
   await context.close();
