@@ -4,7 +4,7 @@ import { forBuyers } from "@shared/storeCatalog";
 import { AI_SERVICES, aiServicePath, LEAD_SERVICES, SERVICE_GROUPS, SERVICE_SPEEDS, SERVICES_PATH, STORE_SERVICES, serviceById, serviceGroupPath, serviceHalalas, servicePath, servicesOf, speedDays, speedHalalas, workingDays, type AiState, type ServiceGroupId, type ServiceSpeed, type StoreService } from "@shared/storeServices";
 import React from "react";
 import { Link } from "wouter";
-import { beforeAndWithVat, storeMoney, withVat } from "./money";
+import { storeMoney, storeVat, withVatAndBefore } from "./money";
 import { serviceWords } from "./serviceWords";
 import "./services.css";
 
@@ -19,20 +19,21 @@ export function useServiceRows(): NonNullable<Rows> {
   return forBuyers({ items: (prices.isError ? [] : prices.data?.items ?? []) as unknown as (NonNullable<Rows>[number] & { tools?: unknown })[] }).items;
 }
 
-/** One speed of a service: its name, its price before and with VAT, and its working days. */
+/** One speed of a service: its name, the total to pay with VAT as the large figure and the price before it beside it (26 Dec 2026: the buyer pays the total, so it
+ *  is the figure they read first), and its working days. */
 export function SpeedFigures({ service, speed, rows }: { service: StoreService; speed: ServiceSpeed; rows: NonNullable<Rows> }) {
   const { language } = useLanguage();
   const t = serviceWords(language), halalas = speedHalalas(service, speed, rows);
-  return <><i>{t.speeds[speed]}</i><b>{storeMoney(halalas, language)}</b><small>{t.beforeVat}{language === "en" ? "," : "،"} {withVat(halalas, language)}</small><em>{workingDays(speedDays(service, speed), language)}</em></>;
+  return <><i>{t.speeds[speed]}</i><b>{storeMoney(halalas + storeVat(halalas), language)}</b><small>{withVatAndBefore(halalas, language)}</small><em>{workingDays(speedDays(service, speed), language)}</em></>;
 }
-/** The two speeds side by side, to read, on the front's list: the price before VAT, then the total with it. The service's own page has them to choose from
+/** The two speeds side by side, to read, on the front's list: the total with VAT, then the price before it. The service's own page has them to choose from
  *  (SpeedChoice.tsx). */
 export function ServiceSpeeds({ service, rows }: { service: StoreService; rows: NonNullable<Rows> }) {
   const { language } = useLanguage();
   const t = serviceWords(language);
   return <span className="sv-speeds" data-service-price={service.id}>{SERVICE_SPEEDS.map(speed => {
     const halalas = speedHalalas(service, speed, rows);
-    return <span key={speed} data-speed={speed}><span className="sv-speed-hd"><i>{t.speeds[speed]}</i><em>{workingDays(speedDays(service, speed), language)}</em></span><b>{storeMoney(halalas, language)}</b><small>{withVat(halalas, language).replace(/^و/, "")}</small></span>;
+    return <span key={speed} data-speed={speed}><span className="sv-speed-hd"><i>{t.speeds[speed]}</i><em>{workingDays(speedDays(service, speed), language)}</em></span><b>{storeMoney(halalas + storeVat(halalas), language)}</b><small>{withVatAndBefore(halalas, language)}</small></span>;
   })}</span>;
 }
 export function StateBadge({ state }: { state: AiState }) {
@@ -41,7 +42,13 @@ export function StateBadge({ state }: { state: AiState }) {
 }
 
 const lowest = (services: readonly StoreService[], rows: NonNullable<Rows>) => Math.min(...services.map(service => serviceHalalas(service, rows)));
-const AI_STATES: readonly AiState[] = ["open", "quote", "soon"];
+/** «from 228.85 with VAT, 199 before it»: the total the buyer pays is the larger figure, as on the services' own pages. */
+export function FromPrice({ halalas, one = false, word }: { halalas: number; one?: boolean; word?: string }) {
+  const { language } = useLanguage();
+  const t = serviceWords(language), total = storeMoney(halalas + storeVat(halalas), language), from = one ? word ?? "" : t.from;
+  return <>{(language === "ur" ? `${total} ${one ? "" : from}` : `${from} ${total}`).trim()} <small>{withVatAndBefore(halalas, language)}</small></>;
+}
+export const AI_STATES: readonly AiState[] = ["open", "quote", "soon"];
 
 /** The groups as cards: the picture and the starting price always, every service with its two speeds where there is room (from 760 px). */
 export function ServiceGroups({ except }: { except?: ServiceGroupId }) {
@@ -51,7 +58,7 @@ export function ServiceGroups({ except }: { except?: ServiceGroupId }) {
   return (
     <div className="sv-groups" data-full={except ? undefined : ""}>
       {SERVICE_GROUPS.filter(group => group.id !== except).map(group => {
-        const services = servicesOf(group.id), ai = group.id === "ai", low = ai ? 0 : lowest(services, rows), from = storeMoney(low, language);
+        const services = servicesOf(group.id), ai = group.id === "ai";
         return (
           <article key={group.id} className="sv-group" data-service-group={group.id}>
             <Link href={serviceGroupPath(group.id)} className="sv-group-hd" data-cta="service-group">
@@ -59,7 +66,7 @@ export function ServiceGroups({ except }: { except?: ServiceGroupId }) {
               <span className="sv-group-text">
                 <strong>{group.title[language]}</strong>
                 <span>{group.line[language]}</span>
-                {ai ? <span className="sv-from sv-states">{AI_STATES.map(state => <span key={state} data-state={state}>{AI_SERVICES.filter(service => service.state === state).length} {t.byState[state]}</span>)}</span> : <span className="sv-from"><span className="sv-count">{t.count(services.length)}<i>{language === "en" ? ", " : "، "}</i></span>{language === "ur" ? `${from} ${services.length > 1 ? t.from : ""}`.trim() : `${services.length > 1 ? t.from : t.price} ${from}`} <small>{beforeAndWithVat(low, language)}</small></span>}
+                {ai ? <span className="sv-from sv-states">{AI_STATES.map(state => <span key={state} data-state={state}>{AI_SERVICES.filter(service => service.state === state).length} {t.byState[state]}</span>)}</span> : <span className="sv-from"><span className="sv-count">{t.count(services.length)}<i>{language === "en" ? ", " : "، "}</i></span><FromPrice halalas={lowest(services, rows)} one={services.length === 1} word={t.price} /></span>}
               </span>
             </Link>
             {except ? null : (
@@ -84,19 +91,19 @@ const LEAD_ART: Record<string, string> = {
   "site-test": "M3 4h20v12h-7M3 4v12h5M3 8h20M12 18a4 4 0 1 0 0-.1M15 21l3 3",
   "app-repair": "M7 2h12v22H7zM11 21h4M10 11l2.5 2.5L17 9",
 };
-/** The five services the store leads with: what comes out of each, and its lowest price before and with VAT or that it is priced on request. */
+/** The five services the store leads with: what comes out of each, and its lowest price with and before VAT or that it is priced on request. */
 export function LeadServices() {
   const { language } = useLanguage();
   const t = serviceWords(language);
   const rows = useServiceRows();
   return (
     <ol className="sv-lead" aria-label={t.leadTitle}>{LEAD_SERVICES.map(lead => {
-      const from = lead.from?.map(id => serviceById(id)!), low = from ? lowest(from, rows) : 0, price = storeMoney(low, language);
+      const from = lead.from?.map(id => serviceById(id)!);
       return <li key={lead.id}><Link href={lead.path} data-lead={lead.id} data-service-group={lead.group}>
         {lead.id === "documents" ? <img src="/store/services/documents-before-after.webp" alt={t.leadPicture} width={960} height={400} loading="lazy" decoding="async" /> : null}
         <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d={LEAD_ART[lead.id]} fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg>
         <span className="sv-lead-text"><strong>{lead.name[language]}</strong><span>{lead.line[language]}</span></span>
-        {from ? <span className="sv-from">{language === "ur" ? `${price} ${from.length > 1 ? t.from : ""}`.trim() : `${from.length > 1 ? `${t.from} ` : ""}${price}`} <small>{beforeAndWithVat(low, language)}</small></span> : <StateBadge state="quote" />}
+        {from ? <span className="sv-from"><FromPrice halalas={lowest(from, rows)} one={from.length === 1} /></span> : <StateBadge state="quote" />}
       </Link></li>;
     })}</ol>
   );

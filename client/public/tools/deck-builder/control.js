@@ -975,6 +975,82 @@
         totals: [[ar ? 'المعتمد' : 'Approved', k1(m.cos.approved)], [ar ? 'قيد المراجعة' : 'Under review', k1(m.cos.pending)]] });
     }
     });
+    // v2 (2026-12-26): before the deck is shown, what a careful reviewer would raise from the file, each point with its sheet and cells. Facts only, in
+    // the third person: the slide is read by the audience too. A point appears only when the file shows it (template.js attention()).
+    safeS('attention', function () {
+      var A = m.attention || [], rows = [], mo = function (d) { return fmtDate(d, lang, true); }, sep = ar ? '، ' : ', ';
+      var mN = function (n) { return ar ? arN(n, ['شهر واحد', 'شهران', 'أشهر', 'شهراً']) : n === 1 ? 'one month' : n + ' months'; };
+      A.forEach(function (x) {
+        var at = x.sheet + ' · ' + x.cells;
+        if (x.kind === 'future') {
+          var what = x.key === 'miles' ? (ar ? arN(x.n, ['مرحلة واحدة', 'مرحلتان', 'مراحل', 'مرحلة']) + ' «مكتملة» بتاريخ بعد تاريخ البيانات (' + fmtDate(x.dataDate, lang) + ')' : (x.n === 1 ? 'One milestone' : x.n + ' milestones') + ' marked done with a date after the data date (' + fmtDate(x.dataDate, lang) + ')')
+            : x.n === 1 ? (ar ? '«' + x.sheet + '» فيها ' + (x.key === 'curve' ? 'إنجاز فعلي لشهر ' : 'أرقام شهر ') + mo(x.first) + '، بعد تاريخ البيانات (' + fmtDate(x.dataDate, lang) + ')' : 'The ' + x.sheet + ' sheet has ' + (x.key === 'curve' ? 'actual progress for ' : 'figures for ') + mo(x.first) + ', after the data date (' + fmtDate(x.dataDate, lang) + ')')
+            : (ar ? '«' + x.sheet + '» فيها ' + (x.key === 'curve' ? 'إنجاز فعلي لـ' : 'أرقام ') + mN(x.n) + ' بعد تاريخ البيانات (' + fmtDate(x.dataDate, lang) + ')، أولها ' + mo(x.first) : 'The ' + x.sheet + ' sheet has ' + (x.key === 'curve' ? 'actual progress for ' : 'figures for ') + mN(x.n) + ' after the data date (' + fmtDate(x.dataDate, lang) + '), from ' + mo(x.first));
+          rows.push([P(what), P(ar ? 'إن كانت متوقعة فهي ليست فعلية بعد' : 'If they are forecasts, they are not actuals yet'), at + sep + x.dataCell]);
+        } else if (x.kind === 'today') {
+          rows.push([P(ar ? 'تاريخ البيانات ' + fmtDate(x.dataDate, lang) + ' بعد تاريخ إعداد العرض ' + fmtDate(x.today, lang) : 'The data date, ' + fmtDate(x.dataDate, lang) + ', is after the day the deck was made, ' + fmtDate(x.today, lang)), P(ar ? 'أرقام آخر الأشهر قد تكون متوقعة' : 'The last months may be forecasts'), at]);
+        } else if (x.kind === 'stale') {
+          rows.push([P(ar ? 'تاريخ البيانات ' + fmtDate(x.dataDate, lang) + '، قبل ' + mN(x.months) + ' من تاريخ إعداد العرض ' + fmtDate(x.today, lang) : 'The data date, ' + fmtDate(x.dataDate, lang) + ', is ' + mN(x.months) + ' before the day the deck was made, ' + fmtDate(x.today, lang)), P(ar ? 'قد تكون الأرقام قديمة' : 'The figures may be out of date'), at]);
+        } else if (x.kind === 'pastSteps') {
+          var byT = x.byToday ? (ar ? 'تاريخ إعداد العرض' : 'the day the deck was made') : (ar ? 'تاريخ البيانات' : 'the data date');
+          // the step's own words are not quoted: the buyer's text may name an option other than the one the deck asks for; its cells say where it is
+          rows.push([P(ar ? (x.n === 1 ? 'خطوة تالية مضى موعدها' : x.n === 2 ? 'خطوتان تاليتان مضى موعدهما' : arN(x.n, ['', '', 'خطوات تالية', 'خطوة تالية']) + ' مضى موعدها') + ' قبل ' + byT + ' (' + fmtDate(x.by, lang) + ')' : (x.n === 1 ? 'A next step was' : x.n + ' next steps were') + ' due before ' + byT + ' (' + fmtDate(x.by, lang) + ')'),
+            P(ar ? 'الملف لا يقول هل نُفّذت' : x.n === 1 ? 'The file does not say whether it was done' : 'The file does not say whether they were done'), at]);
+        } else if (x.kind === 'claim') {
+          // two months out of line make one row
+          var cl = A.filter(function (z) { return z.kind === 'claim'; }).sort(function (a, b) { return a.month - b.month; });
+          if (x !== cl[0]) return;
+          var pc = function (v) { return Math.round(v * 100) + '%'; }, up = cl.every(function (z) { return z.share > z.usual; }), dn = cl.every(function (z) { return z.share < z.usual; });
+          var cells2 = cl.map(function (z) { return z.cells; }).join(sep) + sep + cl.map(function (z) { return z.evCells.split(' · ')[1]; }).reduce(function (a, c, i) { return i ? a + sep + c : cl[0].evCells; }, '');
+          rows.push([P(cl.length === 1 ? (ar ? 'مستخلص ' + mo(x.month) + ' يساوي ' + pc(x.share) + ' من قيمة أعمال الشهر بأسعار العقد، وبقية الأشهر نحو ' + pc(x.usual) : 'The ' + mo(x.month) + ' certificate is ' + pc(x.share) + ' of the month\'s work at contract prices; the other months are about ' + pc(x.usual))
+              : (ar ? 'مستخلصا ' + mo(cl[0].month) + ' و' + mo(cl[1].month) + ' يساويان ' + pc(cl[0].share) + ' و' + pc(cl[1].share) + ' من قيمة أعمال الشهر بأسعار العقد، وبقية الأشهر نحو ' + pc(x.usual) : 'The ' + mo(cl[0].month) + ' and ' + mo(cl[1].month) + ' certificates are ' + pc(cl[0].share) + ' and ' + pc(cl[1].share) + ' of the month\'s work at contract prices; the other months are about ' + pc(x.usual))),
+            P(ar ? (up ? 'الزيادة غير مفسّرة' : dn ? 'النقص غير مفسّر' : 'الفرق غير مفسّر') + ' في الملف' : 'The file does not explain the ' + (up ? 'rise' : dn ? 'drop' : 'difference')), x.sheet + ' · ' + cells2]);
+        } else if (x.kind === 'drop') {
+          var fam = family([x.value, x.usual, x.prevValue]);
+          rows.push([P(ar ? 'مستخلص ' + mo(x.month) + ' ' + fA(x.value, fam, lang) + '، والمعتاد في الأشهر قبله نحو ' + fA(x.usual, fam, lang) : 'The ' + mo(x.month) + ' certificate is ' + fA(x.value, fam, lang) + '; the usual month before it is about ' + fA(x.usual, fam, lang)),
+            P(x.partial ? (ar ? 'شهر تاريخ البيانات، فقد يكون غير مكتمل' : 'It is the data date\'s month, so it may not be complete') : (ar ? 'التراجع غير مفسّر في الملف' : 'The file does not explain the drop')), at]);
+        } else if (x.kind === 'cashSpan') {
+          rows.push([P(ar ? '«' + x.sheet + '» من ' + mo(x.from) + ' إلى ' + mo(x.to) + '، والمشروع بدأ في ' + mo(x.start) : 'The ' + x.sheet + ' sheet runs from ' + mo(x.from) + ' to ' + mo(x.to) + ', and the project started in ' + mo(x.start)),
+            P(ar ? 'أرقام النقد عن ' + mN(x.n) + ' من ' + mN(x.sinceStart) + ' منذ البدء، لا عن المشروع كله' : 'The cash figures cover ' + mN(x.n) + ' of the ' + mN(x.sinceStart) + ' since the start, not the whole project'), at + sep + x.startCell]);
+        } else if (x.kind === 'empty') {
+          rows.push([P(ar ? (x.sheets.length === 1 ? 'ورقة فارغة: ' : 'أوراق فارغة: ') + x.sheets.map(function (n) { return '«' + n + '»'; }).join('، ') : (x.sheets.length === 1 ? 'An empty sheet: ' : 'Empty sheets: ') + x.sheets.join(', ')),
+            P(ar ? (x.sheets.length === 1 ? 'لا شريحة لها في العرض' : 'لا شرائح لها في العرض') : (x.sheets.length === 1 ? 'It has no slide in the deck' : 'They have no slides in the deck')), x.sheets.join(sep) + ' · ' + x.cells]);
+        }
+      });
+      // the option asked for against one the options sheet shows cheaper
+      var ch = m.choice, fv = m.favoured;
+      if (ch && fv && ch !== fv && ch.total !== null && fv.total !== null && ch.total > fv.total) {
+        var FO = family([ch.total, fv.total, ch.total - fv.total]), t = function (v) { return fA(v, FO, lang); };
+        var oR = A.optionRows || [], oi = function (o) { var i = (m.options || []).indexOf(o); return i >= 0 && oR[i] !== undefined ? 'A' + (oR[i] + 1) : ''; };
+        var cells = [oi(ch), oi(fv)].filter(Boolean).join(sep);
+        rows.push([P(ar ? 'القرار المطلوب «' + ch.name + '» أثره المالي ' + t(ch.total) + '، و«' + fv.name + '» أثره ' + t(fv.total) + '، أقل بـ' + t(ch.total - fv.total) : 'The decision asked for, the ' + String(ch.name).toLowerCase() + ', costs ' + t(ch.total) + ' in all, and the ' + String(fv.name).toLowerCase() + ' costs ' + t(fv.total) + ', ' + t(ch.total - fv.total) + ' less'),
+          P(ch.delay !== null && fv.delay !== null && ch.delay < fv.delay
+            ? (ar ? 'المطلوب يسلّم قبله بـ' + (fv.delay - ch.delay) + ' يوماً، وهذا ما يقابل الفرق' : 'The one asked for hands over ' + (fv.delay - ch.delay) + ' days sooner, which is what the difference buys')
+            : (ar ? 'المطلوب لا يسلّم قبله، وسبب طلب الأعلى أثراً غير مكتوب في الملف' : 'The one asked for hands over no sooner, and the file gives no reason for asking for the costlier option')), (A.optionSheet || '') + (cells ? ' · ' + cells : '') + (A.decisionCell ? sep + A.decisionCell.sheet + ' · ' + A.decisionCell.cells : '')]);
+      }
+      // a recovery option asked for while the forecast handover is on or before the contract date: there is no delay for it to recover
+      var c0 = m.options && m.options[0];
+      if (ch && c0 && ch !== c0 && ch.cost > 0 && m.forecastEnd && I.contractEnd && !(m.delayDays > 0) && days(m.forecastEnd, I.contractEnd) >= 0) {
+        var early = Math.max(0, days(m.forecastEnd, I.contractEnd)), oR2 = A.optionRows || [], i2 = m.options.indexOf(ch);
+        rows.push([P(ar ? 'القرار المطلوب «' + ch.name + '» بكلفة ' + fA(ch.cost, family([ch.cost]), lang) + '، والتسليم المتوقع ' + (early ? 'قبل التاريخ التعاقدي بـ' + early + ' يوماً' : 'في التاريخ التعاقدي نفسه') : 'The decision asked for is the ' + String(ch.name).toLowerCase() + ' at ' + fA(ch.cost, family([ch.cost]), lang) + ', and the forecast handover is ' + (early ? early + ' days before the contract date' : 'on the contract date')),
+          P(ar ? 'لا تأخير يتداركه هذا الخيار' : 'There is no delay for this option to recover'), (A.optionSheet || '') + (i2 >= 0 && oR2[i2] !== undefined ? ' · A' + (oR2[i2] + 1) : '') + (A.decisionCell ? sep + A.decisionCell.sheet + ' · ' + A.decisionCell.cells : '')]);
+      }
+      // the message gives causes of delay or a request while the forecast handover is on or before the contract date
+      var ra = A.recoveryAsk;
+      if (ra && !(ch && c0 && ch !== c0 && ch.cost > 0) && m.forecastEnd && I.contractEnd && !(m.delayDays > 0) && days(m.forecastEnd, I.contractEnd) >= 0) {
+        var e2 = days(m.forecastEnd, I.contractEnd), what2 = [];
+        if (ra.causes) what2.push(ar ? arN(ra.causes, ['سبب تأخر واحد', 'سببي تأخر', 'أسباب تأخر', 'سبب تأخر']) : ra.causes === 1 ? 'a cause of delay' : ra.causes + ' causes of delay');
+        if (ra.requests) what2.push(ar ? arN(ra.requests, ['طلباً واحداً', 'طلبين', 'طلبات', 'طلباً']) : ra.requests === 1 ? 'a request' : ra.requests + ' requests');
+        var rr = ra.rows.slice().sort(function (a, b) { return a - b; });
+        rows.push([P(ar ? 'رسالة العرض تذكر ' + what2.join(' و') + '، والتسليم المتوقع ' + (e2 ? 'قبل التاريخ التعاقدي بـ' + e2 + ' يوماً' : 'في التاريخ التعاقدي نفسه') : 'The deck\'s message gives ' + what2.join(' and ') + ', and the forecast handover is ' + (e2 ? e2 + ' days before the contract date' : 'on the contract date')),
+          P(ar ? 'الرسالة تعالج تأخراً لا تظهره أرقام الملف' : 'The message deals with a delay the file\'s figures do not show'), ra.sheet + ' · ' + (rr.length === 1 ? 'B' + (rr[0] + 1) : 'B' + (rr[0] + 1) + ':B' + (rr[rr.length - 1] + 1))]);
+      }
+      if (!rows.length) return;
+      out.push({ kind: 'table', id: 'attention', auto: true, kicker: ar ? 'قبل العرض' : 'Before the deck is shown',
+        title: P(ar ? (rows.length === 1 ? 'نقطة واحدة في الملف تحتاج مراجعة قبل العرض' : rows.length === 2 ? 'نقطتان في الملف تحتاجان مراجعة قبل العرض' : rows.length + ' نقاط في الملف تحتاج مراجعة قبل العرض') : (rows.length === 1 ? 'One point in the file needs a look before the deck is shown' : rows.length + ' points in the file need a look before the deck is shown')),
+        head: ar ? ['ما في الملف', 'ما يعنيه', 'الورقة والخلايا'] : ['In the file', 'What it means', 'Sheet and cells'], rows: rows, fit: [0.46, 0.31, 0.23],
+        speaker: ar ? 'هذه النقاط من الملف نفسه، ولم يغيّر العرض أي رقم بسببها.' : 'These points come from the file itself; the deck changed no figure because of them.' });
+    });
     // where the numbers come from
     safeS('trace', function () {
     var tr = traceOf(m, m._ctl, lang);
@@ -985,7 +1061,7 @@
     // reading order: decision, dashboard, changes | schedule | cost and cash | risks | appendix
     var sec = function (ar1, en1) { return { kind: 'section', auto: true, title: ar ? ar1 : en1 }; };
     var by = {}; out.forEach(function (x) { by[x.id || x.kind] = x; });
-    var order = [by.decision, by.dash, by.changes, sec('الجدول الزمني', 'Schedule'), by.scurve, by.disc, by.miles, sec('التكلفة والتدفق النقدي', 'Cost and cash'), by.evm, by.cash, by.cos, sec('المخاطر', 'Risks'), by.risk, by.trace].filter(Boolean);
+    var order = [by.decision, by.attention, by.dash, by.changes, sec('الجدول الزمني', 'Schedule'), by.scurve, by.disc, by.miles, sec('التكلفة والتدفق النقدي', 'Cost and cash'), by.evm, by.cash, by.cos, sec('المخاطر', 'Risks'), by.risk, by.trace].filter(Boolean);
     // a section with nothing after it before the next section is dropped
     return order.filter(function (x, i) { return x.kind !== 'section' || (order[i + 1] && order[i + 1].kind !== 'section' && order[i + 1].kind !== 'trace'); });
   }

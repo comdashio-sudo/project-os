@@ -52,8 +52,8 @@ describe("the try-outs in the store", () => {
     }
   });
   // coordinator, 2026-12-25: the frozen version 2026-12-25c (quality: 3,156 figures, none wrong) opens for a free try; sale is refused by the server (SALE_HELD)
-  it("opens only Life Budget and the Deck Builder (shared/deckBuilder.test.ts holds its checked version); Life Budget in the version that was checked, with nothing sent from its page and no claim over an AI", () => {
-    expect(TRYOUTS.filter(item => item.open).map(item => item.id)).toEqual(["LIFE_BUDGET", "DECK_BUILDER"]);
+  it("opens only the ones that passed (the Deck Builder's checked version is held in shared/deckBuilder.test.ts); Life Budget in the version that was checked, with nothing sent from its page and no claim over an AI", () => {
+    expect(TRYOUTS.filter(item => item.open).map(item => item.id).sort()).toEqual(["BOOKING_AGENT", "DECK_BUILDER", "LIFE_BUDGET", "SHIFT_PLANNER"]);
     const dir = "client/public/tools/life-budget", text = (file: string) => readFileSync(`${dir}/${file}`, "utf8"), sha = (file: string) => createHash("sha256").update(readFileSync(`${dir}/${file}`)).digest("hex").slice(0, 12);
     expect([sha("engine.js"), sha("sheet.js")]).toEqual(["fb2cc6120a04", "55e04ea74d08"]); // the arithmetic and the Excel writer that were checked
     for (const file of ["app.js", "engine.js", "sheet.js"]) expect(text(file), file).not.toMatch(/fetch\(|XMLHttpRequest|sendBeacon|WebSocket|new Image/);
@@ -61,6 +61,14 @@ describe("the try-outs in the store", () => {
     const pitch = withPageWords(STORE_PITCHES.find(item => item.id === "LIFE_BUDGET")!);
     expect(text("app.js") + JSON.stringify(pitch)).not.toMatch(/الذكاء الاصطناعي|AI chat|ChatGPT/);
     expect(pitch.covers!.ar).toContain("اثنا عشر شهراً"); expect(JSON.stringify(pitch.faq)).toContain("flat rate");
+  });
+  // coordinator, 2026-12-25: Booking Agent c1e6bcb (480 made-up places, 27,000 requests, no rule broken) and Shift Planner for one week (engine of 4be1176) open for a free try; sale is refused
+  it("opens the Booking Agent and the Shift Planner with the engines that were checked, nothing sent from their pages, and their limits said", () => {
+    const sha = (file: string) => createHash("sha256").update(readFileSync(`client/public/tools/${file}`)).digest("hex").slice(0, 12);
+    expect(["booking-agent/engine.js", "booking-agent/diary.js", "booking-agent/setup.js", "shift-planner/engine.js", "shift-planner/team.js", "shift-planner/setup.js"].map(sha)).toEqual(["a3375b1badac", "8b3c44f345a8", "c8a0356d7aa8", "8cafb4afa222", "a202eb34aee2", "71fd7d36c807"]);
+    for (const [slug, files] of [["booking-agent", ["app", "engine", "diary", "setup", "own"]], ["shift-planner", ["app", "engine", "team", "setup", "more"]]] as const) for (const file of files) expect(readFileSync(`client/public/tools/${slug}/${file}.js`, "utf8"), `${slug} ${file}`).not.toMatch(/fetch\(|XMLHttpRequest|sendBeacon|WebSocket|new Image/);
+    const page = (id: string) => JSON.stringify(withPageWords(STORE_PITCHES.find(item => item.id === id)!));
+    expect(page("BOOKING_AGENT")).toContain("no booking link for customers"); expect(page("SHIFT_PLANNER")).toContain("One week at a time");
   });
   it("keeps the page's words out of the store's first load", () => {
     expect(Object.keys(TRYOUT_PAGES).sort()).toEqual(TRYOUTS.map(item => item.id).sort());

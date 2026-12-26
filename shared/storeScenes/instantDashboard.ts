@@ -1,8 +1,8 @@
 // Written by scripts/store-scenes/instant-dashboard.mjs from the Instant Dashboard tool's own sample and engine: do not edit by hand (instantDashboardScene.test.ts).
 export const INSTANT_DASHBOARD_SCENE = {
   "ar": {
-    "place": "مقاهي ركن البن",
-    "title": "تقرير المبيعات التفصيلي — مقاهي ركن البن",
+    "place": "مقاهي المثال",
+    "title": "تقرير المبيعات التفصيلي — مقاهي المثال",
     "source": "مستخرج من نظام نقاط البيع",
     "head": {
       "date": "التاريخ",
@@ -29,7 +29,7 @@ export const INSTANT_DASHBOARD_SCENE = {
         "kind": "title",
         "line": 1,
         "cells": [
-          "تقرير المبيعات التفصيلي — مقاهي ركن البن"
+          "تقرير المبيعات التفصيلي — مقاهي المثال"
         ]
       },
       {
@@ -292,7 +292,7 @@ export const INSTANT_DASHBOARD_SCENE = {
     "bigSale": {
       "ym": "2025-09",
       "date": "2025-09-22",
-      "customer": "فندق الواحة",
+      "customer": "فندق المثال",
       "value": 18360,
       "times": 15
     },
@@ -303,8 +303,8 @@ export const INSTANT_DASHBOARD_SCENE = {
     }
   },
   "en": {
-    "place": "Rukn Al Bun cafés",
-    "title": "Detailed sales report — Rukn Al Bun cafés",
+    "place": "Example Cafés",
+    "title": "Detailed sales report — Example Cafés",
     "source": "Printed by the POS system",
     "head": {
       "date": "Date",
@@ -331,7 +331,7 @@ export const INSTANT_DASHBOARD_SCENE = {
         "kind": "title",
         "line": 1,
         "cells": [
-          "Detailed sales report — Rukn Al Bun cafés"
+          "Detailed sales report — Example Cafés"
         ]
       },
       {
@@ -594,7 +594,7 @@ export const INSTANT_DASHBOARD_SCENE = {
     "bigSale": {
       "ym": "2025-09",
       "date": "2025-09-22",
-      "customer": "Al Waha Hotel",
+      "customer": "Example Hotel",
       "value": 18360,
       "times": 15
     },

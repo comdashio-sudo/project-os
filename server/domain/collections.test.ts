@@ -232,6 +232,32 @@ describe("drafts", () => {
       expect([plan.remindersSent, plan.highestReminderStage]).toEqual([2, "firm"]);
     });
   });
+  // coordinator, 2026-12-25: the store's example told a customer «we have not received payment despite our earlier reminder» for an invoice due in January
+  describe("asks only for what is late, in every voice", () => {
+    const histories: CollectionEvent[][] = [[], [remindedOn("polite")], [remindedOn("polite", "2026-12-01"), remindedOn("firm")]];
+    const HARD = /رغم تذكيرنا|متأخرة|إشعار أخير|نرجو السداد|despite our|overdue|final notice|please pay|arrange payment/i;
+    for (const language of ["ar", "en"] as const) it(`late beside not yet due (${language})`, () => {
+      const voices = new Set<string>();
+      for (const days of [1, 5, 33, 69]) for (const ahead of [0, 1, 3, 4, 20]) for (const events of histories) {
+        const plan = planFor([item({ dueDate: dueDaysAgo(days), amount: 57160 }), item({ id: "i2", number: "INV-2", amount: 24840, dueDate: dueDaysAgo(-ahead) })], events)[0];
+        const draft = draftReminder(plan, language, { sender: "", today: TODAY })!, said = `${days} late, ${ahead} ahead, ${events.length}`;
+        voices.add(draft.voice);
+        for (const text of [draft.email, draft.whatsapp]) {
+          const [asks, later = ""] = text.split(/ولم يحن موعد|Not due yet/);
+          expect(draft.subject + asks, said).toContain("57,160.00"); expect(text, said).not.toContain("82,000"); expect(asks, said).not.toContain("INV-2");
+          expect(later.includes("INV-2"), said).toBe(ahead <= 3); // named with its day only when it is three days off or less
+        }
+        expect(todayBoard([{ ...plan, nextReminder: TODAY }], TODAY).remind[0].amount, said).toBe(57160);
+      }
+      expect([...voices].sort()).toEqual(["final", "firm", "firstLate", "firstVeryLate", "polite"]);
+    });
+    it("nothing late: a note about the day, with no request to pay, whatever was sent before", () => {
+      for (const language of ["ar", "en"] as const) for (const events of histories) for (const ahead of [0, 2, 3]) {
+        const draft = draftReminder(planFor([item({ dueDate: dueDaysAgo(-ahead) })], events)[0], language, { sender: "", today: TODAY })!;
+        expect(draft.voice).toBe("polite"); expect(`${draft.subject}\n${draft.email}`).not.toMatch(HARD); expect(draft.email).toContain("INV-1");
+      }
+    });
+  });
   it("no draft for a debtor with nothing to chase", () => {
     expect(draftReminder(planFor([item({ dueDate: "2027-02-01" })])[0], "en", { sender: "", today: TODAY })).toBeNull();
   });

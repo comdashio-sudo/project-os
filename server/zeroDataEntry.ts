@@ -24,6 +24,8 @@ export type ProductAccessProvider = {
   get(input: ProductAccessInput): Promise<ProductAccess>;
   /** Starts the person's one trial (idempotent: an ended or running trial, or a paid product, comes back unchanged). */
   startTrial(input: ProductAccessInput): Promise<ProductAccess>;
+  /** Stamps the first use of a paid product (the store's refund rule). Never throws, never blocks the buyer's work. */
+  recordUse?(input: ProductAccessInput): Promise<void>;
 };
 
 let provider: ProductAccessProvider | null = null;
@@ -48,6 +50,8 @@ export async function startProductTrial(userId: number, product: string, now: Da
 }
 
 const accessOf = (userId: number, now: Date) => readProductAccess(userId, ZERO_DATA_ENTRY_PRODUCT, now);
+/** After a paid result on the buyer's own file: the first use of what they bought (drizzle/0089). A failure never stops the work (productTrials). */
+export async function recordPaidUse(userId: number, product: string, now: Date) { await provider?.recordUse?.({ userId, product, now }); }
 
 function bytesOf(fileBase64: string) {
   const bytes = Buffer.from(fileBase64, "base64");
@@ -127,6 +131,7 @@ export async function previewZeroDataEntry(input: { userId: number; fileName: st
   // owner's decision 2026-12-22: the trial is a week, so each further successful result counts toward its ceiling of files (server/productTrials.ts
   // TRIAL_RESULT_LIMIT); the layer counts it in the same call that would start the trial, and refuses the result past the ceiling
   if ((access.state === "none" || access.state === "trial_running") && succeeded(reading)) access = await provider!.startTrial({ userId: input.userId, product: ZERO_DATA_ENTRY_PRODUCT, now });
+  else if (access.state === "paid" && succeeded(reading)) await recordPaidUse(input.userId, ZERO_DATA_ENTRY_PRODUCT, now);
   return { access: accessOut(access), ...shown(reading) };
 }
 
@@ -162,10 +167,12 @@ const BOOK = {
     levels: { high: "عالية", medium: "متوسطة", low: "منخفضة" } as Record<string, string> },
 };
 export async function exportZeroDataEntry(input: { userId: number; fileName: string; fileBase64: string; language?: "ar" | "en" | "ur"; template?: "money"; now?: Date }) {
-  const access = await accessOf(input.userId, input.now ?? new Date(Date.now()));
+  const now = input.now ?? new Date(Date.now());
+  const access = await accessOf(input.userId, now);
   if (access.state !== "paid") throw refuse("FORBIDDEN", "PROJECT_OS_ZDE_EXPORT_NEEDS_PAYMENT");
   const reading = await readFile(bytesOf(input.fileBase64), input.fileName);
   if (!succeeded(reading)) throw refuse("BAD_REQUEST", `PROJECT_OS_ZDE_FILE_NOT_READ:${"parsed" in reading ? reading.parsed.errors[0]?.code ?? "NOT_RECOGNISED" : "NOT_RECOGNISED"}`);
+  await recordPaidUse(input.userId, ZERO_DATA_ENTRY_PRODUCT, now);
   const base = input.fileName.replace(/\.[^.]+$/, "") || "report";
   if (input.template === "money") {
     // a payment claim, as TASLEEM Money's own import template (its sheets and headings), for Money's review against the bill of quantities

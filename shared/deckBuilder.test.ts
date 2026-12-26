@@ -53,13 +53,13 @@ describe("deck builder: our template is checked before the deck", () => {
   });
 });
 
-// The store serves the frozen version quality passed (v1m, fingerprint 824d2c1594810f9c): these are its MANIFEST.sha256 lines. A new export changes them
+// The store serves the frozen version quality passed (v1n, fingerprint fc856dacf782cc9f): these are its MANIFEST.sha256 lines. A new export changes them
 // only with the new frozen version's own lines.
 const FROZEN: Record<string, string> = {
-  "control.js": "8e22e0f772a6a707cd20a3ab4232ceb21de0969cf98b92626b232e348859e374",
-  "engine.js": "a2c71e56fbd478f42da544b034dfb865cce21b29af0f133b136df3223a58a5b2",
-  "template.js": "c010d32d8db4070ba16d91bc926fd855116ec24ab14642ce4919f50a49741b61",
-  "pptx.js": "ac9f976e808e1be64bb0526c4ecef78685487cd358bd2f172e33c7eb2b278421",
+  "control.js": "79f0785d880ce203c51f11e1961a91d2e3899e7d4103dc3dfbc9c47554e0c2b3",
+  "engine.js": "23acc1d4cbbc2c4eb22e3a0845e03d38e0f85e93dcd2e55fc18e7f21152221d3",
+  "template.js": "22bbc1159b1eef071c60701474754b795d9f076835bda5cc6405d0bbb234dbad",
+  "pptx.js": "85512051854271acb217493ae8cdc327cc4a32eb46de365ffc0fb0830c93e4cf",
   "kit.js": "10a43e32d2737eae16075ec6e40398132a844d5954ea32c5843f3132ae08e181",
 };
 describe("deck builder: the store serves the version quality passed", () => {
@@ -69,7 +69,7 @@ describe("deck builder: the store serves the version quality passed", () => {
     expect(app.match(/fetch\([^)]*/g)).toEqual(["fetch('templates/dashio-deck-template-' + lang + '.xlsx'"]);
     expect(app).not.toMatch(/XMLHttpRequest|sendBeacon|WebSocket/);
   });
-  it.each(Object.keys(FROZEN))("%s is the frozen v1m file", file => {
+  it.each(Object.keys(FROZEN))("%s is the frozen v1n file", file => {
     expect(createHash("sha256").update(readFileSync(`${dir}/${file}`)).digest("hex")).toBe(FROZEN[file]);
   });
 });

@@ -392,22 +392,34 @@ export type Draft = { debtor: string; key: string; stage: Stage; voice: Voice; l
 const formatMoney = (n: number, currency: string, language: Language) => `${new Intl.NumberFormat(language === "ar" ? "ar-SA-u-nu-latn" : "en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n)} ${language === "ar" && currency === "SAR" ? "ريال" : currency}`;
 
 /**
+ * What a letter may ask for today: only what is past its day. What falls due within three days is told apart and never counted in what is asked; anything
+ * further off is not in the letter at all. With nothing late, `asked` is empty and the letter is a note about a date coming up, not a request to pay.
+ * (2026-12-25: the store's example asked firmly for 82,000 when 24,840 of it was due only in January.) The buyer's own tool splits it the same way (client/public/tools/collections/plan.js).
+ */
+export function toAskFor(plan: Pick<DebtorPlan, "items">): { asked: ItemState[]; coming: ItemState[]; amount: number } {
+  const chased = plan.items.filter(item => item.status === "open" || item.status === "broken_promise");
+  const asked = chased.filter(item => item.daysOverdue > 0), coming = chased.filter(item => item.daysOverdue <= 0 && item.daysOverdue >= STAGE_FROM.polite);
+  return { asked, coming, amount: money((asked.length ? asked : coming).reduce((sum, item) => sum + item.balance, 0)) };
+}
+
+/**
  * The reminder a person sends from their own email or WhatsApp. Courteous at every stage: the final one says what happens next in neutral words
  * («we will follow up through the agreed channels»), never a threat. The sender's name is the person's company, as they type it.
  */
 export function draftReminder(plan: DebtorPlan, language: Language, options: { sender: string; today: string }): Draft | null {
   if (!plan.stage) return null;
-  const chased = plan.items.filter(item => item.status === "open" || item.status === "broken_promise");
-  const lines = chased.map(item => {
+  const { asked, coming, amount } = toAskFor(plan);
+  const line = (item: ItemState) => {
     const late = item.daysOverdue > 0;
     return language === "ar"
       ? `• ${item.kind === "claim" ? "المستخلص" : "الفاتورة"} ${item.number}: ${formatMoney(item.balance, item.currency, language)}، ${late ? `مستحقة منذ ${item.dueDate} (${item.daysOverdue} يوماً)` : `تستحق في ${item.dueDate}`}${item.status === "broken_promise" && item.promise ? `، وكان موعد السداد المتفق عليه ${item.promise.date}` : ""}`
       : `• ${item.kind === "claim" ? "Claim" : "Invoice"} ${item.number}: ${formatMoney(item.balance, item.currency, language)}, ${late ? `due ${item.dueDate} (${item.daysOverdue} days ago)` : `due on ${item.dueDate}`}${item.status === "broken_promise" && item.promise ? `, promised for ${item.promise.date}` : ""}`;
-  });
-  const total = formatMoney(chased.reduce((s, i) => s + i.balance, 0), plan.currency, language);
+  };
+  const lines = asked.map(line);
+  const total = formatMoney(amount, plan.currency, language);
   const replyBy = nextWorkday(addDays(options.today, plan.stage === "polite" ? 7 : plan.stage === "final" && plan.highestReminderStage && RANK[plan.highestReminderStage] >= RANK.firm ? 3 : 5));
   const sender = options.sender.trim() || (language === "ar" ? "فريق الحسابات" : "Accounts team");
-  const gov = chased.find(item => item.deadlines);
+  const gov = [...asked, ...coming].find(item => item.deadlines);
   const govLine = gov?.deadlines
     ? language === "ar"
       ? `ووفق المادة 132 من اللائحة التنفيذية لنظام المنافسات والمشتريات الحكومية، كان موعد اعتماد المستخلص ${gov.number} وإرسال أمر الدفع ${gov.deadlines.approveBy}.`
@@ -432,9 +444,19 @@ export function draftReminder(plan: DebtorPlan, language: Language, options: { s
     firm: { subject: `Follow-up: ${total} overdue`, open: `Hello ${plan.debtor},`, body: "We have not yet received payment for the following, despite our earlier reminder:", ask: `Please pay or confirm a payment date by ${replyBy}. If something is holding the payment, tell us and we will sort it out together.`, close: "Kind regards," },
     final: { subject: `Final notice before escalation: ${total}`, open: `Hello ${plan.debtor},`, body: "This is a final notice about the following overdue amounts:", ask: `Please pay by ${replyBy}. If we do not receive payment or a confirmed date, we will follow up through the channels agreed in our contract.`, close: "Regards," },
   }[voice];
+  const ar = language === "ar";
+  if (!asked.length) {
+    if (!coming.length) return null;
+    const first = coming.reduce((day, item) => (item.dueDate < day ? item.dueDate : day), coming[0].dueDate);
+    const subject = ar ? `تذكير بموعد قريب: ${first}` : `A date coming up: ${first}`;
+    const note = [ar ? `السلام عليكم ${plan.debtor}،` : `Hello ${plan.debtor},`, ar ? "هذا تذكير ودي بما يحين موعده قريباً:" : "A friendly note about what falls due soon:", ...coming.map(item => line({ ...item, status: "open" })), ...(govLine ? [govLine] : []),
+      ar ? "إن كان في الفاتورة ما يحتاج تصحيحاً فأخبرونا قبل الموعد." : "If anything needs correcting, tell us before the day.", `${ar ? "شاكرين تعاونكم،" : "Thank you,"} ${sender}`].join("\n");
+    return { debtor: plan.debtor, key: plan.key, stage: plan.stage, voice: "polite", language, subject, email: note, whatsapp: note, to: { email: plan.email, phone: plan.phone } };
+  }
+  const later = coming.length ? [ar ? "ولم يحن موعد ما يلي بعد، وهو غير محسوب في المطلوب أعلاه:" : "Not due yet, and not counted in the total above:", ...coming.map(line)] : [];
   const text = words;
-  const email = [text.open, "", text.body, ...lines, "", language === "ar" ? `الإجمالي: ${total}` : `Total: ${total}`, ...(govLine ? ["", govLine] : []), "", text.ask, "", text.close, sender].join("\n");
-  const whatsapp = [text.open, text.body, ...lines, language === "ar" ? `الإجمالي: ${total}` : `Total: ${total}`, ...(govLine ? [govLine] : []), text.ask, `${text.close} ${sender}`].join("\n");
+  const email = [text.open, "", text.body, ...lines, "", language === "ar" ? `الإجمالي: ${total}` : `Total: ${total}`, ...(later.length ? ["", ...later] : []), ...(govLine ? ["", govLine] : []), "", text.ask, "", text.close, sender].join("\n");
+  const whatsapp = [text.open, text.body, ...lines, language === "ar" ? `الإجمالي: ${total}` : `Total: ${total}`, ...later, ...(govLine ? [govLine] : []), text.ask, `${text.close} ${sender}`].join("\n");
   return { debtor: plan.debtor, key: plan.key, stage: plan.stage, voice, language, subject: text.subject, email, whatsapp, to: { email: plan.email, phone: plan.phone } };
 }
 
@@ -463,7 +485,7 @@ export function todayBoard(plans: DebtorPlan[], today: string): Board {
   const items = plans.flatMap(plan => plan.items);
   return {
     remind: plans.filter(plan => plan.nextReminder === today && plan.stage).map(plan => ({
-      key: plan.key, debtor: plan.debtor, stage: plan.stage!, amount: money(plan.items.filter(i => i.status === "open" || i.status === "broken_promise").reduce((s, i) => s + i.balance, 0)), currency: plan.currency,
+      key: plan.key, debtor: plan.debtor, stage: plan.stage!, amount: toAskFor(plan).amount, currency: plan.currency,
       channels: [...(plan.email ? ["email" as const] : []), ...(plan.phone ? ["whatsapp" as const] : [])], reason: plan.stageReason,
     })),
     promisesToday: items.filter(i => i.status === "promised" && i.promise?.date === today).map(i => ({ itemId: i.id, debtor: i.debtor, number: i.number, amount: i.promise?.amount ?? i.balance, currency: i.currency })),

@@ -1,9 +1,9 @@
-// The screen's server, made up: the try-out month as the engine answered it (view.json, from scripts/zatca-sample.ts). Nothing leaves the page.
-import { useState } from "react";
-import view from "./view.json";
+// The screen's server, made up (coordinator 2026-12-26: the free check now runs in the page itself, so the harness runs the real engine on the real
+// try-out month, scripts/zde-xml-screen/check.mjs uploads its own files, and this mock only stands for the paid workbook and the account, neither used here).
 export const trpc = {
-  zeroDataEntry: { xmlMonth: { useMutation: () => ({ data: undefined, isPending: false, isError: false, mutate: () => undefined }) }, xmlSampleMonth: { useMutation: () => {
-    const [data, setData] = useState<unknown>(undefined); const [isPending, setPending] = useState(false);
-    return { data, isPending, isError: false, mutate: () => { setPending(true); setTimeout(() => { setData(view); setPending(false); }, 150); } };
-  } } },
+  zeroDataEntry: {
+    access: { useQuery: () => ({ data: undefined, isLoading: false }) },
+    xmlMonth: { useMutation: () => ({ isPending: false, isError: false, mutateAsync: async () => { throw new Error("no server in the harness"); } }) },
+    xmlSampleMonth: { useMutation: () => ({ isPending: false, isError: false, mutateAsync: async () => { throw new Error("no server in the harness"); } }) },
+  },
 };

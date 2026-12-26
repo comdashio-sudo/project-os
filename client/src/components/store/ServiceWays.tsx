@@ -11,13 +11,13 @@ export function ServiceWays({ service }: { service: string }) {
   const t = pickLanguage(language, {
     ar: { title: "اختر طريقتك", self: "بنفسك", us: "ننفذها لك", auto: "تعمل وحدها",
       own: "استعمل الأداة على أرقامك مباشرة.", example: "جرّب الأداة على مثالها الجاهز. تُفتح لملفك بعد أن تجتاز فحص الدقة.",
-      usLine: "هذه الخدمة: ترسل ملفاتك، وتستلم النتيجة جاهزة بالسعر الذي في هذه البطاقة." },
+      usLine: "هذه الخدمة: ترسل ملفاتك على واتساب بعد الاتفاق، وتستلم النتيجة جاهزة بالسعر الذي في هذه البطاقة." },
     en: { title: "Choose your way", self: "Do it yourself", us: "We do it for you", auto: "It runs by itself",
       own: "Use the tool on your own figures now.", example: "Try the tool on its ready example. It opens to your file once it passes its accuracy check.",
-      usLine: "This service: you send your files and receive the finished result, at the price on this card." },
+      usLine: "This service: you send your files on WhatsApp once we agree, and receive the finished result, at the price on this card." },
     ur: { title: "اپنا طریقہ چنیں", self: "خود کریں", us: "ہم آپ کے لیے کریں", auto: "خود بخود چلے",
       own: "ٹول ابھی اپنے اعداد پر استعمال کریں۔", example: "ٹول اس کی تیار مثال پر آزمائیں۔ درستگی کی جانچ پاس ہونے پر یہ آپ کی فائل کے لیے کھلے گا۔",
-      usLine: "یہی سروس: آپ فائلیں بھیجتے ہیں اور تیار نتیجہ پاتے ہیں، اسی کارڈ کی قیمت پر۔" },
+      usLine: "یہی سروس: اتفاق کے بعد آپ فائلیں واٹس ایپ پر بھیجتے ہیں اور تیار نتیجہ پاتے ہیں، اسی کارڈ کی قیمت پر۔" },
   });
   const way = SERVICE_WAYS[service];
   if (!way) return null;

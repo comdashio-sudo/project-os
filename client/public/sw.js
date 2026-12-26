@@ -60,8 +60,10 @@ self.addEventListener("fetch", event => {
     // the store's pages are index.html with the store's own first paint (scripts/lib/storePages.mjs): they are not kept as the app's shell.
     // "/" is one of them since the site's root became the store (scripts/build-vercel.mjs serves it /products.html).
     const storePage = /^\/(?:$|products(?:\/|$))/.test(new URL(event.request.url).pathname);
+    // the card payment page carries its own, wider security policy: it is never kept as the shell
+    const payPage = new URL(event.request.url).pathname.startsWith("/pay/");
     event.respondWith(fetch(event.request).then(response => {
-      if (response.ok && !storePage) { const copy = response.clone(); caches.open(VERSION).then(cache => cache.put(SHELL, copy)); }
+      if (response.ok && !storePage && !payPage) { const copy = response.clone(); caches.open(VERSION).then(cache => cache.put(SHELL, copy)); }
       return response;
     }).catch(() => caches.match(SHELL).then(kept => kept ?? Response.error())));
     return;

@@ -97,7 +97,7 @@ for (const profile of PROFILES) {
   try {
     await page.goto(`${base}/products`, { waitUntil: "commit", timeout: 60_000 });
     await page.waitForTimeout(1000);
-    const link = page.locator('a[href^="/products/"][data-cta="details"], #store-first-paint a[href^="/products/"]').first();
+    const link = page.locator('a[href^="/products/"][data-cta^="now-"], a[href^="/products/"][data-cta="details"], #store-first-paint a[href^="/products/"]').first();
     await link.waitFor({ state: "visible", timeout: 20_000 });
     const target = await link.getAttribute("href");
     const pressed = Date.now();

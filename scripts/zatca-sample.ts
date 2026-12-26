@@ -22,6 +22,17 @@ const buyerVat = "300000000000003";
 // total off by a riyal, and a halala of rounding; the rest are right
 const PLANTED: Record<string, string> = { "1:2": "lineLeftOut", "3:1": "vatRate", "0:4": "vatAmount", "2:3": "total", "4:1": "lineNet" };
 type Out = { name: string; bytes: Buffer };
+// A month as it really comes (coordinator, 2026-12-25: the example raised 12 notices, from dates and types drawn at random): each supplier's dates follow
+// its counter, and a simplified invoice carries no buyer VAT number, as one made out to a person, but one: a simplified invoice over 1,000
+// riyals to the company, the one notice the example plants. The engine reads none of this to grade: a date or a type changes no figure.
+let simplifiedKept = false;
+const tidy = (xml: string, icv: number) => {
+  const old = /<cbc:IssueDate>([^<]+)</.exec(xml)![1], day = String(2 + (icv - 1180) * 4).padStart(2, "0");
+  let out = xml.split(`>${old}<`).join(`>2026-11-${day}<`);
+  // a simplified invoice is for a person not registered for VAT: no buyer VAT number on it (ZATCA, Guideline for Tax Invoicing 4.3.1)
+  if (/name="0200000"/.test(out)) { if (simplifiedKept) out = out.replace(/(<cac:AccountingCustomerParty><cac:Party>[\s\S]*?)<cac:PartyTaxScheme>[\s\S]*?<\/cac:PartyTaxScheme>/, "$1"); else simplifiedKept = true; }
+  return out;
+};
 const nameOf = (vat: string, xml: string, id: string) => {
   const d = /<cbc:IssueDate>([^<]+)</.exec(xml)![1].replace(/-/g, ""), t = (/<cbc:IssueTime>([^<]+)</.exec(xml)?.[1] ?? "000000").replace(/:/g, "");
   return `${vat}_${d}T${t}_${id}.xml`;
@@ -34,11 +45,13 @@ void (async () => {
     // draw again until the fault changes the file (it needs a second line, an allowance or a standard-rated category)
     let d = zatcaInvoice(fault, ++seq, { ...s, buyerVat, icv, id });
     for (let tries = 0; fault && tries < 40 && d.xml === zatcaInvoice(null, seq, { ...s, buyerVat, icv, id }).xml; tries++) d = zatcaInvoice(fault, ++seq, { ...s, buyerVat, icv, id });
+    d = { ...d, xml: tidy(d.xml, icv) };
     const name = nameOf(s.sellerVat, d.xml, id);
     files.push(i === 3 ? { name: name.replace(/\.xml$/, ".pdf"), bytes: pdfWithXml(d.xml, name) } : { name, bytes: Buffer.from(d.xml) });
   }
   // a question: one invoice made out to another VAT number of the buyer's
-  const other = zatcaInvoice(null, ++seq, { ...SUPPLIERS[2], buyerVat: "301111111111113", icv: 1187, id: "SW-1187" });
+  const drawn = zatcaInvoice(null, ++seq, { ...SUPPLIERS[2], buyerVat: "301111111111113", icv: 1187, id: "SW-1187" });
+  const other = { ...drawn, xml: tidy(drawn.xml, 1187) };
   files.push({ name: nameOf(SUPPLIERS[2].sellerVat, other.xml, "SW-1187"), bytes: Buffer.from(other.xml) });
   // QR-only receipts: a restaurant's PNG and a fuel station's phone photo; a photo whose QR can't be read; a PDF with no XML inside
   files.push({ name: "إيصال مطعم 12-11.png", bytes: await QRCode.toBuffer(qrTlv("مطعم بيت الضيافة", "310662418900003", "2026-11-12T13:40:00", "287.50", "37.50"), { type: "png", margin: 4, scale: 4 }) });

@@ -414,6 +414,54 @@ jobs:
           DATABASE_URL: postgres://postgres:ci-throwaway-postgres@127.0.0.1:5432/project_os_integration_test # secret-scan:allow container-local throw-away value
           SERVER_DATABASE_URL: postgres://project_os_app:project-os-local-test-only@127.0.0.1:5432/project_os_integration_test # secret-scan:allow the local-only password setup-integration-test-db.mjs
           OUT_DIR: ${{ runner.temp }}/collections-journey-out
+      - name: Instant Dashboard visitor journey (example, second month, own file, 390 px and 1440 px)
+        # nothing else in the checks opens this tool's page (coordinator, 2026-12-25): product page -> tool -> the café's example -> the second month -> the
+        # visitor's own files of two months, each total compared with a plain sum of the file's rows
+        if: always()
+        run: |
+          set -o pipefail
+          secret="$(openssl rand -hex 32)"
+          echo "::add-mask::$secret"
+          JWT_SECRET="$secret" node --import tsx scripts/e2e-instant-dashboard-journey.mjs | tee "$RUNNER_TEMP/instant-dashboard-journey.out"
+          {
+            echo "## Instant Dashboard visitor journey"
+            grep -E '^(ok|FAIL) ' "$RUNNER_TEMP/instant-dashboard-journey.out" | sed -e 's/^ok   /- ✅ /' -e 's/^FAIL /- ❌ /'
+            tail -n 1 "$RUNNER_TEMP/instant-dashboard-journey.out"
+          } >> "$GITHUB_STEP_SUMMARY"
+        env:
+          DATABASE_URL: postgres://postgres:ci-throwaway-postgres@127.0.0.1:5432/project_os_integration_test # secret-scan:allow container-local throw-away value
+          SERVER_DATABASE_URL: postgres://project_os_app:project-os-local-test-only@127.0.0.1:5432/project_os_integration_test # secret-scan:allow the local-only password setup-integration-test-db.mjs
+          OUT_DIR: ${{ runner.temp }}/instant-dashboard-journey-out
+      - name: Booking Agent and Shift Planner, an owner's day and week typed from nothing (360 px and 1440 px, Arabic and English)
+        if: always()
+        run: |
+          set -o pipefail
+          status=0
+          echo "## Booking Agent and Shift Planner" >> "$GITHUB_STEP_SUMMARY"
+          for tool in bookingAgentOwn shiftPlannerOwn; do
+            PLAYWRIGHT="${PLAYWRIGHT_MODULE_DIR}playwright/index.mjs" CHROMIUM="$PLAYWRIGHT_CHROMIUM" node "tests/ui/$tool.mjs" "$RUNNER_TEMP/$tool" | tee "$RUNNER_TEMP/$tool.out" || status=1
+            { grep -E '^(ok|FAIL) ' "$RUNNER_TEMP/$tool.out" | sed -e 's/^ok   /- ✅ /' -e 's/^FAIL /- ❌ /'; tail -n 1 "$RUNNER_TEMP/$tool.out"; } >> "$GITHUB_STEP_SUMMARY" || true
+          done
+          exit $status
+      - name: Menu Profit buyer journey (store page, a dated period, the month, the first move; 390 px and 1440 px)
+        # The first product of the purchase test (owner, 2026-12-25): the page shows the held sale and the tool at work; the visitor pastes a sales list, saves
+        # 22 to 31 December, the month counts 10 days, the same days cannot be saved twice, and «ماذا أغيّر» opens on its first move. Then a synthetic buyer's paid
+        # row unlocks the full version by the server's answer, on reload and on a second browser, and a cancelled (refunded) row locks it again.
+        if: always()
+        run: |
+          set -o pipefail
+          secret="$(openssl rand -hex 32)"
+          echo "::add-mask::$secret"
+          JWT_SECRET="$secret" node --import tsx scripts/e2e-menu-profit-journey.mjs | tee "$RUNNER_TEMP/menu-profit-journey.out"
+          {
+            echo "## Menu Profit buyer journey"
+            grep -E '^(ok|FAIL) ' "$RUNNER_TEMP/menu-profit-journey.out" | sed -e 's/^ok   /- ✅ /' -e 's/^FAIL /- ❌ /'
+            tail -n 1 "$RUNNER_TEMP/menu-profit-journey.out"
+          } >> "$GITHUB_STEP_SUMMARY"
+        env:
+          DATABASE_URL: postgres://postgres:ci-throwaway-postgres@127.0.0.1:5432/project_os_integration_test # secret-scan:allow container-local throw-away value
+          SERVER_DATABASE_URL: postgres://project_os_app:project-os-local-test-only@127.0.0.1:5432/project_os_integration_test # secret-scan:allow the local-only password setup-integration-test-db.mjs gives the role
+          OUT_DIR: ${{ runner.temp }}/menu-profit-journey-out
       - name: Upload the Zero Data Entry journey screenshots (kept 14 days)
         if: always()
         uses: actions/upload-artifact@v4
@@ -421,12 +469,22 @@ jobs:
           name: zde-journey-screenshots
           path: ${{ runner.temp }}/zde-journey-out
           retention-days: 14
+      - name: Upload the Menu Profit journey screenshots (kept 14 days)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: menu-profit-journey-screenshots
+          path: ${{ runner.temp }}/menu-profit-journey-out
+          if-no-files-found: warn
+          retention-days: 14
       - name: Upload the journey screenshots (kept 14 days)
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: demo-journey-screenshots
-          path: ${{ runner.temp }}/demo-journey-out
+          path: |
+            ${{ runner.temp }}/demo-journey-out
+            ${{ runner.temp }}/instant-dashboard-journey-out
           if-no-files-found: warn
           retention-days: 14
       # a failed job on main ends the whole run at once: the run cannot release anyway (migrate-production.yml needs it green), and the jobs still

@@ -363,7 +363,7 @@
     // DASHIO's template carries the deck's message (decision, causes, next steps) in the buyer's own words: it is the notes when the notes box is empty
     var tpl0 = null;
     if (upload && DT && !opts.freeReader && mk && !mk.sample) {
-      tpl0 = DT.read(withFixes(opts.data, opts.fixes), { pctAs: opts.pctAs });
+      tpl0 = DT.read(withFixes(opts.data, opts.fixes), { pctAs: opts.pctAs, today: opts.today instanceof Date ? opts.today : new Date() });
       if (tpl0.ok && tpl0.notes && !text.trim()) text = tpl0.notes;
     }
     opts = Object.assign({}, opts, { _tpl: tpl0 });
@@ -766,7 +766,7 @@
       var mk0 = DT.mark(book);
       if (mk0 && mk0.sample) own = false;
       if (mk0) {
-        tpl = opts._tpl || DT.read(book, { pctAs: opts.pctAs });
+        tpl = opts._tpl || DT.read(book, { pctAs: opts.pctAs, today: opts.today instanceof Date ? opts.today : new Date() });
         st.template = { ok: tpl.ok, errors: tpl.errors, lang: tpl.lang, unitName: tpl.unitName, figures: tpl.figures, counts: tpl.counts };
         book = tpl.ok ? tpl.book : null;
       } else {
@@ -831,6 +831,7 @@
         st.prevInfo = { month: pI.dataDate ? DC.fmtDate(pI.dataDate, lang) : '', project: pI.project || '', later: pLater, other: pOther, ignored: false };
         if ((pLater || pOther) && !opts.prevAccepted) { prev = null; st.prevInfo.ignored = true; }
       }
+      ctl.attention = tpl && tpl.attention ? tpl.attention : []; // the review points the reader found, with their cells (v2)
       try { ctlSlides = DC.slides(ctl, lang, para, prev); } catch (e) { ctlSlides = []; st.controlError = String(e && e.message || e).slice(0, 120); }
       if (ctl.slideErrors && ctl.slideErrors.length) st.slideErrors = ctl.slideErrors;
       if (tpl && book && book.template && book.template.rowMap) {

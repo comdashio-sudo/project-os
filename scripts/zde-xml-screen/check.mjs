@@ -14,17 +14,29 @@ const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
 const server = http.createServer((req, res) => { const p = path.join(dist, decodeURIComponent(new URL(req.url, "http://x").pathname)); const f = fs.existsSync(p) && fs.statSync(p).isFile() ? p : path.join(dist, "index.html"); res.writeHead(200, { "content-type": types[path.extname(f)] ?? "application/octet-stream" }); fs.createReadStream(f).pipe(res); }).listen(0);
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ["--no-sandbox"] });
 let failures = 0; const fail = (...a) => { failures++; console.log("FAIL", ...a); };
+const innerHeightOf = width => (width < 600 ? 780 : 900);
 const num = s => Number(String(s).replace(/[^\d.]/g, ""));
 for (const width of [360, 1440]) {
   const H = width < 600 ? 780 : 900;
   const ctx = await browser.newContext({ viewport: { width, height: H }, deviceScaleFactor: width < 600 ? 2 : 1, reducedMotion: "reduce", locale: "ar-SA", hasTouch: width < 600 });
   const page = await ctx.newPage(); const errs = [];
   page.on("console", m => { if (m.type() === "error") errs.push(m.text()); }); page.on("pageerror", e => errs.push(String(e)));
+  // the free check runs on the device (coordinator 2026-12-26): from the tap on, nothing may leave the page but GETs of its own code
+  const sent = []; page.on("request", r => { if (r.method() !== "GET" || !r.url().startsWith(`http://localhost:${server.address().port}/`)) sent.push(`${r.method()} ${r.url()}`); });
   await page.goto(`http://localhost:${server.address().port}/`);
   if (!(await page.isVisible("[data-example]"))) fail("no example before the tap", width);
+  // the first screen, before any scroll, lets a visitor open the example or choose their own files, with no account (coordinator 2026-12-26)
+  const firstScreen = await page.evaluate(() => [document.querySelector("[data-cta=zx-sample]"), document.querySelector("[data-cta=zx-own] button")].map(e => e ? Math.round(e.getBoundingClientRect().bottom) : null));
+  if (firstScreen.some(b => b === null || b > innerHeightOf(width))) fail("the example or the own-files button is below the first screen", width, firstScreen);
   await page.screenshot({ path: path.join(out, `start-ar-${width}.png`) });
   await page.click("[data-cta=zx-sample]");
   await page.waitForSelector("[data-counts]", { timeout: 15000 });
+  if (sent.length) fail("the try-out month sent something", width, sent);
+  // the page's own engine, with the canvas reading the PNG and pdf.js the JPEG, gives the server's own answer for the same month (view.json, written by
+  // scripts/zatca-sample.ts from the server's engine): the same counts line, and the same files not checked, each with the same state
+  const serverView = JSON.parse(fs.readFileSync(new URL("./view.json", import.meta.url), "utf8"));
+  const here = await page.evaluate(() => ({ counts: document.querySelector("[data-counts-line]")?.textContent ?? "" }));
+  if (!here.counts.includes(serverView.countsLine.ar)) fail("the page's counts differ from the server's", width, serverView.countsLine.ar);
   const look = await page.evaluate(() => {
     const t = s => document.querySelector(s)?.textContent ?? "";
     const rows = [...document.querySelectorAll("[data-faults] > .zx-list > .zx-row")].map(r => ({ inv: r.getAttribute("data-invoice"), seller: r.querySelector("bdi")?.textContent, cause: r.querySelector(".zx-cause")?.textContent, amount: r.querySelector(".zx-amount")?.firstChild?.textContent, label: r.querySelector(".zx-amount small")?.textContent }));
@@ -75,6 +87,46 @@ for (const width of [360, 1440]) {
     if (!p || !/99/.test(p)) fail("promise without its price", lang, width);
     await page.locator(".zx-head").screenshot({ path: path.join(out, `promise-${lang}-${width}.png`) });
   }
+  await ctx.close();
+}
+// the three notices, in their own group (coordinator, 2026-12-25): never in the tiles, the rows to send back or the VAT figure; and where to get XML
+for (const width of [360, 1440]) {
+  const ctx = await browser.newContext({ viewport: { width, height: width < 600 ? 780 : 900 }, deviceScaleFactor: width < 600 ? 2 : 1, reducedMotion: "reduce", locale: "ar-SA" });
+  const page = await ctx.newPage(); const errs = []; page.on("pageerror", e => errs.push(String(e)));
+  const sentN = []; page.on("request", r => { if (r.method() !== "GET" || !r.url().startsWith(`http://localhost:${server.address().port}/`)) sentN.push(`${r.method()} ${r.url()}`); });
+  await page.goto(`http://localhost:${server.address().port}/`);
+  if (!(await page.isVisible("[data-where-xml] summary"))) fail("no «where do I get XML» before the upload", width);
+  await page.click("[data-where-xml] summary"); await page.screenshot({ path: path.join(out, `where-xml-ar-${width}.png`) });
+  // the visitor's own files, chosen from the device: a made-up month that raises the three notices (scripts/zatca-notices-sample.mts)
+  const own = JSON.parse(fs.readFileSync(new URL("./notices-files.json", import.meta.url), "utf8")).map(f => ({ name: f.name, mimeType: "application/xml", buffer: Buffer.from(f.base64, "base64") }));
+  await page.setInputFiles('[data-cta="zx-own"] input[type="file"]', own); await page.waitForSelector("[data-counts]");
+  if (sentN.length) fail("the visitor's own files were sent", width, sentN);
+  const got = await page.evaluate(() => ({ notices: [...document.querySelectorAll("[data-notice]")].map(n => n.getAttribute("data-notice")),
+    inRows: [...document.querySelectorAll("[data-faults] .zx-row, [data-questions] *")].some(e => /مورد آخر بين فواتير|يسبق فاتورة قبلها|فاتورة مبسطة بمبلغ/.test(e.textContent ?? "")) }));
+  if (got.notices.length !== 3) fail("notices", width, got.notices);
+  // a seller whose dates run against its counter more than once: one line, the rest under «show all» (coordinator, 2026-12-25)
+  const more = page.locator('[data-notice="DATE_AGAINST_COUNTER"] [data-notice-more]');
+  if (!(await more.count())) fail("no «show all» under the date notice", width); else { await more.locator("summary").click(); if ((await more.locator("li").count()) < 1) fail("«show all» opens nothing", width); }
+  if (got.inRows) fail("a notice shows among the faults or the questions", width);
+  if (errs.length) fail("console", width, errs);
+  await (await page.$("[data-notices]")).screenshot({ path: path.join(out, `notices-ar-${width}.png`) });
+  console.log(width, "notices", got.notices.join(", "));
+  await ctx.close();
+}
+// a browser with no createImageBitmap and no OffscreenCanvas (Safari before 16.4): the PNG receipt is decoded by an <img> on a regular canvas, and the try-out
+// month gives the server's own counts line, its two QR receipts included (coordinator 2026-12-26)
+{
+  const ctx = await browser.newContext({ viewport: { width: 360, height: 780 }, locale: "ar-SA" });
+  await ctx.addInitScript(() => { delete window.createImageBitmap; delete window.OffscreenCanvas; });
+  const page = await ctx.newPage(); const errs = []; page.on("pageerror", e => errs.push(String(e)));
+  await page.goto(`http://localhost:${server.address().port}/`);
+  const gone = await page.evaluate(() => typeof window.createImageBitmap === "undefined" && typeof window.OffscreenCanvas === "undefined");
+  await page.click("[data-cta=zx-sample]"); await page.waitForSelector("[data-counts]", { timeout: 15000 });
+  const line = await page.evaluate(() => document.querySelector("[data-counts-line]")?.textContent ?? "");
+  const serverView = JSON.parse(fs.readFileSync(new URL("./view.json", import.meta.url), "utf8"));
+  if (!gone || !line.includes(serverView.countsLine.ar)) fail("without createImageBitmap and OffscreenCanvas the counts differ from the server's", gone, line);
+  if (errs.length) fail("page errors without createImageBitmap", errs);
+  console.log("no createImageBitmap/OffscreenCanvas:", line);
   await ctx.close();
 }
 await browser.close(); server.close();

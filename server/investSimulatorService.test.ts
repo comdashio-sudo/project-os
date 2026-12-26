@@ -23,6 +23,7 @@ function fakeLayer(paidUsers: number[] = []) {
   const layer: ProductAccessProvider = {
     get: async ({ userId, product, now }) => { calls.push(`get:${product}`); return read(userId, now); },
     startTrial: async ({ userId, product, now }) => { calls.push(`start:${product}`); if (!trials.has(userId) && !paidUsers.includes(userId)) trials.set(userId, new Date(now.getTime() + 30 * 60_000)); return read(userId, now); },
+    recordUse: async ({ userId, product }) => { calls.push(`use:${product}:${userId}`); },
   };
   return { layer, calls, trials };
 }
@@ -149,5 +150,16 @@ describe("DASHIO Invest on the server", () => {
     // a paid person's results are not a trial
     const paid = await simulateForUser({ userId: 9, data: own, now: T0 });
     expect(paid.kind === "result" && paid.access.state).toBe("paid");
+  });
+
+  it("a paid buyer's own figures and export are a use of what they bought (the refund rule, drizzle/0089); the sample and a trial are not", async () => {
+    const { layer, calls } = fakeLayer([9]);
+    useInvestAccessProvider(layer);
+    await simulateForUser({ userId: 9, data: sampleInvestInput(), now: T0 });
+    await simulateForUser({ userId: 7, data: own, now: T0 });
+    expect(calls.filter(call => call.startsWith("use:"))).toEqual([]);
+    expect((await simulateForUser({ userId: 9, data: own, now: T0 })).kind).toBe("result");
+    await exportForUser({ userId: 9, data: own, now: T0 });
+    expect(calls.filter(call => call.startsWith("use:"))).toEqual([`use:${INVEST_PRODUCT}:9`, `use:${INVEST_PRODUCT}:9`]);
   });
 });

@@ -17,5 +17,13 @@ describe("Zero Data Entry's offer scene", () => {
     expect(shown).toEqual(big.slice(0, 2).map(r => ({ invoice: r.invoice, amount: sar(r.amount), seller: r.seller })));
     expect(scene).toMatch(/40 ملفاً مختلقاً لخمسة موردين/);
     expect(v.counts.exact + v.counts.qr + v.counts.none + v.counts.pictures + v.counts.broken).toBe(40);
+    // the five files beyond 30 + 4 + 1, said under the figures (critic, 2026-12-25: «40, then 30, 4 and 1, which is 35»): one invoice off by a halala of
+    // rounding, two QR-only receipts, one photo not read, one quote that is not an invoice; and the 30 + 4 + 1 + those five make the 40
+    const rounding = rows.filter(r => r.rounding).length;
+    expect({ rounding, qr: v.counts.qr, pictures: v.counts.pictures, none: v.counts.none, broken: v.counts.broken }).toEqual({ rounding: 1, qr: 2, pictures: 1, none: 1, broken: 0 });
+    expect(Number(figs[1]) + Number(figs[2]) + Number(figs[3]) + rounding + v.counts.qr + v.counts.pictures + v.counts.none).toBe(40);
+    expect(scene).toMatch(/والخمسة الباقية: فاتورة فرقها هللة تقريب، وإيصالان برمز QR فقط، وصورة لم نقرأ رمزها، وعرض سعر ليس فاتورة\./);
+    // the example as it really comes: one notice, planted (a simplified invoice over 1,000 riyals to the company), and none from dates drawn at random
+    expect(v.notices?.map(n => n.code)).toEqual(["SIMPLIFIED_LARGE_TO_COMPANY"]);
   });
 });

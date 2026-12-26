@@ -1,12 +1,15 @@
 // The e-invoice month screen of Zero Data Entry (coordinator 2026-12-24): a month of ZATCA XML invoices checked by the engine (server/zatcaMonth.ts).
-// Open on the buyer's own files since quality passed freeze 365906ac (coordinator, 2026-12-25): a free try, not on sale. The files go to the server,
-// are read in memory and are not kept (server/zatcaTry.ts); the made-up try-out month (server/zatcaSample.ts) still opens in one tap.
+// Open on the buyer's own files since quality passed freeze 365906ac (coordinator, 2026-12-25): a free try, not on sale. Since 2026-12-26 (coordinator)
+// the free check runs in the visitor's own browser, with no account (client/src/lib/zatcaBrowser/checkMonth.ts, the same engine as the server's, proven
+// equal by server/zatcaBrowserParity.test.ts): nothing is sent, analytics included (scripts/e2e-zde-journey.mjs). Only the paid workbook sends the files.
 // Read in five seconds: three figures (invoices fine, to send back, questions) and the riyals of VAT at stake; then one folded line per invoice to send
 // back, largest first, its cause in plain words and the differences that follow from it under it, with its message for the supplier; the questions one
 // at a time; the files we could not check; the workbook, whose totals cover only the invoices checked and are not a VAT return.
 // Routed at /zero-data-entry/xml; the local pictures come from scripts/zde-xml-screen.
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { trpc } from "@/lib/trpc";
+import { useAuth } from "@/_core/hooks/useAuth";
+import { checkMonthHere, type BrowserMonthView, type MonthFile } from "@/lib/zatcaBrowser/checkMonth";
 import { FileDropzone } from "@/components/ds/FileDropzone";
 import { PageIntro } from "@/components/ds/PageIntro";
 import { invoiceRows, money, plain, sar, words, type Finding, type InvoiceRow } from "@/lib/zatcaMonthScreen";
@@ -15,7 +18,7 @@ import "./zeroDataEntryXml.css";
 type View = {
   countsLine: { ar: string; en: string }; notCoveredLine: { ar: string; en: string };
   counts: { exact: number; qr: number; none: number; pictures: number; broken: number };
-  faults: Finding[]; questions: Finding[];
+  faults: Finding[]; questions: Finding[]; notices?: Finding[];
   qr: Array<{ name: string; seller: string; vatNumber: string; time: string; total: string; vat: string; ask?: string; message: string }>;
   none: Array<{ name: string; reason: string; picture: boolean; why: string; message: string }>;
   workbook: { fileName: string; base64: string };
@@ -102,21 +105,45 @@ function Example() {
   );
 }
 
-/** the month's files as the server takes them: base64, at most 200 files and 25 MB in all (server/zatcaTry.ts) */
+/** a notice's dates kept whole on one line (the engine marks each with an isolate, U+2066 … U+2069) */
+const dated = (text: string) => text.split(/\u2066(\d{4}-\d{2}-\d{2})\u2069/).map((part, i) => (i % 2 ? <bdi key={i} className="zx-date">{part}</bdi> : part));
+/** the month's files, checked on this device (client/src/lib/zatcaBrowser/checkMonth.ts): at most 200 files and 25 MB at once, the size of a real month */
 const MAX_FILES = 200, MAX_BYTES = 25 * 1024 * 1024;
-const asBase64 = (file: File) => new Promise<string>((resolve, reject) => { const r = new FileReader(); r.onload = () => resolve(String(r.result).split(",")[1] ?? ""); r.onerror = () => reject(r.error); r.readAsDataURL(file); });
+const asBase64 = (bytes: Uint8Array) => { let s = ""; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, Array.from(bytes.subarray(i, i + 0x8000))); return btoa(s); };
+/** the store's try-out month, the same 40 made-up files the server's fixture holds, loaded only when the visitor opens it */
+async function sampleFiles(): Promise<MonthFile[]> {
+  const sample = (await import("../../../server/fixtures/zatca/sample-month.json")).default as Array<{ name: string; base64: string }>;
+  return sample.map(f => ({ name: f.name, bytes: Uint8Array.from(atob(f.base64), c => c.charCodeAt(0)) }));
+}
 
 export default function ZeroDataEntryXmlMonth({ promiseLang = "ar" }: { promiseLang?: PromiseLang }) {
-  const sample = trpc.zeroDataEntry.xmlSampleMonth.useMutation();
-  const own = trpc.zeroDataEntry.xmlMonth.useMutation();
+  // the free check runs here, on the visitor's device, with no account (coordinator 2026-12-26); the month's workbook is the paid part and the server's:
+  // only an account whose access allows export can ask for it, and only then are the files sent
+  const { user } = useAuth();
+  const access = trpc.zeroDataEntry.access.useQuery(undefined, { enabled: Boolean(user), retry: false });
+  const exportAllowed = Boolean(user && (access.data as { exportAllowed?: boolean } | undefined)?.exportAllowed);
+  const sampleBook = trpc.zeroDataEntry.xmlSampleMonth.useMutation();
+  const ownBook = trpc.zeroDataEntry.xmlMonth.useMutation();
+  const [view, setView] = useState<BrowserMonthView | null>(null);
+  const [busy, setBusy] = useState<"sample" | "own" | null>(null);
+  const [failed, setFailed] = useState(false);
   const [tooMany, setTooMany] = useState<string | null>(null);
-  const view = (own.data ?? sample.data) as (View & { exportAllowed?: boolean }) | undefined;
-  const busy = sample.isPending || own.isPending;
+  const checked = useRef<{ sample: boolean; files: MonthFile[] }>({ sample: false, files: [] });
+  const run = async (kind: "sample" | "own", files: () => Promise<MonthFile[]>) => {
+    setBusy(kind); setFailed(false);
+    try { const list = await files(); checked.current = { sample: kind === "sample", files: kind === "own" ? list : [] }; setView(await checkMonthHere(list)); }
+    catch { setFailed(true); }
+    finally { setBusy(null); }
+  };
   const pick = async (files: File[]) => {
     setTooMany(null);
     if (!files.length) return;
     if (files.length > MAX_FILES || files.reduce((n, f) => n + f.size, 0) > MAX_BYTES) { setTooMany(`حتى ${MAX_FILES} ملف و25 ميغابايت في المرة الواحدة. قسّم الشهر إلى دفعتين.`); return; }
-    own.mutate({ files: await Promise.all(files.map(async f => ({ fileName: f.name, fileBase64: await asBase64(f) }))) });
+    await run("own", async () => Promise.all(files.map(async f => ({ name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) }))));
+  };
+  const workbook = async () => {
+    const done = checked.current.sample ? await sampleBook.mutateAsync() : await ownBook.mutateAsync({ files: checked.current.files.map(f => ({ fileName: f.name, fileBase64: asBase64(f.bytes) })) });
+    download((done as View).workbook);
   };
   const [q, setQ] = useState(0);
   const rows = useMemo(() => (view ? invoiceRows(view.faults) : []), [view]);
@@ -124,7 +151,7 @@ export default function ZeroDataEntryXmlMonth({ promiseLang = "ar" }: { promiseL
   const touched = useMemo(() => new Set(view ? [...view.faults, ...view.questions].flatMap(f => f.files) : []), [view]);
   const fine = view ? view.counts.exact - touched.size : 0;
   const vat = rows.reduce((n, r) => n + r.vat, 0);
-  const missing = view ? [...view.qr.map(f => ({ name: f.name, state: "رمز QR فقط", why: `${f.ask ? `${f.ask}. ` : ""}في الرمز: الإجمالي ${money(f.total)} والضريبة ${money(f.vat)}. قارنهما بالمطبوع على الفاتورة: لم نفحص البنود ولا الحساب.`, message: f.message })), ...view.none.map(f => ({ name: f.name, state: f.picture ? "صورة، لم نقرأ رمزها" : UNCHECKED_XML.has(f.reason) ? "لم نفحص أرقامه" : "لا بيانات", why: f.why, message: f.message }))] : [];
+  const missing = view ? [...view.qr.map(f => ({ name: f.name, state: "رمز QR فقط", why: `${f.ask ? `${f.ask}. ` : ""}في الرمز: الإجمالي ${money(f.total)} والضريبة ${money(f.vat)}. قارنهما بالمطبوع على الفاتورة: لم نفحص البنود ولا الحساب.`, message: f.message })), ...view.none.map(f => ({ name: f.name, state: f.picture ? "صورة، لم نقرأ رمزها" : UNCHECKED_XML.has(f.reason) ? "لم نفحص أرقامه" : "لا بيانات", why: f.why, message: f.message, pdfNoXml: f.reason === "NO_DATA" && /\.pdf$/i.test(f.name) }))] : [];
 
   return (
     <main className="zx" dir="rtl" lang="ar">
@@ -135,15 +162,24 @@ export default function ZeroDataEntryXmlMonth({ promiseLang = "ar" }: { promiseL
 
       {!view && (
         <section className="zx-start">
-          <p className="zx-takes" data-takes>يأخذ ملفات XML للفاتورة الإلكترونية، أو PDF/A-3 فيه ملف XML، وإيصالات برمز QR‏. لا يتحقق من صحة التوقيع الرقمي ولا من ترتيب العناصر، ولا يقرأ ملفات PDF العادية أو الصور. تُرسل الملفات إلى خادمنا وتُقرأ في الذاكرة ولا تُحفظ.</p>
+          <p className="zx-takes" data-takes>يأخذ ملفات XML للفاتورة الإلكترونية، أو PDF/A-3 فيه ملف XML، وإيصالات برمز QR‏. لا يتحقق من صحة التوقيع الرقمي ولا من ترتيب العناصر، ولا يقرأ ملفات PDF العادية أو الصور. يجري الفحص على جهازك، بلا حساب: لا تغادر ملفاتك جهازك ولا تُحفظ.</p>
+          {/* both ways in on a phone's first screen, no account (coordinator 2026-12-26): the visitor's own files, then the example; where to get XML after */}
           <div className="zx-drop" data-cta="zx-own">
-            <FileDropzone multiple accept={[".xml", ".pdf", ".png", ".jpg", ".jpeg"]} maxBytes={MAX_BYTES} items={[]} disabled={busy} onFiles={files => void pick(files)}
-              hint={own.isPending ? "نفحص ملفاتك…" : `ملفات XML أو PDF/A-3 أو صور إيصالات QR، حتى ${MAX_FILES} ملف و25 ميغابايت في المرة`} />
+            <FileDropzone multiple accept={[".xml", ".pdf", ".png", ".jpg", ".jpeg"]} maxBytes={MAX_BYTES} items={[]} disabled={Boolean(busy)} onFiles={files => void pick(files)}
+              hint={busy === "own" ? "نفحص ملفاتك على جهازك…" : `ملفات XML أو PDF/A-3 أو صور إيصالات QR، حتى ${MAX_FILES} ملف و25 ميغابايت في المرة`} />
           </div>
-          <button type="button" className="zx-ghost" data-cta="zx-sample" disabled={busy} onClick={() => sample.mutate()}>{sample.isPending ? "نفحص الشهر…" : "أو افتح شهراً تجريبياً"}</button>
+          <button type="button" className="zx-ghost" data-cta="zx-sample" disabled={Boolean(busy)} onClick={() => void run("sample", sampleFiles)}>{busy === "sample" ? "نفحص الشهر…" : "أو افتح شهراً تجريبياً"}</button>
           <p>مجاناً. الشهر التجريبي مختلق من 40 ملفاً لخمسة موردين.</p>
+          <details className="zx-where" data-where-xml>
+            <summary>من أين أحصل على ملفات XML؟</summary>
+            <ul>
+              <li><b>من ملف PDF الذي وصلك:</b> الهيئة تطلب أن تُرسل الفاتورة الضريبية بصيغة XML أو PDF/A-3 في داخله ملف XML (الدليل التفصيلي للفوترة الإلكترونية، 4.1.2 و6.6). ارفع الـPDF كما هو: إن كان فيه XML أخرجناه وفحصناه، وإن لم يكن قلنا لك.</li>
+              <li><b>من المورد:</b> إن وصلتك صورة أو PDF ليس فيه XML، فاطلب منه الملف. نكتب لك الرسالة له مع النتيجة.</li>
+              <li><b>إيصال الشراء المبسط:</b> يصل مطبوعاً أو PDF برمز QR، فنقرأ رمزه فقط.</li>
+            </ul>
+          </details>
           {tooMany && <p className="zx-err" role="alert">{tooMany}</p>}
-          {(sample.isError || own.isError) && <p className="zx-err" role="alert">لم يُفحص الشهر. حاول مرة أخرى.</p>}
+          {failed && <p className="zx-err" role="alert">لم يُفحص الشهر. حاول مرة أخرى.</p>}
           <Example />
         </section>
       )}
@@ -158,7 +194,7 @@ export default function ZeroDataEntryXmlMonth({ promiseLang = "ar" }: { promiseL
             </div>
             {small.length > 0 && <p className="zx-small" data-rounding-count>و{count(small.length, "فاتورة واحدة بفرق تقريب", "فاتورتان بفرق تقريب", "فواتير بفرق تقريب", "فاتورة بفرق تقريب")} (هللة أو هللتان)، لا تحتاج ردّاً.</p>}
             <p className="zx-stake" data-stake>ضريبة مختلفة في الفواتير المردودة: <b dir="ltr">{sar(vat)}</b> ريال</p>
-            <p className="zx-small">{view.countsLine.ar}</p>
+            <p className="zx-small" data-counts-line>{view.countsLine.ar}</p>
             <details className="zx-left"><summary>ما الذي لم نفحصه</summary><p className="zx-small">{view.notCoveredLine.ar}</p></details>
           </section>
 
@@ -195,6 +231,14 @@ export default function ZeroDataEntryXmlMonth({ promiseLang = "ar" }: { promiseL
             </section>
           )}
 
+          {(view.notices?.length ?? 0) > 0 && (
+            <section className="zx-block" data-notices>
+              <h2>{view.notices!.length === 1 ? "ملاحظة للسؤال" : `${view.notices!.length} ملاحظات للسؤال`}</h2>
+              <p className="zx-small">قد تكون صحيحة. ليست أخطاء، ولا تدخل في الفواتير المردودة ولا في فرق الضريبة.</p>
+              <ul className="zx-notes">{view.notices!.map((n, i) => <li key={`${n.code}-${i}`} data-notice={n.code}>{n.invoice ? <b>{n.invoice} · </b> : n.seller ? <b>{n.seller} · </b> : null}{dated(n.ar)}{n.more?.length ? <details className="zx-more" data-notice-more><summary>اعرض الكل ({n.more.length + 1})</summary><ul>{n.more.map(m => <li key={m}>{dated(m)}</li>)}</ul></details> : null}</li>)}</ul>
+            </section>
+          )}
+
           {missing.length > 0 && (
             <section className="zx-block" data-missing>
               <h2>هل عندك ملفات XML لهذه؟</h2>
@@ -203,7 +247,8 @@ export default function ZeroDataEntryXmlMonth({ promiseLang = "ar" }: { promiseL
                 {missing.map(m => (
                   <details key={m.name} className="zx-row" data-missing-file={m.name}>
                     <summary><span className="zx-row-main"><b className="zx-fname"><FileName name={m.name} /></b></span><span className="zx-state">{m.state}</span></summary>
-                    <div className="zx-open"><p className="zx-why">{m.why}</p><blockquote className="zx-msg">{m.message}</blockquote><Copy id={m.name} text={m.message} /></div>
+                    <div className="zx-open"><p className="zx-why">{m.why}</p><blockquote className="zx-msg">{m.message}</blockquote><Copy id={m.name} text={m.message} />
+                      {"pdfNoXml" in m && m.pdfNoXml ? <p className="zx-small" data-docs-service>بحثنا داخل هذا الملف ولم نجد فيه ملف XML. إن لم يرسله المورد، فخدمتنا <a href="/services/documents-to-excel">تحويل المستندات إلى Excel</a> تنقل أرقامه إلى جدول.</p> : null}</div>
                   </details>
                 ))}
               </div>
@@ -211,7 +256,14 @@ export default function ZeroDataEntryXmlMonth({ promiseLang = "ar" }: { promiseL
           )}
 
           <section className="zx-block zx-book" data-workbook>
-            {view.workbook.base64 ? <button type="button" className="zx-cta" data-cta="zx-workbook" onClick={() => download(view.workbook)}>نزّل ملف Excel للشهر</button> : <p data-workbook-held>ملف Excel للشهر في النسخة الكاملة. البيع لم يُفتح بعد.</p>}
+            {exportAllowed ? (
+              <>
+                <button type="button" className="zx-cta" data-cta="zx-workbook" disabled={sampleBook.isPending || ownBook.isPending} onClick={() => void workbook()}>{sampleBook.isPending || ownBook.isPending ? "نبني الملف…" : "نزّل ملف Excel للشهر"}</button>
+                <p className="zx-small" data-workbook-sends>لبناء ملف Excel تُرسل ملفات الشهر إلى خادمنا، وتُقرأ في الذاكرة ولا تُحفظ.</p>
+                {(sampleBook.isError || ownBook.isError) && <p className="zx-err" role="alert">لم يُبنَ الملف. حاول مرة أخرى.</p>}
+              </>
+            ) : user && access.isError ? <p data-workbook-unknown role="status">لم نستطع الآن معرفة إن كان اشتراكك يشمل ملف Excel. أعد فتح الصفحة بعد قليل، والفحص نفسه لا يتأثر.</p>
+              : <p data-workbook-held>ملف Excel للشهر في النسخة الكاملة. البيع لم يُفتح بعد.</p>}
             <p className="zx-small">إجماليات الملف تشمل الفواتير الـ{view.counts.exact} التي فُحصت فقط، وليست مبالغ جاهزة لإقرار ضريبي.</p>
           </section>
         </>

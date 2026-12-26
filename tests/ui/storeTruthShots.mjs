@@ -10,7 +10,7 @@ const BASE_URL = process.env.BASE_URL ?? "http://127.0.0.1:3200";
 const OUT = path.join(process.env.OUT_DIR ?? "./ui-audit-out", "services");
 fs.mkdirSync(OUT, { recursive: true });
 
-const VAT = { ar: /شامل الضريبة/, en: /with VAT/i, ur: /ٹیکس سمیت/ }, BEFORE = { ar: /قبل الضريبة/, en: /before VAT/i, ur: /ٹیکس سے پہلے/ };
+const VAT = { ar: /شامل الضريبة/, en: /with VAT/i, ur: /ٹیکس سمیت/ }, BEFORE = { ar: /قبل الضريبة|قبلها/, en: /before (VAT|it)/i, ur: /ٹیکس سے پہلے|اس سے پہلے/ };
 const OPEN = { ar: "مفتوح للتجربة", en: "Open to try", ur: "آزمانے کے لیے کھلا" };
 let checks = 0, failed = 0;
 const check = (where, ok, what) => { checks += 1; if (!ok) { failed += 1; console.error(`FAIL ${where}: ${what}`); } };

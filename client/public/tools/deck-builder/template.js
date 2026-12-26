@@ -107,6 +107,71 @@
     disc0: ['ورقة الأعمال فارغة، وهي مطلوبة', 'the Disciplines sheet is empty, and it is required'], oneDec: ['اكتب قراراً مطلوباً واحداً فقط', 'write only one decision needed'], noDisc: ['الأعمال المتأثرة ليست في ورقة الأعمال بهذا الاسم', 'the discipline affected is not on the Disciplines sheet by that name'], noMile: ['المرحلة المتأثرة ليست في ورقة المراحل بهذا الاسم', 'the milestone affected is not on the Milestones sheet by that name'], version: ['نسخة القالب قديمة: نزّل القالب الجديد', 'this template version is old: download the new one']
   };
   /** Reads a template workbook. Returns {ok, lang, unit, errors:[{sheet, cell, r, c, ar, en}], book (analysis shape, or null), figures:[...]}. */
+  /** What a careful reviewer would raise before the deck is shown, from the file alone, each with its sheet and cells (v2, 2026-12-26). Facts only; the
+   *  slide's words are written by control.js. A point is listed only when the file itself shows it.
+   *  future: a month of actuals after the data date. today: the data date after today. cashSpan: the cash sheet starts months after the project.
+   *  empty: an optional sheet with no row, so its slides are left out. stale: the data date 3 months or more before today. claim: a month's certificate
+   *  out of line with that month's work done. pastSteps: a next step
+   *  whose date has passed by the day the deck is made. */
+  function attention(L, P, lang, today) {
+    var out = [], mon = function (d) { return d.getUTCFullYear() * 12 + d.getUTCMonth(); };
+    var dd = P.dataDate && P.dataDate.v instanceof Date ? P.dataDate.v : null, st = P.start && P.start.v instanceof Date ? P.start.v : null;
+    var range = function (n, rows, c) { rows = rows.slice().sort(function (a, b) { return a - b; }); return { sheet: n, cells: rows.length === 1 ? A1(rows[0], c) : A1(rows[0], c) + ':' + A1(rows[rows.length - 1], c) }; };
+    if (dd) {
+      // actuals after the data date: the S-curve's actual column, the earned-value months, the cash months, a milestone said done after it
+      [['curve', function (x) { return x.v[2] !== null && x.v[2] !== undefined; }, 2], ['evm', function () { return true; }, 0], ['cash', function () { return true; }, 0]].forEach(function (t) {
+        var rows = (L[t[0]] || []).filter(function (x) { return !x.bad && x.v[0] instanceof Date && mon(x.v[0]) > mon(dd) && t[1](x); });
+        if (rows.length) out.push(Object.assign({ kind: 'future', key: t[0], n: rows.length, first: rows[0].v[0], dataDate: dd, dataCell: SHEETS.project[lang] + ' · ' + A1(P.dataDate.r, 1) }, range(SHEETS[t[0]][lang], rows.map(function (x) { return x.r; }), t[2])));
+      });
+      var md = (L.miles || []).filter(function (x) { return !x.bad && x.v[3] === MILE_ST[lang][0] && x.v[2] instanceof Date && x.v[2] > dd; });
+      if (md.length) out.push(Object.assign({ kind: 'future', key: 'miles', n: md.length, first: md[0].v[2], dataDate: dd, dataCell: SHEETS.project[lang] + ' · ' + A1(P.dataDate.r, 1) }, range(SHEETS.miles[lang], md.map(function (x) { return x.r; }), 2)));
+      if (today instanceof Date && mon(dd) > mon(today)) out.push({ kind: 'today', sheet: SHEETS.project[lang], cells: A1(P.dataDate.r, 1), dataDate: dd, today: today });
+      // a data date months before the day the deck is made: the figures may be out of date
+      if (today instanceof Date && mon(today) - mon(dd) >= 3) out.push({ kind: 'stale', sheet: SHEETS.project[lang], cells: A1(P.dataDate.r, 1), dataDate: dd, today: today, months: mon(today) - mon(dd) });
+      // next steps whose date has passed by the day the deck is made (or by the data date, with no day given): done or not, the file does not say
+      var by0 = today instanceof Date ? today : dd, past = (L.msg || []).filter(function (x) { return !x.bad && x.v[0] === 4 && x.v[3] instanceof Date && x.v[3] < by0; });
+      if (past.length) out.push(Object.assign({ kind: 'pastSteps', n: past.length, first: past[0].v[1], by: by0, byToday: by0 !== dd }, range(SHEETS.msg[lang], past.map(function (x) { return x.r; }), 3)));
+    }
+    // the cash sheet covers only part of the project so far
+    var cash = (L.cash || []).filter(function (x) { return !x.bad && x.v[0] instanceof Date; });
+    if (cash.length && st && dd && mon(cash[0].v[0]) > mon(st) + 1) {
+      out.push(Object.assign({ kind: 'cashSpan', from: cash[0].v[0], to: cash[cash.length - 1].v[0], n: cash.length, start: st, startCell: SHEETS.project[lang] + ' · ' + A1(P.start.r, 1), before: mon(cash[0].v[0]) - mon(st), sinceStart: mon(dd) - mon(st) + 1 }, range(SHEETS.cash[lang], [cash[0].r, cash[cash.length - 1].r], 0)));
+    }
+    // a month's certificate out of line with the work done that month: the earned value's rise, priced at the contract (EV × contract ÷ budget), against
+    // the certificate; a month whose share stands 5 points or more from the file's usual share is raised (a drop, a jump, a release, a slip in a cell)
+    if (cash.length >= 3 && P.contract && P.bac && P.bac.v > 0 && (L.evm || []).length >= 2) {
+      var evBy = {}; L.evm.forEach(function (x) { if (!x.bad && x.v[0] instanceof Date && typeof x.v[2] === 'number') evBy[mon(x.v[0])] = x; });
+      var share = cash.map(function (x) { var e = evBy[mon(x.v[0])], p = evBy[mon(x.v[0]) - 1]; if (!e || !p || typeof x.v[1] !== 'number') return null; var work = (e.v[2] - p.v[2]) * P.contract.v / P.bac.v; return work > 0 ? { x: x, e: e, work: work, s: x.v[1] / work } : null; }).filter(Boolean);
+      if (share.length >= 3) {
+        var ss = share.map(function (z) { return z.s; }).sort(function (a, b) { return a - b; }), med = ss.length % 2 ? ss[(ss.length - 1) / 2] : (ss[ss.length / 2 - 1] + ss[ss.length / 2]) / 2;
+        // only where the file has a line to be out of: at least 3 other months within 2 points of the usual share
+        var steady = share.filter(function (z) { return Math.abs(z.s - med) <= 0.02; }).length;
+        if (steady >= 3) share.filter(function (z) { return Math.abs(z.s - med) >= 0.05; }).sort(function (a, b) { return Math.abs(b.s - med) - Math.abs(a.s - med); }).slice(0, 2).forEach(function (z) {
+          out.push({ kind: 'claim', month: z.x.v[0], share: z.s, usual: med, sheet: SHEETS.cash[lang], cells: A1(z.x.r, 1), evCells: SHEETS.evm[lang] + ' · ' + A1(z.e.r, 2) });
+        });
+      }
+    }
+    // the last month's certificate under half the usual month (the median of the months before it), when its share of the work is not already raised
+    var cv = cash.filter(function (x) { return typeof x.v[1] === 'number'; });
+    if (cv.length >= 4 && !out.some(function (z) { return z.kind === 'claim' && mon(z.month) === mon(cv[cv.length - 1].v[0]); })) {
+      var prev = cv.slice(0, -1).map(function (x) { return x.v[1]; }).sort(function (a, b) { return a - b; }), pm = prev.length % 2 ? prev[(prev.length - 1) / 2] : (prev[prev.length / 2 - 1] + prev[prev.length / 2]) / 2, last = cv[cv.length - 1];
+      var kM = P.unit && TO_M[P.unit.v] ? TO_M[P.unit.v] : 1; // the analysis shape counts money in SAR million
+      if (pm > 0 && last.v[1] < pm / 2) out.push({ kind: 'drop', month: last.v[0], value: last.v[1] * kM, usual: pm * kM, prevMonth: cv[cv.length - 2].v[0], prevValue: cv[cv.length - 2].v[1] * kM, partial: dd ? mon(last.v[0]) === mon(dd) : false, sheet: SHEETS.cash[lang], cells: A1(last.r, 1) });
+    }
+    // the deck's message asks to recover a delay (causes of delay, a request) while the file's own handover date is on or before the contract's:
+    // control.js raises it once the forecast is known
+    var causes = (L.msg || []).filter(function (x) { return !x.bad && (x.v[0] === 3 || x.v[0] === 2); });
+    out.recoveryAsk = causes.length ? { causes: causes.filter(function (x) { return x.v[0] === 3; }).length, requests: causes.filter(function (x) { return x.v[0] === 2; }).length, sheet: SHEETS.msg[lang], rows: causes.map(function (x) { return x.r; }) } : null;
+    // optional sheets with no row: their slides are left out
+    var none = ['curve', 'evm', 'cash', 'miles', 'risks', 'cos', 'options', 'msg'].filter(function (k) { return L[k] && L[k].length === 0; });
+    if (none.length) out.push({ kind: 'empty', sheets: none.map(function (k) { return SHEETS[k][lang]; }), keys: none, sheet: none.map(function (k) { return SHEETS[k][lang]; }).join(lang === 'ar' ? '، ' : ', '), cells: 'A3' });
+    // the recovery options by their Excel row, for the decision point control.js writes once the option asked for is known
+    out.optionRows = (L.options || []).filter(function (x) { return !x.bad; }).map(function (x) { return x.r; });
+    out.optionSheet = SHEETS.options[lang];
+    var dec = (L.msg || []).filter(function (x) { return !x.bad && x.v[0] === 1; })[0]; // 1: the decision asked for (MSG_T)
+    out.decisionCell = dec ? { sheet: SHEETS.msg[lang], cells: A1(dec.r, 1) } : null;
+    return out;
+  }
   function read(book, o) {
     o = o || {}; var pctAs = o.pctAs || {};
     var mk = mark(book); if (!mk) return { ok: false, notTemplate: true, errors: [] };
@@ -276,6 +341,7 @@
       res.figures.push({ id: 'p.' + f, label: FIELD_NAME[lang][f], value: v instanceof Date ? iso(v) : typeof v === 'number' ? (f === 'contract' || f === 'bac' ? moneyText(v, lang, unit) : v.toLocaleString('en-US', { maximumFractionDigits: 3 })) : v, sheet: pnm, cell: A1(P[f].r, 1) });
     });
     res.counts = {}; Object.keys(L).forEach(function (key) { res.counts[key] = L[key].length; });
+    res.attention = attention(L, P, lang, o.today);
     return res;
   }
   /** For a file that is not the template: the sheets whose header row is exactly one of the template's, with their rows, to copy into the template. Nothing else is taken. */

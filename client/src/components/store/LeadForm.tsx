@@ -14,7 +14,7 @@ import { useFirstMissing } from "./useFirstMissing";
 // it up; `saleClosed`: the tool is open and only its sale is not (a one-time price or a subscription; shared/storeHeldTrial.ts), so it promises to tell them when that opens; `bare`: the form sits inside a frame of its own (one frame on a phone, coordinator 2026-12-24), so it draws none
 // `forTool`: the store's own forms (its «اطلب أداتك» and the one at the bottom of the store) ask about a tool to agree on, not a product to set up, because
 // nothing has been bought there (coordinator, 2026-12-24: «nothing is being activated for these people, so the current words are wrong»)
-export function LeadForm({ product, compact = false, heading: Heading = "h2", closed = false, saleClosed = false, bare = false, forTool = false }: { product: string; compact?: boolean; heading?: "h2" | "h3"; closed?: boolean; saleClosed?: boolean; bare?: boolean; forTool?: boolean }) {
+export function LeadForm({ product, compact = false, heading: Heading = "h2", closed = false, saleClosed = false, bare = false, forTool = false, initialMessage }: { product: string; compact?: boolean; heading?: "h2" | "h3"; closed?: boolean; saleClosed?: boolean; bare?: boolean; forTool?: boolean; initialMessage?: string }) {
   const { language } = useLanguage();
   const [location] = useLocation();
   const t = pickLanguage(language, {
@@ -24,7 +24,8 @@ export function LeadForm({ product, compact = false, heading: Heading = "h2", cl
   });
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
-  const [message, setMessage] = useState("");
+  // `initialMessage`: what the visitor typed in the store's search when nothing was found, so «اطلب أداتك» opens with it already written
+  const [message, setMessage] = useState(initialMessage ?? "");
   const [website, setWebsite] = useState("");
   // the keys of the errors, not their words: an error shown before a language switch reads in the new language after it (language check 2026-12-23)
   const [errors, setErrors] = useState<{ name?: "errName"; phone?: "errPhone" }>({});
@@ -50,7 +51,7 @@ export function LeadForm({ product, compact = false, heading: Heading = "h2", cl
         <form ref={form} noValidate onSubmit={submit} className="sl-lead-fields">
           <Field label={t.name} required error={errors.name ? t[errors.name] : undefined}>{props => <TextInput {...props} autoComplete="name" maxLength={80} value={name} onChange={event => setName(event.target.value)} />}</Field>
           <Field label={t.phone} hint={t.phoneHint} required error={errors.phone ? t[errors.phone] : undefined}>{props => <TextInput {...props} type="tel" inputMode="tel" autoComplete="tel" dir="ltr" maxLength={24} value={phone} onChange={event => setPhone(event.target.value)} />}</Field>
-          {compact ? null : <Field label={t.message} optional>{props => <TextArea {...props} maxLength={500} rows={3} value={message} onChange={event => setMessage(event.target.value)} />}</Field>}
+          {compact && initialMessage === undefined ? null : <Field label={t.message} optional>{props => <TextArea {...props} maxLength={500} rows={3} value={message} onChange={event => setMessage(event.target.value)} />}</Field>}
           {/* for bots only: hidden from people and from screen readers, never focused */}
           <div aria-hidden="true" className="sl-lead-trap"><input tabIndex={-1} autoComplete="off" name="website" value={website} onChange={event => setWebsite(event.target.value)} /></div>
           {failure ? <p role="alert" className="sl-lead-error" data-lead="failed">{failure}</p> : null}

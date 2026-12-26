@@ -78,8 +78,11 @@ import { INTERFACE_LANGUAGES } from "@shared/interfaceLanguages";
 import { EXPORT_LOCALES } from "@shared/exportLocale";
 import { EXPORT_FORMATS, exportSiteDailyReport } from "./dailyReportExport";
 import { getProfileDetails, saveProfileDetails } from "./userProfile";
-import { TOOL_CODES, getToolAccess, listPendingTrialIdentities, listRecentTrials, recordTestPurchase, registerTrialIdentity, reviewTrialIdentity } from "./productTrials";
-import { TRANSFER_REF, createStoreOffer, listBankTransfers, myMarketingConsent, previewStoreCampaign, quoteStoreItem, recordBankTransfer, sendStoreCampaign, setMarketingConsent, setStorePrice, storeAdminOverview, storePaymentMode, storeSellerDetails, storefront, testCheckout, unsubscribeByToken, updateStoreOffer } from "./storeCommerce";
+import { READY_SOLUTION_CODES, TOOL_CODES, getToolAccess, recordFirstPaidUse, listPendingTrialIdentities, listRecentTrials, recordTestPurchase, registerTrialIdentity, reviewTrialIdentity } from "./productTrials";
+import { storeBaseUrl } from "./storeMoyasar";
+import { listMyStoreInvoices, storeInvoicePdfForUser } from "./storeInvoices";
+import { TRANSFER_REF, createStoreOffer, moyasarIntentForUser, startMoyasarCheckout, listBankTransfers, myMarketingConsent, previewStoreCampaign, quoteStoreItem, recordBankTransfer, sendStoreCampaign, setMarketingConsent, setStorePrice, storeAdminOverview, storePaymentMode, storeSellerDetails, storefront, testCheckout, unsubscribeByToken, updateStoreOffer } from "./storeCommerce";
+import { cancelServiceOrder, createServiceOrder, listServiceOrders, recordServiceTransfer, serviceOrderForUser, setTransferAccount, startServiceOrderCheckout, transferAccountForAdmin } from "./storeServiceOrders";
 import { markExperimentalResult } from "./experimentalExport";
 import { ACCESS_LENGTH_UNITS, ACCESS_PEOPLE_MAX, accessCodesOverview, createAccessCode, endFreeAccess, ownerPreviewOpen, redeemAccessCode, revealAccessCode, setAccessCodeActive } from "./storeAccessCodes";
 import { mailerFromEnv } from "./emailNotifications";
@@ -357,6 +360,9 @@ export const appRouter = router({
     access: protectedProcedure.input(z.object({ product: z.enum(TOOL_CODES) }).strict()).query(({ ctx, input }) => getToolAccess(ctx.user.id, input.product)),
     registerIdentity: protectedProcedure.input(z.object({ phone: z.string().trim().min(6).max(24) }).strict()).mutation(({ ctx, input }) => registerTrialIdentity(ctx.user.id, input.phone)),
     testPurchase: protectedProcedure.input(z.object({ product: z.enum(TOOL_CODES) }).strict()).mutation(({ ctx, input }) => recordTestPurchase(ctx.user.id, input.product)),
+    // the eight ready solutions run in the buyer's browser, so the full version's first action tells the server once (tools/kit/kit.js DK.gate); it
+    // stamps only a paid purchase of that tool with no first use yet (productTrials.recordFirstPaidUse), and answers the same either way
+    usedFullVersion: protectedProcedure.input(z.object({ product: z.enum(READY_SOLUTION_CODES) }).strict()).mutation(async ({ ctx, input }) => { await recordFirstPaidUse(ctx.user.id, input.product); return { ok: true as const }; }),
     pendingIdentities: protectedProcedure.query(({ ctx }) => listPendingTrialIdentities(ctx.user.id)),
     reviewIdentity: protectedProcedure.input(z.object({ identityId: z.string().uuid(), approve: z.boolean() }).strict()).mutation(({ ctx, input }) => reviewTrialIdentity(ctx.user.id, input)),
     recentTrials: protectedProcedure.query(({ ctx }) => listRecentTrials(ctx.user.id)),
@@ -367,6 +373,9 @@ export const appRouter = router({
     storefront: publicProcedure.query(() => storefront()),
     // the seller and contact details on the public policies page (/policies), from the owner's own settings on the server
     seller: publicProcedure.query(() => storeSellerDetails()),
+    // the signed-in person's own store tax invoices and credit notes, and one of them as a PDF (server/storeInvoices.ts); another person's is not found
+    myInvoices: protectedProcedure.query(({ ctx }) => listMyStoreInvoices(ctx.user.id)),
+    invoicePdf: protectedProcedure.input(z.object({ id: z.string().uuid() }).strict()).mutation(({ ctx, input }) => storeInvoicePdfForUser(ctx.user.id, input.id)),
     // D126 journey: which payment this environment takes (the test one off production; in production a bank transfer the owner confirms, D-37)
     // how a buyer pays today, and, for a bank transfer, the account the owner set on the server (null until he does): public, as on an invoice
     paymentMode: publicProcedure.query(() => ({ mode: storePaymentMode() })),
@@ -374,6 +383,23 @@ export const appRouter = router({
     bankTransfers: protectedProcedure.query(({ ctx }) => listBankTransfers(ctx.user.id)),
     quote: protectedProcedure.input(z.object({ sku: z.string().regex(/^[A-Z0-9_]{2,40}$/), code: z.string().trim().max(40).nullish() }).strict()).query(({ ctx, input }) => quoteStoreItem(ctx.user.id, input)),
     testCheckout: protectedProcedure.input(z.object({ sku: z.string().regex(/^[A-Z0-9_]{2,40}$/), code: z.string().trim().max(40).nullish(), consent: z.boolean() }).strict()).mutation(({ ctx, input }) => testCheckout(ctx.user.id, input)),
+    // Owner's P0 order 2026-12-22: a card payment through Moyasar's own form. The press freezes the server's quote on an intent; the pay page reads it back
+    // (the caller's own intent only); the tools open from Moyasar's verified webhook alone (POST /api/payments/moyasar/webhook), never from the browser.
+    moyasarStart: protectedProcedure.input(z.object({ sku: z.string().regex(/^[A-Z0-9_]{2,40}$/), code: z.string().trim().max(40).nullish(), consent: z.boolean() }).strict()).mutation(({ ctx, input }) => startMoyasarCheckout(ctx.user.id, input, storeBaseUrl())),
+    moyasarIntent: protectedProcedure.input(z.object({ id: z.string().uuid() }).strict()).query(({ ctx, input }) => moyasarIntentForUser(ctx.user.id, input.id, storeBaseUrl())),
+    // a done-for-you service paid by card (owner, 2026-12-25: Moyasar only): the owner fixes the agreed order, the buyer pays it in their own account
+    serviceOrderCreate: protectedProcedure.input(z.object({ buyerEmail: z.string().trim().email().max(200), sku: z.string().regex(/^[A-Z0-9_]{2,40}$/), speed: z.enum(["normal", "urgent"]),
+      scope: z.string().trim().min(10).max(2000), deliverBy: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), quoteHalalas: z.number().int().positive().nullish() }).strict())
+      .mutation(({ ctx, input }) => createServiceOrder(ctx.user.id, input)),
+    serviceOrderCancel: protectedProcedure.input(z.object({ id: z.string().uuid() }).strict()).mutation(({ ctx, input }) => cancelServiceOrder(ctx.user.id, input.id)),
+    serviceOrders: protectedProcedure.query(({ ctx }) => listServiceOrders(ctx.user.id)),
+    serviceOrder: protectedProcedure.input(z.object({ id: z.string().uuid() }).strict()).query(({ ctx, input }) => serviceOrderForUser(ctx.user.id, input.id)),
+    // the services' bank transfer, only until Moyasar is live (servicesByTransfer): the owner saves the account himself and records each transfer that arrives
+    transferAccount: protectedProcedure.query(({ ctx }) => transferAccountForAdmin(ctx.user.id)),
+    transferAccountSet: protectedProcedure.input(z.object({ holder: z.string().trim().min(2).max(120), bank: z.string().trim().min(2).max(80), iban: z.string().trim().min(24).max(40) }).strict())
+      .mutation(({ ctx, input }) => setTransferAccount(ctx.user.id, input)),
+    serviceTransferRecord: protectedProcedure.input(z.object({ id: z.string().uuid(), bankRef: z.string().trim().min(3).max(60) }).strict()).mutation(({ ctx, input }) => recordServiceTransfer(ctx.user.id, { orderId: input.id, bankRef: input.bankRef })),
+    serviceOrderPay: protectedProcedure.input(z.object({ id: z.string().uuid(), consent: z.boolean() }).strict()).mutation(({ ctx, input }) => startServiceOrderCheckout(ctx.user.id, { orderId: input.id, consent: input.consent })),
     myConsent: protectedProcedure.query(({ ctx }) => myMarketingConsent(ctx.user.id)),
     setConsent: protectedProcedure.input(z.object({ optIn: z.boolean() }).strict()).mutation(({ ctx, input }) => setMarketingConsent(ctx.user.id, input.optIn)),
     unsubscribe: publicProcedure.input(z.object({ token: z.string().max(64) }).strict()).mutation(({ input }) => unsubscribeByToken(input.token)),

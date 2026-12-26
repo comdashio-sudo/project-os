@@ -40,6 +40,38 @@
 .log b{color:var(--fam)}.log li[data-bad] b{color:var(--bad)}
 .log{list-style:none;padding:0}
 @media(max-width:600px){.bk .sv{display:none}.grid{grid-template-columns:36px repeat(3,minmax(0,1fr));gap:4px}.bk{padding:2px 4px}}
+#views{display:flex;margin-bottom:12px}#views .seg{border-radius:18px}#views .seg button{min-height:44px}
+.saved{font-size:13px;color:var(--mut);margin-bottom:14px}.saved[data-tone=bad]{color:var(--bad);font-weight:700}
+#desk:not([hidden]),#setup:not([hidden]){display:grid;gap:18px}#setup .sub{margin-bottom:12px}
+#desk .stack{min-width:0}
+.pickers{display:flex;flex-wrap:wrap;gap:6px}.pickers button{min-height:44px;padding:0 13px;font-size:14px;white-space:normal;line-height:1.35}.pickers button[aria-pressed=true]{background:var(--fam);border-color:var(--fam);color:#1B1240;font-weight:700}.pickers input.plain{width:auto}
+.lab{font-size:13px;color:var(--mut);margin:14px 0 6px}
+.f>span,.g>span{display:block;font-size:13px;color:var(--mut);margin-bottom:4px}
+.ask{font-weight:600;margin-bottom:10px}
+.offers{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}.offers .sub{margin:10px 0 6px}.offers .primary{font-size:16px;min-height:50px}.waitrow{margin-top:14px}.waitrow select{width:auto}
+.nav{display:flex;align-items:center;gap:10px;margin-bottom:12px}.nav p{flex:1;text-align:center;font-weight:700;font-size:17px;line-height:1.4}.nav p small{display:block;font-weight:400;font-size:13px;color:var(--mut)}.nav button{width:48px;padding:0;font-size:24px;line-height:1}[dir=rtl] .nav button{transform:scaleX(-1)}
+.dayb{justify-content:space-between;margin-bottom:12px}.dayb .seg button{min-height:44px}
+.empty{padding:18px 0;text-align:center}
+.dlist{list-style:none;margin:0;padding:0;display:grid;gap:8px}.dlist button{width:100%;display:grid;grid-template-columns:auto minmax(0,1fr);justify-content:start;text-align:start;gap:0 12px;padding:9px 14px;border-radius:var(--r-m);border-inline-start:5px solid var(--k);line-height:1.45;white-space:normal}.dlist .at{color:var(--ink2);font-weight:600;grid-row:span 2;max-width:9.5em}.dlist small{color:var(--mut);font-weight:400;font-size:13px}.dlist b,.dlist small{overflow-wrap:anywhere}
+.dlist button[aria-pressed=true]{border-color:var(--fam);background:var(--deep)}.dlist button[data-bad]{border-color:var(--bad)}.dlist button[data-state=missed] b{text-decoration:line-through}
+.grid.own h3{position:relative;overflow-wrap:anywhere}.grid.own .lane{background:repeating-linear-gradient(to bottom,rgba(159,178,204,.16) 0 1px,transparent 1px var(--hr)),rgba(11,26,46,.45)}.grid.own .lane[data-off]{background:repeating-linear-gradient(45deg,rgba(159,178,204,.12) 0 6px,transparent 6px 12px);opacity:1}.grid.own .hrs span{transform:translateY(-50%);white-space:nowrap}
+.bk[data-state=ask]{outline:2px dashed #fff;outline-offset:-2px}.bk[data-state=missed]{opacity:.55;text-decoration:line-through}.bk[data-state=came]{opacity:.75}.bk[data-bad]{outline:3px solid var(--bad);outline-offset:-2px}.bk[aria-pressed=true]{box-shadow:0 0 0 3px var(--fam);z-index:2}
+.selh{display:flex;align-items:center;justify-content:space-between;gap:10px}.selh h2{margin:0;font-size:20px;overflow-wrap:anywhere}#sel>.row{margin-top:14px}#sel .sub{margin-top:4px}
+.letter{margin-top:16px;border:1px solid var(--line);border-radius:var(--r-m);padding:14px;background:rgba(11,26,46,.45)}.letter .body{white-space:pre-line;line-height:1.75;margin-bottom:12px;overflow-wrap:anywhere}.letter .sub{margin-top:10px!important}
+#todo h2{margin:0}.jump{display:none}@media(max-width:960px){.jump{display:flex;width:100%;margin-top:12px;min-height:50px}}.part{margin-top:16px}.part h3{font-size:15px;color:var(--fam);margin-bottom:8px}.part>button{margin-bottom:10px}.part .sub{margin-bottom:8px}
+.list{list-style:none;margin:0;padding:0;display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}.list li{border:1px solid var(--line);border-radius:var(--r-m);padding:11px 13px;background:rgba(11,26,46,.45);font-size:14.5px;line-height:1.6;display:grid;align-content:start;justify-items:start;gap:4px}.list li[data-tone=bad]{border-inline-start:4px solid var(--bad)}.list li[data-tone=warn]{border-inline-start:4px solid var(--warn)}.list li[data-tone=good]{border-inline-start:4px solid var(--good)}.list li b,.list .d{overflow-wrap:anywhere}.list .d{color:var(--ink2)}.list li button,.list li .row{margin-top:4px}
+.line{border:1px solid var(--line);border-radius:var(--r-m);padding:12px 14px;margin-bottom:10px;background:rgba(11,26,46,.45)}.line h3{font-size:16px}
+.day.line{display:grid;grid-template-columns:7em auto minmax(0,1fr);gap:10px 14px;align-items:center}.day.line>.quiet{grid-column:1/-1;justify-self:start}.day.line>button[aria-pressed=true]{border-color:var(--fam);color:var(--fam)}
+.periods{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:end}.period{display:flex;gap:8px;align-items:end}.period input{width:auto;min-width:7.4em}
+.svc.line{display:grid;grid-template-columns:minmax(0,1.8fr) repeat(3,minmax(0,1fr)) auto;gap:10px;align-items:end}
+.quiet{font-size:13px}#names{margin-bottom:10px;resize:vertical}
+.person{border:1px solid var(--line);border-radius:var(--r-m);margin-top:10px;background:rgba(11,26,46,.45)}.person summary{cursor:pointer;padding:11px 14px;min-height:48px;display:block}.person summary::after{content:"+";float:inline-end;color:var(--fam);font-size:22px;line-height:1;margin-top:-1.2em}.person[open] summary::after{content:"−"}.person b,.person small{overflow-wrap:anywhere;padding-inline-end:28px}.person summary small{display:block;font-size:13px;color:var(--mut)}
+.person .in{display:grid;gap:14px;padding:4px 14px 16px}.person .in>button{justify-self:start;white-space:normal}
+input[data-bad="1"]{border-color:var(--bad)}.sure{border-color:var(--bad);color:var(--bad)}.warnline{margin:10px 0;color:var(--warn);font-size:14.5px}.left{margin:0 0 14px;padding-inline-start:20px;line-height:1.8}
+#report .seg{margin-bottom:2px}#knownLine:not(:empty){margin-top:8px}
+.daily .hero{padding:16px 0 10px}.daily .hero .lead,.daily .hero .eyebrow{display:none}.daily .hero h1{font-size:clamp(20px,3vw,26px)}
+@media(max-width:760px){.day.line{grid-template-columns:minmax(0,1fr) auto}.day.line .periods{grid-column:1/-1}.svc.line{grid-template-columns:repeat(3,minmax(0,1fr))}.svc.line .f:first-child{grid-column:1/-1}.svc.line .f>span{min-height:2.6em;display:flex;align-items:end;line-height:1.3}.svc.line .f:first-child>span{min-height:0}.periods{gap:8px}.period{width:100%}.period .f{flex:1;min-width:0}.period input{width:100%;min-width:0;padding-inline:6px}.day.line{padding:10px 12px}#report .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#setup .card,#desk .card{padding:16px 14px}}
+.who{list-style:none;margin:6px 0;padding:0;display:grid;gap:8px}.who li{display:grid;gap:6px;justify-items:start;border:0;padding:0;background:none}
 </style>
 </head>
 <body>
@@ -48,19 +80,32 @@
   <section class="hero">
     <div><p class="eyebrow" data-t="eyebrow"></p><h1 data-t-html="h1"></h1><p class="lead" data-t="lead"></p></div>
   </section>
+  <div id="views" hidden></div>
+  <p class="saved" id="saved" role="status" hidden></p>
+  <div id="setup" hidden></div>
+  <div id="desk" hidden>
+    <section class="card" id="todo" aria-live="polite"></section>
+    <div class="desk"><section class="card" id="new"></section><div class="stack"><section class="card" id="sel" hidden></section><section class="card" id="day"></section></div></div>
+    <section class="card" id="report"></section>
+  </div>
+  <div id="example">
   <div class="desk">
     <section class="card"><h2 data-t="chatT"></h2><p class="sub" data-t="chatS" style="margin-bottom:12px"></p><div class="chat" id="chat" role="log" aria-live="polite"></div><div class="picks" id="picks" style="margin-top:12px"></div></section>
     <section class="card"><h2 data-t="calT"></h2><p class="sub" data-t="calS"></p><div class="days" id="days"></div><div class="grid" id="grid"></div></section>
   </div>
   <section class="card" style="margin-top:18px"><h2 data-t="testT"></h2><p class="sub" data-t="testS"></p><div class="act" id="act"></div><ul class="log" id="log" role="status"></ul>
     <div class="kpis" id="kpis" style="margin-top:16px"></div>
-    <div class="row" style="margin-top:16px"><button type="button" id="reset" data-t="reset"></button><button type="button" class="lock" data-t="own"></button></div></section>
-  <section class="section how"><h2 data-t="howT"></h2><ol><li><b data-t="how1"></b><span data-t="how1b"></span></li><li><b data-t="how2"></b><span data-t="how2b"></span></li><li><b data-t="how3"></b><span data-t="how3b"></span></li></ol><p class="note" data-t="honest"></p></section>
+    <div class="row" style="margin-top:16px"><button type="button" id="reset" data-t="reset"></button><button type="button" class="lock" id="toOwn" data-t="own"></button></div></section>
+  </div>
+  <section class="section how" id="how"><h2 data-t="howT"></h2><ol><li><b data-t="how1"></b><span data-t="how1b"></span></li><li><b data-t="how2"></b><span data-t="how2b"></span></li><li><b data-t="how3"></b><span data-t="how3b"></span></li></ol><p class="note" id="honest" data-t="honest"></p></section>
 </main>
 <footer id="dk-foot"></footer>
 <script src="../kit/kit.js"></script>
 <script src="../kit/tryout.js"></script>
 <script src="engine.js"></script>
+<script src="diary.js"></script>
+<script src="setup.js"></script>
+<script src="own.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

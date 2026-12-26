@@ -601,6 +601,14 @@
     var rowsN = sl.rows.length + 1, rh = Math.min(64, G.bodyH / rowsN), fs = rowsN <= 6 ? 19 : 17;
     var want = sl.head.map(function (h, c) { return Math.max(textW(h, fs, true), Math.max.apply(null, sl.rows.map(function (r) { return textW(r[c] || '', fs); }))) + 30; });
     var tot = want.reduce(function (a, b) { return a + b; }, 0), widths = want.map(function (w) { return w / tot * CW; });
+    // sentences in cells (sl.fit, the «before the deck is shown» slide): set column shares, then the largest type at which every row, wrapped, fits the body
+    if (sl.fit) {
+      widths = sl.fit.map(function (f) { return f * CW; });
+      // a table row grows to its text in PowerPoint and LibreOffice, so the rows' own heights add up; rowH is the one-line row
+      var hOf = function (f) { return sl.rows.concat([sl.head]).reduce(function (a, r, ri) { var L = 1; r.forEach(function (v, c) { L = Math.max(L, lines(String(v || ''), widths[c] - 16, f, ri === sl.rows.length)); }); return a + L * f * 1.22 + 12; }, 0); };
+      fs = 17; while (fs > 12 && hOf(fs) > G.bodyH + 30) fs -= 0.5;
+      rh = fs * 1.22 + 12;
+    }
     var cells = [sl.head].concat(sl.rows).map(function (r, ri) {
       return r.map(function (v, c) {
         var num = sl.numeric && sl.numeric[c], neg = c === sl.variance && /^-/.test(v), pos = c === sl.variance && /^\+/.test(v);

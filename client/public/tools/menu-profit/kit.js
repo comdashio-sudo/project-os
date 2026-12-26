@@ -578,8 +578,19 @@
       There is no client-side bypass: a preview build is always the trial. */
   DK.entitled = function () { try { return !!(root.DASHIO_ENTITLEMENT && root.DASHIO_ENTITLEMENT[product.slug] === true); } catch (e) { return false; } };
   /** Call before a full-version action. Returns true to go ahead, or shows the purchase sheet and returns false. */
+  /** The full version's first action on this page tells the store's server once (productTrials.usedFullVersion): the store's refund rule is 7 days only
+      if nothing was used. Fire and forget: it never waits, and a failure changes nothing for the buyer (the same call as tools/kit/kit.js on the payment
+      thread's release branch, #1026). */
+  var toldFirstUse = false;
+  function tellFirstUse() {
+    if (toldFirstUse || !IN_STORE) return; toldFirstUse = true;
+    try {
+      var code = product.code || product.slug.toUpperCase().replace(/-/g, '_');
+      fetch('/api/trpc/productTrials.usedFullVersion', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ json: { product: code } }) }).catch(function () { });
+    } catch (e) { }
+  }
   DK.gate = function (featureKey) {
-    if (DK.entitled()) return true;
+    if (DK.entitled()) { tellFirstUse(); return true; }
     var m = document.getElementById('dk-modal'); if (!m) return false;
     var feats = (product.full && DK.pick(product.full)) || [];
     m.querySelector('h2').textContent = t('gateTitle');
@@ -596,8 +607,26 @@
   function closeModal() { var m = document.getElementById('dk-modal'); if (m && !m.hidden) { m.hidden = true; if (lastFocus && lastFocus.focus) lastFocus.focus(); } }
 
   /* ---------- browser: files ---------- */
+  // SheetJS (../kit/vendor/xlsx.full.min.js, 860 KB) is asked for only when a file is read or written, or once the page has been idle for a few
+  // seconds, never before the page is drawn: loaded with the page it was most of what a weak phone downloaded first (critic 2026-12-25: 3.1 s
+  // against 2.5). The same loader as the shared kit's (tools/kit/kit.js).
+  var kitSrc = root.document && root.document.currentScript ? root.document.currentScript.src : '';
+  var xlsxLoading = null;
+  DK.needXlsx = function () {
+    if (root.XLSX) return Promise.resolve(root.XLSX);
+    if (!xlsxLoading) xlsxLoading = new Promise(function (resolve, reject) {
+      var s = root.document.createElement('script');
+      s.src = kitSrc ? new URL('../kit/vendor/xlsx.full.min.js', kitSrc).href : '../kit/vendor/xlsx.full.min.js';
+      s.onload = function () { root.XLSX ? resolve(root.XLSX) : reject(new Error('xlsx')); };
+      s.onerror = function () { xlsxLoading = null; reject(new Error('xlsx')); };
+      root.document.head.appendChild(s);
+    });
+    return xlsxLoading;
+  };
+  if (root.document && root.addEventListener) root.addEventListener('load', function () { setTimeout(function () { (root.requestIdleCallback || function (f) { f(); })(function () { DK.needXlsx().catch(function () {}); }); }, 3000); });
   /** Reads an Excel or CSV file into {name, sheets:[{name, rows}]} using SheetJS (vendor/xlsx.full.min.js). */
   DK.readFile = function (file) {
+    if (file && file.size <= 15 * 1024 * 1024 && !root.XLSX && root.document) return DK.needXlsx().then(function () { return DK.readFile(file); }, function () { throw new Error(t('fileBad')); });
     return new Promise(function (resolve, reject) {
       if (!file) return reject(new Error('none'));
       if (file.size > 15 * 1024 * 1024) return reject(new Error(t('fileBig')));
@@ -628,6 +657,7 @@
   };
   /** Full version only: saves sheets as an .xlsx file. sheets: [{name, rows: array of arrays}] */
   DK.exportXlsx = function (filename, sheets) {
+    if (!root.XLSX) { DK.needXlsx().then(function () { DK.exportXlsx(filename, sheets); }, function () { DK.toast(t('fileBad')); }); return; }
     var wb = root.XLSX.utils.book_new();
     sheets.forEach(function (s) { var ws = root.XLSX.utils.aoa_to_sheet(s.rows); if (DK.rtl()) ws['!views'] = [{ RTL: true }]; root.XLSX.utils.book_append_sheet(wb, ws, String(s.name).slice(0, 31)); });
     if (DK.rtl()) wb.Workbook = { Views: [{ RTL: true }] };
@@ -854,6 +884,20 @@
         if (state === 'paid') { root.DASHIO_ENTITLEMENT = root.DASHIO_ENTITLEMENT || {}; root.DASHIO_ENTITLEMENT[p.slug] = true; document.dispatchEvent(new CustomEvent('dk:entitled')); }
       }).catch(function () { });
     } catch (e) { }
+  }
+
+  // the page is shown once every script has written it (DOMContentLoaded comes after the last one ran); see html.dk-boot in kit.css. Drawn
+  // before, the top bar, the notes and the cards arrived one after another and the page jumped by 1.35 on a computer (critic 2026-12-25)
+  if (typeof document !== 'undefined' && document.documentElement && document.documentElement.classList) {
+    var shown = function () { document.documentElement.classList.remove('dk-boot'); };
+    // and once its fonts are in, for up to 0.3 s more: a weight that arrives after the page is shown rewraps the text under the visitor's hand
+    var written = function () {
+      var fonts = document.fonts;
+      if (!fonts || !fonts.ready || fonts.status === 'loaded') return shown();
+      var done = false, once = function () { if (!done) { done = true; shown(); } };
+      fonts.ready.then(once, once); setTimeout(once, 300);
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', written); else written();
   }
 
   root.DK = DK;

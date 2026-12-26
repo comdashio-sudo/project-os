@@ -2,7 +2,7 @@ import { LanguageToggle } from "@/components/LanguageToggle";
 import { DirectionProvider } from "@/components/ds";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
-import { ownFileOpen } from "@shared/storeCatalog";
+import { ownFileOpen, pageGate } from "@shared/storeCatalog";
 import { SAMPLE_PATHS } from "@shared/storeServices";
 import { StoreTitle } from "@/components/store/LiveStage";
 import React from "react";
@@ -25,7 +25,7 @@ export default function FreeVatTemplate() {
       checks: ["الضريبة 15% من المبلغ قبل الضريبة", "الإجمالي يساوي المبلغ مع الضريبة", "صيغة الرقم الضريبي للبائع (15 رقماً، يبدأ وينتهي بـ3)", "ملخص بعدد الفواتير التي تحتاج مراجعة"],
       download: "نزّل القالب (Excel)", fine: "الصفوف الأولى أمثلة خيالية للتوضيح. امسحها وابدأ بفواتيرك.",
       zdeTitle: "تريد أن يُقرأ الملف بدل أن تكتبه؟", zdeLine: "Zero Data Entry يقرأ الحقول نفسها من فاتورة PDF أو Word ويفحصها لك.",
-      zdeOpen: "جرّبه أسبوعاً على ملفاتك.", zdeClosed: "جرّبه الآن على مثال جاهز، والتجربة على ملفك قريباً.",
+      zdeXmlLine: "Zero Data Entry يفحص فواتير الشهر الإلكترونية (XML) بقواعد الهيئة، فاتورةً فاتورة.", zdeXml: "جرّبه مجاناً على ملفات شهرك، والبيع لم يُفتح بعد.", zdeOpen: "جرّبه أسبوعاً على ملفاتك.", zdeClosed: "جرّبه الآن على مثال جاهز، والتجربة على ملفك قريباً.",
       zde: "تعرّف على Zero Data Entry", order: "أو أرسل طلبك ونكتبها لك في Excel", store: "كل الحلول", home: "الصفحة الرئيسية",
     },
     en: {
@@ -33,7 +33,7 @@ export default function FreeVatTemplate() {
       checks: ["VAT is 15% of the amount before tax", "The total equals the amount plus VAT", "The seller's VAT number format (15 digits, starts and ends with 3)", "A summary of how many invoices need a second look"],
       download: "Download the template (Excel)", fine: "The first rows are fictional examples. Clear them and start with your own invoices.",
       zdeTitle: "Rather have the file read than typed?", zdeLine: "Zero Data Entry reads the same fields from a PDF or Word invoice and checks them for you.",
-      zdeOpen: "Try it for a week on your files.", zdeClosed: "Try it now on a ready sample; the trial on your own file opens soon.",
+      zdeXmlLine: "Zero Data Entry checks the month's e-invoices (XML) by ZATCA's rules, invoice by invoice.", zdeXml: "Try it free on your month's files; sale has not opened yet.", zdeOpen: "Try it for a week on your files.", zdeClosed: "Try it now on a ready sample; the trial on your own file opens soon.",
       zde: "See Zero Data Entry", order: "Or send an order and we type them for you", store: "All solutions", home: "Home",
     },
     ur: {
@@ -41,7 +41,7 @@ export default function FreeVatTemplate() {
       checks: ["ٹیکس، ٹیکس سے پہلے کی رقم کا 15%", "کل رقم، رقم اور ٹیکس کے برابر", "فروخت کنندہ کے ٹیکس نمبر کی شکل (15 ہندسے، 3 سے شروع اور ختم)", "جانچ کی ضرورت والی انوائسز کا خلاصہ"],
       download: "سانچہ ڈاؤن لوڈ کریں (Excel)", fine: "پہلی سطریں فرضی مثالیں ہیں۔ انہیں مٹا کر اپنی انوائسز سے شروع کریں۔",
       zdeTitle: "فائل لکھنے کے بجائے پڑھوانا چاہتے ہیں؟", zdeLine: "Zero Data Entry یہی خانے PDF یا Word انوائس سے پڑھ کر جانچتا ہے۔",
-      zdeOpen: "اپنی فائلوں پر ایک ہفتہ آزمائیں۔", zdeClosed: "ابھی تیار نمونے پر آزمائیں؛ آپ کی اپنی فائل پر ٹرائل جلد کھلے گا۔",
+      zdeXmlLine: "Zero Data Entry مہینے کی ای انوائسز (XML) ZATCA کے اصولوں پر، ایک ایک کر کے جانچتا ہے۔", zdeXml: "اپنے مہینے کی فائلوں پر مفت آزمائیں؛ فروخت ابھی شروع نہیں ہوئی۔", zdeOpen: "اپنی فائلوں پر ایک ہفتہ آزمائیں۔", zdeClosed: "ابھی تیار نمونے پر آزمائیں؛ آپ کی اپنی فائل پر ٹرائل جلد کھلے گا۔",
       zde: "Zero Data Entry دیکھیں", order: "یا آرڈر بھیجیں، ہم آپ کے لیے لکھ دیں گے", store: "تمام حل", home: "ہوم",
     },
   });
@@ -62,7 +62,7 @@ export default function FreeVatTemplate() {
           <p className="sl-fine">{t.fine}</p>
           <section className="sl-panel" style={{ marginTop: 40 }} aria-label={t.zdeTitle}>
             <h2 className="sl-h2" style={{ fontSize: 24 }}>{t.zdeTitle}</h2>
-            <p className="sl-h2-line">{t.zdeLine} {ownFileOpen("ZERO_DATA_ENTRY") ? t.zdeOpen : t.zdeClosed}</p>
+            <p className="sl-h2-line" data-zde-line>{pageGate("ZERO_DATA_ENTRY") === "ZDE_XML" ? `${t.zdeXmlLine} ${t.zdeXml}` : `${t.zdeLine} ${ownFileOpen("ZERO_DATA_ENTRY") ? t.zdeOpen : t.zdeClosed}`}</p>
             <div className="sl-ctas">
               <Link href="/products/zero-data-entry" className="sl-btn sl-btn-main" data-cta="to-zde">{t.zde}</Link>
               {/* a full load on purpose: the drawn page already holds #order, so the browser stops at the form itself */}

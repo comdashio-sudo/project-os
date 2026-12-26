@@ -39,6 +39,7 @@ const OPEN_ROUTES: Record<string, string> = {
   "/api/auth/google/callback": "completes the optional Google sign-in (state-checked)",
   "/api/storage/file/:token": "D-79: a file from the database storage by a link this server signed (15 minutes, one key) for a caller that passed its checks — as an S3 presigned URL",
   "/api/storage/upload/:token": "D-79: a direct upload into the database storage by a link this server signed (15 minutes, one key of one company), within the 5 MB and company limits",
+  "/api/payments/moyasar/webhook": "owner's P0 order 2026-12-22: Moyasar's payment notice; its authority is the shared secret_token compared in constant time and the live flag equal to this server's mode; 404 when Moyasar is not set up; it opens a tool only when the payment matches the server's own frozen quote",
   "/openapi.json": "the integration API's public description, under /api/v1",
 };
 const SESSION_ROUTES = ["/api/tenant-export/:tenantId"]; // authenticate with the session cookie themselves (and the second-step gate)

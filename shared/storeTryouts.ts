@@ -26,7 +26,7 @@ const w = (ar: string, en: string): Words => ({ ar, en });
 export const TRYOUTS: readonly Tryout[] = [
   // in the order of the owner's list
   {
-    id: "BOOKING_AGENT", need: "agents", roles: ["owner", "operations"], sectors: ["small_business"],
+    id: "BOOKING_AGENT", need: "agents", roles: ["owner", "operations"], sectors: ["small_business"], open: true,
     name: { ar: "Booking Agent — وكيل الحجوزات", en: "Booking Agent" },
     outcome: w("يحجز لعملائك في الوقت الذي يصلح فعلاً، ويعيد ترتيب اليوم حين يغيب موظف أو يُلغى موعد", "Books your customers at a time that really works, and rearranges the day when someone is away or cancels"),
     outputs: [w("مواعيد بلا تعارض", "Bookings that never clash"), w("بديل قريب حين يمتلئ اليوم", "A near alternative when the day is full"), w("رسالة جاهزة لكل من تغيّر موعده", "A ready message for each moved customer")],
@@ -50,9 +50,9 @@ export const TRYOUTS: readonly Tryout[] = [
     outputs: [w("ترتيب بسبب مكتوب", "A ranking with a written reason"), w("من ينقصه شرط لازم", "Who lacks a must"), w("أسئلة مقابلة لكل متقدم", "Interview questions for each one")],
   },
   {
-    id: "SHIFT_PLANNER", need: "agents", roles: ["owner", "operations"], sectors: ["restaurants", "retail", "small_business"],
+    id: "SHIFT_PLANNER", need: "agents", roles: ["owner", "operations"], sectors: ["restaurants", "retail", "small_business"], open: true,
     name: { ar: "Shift Planner — جدول الورديات", en: "Shift Planner" },
-    outcome: w("جدول الأسبوع بلا تعارض: كل وردية لها من يغطيها، وكل موظف يأخذ إجازته وراحته", "The week's shifts with no clash: every shift covered, every person with their day off and their rest"),
+    outcome: w("جدول الأسبوع بلا تعارض: يغطي أكثر ما يمكن من الورديات، وكل موظف يأخذ إجازته وراحته", "The week's shifts with no clash: as many covered as can be, every person with their day off and their rest"),
     outputs: [w("جدول أسبوع كامل في لمسة", "A full week in one tap"), w("كل تعارض باسمه وسببه", "Every clash with its name and reason"), w("من يغطي حين يغيب أحدهم", "Who covers when someone is away")],
   },
   {

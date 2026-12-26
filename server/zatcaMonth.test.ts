@@ -2,7 +2,7 @@
 // group up, the month's own findings, the QR-only and no-data files said as such with no verdict, and one workbook with live formulas. Made-up data.
 import ExcelJS from "exceljs";
 import { describe, expect, it } from "vitest";
-import { monthSet } from "../scripts/zatca-generate";
+import { monthSet, zatcaInvoice } from "../scripts/zatca-generate";
 import { checkMonth } from "./zatcaMonth";
 
 describe("a month of e-invoices at once", () => {
@@ -70,5 +70,58 @@ describe("the counter question and files not checked (quality, 2026-12-25)", () 
     expect(report.countsLine.ar).toContain("1 ملف XML لم نفحص أرقامه"); expect(report.countsLine.ar).toContain("0 لا بيانات فيها");
     const { report: gap } = await checkMonth([{ name: "a.xml", bytes: Buffer.from(xml(100)) }, { name: "c.xml", bytes: Buffer.from(xml(102)) }]);
     expect(gap.findings.find(f => f.code === "COUNTER_GAP")?.ar).toContain("101");
+  });
+});
+
+// coordinator 2026-12-25: three things a strong general AI asked about that the tool didn't, each a question in its own group and never a fault
+describe("the three notices", () => {
+  const one = { seller: "مؤسسة الاختبار", sellerVat: "310000000000003", buyerVat: "300000000000003" };
+  const other = { seller: "شركة أخرى للاختبار", sellerVat: "311111111111113", buyerVat: "300000000000003" };
+  const xml = (s: typeof one, icv: number, edit: (x: string) => string = x => x) => ({ name: `${s.sellerVat}_T-${icv}.xml`, bytes: Buffer.from(edit(standard(zatcaInvoice(null, icv, { ...s, icv, id: `T-${icv}` }).xml))) });
+  // the generator draws the invoice type at random: every invoice here is a standard tax invoice unless a test makes it simplified
+  const standard = (x: string) => x.replace(/InvoiceTypeCode name="0200000"/, 'InvoiceTypeCode name="0100000"');
+  const dated = (date: string) => (x: string) => x.replace(/<cbc:IssueDate>[^<]+<\/cbc:IssueDate>/, `<cbc:IssueDate>${date}</cbc:IssueDate>`);
+  const notices = async (files: { name: string; bytes: Buffer }[]) => (await checkMonth(files)).report.findings.filter(f => f.notice);
+
+  it("asks about another seller's invoice in one seller's batch, and not in a month of many sellers", async () => {
+    const batch = [100, 101, 102, 103, 104].map((n, i) => xml(one, n, dated(`2026-11-1${i}`)));
+    const found = await notices([...batch, xml(other, 900, dated("2026-11-15"))]);
+    expect(found.map(f => f.code)).toEqual(["OTHER_SELLER"]);
+    expect(found[0].level).toBe("question"); expect(found[0].files[0]).toContain("T-900");
+    expect(found[0].ar).toContain("5 من 6 من مؤسسة الاختبار");
+    // NEGATIVE: two sellers half and half is an ordinary month
+    expect((await notices([xml(one, 1), xml(one, 2), xml(other, 3), xml(other, 4)])).filter(f => f.code === "OTHER_SELLER")).toEqual([]);
+  });
+
+  it("asks when a later counter number carries an earlier date", async () => {
+    const found = await notices([xml(one, 10, dated("2026-11-20")), xml(one, 11, dated("2026-11-12")), xml(one, 12, dated("2026-11-21"))]);
+    const ask = found.filter(f => f.code === "DATE_AGAINST_COUNTER");
+    expect(ask).toHaveLength(1);
+    expect(ask[0].ar).toContain("العدّاد 10"); expect(ask[0].ar).toContain("العدّاد 11"); expect(ask[0].ar).toMatch(/^تاريخ فاتورة يسبق فاتورة قبلها في عدّاد المورد/); expect(ask[0].more).toBeUndefined();
+    // a shuffled batch: one line for the seller, with the count and the first pair; the rest under «show all». Counts, faults and the first line stay
+    // the same as with one notice per pair (coordinator, 2026-12-25: wording only)
+    const shuffled = [xml(one, 20, dated("2026-11-20")), xml(one, 21, dated("2026-11-12")), xml(one, 22, dated("2026-11-25")), xml(one, 23, dated("2026-11-14")), xml(one, 24, dated("2026-11-28")), xml(one, 25, dated("2026-11-02"))];
+    const { report } = await checkMonth(shuffled);
+    const dates = report.findings.filter(f => f.code === "DATE_AGAINST_COUNTER");
+    expect(dates).toHaveLength(1);
+    expect(dates[0].ar).toMatch(/^3 مرات يسبق فيها تاريخ فاتورة فاتورةً قبلها في عدّاد المورد: الفاتورة T-20 \(العدّاد 20\)/);
+    expect(dates[0].more).toHaveLength(2);
+    expect(dates[0].files.length).toBe(6);
+    expect(report.counts).toEqual({ exact: 6, qr: 0, none: 0, pictures: 0, broken: 0 });
+    expect(report.findings.filter(f => !f.notice)).toEqual((await checkMonth(shuffled)).report.findings.filter(f => !f.notice));
+    // NEGATIVE: dates that follow the counter ask nothing
+    expect((await notices([xml(one, 10, dated("2026-11-01")), xml(one, 11, dated("2026-11-02"))])).filter(f => f.code === "DATE_AGAINST_COUNTER")).toEqual([]);
+  });
+
+  it("asks about a simplified invoice over 1,000 riyals before VAT made out to a buyer with a VAT number, never as a fault or in the VAT difference", async () => {
+    const simplified = (x: string) => x.replace(/InvoiceTypeCode name="0100000"/, 'InvoiceTypeCode name="0200000"');
+    const { report } = await checkMonth([{ name: "s.xml", bytes: Buffer.from(simplified(standard(zatcaInvoice(null, 50, { ...one, icv: 50, id: "T-50" }).xml))) }]);
+    const inv = (report.files[0] as { result: { invoice: { type: string; taxExclusive: string } } }).result.invoice;
+    expect(inv.type).toBe("simplified");
+    const ask = report.findings.filter(f => f.code === "SIMPLIFIED_LARGE_TO_COMPANY");
+    expect(ask).toHaveLength(Number(inv.taxExclusive) > 1000 ? 1 : 0);
+    if (ask.length) { expect(ask[0].level).toBe("question"); expect(ask[0].notice).toBe(true); expect(ask[0].ar).toContain("1,000 ريال"); expect(ask[0].ar).toMatch(/بمبلغ [\d,]+\.\d\d ريال/); }
+    // NEGATIVE: the same invoice as a standard tax invoice asks nothing
+    expect((await notices([xml(one, 51)])).filter(f => f.code === "SIMPLIFIED_LARGE_TO_COMPANY")).toEqual([]);
   });
 });

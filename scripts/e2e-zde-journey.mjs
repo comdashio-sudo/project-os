@@ -22,7 +22,7 @@ import pg from "pg";
 import { sdk } from "../server/_core/sdk.ts";
 import { openIdForEmail } from "../server/_core/auth/emailCode.ts";
 import { ownFileOpen, storeListed } from "../shared/storeCatalog.ts";
-import { zatcaInvoice } from "./zatca-generate.ts";
+import { zatcaInvoice, zatcaSet } from "./zatca-generate.ts";
 import { projectErrorMessages } from "../shared/projectErrors.ts";
 // the server answers in the visitor's language, so the refusal is known by its code or by one of that code's messages
 const isOwnFileClosed = error => typeof error === "string" && (error === "PROJECT_OS_OWN_FILE_CLOSED" || Object.values(projectErrorMessages.PROJECT_OS_OWN_FILE_CLOSED).includes(error));
@@ -82,7 +82,11 @@ const call = async (who, procedure, input, method = "GET") => {
   return { data: body[0].result.data.json };
 };
 
-const browser = await chromium.launch(CHROMIUM ? { executablePath: CHROMIUM } : {});
+// the analytics check below serves this server under the live address, so the visitor counter (client/src/lib/visitStats.ts, on the live host only) runs
+const LIVE_HOST = "dashio.tasleemsa.com";
+// the live name resolves to this machine and skips any proxy, so not even the browser's early connection to it reaches the real site; every request under it
+// is answered by the routes of that check
+const browser = await chromium.launch({ ...(CHROMIUM ? { executablePath: CHROMIUM } : {}), args: [`--host-resolver-rules=MAP ${LIVE_HOST} 127.0.0.1`, `--proxy-bypass-list=${LIVE_HOST}`] });
 const open = async (who, viewport) => {
   const context = await browser.newContext({ viewport, isMobile: viewport.width < 600, hasTouch: viewport.width < 600, locale: "ar-SA", acceptDownloads: true });
   if (who) await context.addCookies([{ name: "app_session_id", value: people[who].token, url: BASE_URL }]);
@@ -99,11 +103,13 @@ const closedJourney = async (size, me) => {
   const v = size.label;
   const visitor = await open(null, size.viewport);
   await visitor.page.goto(`${BASE_URL}/products`);
-  const card = visitor.page.locator('article[data-product="ZERO_DATA_ENTRY"]');
+  // since #1033 the front is for shopping: the buyer reaches the tool by the problem («فواتير») in the store's own search, and its page holds the rest
+  await visitor.page.locator("#sf-q").fill("فواتير");
+  const card = visitor.page.locator('.sf-results [data-item="ZERO_DATA_ENTRY"]');
   check(`${v}: the store lists Zero Data Entry, as the catalogue does`, storeListed("ZERO_DATA_ENTRY") && await waitFor(() => card.isVisible()));
   check(`${v}: the store fits the screen (no sideways scroll)`, (await overflow(visitor.page)) <= 1, await overflow(visitor.page));
   await shot(visitor.page, `${v}-1-store`);
-  await card.locator('[data-cta="details"]').first().click();
+  await card.locator("a.sf-go").first().click();
   await visitor.page.waitForURL(/\/products\/zero-data-entry$/);
   // coordinator 2026-12-25 (#1014): the page offers the e-invoice month checker (its own gate ZDE_XML, open, not on sale); the PDF and Word reader stays
   // closed (ZERO_DATA_ENTRY), so the page keeps the form to leave a number and no way to pay
@@ -124,9 +130,62 @@ const closedJourney = async (size, me) => {
   check(`${v}: the tool's page offers no payment`, (await visitor.page.locator('[data-payment], [data-cta="request-subscription"], [data-cta="subscribe"]').count()) === 0);
   check(`${v}: the tool's page fits the screen`, (await overflow(visitor.page)) <= 1, await overflow(visitor.page));
   await shot(visitor.page, `${v}-2-tool-page`);
-  // a visitor's press goes to sign-in, which returns to the checker
+  // a visitor's press opens the checker itself, with no account (coordinator 2026-12-26): the check runs on the visitor's device
   await tryXml.click();
-  check(`${v}: a visitor's press opens the sign-in, which returns to the e-invoice checker`, await waitFor(async () => /\/login/.test(visitor.page.url()) && /zero-data-entry%2Fxml|zero-data-entry\/xml/.test(visitor.page.url())), visitor.page.url());
+  check(`${v}: a visitor's press opens the e-invoice checker, with no sign-in`, await waitFor(async () => /\/zero-data-entry\/xml$/.test(visitor.page.url())), visitor.page.url());
+  await visitor.page.waitForLoadState("networkidle");
+  // from here on, the files are the visitor's: nothing may be posted, nothing may go to another site (analytics included), and no request may carry a file
+  const sent = [];
+  visitor.page.on("request", r => { const url = r.url(); const body = r.postData() ?? ""; if (!speedOnly(r) && (r.method() !== "GET" || !url.startsWith(BASE_URL) || /\/api\//.test(url))) sent.push(`${r.method()} ${url}`); if (holdsFile(url + body)) sent.push(`file in ${r.method()} ${url}`); });
+  check(`${v}: the visitor's checker says the check runs on the device and the files never leave it`, /لا تغادر ملفاتك جهازك/.test(await visitor.page.locator("[data-takes]").innerText()));
+  await visitor.page.locator('[data-cta="zx-sample"]').click();
+  check(`${v}: the try-out month opens with no account and gives the page's own figures`, await waitFor(async () => (await visitor.page.locator("[data-counts]").count()) === 1) &&
+    (await visitor.page.locator('[data-fig="fine"] b').innerText()) === "30" && (await visitor.page.locator('[data-fig="back"] b').innerText()) === "4" && (await visitor.page.locator('[data-fig="ask"] b').innerText()) === "1" &&
+    /1,469\.23/.test(await visitor.page.locator("[data-stake]").innerText()) && /36 فُحصت/.test(await visitor.page.locator("[data-counts-line]").innerText()), await visitor.page.locator("[data-counts]").innerText().catch(() => ""));
+  await visitor.page.goto(`${BASE_URL}/zero-data-entry/xml`); await visitor.page.waitForLoadState("networkidle"); sent.length = 0;
+  const visitorMonth = xmlMonthFiles();
+  await visitor.page.locator('[data-cta="zx-own"] input[type="file"]').setInputFiles(visitorMonth);
+  check(`${v}: a visitor's own month is answered with no account: the invoice with a wrong VAT goes back to the supplier`, await waitFor(async () => (await visitor.page.locator("[data-counts]").count()) === 1 && /T-101/.test(await visitor.page.locator("[data-faults]").innerText())));
+  check(`${v}: without an account the month's Excel file is held back`, (await visitor.page.locator("[data-workbook-held]").count()) === 1 && (await visitor.page.locator('[data-cta="zx-workbook"]').count()) === 0);
+  await visitor.page.waitForTimeout(1500);
+  check(`${v}: nothing left the visitor's device while the month was checked: no other site, no post but the page-speed numbers, no file in any request`, sent.length === 0, sent);
+  check(`${v}: the visitor's checker fits the screen`, (await overflow(visitor.page)) <= 1, await overflow(visitor.page));
+  // analytics included (coordinator 2026-12-26): on the live address the page loads the visitor counter, and Vercel's script posts what it is handed to
+  // /_vercel/insights/event. A stand-in for that script records every call and posts it the same way; a press may be counted (its button name and the
+  // page's path), but no call and no request may hold a file's name or anything from inside it
+  // no service worker: under the live address its own fetches would bypass these routes and reach the real site (CI run 2883)
+  const counted = await browser.newContext({ viewport: size.viewport, locale: "ar-SA", serviceWorkers: "block" });
+  // nothing reaches the real site or any other: every request is answered here, by this server or by the stand-in
+  const elsewhere = [];
+  await counted.route("**", route => { elsewhere.push(route.request().url()); return route.abort(); });
+  await counted.route(url => url.hostname === LIVE_HOST, async route => {
+    const u = new URL(route.request().url());
+    return route.fulfill({ response: await route.fetch({ url: `${BASE_URL}${u.pathname}${u.search}` }) });
+  });
+  await counted.route("**/_vercel/insights/script.js", route => route.fulfill({ contentType: "text/javascript", body: `(() => {
+    const post = args => { window.__counted.push(JSON.stringify(args)); fetch("/_vercel/insights/event", { method: "POST", body: JSON.stringify(args) }).catch(() => {}); };
+    window.__counted = []; for (const args of window.vaq || []) post(args); window.va = (...args) => post(args); })();` }));
+  await counted.route("**/_vercel/insights/event", route => route.fulfill({ status: 200, body: "" }));
+  const live = await counted.newPage(); const liveSent = []; const liveErrors = [];
+  live.on("pageerror", e => liveErrors.push(String(e.message).slice(0, 160))); live.on("console", m => { if (m.type() === "error") liveErrors.push(m.text().slice(0, 160)); });
+  live.on("request", r => { const body = r.postData() ?? ""; if (r.method() !== "GET" && !/\/_vercel\/insights\/event$/.test(r.url()) && !speedOnly(r)) liveSent.push(`${r.method()} ${r.url()}`); if (holdsFile(r.url() + body)) liveSent.push(`file in ${r.method()} ${r.url()}`); });
+  await live.goto(`https://${LIVE_HOST}/zero-data-entry/xml`); await live.waitForLoadState("networkidle");
+  await live.locator('[data-cta="zx-sample"]').click();
+  const liveSample = await waitFor(async () => (await live.locator("[data-counts]").count()) === 1); await live.waitForTimeout(500);
+  check(`${v}: on the live address the try-out month opens too`, liveSample, { liveErrors, elsewhere });
+  const callsSample = await live.evaluate(() => window.__counted ?? null);
+  await live.goto(`https://${LIVE_HOST}/zero-data-entry/xml`); await live.waitForLoadState("networkidle");
+  await live.locator('[data-cta="zx-own"]').click().catch(() => undefined);
+  await live.locator('[data-cta="zx-own"] input[type="file"]').setInputFiles(xmlMonthFiles());
+  check(`${v}: on the live address the visitor's own month is answered too`, await waitFor(async () => /T-101/.test(await live.locator("[data-faults]").innerText())), { liveErrors, elsewhere });
+  await live.waitForTimeout(1500);
+  const callsOwn = await live.evaluate(() => window.__counted ?? null);
+  const calls = Array.isArray(callsSample) && Array.isArray(callsOwn) ? [...callsSample, ...callsOwn] : null;
+  check(`${v}: on the live address the visitor counter runs, and of the check it gets only the button pressed and the page`, Array.isArray(calls) && calls.some(c => /"cta":"zx-sample"/.test(c)) && calls.some(c => /"cta":"zx-own"/.test(c)) &&
+    calls.every(c => !/T-10\d|310000000000003|مؤسسة الاختبار|\.xml|Invoice/.test(c)), calls);
+  check(`${v}: on the live address, too, no file left the device: nothing posted but the counter's events and the page-speed numbers, and no request held a file`, liveSent.length === 0 && elsewhere.length === 0, { liveSent, elsewhere });
+  await counted.close();
+  await shot(visitor.page, `${v}-3-xml-month-visitor`);
   for (const way of ["/try/zero-data-entry", "/zero-data-entry/try"]) {
     await visitor.page.goto(`${BASE_URL}${way}`);
     check(`${v}: a visitor opening ${way} lands on the tool's form, before any sign-in`, await waitFor(async () => /\/products\/zero-data-entry#lead$/.test(visitor.page.url())), visitor.page.url());
@@ -138,16 +197,19 @@ const closedJourney = async (size, me) => {
     await signedIn.page.goto(`${BASE_URL}${way}`);
     check(`${v}: signed in, ${way} also lands on the form, and no file field is shown`, await waitFor(async () => /\/products\/zero-data-entry#lead$/.test(signedIn.page.url())) && (await signedIn.page.locator('input[type="file"]').count()) === 0, signedIn.page.url());
   }
-  // signed in: the checker takes the person's own XML month in the browser, answers it, holds the workbook back, and starts no try-out
+  // signed in: the same free check on the device, the workbook held back without a subscription, and no try-out started
   await signedIn.page.goto(`${BASE_URL}/products/zero-data-entry`);
   await signedIn.page.locator('[data-cta="try-tool"]').first().click();
   check(`${v}: signed in, the press opens the e-invoice checker`, await waitFor(async () => /\/zero-data-entry\/xml$/.test(signedIn.page.url())), signedIn.page.url());
   const where = signedIn.page.locator("[data-takes]");
-  check(`${v}: the checker says what it takes and where the files go, before the upload`, /لا يتحقق من صحة التوقيع الرقمي/.test(await where.innerText()) && /ولا تُحفظ/.test(await where.innerText()));
-  const month = [100, 101, 102].map(n => ({ name: `310000000000003_2026_T-${n}.xml`, mimeType: "application/xml", buffer: Buffer.from(zatcaInvoice(n === 101 ? "vatAmount" : null, n, { seller: "مؤسسة الاختبار", sellerVat: "310000000000003", buyerVat: "300000000000003", icv: n, id: `T-${n}` }).xml) }));
+  check(`${v}: the checker says what it takes and where the files go, before the upload`, /لا يتحقق من صحة التوقيع الرقمي/.test(await where.innerText()) && /لا تغادر ملفاتك جهازك/.test(await where.innerText()));
+  await signedIn.page.waitForLoadState("networkidle");
+  const sentSigned = []; signedIn.page.on("request", r => { if (!speedOnly(r) && (r.method() !== "GET" || !r.url().startsWith(BASE_URL))) sentSigned.push(`${r.method()} ${r.url()}`); if (holdsFile(r.url() + (r.postData() ?? ""))) sentSigned.push(`file in ${r.method()} ${r.url()}`); });
+  const month = xmlMonthFiles();
   await signedIn.page.locator('[data-cta="zx-own"] input[type="file"]').setInputFiles(month);
   check(`${v}: the person's own month is answered: the invoice with a wrong VAT goes back to the supplier`, await waitFor(async () => (await signedIn.page.locator("[data-counts]").count()) === 1 && /T-101/.test(await signedIn.page.locator("[data-faults]").innerText())));
   check(`${v}: without a subscription the month's Excel file is held back`, (await signedIn.page.locator("[data-workbook-held]").count()) === 1 && (await signedIn.page.locator('[data-cta="zx-workbook"]').count()) === 0);
+  check(`${v}: signed in, the free check sent nothing either`, sentSigned.length === 0, sentSigned);
   check(`${v}: the checker fits the screen`, (await overflow(signedIn.page)) <= 1, await overflow(signedIn.page));
   await shot(signedIn.page, `${v}-3-xml-month`);
   check(`${v}: no page error in the checker`, signedIn.errors.length === 0, signedIn.errors);
@@ -161,6 +223,17 @@ const closedJourney = async (size, me) => {
   check(`${v}: nothing started a try-out for this person`, trial.n === 0, trial);
 };
 
+// three made-up e-invoices, T-101 with a VAT amount off by more than a rounding: the generator's numbers come from one running seed, so each month
+// starts it again (seed 1), or the invoice's fault would depend on how many invoices were made before it
+// what may leave the page during the free check, and nothing else: the page-speed measure (client/src/lib/webVitals.ts), posted when the page is hidden,
+// holding three numbers, how the page was opened and its route; on the live address also the visitor counter's events (checked below). Any request that
+// holds a file's name, its seller, its numbers or its XML fails the journey.
+const holdsFile = text => /T-10\d|310000000000003|مؤسسة الاختبار|PD94bWwg|<\?xml|Invoice/.test(text);
+const speedOnly = r => {
+  if (r.method() !== "POST" || !/\/api\/trpc\/diagnostics\.webVitals$/.test(new URL(r.url()).pathname)) return false;
+  try { const { json } = JSON.parse(r.postData() ?? ""); return Object.keys(json).every(k => ["route", "lcp", "inp", "cls", "navigation"].includes(k)) && json.route === "/zero-data-entry/xml" && ["lcp", "inp", "cls"].every(k => json[k] === undefined || typeof json[k] === "number"); } catch { return false; }
+};
+const xmlMonthFiles = () => { zatcaSet(0, 1); return [100, 101, 102].map(n => ({ name: `310000000000003_2026_T-${n}.xml`, mimeType: "application/xml", buffer: Buffer.from(zatcaInvoice(n === 101 ? "vatAmount" : null, n, { seller: "مؤسسة الاختبار", sellerVat: "310000000000003", buyerVat: "300000000000003", icv: n, id: `T-${n}` }).xml) })); };
 const SIZES = [{ label: "390", viewport: { width: 390, height: 844 }, phone: "0551230390" }, { label: "1440", viewport: { width: 1440, height: 900 }, phone: "0551231440" }];
 for (const size of SIZES) {
   const v = size.label; const me = `visitor${v}`; const twin = `twin${v}`;
@@ -170,20 +243,19 @@ for (const size of SIZES) {
   // 1. the store, as a visitor (no session)
   const visitor = await open(null, size.viewport);
   await visitor.page.goto(`${BASE_URL}/products`);
-  const card = visitor.page.locator('article[data-product="ZERO_DATA_ENTRY"]');
+  // since #1033 the front is for shopping: the buyer reaches the tool by the problem («فواتير») in the store's own search
+  await visitor.page.locator("#sf-q").fill("فواتير");
+  const card = visitor.page.locator('.sf-results [data-item="ZERO_DATA_ENTRY"]');
   check(`${v}: the store shows Zero Data Entry`, await waitFor(() => card.isVisible()));
-  // since #951 the store opens on its best sellers; the full list (with TASLEEM's offers) is one press away
-  const showAll = visitor.page.locator('button[data-cta="show-all"]');
-  if (await showAll.count()) await showAll.first().click();
-  const startLinks = 'article[data-platform="TASLEEM"] a[data-cta="open-tasleem"], article[data-platform="TASLEEM"] a[data-cta="ask-tasleem"]';
-  // since #972 the store lists only the tools in STORE_LISTED (shared/storeCatalog.ts); any TASLEEM offer it shows still opens a page a visitor can use
-  const tasleemLinks = await visitor.page.locator(startLinks).evaluateAll(links => links.map(link => link.getAttribute("href")));
-  check(`${v}: every TASLEEM link the store shows opens a page a visitor can use (its free trial, or its contact page)`, tasleemLinks.every(href => /^https:\/\/app\.tasleemsa\.com(\/en)?\/(trial|contact)$/.test(href ?? "")), tasleemLinks);
+  // TASLEEM's products are in the «الهندسة والمشاريع» section, each leading to its page in this store, where its account stays on TASLEEM
+  await visitor.page.locator('.sf-tile[data-category="engineering"]').click();
+  const tasleemLinks = await visitor.page.locator('[data-open="engineering"] [data-item^="TSL-"] a.sf-go').evaluateAll(links => links.map(link => link.getAttribute("href")));
+  check(`${v}: every TASLEEM product the store shows opens its own page in the store`, tasleemLinks.length > 0 && tasleemLinks.every(href => /^\/products\/tsl-[a-z-]+$/.test(href ?? "")), tasleemLinks);
   check(`${v}: the store fits the screen (no sideways scroll)`, (await overflow(visitor.page)) <= 1, await overflow(visitor.page));
   await shot(visitor.page, `${v}-1-store`);
 
   // 2. the tool's page: the approved price and what it delivers today, then «Try it for a week» → sign-in that returns to the trial page
-  await card.locator('[data-cta="details"]').first().click();
+  await card.locator("a.sf-go").first().click();
   await visitor.page.waitForURL(/\/products\/zero-data-entry$/);
   const price = visitor.page.locator('[data-price="DOCS_EMPLOYEE"]');
   check(`${v}: the tool's page shows the approved price, 99 SAR a month`, await waitFor(async () => /99|٩٩/.test(await price.innerText())), await price.innerText().catch(() => null));

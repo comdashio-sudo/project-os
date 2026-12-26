@@ -89,6 +89,8 @@ const BROWSER_TOOLS = () => [...DASHIO_TOOLS, ...DASHIO_TRYOUTS];
 /** Where a ready solution opens (a full navigation to its static page), or null for a tool that runs behind the server trial. A server tool closed to the
  *  buyer's own data opens its ready example instead, where it has one; once it is opened again «try it» goes back to its own screen. */
 export const toolStaticPath = (id: string) => { const item = BROWSER_TOOLS().find(entry => entry.id === id); return item?.staticPath ?? (item?.examplePath && !ownFileOpen(id) ? item.examplePath : null); };
+/** Where a bought tool is used: its page in the browser for a ready solution, its screen for the others (null for an id that is not a DASHIO tool). */
+export const toolWorkPath = (id: string) => { const item = DASHIO_TOOLS.find(entry => entry.id === id); return item?.staticPath ?? item?.screenPath ?? null; };
 
 const PACKAGE_TASKS: Record<CatalogProductCode, StoreTask[]> = { PROJECT: ["planning", "quality", "reports"], PMO: ["management", "reports"], EXECUTIVE: ["management"] };
 export const DASHIO_PACKAGES: readonly StoreItem[] = PRODUCTS.map(product => ({
@@ -151,12 +153,14 @@ export const SALE_NAMES: Readonly<Record<string, { ar: string; en: string }>> = 
 export const OWN_FILE_CLOSED: readonly string[] = [
   // the store's first page (dashio/quality/beat-ai.md, section 6)
   // Profit Lens is open to typed figures: its frozen version 2026-12-24a passed 50 hidden cases with no wrong figure (coordinator, 2026-12-25); it is not sold yet (SALE_HELD)
-  // Instant Dashboard is open to the visitor's own sales file: its frozen version 7.8 (a50d9f98) passed 278 files with no wrong total (coordinator, 2026-12-25); it is not sold yet (SALE_HELD)
+  // Instant Dashboard is open to the visitor's own sales file: its frozen version 7.9 (07829bf2) passed 278 files and six months in a row with no wrong total (coordinator, 2026-12-25); it is not sold yet (SALE_HELD)
   "ZERO_DATA_ENTRY", "QUOTE_BUILDER",
   // every other tool that computes numbers from what the buyer types or uploads
-  // Menu Profit's dish part is open to typed figures: its frozen version 2026-12-24f passed 83 of 83 menus and the page check (coordinator, 2026-12-25);
-  // the monthly part (reading the month's sales files) is not on this page, and it is not sold yet (SALE_HELD)
-  "SHOP_STOCK", "REPORT_FACTORY", "SMART_COMPARE", "CASHFLOW_SIMULATOR", "INVEST", "AUTOPILOT",
+  // Menu Profit is open to typed figures and pasted sales lists: v7 (2026-12-25l, 953790e7) passed quality and beat the strong AI on the café month
+  // (coordinator, 2026-12-25); this page is v7.1 (2026-12-25m), the same figures. It is not sold yet (SALE_HELD): the first product of the payment test
+  // Smart Compare is open to the buyer's own quotes: its frozen version 2026-12-25j settled 4,849 lines all right and 26 hand attacks with 0 wrong (quality,
+  // coordinator 2026-12-25). Its page claims accuracy only: this copy was not compared with a general AI. It is not sold yet (SALE_HELD)
+  "SHOP_STOCK", "REPORT_FACTORY", "CASHFLOW_SIMULATOR", "INVEST", "AUTOPILOT",
   // COLLECTIONS left this list on 2026-12-25: its new reader passed the quality thread's hidden files; it is tried for a week and not sold yet (storeHeldTrial.ts)
   // the newer try-outs: closed from their first day, each opened by its own quality card
   ...TRYOUTS.filter(item => !item.open).map(item => item.id),
@@ -165,8 +169,8 @@ export const ownFileOpen = (toolId: string) => !OWN_FILE_CLOSED.includes(toolId)
 /** Tools open to the buyer's own figures that are not on sale yet (coordinator, 2026-12-25: «No sale yet: a free try, the price shown as it is»): the page
  *  works on what the buyer types, free; the product page shows the price as the opening price, with no payment panel and the form to leave a number. */
 // COLLECTIONS: open for its one-week trial on the buyer's own file (#994), not sold until card payment through Moyasar works (coordinator, 2026-12-25)
-// INSTANT_DASHBOARD: 7.8 passed 278 files, open to try, not sold yet (#1012). ZDE_XML: Zero Data Entry's e-invoice month checker (ZATCA XML), open after quality passed freeze 365906ac, not sold yet (coordinator, 2026-12-25)
-export const SALE_HELD: readonly string[] = ["PROFIT_LENS", "COLLECTIONS", "MENU_PROFIT", "INSTANT_DASHBOARD", "ZDE_XML", ...TRYOUTS.filter(item => item.open).map(item => item.id)];
+// INSTANT_DASHBOARD: 7.9 passed 278 files, open to try, not sold yet (#1012). ZDE_XML: Zero Data Entry's e-invoice month checker (ZATCA XML), open after quality passed freeze 365906ac, not sold yet (coordinator, 2026-12-25)
+export const SALE_HELD: readonly string[] = ["PROFIT_LENS", "COLLECTIONS", "MENU_PROFIT", "INSTANT_DASHBOARD", "ZDE_XML", "SMART_COMPARE", ...TRYOUTS.filter(item => item.open).map(item => item.id)];
 /** A product page whose try is another gate's than the product's own: Zero Data Entry's page offers its e-invoice checker (ZDE_XML, open), while the
  *  reader of PDF and Word files stays closed under ZERO_DATA_ENTRY until its own quality card passes. */
 /** What Zero Data Entry's page says of its free try: what it takes, what it doesn't check, where the files go (server/zatcaTry.ts) */
@@ -179,11 +183,13 @@ export const XML_FACTS: Record<"ar" | "en" | "ur", readonly [string, string, str
 /** The try button on that page: no timer, the files are the visitor's own month. */
 export const XML_TRY_CTA: Record<"ar" | "en" | "ur", string> = { ar: "جرّبه مجاناً على ملفات شهرك", en: "Try it free on your month's files", ur: "اپنے مہینے کی فائلوں پر مفت آزمائیں" };
 export const XML_TRY_LINE: Readonly<Record<"ar" | "en" | "ur", string>> = {
-  ar: "جرّبه مجاناً على فواتير شهرك الإلكترونية: ملفات XML، أو PDF/A-3 فيه ملف XML، وإيصالات برمز QR‏. لا نتحقق من صحة التوقيع الرقمي ولا من ترتيب العناصر. تُرسل الملفات إلى خادمنا وتُقرأ في الذاكرة ولا تُحفظ.",
-  en: "Try it free on your month's e-invoices: XML files, PDF/A-3 with the XML inside, and QR receipts. It doesn't check the digital signature's validity or the order of elements. The files are sent to our server, read in memory and not kept.",
-  ur: "اپنے مہینے کی ای انوائسز پر مفت آزمائیں: XML فائلیں، اندر XML والی PDF/A-3، اور QR رسیدیں۔ یہ ڈیجیٹل دستخط کی درستگی اور عناصر کی ترتیب نہیں جانچتا۔ فائلیں ہمارے سرور پر بھیجی جاتی ہیں، میموری میں پڑھی جاتی ہیں اور محفوظ نہیں کی جاتیں۔",
+  ar: "جرّبه مجاناً على فواتير شهرك الإلكترونية: ملفات XML، أو PDF/A-3 فيه ملف XML، وإيصالات برمز QR‏. لا نتحقق من صحة التوقيع الرقمي ولا من ترتيب العناصر. بلا حساب: يجري الفحص على جهازك، ولا تغادر ملفاتك جهازك ولا تُحفظ.",
+  en: "Try it free on your month's e-invoices: XML files, PDF/A-3 with the XML inside, and QR receipts. It doesn't check the digital signature's validity or the order of elements. No account: the check runs on your device, and your files never leave it and are not kept.",
+  ur: "اپنے مہینے کی ای انوائسز پر مفت آزمائیں: XML فائلیں، اندر XML والی PDF/A-3، اور QR رسیدیں۔ یہ ڈیجیٹل دستخط کی درستگی اور عناصر کی ترتیب نہیں جانچتا۔ کوئی اکاؤنٹ نہیں: جانچ آپ کے آلے پر ہوتی ہے، آپ کی فائلیں آلے سے باہر نہیں جاتیں اور محفوظ نہیں ہوتیں۔",
 };
 export const PAGE_GATE: Readonly<Record<string, { gate: string; path: string }>> = { ZERO_DATA_ENTRY: { gate: "ZDE_XML", path: "/zero-data-entry/xml" } };
+/** The gate a product page's try runs under: Zero Data Entry's page offers the e-invoice checker while ZDE_XML is open, and its own reader otherwise. */
+export const pageGate = (toolId: string) => (PAGE_GATE[toolId] && ownFileOpen(PAGE_GATE[toolId].gate) ? PAGE_GATE[toolId].gate : toolId);
 /** True when a tool may be offered for sale: open to the buyer's own data and not held. */
 export const saleOpen = (toolId: string) => ownFileOpen(toolId) && !SALE_HELD.includes(toolId);
 /** What the product page of a held tool says above the form (SALE_HELD). */
@@ -214,7 +220,7 @@ export const OWN_FILE_CLOSED_PERIODS: Readonly<Record<string, readonly ClosedPer
   MENU_PROFIT: [{ from: CLOSED_BY_972, to: "2026-12-25T18:30:00Z" }], // `to`: about an hour after #1003 merges (coordinator, 2026-12-25), taken late so nobody loses an hour
   SHOP_STOCK: [{ from: CLOSED_BY_972 }],
   REPORT_FACTORY: [{ from: CLOSED_BY_972 }],
-  SMART_COMPARE: [{ from: CLOSED_BY_972 }],
+  SMART_COMPARE: [{ from: CLOSED_BY_972, to: "2026-12-27T12:00:00Z" }], // `to`: after the release that opens it (the one after #1027), taken late so nobody loses an hour
   CASHFLOW_SIMULATOR: [{ from: CLOSED_BY_972 }],
   INVEST: [{ from: CLOSED_BY_972 }],
   COLLECTIONS: [{ from: CLOSED_BY_972, to: "2026-12-25T16:00:00Z" }], // `to`: the release that opens it (#994), taken a little late, so nobody loses an hour
