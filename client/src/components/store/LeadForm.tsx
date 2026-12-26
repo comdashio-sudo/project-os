@@ -2,6 +2,7 @@ import { Field, TextArea, TextInput } from "@/components/ds";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
 import { trpc } from "@/lib/trpc";
+import { latinDigits } from "@shared/latinDigits";
 import React, { useState } from "react";
 import { useLocation } from "wouter";
 import { STORE_CONTACT } from "./contact";
@@ -31,13 +32,13 @@ export function LeadForm({ product, compact = false, heading: Heading = "h2", cl
   const [errors, setErrors] = useState<{ name?: "errName"; phone?: "errPhone" }>({});
   const form = useFirstMissing(errors);
   const lead = trpc.storeCommerce.lead.useMutation();
-  const digits = phone.replace(/[\s()+-]/g, "");
+  const digits = latinDigits(phone).replace(/[\s()+-]/g, "");
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
     const next = { name: name.trim().length < 2 ? ("errName" as const) : undefined, phone: /^\d{8,15}$/.test(digits) ? undefined : ("errPhone" as const) };
     setErrors(next);
     if (next.name || next.phone) return;
-    lead.mutate({ name: name.trim(), phone: phone.trim(), product, message: message.trim(), language: language === "en" || language === "ur" ? language : "ar", page: /^\/[A-Za-z0-9/_-]*$/.test(location) ? location.slice(0, 200) : undefined, website });
+    lead.mutate({ name: name.trim(), phone: latinDigits(phone).trim(), product, message: message.trim(), language: language === "en" || language === "ur" ? language : "ar", page: /^\/[A-Za-z0-9/_-]*$/.test(location) ? location.slice(0, 200) : undefined, website });
   };
   const failure = lead.error ? (lead.error.message.includes("TOO_MANY") ? t.errMany : lead.error.message.includes("BAD_PHONE") ? t.errPhone : t.errSend) : null;
   const tiktok = <a className="sl-btn sl-btn-ghost" href={STORE_CONTACT.url} target="_blank" rel="noopener noreferrer" data-cta="contact-tiktok"><bdi>{t.or} {STORE_CONTACT.inText}</bdi></a>;
