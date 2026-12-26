@@ -11,7 +11,7 @@ import { forBuyers, ownFileOpen, saleOpen, toolStaticPath, tryoutOpen, WEEK_TRIA
 import { STORE_NEEDS, say, type StoreNeed } from "@shared/storeMarketing";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
-import { storeMoney, unitLabel, type StoreUnit, withVat } from "./money";
+import { storeMoney, storeVat, unitLabel, type StoreUnit, withVat } from "./money";
 import { SALES_ORDER, availableToday, buildOffers, matches, offerPath, shownInStore, stateOf, tasleemStart, type Offer, type OfferFilter } from "./offers";
 import { RESTORE_FLAG, familyOf, readPlace, rememberPlace } from "./storeNav";
 import "./storeOffers.css";
@@ -50,7 +50,7 @@ export function lowestPrice(skus: readonly string[], rows: readonly PriceRow[]) 
 /** prices: "loading" while the server's prices are on their way, "failed" when the read failed (the page says so once), "ready" once they are here. */
 export type PriceState = "loading" | "failed" | "ready";
 
-export function OfferPrice({ offer, rows, language, prices = "ready" }: { offer: Offer; rows: readonly PriceRow[]; language: Language; prices?: PriceState }) {
+export function OfferPrice({ offer, rows, language, prices = "ready", vatFirst = false }: { offer: Offer; rows: readonly PriceRow[]; language: Language; prices?: PriceState; vatFirst?: boolean }) {
   const t = useStoreTexts(language);
   if (offer.kind === "package") return <p className="text-sm font-semibold" data-price-line="quote">{t.quote}</p>;
   if (offer.brand === "TASLEEM") return <p className="text-sm font-semibold" data-price-line="tasleem">{offer.id === "TSL-MONEY" ? t.moneyPrice : t.tasleemPrice}</p>;
@@ -65,6 +65,12 @@ export function OfferPrice({ offer, rows, language, prices = "ready" }: { offer:
   const closed = offer.kind === "tool" && !saleOpen(offer.id);
   // «من» only when the offer has more than one price to choose from (coordinator's buyer check 2026-12-23: it stood before a single fixed price)
   const several = new Set(rows.filter(row => offer.pitch.priceSkus.includes(row.sku) && row.amountHalalas !== null).map(row => row.offer?.netHalalas ?? row.amountHalalas)).size > 1;
+  // the price the buyer pays first, then the price before VAT (owner's review, 2026-12-25), where vatFirst is asked: the held form of a tool not on sale yet
+  if (vatFirst) return (
+    <p className="text-sm" data-price-line="live" data-price-when={closed ? "opening" : undefined} data-vat-first>
+      {closed ? <span className="text-muted-foreground">{t.priceOpen} </span> : null}{several ? <span className="text-muted-foreground">{t.from} </span> : null}<b className="text-lg" data-with-vat>{storeMoney(price.halalas + storeVat(price.halalas), language)}</b> {language === "ar" ? "شامل الضريبة" : language === "en" ? "with VAT" : "ٹیکس سمیت"} <span className="text-muted-foreground">({storeMoney(price.halalas, language)} {t.vat}){language === "en" ? "," : "،"} {unitLabel(price.unit, language)}</span>
+    </p>
+  );
   return (
     <p className="text-sm" data-price-line="live" data-price-when={closed ? "opening" : undefined}>
       {closed ? <span className="text-muted-foreground">{t.priceOpen} </span> : null}{several ? <span className="text-muted-foreground">{t.from} </span> : null}<b className="text-lg">{storeMoney(price.halalas, language)}</b> <span className="text-muted-foreground">{unitLabel(price.unit, language)} {t.vat}{language === "en" ? "," : "،"}</span> <span data-with-vat>{withVat(price.halalas, language)}</span>

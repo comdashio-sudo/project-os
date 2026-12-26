@@ -129,13 +129,13 @@ for (const { label: v, viewport } of SIZES) {
   await page.locator("#price").fill("150"); await page.locator("#price").dispatchEvent("input");
   check("Profit Lens 390: changing the price from 100 to 150 changes it, with no scrolling", await waitFor(async () => (await stick.innerText()) !== before), [before, await stick.innerText().catch(() => "")]);
   const lens = await listedOf("PROFIT_LENS");
-  check("Profit Lens 390: under the result, the full version's price from the store's list, with VAT, and that the sale is not open yet", Boolean(lens) && await waitFor(async () => { const t = await page.locator("#plPrice").innerText(); return t.includes(riyals(lens.amountHalalas)) && t.includes(riyals(lens.amountHalalas + lens.vatHalalas)) && /لم يُفتح/.test(t); }), lens);
+  check("Profit Lens 390: under the result, the full version's price from the store's list, with VAT first, and that the sale is not open yet", Boolean(lens) && await waitFor(async () => { const t = await page.locator("#plPrice").innerText(); const net = t.indexOf(riyals(lens.amountHalalas) + " ر.س قبل"), gross = t.indexOf(riyals(lens.amountHalalas + lens.vatHalalas)); return net > 0 && gross >= 0 && gross < net && /لم يُفتح/.test(t); }), lens);
   check("Profit Lens 390: the foot no longer calls it a preview, and keeps the tax disclaimer", !/نموذج تجريبي/.test(await page.locator("footer").innerText()) && /ليست استشارة ضريبية/.test(await page.locator("footer").innerText()));
   check("Profit Lens 390: no page error", errors.length === 0, errors);
   for (const [slug, sku] of [["profit-lens", "PROFIT_LENS"], ["menu-profit", "MENU_PROFIT"]]) {
     await page.goto(`${BASE_URL}/products/${slug}#lead`);
     const listed = await listedOf(sku), held = page.locator('[data-own-file="held"] [data-held-price]');
-    check(`${slug} page 390: the held form shows the price beside «the price shown»`, Boolean(listed) && await waitFor(async () => (await held.innerText()).replace(/[^\d.]/g, " ").split(/\s+/).includes(riyals(listed.amountHalalas))), await held.innerText().catch(() => ""));
+    check(`${slug} page 390: the held form shows the price beside «the price shown», with VAT first`, Boolean(listed) && await waitFor(async () => { const t = await held.innerText(); const gross = t.indexOf(riyals(listed.amountHalalas + listed.vatHalalas) + " ريال"), net = t.indexOf("(" + riyals(listed.amountHalalas) + " ريال"); return gross >= 0 && net > gross; }), await held.innerText().catch(() => ""));
   }
   await page.screenshot({ path: path.join(OUT_DIR, "5-held-form-price.png"), fullPage: false });
   await context.close();
