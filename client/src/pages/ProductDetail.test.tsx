@@ -345,7 +345,7 @@ describe("product page (V4.0 §02)", () => {
       state.code = "exam-builder";
       const { container } = render(<ProductDetail />);
       expect(container.querySelector("h1")?.textContent, language).toMatch({ ar: /رياضيات للصف السادس/, en: /sixth-grade maths/i, ur: /چھٹی جماعت/ }[language]);
-      expect(container.querySelector("h1 + [data-covers]")?.textContent, language).toContain({ ar: "دروس الكتاب الـ66 في فصوله العشرة", en: "66 lessons in ten chapters", ur: "دس ابواب کے 66 اسباق" }[language]);
+      expect(container.querySelector("h1 + [data-covers]")?.textContent, language).toContain({ ar: "دروس الكتاب الـ66 في فصوله العشرة", en: "66 lessons in ten chapters", ur: "دس ابواب میں کتاب کے 66 اسباق" }[language]);
       expect(container.querySelector('[data-cta="try-tool"]')?.textContent, language).toBe({ ar: "جرّبه الآن مجاناً", en: "Try it now, free", ur: "ابھی مفت آزمائیں" }[language]);
       expect(container.querySelector('[data-own-file="held"] [data-lead-form="EXAM_BUILDER"]'), language).toBeTruthy();
       expect(container.querySelector('[data-readiness]')?.getAttribute("data-readiness"), language).toBe("open");
