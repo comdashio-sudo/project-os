@@ -183,9 +183,9 @@ export const XML_FACTS: Record<"ar" | "en" | "ur", readonly [string, string, str
 /** The try button on that page: no timer, the files are the visitor's own month. */
 export const XML_TRY_CTA: Record<"ar" | "en" | "ur", string> = { ar: "جرّبه مجاناً على ملفات شهرك", en: "Try it free on your month's files", ur: "اپنے مہینے کی فائلوں پر مفت آزمائیں" };
 export const XML_TRY_LINE: Readonly<Record<"ar" | "en" | "ur", string>> = {
-  ar: "جرّبه مجاناً على فواتير شهرك الإلكترونية: ملفات XML، أو PDF/A-3 فيه ملف XML، وإيصالات برمز QR‏. لا نتحقق من صحة التوقيع الرقمي ولا من ترتيب العناصر. تُرسل الملفات إلى خادمنا وتُقرأ في الذاكرة ولا تُحفظ. يطلب تسجيل الدخول ببريدك ورقم جوالك، لأن الفحص يجري على خادمنا.",
-  en: "Try it free on your month's e-invoices: XML files, PDF/A-3 with the XML inside, and QR receipts. It doesn't check the digital signature's validity or the order of elements. The files are sent to our server, read in memory and not kept. It asks you to sign in with your email and mobile number, because the check runs on our server.",
-  ur: "اپنے مہینے کی ای انوائسز پر مفت آزمائیں: XML فائلیں، اندر XML والی PDF/A-3، اور QR رسیدیں۔ یہ ڈیجیٹل دستخط کی درستگی اور عناصر کی ترتیب نہیں جانچتا۔ فائلیں ہمارے سرور پر بھیجی جاتی ہیں، میموری میں پڑھی جاتی ہیں اور محفوظ نہیں کی جاتیں۔ یہ آپ کی ای میل اور موبائل نمبر سے سائن ان مانگتا ہے، کیونکہ جانچ ہمارے سرور پر ہوتی ہے۔",
+  ar: "جرّبه مجاناً على فواتير شهرك الإلكترونية: ملفات XML، أو PDF/A-3 فيه ملف XML، وإيصالات برمز QR‏. لا نتحقق من صحة التوقيع الرقمي ولا من ترتيب العناصر. بلا حساب: يجري الفحص على جهازك، ولا تغادر ملفاتك جهازك ولا تُحفظ.",
+  en: "Try it free on your month's e-invoices: XML files, PDF/A-3 with the XML inside, and QR receipts. It doesn't check the digital signature's validity or the order of elements. No account: the check runs on your device, and your files never leave it and are not kept.",
+  ur: "اپنے مہینے کی ای انوائسز پر مفت آزمائیں: XML فائلیں، اندر XML والی PDF/A-3، اور QR رسیدیں۔ یہ ڈیجیٹل دستخط کی درستگی اور عناصر کی ترتیب نہیں جانچتا۔ کوئی اکاؤنٹ نہیں: جانچ آپ کے آلے پر ہوتی ہے، آپ کی فائلیں آلے سے باہر نہیں جاتیں اور محفوظ نہیں ہوتیں۔",
 };
 export const PAGE_GATE: Readonly<Record<string, { gate: string; path: string }>> = { ZERO_DATA_ENTRY: { gate: "ZDE_XML", path: "/zero-data-entry/xml" } };
 /** The gate a product page's try runs under: Zero Data Entry's page offers the e-invoice checker while ZDE_XML is open, and its own reader otherwise. */
