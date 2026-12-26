@@ -164,11 +164,11 @@ if (process.env.DATABASE_URL) {
 {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: "ar-SA" });
   const page = await context.newPage();
-  await page.addInitScript(() => { window.__cls = 0; new PerformanceObserver(list => { for (const entry of list.getEntries()) if (!entry.hadRecentInput) window.__cls += entry.value; }).observe({ type: "layout-shift", buffered: true }); });
+  await page.addInitScript(() => { window.__cls = 0; window.__shifts = []; new PerformanceObserver(list => { for (const entry of list.getEntries()) if (!entry.hadRecentInput) { window.__cls += entry.value; window.__shifts.push([Math.round(entry.startTime), +entry.value.toFixed(3), ...(entry.sources || []).map(source => source.node ? (source.node.id ? "#" + source.node.id : source.node.nodeName + "." + String(source.node.className || "").split(" ")[0]) : "?")]); } }).observe({ type: "layout-shift", buffered: true }); });
   await page.goto(`${BASE_URL}/tools/menu-profit/`, { waitUntil: "load" });
   await page.waitForTimeout(2500);
   const cls = await page.evaluate(() => window.__cls);
-  check("1440: the tool opens without jumping (layout shift under 0.1)", cls < 0.1, cls);
+  check("1440: the tool opens without jumping (layout shift under 0.1)", cls < 0.1, [cls, await page.evaluate(() => window.__shifts)]);
   check("1440: the Excel library is not part of the page's first load", await page.evaluate(() => !performance.getEntriesByType("resource").some(entry => /xlsx\.full\.min\.js/.test(entry.name) && entry.startTime < performance.timing.loadEventStart - performance.timing.navigationStart)));
   await context.close();
 }

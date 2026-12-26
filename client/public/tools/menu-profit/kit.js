@@ -890,7 +890,14 @@
   // before, the top bar, the notes and the cards arrived one after another and the page jumped by 1.35 on a computer (critic 2026-12-25)
   if (typeof document !== 'undefined' && document.documentElement && document.documentElement.classList) {
     var shown = function () { document.documentElement.classList.remove('dk-boot'); };
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', shown); else shown();
+    // and once its fonts are in, for up to 0.3 s more: a weight that arrives after the page is shown rewraps the text under the visitor's hand
+    var written = function () {
+      var fonts = document.fonts;
+      if (!fonts || !fonts.ready || fonts.status === 'loaded') return shown();
+      var done = false, once = function () { if (!done) { done = true; shown(); } };
+      fonts.ready.then(once, once); setTimeout(once, 300);
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', written); else written();
   }
 
   root.DK = DK;
