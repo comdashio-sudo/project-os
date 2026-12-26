@@ -27,7 +27,7 @@
 
 /* the services of the group */
 .sv-list{display:grid;gap:18px;margin-top:26px}
-.sv-item{display:grid;gap:18px 40px;grid-template-columns:minmax(0,1fr);padding:clamp(20px,2.4vw,32px);border:1px solid var(--sl-line);border-inline-start:4px solid var(--sv);border-radius:16px;background:var(--sl-deep);scroll-margin-top:136px}
+.sv-item{display:grid;gap:18px 40px;grid-template-columns:minmax(0,1fr);padding:clamp(20px,2.4vw,32px);border:1px solid var(--sl-line);border-inline-start:4px solid var(--sv);border-radius:16px;background:var(--sl-deep);scroll-margin-top:84px}
 .sv-item h3{margin:0;font:800 clamp(20px,1.8vw,25px)/1.45 var(--sl-display)}
 .sv-item h4{margin:0 0 6px;font-size:15px;font-weight:700;color:var(--sv)}
 .sv-purpose{margin:8px 0 0;color:var(--sl-soft);font-size:16px;line-height:1.8}
@@ -99,7 +99,7 @@
 .sv-order [role=combobox]>span:first-child{white-space:normal;text-align:start}
 .sv-order [role=combobox]{height:auto}
 html:has(.sv-page) [role=listbox]{--popover:#102440;--popover-foreground:#fff;--border:#2A4C7A;--background:#0B1A2E;--foreground:#fff;--muted-foreground:#AFC3DD;--accent:#17325A;--accent-foreground:#fff;--muted:#17325A;--secondary:#17325A;--primary:#2ED3C6;--ring:#2ED3C6;color:#fff}
-.sv-order{max-width:860px;margin-inline:auto;scroll-margin-top:136px}.sv-done{scroll-margin-top:140px}
+.sv-order{max-width:860px;margin-inline:auto;scroll-margin-top:84px}.sv-done{scroll-margin-top:92px}
 .sv-chosen{display:grid;gap:2px;margin:0;padding:12px 14px;border-radius:10px;border-inline-start:3px solid var(--sv);background:var(--sl-night);color:var(--sl-soft);font-size:15px;line-height:1.7}
 .sv-chosen b{color:#fff}
 .sv-chosen small{color:var(--sl-mute);font-size:13px}
@@ -245,6 +245,3 @@ html:has(.sv-page) [role=listbox]{--popover:#102440;--popover-foreground:#fff;--
   .sv-sheets bdi{white-space:nowrap;font-size:12.5px}
   .sv-paper table{font-size:13.5px}.sv-paper th,.sv-paper td{padding:8px 4px}
 }
-/* a service at one price: each choice in its box with its own order button */
-.sv-speeds[data-one]{grid-template-columns:minmax(0,1fr)}
-.sv-buy .sv-flat+.sv-flat{margin-top:14px;padding-top:14px;border-top:1px solid var(--sl-line)}.sv-buy .sv-flat .sv-speeds b{font-size:22px}

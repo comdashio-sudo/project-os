@@ -18,7 +18,6 @@ import ServiceAutomation from "@/pages/ServiceAutomation";
 import ServiceDashboard from "@/pages/ServiceDashboard";
 import ServiceDocuments from "@/pages/ServiceDocuments";
 import ServiceAppRepair from "@/pages/ServiceAppRepair";
-import ServiceCv from "@/pages/ServiceCv";
 import ServiceSiteTest from "@/pages/ServiceSiteTest";
 import Services from "@/pages/Services";
 import StorePolicies from "@/pages/StorePolicies";
@@ -43,7 +42,7 @@ export const sceneFileFor = (path: string): string | null => {
   return offer && hasScene(offer.id) ? SCENE_FILES[offer.id] ?? null : null;
 };
 // the build opens a browser-only tool's page only when the one setting does (shared/storeCatalog.ts OWN_FILE_CLOSED)
-export { ownFileOpenSlug } from "@shared/storeCatalog";
+export { ownFileOpenSlug, saleOpenSlug } from "@shared/storeCatalog";
 
 /** Every offer page of the catalogue (its /products/<slug> path), so each one is drawn, not only those the list shows first (since #951 the list opens on
  *  four best sellers, and the other pages were left as an empty navy screen until the app had started). */
@@ -66,7 +65,7 @@ export function renderStorePage(path: string, seed: StoreSeed | null = null, lan
       <QueryClientProvider client={queryClient}>
         <LanguageProvider drawnIn={language}>
           <Router ssrPath={path}>
-            <Switch><Route path="/products" component={Products} /><Route path="/products/:code" component={ProductDetail} /><Route path="/for-companies" component={ForCompanies} /><Route path="/dashio" component={PlatformLanding} /><Route path="/policies" component={StorePolicies} /><Route path="/services" component={Services} /><Route path="/services/documents-to-excel" component={ServiceDocuments} /><Route path="/services/sales-dashboard" component={ServiceDashboard} /><Route path="/services/invoice-reminders" component={ServiceAutomation} /><Route path="/services/website-test" component={ServiceSiteTest} /><Route path="/services/app-repair" component={ServiceAppRepair} /><Route path="/services/cv" component={ServiceCv} /><Route path="/services/:group" component={Services} /></Switch>
+            <Switch><Route path="/products" component={Products} /><Route path="/products/:code" component={ProductDetail} /><Route path="/for-companies" component={ForCompanies} /><Route path="/dashio" component={PlatformLanding} /><Route path="/policies" component={StorePolicies} /><Route path="/services" component={Services} /><Route path="/services/documents-to-excel" component={ServiceDocuments} /><Route path="/services/sales-dashboard" component={ServiceDashboard} /><Route path="/services/invoice-reminders" component={ServiceAutomation} /><Route path="/services/website-test" component={ServiceSiteTest} /><Route path="/services/app-repair" component={ServiceAppRepair} /><Route path="/services/:group" component={Services} /></Switch>
           </Router>
         </LanguageProvider>
       </QueryClientProvider>

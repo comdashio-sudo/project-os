@@ -10,23 +10,35 @@
 <link rel="stylesheet" href="../kit/tryout.css">
 <style>
 .top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:18px;align-items:start}
-.sheet{grid-column:2;grid-row:1/span 2}.top{grid-template-rows:auto 1fr}
+.sheet{grid-column:2;grid-row:1/span 3}.top{grid-template-rows:auto auto 1fr}
 @media(max-width:960px){.sheet{grid-column:auto;grid-row:2}}
 @media(max-width:960px){.top{grid-template-columns:minmax(0,1fr)}}
-.verdict{font-size:clamp(20px,2.6vw,26px);font-weight:700;line-height:1.4;color:var(--good);margin-bottom:14px}
+.verdict{font-size:clamp(20px,2.6vw,26px);font-weight:700;line-height:1.4;color:var(--good);margin:18px 0 14px}
 .verdict small{display:block;font-size:15px;font-weight:400;color:var(--ink2);margin-top:6px;line-height:1.7}
-.mix{display:grid;gap:14px}.mix section{border-top:1px solid var(--line);padding-top:12px}.mix h3{margin:0 0 8px;font-size:16px}
-.mix .r{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.mix{display:grid;grid-template-columns:minmax(0,1fr);gap:0}.h3{margin:20px 0 8px;font-size:16px}.mix .r{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px;align-items:end}.mix .three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.mix details{border-top:1px solid var(--line)}.mix details:last-child{border-bottom:1px solid var(--line)}.mix summary{display:flex;justify-content:space-between;gap:12px;align-items:center;min-height:48px;cursor:pointer;list-style:none;font-size:15px}.mix summary::-webkit-details-marker{display:none}.mix summary b{flex:1;min-width:0;padding-inline-start:20px;text-indent:-20px}.mix summary b::before{text-indent:0}.mix summary .n{flex:none;color:var(--good);font-size:14px;white-space:nowrap}.mix summary b::before{content:"+";display:inline-block;width:20px;color:var(--ink2);font-weight:400}.mix [open]>summary b::before{content:"−"}.mix details .r{padding:4px 0 16px}.mix details .sub{margin:0 0 10px}
+.gap{margin-top:12px;padding:12px 14px;border:1px solid var(--good);border-radius:var(--r-s);font-size:15px;line-height:1.7}.gap[data-bad]{border-color:var(--warn)}.gap p{margin:0}.gap button{margin-top:8px;max-width:100%;height:auto;white-space:normal;text-align:start}
 .vers{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.vers button[aria-pressed=true]{background:var(--fam);color:#0B1A2E;border-color:var(--fam);font-weight:700}
 .paper{background:#fff;color:#1b2430;border-radius:10px;padding:clamp(18px,4vw,40px);line-height:1.75;font-size:16px;box-shadow:0 24px 60px rgba(0,0,0,.35)}
 .paper header{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 20px;border-bottom:2px solid #123A63;padding-bottom:10px;margin-bottom:14px}.paper header b{font-size:19px;color:#123A63}
 .paper ol{margin:0;padding:0;list-style:none;counter-reset:q;display:grid;gap:16px}
-.paper li{counter-increment:q}.paper li>p{margin:0 0 6px;font-weight:600}.paper li>p::before{content:counter(q) ". "}
-.paper .ch{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.paper .ch span{border:1px solid #d3dce7;border-radius:8px;padding:4px 10px}.paper .ch b{color:#123A63;margin-inline-end:6px}
+.paper li{counter-increment:q}.paper li>p{margin:0 0 6px;font-weight:600}.paper li>p::before{content:counter(q) ". "}.paper[data-east] li>p::before{content:counter(q,arabic-indic) ". "}
+.paper .ch{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.paper .two{grid-template-columns:repeat(2,minmax(0,1fr))}.paper .ch span{border:1px solid #d3dce7;border-radius:8px;padding:4px 10px}.paper .ch b{display:inline-block;color:#123A63;margin-inline-end:6px}
 .paper .ch [data-right]{background:#d9f6ee;border-color:#17a890;font-weight:700}
 .paper small{color:#526175;font-weight:400}
-@media(max-width:600px){.paper .ch{grid-template-columns:repeat(2,minmax(0,1fr))}.mix .r{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.figbox{margin-inline:-14px}.paper .ch{grid-template-columns:repeat(2,minmax(0,1fr))}.paper .two,.mix .r{grid-template-columns:minmax(0,1fr)}}
 .keyt{display:grid;gap:8px;margin-top:14px}.keyt div{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.keyt b{min-width:80px}.keyt span{width:28px;height:28px;border-radius:8px;display:grid;place-content:center;background:var(--deep);font-size:14px}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.15;font-size:.86em;margin-inline:3px}.frac i{font-style:normal;padding:0 4px}.frac i+i{border-top:1.5px solid currentColor}
+.whole{margin-inline-end:2px}.pow sup{font-size:.7em;line-height:1;margin-inline-start:1px}
+.figbox{margin:4px 0 10px;overflow-x:auto}.figbox svg{display:block;max-width:100%;height:auto;margin:0 auto}.figbox table{border-collapse:collapse;margin:0 auto}.figbox td,.figbox th{border:1px solid #9FB0C4;padding:4px 14px;text-align:center}.figbox th{background:#E8EEF5;font-weight:700}
+.paper .why{display:block;font-size:12.5px;line-height:1.5;color:#8a3b12}
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.form label{display:grid;gap:4px;font-size:14px;color:var(--ink2)}.form .all{grid-column:1/-1}.form input,.form textarea,.form select{width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--line2);border-radius:var(--r-s);background:var(--bg);color:var(--ink);font:500 16px/1.6 "Plex",system-ui,sans-serif}.form .stp input{border:0;padding:0;text-align:center}.form textarea{min-height:96px;resize:vertical}
+.msg{min-height:22px;margin:8px 0 0;font-size:14px;line-height:1.6}.msg[data-bad]{color:var(--warn)}
+.keyt b{min-width:110px}.keyt{max-height:320px;overflow:auto}.vers{max-height:150px;overflow:auto}
+.code{font-weight:700;letter-spacing:.04em}
+@media(max-width:600px){.form{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:960px){.paper[data-short] li:nth-child(n+4){display:none}}@media(min-width:961px){#more{display:none}}[hidden]{display:none!important}
+@media print{.paper[data-short] li:nth-child(n+4){display:block!important}body>*:not(main),main>*:not(.top),.top>*:not(.sheet),.sheet>*:not(.paper){display:none!important}.paper{box-shadow:none}}
 </style>
 </head>
 <body>
@@ -36,18 +48,35 @@
     <div><p class="eyebrow" data-t="eyebrow"></p><h1 data-t-html="h1"></h1><p class="lead" data-t="lead"></p></div>
   </section>
   <div class="top">
-    <section class="card"><p class="verdict" id="verdict" role="status"></p><div class="row" style="margin-bottom:16px"><button type="button" class="primary" id="again" data-t="again"></button><button type="button" id="keyb" aria-pressed="false"></button></div></section>
-    <section class="card mixbox"><h2 data-t="mixT"></h2><p class="sub" data-t="mixS" style="margin-bottom:12px"></p><div class="mix" id="mix"></div></section>
-    <section class="card sheet"><div class="vers" id="vers"></div><article class="paper" id="paper"></article>
+    <section class="card first"><div class="form"><label class="all"><span data-t="scope"></span><select id="scope"></select></label><div id="howmany"></div><div id="count"></div></div>
+      <p class="verdict" id="verdict" role="status"></p><div class="row"><button type="button" class="primary lock" id="papers" data-t="papers"></button><button type="button" class="lock" id="keyfile" data-t="keyfile"></button><button type="button" id="again" data-t="again"></button></div><p class="msg" id="msg" role="status"></p><p class="sub" data-t="files"></p></section>
+    <section class="card mixbox"><h2 data-t="mixT"></h2><p class="sub" data-t="mixS" style="margin-bottom:12px"></p><div class="form"><label><span data-t="hard"></span><select id="hard"></select></label></div>
+      <h3 class="h3" data-t="markT"></h3><div class="mix"><div class="r three" id="marks"></div></div><div class="form" style="margin-top:12px"><label class="all"><span data-t="total"></span><input id="total" type="text" inputmode="numeric" maxlength="3" autocomplete="off"></label></div><div class="gap" id="gap" role="status" hidden></div>
+      <h3 class="h3" data-t="lessonsT"></h3><div class="mix" id="mix"></div></section>
+    <section class="card infobox"><h2 data-t="infoT"></h2><p class="sub" data-t="infoS" style="margin-bottom:12px"></p><div class="form">
+      <label class="all"><span data-t="names"></span><textarea id="names" rows="4" spellcheck="false"></textarea></label>
+      <label class="all"><span data-t="title"></span><input id="f-title" type="text" maxlength="80"></label>
+      <label><span data-t="school"></span><input id="f-school" type="text" maxlength="60"></label>
+      <label><span data-t="teacher"></span><input id="f-teacher" type="text" maxlength="60"></label>
+      <label><span data-t="date"></span><input id="f-date" type="text" maxlength="24"></label>
+      <label><span data-t="minutes"></span><input id="f-minutes" type="text" inputmode="numeric" maxlength="3"></label>
+      <label data-ar-only><span data-t="digits"></span><select id="digits"><option value="0">1 2 3</option><option value="1">١ ٢ ٣</option></select></label>
+      <label><span data-t="codeT"></span><input id="code" type="text" dir="ltr" maxlength="72" spellcheck="false" autocomplete="off"></label>
+    </div></section>
+    <section class="card sheet"><h2 data-t="sheetT"></h2><div class="vers" id="vers"></div><div class="row" style="margin-bottom:12px"><button type="button" id="keyb" aria-pressed="false"></button></div><article class="paper" id="paper"></article><button type="button" id="more" style="margin-top:12px;width:100%" hidden></button>
       <h2 data-t="keyT" style="margin-top:18px"></h2><p class="sub" data-t="keyS"></p><div class="keyt" id="keyt"></div>
-      <div class="row" style="margin-top:16px"><button type="button" class="lock" data-t="print"></button><button type="button" class="lock" data-t="own"></button><button type="button" id="reset" data-t="reset"></button></div></section>
+      <div class="row" style="margin-top:16px"><button type="button" id="reset" data-t="reset"></button></div></section>
   </div>
   <section class="section how"><h2 data-t="howT"></h2><ol><li><b data-t="how1"></b><span data-t="how1b"></span></li><li><b data-t="how2"></b><span data-t="how2b"></span></li><li><b data-t="how3"></b><span data-t="how3b"></span></li></ol><p class="note" data-t="honest"></p></section>
 </main>
 <footer id="dk-foot"></footer>
 <script src="../kit/kit.js"></script>
 <script src="../kit/tryout.js"></script>
+<script src="figures.js"></script>
+<script src="bank-1.js"></script>
+<script src="bank-2.js"></script>
 <script src="engine.js"></script>
+<script src="paper.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

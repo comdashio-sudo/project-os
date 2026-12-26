@@ -14,7 +14,7 @@ export const SERVICE_PAGE_SEO: Readonly<Record<string, SeoEntry>> = {
   ),
   "/services/dashboards": e(
     { ar: "تصميم لوحة Power BI أو Excel من ملفك | DASHIO", en: "Power BI or Excel dashboard from your file | DASHIO", ur: "آپ کی فائل سے Power BI یا Excel ڈیش بورڈ | DASHIO" },
-    { ar: "لوحة Power BI أو Excel أو Google Sheets تتحدث من ملفك، أو قالب تقرير أسبوعي وشهري لمشروعك. شاهد مثالاً والسعر والمدة قبل أن تطلب.", en: "A Power BI, Excel or Google Sheets dashboard that refreshes from your file, or a weekly and monthly project report template. See a sample, the price and the time.", ur: "Power BI، Excel یا Google Sheets ڈیش بورڈ جو آپ کی فائل سے تازہ ہوتا ہے، یا ہفتہ وار اور ماہانہ رپورٹ کا سانچہ۔ آرڈر سے پہلے مثال، قیمت اور مدت دیکھیں۔" },
+    { ar: "لوحة Power BI أو Excel تتحدث من ملفك، أو قالب تقرير أسبوعي وشهري لمشروعك. شاهد مثالاً والسعر والمدة قبل أن تطلب.", en: "A Power BI or Excel dashboard that refreshes from your file, or a weekly and monthly project report template. See a sample, the price and the time.", ur: "Power BI یا Excel ڈیش بورڈ جو آپ کی فائل سے تازہ ہوتا ہے، یا ہفتہ وار اور ماہانہ رپورٹ کا سانچہ۔ آرڈر سے پہلے مثال، قیمت اور مدت دیکھیں۔" },
   ),
   "/services/automation": e(
     { ar: "أتمتة العمل وتطبيقات AppSheet ونماذج رقمية | DASHIO", en: "Workflow automation, AppSheet apps, digital forms | DASHIO", ur: "کام کی آٹومیشن، AppSheet ایپ اور ڈیجیٹل فارم | DASHIO" },
@@ -45,8 +45,8 @@ export const SERVICE_PAGE_SEO: Readonly<Record<string, SeoEntry>> = {
     { ar: "جرّب لوحة مبيعات حقيقية: اختر الفرع والشهر وشاهد الأرقام والرسوم تتغيّر، وافتح ملف Excel نفسه. ثم اطلب لوحة لبياناتك بسعر مكتوب.", en: "Try a real sales dashboard: choose the branch and month, watch the figures and charts change, and open the Excel file itself. Then order one for your data.", ur: "اصل سیلز ڈیش بورڈ آزمائیں: شاخ اور مہینہ چنیں، اعداد اور چارٹ بدلتے دیکھیں، اور وہی Excel فائل کھولیں۔ پھر اپنے ڈیٹا کے لیے لکھی قیمت پر منگوائیں۔" },
   ),
   "/services/invoice-reminders": e(
-    { ar: "أتمتة مهمة متكررة في Google Sheets | DASHIO", en: "Automate a repeated job in Google Sheets | DASHIO", ur: "Google Sheets میں دہرائے جانے والے کام کی آٹومیشن | DASHIO" },
-    { ar: "شاهد سكربتاً يذكّر العملاء بالفواتير المتأخرة كل صباح: اختر يوماً واقرأ ما أُرسل وما تركه لصاحبه، ثم اطلب أتمتة مهمتك بسعر مكتوب قبل البدء.", en: "See a script remind customers of late invoices every morning: pick a day, read what was sent and what it left to the owner, then order yours at a written price.", ur: "دیکھیں کہ اسکرپٹ ہر صبح لیٹ انوائس کی یاد دہانی کیسے کرتا ہے: دن چنیں، دیکھیں کیا بھیجا اور کیا مالک پر چھوڑا، پھر لکھی قیمت پر اپنا کام منگوائیں۔" },
+    { ar: "أتمتة مهمة متكررة: فواتير مورديك في Excel | DASHIO", en: "Automate a repeated job: invoices into Excel | DASHIO", ur: "دہرائے جانے والے کام کی آٹومیشن: انوائس Excel میں | DASHIO" },
+    { ar: "شاهد 41 فاتورة PDF مختلقة من أربعة موردين صارت ملف Excel واحداً يقول ما يحتاج نظرك، وجرّب تذكيراً بالفواتير المتأخرة، ثم اطلب أتمتة مهمتك بسعر مكتوب.", en: "See 41 made-up PDF invoices become one Excel file that says what needs your eye, try the late-invoice reminder, then order yours at a written price.", ur: "دیکھیں کہ 41 فرضی PDF انوائس ایک Excel فائل کیسے بنیں، لیٹ انوائس کی یاد دہانی آزمائیں، پھر لکھی قیمت پر اپنا کام منگوائیں۔" },
   ),
   "/services/website-test": e(
     { ar: "اختبار موقع أو تطبيق قبل أن يغادر المشتري | DASHIO", en: "Website and app testing, as a buyer sees it | DASHIO", ur: "ویب سائٹ اور ایپ کی جانچ، خریدار کی نظر سے | DASHIO" },
@@ -55,9 +55,5 @@ export const SERVICE_PAGE_SEO: Readonly<Record<string, SeoEntry>> = {
   "/services/app-repair": e(
     { ar: "إصلاح تطبيق بُني بالذكاء الاصطناعي ونشره | DASHIO", en: "AI-built app repaired and published | DASHIO", ur: "AI سے بنی ایپ کی مرمت اور اشاعت | DASHIO" },
     { ar: "تطبيقك توقف بعد النشر أو مع أول موظف؟ شاهد أربع شكاوى قبل الإصلاح وبعده. نصلحه، وننشره على استضافتك، وننقل بياناتك ونطابقها.", en: "Your app stopped once published, or with the first employee? See four complaints before and after. We fix it, publish it on your hosting and move your data.", ur: "ایپ شائع ہوتے ہی یا پہلے ملازم کے ساتھ رک گئی؟ چار شکایات مرمت سے پہلے اور بعد دیکھیں۔ ہم ٹھیک کرتے، آپ کی ہوسٹنگ پر شائع کرتے اور ڈیٹا منتقل کرتے ہیں۔" },
-  ),
-  "/services/cv": e(
-    { ar: "كتابة سيرة ذاتية بالعربية والإنجليزية | DASHIO", en: "CV writing in Arabic and English | DASHIO", ur: "عربی اور انگریزی میں سی وی لکھوائیں | DASHIO" },
-    { ar: "نسألك عن عملك ونكتب خبرتك بأرقامك أنت، بلا خبرة لم تذكرها. شاهد سيرة موظف وسيرة معلمة قبل وبعد، واستلم ملف Word تعدّله ونسخة PDF.", en: "We ask about your work and write your experience with your own figures, and add nothing you did not say. See two CVs before and after. Word and PDF files.", ur: "ہم آپ کے کام کے بارے میں پوچھ کر تجربہ آپ کے اپنے اعداد سے لکھتے ہیں، اپنی طرف سے کچھ نہیں جوڑتے۔ دو سی وی پہلے اور بعد دیکھیں۔ Word اور PDF فائل۔" },
   ),
 };

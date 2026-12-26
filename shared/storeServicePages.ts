@@ -108,7 +108,7 @@ export const SERVICE_PAGES: Record<string, ServicePage> = {
   },
   EXCEL_DASHBOARD: {
     purpose: w("لمن لا يستعمل Power BI: اللوحة داخل الملف الذي يعرفه فريقك.", "For teams without Power BI: the dashboard lives inside the file your team knows.", "ان ٹیموں کے لیے جو Power BI استعمال نہیں کرتیں: ڈیش بورڈ اسی فائل میں جسے آپ کی ٹیم جانتی ہے۔"),
-    gets: [w("مؤشرات ورسوم داخل ملف Excel أو Google Sheets", "Indicators and charts inside an Excel or Google Sheets file", "Excel یا Google Sheets فائل میں اشاریے اور چارٹ"), w("فلاتر تغيّر الأرقام والرسوم معاً", "Filters that change the figures and charts together", "فلٹرز جو اعداد اور چارٹ ایک ساتھ بدلتے ہیں")],
+    gets: [w("مؤشرات ورسوم داخل ملف Excel", "Indicators and charts inside an Excel file", "Excel فائل میں اشاریے اور چارٹ"), w("فلاتر تغيّر الأرقام والرسوم معاً", "Filters that change the figures and charts together", "فلٹرز جو اعداد اور چارٹ ایک ساتھ بدلتے ہیں")],
     needs: [w("ملف البيانات الحالي", "Your current data file", "موجودہ ڈیٹا فائل"), w("المؤشرات المطلوبة", "The indicators you need", "مطلوبہ اشاریے")],
     outside: w("ربط الملف بأنظمة أخرى.", "Connecting the file to other systems.", "فائل کو دوسرے سسٹمز سے جوڑنا۔"),
   },
@@ -127,7 +127,7 @@ export const SERVICE_PAGES: Record<string, ServicePage> = {
   },
   APPS_SCRIPT_TASK: {
     purpose: w("مهمة واحدة في Google Sheets تعيدها بيدك كل يوم.", "One job in Google Sheets that you repeat by hand every day.", "Google Sheets کا ایک کام جو آپ روز ہاتھ سے دہراتے ہیں۔"),
-    gets: [w("سكربت ينفذ المهمة: إرسال تقرير بالبريد، أو دمج ملفات، أو نسخ بيانات بين جداول", "A script that does the job: e-mailing a report, merging files or copying data between sheets", "کام کرنے والا اسکرپٹ: رپورٹ ای میل کرنا، فائلیں ملانا یا شیٹس میں ڈیٹا نقل کرنا"), w("يعمل على حسابك في Google", "It runs in your own Google account", "آپ کے اپنے Google اکاؤنٹ پر چلتا ہے")],
+    gets: [w("سكربت ينفذ المهمة: إرسال تقرير بالبريد، أو دمج ملفات، أو نسخ بيانات بين جداول", "A script that does the job: e-mailing a report, merging files or copying data between sheets", "کام کرنے والا اسکرپٹ: رپورٹ ای میل کرنا، فائلیں ملانا یا شیٹس میں ڈیٹا نقل کرنا"), w("يعمل على حسابك في Google، ونجرّبه على نسخة من ملفك قبل أن تستخدمه", "It runs in your own Google account, tested on a copy of your file before you use it", "آپ کے اپنے Google اکاؤنٹ پر چلتا ہے، اور استعمال سے پہلے آپ کی فائل کی نقل پر آزمایا جاتا ہے")],
     needs: [w("وصف المهمة خطوة بخطوة", "The job described step by step", "کام کی مرحلہ وار تفصیل"), w("نسخة من الجداول بلا بيانات حساسة", "A copy of the sheets without sensitive data", "شیٹس کی نقل، حساس ڈیٹا کے بغیر")],
     outside: w("أكثر من مهمة واحدة.", "More than one job.", "ایک سے زیادہ کام۔"),
   },
@@ -197,7 +197,7 @@ export const SERVICE_PAGES: Record<string, ServicePage> = {
   },
 };
 
-/** The AI services' own words. An open one says what it is and leads to the priced services that do it, or has a scope and a price of its own (FLAT_SERVICES); a quoted one has a scope but no price; one that is not
+/** The AI services' own words. An open one says what it is and leads to the priced services that do it; a quoted one has a scope but no price; one that is not
  *  open yet says what it waits for, and nothing of it is promised. */
 export type AiPage = { purpose: ServiceWords; gets?: readonly ServiceWords[]; needs?: readonly ServiceWords[]; outside?: ServiceWords; waits?: ServiceWords; /** What decides the price of a service on quote. */ decides?: ServiceWords };
 export const AI_PAGES: Record<string, AiPage> = {
@@ -241,10 +241,8 @@ export const AI_PAGES: Record<string, AiPage> = {
     waits: w("لا نفتحها حتى نتأكد في المقارنة أن الصورة لا تغيّر المنتج، ثم نكتب سعرها.", "We open it only once our comparison shows that the picture does not change the product, and then we write its price.", "ہم اسے تب کھولیں گے جب موازنے سے ثابت ہو کہ تصویر پروڈکٹ کو نہیں بدلتی، پھر قیمت لکھیں گے۔"),
   },
   CV_WRITING: {
-    purpose: w("نسألك حتى 10 أسئلة عن عملك، ثم نكتب خبرتك بإجاباتك أنت. لمن يبحث عن عمل، وللمعلم الذي يقدّم على مدرسة.", "We ask you up to 10 questions about your work, then write your experience from your own answers. For job seekers, and for teachers applying to a school.", "ہم آپ کے کام کے بارے میں 10 تک سوالات پوچھتے ہیں، پھر آپ کا تجربہ آپ ہی کے جوابات سے لکھتے ہیں۔ ملازمت ڈھونڈنے والوں کے لیے، اور اسکول میں درخواست دینے والے اساتذہ کے لیے۔"),
-    gets: [w("ملف Word تعدّله بنفسك، ونسخة PDF", "A Word file you can edit yourself, and a PDF copy", "Word فائل جسے آپ خود بدل سکیں، اور PDF نقل"), w("قائمة بما يطلبه إعلان الوظيفة ولا تثبته سيرتك، إن أرسلت الإعلان", "A list of what the job advert asks for and your CV does not show, if you send the advert", "فہرست کہ اشتہار کیا مانگتا ہے جو آپ کی سی وی میں نہیں، اگر آپ اشتہار بھیجیں"), w("جولتا تعديل", "Two revision rounds", "دو بار ترمیم")],
-    needs: [w("سيرتك الحالية، أو نقاط عن خبرتك", "Your current CV, or notes about your experience", "آپ کی موجودہ سی وی، یا تجربے کے نکات"), w("إعلان الوظيفة إن كان معك، أو اسم الوظيفة التي تريدها", "The job advert if you have it, or the job you want", "ملازمت کا اشتہار اگر ہو، یا مطلوبہ ملازمت کا نام"), w("إجاباتك على أسئلتنا", "Your answers to our questions", "ہمارے سوالات پر آپ کے جوابات")],
-    outside: w("التقديم على الوظائف نيابة عنك، ورسالة التغطية، وحسابك على مواقع التوظيف. ولا نعد بوظيفة.", "Applying for jobs on your behalf, a cover letter, and your account on job sites. We promise no job.", "آپ کی طرف سے درخواست دینا، کور لیٹر، اور ملازمت کی ویب سائٹس پر آپ کا اکاؤنٹ۔ ہم ملازمت کا وعدہ نہیں کرتے۔"),
+    purpose: w("خبرتك ودراستك كما هي، مرتبة ومكتوبة بوضوح في ملف Word تعدّله. لا نضيف خبرة لم تذكرها.", "Your experience and study as they are, ordered and clearly written in a Word file you can edit. We add no experience you did not mention.", "آپ کا تجربہ اور تعلیم جیسی ہے، Word فائل میں مرتب اور واضح لکھی ہوئی جسے آپ بدل سکیں۔ جو تجربہ آپ نے نہیں بتایا وہ ہم نہیں لکھتے۔"),
+    waits: w("لا نفتحها حتى تتفوق في المقارنة على ما تصنعه الأدوات العامة، ثم نكتب سعرها.", "We open it only when it beats what the general tools make, side by side, and then we write its price.", "ہم اسے تب کھولیں گے جب یہ مقابلے میں عام ٹولز سے بہتر ہو، پھر قیمت لکھیں گے۔"),
   },
   AI_SUPPORT: {
     purpose: w("مساعد يجيب عملاءك من سياساتك وأسئلتك الشائعة وحدها، ويحوّل ما لا يعرفه إلى موظف.", "An assistant that answers your customers from your own policies and common questions only, and passes on to a person what it does not know.", "ایسا اسسٹنٹ جو گاہکوں کو صرف آپ کی پالیسیوں اور عام سوالات سے جواب دے، اور جو نہ جانتا ہو ملازم کو بھیج دے۔"),

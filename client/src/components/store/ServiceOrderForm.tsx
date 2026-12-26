@@ -3,11 +3,10 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
 import { trpc } from "@/lib/trpc";
 import { latinDigits } from "@shared/latinDigits";
-import { AI_SERVICES, FLAT_SERVICES, SERVICE_GROUPS, STORE_SERVICES, aiServiceById, flatById, flatsOf, serviceById, serviceHalalas, speedDays, speedHalalas, workingDays, type ServiceSpeed } from "@shared/storeServices";
+import { AI_SERVICES, SERVICE_GROUPS, STORE_SERVICES, aiServiceById, serviceById, serviceHalalas, speedDays, speedHalalas, workingDays, type ServiceSpeed } from "@shared/storeServices";
 import React, { useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { STORE_CONTACT } from "./contact";
-import { flatWords } from "./flatWords";
 import { storeMoney, withVat } from "./money";
 import { FormPrivacyNote } from "./PoliciesLink";
 import { useServiceRows } from "./ServicesSection";
@@ -18,9 +17,8 @@ import { useFirstMissing } from "./useFirstMissing";
 // Owner, 2026-12-24 («جهّز قسم الخدمات»): the short order for a done-for-you service. It goes where the store's other requests go (storeCommerce.lead: an
 // e-mail to the owner at once, server/storeLeads.ts), with the service's code. No file and no payment here: the scope is agreed in writing first, then the
 // payment is by bank transfer, for the services only and until Moyasar works (owner, 2026-12-25 «نعم، للخدمات فقط»); no account number is shown. We answer within one business day, as the store's policies say. The buyer picks the speed here too. An AI
-// service with a price of its own (FLAT_SERVICES) has one speed, so the form shows its total and asks in its own words (flatWords.ts). An AI service on quote is asked for in the same form without a price, and one in development leaves a number to be told when it opens, nothing more.
-/** `only`: on a page that sells one such service, the list holds its choices and nothing else. */
-export function ServiceOrderForm({ service, onService, speed, onSpeed, only }: { only?: string; service: string | null; onService: (id: string) => void; speed: ServiceSpeed; onSpeed: (speed: ServiceSpeed) => void }) {
+// service on quote is asked for in the same form without a price, and one in development leaves a number to be told when it opens, nothing more.
+export function ServiceOrderForm({ service, onService, speed, onSpeed }: { service: string | null; onService: (id: string) => void; speed: ServiceSpeed; onSpeed: (speed: ServiceSpeed) => void }) {
   const { language } = useLanguage();
   const [location] = useLocation();
   const rows = useServiceRows();
@@ -42,26 +40,25 @@ export function ServiceOrderForm({ service, onService, speed, onSpeed, only }: {
   useEffect(() => { if (lead.isSuccess) answer.current?.scrollIntoView?.({ block: "start" }); }, [lead.isSuccess]);
   const fields = useFirstMissing(errors);
   const priced = serviceById(service), ai = priced ? null : aiServiceById(service);
-  const flat = flatById(service), own = flat || only ? flatWords(flat?.of ?? only!, language) : null;
-  const chosen = priced ?? flat ?? ai, soon = ai?.state === "soon";
+  const chosen = priced ?? ai, soon = ai?.state === "soon";
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
     const next = { name: name.trim().length < 2 ? ("errName" as const) : undefined, phone: /^\d{8,15}$/.test(latinDigits(phone).replace(/[\s()+-]/g, "")) ? undefined : ("errPhone" as const), service: chosen ? undefined : ("errService" as const) };
     setErrors(next);
     if (next.name || next.phone || !chosen) return;
-    lead.mutate({ name: name.trim(), phone: latinDigits(phone).trim(), product: chosen.id, message: need.trim(), ...(soon || flat ? {} : { speed }), language, page: /^\/[A-Za-z0-9/_-]*$/.test(location) ? location.slice(0, 200) : undefined, website });
+    lead.mutate({ name: name.trim(), phone: latinDigits(phone).trim(), product: chosen.id, message: need.trim(), ...(soon ? {} : { speed }), language, page: /^\/[A-Za-z0-9/_-]*$/.test(location) ? location.slice(0, 200) : undefined, website });
   };
   const failure = lead.error ? (lead.error.message.includes("TOO_MANY") ? t.errMany : lead.error.message.includes("BAD_PHONE") ? t.errPhone : t.errSend) : null;
   const tiktok = <a className="sl-btn sl-btn-ghost" href={STORE_CONTACT.url} target="_blank" rel="noopener noreferrer" data-cta="contact-tiktok"><bdi>{t.or} {STORE_CONTACT.inText}</bdi></a>;
   const state = ai ? words.states[ai.state] : null, comma = language === "en" ? ", " : "، ";
   const cost = priced ? speedHalalas(priced, speed, rows) : 0;
-  const summary = chosen ? <><b>{chosen.name[language]}</b>{priced ? <><span>{words.speeds[speed]}{comma}{storeMoney(cost, language)} {words.beforeVat}{comma}{withVat(cost, language)}</span><span>{workingDays(speedDays(priced, speed), language)}</span></> : flat ? <><span>{storeMoney(flat.totalHalalas, language)} {words.withVat}</span><span>{workingDays(flat.days, language)}</span><span>{own!.clock}</span></> : <span>{state}{soon ? null : <>{comma}{words.speeds[speed]}{comma}{t.quoteLine}</>}</span>}</> : null;
+  const summary = chosen ? <><b>{chosen.name[language]}</b>{priced ? <><span>{words.speeds[speed]}{comma}{storeMoney(cost, language)} {words.beforeVat}{comma}{withVat(cost, language)}</span><span>{workingDays(speedDays(priced, speed), language)}</span></> : <span>{state}{soon ? null : <>{comma}{words.speeds[speed]}{comma}{t.quoteLine}</>}</span>}</> : null;
   if (lead.isSuccess) return (
     <div ref={answer} className="sl-lead-form sv-done" data-order="sent">
       <h2 className="sl-lead-title" role="status">{soon ? t.soonDone : t.done}</h2>
       <p className="sv-done-reply">{soon ? t.soonReply : t.reply}</p>
       {summary ? <p className="sv-chosen"><small>{t.yours}</small>{summary}</p> : null}
-      {soon ? null : <><h3>{t.next}</h3><ol className="sv-next">{(own?.steps ?? t.steps).map(step => <li key={step}>{step}</li>)}</ol></>}
+      {soon ? null : <><h3>{t.next}</h3><ol className="sv-next">{t.steps.map(step => <li key={step}>{step}</li>)}</ol></>}
       <p className="sl-fine">{soon ? t.soonNote : t.nothing}</p>
       <div className="sl-ctas">{tiktok}</div>
     </div>
@@ -69,19 +66,18 @@ export function ServiceOrderForm({ service, onService, speed, onSpeed, only }: {
   return (
     <div className="sl-lead-form" data-order="form">
       <h2 className="sl-lead-title">{soon ? t.soonTitle : t.title}</h2>
-      <p className="sl-lead-line">{soon ? t.soonLine : own?.formLine ?? t.line}</p>
+      <p className="sl-lead-line">{soon ? t.soonLine : t.line}</p>
       <form ref={fields} noValidate onSubmit={submit} className="sl-lead-fields">
         <Field label={t.name} required error={errors.name ? t[errors.name] : undefined}>{props => <TextInput {...props} autoComplete="name" maxLength={80} value={name} onChange={event => setName(event.target.value)} />}</Field>
         <Field label={t.phone} hint={t.phoneHint} required error={errors.phone ? t[errors.phone] : undefined}>{props => <TextInput {...props} type="tel" inputMode="tel" autoComplete="tel" dir="ltr" maxLength={24} value={phone} onChange={event => setPhone(event.target.value)} />}</Field>
         <Field label={t.service} required error={errors.service ? t[errors.service] : undefined}>{props => <Select id={props.id} aria-describedby={props["aria-describedby"]} invalid={props["aria-invalid"]} aria-required placeholder={t.pick} value={service ?? undefined} onValueChange={value => { if (value) onService(value); /* the list reports an empty choice while it is still being drawn */ }}
-          options={only ? flatsOf(only).map(item => ({ value: item.id, label: item.name[language], description: `${storeMoney(item.totalHalalas, language)} ${words.withVat}` })) : SERVICE_GROUPS.flatMap(group => group.id === "ai"
-            ? [...FLAT_SERVICES.map(item => ({ value: item.id, label: item.name[language], description: `${storeMoney(item.totalHalalas, language)} ${words.withVat}`, group: group.title[language] })), ...AI_SERVICES.filter(item => item.state !== "open").map(item => ({ value: item.id, label: item.name[language], description: words.states[item.state], group: group.title[language] }))]
+          options={SERVICE_GROUPS.flatMap(group => group.id === "ai"
+            ? AI_SERVICES.filter(item => item.state !== "open").map(item => ({ value: item.id, label: item.name[language], description: words.states[item.state], group: group.title[language] }))
             : STORE_SERVICES.filter(item => item.group === group.id).map(item => ({ value: item.id, label: item.name[language], description: `${storeMoney(serviceHalalas(item, rows), language)} ${words.beforeVat}`, group: group.title[language] })))} />}</Field>
-        {soon || own ? null : <SpeedChoice name="speed-order" service={priced} quote={Boolean(ai)} speed={speed} onSpeed={onSpeed} />}
+        {soon ? null : <SpeedChoice name="speed-order" service={priced} quote={Boolean(ai)} speed={speed} onSpeed={onSpeed} />}
         {summary ? <p className="sv-chosen" aria-live="polite">{summary}</p> : null}
         {priced?.id.startsWith("DOCS_TO_EXCEL") ? <p className="sl-fine" data-quote-instead="">{t.docs}</p> : null}
-        {own ? <p className="sl-fine" data-flat-note="">{own.note}</p> : null}
-        <Field label={own?.need ?? t.need} hint={own?.needHint} optional>{props => <TextArea {...props} maxLength={500} rows={2} value={need} onChange={event => setNeed(event.target.value)} />}</Field>
+        <Field label={t.need} optional>{props => <TextArea {...props} maxLength={500} rows={2} value={need} onChange={event => setNeed(event.target.value)} />}</Field>
         {/* for bots only: hidden from people and from screen readers, never focused */}
         <div aria-hidden="true" className="sl-lead-trap"><input tabIndex={-1} autoComplete="off" name="website" value={website} onChange={event => setWebsite(event.target.value)} /></div>
         {failure ? <p role="alert" className="sl-lead-error" data-order="failed">{failure}</p> : null}
