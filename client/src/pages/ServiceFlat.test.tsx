@@ -37,10 +37,10 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
     const { container, rerender } = render(<ServiceCv />);
     fireEvent.click(container.querySelectorAll('[data-cta="order-this"]')[0]);
     fireEvent.change(within(form(container)).getByLabelText(/^الاسم/), { target: { value: "أحمد" } });
-    fireEvent.change(within(form(container)).getByLabelText(/رقم الجوال/), { target: { value: "٠٥٠٠٠٠٠١٠١" } });
+    fireEvent.change(within(form(container)).getByLabelText(/البريد الإلكتروني/), { target: { value: "buyer@example.com" } });
     fireEvent.change(within(form(container)).getByLabelText(/الوظيفة التي تريدها/), { target: { value: "معلم رياضيات" } });
     fireEvent.click(within(form(container)).getByRole("button", { name: "أرسل الطلب" }));
-    expect(state.mutate).toHaveBeenCalledWith({ name: "أحمد", phone: "0500000101", product: "CV_ONE_LANGUAGE", message: "معلم رياضيات", language: "ar", page: "/services/cv", website: "" });
+    expect(state.mutate).toHaveBeenCalledWith({ name: "أحمد", email: "buyer@example.com", product: "CV_ONE_LANGUAGE", message: "معلم رياضيات", language: "ar", page: "/services/cv", website: "" });
     state.sent = true; rerender(<ServiceCv />);
     const next = container.querySelector(".sv-next")?.textContent ?? "";
     expect(next).toContain("حتى 10 أسئلة"); expect(next).toContain("لا تحوّل شيئاً قبله");
@@ -66,11 +66,12 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
 
   it("the video ad's samples: each beside what its seller sent, loaded only on play, with the music's credit, and the page says they are made up and promises no views", () => {
     const { container } = render(<ServiceVideoAd />);
-    for (const [index, ad, music] of [[0, "maamoul", "Cat's-Eye Waltz"], [1, "cafe", "Cat's-Eye Waltz"], [2, "course", "Tutorial"]] as const) {
+    for (const [index, ad, music] of [[0, "maamoul", "Cat's-Eye Waltz"], [1, "cleaning", "Cat's-Eye Waltz"], [2, "cafe", "Cat's-Eye Waltz"]] as const) {
       fireEvent.click(container.querySelectorAll(".dx-tabs button")[index]);
       const video = container.querySelector("video")!;
       expect(video.getAttribute("src")).toBe(`/store/samples/ads/${ad}.mp4`); expect(video.getAttribute("preload")).toBe("none"); expect(video.hasAttribute("controls")).toBe(true);
       for (const file of [video.getAttribute("src"), video.getAttribute("poster")]) expect(existsSync(`client/public${file}`), String(file)).toBe(true);
+      expect(Boolean(container.querySelector("[data-example]"))).toBe(ad === "cleaning"); // its before and after are ours, and the page says so
       const credit = container.querySelector(".fl-ad-credit")?.textContent ?? "";
       for (const part of [music, "0xabad1dea", "CC BY 4.0", "مختصرة"]) expect(credit).toContain(part);
     }
@@ -89,6 +90,16 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
     expect(container.querySelector("[data-checks]")?.textContent).toContain("ومجموعهم 54");
     fireEvent.click(container.querySelector('[data-cta="order-this"]')!);
     expect(form(container).querySelector(".sv-chosen")?.textContent).toMatch(/ملف تعريفي لشركة.*344.*شامل الضريبة.*4 أيام عمل/);
+  });
+
+  it("no page of the three promises WhatsApp or a call as the way we answer", () => {
+    for (const Page of [ServiceCv, ServiceProfile, ServiceVideoAd]) for (const language of LANGUAGES) {
+      state.language = language;
+      const { container } = render(<Page />), text = `${container.querySelector(".sv-hero")?.textContent} ${container.querySelector(".sv-how")?.textContent} ${form(container).textContent}`;
+      if (Page !== ServiceVideoAd) expect(container.textContent, language).not.toMatch(/واتساب|whatsapp|واٹس/i);
+      expect(text, language).not.toMatch(/على واتساب|on whatsapp|واٹس ایپ پر|بالاتصال|by phone/i);
+      cleanup();
+    }
   });
 
   it("once open, each stands among the services that can be ordered, before those in development, and the other decks stay in development", () => {
