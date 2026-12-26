@@ -3,7 +3,8 @@
 //
 // The address is typed by a visitor, so the mail could be aimed at a stranger. That is why it holds OUR words only: no name, no phone, no message and no link the
 // visitor typed (nothing for a spammer to carry), it says how to ignore it, and three limits hold: two a day to one address, three an hour from one source and
-// sixty a day in all. The limits are in memory, per running server: they slow abuse down and do not end it, and a shared count would need a new table.
+// twenty-five a day in all, because one order can take three mails (the owner's, this one, the buyer's reply) and the mail plan's hundred a day, received ones
+// included, also carries the sign-in codes. The limits are in memory, per running server: they slow abuse down and do not end it, and a shared count would need a new table.
 import { randomInt } from "node:crypto";
 import { createRateLimiter } from "./_core/auth/rateLimiter";
 import { logError, logWarn } from "./_core/logger";
@@ -26,7 +27,7 @@ const WORDS = {
   ar: {
     subject: (ref: string) => `وصلنا طلبك ${ref} | متجر داشيو`, arrived: "وصلنا طلبك. هذه رسالة آلية من متجر داشيو.", ref: "رقم الطلب", item: "طلبك", general: "طلب خاص نقرؤه ونرد عليه", speed: "السرعة", speeds: { normal: "عادي", urgent: "مستعجل" },
     price: "السعر", money: (total: string, net: string) => `${total} ريال شامل الضريبة (${net} ريال قبلها)`, days: "المدة", from: "من وصول الدفع وملفاتك كاملة", quote: "نكتب لك السعر قبل أن تلتزم بشيء",
-    next: "ماذا يحدث الآن", steps: ["نرد عليك خلال يوم عمل واحد على هذا البريد.", "نكتب لك النطاق والسعر والموعد، وتوافق عليها أو تعتذر.", "بعد الاتفاق المكتوب تدفع، وترسل ملفاتك رداً على رسالتنا، فنبدأ."],
+    next: "ماذا يحدث الآن", steps: ["نرد عليك خلال يوم عمل واحد على هذا البريد.", "نكتب لك النطاق والسعر والموعد، وتوافق عليها أو تعتذر.", "بعد الاتفاق المكتوب تدفع، وترسل ملفاتك رداً على رسالتنا (حتى 15 ميجابايت في كل رسالة)، فنبدأ."],
     soon: ["هذه الخدمة لم نفتح بيعها بعد. نكتب لك على هذا البريد حين تُفتح.", "لم تطلب عملاً، وليس عليك شيء."], money0: "لا تدفع شيئاً قبل أن يصلك الاتفاق مكتوباً. ويعود المبلغ كاملاً قبل بدء التنفيذ.",
     reply: "لديك سؤال أو تغيير؟ رد على هذه الرسالة وأبقِ رقم الطلب في عنوانها.",
     change: "لتغيير طلبك أرسل طلباً جديداً من المتجر واكتب فيه رقم هذا الطلب", unread: "لا نقرأ الردود على هذا البريد.", ignore: "إن لم تطلب شيئاً منا فتجاهل هذه الرسالة: كتب أحد بريدك في نموذج المتجر، ولم نضف بريدك إلى أي قائمة.",
@@ -34,7 +35,7 @@ const WORDS = {
   en: {
     subject: (ref: string) => `We received your request ${ref} | DASHIO store`, arrived: "We received your request. This is an automatic message from the DASHIO store.", ref: "Request number", item: "Your request", general: "A request of your own, which we read and answer", speed: "Speed", speeds: { normal: "Standard", urgent: "Urgent" },
     price: "Price", money: (total: string, net: string) => `SAR ${total} with VAT (SAR ${net} before it)`, days: "Time", from: "from when your payment and all your files have arrived", quote: "We write you the price before you commit to anything",
-    next: "What happens now", steps: ["We answer within one business day, at this e-mail address.", "We write you the scope, the price and the date, and you agree or decline.", "After the written agreement you pay, send your files as a reply to our e-mail, and we start."],
+    next: "What happens now", steps: ["We answer within one business day, at this e-mail address.", "We write you the scope, the price and the date, and you agree or decline.", "After the written agreement you pay, send your files as a reply to our e-mail (up to 15 MB in each message), and we start."],
     soon: ["This service is not open for sale yet. We write to this address when it opens.", "You have ordered no work and you owe nothing."], money0: "Pay nothing before the agreement reaches you in writing. The full amount comes back before the work starts.",
     reply: "A question or a change? Reply to this message and keep the request number in its subject.",
     change: "To change your request, send a new one from the store and write this number in it", unread: "We do not read replies to this address.", ignore: "If you asked us for nothing, ignore this message: someone wrote your address in the store's form, and we have added you to no list.",
@@ -42,18 +43,18 @@ const WORDS = {
   ur: {
     subject: (ref: string) => `آپ کی درخواست ${ref} مل گئی | DASHIO اسٹور`, arrived: "آپ کی درخواست مل گئی۔ یہ DASHIO اسٹور کا خودکار پیغام ہے۔", ref: "درخواست نمبر", item: "آپ کی درخواست", general: "آپ کی خاص درخواست، جسے ہم پڑھ کر جواب دیتے ہیں", speed: "رفتار", speeds: { normal: "عام", urgent: "فوری" },
     price: "قیمت", money: (total: string, net: string) => `${total} ریال ٹیکس سمیت (${net} ریال اس سے پہلے)`, days: "مدت", from: "ادائیگی اور تمام فائلیں پہنچنے سے", quote: "کسی پابندی سے پہلے ہم قیمت لکھ کر دیتے ہیں",
-    next: "اب کیا ہوگا", steps: ["ہم ایک کاروباری دن میں اسی ای میل پر جواب دیتے ہیں۔", "ہم دائرہ، قیمت اور تاریخ لکھ کر دیتے ہیں، آپ منظور کریں یا معذرت کریں۔", "تحریری اتفاق کے بعد آپ ادائیگی کرتے اور فائلیں بھیجتے ہیں، پھر ہم کام شروع کرتے ہیں۔"],
+    next: "اب کیا ہوگا", steps: ["ہم ایک کاروباری دن میں اسی ای میل پر جواب دیتے ہیں۔", "ہم دائرہ، قیمت اور تاریخ لکھ کر دیتے ہیں، آپ منظور کریں یا معذرت کریں۔", "تحریری اتفاق کے بعد آپ ادائیگی کرتے اور ہماری ای میل کے جواب میں فائلیں بھیجتے ہیں (ہر پیغام میں 15 MB تک)، پھر ہم کام شروع کرتے ہیں۔"],
     soon: ["اس سروس کی فروخت ابھی نہیں کھلی۔ کھلنے پر ہم اسی پتے پر لکھیں گے۔", "آپ نے کوئی کام نہیں منگوایا اور آپ پر کچھ واجب نہیں۔"], money0: "تحریری اتفاق ملنے سے پہلے کچھ ادا نہ کریں۔ کام شروع ہونے سے پہلے پوری رقم واپس ہوتی ہے۔",
     reply: "کوئی سوال یا تبدیلی؟ اسی پیغام کا جواب دیں اور درخواست نمبر عنوان میں رہنے دیں۔",
     change: "درخواست بدلنے کے لیے اسٹور سے نئی درخواست بھیجیں اور اس میں یہ نمبر لکھیں", unread: "ہم اس پتے پر جوابات نہیں پڑھتے۔", ignore: "اگر آپ نے ہم سے کچھ نہیں مانگا تو اسے نظر انداز کریں: کسی نے اسٹور کے فارم میں آپ کا پتہ لکھا، اور ہم نے آپ کو کسی فہرست میں شامل نہیں کیا۔",
   },
 } as const;
 
-/** Where a customer's reply goes: the store's own receiving address, on the sending domain. The customer watch reads it every two hours (a marked test mail arrived
- *  there on 2026-12-26). Setting STORE_REPLY_TO to another address changes it, and to «off» says that replies are not read. */
+/** Where a customer's reply goes: the store's own receiving address, on the sending domain. The customer watch reads it every two hours in the day (marked test mails arrived
+ *  there on 2026-12-26, one with a 15 MB file). Setting STORE_REPLY_TO to another address changes it, and to «off» says that replies are not read. */
 export function replyAddress(env: NodeJS.ProcessEnv): string | null {
   const set = (env.STORE_REPLY_TO ?? "").trim().toLowerCase();
-  return set === "off" ? null : /^[^\s@,;]+@[^\s@,;]+\.[a-z]{2,}$/.test(set) ? set : "sales@mail.tasleemsa.com";
+  return set === "off" ? null : /^[^\s@,;]+@[^\s@,;]+\.[a-z]{2,}$/.test(set) ? set : "orders@mail.tasleemsa.com";
 }
 
 /** `replyTo`: a reply reaches an inbox we read. The price is worked out here from the service and its speed, never taken from the page. */
@@ -75,7 +76,7 @@ export function buildLeadConfirmation(lead: { ref: string; product: string; spee
   return { to, subject: t.subject(lead.ref), text, html, ...(replyTo ? { replyTo } : {}) };
 }
 
-const limits = () => ({ to: createRateLimiter({ windowMs: 24 * 60 * 60_000, max: 2 }), from: createRateLimiter({ windowMs: 60 * 60_000, max: 3 }), overall: createRateLimiter({ windowMs: 24 * 60 * 60_000, max: 60 }) });
+const limits = () => ({ to: createRateLimiter({ windowMs: 24 * 60 * 60_000, max: 2 }), from: createRateLimiter({ windowMs: 60 * 60_000, max: 3 }), overall: createRateLimiter({ windowMs: 24 * 60 * 60_000, max: 25 }) });
 let limiter = limits();
 export function resetConfirmationLimitsForTests() { limiter = limits(); }
 
