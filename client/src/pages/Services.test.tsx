@@ -58,6 +58,18 @@ describe("the AI group's list (critic's lowest page score, 26 Dec 2026)", () => 
     expect(container.querySelector(".sv-hero-count")?.textContent).toContain("2 متاحة، 3 بعرض سعر، 7 قيد التطوير");
     for (const link of Array.from(container.querySelectorAll(".sv-by a"))) expect(link.querySelector("small")?.textContent).toMatch(/شامل الضريبة.*قبلها/);
   });
+  it("the automation group shows the monthly match as a made-up example of one workflow, at its price, and one press orders it (coordinator, 2026-12-26)", () => {
+    state.group = "automation";
+    const { container } = render(<Services />);
+    expect(Array.from(container.querySelectorAll("main [data-section]")).map(node => node.getAttribute("data-section")).slice(0, 3)).toEqual(["service-hero", "month-match", "service-list"]);
+    const box = container.querySelector("#month-match")!;
+    expect(box.querySelector("img")?.getAttribute("src")).toBe("/store/samples/before-after/month-match-ar.webp");
+    for (const words of ["مختلق", "ولم نجرّبها بعد على ملفات نشاط حقيقي", "أتمتة سير عمل واحد", "1,119"]) expect(box.textContent, words).toContain(words);
+    expect(box.textContent).not.toMatch(/ساع|دقيق|أفضل من/); // no time saved and no comparison is promised
+    expect(box.querySelector('[data-cta="other-example"]')?.getAttribute("href")).toBe("/services/invoice-reminders");
+    fireEvent.click(box.querySelector('[data-cta="order-match"]')!);
+    expect(container.querySelector('[data-order="form"] .sv-chosen')?.textContent).toContain("1,119");
+  });
   it("puts the service whose sample is a drawing last among the automation services", () => {
     state.group = "automation";
     const { container } = render(<Services />);
