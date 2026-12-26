@@ -67,7 +67,7 @@ describe("the request-contact form (coordinator's order 2026-12-23)", () => {
   it("keeps TikTok as the second way, says what the data is for, and hides the bot field from people", () => {
     const { container } = render(<LeadForm product="STORE" />);
     expect((container.querySelector('[data-cta="contact-tiktok"]') as HTMLAnchorElement).href).toBe("https://www.tiktok.com/@dashio.sa");
-    expect(container.textContent).toContain("نستعمل الاسم والرقم للتواصل معك بخصوص هذا الطلب فقط");
+    expect(container.textContent).toContain("نستعمل ما تكتبه هنا لهذا الطلب فقط");
     const trap = container.querySelector(".sl-lead-trap") as HTMLElement;
     expect(trap.getAttribute("aria-hidden")).toBe("true");
     expect(trap.querySelector("input")?.tabIndex).toBe(-1);

@@ -5,6 +5,7 @@ import { pickLanguage } from "@/lib/language";
 import { trpc } from "@/lib/trpc";
 import { STORE_CONTACT } from "@/components/store/contact";
 import { StoreTitle } from "@/components/store/LiveStage";
+import { FormPrivacyNote } from "@/components/store/PoliciesLink";
 import { useFirstMissing } from "@/components/store/useFirstMissing";
 import React, { useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
@@ -146,7 +147,7 @@ export default function ForCompanies() {
                   <div aria-hidden="true" className="sl-lead-trap"><input tabIndex={-1} autoComplete="off" name="website" value={fields.website} onChange={set("website")} /></div>
                   {failure ? <p role="alert" className="sl-lead-error" data-quote="failed">{failure}</p> : null}
                   <div className="sl-ctas"><button type="submit" className="sl-btn sl-btn-main" data-cta="quote-submit" disabled={quote.isPending}>{quote.isPending ? t.sending : kind === "demo" ? t.sendDemo : t.sendQuote}</button><a className="sl-btn sl-btn-ghost" href={STORE_CONTACT.url} target="_blank" rel="noopener noreferrer" data-cta="contact-tiktok"><bdi>{t.or} {STORE_CONTACT.handle}</bdi></a></div>
-                  <p className="sl-fine">{t.privacy}</p>
+                  <FormPrivacyNote />
                 </form>
               )}
             </div>
@@ -176,7 +177,7 @@ const WORDS = {
     platformLabel: "المنصة", dashio: "داشيو", tasleem: "تسليم", both: "كلاهما", kindLabel: "تريد", kindQuote: "عرض سعر", kindDemo: "عرضاً توضيحياً",
     company: "اسم الشركة", name: "اسمك", role: "منصبك", phone: "الجوال أو واتساب", phoneHint: "مع رمز الدولة، مثل ⁦+966 5x xxx xxxx⁩ أو ⁦+44 7xxx xxxxxx⁩", email: "البريد", projects: "عدد المشاريع", teamSize: "حجم الفريق", need: "ما الذي تحتاجه؟",
     sendQuote: "أرسل طلب عرض السعر", sendDemo: "أرسل طلب العرض التوضيحي", sending: "يُرسل...", or: "أو راسلنا على TikTok",
-    done: "وصل طلبك. سنتواصل معك على الرقم الذي كتبته في أقرب وقت.", privacy: "نستعمل ما كتبته للرد على هذا الطلب فقط، ولا نشاركه مع أحد.",
+    done: "وصل طلبك. سنتواصل معك على الرقم الذي كتبته في أقرب وقت.",
     errCompany: "اكتب اسم الشركة.", errName: "اكتب اسمك (حرفان على الأقل).", errPhone: "اكتب رقم جوال صحيحاً مع رمز الدولة، مثل ⁦+966 5x xxx xxxx⁩ أو ⁦+44 7xxx xxxxxx⁩.", errEmail: "اكتب بريداً صحيحاً أو اتركه فارغاً.", errProjects: "اكتب عدد المشاريع رقماً.",
     errMany: "أرسلت طلبات كثيرة في وقت قصير. حاول بعد عشر دقائق، أو راسلنا على TikTok.", errSend: "لم يصل طلبك الآن. راسلنا على TikTok ونرد عليك.",
   },
@@ -197,7 +198,7 @@ const WORDS = {
     platformLabel: "Platform", dashio: "DASHIO", tasleem: "TASLEEM", both: "Both", kindLabel: "You want", kindQuote: "A quote", kindDemo: "A demo",
     company: "Company name", name: "Your name", role: "Your role", phone: "Mobile or WhatsApp", phoneHint: "With the country code, for example +966 5x xxx xxxx or +44 7xxx xxxxxx", email: "E-mail", projects: "Number of projects", teamSize: "Team size", need: "What do you need?",
     sendQuote: "Send the quote request", sendDemo: "Send the demo request", sending: "Sending...", or: "Or message us on TikTok",
-    done: "Your request arrived. We will contact you on the number you wrote as soon as we can.", privacy: "We use what you wrote only to answer this request, and share it with no one.",
+    done: "Your request arrived. We will contact you on the number you wrote as soon as we can.",
     errCompany: "Enter the company name.", errName: "Enter your name (at least two letters).", errPhone: "Enter a valid mobile number with its country code, such as +966 5x xxx xxxx or +44 7xxx xxxxxx.", errEmail: "Enter a valid e-mail or leave it empty.", errProjects: "Enter the number of projects as a number.",
     errMany: "Too many requests in a short time. Try again in ten minutes, or message us on TikTok.", errSend: "Your request did not go through just now. Message us on TikTok and we will reply.",
   },
@@ -218,7 +219,7 @@ const WORDS = {
     platformLabel: "پلیٹ فارم", dashio: "داشیو", tasleem: "تسلیم", both: "دونوں", kindLabel: "آپ چاہتے ہیں", kindQuote: "قیمت کی پیشکش", kindDemo: "ڈیمو",
     company: "کمپنی کا نام", name: "آپ کا نام", role: "آپ کا عہدہ", phone: "موبائل یا واٹس ایپ", phoneHint: "ملک کے کوڈ کے ساتھ، مثلاً ⁦+966 5x xxx xxxx⁩ یا ⁦+44 7xxx xxxxxx⁩", email: "ای میل", projects: "پروجیکٹس کی تعداد", teamSize: "ٹیم کا سائز", need: "آپ کو کیا چاہیے؟",
     sendQuote: "پیشکش کی درخواست بھیجیں", sendDemo: "ڈیمو کی درخواست بھیجیں", sending: "بھیجی جا رہی ہے...", or: "یا TikTok پر پیغام بھیجیں",
-    done: "آپ کی درخواست پہنچ گئی۔ ہم جلد آپ کے لکھے نمبر پر رابطہ کریں گے۔", privacy: "ہم آپ کا لکھا صرف اس درخواست کے جواب کے لیے استعمال کرتے ہیں اور کسی سے شیئر نہیں کرتے۔",
+    done: "آپ کی درخواست پہنچ گئی۔ ہم جلد آپ کے لکھے نمبر پر رابطہ کریں گے۔",
     errCompany: "کمپنی کا نام لکھیں۔", errName: "اپنا نام لکھیں (کم از کم دو حروف)۔", errPhone: "ملک کے کوڈ کے ساتھ درست موبائل نمبر لکھیں، جیسے ⁦+966 5x xxx xxxx⁩ یا ⁦+44 7xxx xxxxxx⁩۔", errEmail: "درست ای میل لکھیں یا خالی چھوڑیں۔", errProjects: "پروجیکٹس کی تعداد عدد میں لکھیں۔",
     errMany: "کم وقت میں بہت زیادہ درخواستیں۔ دس منٹ بعد کوشش کریں یا TikTok پر پیغام بھیجیں۔", errSend: "آپ کی درخواست ابھی نہیں پہنچی۔ TikTok پر پیغام بھیجیں۔",
   },
