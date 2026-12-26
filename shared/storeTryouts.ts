@@ -19,6 +19,9 @@ export type Tryout = {
   choices?: true;
   /** its frozen version passed the quality thread's hidden check: open to use, free, with no price and refused by the server for sale (SALE_HELD) */
   open?: true;
+  /** on sale at the price the store's database holds for its own id. Only together with its code in TOOL_CODES (server/productTrials.ts), its line in TOOL_SKU and the
+   *  migration that lets the database name it and gives its price: the store then sells it, and its page asks for the purchase before the finished file (data-sale) */
+  sold?: true;
 };
 
 const w = (ar: string, en: string): Words => ({ ar, en });

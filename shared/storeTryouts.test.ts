@@ -6,7 +6,7 @@ import { runInNewContext } from "node:vm";
 import { describe, expect, it } from "vitest";
 import { buildCashflow } from "./investCashflow";
 import { sampleInvestInput } from "./investFeasibility";
-import { OWN_FILE_CLOSED, SALE_HELD, saleOpen, saleOpenSlug, ownFileOpen, STORE_LISTED, toolStaticPath } from "./storeCatalog";
+import { OWN_FILE_CLOSED, SALE_HELD, saleOpen, saleOpenSlug, TOOL_SKU, ownFileOpen, STORE_LISTED, toolStaticPath } from "./storeCatalog";
 import { STORE_PITCHES } from "./storeMarketing";
 import { STAGES } from "./storeStages";
 import { TRYOUT_PAGES, withPageWords } from "./storeTryoutPages";
@@ -324,6 +324,7 @@ type CvLetter = { word: (o: { cv: Cv & { link: string }; lang: "ar" | "en"; look
 type CvTool = { sample: () => { cv: Cv; jobs: Aim[]; now: number; picks: Record<string, string> }; match: (cv: Cv, job: Aim, picks?: Record<string, string>, now?: number) => { shown: string[]; said: string[]; missing: string[]; must: string[]; score: number; rows: { kind: string; line: { id: string; t: Pair } | null; short: boolean; warn: { id: string; word: string }[][] }[] }; wants: (ad: string) => Aim["wants"]; tidy: (line: string, k: 0 | 1) => string | null; holes: (cv: unknown, k: 0 | 1) => { at: string }[]; figures: (s: string) => number[]; fit: (cv: Cv, job: Aim) => Cv; gaps: (cv: Cv, now: number) => { months: number }[]; months: (cv: Cv, now: number) => number };
 
 describe("a finished file is sold only when the store says so", () => {
+  it("a try-out goes on sale only with its code and its price line, never by its own flag alone", () => { expect(TRYOUTS.filter(item => item.sold && (!item.open || !(item.id in TOOL_SKU)))).toEqual([]); });
   // the mark comes from the build alone, out of saleOpen; without it the two tools give everything free, so nothing asks for money while the sale is held
   it("the build marks a tool as sold only out of saleOpen, and the two tools ask for the purchase only with the mark", () => {
     expect(["cv-studio", "exam-builder"].map(saleOpenSlug)).toEqual([false, false]); expect(readFileSync("scripts/build-vercel.mjs", "utf8")).toContain(`saleOpenSlug(slug) ? '$1 data-sale="open"' : "$1"`);
