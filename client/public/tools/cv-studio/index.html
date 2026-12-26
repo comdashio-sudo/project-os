@@ -30,11 +30,12 @@
 .paper[data-look=band]{padding-top:0;overflow:hidden}.paper[data-look=band] .hd{background:var(--a);color:#fff;margin:0 calc(-1*clamp(20px,4.5vw,48px)) 6px;padding:24px clamp(20px,4.5vw,48px)}.paper[data-look=band] .hd :is(h2,.role,.con){color:#fff}
 .paper[data-look=side] .bd{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.3fr);gap:0 26px}.paper[data-look=side] .bd .aside{border-inline-end:1.5px solid #d7e0ea;padding-inline-end:18px}
 @media(max-width:600px){.paper[data-look=side] .bd{grid-template-columns:minmax(0,1fr)}.paper[data-look=side] .bd .aside{border:0;padding:0}}
+.gaps{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:12px}.gaps>li{border:1px solid var(--line);border-radius:var(--r-m);padding:12px 14px;display:grid;gap:8px;border-inline-start:4px solid var(--k)}.gaps>li>b{font-size:16px;line-height:1.5}.gaps dl{margin:0;display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 14px;font-size:15px;line-height:1.6}.gaps dt{color:var(--mut);font-size:14px}.gaps dd{margin:0}.gaps dd q{quotes:none;color:var(--ink2)}.gaps .row button{min-height:44px;font-size:14px}.gaps .row p{margin:0;flex:1 1 100%;font-size:15px}#planV{font-size:18px}#planR{margin-top:14px}
 .want q{display:block;color:var(--ink2);font-size:14px;margin-top:2px;quotes:none}
 .want select{margin-top:6px;font-size:14px;min-height:40px}
-.own{display:grid;gap:14px;margin-bottom:18px}.own>*{min-width:0}#begin{min-height:52px;padding-inline:26px;font-size:17px}[hidden]{display:none!important}#form,#adcard,#filecard,#lettercard{scroll-margin-top:72px}#tones button::before{content:"";display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--dot);border:1.5px solid #fff;margin-inline-end:7px;vertical-align:-2px}
+.own{display:grid;gap:14px;margin-bottom:18px}.own>*{min-width:0}#begin{min-height:52px;padding-inline:26px;font-size:17px}[hidden]{display:none!important}#form,#adcard,#plancard,#filecard,#lettercard{scroll-margin-top:72px}#tones button::before{content:"";display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--dot);border:1.5px solid #fff;margin-inline-end:7px;vertical-align:-2px}
 .top[data-mine] .own{margin-bottom:0}
-@media screen and (min-width:961px){.top[data-mine]{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}.top[data-mine] :is(#form,#adcard){grid-column:1}.top[data-mine] .paperbox{grid-column:2;grid-row:1/span 2;position:sticky;top:var(--stick,76px);max-height:calc(100vh - var(--stick,76px) - 16px);overflow:auto;border-radius:var(--r-m)}.top[data-mine] .when{grid-template-columns:repeat(2,minmax(0,1fr))}}.own .note{margin:0}.own[hidden]{display:none}.own h3{margin:8px 0 0;font-size:17px}
+@media screen and (min-width:961px){.top[data-mine]{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}.top :is(#form,#adcard,#plancard){grid-column:1}.top .paperbox{grid-column:2;grid-row:1/span 3}.top[data-mine] .paperbox{position:sticky;top:var(--stick,76px);max-height:calc(100vh - var(--stick,76px) - 16px);overflow:auto;border-radius:var(--r-m)}.top[data-mine] .when{grid-template-columns:repeat(2,minmax(0,1fr))}}.own .note{margin:0}.own[hidden]{display:none}.own h3{margin:8px 0 0;font-size:17px}
 .own label{display:grid;gap:4px;min-width:0;font-size:13px;color:var(--mut)}
 .own textarea{resize:vertical;min-height:64px;line-height:1.6}
 .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.pair.one{grid-template-columns:minmax(0,1fr)}
@@ -49,7 +50,7 @@
 .lack{color:var(--warn);font-size:14px;margin:8px 0 0;line-height:1.6}.lack:empty{display:none}
 @media(max-width:700px){.pair{grid-template-columns:minmax(0,1fr)}.when{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @page{margin:12mm}
-@media print{body>:not(main):not(#dashio-experimental),main>:not(.top),.top>:not(.paperbox),.paperbox .card>:not(#paper){display:none!important}main,.top,.paperbox,.paperbox .card{display:block!important;margin:0!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important;max-width:none!important}body{background:#fff!important}#paper{box-shadow:none;border-radius:0;padding:0 6mm}#paper[data-look=band] .hd{margin:0 -6mm 6px;-webkit-print-color-adjust:exact;print-color-adjust:exact}#paper [data-hit]{background:none}#paper .sk [data-hit]{border-color:#cbd6e2}#paper .jb li,#paper h3{break-inside:avoid;break-after:auto}#paper h3{break-after:avoid}}
+@media print{:root{color-scheme:light!important}body>:not(main):not(#dashio-experimental),main>:not(.top),.top>:not(.paperbox),.paperbox .card>:not(#paper){display:none!important}main,.top,.paperbox,.paperbox .card{display:block!important;margin:0!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important;max-width:none!important}html,body{background:#fff!important}#paper{font-kerning:none;box-shadow:none;border-radius:0;padding:0 6mm}#paper[data-look=band] .hd{margin:0 -6mm 6px;-webkit-print-color-adjust:exact;print-color-adjust:exact}#paper [data-hit]{background:none}#paper .sk [data-hit]{border-color:#cbd6e2}#paper .jb li,#paper h3{break-inside:avoid;break-after:auto}#paper h3{break-after:avoid}}
 </style>
 </head>
 <body>
@@ -63,6 +64,7 @@
     <section class="card" id="adcard"><h2 id="adH" hidden></h2><p class="lab" id="jobL" data-t="jobL"></p><div class="set" id="jobs"></div><div id="adbox" hidden><label class="lab" for="ad" data-t="adL"></label><textarea class="plain" id="ad" rows="6" style="margin:6px 0 14px;line-height:1.6"></textarea></div><p class="verdict" id="verdict" role="status"></p><div class="ring" aria-hidden="true"><i id="ring"></i></div>
       <ul class="want" id="want"></ul>
       <h2 data-t="chkT" style="margin-top:20px"></h2><ul class="want" id="chk"></ul></section>
+    <section class="card" id="plancard"><h2 id="planH"></h2><p class="verdict" id="planV" role="status"></p><ol class="gaps" id="gaps"></ol><div class="row" id="planR"><button type="button" id="planC"></button></div><p class="note" id="planN" style="margin:10px 0 0"></p></section>
     <div class="paperbox"><section class="card" id="filecard"><h2 id="fileH" hidden></h2><p class="lab" data-t="lookL"></p><div class="set" id="looks" style="margin-bottom:6px"></div><p class="note" data-t="lookS" style="margin:0 0 14px"></p><p class="lab" data-t="colorL"></p><div class="set" id="tones"></div><div id="langbox"><p class="lab" data-t="langL"></p><div class="set" id="langs"></div></div>
       <article class="paper" id="paper"></article>
       <div class="row" style="margin-top:16px"><button type="button" id="word" class="lock" data-t="word"></button><button type="button" id="pdf" class="lock" data-t="pdf"></button><button type="button" id="own" class="lock" data-t="fresh" hidden></button><button type="button" id="reset" data-t="reset"></button></div><p class="lack" id="lack" role="status"></p><p class="note" id="trace"></p></section></div>
@@ -78,6 +80,7 @@
 <script src="../kit/kit.js"></script>
 <script src="../kit/tryout.js"></script>
 <script src="engine.js"></script>
+<script src="plan.js"></script>
 <script src="cvdoc.js"></script>
 <script src="app.js"></script>
 </body>

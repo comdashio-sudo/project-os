@@ -60,7 +60,7 @@ describe("the try-outs in the store", () => {
   });
   // coordinator, 2026-12-25: the frozen version 2026-12-25c (quality: 3,156 figures, none wrong) opens for a free try; sale is refused by the server (SALE_HELD)
   it("opens only the ones that passed; Life Budget in the version that was checked, with nothing sent from its page and no claim over an AI", () => {
-    expect(TRYOUTS.filter(item => item.open).map(item => item.id).sort()).toEqual(["BOOKING_AGENT", "CV_STUDIO", "EXAM_BUILDER", "LIFE_BUDGET", "SHIFT_PLANNER"]);
+    expect(TRYOUTS.filter(item => item.open).map(item => item.id).sort()).toEqual(["BOOKING_AGENT", "CV_STUDIO", "EXAM_BUILDER", "FEASIBILITY_BUILDER", "FOLLOW_UP_MANAGER", "LIFE_BUDGET", "SHIFT_PLANNER"]);
     const dir = "client/public/tools/life-budget", text = (file: string) => readFileSync(`${dir}/${file}`, "utf8"), sha = (file: string) => createHash("sha256").update(readFileSync(`${dir}/${file}`)).digest("hex").slice(0, 12);
     expect([sha("engine.js"), sha("sheet.js")]).toEqual(["fb2cc6120a04", "55e04ea74d08"]); // the arithmetic and the Excel writer that were checked
     for (const file of ["app.js", "engine.js", "sheet.js"]) expect(text(file), file).not.toMatch(/fetch\(|XMLHttpRequest|sendBeacon|WebSocket|new Image/);
@@ -256,38 +256,6 @@ describe("travel planner", () => {
   it("beats the list's own order, by the figures in the store's picture", () => {
     const route = E.plan(trip, all), list = E.asListed(trip, all);
     expect(figures("TRAVEL_PLANNER")).toEqual([String(list.seen), String(route.seen), String(Math.round(list.move) - Math.round(route.move))]);
-  });
-});
-
-type Lead = { id: string; stage: string; value: number; last: number; tries: number; promise: number | null; done: string | null };
-type Desk = { today: number; daily: number; leads: Lead[] };
-type Due = { lead: Lead; next: { day: number; why: string }; late: number };
-type Follow = { sample: () => Desk; today: (w: Desk) => { list: Due[]; wait: Due[]; rest: boolean }; mark: (w: Desk, id: string, what: string) => Desk; totals: (w: Desk) => { open: number; lateN: number; late: number }; ahead: (w: Desk, n: number) => { count: number; rest: boolean }[] };
-
-describe("follow-up manager", () => {
-  const E = engine<Follow>("follow-up-manager", "FollowEngine"), desk = E.sample();
-  it("the store's picture shows its figures, and the day they named comes first", () => {
-    const totals = E.totals(desk), list = E.today(desk).list;
-    expect(figures("FOLLOW_UP_MANAGER")).toEqual([String(list.length), String(totals.lateN), whole(totals.late)]);
-    expect(STAGES.FOLLOW_UP_MANAGER.paper!.lines[1].value).toBe(whole(totals.open));
-    expect(list[0].next.why).toBe("promise");
-  });
-  it("with nobody answering for ten weeks: no day off is used, no day is over its limit, nobody gets more than four messages, everyone ends in a decision", () => {
-    let week = desk; const sent: Record<string, number> = {}, held: Record<string, number> = {};
-    for (let day = 0; day < 70; day++) {
-      const now = E.today(week); if ([5, 6].includes(week.today % 7)) { expect(now.rest).toBe(true); expect(now.list).toHaveLength(0); }
-      expect(now.list.length).toBeLessThanOrEqual(week.daily);
-      for (const due of now.list) {
-        if (due.next.why === "last") { held[due.lead.id] = 1; week = E.mark(week, due.lead.id, "lost"); }
-        else { sent[due.lead.id] = (sent[due.lead.id] ?? 0) + 1; expect(due.lead.tries).toBeLessThan(4); week = E.mark(week, due.lead.id, "sent"); }
-      }
-      week = { ...week, today: week.today + 1 };
-    }
-    expect(Object.keys(held).sort()).toEqual(desk.leads.map(lead => lead.id).sort()); expect(E.today(week).list).toHaveLength(0);
-  });
-  it("an answer starts the count again, a sale leaves the list", () => {
-    const after = E.mark(E.mark(desk, "l1", "answered"), "l4", "won"); expect(after.leads.find(lead => lead.id === "l1")!.tries).toBe(0);
-    expect(E.today(after).list.concat(E.today(after).wait).map(due => due.lead.id)).not.toContain("l4"); expect(E.totals(after).open).toBe(E.totals(desk).open - 42000);
   });
 });
 

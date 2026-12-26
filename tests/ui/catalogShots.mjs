@@ -14,7 +14,7 @@ const { chromium } = require("playwright");
 const BASE_URL = process.env.BASE_URL ?? "http://127.0.0.1:3200";
 const OUT = path.join(process.env.OUT_DIR ?? "./ui-audit-out", "catalog");
 mkdirSync(OUT, { recursive: true });
-const PICTURED = ["exam-builder", "cv-studio", "instant-dashboard", "profit-lens", "shift-planner", "support-agent", "life-budget", "invest", "tsl-docs", "english-coach", "property-simulator", "interview-simulator"];
+const PICTURED = ["feasibility-builder", "follow-up-manager", "exam-builder", "cv-studio", "instant-dashboard", "profit-lens", "shift-planner", "support-agent", "life-budget", "invest", "tsl-docs", "english-coach", "property-simulator", "interview-simulator"];
 // where a «try it» may lead: the tool's own page, the e-invoice month checker, or a try-out that asks for an account first (Collections)
 const OPENS = /^\/(?:tools\/|zero-data-entry\/xml|try\/|login)/;
 const report = [];
