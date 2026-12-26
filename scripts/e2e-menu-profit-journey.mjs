@@ -141,24 +141,17 @@ for (const { label: v, viewport } of SIZES) {
   await context.close();
 }
 
-// ---- Smart Compare 25j (quality passed, coordinator 2026-12-25): open to the buyer's own quotes as a free try, the sale held, its example worked out
+// ---- Smart Compare: closed again to the buyer's own quotes (coordinator, 2026-12-26), the ready example kept, the sale held
 {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: "ar-SA", timezoneId: "Asia/Riyadh" });
   const page = await context.newPage(); page.setDefaultTimeout(20_000);
   const errors = []; page.on("pageerror", error => errors.push(String(error.message).slice(0, 160)));
-  check("Smart Compare: open to the buyer's own quotes and not on sale (shared/storeCatalog.ts)", ownFileOpen("SMART_COMPARE") && !saleOpen("SMART_COMPARE"));
-  await page.goto(`${BASE_URL}/products/smart-compare`);
-  check("Smart Compare page 390: the product page offers the free try and shows the held sale with the price, VAT first", await waitFor(async () => (await page.locator('[data-own-file="held"] [data-held-price]').count()) > 0));
-  // the build opens the page from the catalog (scripts/build-vercel.mjs); this local server serves it as committed, so the journey opens it the same way
-  if (ownFileOpen("SMART_COMPARE")) await page.route(/\/tools\/smart-compare\/(index\.html)?(\?.*)?$/, async route => { const answer = await route.fetch(); await route.fulfill({ response: answer, body: (await answer.text()).replace(/(<html [^>]*?) data-own="closed"/, "$1") }); });
+  check("Smart Compare: closed to the buyer's own quotes and not on sale (shared/storeCatalog.ts)", !ownFileOpen("SMART_COMPARE") && !saleOpen("SMART_COMPARE"));
   await page.goto(`${BASE_URL}/tools/smart-compare/`);
-  check("Smart Compare 390: the page is open to the visitor's own quotes", await waitFor(async () => (await page.locator("html[data-own=closed]").count()) === 0 && await page.locator("#quote").isVisible()));
-  check("Smart Compare 390: the ready example is worked out in the comparison table", await waitFor(async () => (await page.locator("#matrix").innerText()).replace(/\s+/g, " ").length > 40), (await page.locator("#matrix").innerText().catch(() => "")).slice(0, 120));
-  // the Excel library is not part of the first load, and comes when a file is read (made-up quote, two lines that settle by their own arithmetic)
+  check("Smart Compare 390: the page says it is closed to the visitor's own quotes, with the honest line and a way to leave a number", await waitFor(async () => (await page.locator("html[data-own-file=closed]").count()) === 1 && (await page.locator("[data-own-file-note] a[data-cta=own-file-lead]").count()) === 1));
+  check("Smart Compare 390: no way in for the visitor's own quotes (start button, add supplier and file upload hidden, the quote box read-only)", await waitFor(async () => !(await page.locator("#startOwn").isVisible()) && !(await page.locator("#addSup").isVisible()) && await page.locator("#quote").evaluate(el => el.readOnly)));
+  check("Smart Compare 390: the ready example is still worked out in the comparison table", await waitFor(async () => (await page.locator("#matrix").innerText()).replace(/\s+/g, " ").length > 40), (await page.locator("#matrix").innerText().catch(() => "")).slice(0, 120));
   check("Smart Compare 390: the Excel library is not loaded with the page", !(await page.evaluate(() => Boolean(window.XLSX))));
-  const csv = "الصنف,الوحدة,الكمية,سعر الوحدة,الإجمالي\nاسمنت مقاوم 50 كيلو,كيس,100,18.50,1850.00\nحديد تسليح 12 مم,طن,2,2650.00,5300.00\n";
-  await page.locator("#drop input[type=file]").setInputFiles({ name: "supplier.csv", mimeType: "text/csv", buffer: Buffer.from(csv, "utf8") });
-  check("Smart Compare 390: a quote file is read once the library comes, and its lines settle by their own arithmetic", await waitFor(async () => Boolean(await page.evaluate(() => Boolean(window.XLSX))) && /2/.test(await page.locator("#readout").innerText())), (await page.locator("#readout").innerText().catch(() => "")).slice(0, 160));
   check("Smart Compare 390: no page error", errors.length === 0, errors);
   await page.screenshot({ path: path.join(OUT_DIR, "6-smart-compare.png"), fullPage: false });
   await context.close();
