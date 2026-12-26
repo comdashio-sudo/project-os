@@ -72,7 +72,7 @@ for (const lang of ["ar", "en", "ur"]) for (const width of [360, 1440]) {
   await page.screenshot({ path: path.join(OUT, `${lang}-${width}-5-eighty-one-layout.png`) });
   await page.locator('[data-cta="assistant-order"]').click(); await settle();
   const form = page.locator('.sa-order form');
-  await form.locator("input[autocomplete=name]").fill("اختبار داشيو"); await form.locator("input[type=tel]").fill("0500000000");
+  await form.locator("input[autocomplete=name]").fill("اختبار داشيو"); // the number stays empty: it is optional
   await form.locator("input[type=email]").fill("buyer@example.com");
   await form.locator("button[type=submit]").click(); await settle(); await look("6-sent");
   const sent = JSON.stringify(orders.at(-1) ?? null);
