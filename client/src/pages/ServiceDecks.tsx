@@ -39,7 +39,7 @@ export default function ServiceDecks() {
   const [at, setAt] = useState(0);
   const file = (index: number) => `/store/samples/decks/${deck}-${SLIDES[deck][index]}.webp`;
   return (
-    <FlatPage of="PRESENTATIONS" words={t} picture={{ src: "/store/samples/decks/company-04.webp", width: 960, height: 540 }}>
+    <FlatPage of="PRESENTATIONS" words={t} picture={{ src: "/store/samples/decks/company-01.webp", width: 960, height: 540 }}>
       <h2 className="sl-h2">{t.sample}</h2>
       <p className="sl-h2-line">{t.made}</p>
       <div className="fl-deck" data-sample="decks" data-deck={deck}>
