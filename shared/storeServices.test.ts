@@ -38,7 +38,7 @@ describe("the done-for-you services (owner, 2026-12-24)", () => {
   });
 
   it("the AI services: all eight the owner asked for, the branch closing and the three he added on 2026-12-26, each in its true state, with a price only through a service that has an approved one", () => {
-    expect(Object.fromEntries(AI_SERVICES.map(item => [item.id, item.state]))).toEqual({ AI_EMPLOYEE: "open", AI_DOCUMENTS: "open", AI_APPS: "quote", AI_APP_REPAIR: "quote", AI_SITE_TEST: "quote", BRANCH_CLOSING: "soon", AI_ADS: "soon", PRESENTATIONS: "soon", PRODUCT_PICTURES: "soon", CV_WRITING: "soon", AI_SUPPORT: "soon", AI_VISIBILITY: "soon" });
+    expect(Object.fromEntries(AI_SERVICES.map(item => [item.id, item.state]))).toEqual({ AI_EMPLOYEE: "open", AI_DOCUMENTS: "open", AI_APPS: "quote", AI_APP_REPAIR: "quote", AI_SITE_TEST: "quote", BRANCH_CLOSING: "open", AI_ADS: "soon", PRESENTATIONS: "soon", PRODUCT_PICTURES: "soon", CV_WRITING: "soon", AI_SUPPORT: "soon", AI_VISIBILITY: "soon" });
     expect(Object.keys(AI_PAGES).sort()).toEqual(AI_SERVICES.map(item => item.id).sort());
     for (const item of AI_SERVICES) {
       const page = AI_PAGES[item.id];

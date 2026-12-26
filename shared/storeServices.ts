@@ -62,7 +62,7 @@ export const AI_SERVICES: readonly AiService[] = [
   { id: "AI_APPS", state: "quote", name: w("إنشاء تطبيق أو موقع ذكي", "A smart app or website, built for you", "سمارٹ ایپ یا ویب سائٹ کی تیاری") },
   { id: "AI_APP_REPAIR", state: "quote", name: w("إصلاح تطبيق بُني بالذكاء ونشره", "An AI-built app repaired and published", "AI سے بنی ایپ کی مرمت اور اشاعت") },
   { id: "AI_SITE_TEST", state: "quote", name: w("اختبار موقعك أو تطبيقك", "Your website or app tested", "آپ کی ویب سائٹ یا ایپ کی جانچ") },
-  { id: "BRANCH_CLOSING", state: "soon", name: w("إغلاق الفروع في تقرير واحد", "Every branch's closing in one report", "تمام شاخوں کی کلوزنگ ایک رپورٹ میں") },
+  { id: "BRANCH_CLOSING", state: "open", by: ["SMALL_AUTOMATION"], name: w("إغلاق الفروع في تقرير واحد", "Every branch's closing in one report", "تمام شاخوں کی کلوزنگ ایک رپورٹ میں") },
   { id: "AI_ADS", state: "soon", name: w("إعلانات وفيديوهات بالذكاء", "AI ads and videos", "AI اشتہارات اور ویڈیوز") },
   // the owner's order of 2026-12-26 («Cash-In First»): ad videos, PowerPoint and product pictures are among its six lead services; each opens once it wins its
   // comparison with the general tools and has an approved price
@@ -84,7 +84,7 @@ export const serviceOrderPath = (service: Pick<StoreService, "id" | "group">) =>
 export const orderedBy = (hash: string) => STORE_SERVICES.find(service => hash === `#order-${serviceAnchor(service.id)}`) ?? null;
 export const aiServicePath = (service: Pick<AiService, "id">) => `${serviceGroupPath("ai")}#${serviceAnchor(service.id)}`;
 /** The services with a page of their own: a worked sample the buyer can try and open (input beside output). */
-export const SAMPLE_PATHS: Readonly<Record<string, string>> = { DOCS_TO_EXCEL_100: "/services/documents-to-excel", DOCS_TO_EXCEL: "/services/documents-to-excel", EXCEL_DASHBOARD: "/services/sales-dashboard", APPS_SCRIPT_TASK: "/services/invoice-reminders", AI_EMPLOYEE: "/services/invoice-reminders", AI_DOCUMENTS: "/services/documents-to-excel", AI_SITE_TEST: "/services/website-test", AI_APP_REPAIR: "/services/app-repair" };
+export const SAMPLE_PATHS: Readonly<Record<string, string>> = { DOCS_TO_EXCEL_100: "/services/documents-to-excel", DOCS_TO_EXCEL: "/services/documents-to-excel", EXCEL_DASHBOARD: "/services/sales-dashboard", APPS_SCRIPT_TASK: "/services/invoice-reminders", AI_EMPLOYEE: "/services/invoice-reminders", AI_DOCUMENTS: "/services/documents-to-excel", AI_SITE_TEST: "/services/website-test", AI_APP_REPAIR: "/services/app-repair", BRANCH_CLOSING: "/services/branch-closing" };
 /** The monthly match of till, bank and delivery app: an example of SMALL_AUTOMATION on its group's page. */
 export const MONTH_MATCH_PATH = "/services/automation#month-match";
 export const SAMPLE_PAGE_PATHS: readonly string[] = Array.from(new Set(Object.values(SAMPLE_PATHS)));

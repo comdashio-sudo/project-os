@@ -112,6 +112,13 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
   if (await page.locator(".rm-mails li").count() !== 3) fail(at("reminders"), "the first morning does not show its three messages");
   await page.locator("[data-sample=reminders] .dx-tabs button").nth(1).click(); await settle(); await look("reminders-quiet");
   await page.locator("[data-sample=reminders]").screenshot({ path: file("62-reminders-quiet") });
+  // the branches' closing: a figure lights its line, the held file joins once corrected
+  await open("/services/branch-closing"); await look("closing"); await priceFirst("closing"); await still();
+  await page.screenshot({ path: file("65-closing-full"), fullPage: true });
+  await page.locator("[data-sample=branch-closing]").screenshot({ path: file("66-closing") });
+  await page.locator(".bc-fix").click(); await settle(); await look("closing-corrected");
+  if (!/48,240/.test(await page.locator(".bc-sum").innerText())) fail(at("closing"), `the corrected evening reads ${await page.locator(".bc-sum").innerText()}`);
+  await page.locator("[data-sample=branch-closing]").screenshot({ path: file("67-closing-corrected") });
   // the two services on quote: what decides their price and the order button on the first screen
   for (const [index, name] of ["website-test", "app-repair"].entries()) { await open(`/services/${name}`); await look(name); await priceFirst(name); await page.screenshot({ path: file(`${70 + index}-${name}`) }); }
   // a service's older page: open, and one press from the form with the service chosen
@@ -196,7 +203,7 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
   await page.locator("#order").screenshot({ path: file("32-order-sent") });
   // an AI service in development: a notice, not an order
   await open("/services/ai");
-  await page.locator("#branch-closing [data-cta=tell-me]").click(); await page.waitForTimeout(400);
+  await page.locator("#ai-support [data-cta=tell-me]").click(); await page.waitForTimeout(400);
   await still(); await look("ai-tell-me");
   await page.locator("#order").screenshot({ path: file("33-ai-tell-me") });
   await context.close();

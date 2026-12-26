@@ -16,7 +16,7 @@ import { SpeedChoice } from "@/components/store/SpeedChoice";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
 import { AI_SERVICES, SAMPLE_PATHS, SERVICE_GROUPS, SERVICES_PATH, orderedBy, serviceAnchor, serviceById, serviceHalalas, servicePath, servicesOf, type AiService, type ServiceGroupId, type ServiceSpeed, type StoreService } from "@shared/storeServices";
-import { AI_PAGES, GROUP_PAGES, SERVICE_PAGES } from "@shared/storeServicePages";
+import { AI_PAGES, GROUP_PAGES, SERVICE_PAGES, type ServicePage } from "@shared/storeServicePages";
 import React, { useEffect, useRef, useState } from "react";
 import { StoreWay } from "@/components/store/StoreWay";
 import { Link, useLocation, useParams } from "wouter";
@@ -51,10 +51,11 @@ function Scope({ gets, needs }: { gets: Points; needs: Points }) {
   return <div className="sv-cols"><div data-gets=""><h4>{t.gets}</h4>{points(gets)}</div><div data-needs=""><h4>{t.needs}</h4>{points(needs)}</div></div>;
 }
 
-export function ServiceItem({ service, speed, onSpeed, onOrder, worked = true }: { service: StoreService; worked?: boolean; speed: ServiceSpeed; onSpeed: (speed: ServiceSpeed) => void; onOrder: () => void }) {
+/** `scope`: the words of a job sold under this service on a page of its own; its general scope, samples and ways stay on the group's page. */
+export function ServiceItem({ service, speed, onSpeed, onOrder, worked = true, scope }: { service: StoreService; worked?: boolean; scope?: ServicePage; speed: ServiceSpeed; onSpeed: (speed: ServiceSpeed) => void; onOrder: () => void }) {
   const { language } = useLanguage();
   const t = usePageWords();
-  const page = SERVICE_PAGES[service.id];
+  const page = scope ?? SERVICE_PAGES[service.id];
   return (
     <article id={serviceAnchor(service.id)} className="sv-item" data-service-item={service.id}>
       <div>
@@ -70,8 +71,7 @@ export function ServiceItem({ service, speed, onSpeed, onOrder, worked = true }:
         <span>{t.withVatDays}</span>
         <a href="#order" className="sl-btn sl-btn-main" data-cta="order-this" onClick={onOrder}>{t.orderThis}</a>
       </div>
-      <DeliverySample service={service.id} name={service.name[language]} />
-      <ServiceWays service={service.id} />
+      {scope ? null : <><DeliverySample service={service.id} name={service.name[language]} /><ServiceWays service={service.id} /></>}
     </article>
   );
 }
