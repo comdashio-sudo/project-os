@@ -173,6 +173,9 @@ function ItemRow({ item, rows, language }: { item: FrontItem; rows: readonly Row
   );
 }
 
+/** Under the search: the automatic assistant, for a visitor who cannot name what they need (owner, 2026-12-26). */
+const ASSISTANT: Record<Language, readonly [string, string]> = { ar: ["لا تعرف ما يناسبك؟", "اسأل المساعد الآلي"], en: ["Not sure what fits?", "Ask the automatic assistant"], ur: ["معلوم نہیں کیا مناسب ہے؟", "خودکار معاون سے پوچھیں"] };
+
 /** The search box: the problem in the buyer's words, answered in the page itself (shared/storeSearch.ts). */
 export function FrontSearch({ items, rows }: { items: readonly FrontItem[]; rows: readonly Row[] }) {
   const { language } = useLanguage();
@@ -199,6 +202,7 @@ export function FrontSearch({ items, rows }: { items: readonly FrontItem[]; rows
           </> : <p className="sf-results-head">{t.none} <a href="#store-custom" data-cta="search-none" onClick={() => askForTool(query.trim())}>{t.noneAsk}</a></p>}
         </div>
       ) : null}
+      <p className="sf-assistant">{ASSISTANT[language][0]} <Link href="/assistant" data-cta="assistant">{ASSISTANT[language][1]}</Link></p>
     </div>
   );
 }

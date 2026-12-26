@@ -145,7 +145,6 @@ export function ServicesSection() {
         <div><h2 id="services-title" className="sl-h2">{t.title}</h2><p className="sl-h2-line">{t.line}</p></div>
         <Link href={`${SERVICES_PATH}#order`} className="sl-btn sl-btn-main" data-cta="order-service">{t.order}</Link>
       </div>
-      <AssistantLink />
       <ServiceFacts />
       <LeadServices />
       <h3 className="sv-all">{t.everything}</h3>
