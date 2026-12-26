@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { OutgoingMail } from "./_core/auth/mailer";
 import { useMailerForTests } from "./emailNotifications";
-import { buildLeadConfirmation, newLeadRef, resetConfirmationLimitsForTests } from "./leadConfirmation";
+import { buildLeadConfirmation, newLeadRef, replyAddress, resetConfirmationLimitsForTests } from "./leadConfirmation";
 import { resetStoreLeadLimitsForTests, storeLeadInput, submitStoreLead } from "./storeLeads";
 
 // Owner's order 2026-12-26: an immediate automatic answer to each store request, which can never be used to write to a stranger in our name.
@@ -34,8 +34,8 @@ describe("the automatic confirmation of a store request", () => {
   it("repeats nothing the visitor typed, so nobody can send their own words or link to a stranger through us", async () => {
     await submitStoreLead(lead, "198.51.100.2", env);
     for (const part of [toBuyer()[0].subject, toBuyer()[0].text, toBuyer()[0].html]) expect(part).not.toMatch(/spam|اشترِ|500000101|عميل/);
-    // the only address in it is the store's own
-    expect(toBuyer()[0].text.match(/https?:\/\/\S+/g)).toEqual(["https://dashio.tasleemsa.com/services"]);
+    expect(toBuyer()[0].text).not.toMatch(/https?:/);
+    expect(toBuyer()[0].replyTo).toBe("sales@mail.tasleemsa.com");
   });
 
   it("writes to one address at most twice a day, and from one source three times an hour, while every request still arrives", async () => {
@@ -73,9 +73,12 @@ describe("the automatic confirmation of a store request", () => {
       expect(mail.html).toContain(`lang="${language}"`);
       if (language === "en") expect(mail.text + mail.html).not.toMatch(/[\u0600-\u06FF]/);
     }
-    const en = (read: boolean) => buildLeadConfirmation({ ref: "D-1", product: "P6_SMALL", language: "en" }, "a@example.com", [], read).text;
-    expect(en(false)).toContain("do not read replies");
-    expect(en(true)).not.toContain("do not read replies");
+    const en = (replyTo: string | null) => buildLeadConfirmation({ ref: "D-1", product: "P6_SMALL", language: "en" }, "a@example.com", [], replyTo);
+    expect(en(null).text).toContain("do not read replies");
+    expect(en(null).text).toContain("https://dashio.tasleemsa.com/services");
+    expect(en("r@example.com").text).toContain("Reply to this message");
+    expect(en("r@example.com").text).not.toContain("do not read replies");
+    expect([{}, { STORE_REPLY_TO: "Other@Example.com" }, { STORE_REPLY_TO: "off" }, { STORE_REPLY_TO: "a@b.com, c@d.com" }].map(env => replyAddress(env as NodeJS.ProcessEnv))).toEqual(["sales@mail.tasleemsa.com", "other@example.com", null, "sales@mail.tasleemsa.com"]);
   });
 
   it("dates the number by Riyadh's day", () => { expect(newLeadRef(new Date("2026-12-26T21:30:00Z"))).toMatch(/^D-261227-/); });

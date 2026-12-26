@@ -18,10 +18,12 @@ export const STORE_LEAD_GENERAL = "STORE";
 
 export const storeLeadInput = z.object({
   name: z.string().trim().min(2).max(80),
-  phone: z.string().trim().min(8).max(24),
+  // the store's general request leaves a number; an order for a done-for-you service leaves an e-mail address, where we answer and where the files come from, and a
+  // number only if the buyer wants to. One of the two must be there (submitStoreLead).
+  phone: z.union([z.literal(""), z.string().trim().min(8).max(24)]).optional().default(""),
+  email: z.union([z.literal(""), z.string().trim().email().max(200)]).optional().default(""),
   product: z.string().regex(/^[A-Z0-9_-]{2,40}$/),
   message: z.string().trim().max(500).optional().default(""),
-  email: z.union([z.literal(""), z.string().trim().email().max(200)]).optional().default(""), // optional: where the automatic confirmation goes (server/leadConfirmation.ts)
   speed: z.enum(["normal", "urgent"]).optional(), // a done-for-you service's speed; its price is worked out here, never taken from the page
   language: z.enum(["ar", "en", "ur"]).default("ar"),
   page: z.string().max(200).regex(/^\/[A-Za-z0-9/_-]*$/).optional(),
@@ -55,7 +57,7 @@ type PriceRows = Parameters<typeof speedHalalas>[2];
 const riyals = (halalas: number) => `${halalas % 100 ? (halalas / 100).toFixed(2) : halalas / 100} ريال`;
 const SPEED_LABEL: Record<ServiceSpeed, string> = { normal: "عادي", urgent: "مستعجل" };
 
-export function buildLeadEmail(lead: { name: string; phone: string; product: string; message: string; language: string; page?: string; speed?: ServiceSpeed; post?: unknown; ref?: string; email?: string }, to: string, at: Date, rows: PriceRows = []) {
+export function buildLeadEmail(lead: { name: string; phone?: string | null; email?: string; product: string; message: string; language: string; page?: string; speed?: ServiceSpeed; post?: unknown; ref?: string }, to: string, at: Date, rows: PriceRows = []) {
   // the product's own Arabic name and its code (coordinator's buyer check 2026-12-23: a request from a try-out page arrived as «المتجر عموماً»)
   // a done-for-you service (owner, 2026-12-24, /services) by its Arabic name, the chosen speed first; the price and days of that speed follow, so the answer
   // can be written from the mail. An AI service on quote has no price to state, and one in development only wants to be told when it opens.
@@ -68,8 +70,8 @@ export function buildLeadEmail(lead: { name: string; phone: string; product: str
   const lines = [
     lead.ref ? `رقم الطلب: ${lead.ref}` : "",
     `الاسم: ${lead.name}`,
-    `الجوال أو واتساب: +${lead.phone}`,
     lead.email ? `البريد: ${lead.email}` : "",
+    lead.phone ? `الجوال${lead.email ? "" : " أو واتساب"}: +${lead.phone}` : "",
     `المنتج: ${product}`,
     service ? `السرعة: ${SPEED_LABEL[speed]}` : "",
     service ? `السعر المعتمد: ${riyals(price)} قبل الضريبة، و${riyals(price + Math.round((price * 15) / 100))} شامل الضريبة، والمدة ${workingDays(speedDays(service, speed), "ar")} من الدفع واكتمال الملفات` : "",
@@ -80,8 +82,10 @@ export function buildLeadEmail(lead: { name: string; phone: string; product: str
     `الوقت: ${at.toISOString()}`,
     lead.message ? `رسالته: ${lead.message}` : "رسالته: (لم يكتب رسالة)",
   ].filter(Boolean);
-  const text = `${lines.join("\n")}\n\nواتساب: https://wa.me/${lead.phone}`;
-  const html = `<div dir="rtl" style="font-family:Arial,sans-serif;font-size:15px;line-height:1.7">${lines.map(line => `<p style="margin:0 0 6px">${escapeHtml(line)}</p>`).join("")}<p style="margin:12px 0 0"><a href="https://wa.me/${lead.phone}">افتح المحادثة في واتساب</a></p></div>`;
+  // where to answer: the address when there is one (an order for a done-for-you service is answered by e-mail), else the chat with the number
+  const answer = lead.email ? { href: `mailto:${lead.email}`, label: "رد بالبريد" } : { href: `https://wa.me/${lead.phone}`, label: "افتح المحادثة في واتساب" };
+  const text = `${lines.join("\n")}\n\n${lead.email ? `الرد: ${lead.email}` : `واتساب: ${answer.href}`}`;
+  const html = `<div dir="rtl" style="font-family:Arial,sans-serif;font-size:15px;line-height:1.7">${lines.map(line => `<p style="margin:0 0 6px">${escapeHtml(line)}</p>`).join("")}<p style="margin:12px 0 0"><a href="${escapeHtml(answer.href)}">${answer.label}</a></p></div>`;
   return { to, subject, text, html };
 }
 
@@ -102,10 +106,11 @@ export async function submitStoreLead(raw: StoreLeadInput, address: string, env:
   if (input.website) return { received: true, ref, mailed: Boolean(email) };
   const key = address || "unknown";
   if (!limiter.perAddress.hit(key) || !limiter.overall.hit("all")) throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: "PROJECT_OS_STORE_LEAD_TOO_MANY" });
-  const phone = normalizeLeadPhone(input.phone);
-  if (!phone) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_STORE_LEAD_BAD_PHONE" });
+  const phone = input.phone ? normalizeLeadPhone(input.phone) : null;
+  // a number that is not one is refused, and so is a request that leaves neither a number nor an address
+  if (input.phone ? !phone : !input.email) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_STORE_LEAD_BAD_PHONE" });
   const rows = await priceRowsFor(input.product);
-  await sendToOwner(to => buildLeadEmail({ name: input.name, phone, product: input.product, message: input.message, language: input.language, page: input.page, speed: input.speed, post, ref, email }, to, now, rows), env, "lead");
+  await sendToOwner(to => buildLeadEmail({ name: input.name, phone, email, product: input.product, message: input.message, language: input.language, page: input.page, speed: input.speed, post, ref }, to, now, rows), env, "lead");
   // only after the request has reached the store: the visitor is never told «we received it» for one that did not arrive
   const mailed = await sendLeadConfirmation({ ref, product: input.product, speed: input.speed, language: input.language, email }, key, mailerFromEnv(), rows, env);
   return { received: true, ref, mailed };

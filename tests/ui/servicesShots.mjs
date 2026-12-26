@@ -146,15 +146,15 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
     await page.screenshot({ path: file(`34-missing-${step}`) });
     return box;
   };
-  const order = "[data-order=form]", name = "input[autocomplete=name]", tel = "input[type=tel]", number = "+966 50 000 0000";
+  const order = "[data-order=form]", name = "input[autocomplete=name]", tel = "input[type=tel]", mail = "input[type=email]", number = "+966 50 000 0000";
   await open("/services/documents-to-excel");
-  await missing("order-name", order, "name"); await page.locator(`${order} ${name}`).fill("Ahmed"); await missing("order-phone", order, "tel");
+  await missing("order-name", order, "name"); await page.locator(`${order} ${name}`).fill("Ahmed"); await missing("order-email", order, "email");
   await open("/services"); // the list page, where the service is the one left to choose
-  await page.locator(`${order} ${name}`).fill("Ahmed"); await page.locator(`${order} ${tel}`).fill(number); await missing("order-service", order, "combobox");
+  await page.locator(`${order} ${name}`).fill("Ahmed"); await page.locator(`${order} ${mail}`).fill("ahmed@example.com"); await missing("order-service", order, "combobox");
   for (const [where, path] of [["store", "/products"], ["product", "/products/zero-data-entry"]]) {
     await open(path);
     const box = await missing(`${where}-name`, "[data-lead-form]", "name");
-    if (box) { await box.locator(name).fill("Ahmed"); await missing(`${where}-phone`, "[data-lead-form]", "tel"); }
+    if (box) { await box.locator(name).fill("Ahmed"); await missing(`${where}-email`, "[data-lead-form]", "email"); }
   }
   const quote = "[data-section=quote] .sl-lead-form";
   await open("/for-companies");
@@ -181,7 +181,7 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
   await page.screenshot({ path: file("30-order-list") });
   await page.keyboard.press("Escape"); await page.waitForTimeout(200);
   await page.locator("[data-order=form] input[autocomplete=name]").fill(names[lang]);
-  await page.locator("[data-order=form] input[type=tel]").fill("+966 50 000 0000");
+  await page.locator("[data-order=form] input[type=email]").fill("ahmed@example.com");
   await page.locator("[data-order=form] textarea").fill(needs[lang]);
   await page.mouse.move(0, 0); /* not under the send button: it would be measured in its hover colour */ await still(); await settle(); await look("order");
   await page.locator("#order").screenshot({ path: file("31-order-form") });
