@@ -20,6 +20,7 @@ import ServiceDocuments from "@/pages/ServiceDocuments";
 import ServiceAppRepair from "@/pages/ServiceAppRepair";
 import ServiceSiteTest from "@/pages/ServiceSiteTest";
 import Services from "@/pages/Services";
+import StoreAssistant from "@/pages/StoreAssistant";
 import StorePolicies from "@/pages/StorePolicies";
 import { PlatformLanding } from "@/pages/Home";
 import { buildOffers, offerPath } from "@/components/store/offers";
@@ -65,7 +66,7 @@ export function renderStorePage(path: string, seed: StoreSeed | null = null, lan
       <QueryClientProvider client={queryClient}>
         <LanguageProvider drawnIn={language}>
           <Router ssrPath={path}>
-            <Switch><Route path="/products" component={Products} /><Route path="/products/:code" component={ProductDetail} /><Route path="/for-companies" component={ForCompanies} /><Route path="/dashio" component={PlatformLanding} /><Route path="/policies" component={StorePolicies} /><Route path="/services" component={Services} /><Route path="/services/documents-to-excel" component={ServiceDocuments} /><Route path="/services/sales-dashboard" component={ServiceDashboard} /><Route path="/services/invoice-reminders" component={ServiceAutomation} /><Route path="/services/website-test" component={ServiceSiteTest} /><Route path="/services/app-repair" component={ServiceAppRepair} /><Route path="/services/:group" component={Services} /></Switch>
+            <Switch><Route path="/products" component={Products} /><Route path="/products/:code" component={ProductDetail} /><Route path="/for-companies" component={ForCompanies} /><Route path="/dashio" component={PlatformLanding} /><Route path="/policies" component={StorePolicies} /><Route path="/assistant" component={StoreAssistant} /><Route path="/services" component={Services} /><Route path="/services/documents-to-excel" component={ServiceDocuments} /><Route path="/services/sales-dashboard" component={ServiceDashboard} /><Route path="/services/invoice-reminders" component={ServiceAutomation} /><Route path="/services/website-test" component={ServiceSiteTest} /><Route path="/services/app-repair" component={ServiceAppRepair} /><Route path="/services/:group" component={Services} /></Switch>
           </Router>
         </LanguageProvider>
       </QueryClientProvider>
@@ -96,6 +97,7 @@ export function storeSeoPages(storefront: { items?: readonly SeedPrice[] } | nul
   const pages: SeoPage[] = [
     { path: "/", slug: null, seo: STORE_PAGE_SEO["/"], kind: "website", state: "open", prices: [], image: null },
     { path: "/policies", slug: null, seo: STORE_PAGE_SEO["/policies"], kind: "website", state: "open", prices: [], image: null },
+    { path: "/assistant", slug: null, seo: STORE_PAGE_SEO["/assistant"], kind: "website", state: "open", prices: [], image: null },
     // the done-for-you services (owner, 2026-12-24): the six groups and a page for each
     ...[SERVICES_PATH, ...SERVICE_GROUPS.map(group => serviceGroupPath(group.id)), ...SAMPLE_PAGE_PATHS].map((path): SeoPage => ({ path, slug: null, seo: SERVICE_PAGE_SEO[path], kind: "website", state: "open", prices: [], image: null })),
   ];

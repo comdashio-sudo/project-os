@@ -18,7 +18,8 @@ import { useFirstMissing } from "./useFirstMissing";
 // e-mail to the owner at once, server/storeLeads.ts), with the service's code. No file and no payment here: the scope is agreed in writing first, then the
 // payment is by bank transfer, for the services only and until Moyasar works (owner, 2026-12-25 «نعم، للخدمات فقط»); no account number is shown. We answer within one business day, as the store's policies say. The buyer picks the speed here too. An AI
 // service on quote is asked for in the same form without a price, and one in development leaves a number to be told when it opens, nothing more.
-export function ServiceOrderForm({ service, onService, speed, onSpeed }: { service: string | null; onService: (id: string) => void; speed: ServiceSpeed; onSpeed: (speed: ServiceSpeed) => void }) {
+// `initialNeed`: what the visitor already told the store's assistant (pages/StoreAssistant.tsx), so the form opens with it written and they add nothing twice.
+export function ServiceOrderForm({ service, onService, speed, onSpeed, initialNeed = "" }: { service: string | null; onService: (id: string) => void; speed: ServiceSpeed; onSpeed: (speed: ServiceSpeed) => void; initialNeed?: string }) {
   const { language } = useLanguage();
   const [location] = useLocation();
   const rows = useServiceRows();
@@ -30,7 +31,7 @@ export function ServiceOrderForm({ service, onService, speed, onSpeed }: { servi
   });
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
-  const [need, setNeed] = useState("");
+  const [need, setNeed] = useState(initialNeed);
   const [website, setWebsite] = useState("");
   // the keys of the errors, not their words, so an error follows a language switch
   const [errors, setErrors] = useState<{ name?: "errName"; phone?: "errPhone"; service?: "errService" }>({});

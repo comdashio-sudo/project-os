@@ -1,4 +1,5 @@
 import { useLanguage } from "@/contexts/LanguageContext";
+import { pickLanguage } from "@/lib/language";
 import { trpc } from "@/lib/trpc";
 import { forBuyers } from "@shared/storeCatalog";
 import { AI_SERVICES, aiServiceById, aiServicePath, LEAD_SERVICES, SERVICE_GROUPS, SERVICE_SPEEDS, SERVICES_PATH, STORE_SERVICES, serviceById, serviceGroupPath, serviceHalalas, servicePath, servicesOf, speedDays, speedHalalas, workingDays, type AiState, type ServiceGroupId, type ServiceSpeed, type StoreService } from "@shared/storeServices";
@@ -126,6 +127,15 @@ export function ServicesLink() {
   return <a href="#services" className="sv-hero-link" data-cta="hero-services-phone">{t.title}{language === "en" ? ", " : "، "}{language === "ur" ? `${price} ${t.from}` : `${t.from} ${price}`} {t.beforeVat}<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 4.5l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg></a>;
 }
 
+/** To the automatic sales assistant (owner, 2026-12-26), for a visitor who does not know which service fits. */
+export function AssistantLink() {
+  const { language } = useLanguage();
+  const [ask, go] = pickLanguage(language, {
+    ar: ["لا تعرف أي خدمة تناسبك؟", "اسأل المساعد الآلي"], en: ["Not sure which service fits?", "Ask the automatic assistant"], ur: ["معلوم نہیں کون سی سروس مناسب ہے؟", "خودکار معاون سے پوچھیں"],
+  });
+  return <p className="sv-ask">{ask} <Link href="/assistant" data-cta="assistant">{go}</Link></p>;
+}
+
 export function ServicesSection() {
   const { language } = useLanguage();
   const t = serviceWords(language);
@@ -135,6 +145,7 @@ export function ServicesSection() {
         <div><h2 id="services-title" className="sl-h2">{t.title}</h2><p className="sl-h2-line">{t.line}</p></div>
         <Link href={`${SERVICES_PATH}#order`} className="sl-btn sl-btn-main" data-cta="order-service">{t.order}</Link>
       </div>
+      <AssistantLink />
       <ServiceFacts />
       <LeadServices />
       <h3 className="sv-all">{t.everything}</h3>

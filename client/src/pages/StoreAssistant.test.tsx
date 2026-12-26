@@ -1,0 +1,94 @@
+// @vitest-environment jsdom
+import React from "react";
+import { cleanup, fireEvent, render } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+const state = vi.hoisted(() => ({ language: "ar" as "ar" | "en" | "ur", sent: [] as Record<string, unknown>[] }));
+vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: state.language, isArabic: state.language === "ar" }) }));
+vi.mock("@/components/LanguageToggle", () => ({ LanguageToggle: () => <button type="button">Language</button> }));
+vi.mock("wouter", () => ({ Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a>, useParams: () => ({}), useLocation: () => ["/assistant", vi.fn()] }));
+vi.mock("@/lib/trpc", () => ({ trpc: { storeCommerce: { storefront: { useQuery: () => ({ data: { items: [] }, isError: false }) }, lead: { useMutation: () => ({ mutate: (input: Record<string, unknown>) => { state.sent.push(input); }, isPending: false, isSuccess: false, error: null }) } } } }));
+import StoreAssistant from "./StoreAssistant";
+
+afterEach(() => { cleanup(); state.language = "ar"; state.sent = []; window.history.replaceState(null, "", "/"); });
+const open = (address = "/assistant") => { window.history.replaceState(null, "", address); return render(<StoreAssistant />).container; };
+const tap = (box: HTMLElement, choice: string) => fireEvent.click(box.querySelector(`[data-choice="${choice}"]`)!);
+const write = (box: HTMLElement, words: string) => { const field = box.querySelector<HTMLInputElement>(".sa-box input")!; fireEvent.change(field, { target: { value: words } }); fireEvent.submit(field.form!); };
+const result = (box: HTMLElement) => box.querySelector<HTMLElement>("[data-result]");
+const answerAll = (box: HTMLElement) => { for (let n = 0; n < 4 && !result(box); n++) fireEvent.click(box.querySelector(".sa-chips [data-choice]")!); };
+
+describe("the store's automatic sales assistant (owner, 2026-12-26)", () => {
+  it("says it is automatic and not a person before the first question, and its first answers are links that work before the app starts", () => {
+    const box = open();
+    expect(box.querySelectorAll("h1")).toHaveLength(1);
+    expect(box.querySelector(".sa-about")?.textContent).toMatch(/مساعد آلي.*وليس شخصاً/);
+    expect(Array.from(box.querySelectorAll(".sa-chips a")).every(link => link.getAttribute("href")?.startsWith("/assistant?need="))).toBe(true);
+  });
+
+  it("taps lead to one service with both speeds, then to its own form with the answers already written", () => {
+    const box = open();
+    tap(box, "docs");
+    answerAll(box);
+    expect(result(box)?.dataset.result).toBe("order");
+    expect(box.querySelectorAll("[data-price] [data-speed]")).toHaveLength(2);
+    expect(box.querySelector('[data-section="order"]')).toBeNull();
+    fireEvent.click(box.querySelector('[data-cta="assistant-order"]')!);
+    const need = box.querySelector<HTMLTextAreaElement>('[data-section="order"] textarea')!;
+    expect(need.value.length).toBeGreaterThan(10);
+    expect(state.sent).toEqual([]); // nothing leaves the page before the visitor sends it
+  });
+
+  it("their own words lead to the same place, and stay in the order", () => {
+    const box = open();
+    write(box, "عندي 80 فاتورة pdf ابغاها في اكسل");
+    answerAll(box);
+    expect(result(box)?.dataset.item).toMatch(/^DOCS_TO_EXCEL/);
+    fireEvent.click(box.querySelector('[data-cta="assistant-order"]')!);
+    expect(box.querySelector<HTMLTextAreaElement>('[data-section="order"] textarea')!.value).toContain("عندي 80 فاتورة pdf ابغاها في اكسل");
+  });
+
+  it("promises no discount, asks for no money now, and never calls itself a person", () => {
+    const box = open();
+    write(box, "فيه خصم؟");
+    expect(box.querySelector('[role="log"]')?.textContent).toContain("ولا الوعد بخصم");
+    write(box, "كيف أدفع؟");
+    expect(box.querySelector('[role="log"]')?.textContent).toContain("لا تدفع شيئاً الآن");
+    write(box, "هل أنت روبوت؟");
+    expect(box.querySelector('[role="log"]')?.textContent).toContain("ولست شخصاً");
+  });
+
+  it("what it does not understand is asked again, then goes to us as one message with everything they wrote", () => {
+    const box = open();
+    write(box, "أحتاج ترجمة عقد قديم");
+    expect(result(box)).toBeNull();
+    tap(box, "as-written");
+    expect(result(box)?.dataset.result).toBe("custom");
+    expect(box.querySelector<HTMLTextAreaElement>('[data-lead-form="STORE"] textarea')!.value).toContain("أحتاج ترجمة عقد قديم");
+  });
+
+  it("a service that is not open shows no price, says what it waits for, and offers to tell them", () => {
+    const box = open();
+    write(box, "أبي فيديو إعلاني لمطعمي");
+    expect(result(box)?.dataset.result).toBe("soon");
+    expect(result(box)?.textContent).not.toMatch(/ريال|SAR/);
+    expect(box.querySelector('[data-cta="assistant-order"]')?.textContent).toBe("أخبرني حين تُفتح");
+  });
+
+  it("a link from a ready reply opens on its need, and starting again clears everything", () => {
+    const box = open("/assistant?need=docs");
+    expect(box.querySelector(".sa-chips")?.getAttribute("data-question")).toBe("docs-size");
+    tap(box, "100");
+    fireEvent.click(box.querySelector(`[data-cta="assistant-again"]`)!);
+    expect(box.querySelector(".sa-chips")?.getAttribute("data-question")).toBe("need");
+    cleanup();
+    expect(open("/assistant?need=constructor").querySelector(".sa-chips a")).not.toBeNull();
+  });
+
+  it("no Arabic on the English page, from the first question to the order", () => {
+    state.language = "en";
+    const box = open();
+    write(box, "I have invoices to put in Excel");
+    answerAll(box);
+    expect(box.querySelector("main")?.textContent).not.toMatch(/[\u0600-\u06FF]/);
+  });
+});
