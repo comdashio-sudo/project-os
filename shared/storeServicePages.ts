@@ -108,7 +108,7 @@ export const SERVICE_PAGES: Record<string, ServicePage> = {
   },
   EXCEL_DASHBOARD: {
     purpose: w("لمن لا يستعمل Power BI: اللوحة داخل الملف الذي يعرفه فريقك.", "For teams without Power BI: the dashboard lives inside the file your team knows.", "ان ٹیموں کے لیے جو Power BI استعمال نہیں کرتیں: ڈیش بورڈ اسی فائل میں جسے آپ کی ٹیم جانتی ہے۔"),
-    gets: [w("مؤشرات ورسوم داخل ملف Excel أو Google Sheets", "Indicators and charts inside an Excel or Google Sheets file", "Excel یا Google Sheets فائل میں اشاریے اور چارٹ"), w("فلاتر تغيّر الأرقام والرسوم معاً", "Filters that change the figures and charts together", "فلٹرز جو اعداد اور چارٹ ایک ساتھ بدلتے ہیں")],
+    gets: [w("مؤشرات ورسوم داخل ملف Excel", "Indicators and charts inside an Excel file", "Excel فائل میں اشاریے اور چارٹ"), w("فلاتر تغيّر الأرقام والرسوم معاً", "Filters that change the figures and charts together", "فلٹرز جو اعداد اور چارٹ ایک ساتھ بدلتے ہیں")],
     needs: [w("ملف البيانات الحالي", "Your current data file", "موجودہ ڈیٹا فائل"), w("المؤشرات المطلوبة", "The indicators you need", "مطلوبہ اشاریے")],
     outside: w("ربط الملف بأنظمة أخرى.", "Connecting the file to other systems.", "فائل کو دوسرے سسٹمز سے جوڑنا۔"),
   },
