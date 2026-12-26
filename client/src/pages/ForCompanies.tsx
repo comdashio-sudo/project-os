@@ -74,15 +74,15 @@ export default function ForCompanies() {
     const next = {
       company: fields.company.trim().length < 2 ? ("errCompany" as const) : undefined,
       name: fields.name.trim().length < 2 ? ("errName" as const) : undefined,
-      phone: /^\d{8,15}$/.test(digits) ? undefined : ("errPhone" as const),
-      email: fields.email.trim() === "" || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fields.email.trim()) ? undefined : ("errEmail" as const),
+      email: /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(fields.email.trim()) ? undefined : ("errEmail" as const),
+      phone: !fields.phone.trim() || /^\d{8,15}$/.test(digits) ? undefined : ("errPhone" as const),
       projects: projects === undefined || (Number.isInteger(projects) && projects >= 0 && projects <= 10_000) ? undefined : ("errProjects" as const),
     };
     setErrors(next);
     if (Object.values(next).some(Boolean)) return;
-    quote.mutate({ platform, intent: kind, company: fields.company.trim(), name: fields.name.trim(), role: fields.role.trim(), phone: latinDigits(fields.phone).trim(), email: fields.email.trim(), teamSize, projects, need: fields.need.trim(), language: lang, page: FOR_COMPANIES_PATH, website: fields.website }, { onSuccess: () => { done.current = true; } });
+    quote.mutate({ platform, intent: kind, company: fields.company.trim(), name: fields.name.trim(), role: fields.role.trim(), email: fields.email.trim(), ...(fields.phone.trim() ? { phone: latinDigits(fields.phone).trim() } : {}), teamSize, projects, need: fields.need.trim(), language: lang, page: FOR_COMPANIES_PATH, website: fields.website }, { onSuccess: () => { done.current = true; } });
   };
-  const failure = quote.error ? (quote.error.message.includes("TOO_MANY") ? t.errMany : quote.error.message.includes("BAD_PHONE") ? t.errPhone : t.errSend) : null;
+  const failure = quote.error ? (quote.error.message.includes("TOO_MANY") ? t.errMany : quote.error.message.includes("BAD_PHONE") ? t.errPhone : /email/i.test(quote.error.message) ? t.errEmail : t.errSend) : null;
   const check = <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 9.5l4 4 8-9" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 
   return (
@@ -139,8 +139,8 @@ export default function ForCompanies() {
                     <Field label={t.company} required error={errors.company ? t[errors.company] : undefined}>{props => <TextInput {...props} autoComplete="organization" maxLength={120} value={fields.company} onChange={set("company")} />}</Field>
                     <Field label={t.name} required error={errors.name ? t[errors.name] : undefined}>{props => <TextInput {...props} autoComplete="name" maxLength={80} value={fields.name} onChange={set("name")} />}</Field>
                     <Field label={t.role} optional>{props => <TextInput {...props} autoComplete="organization-title" maxLength={80} value={fields.role} onChange={set("role")} />}</Field>
-                    <Field label={t.phone} hint={t.phoneHint} required error={errors.phone ? t[errors.phone] : undefined}>{props => <TextInput {...props} type="tel" inputMode="tel" autoComplete="tel" dir="ltr" maxLength={24} value={fields.phone} onChange={set("phone")} />}</Field>
-                    <Field label={t.email} optional error={errors.email ? t[errors.email] : undefined}>{props => <TextInput {...props} type="email" autoComplete="email" dir="ltr" maxLength={200} value={fields.email} onChange={set("email")} />}</Field>
+                    <Field label={t.email} hint={t.emailHint} required error={errors.email ? t[errors.email] : undefined}>{props => <TextInput {...props} type="email" autoComplete="email" dir="ltr" maxLength={200} value={fields.email} onChange={set("email")} />}</Field>
+                    <Field label={t.phone} hint={t.phoneHint} optional error={errors.phone ? t[errors.phone] : undefined}>{props => <TextInput {...props} type="tel" inputMode="tel" autoComplete="tel" dir="ltr" maxLength={24} value={fields.phone} onChange={set("phone")} />}</Field>
                     <Field label={t.projects} optional error={errors.projects ? t[errors.projects] : undefined}>{props => <TextInput {...props} inputMode="numeric" dir="ltr" maxLength={5} value={fields.projects} onChange={set("projects")} />}</Field>
                   </div>
                   <Segmented label={t.teamSize} value={teamSize} onValueChange={value => { started.current = true; setTeamSize(value as TeamSize); }} layout="grid" columns={4} options={(["1-10", "11-50", "51-200", "200+"] as const).map(value => ({ value, label: value }))} />
@@ -175,12 +175,12 @@ const WORDS = {
         prices: [["باقة التسليمات", "4,000 ريال شهرياً، وللمؤسسين 2,000", "شامل الضريبة 4,600، وللمؤسسين 2,300"], ["باقة التحكم", "6,000 ريال شهرياً، وللمؤسسين 3,000", "شامل الضريبة 6,900، وللمؤسسين 3,450"], ["باقة المستخلصات", "9,000 ريال شهرياً، وللمؤسسين 4,500", "شامل الضريبة 10,350، وللمؤسسين 5,175"], ["التأسيس، مرة واحدة", "10,000 ريال، وللمستخلصات 15,000", "شامل الضريبة 11,500، وللمستخلصات 17,250"], ["Money، قيد الاختبار ولا يُباع بعد", "99 ريالاً شهرياً للمشروع، أو 45 ريالاً للمستخلص", "قبل الضريبة. شامل الضريبة 113.85، أو 51.75"]], priceNote: "أسعار الباقات لمشروع من 51 إلى 200 وحدة، قبل ضريبة القيمة المضافة 15%. سعر المؤسسين نصف السعر لأول 12 شهراً، لعشرة مقاعد، وينتهي في 31 ديسمبر 2026. بقية الأحجام والشروط على موقع تسليم." },
     ],
     howTitle: "كيف يُسعَّر اشتراك شركتك", how: [["أخبرنا عن شركتك", "عدد المشاريع والفريق وما تحتاجه، في دقيقتين."], ["نرسل لك العرض", "سعراً مكتوباً على قدر مشاريعك، مع عرض توضيحي إن أردت."], ["نفعّل منصتك", "بعد الاتفاق، ونهيّئ مشروعك الأول معك."]] as [string, string][],
-    formTitle: "اطلب عرض سعر أو عرضاً توضيحياً", formLine: "نتواصل معك على واتساب أو بالاتصال، خلال يوم عمل.",
+    formTitle: "اطلب عرض سعر أو عرضاً توضيحياً", formLine: "نرد عليك بالبريد خلال يوم عمل واحد.",
     platformLabel: "المنصة", dashio: "داشيو", tasleem: "تسليم", both: "كلاهما", kindLabel: "تريد", kindQuote: "عرض سعر", kindDemo: "عرضاً توضيحياً",
-    company: "اسم الشركة", name: "اسمك", role: "منصبك", phone: "الجوال أو واتساب", phoneHint: "مع رمز الدولة، مثل ⁦+966 5x xxx xxxx⁩ أو ⁦+44 7xxx xxxxxx⁩", email: "البريد", projects: "عدد المشاريع", teamSize: "حجم الفريق", need: "ما الذي تحتاجه؟",
+    company: "اسم الشركة", name: "اسمك", role: "منصبك", phone: "رقم الجوال", phoneHint: "مع رمز الدولة، مثل ⁦+966 5x xxx xxxx⁩ أو ⁦+44 7xxx xxxxxx⁩", email: "البريد الإلكتروني", emailHint: "نرد عليك فيه.", projects: "عدد المشاريع", teamSize: "حجم الفريق", need: "ما الذي تحتاجه؟",
     sendQuote: "أرسل طلب عرض السعر", sendDemo: "أرسل طلب العرض التوضيحي", sending: "يُرسل...", or: "أو راسلنا على TikTok",
-    done: "وصل طلبك. سنتواصل معك على الرقم الذي كتبته في أقرب وقت.",
-    errCompany: "اكتب اسم الشركة.", errName: "اكتب اسمك (حرفان على الأقل).", errPhone: "اكتب رقم جوال صحيحاً مع رمز الدولة، مثل ⁦+966 5x xxx xxxx⁩ أو ⁦+44 7xxx xxxxxx⁩.", errEmail: "اكتب بريداً صحيحاً أو اتركه فارغاً.", errProjects: "اكتب عدد المشاريع رقماً.",
+    done: "وصل طلبك. نرد عليك خلال يوم عمل واحد على البريد الذي كتبته. إن لم تجد ردنا فابحث في مجلد الرسائل غير المرغوبة.",
+    errCompany: "اكتب اسم الشركة.", errName: "اكتب اسمك (حرفان على الأقل).", errPhone: "اكتب رقم جوال صحيحاً مع رمز الدولة، مثل ⁦+966 5x xxx xxxx⁩ أو ⁦+44 7xxx xxxxxx⁩.", errEmail: "اكتب بريداً إلكترونياً صحيحاً، مثل name@example.com.", errProjects: "اكتب عدد المشاريع رقماً.",
     errMany: "أرسلت طلبات كثيرة في وقت قصير. حاول بعد عشر دقائق، أو راسلنا على TikTok.", errSend: "لم يصل طلبك الآن. راسلنا على TikTok ونرد عليك.",
   },
   en: {
@@ -196,12 +196,12 @@ const WORDS = {
         prices: [["Deliverables plan", "SAR 4,000 a month, founders 2,000", "With VAT 4,600, founders 2,300"], ["Control plan", "SAR 6,000 a month, founders 3,000", "With VAT 6,900, founders 3,450"], ["Valuations plan", "SAR 9,000 a month, founders 4,500", "With VAT 10,350, founders 5,175"], ["Set-up, once", "SAR 10,000, or 15,000 for Valuations", "With VAT 11,500, or 17,250 for Valuations"], ["Money, under test and not on sale yet", "SAR 99 a month per project, or SAR 45 per valuation", "Before VAT. With VAT 113.85, or 51.75"]], priceNote: "Plan prices are for a project of 51 to 200 units, before the 15% VAT. The founders' price is half the list price for the first 12 months, for ten seats, and ends on 31 December 2026. Other sizes and the terms are on TASLEEM's site." },
     ],
     howTitle: "How your company's subscription is priced", how: [["Tell us about your company", "Projects, team and what you need, in two minutes."], ["We send you the quote", "A written price sized to your projects, with a demo if you like."], ["We activate your platform", "Once agreed, and set up your first project with you."]] as [string, string][],
-    formTitle: "Request a quote or a demo", formLine: "We contact you on WhatsApp or by phone, within one business day.",
+    formTitle: "Request a quote or a demo", formLine: "We answer you by e-mail within one business day.",
     platformLabel: "Platform", dashio: "DASHIO", tasleem: "TASLEEM", both: "Both", kindLabel: "You want", kindQuote: "A quote", kindDemo: "A demo",
-    company: "Company name", name: "Your name", role: "Your role", phone: "Mobile or WhatsApp", phoneHint: "With the country code, for example +966 5x xxx xxxx or +44 7xxx xxxxxx", email: "E-mail", projects: "Number of projects", teamSize: "Team size", need: "What do you need?",
+    company: "Company name", name: "Your name", role: "Your role", phone: "Mobile number", phoneHint: "With the country code, for example +966 5x xxx xxxx or +44 7xxx xxxxxx", email: "E-mail address", emailHint: "We answer you there.", projects: "Number of projects", teamSize: "Team size", need: "What do you need?",
     sendQuote: "Send the quote request", sendDemo: "Send the demo request", sending: "Sending...", or: "Or message us on TikTok",
-    done: "Your request arrived. We will contact you on the number you wrote as soon as we can.",
-    errCompany: "Enter the company name.", errName: "Enter your name (at least two letters).", errPhone: "Enter a valid mobile number with its country code, such as +966 5x xxx xxxx or +44 7xxx xxxxxx.", errEmail: "Enter a valid e-mail or leave it empty.", errProjects: "Enter the number of projects as a number.",
+    done: "Your request arrived. We answer within one business day, to the e-mail address you gave. If you do not see our answer, look in your spam folder.",
+    errCompany: "Enter the company name.", errName: "Enter your name (at least two letters).", errPhone: "Enter a valid mobile number with its country code, such as +966 5x xxx xxxx or +44 7xxx xxxxxx.", errEmail: "Enter a valid e-mail address, for example name@example.com.", errProjects: "Enter the number of projects as a number.",
     errMany: "Too many requests in a short time. Try again in ten minutes, or message us on TikTok.", errSend: "Your request did not go through just now. Message us on TikTok and we will reply.",
   },
   ur: {
@@ -217,12 +217,12 @@ const WORDS = {
         prices: [["ڈیلیوریبلز پلان", "4,000 ریال ماہانہ، بانیوں کے لیے 2,000", "ٹیکس سمیت 4,600، بانیوں کے لیے 2,300"], ["کنٹرول پلان", "6,000 ریال ماہانہ، بانیوں کے لیے 3,000", "ٹیکس سمیت 6,900، بانیوں کے لیے 3,450"], ["بلوں کا پلان", "9,000 ریال ماہانہ، بانیوں کے لیے 4,500", "ٹیکس سمیت 10,350، بانیوں کے لیے 5,175"], ["سیٹ اپ، ایک بار", "10,000 ریال، بلوں کے پلان کے لیے 15,000", "ٹیکس سمیت 11,500، بلوں کے پلان کے لیے 17,250"], ["Money، جانچ میں، ابھی فروخت نہیں", "99 ریال ماہانہ فی پروجیکٹ، یا 45 ریال فی بل", "ٹیکس سے پہلے۔ ٹیکس سمیت 113.85، یا 51.75"]], priceNote: "پلان کی قیمتیں 51 سے 200 یونٹ کے پروجیکٹ کے لیے، 15% VAT سے پہلے۔ بانیوں کی قیمت پہلے 12 ماہ کے لیے آدھی ہے، دس نشستوں کے لیے، اور 31 دسمبر 2026 کو ختم ہوتی ہے۔ دیگر سائز اور شرائط تسلیم کی سائٹ پر۔" },
     ],
     howTitle: "آپ کی کمپنی کی سبسکرپشن کی قیمت کیسے طے ہوتی ہے", how: [["اپنی کمپنی کے بارے میں بتائیں", "پروجیکٹس، ٹیم اور ضرورت، دو منٹ میں۔"], ["ہم پیشکش بھیجتے ہیں", "آپ کے پروجیکٹس کے مطابق تحریری قیمت، اور چاہیں تو ڈیمو۔"], ["ہم پلیٹ فارم فعال کرتے ہیں", "معاہدے کے بعد، اور آپ کے ساتھ پہلا پروجیکٹ ترتیب دیتے ہیں۔"]] as [string, string][],
-    formTitle: "قیمت کی پیشکش یا ڈیمو مانگیں", formLine: "ہم واٹس ایپ یا کال پر رابطہ کرتے ہیں، ایک کاروباری دن کے اندر۔",
+    formTitle: "قیمت کی پیشکش یا ڈیمو مانگیں", formLine: "ہم ایک کاروباری دن میں ای میل پر جواب دیتے ہیں۔",
     platformLabel: "پلیٹ فارم", dashio: "داشیو", tasleem: "تسلیم", both: "دونوں", kindLabel: "آپ چاہتے ہیں", kindQuote: "قیمت کی پیشکش", kindDemo: "ڈیمو",
-    company: "کمپنی کا نام", name: "آپ کا نام", role: "آپ کا عہدہ", phone: "موبائل یا واٹس ایپ", phoneHint: "ملک کے کوڈ کے ساتھ، مثلاً ⁦+966 5x xxx xxxx⁩ یا ⁦+44 7xxx xxxxxx⁩", email: "ای میل", projects: "پروجیکٹس کی تعداد", teamSize: "ٹیم کا سائز", need: "آپ کو کیا چاہیے؟",
+    company: "کمپنی کا نام", name: "آپ کا نام", role: "آپ کا عہدہ", phone: "موبائل نمبر", phoneHint: "ملک کے کوڈ کے ساتھ، مثلاً ⁦+966 5x xxx xxxx⁩ یا ⁦+44 7xxx xxxxxx⁩", email: "ای میل", emailHint: "ہم یہیں جواب دیتے ہیں۔", projects: "پروجیکٹس کی تعداد", teamSize: "ٹیم کا سائز", need: "آپ کو کیا چاہیے؟",
     sendQuote: "پیشکش کی درخواست بھیجیں", sendDemo: "ڈیمو کی درخواست بھیجیں", sending: "بھیجی جا رہی ہے...", or: "یا TikTok پر پیغام بھیجیں",
-    done: "آپ کی درخواست پہنچ گئی۔ ہم جلد آپ کے لکھے نمبر پر رابطہ کریں گے۔",
-    errCompany: "کمپنی کا نام لکھیں۔", errName: "اپنا نام لکھیں (کم از کم دو حروف)۔", errPhone: "ملک کے کوڈ کے ساتھ درست موبائل نمبر لکھیں، جیسے ⁦+966 5x xxx xxxx⁩ یا ⁦+44 7xxx xxxxxx⁩۔", errEmail: "درست ای میل لکھیں یا خالی چھوڑیں۔", errProjects: "پروجیکٹس کی تعداد عدد میں لکھیں۔",
+    done: "آپ کی درخواست پہنچ گئی۔ ہم ایک کاروباری دن میں آپ کی دی ہوئی ای میل پر جواب دیتے ہیں۔ جواب نظر نہ آئے تو اسپام فولڈر دیکھیں۔",
+    errCompany: "کمپنی کا نام لکھیں۔", errName: "اپنا نام لکھیں (کم از کم دو حروف)۔", errPhone: "ملک کے کوڈ کے ساتھ درست موبائل نمبر لکھیں، جیسے ⁦+966 5x xxx xxxx⁩ یا ⁦+44 7xxx xxxxxx⁩۔", errEmail: "درست ای میل لکھیں، مثلاً name@example.com۔", errProjects: "پروجیکٹس کی تعداد عدد میں لکھیں۔",
     errMany: "کم وقت میں بہت زیادہ درخواستیں۔ دس منٹ بعد کوشش کریں یا TikTok پر پیغام بھیجیں۔", errSend: "آپ کی درخواست ابھی نہیں پہنچی۔ TikTok پر پیغام بھیجیں۔",
   },
 };
