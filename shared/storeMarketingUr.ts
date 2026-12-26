@@ -15,7 +15,7 @@ export const UR: Record<string, string> = {
   // the privacy answer is built from the one sentence in zeroDataEntryPrivacy.ts, so its Urdu is built from the same sentence
   [`No. ${ZDE_PRIVACY.en} Your own copy stays with you.`]: `نہیں۔ ${ZDE_PRIVACY.ur} آپ کی اپنی کاپی آپ کے پاس رہتی ہے۔`,
   // ── Zero Data Entry's e-invoice month checker (coordinator, 2026-12-25)
-  "A month of e-invoices checked against ZATCA's rules, invoice by invoice": "مہینے کی ای انوائسز ZATCA کے قواعد پر جانچی ہوئیں، ایک ایک انوائس",
+  "A month of e-invoices checked against ZATCA's rules, invoice by invoice": "مہینے کی ای انوائسز ZATCA کے اصولوں کے مطابق جانچی گئیں، ایک ایک کر کے",
   "Many e-invoices arrive each month, and some carry a wrong VAT or total, or a field the standard requires is missing, and nobody sees it until the VAT is claimed or the invoice is paid.": "ہر مہینے بہت سی ای انوائسز آتی ہیں، اور کچھ میں VAT یا کل غلط ہوتا ہے یا معیار کا ضروری خانہ غائب ہوتا ہے، اور کوئی اسے تب تک نہیں دیکھتا جب تک VAT کلیم نہ ہو جائے یا انوائس ادا نہ ہو جائے۔",
   "Upload the month's XML invoices all at once (or PDF/A-3 with the XML inside). Each invoice is worked out again from its lines with ZATCA's standard, so you see how many have no error we found, which ones go back to the supplier and by how many riyals, with a message ready for the supplier.": "مہینے کی XML انوائسز ایک ساتھ اپ لوڈ کریں (یا PDF/A-3 جس کے اندر XML ہو)۔ ہر انوائس اس کی سطروں سے ZATCA کے معیار پر دوبارہ حساب کی جاتی ہے، تو آپ دیکھتے ہیں کتنی میں ہمیں کوئی غلطی نہیں ملی، کون سی سپلائر کو واپس جاتی ہیں اور کتنے ریال کی، اور سپلائر کے لیے تیار پیغام۔",
   "How many invoices have no error we found, how many go back, and the questions for you": "کتنی انوائسز میں ہمیں غلطی نہیں ملی، کتنی واپس جاتی ہیں، اور آپ کے لیے سوالات",
@@ -95,7 +95,7 @@ export const UR: Record<string, string> = {
   "What you get": "آپ کو کیا ملتا ہے",
 
   // ── TASLEEM Money
-  "Catch what a valuation would cost you before it is approved": "بل کی منظوری سے پہلے پکڑیں کہ وہ آپ کو کتنا مہنگا پڑے گا",
+  "Catch what a valuation would cost you before it is approved": "رننگ بل کی منظوری سے پہلے جانیں کہ اس میں کیا چیز آپ کو مہنگی پڑے گی",
   "A valuation of hundreds of lines is checked by eye: a quantity over the contract or a different rate slips through.": "سیکڑوں آئٹمز والا بل آنکھ سے جانچا جاتا ہے: معاہدے سے زیادہ مقدار یا مختلف ریٹ نظر سے نکل جاتا ہے۔",
   "Upload the valuation: it is matched against the contract and the approved work, and every line with an excess, a duplicate, a rate difference or unbilled work is flagged.": "بل اپ لوڈ کریں: اسے معاہدے اور منظور شدہ کام سے ملایا جاتا ہے، اور ہر وہ آئٹم نشان زد ہوتا ہے جس میں زیادتی، تکرار، ریٹ کا فرق یا بغیر بل کا کام ہو۔",
   "A review report of flagged lines, each with its reason": "نشان زدہ آئٹمز کی جائزہ رپورٹ، ہر ایک کی وجہ کے ساتھ",
@@ -132,7 +132,7 @@ export const UR: Record<string, string> = {
   "It rolls up by itself": "یہ خود بخود جمع ہو جاتی ہے",
 
   // ── TASLEEM control
-  "The weekly progress report from one source, without a day of collecting": "ایک ہی ماخذ سے ہفتہ وار پیش رفت رپورٹ، جمع کرنے کا پورا دن ضائع کیے بغیر",
+  "The weekly progress report from one source, without a day of collecting": "ایک ہی ماخذ سے ہفتہ وار پیش رفت رپورٹ، جمع کرنے میں دن لگائے بغیر",
   "Each party gives a different progress figure, and management can't tell which is right.": "ہر فریق پیش رفت کا الگ عدد دیتا ہے، اور انتظامیہ نہیں جان پاتی کون سا درست ہے۔",
   "A dashboard and reports computed from the approvals the parties themselves sign.": "ڈیش بورڈ اور رپورٹس جو فریقین کی اپنی دستخط شدہ منظوریوں سے بنتی ہیں۔",
   "A project progress dashboard": "پروجیکٹ کی پیش رفت کا ڈیش بورڈ",
@@ -193,7 +193,7 @@ export const UR: Record<string, string> = {
   "Link your projects": "اپنے پروجیکٹس جوڑیں",
 
   // ── Collections
-  "Know who owes you and since when, with the reminder ready": "جانیں کس پر آپ کی کتنی رقم ہے اور کب سے، یاد دہانی تیار کے ساتھ",
+  "Know who owes you and since when, with the reminder ready": "جانیں کس پر آپ کے پیسے واجب ہیں اور کب، اور یاد دہانی کا پیغام تیار",
   "Overdue invoices and claims nobody chases until cash gets tight.": "واجب الادا انوائسز اور بل جن کا پیچھا کوئی نہیں کرتا، جب تک نقدی تنگ نہ ہو جائے۔",
   "Give it your receivables sheet as it is. It asks about what isn't clear instead of guessing, you confirm what it read, and then every day it tells you who to remind and for how much, with the message ready for you to send.": "اسے اپنی واجب الادا رقوم کی شیٹ جیسی ہے ویسی دیں۔ جو واضح نہ ہو وہ اندازہ لگانے کے بجائے پوچھتا ہے، آپ تصدیق کرتے ہیں کہ اس نے کیا پڑھا، پھر ہر دن بتاتا ہے کس کو کتنی رقم کی یاد دہانی کرنی ہے، پیغام تیار ہوتا ہے اور بھیجتے آپ خود ہیں۔",
   "Today's list: who to remind, for how much, in what tone": "آج کی فہرست: کس کو یاد دہانی کرنی ہے، کتنی رقم کی، کس لہجے میں",
@@ -216,7 +216,7 @@ export const UR: Record<string, string> = {
   "Apply the strongest change": "سب سے مؤثر تبدیلی لاگو کریں",
 
   // ── Menu Profit
-  "Know what each dish earns in the hall and on every delivery app": "جانیں کہ ہر ڈش ہال میں اور ہر ڈیلیوری ایپ پر کتنا کماتی ہے",
+  "Know what each dish earns in the hall and on every delivery app": "جانیں کہ آپ ہر ڈش سے ہال میں اور ہر ڈیلیوری ایپ پر کتنا کماتے ہیں",
   "App commissions, packaging and discounts eat the margin, and a dish can sell at a loss on an app without anyone noticing.": "ایپس کا کمیشن، پیکنگ اور رعایتیں مارجن کھا جاتی ہیں، اور کوئی ڈش کسی ایپ پر نقصان میں بکتی رہتی ہے اور کسی کو پتا نہیں چلتا۔",
   "Enter each dish's ingredients at your purchase prices and paste your sales list with its dates: its cost and its profit on every channel at your contract's fees, the month from its periods at each period's supplier prices, and the moves of «What to change» ranked in riyals.": "ہر ڈش کے اجزا اپنی خریداری کی قیمتوں پر درج کریں اور تاریخوں کے ساتھ اپنی فروخت کی فہرست پیسٹ کریں: ہر چینل پر آپ کے معاہدے کی فیس کے ساتھ اس کی لاگت اور منافع، ہر مدت کی سپلائر قیمتوں پر مدتوں سے مہینہ، اور ریال کے حساب سے ترتیب میں «کیا بدلوں» کے قدم۔",
   "Each dish's cost and food-cost share": "ہر ڈش کی لاگت اور فوڈ کاسٹ کا تناسب",
@@ -251,7 +251,7 @@ export const UR: Record<string, string> = {
   "Filter by branch or period": "برانچ یا مدت کے لحاظ سے فلٹر کریں",
 
   // ── Report Factory
-  "The monthly report ready from your table, without writing from scratch": "آپ کے جدول سے ماہانہ رپورٹ تیار، شروع سے لکھے بغیر",
+  "The monthly report ready from your table, without writing from scratch": "آپ کی شیٹ سے ماہانہ رپورٹ تیار، شروع سے لکھے بغیر",
   "Writing the sales, expenses or progress report every month takes a day of the team's time.": "ہر مہینے فروخت، اخراجات یا پیش رفت کی رپورٹ لکھنے میں ٹیم کا ایک دن لگ جاتا ہے۔",
   "Drop or paste your table: the report type is chosen and a summary, findings, recommendations and charts are written on A4 pages, and you can edit any paragraph before export.": "اپنا جدول ڈالیں یا پیسٹ کریں: رپورٹ کی قسم چنی جاتی ہے اور A4 صفحات پر خلاصہ، نتائج، سفارشات اور چارٹس لکھے جاتے ہیں، اور ایکسپورٹ سے پہلے آپ کوئی بھی پیراگراف بدل سکتے ہیں۔",
   "An executive summary and key figures": "ایگزیکٹو خلاصہ اور اہم اعداد",
@@ -262,7 +262,7 @@ export const UR: Record<string, string> = {
   "Edit, then export": "ترمیم کریں، پھر ایکسپورٹ کریں",
 
   // ── Quote Builder
-  "A professional quotation from your words, as you'd type them on WhatsApp": "آپ کے الفاظ سے پروفیشنل کوٹیشن، ویسے ہی جیسے آپ واٹس ایپ پر لکھتے ہیں",
+  "A professional quotation from your words, as you'd type them on WhatsApp": "واٹس ایپ پر جیسے آپ لکھتے ہیں، انہی الفاظ سے پروفیشنل کوٹیشن",
   "Quotes are written by hand and go out with VAT mistakes, without payment terms or below cost.": "کوٹیشنز ہاتھ سے لکھی جاتی ہیں اور VAT کی غلطیوں کے ساتھ، ادائیگی کی شرائط کے بغیر یا لاگت سے کم قیمت پر چلی جاتی ہیں۔",
   "Type the items the way you usually do: quantity, unit and price are read, VAT is added and the amount written in words, and the quote's readiness and your margin are checked before you send.": "آئٹمز ویسے ہی لکھیں جیسے عام طور پر لکھتے ہیں: مقدار، یونٹ اور قیمت پڑھی جاتی ہے، VAT شامل ہوتا ہے اور رقم الفاظ میں لکھی جاتی ہے، اور بھیجنے سے پہلے کوٹیشن کی تیاری اور آپ کا مارجن جانچا جاتا ہے۔",
   "An A4 quotation in Arabic and English": "عربی اور انگریزی میں A4 کوٹیشن",
@@ -273,7 +273,7 @@ export const UR: Record<string, string> = {
   "Add the terms, then export": "شرائط شامل کریں، پھر ایکسپورٹ کریں",
 
   // ── Smart Compare
-  "Know which supplier quote is really cheaper, and what to negotiate": "جانیں کس سپلائر کی کوٹیشن واقعی سستی ہے، اور کس چیز پر بات کرنی ہے",
+  "Know which supplier quote is really cheaper, and what to negotiate": "جانیں کس سپلائر کی کوٹیشن واقعی سستی ہے، اور کس چیز پر بھاؤ تاؤ کریں",
   "Every supplier writes the quote their own way and in their own units, some with VAT and some without, so comparing gets lost.": "ہر سپلائر اپنی کوٹیشن اپنے طریقے اور اپنی اکائیوں میں لکھتا ہے، کوئی VAT کے ساتھ اور کوئی بغیر، اس لیے موازنہ الجھ جاتا ہے۔",
   "Paste or upload the quotes: the lines are matched however they are written, units and VAT aligned, and the best supplier, the best split and the points to negotiate worked out.": "کوٹیشنز پیسٹ یا اپ لوڈ کریں: آئٹمز جیسے بھی لکھے ہوں آپس میں ملائے جاتے ہیں، اکائیاں اور VAT یکساں کیے جاتے ہیں، اور بہترین سپلائر، بہترین تقسیم اور بات چیت کے نکات نکالے جاتے ہیں۔",
   "One comparison table for every line": "ہر آئٹم کے لیے ایک موازنہ جدول",
