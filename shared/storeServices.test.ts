@@ -37,8 +37,8 @@ describe("the done-for-you services (owner, 2026-12-24)", () => {
     expect(speedHalalas(small, "urgent", [{ sku: "P6_SMALL", amountHalalas: 20000 }])).toBe(28000);
   });
 
-  it("the AI services: all eight the owner asked for and the branch closing, each in its true state, with a price only through a service that has an approved one", () => {
-    expect(Object.fromEntries(AI_SERVICES.map(item => [item.id, item.state]))).toEqual({ AI_EMPLOYEE: "open", AI_DOCUMENTS: "open", AI_APPS: "quote", AI_APP_REPAIR: "quote", AI_SITE_TEST: "quote", BRANCH_CLOSING: "soon", AI_ADS: "soon", AI_SUPPORT: "soon", AI_VISIBILITY: "soon" });
+  it("the AI services: all eight the owner asked for, the branch closing and the three he added on 2026-12-26, each in its true state, with a price only through a service that has an approved one", () => {
+    expect(Object.fromEntries(AI_SERVICES.map(item => [item.id, item.state]))).toEqual({ AI_EMPLOYEE: "open", AI_DOCUMENTS: "open", AI_APPS: "quote", AI_APP_REPAIR: "quote", AI_SITE_TEST: "quote", BRANCH_CLOSING: "soon", AI_ADS: "soon", PRESENTATIONS: "soon", PRODUCT_PICTURES: "soon", CV_WRITING: "soon", AI_SUPPORT: "soon", AI_VISIBILITY: "soon" });
     expect(Object.keys(AI_PAGES).sort()).toEqual(AI_SERVICES.map(item => item.id).sort());
     for (const item of AI_SERVICES) {
       const page = AI_PAGES[item.id];
@@ -79,14 +79,16 @@ describe("the done-for-you services (owner, 2026-12-24)", () => {
     expect(SERVICE_PAGES.APPSHEET_APP.condition?.en).toMatch(/AppSheet/);
   });
 
-  it("the five it leads with point to real places, their prices to priced services, and general groups come before the engineering ones (owner, 2026-12-25)", () => {
+  it("the services it leads with point to real places, their prices to priced services, and general groups come before the engineering ones (owner, 2026-12-25)", () => {
     const places = [...SAMPLE_PAGE_PATHS, ...SERVICE_GROUPS.map(item => serviceGroupPath(item.id)), ...STORE_SERVICES.map(servicePath), ...AI_SERVICES.map(aiServicePath)];
     for (const lead of LEAD_SERVICES) {
       expect(places, lead.id).toContain(lead.path);
       expect(lead.path.startsWith(serviceGroupPath(lead.group)) || (lead.from ?? AI_SERVICES.map(item => item.id)).some(id => SAMPLE_PATHS[id] === lead.path), lead.id).toBe(true);
       for (const id of lead.from ?? []) expect(serviceById(id)?.group, id).toBe(lead.group);
-      if (!lead.from) expect(AI_SERVICES.find(item => aiServicePath(item) === lead.path || SAMPLE_PATHS[item.id] === lead.path)?.state, lead.id).toBe("quote");
+      if (!lead.from) expect(AI_SERVICES.find(item => item.id === lead.ai)?.state, lead.id).toBeTruthy();
     }
+    // what can be ordered today stands before what cannot (owner, 2026-12-26: «الأقرب إلى البيع»)
+    const today = LEAD_SERVICES.map(lead => Boolean(lead.from)); expect(today).toEqual([...today].sort((a, b) => Number(b) - Number(a)));
     expect(SERVICE_GROUPS.map(item => item.id)).toEqual(["automation", "data", "dashboards", "ai", "planning", "cost", "real-estate"]);
   });
 
