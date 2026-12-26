@@ -1,4 +1,5 @@
 import { Button, Card, DirectionProvider, Field, Logo, Segmented, TextInput } from "@/components/ds";
+import { StoreWay } from "@/components/store/StoreWay";
 import { safeNext } from "@/const";
 import { toolFromSlug } from "@shared/storeCatalog";
 import { FIELD_LANDING_KEY } from "@/lib/fieldLanding";
@@ -13,11 +14,11 @@ import { ChoosePasswordForm } from "@/components/ChoosePasswordForm";
 import "./Products.store.css";
 
 /** Whether the sign-in returns to a store page (a try-out, the card payment page or the store itself), and which tool, for the store's own look. */
-export function storeLogin(search: string): { item: ReturnType<typeof toolFromSlug> } | null {
+export function storeLogin(search: string): { item: ReturnType<typeof toolFromSlug>; slug?: string } | null {
   const next = safeNext(new URLSearchParams(search).get("next"));
   const slug = /^\/try\/([a-z0-9-]+)/.exec(next)?.[1] ?? (next.startsWith("/zero-data-entry/try") || next.startsWith("/zero-data-entry/xml") ? "zero-data-entry" : next.startsWith("/collections/try") ? "collections" : null);
-  if (slug) return { item: toolFromSlug(slug) };
-  return /^\/(?:products(?:\/|$|\?)|pay\/)/.test(next) ? { item: null } : null;
+  if (slug) return { item: toolFromSlug(slug), slug };
+  return /^\/(?:products(?:\/|$|\?)|pay\/|redeem(?:$|\?))/.test(next) ? { item: null } : null;
 }
 
 type Step = "email" | "code";
@@ -218,6 +219,8 @@ export default function Login() {
 
   return (
     <DirectionProvider direction="a">
+      {/* owner 2026-12-26: a sign-in reached from the store keeps the store's «رجوع» (to the product) and «الرئيسية» (StoreWay.tsx) */}
+      {store ? <div className="sl-trybar" data-way-strip><StoreWay back={store.slug ? `/products/${store.slug}` : "/products"} /></div> : null}
       <main className={`grid min-h-screen bg-background text-foreground md:grid-cols-2 lg:grid-cols-[560px_minmax(0,1fr)]${store ? " dark store-c" : ""}`} data-login-store={store ? (store.item?.id ?? "store") : undefined}>
         {/* Q-54: the reference's dark panel — the logo at the head, the headline, the line and three short facts at the foot, a quiet mosaic of the unit states
             behind (on a phone: a band above the form with the logo and the headline only). On the right in Arabic and Urdu. */}

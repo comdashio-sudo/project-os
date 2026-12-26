@@ -1,4 +1,5 @@
 import { Button, Card, DirectionProvider } from "@/components/ds";
+import { StoreWay } from "@/components/store/StoreWay";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
 import { getLocalizedProjectError } from "@/lib/projectErrors";
@@ -40,6 +41,7 @@ export default function ServiceOrderPay() {
   );
   return (
     <DirectionProvider direction="a">
+      <div className="sl-trybar" data-way-strip><StoreWay back={"/products"} /></div>
       <main className="store-c flex min-h-screen justify-center bg-background px-4 py-10 text-foreground">
         <Card as="section" className="flex w-full max-w-md flex-col gap-4 p-5" aria-label={t.title} data-service-order={id}>
           <PageTitle title={`${t.title}${data ? `: ${data.name[language === "en" ? "en" : "ar"]}` : ""}`} />
