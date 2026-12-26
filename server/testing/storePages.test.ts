@@ -143,6 +143,18 @@ describe("a drawn store page needs nothing else for its first paint (owner 2026-
 });
 
 describe("a drawn store page stays still while the app takes over (live 2026-12-25 after #986: the title 28 → 34 → 28 px on a phone, desktop 0.279)", () => {
+  it("asks first for the drawn page's own first picture (fetchpriority high), and for no other picture", () => {
+    // measured 2026-12-26: found after the written-in styles, the front's first offer shared the slow line with the main script and painted at 1.8 s
+    const drawn = '<main><img src="/brand/icon.svg" alt="" /><img src="/store/first.webp" alt="" width="480" height="200" fetchpriority="high"/><img src="/store/later.webp" loading="lazy" alt="" /></main>';
+    const html = storePageHtml(indexHtml, pageAssets(manifest, "src/pages/Products.tsx"), STORE_FONTS, drawn);
+    const head = html.slice(0, html.indexOf("</head>"));
+    expect(head).toContain('<link rel="preload" as="image" href="/store/first.webp" fetchpriority="high" />');
+    expect(head.indexOf("/store/first.webp")).toBeLessThan(head.indexOf(STORE_FONTS[0]));
+    expect(head).not.toContain("/store/later.webp");
+    expect(head).not.toContain('as="image" href="/brand/icon.svg"');
+    expect(storePageHtml(indexHtml, pageAssets(manifest, "src/pages/Products.tsx"), STORE_FONTS, "<main>drawn</main>")).not.toContain('as="image"');
+  });
+
   it("keeps a disabled link to each written-in stylesheet, so the app's loader does not add it again at the end of the head", () => {
     const css: Record<string, string> = { "assets/index-BBBBBBBB.css": "a{}", "assets/Products-EEEEEEEE.css": "b{}", "assets/LiveStage-GGGGGGGG.css": "c{}" };
     const html = storePageHtml(indexHtml, pageAssets(manifest, "src/pages/Products.tsx"), STORE_FONTS, "<main>drawn</main>", "", file => css[file]!);

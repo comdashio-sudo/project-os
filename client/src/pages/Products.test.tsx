@@ -39,6 +39,9 @@ describe("the store's front", () => {
     expect(offer.querySelector(".sf-price b")?.textContent).toContain("228.85");
     expect(offer.querySelector(".sf-price small")?.textContent).toContain("199");
     expect(offer.querySelector("img")?.getAttribute("src")).toBe("/store/samples/thumbs/documents-to-excel.webp");
+    // the first screen's picture is its largest paint on a phone: asked for first (storePages.mjs preloads it), never lazily
+    expect(offer.querySelector("img")?.getAttribute("fetchpriority")).toBe("high");
+    expect(offer.querySelector("img")?.getAttribute("loading")).toBeNull();
     // no live demo on the front: those are on each product's page
     expect(container.querySelector("[data-scene], [data-section=window]")).toBeNull();
   });

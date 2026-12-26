@@ -82,7 +82,11 @@ export function storePageHtml(indexHtml, { scripts, styles }, fonts = STORE_FONT
   const boot = /<div id="root">[\s\S]*<\/div>\s*<\/body>/;
   const style = /<style>[\s\S]*?<\/style>/;
   if (!boot.test(indexHtml) || !style.test(indexHtml) || !indexHtml.includes("</head>")) throw new Error("storePages: index.html no longer has the first-paint block this build replaces");
+  // the drawn page's own first picture (an <img fetchpriority="high">, the front's first offer) is asked for first: found deep in the page, after the
+  // written-in styles, it shared the slow line with the main script and painted last (measured 2026-12-26: the front's main content at 1.72 s on a weak phone)
+  const firstPicture = drawn ? (drawn.match(/<img\b[^>]*>/gi) ?? []).find(tag => /fetchpriority="high"/i.test(tag))?.match(/\ssrc="([^"]+)"/)?.[1] : null;
   const hints = [
+    ...(firstPicture ? [`<link rel="preload" as="image" href="${firstPicture}" fetchpriority="high" />`] : []),
     ...fonts.map(href => `<link rel="preload" href="${href}" as="font" type="font/woff2" crossorigin />`),
     // with a drawn page the scripts are not needed for the first paint, so they wait behind its styles and font (measured live 2026-12-23: asked for at
     // full priority they slowed the first paint on a slow phone line from 1.0 s to 1.7 s)
