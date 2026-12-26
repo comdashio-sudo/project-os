@@ -18,7 +18,7 @@ export const STORE_CATEGORIES: readonly { id: StoreCategory; title: W; items: re
   },
   {
     id: "files", title: { ar: "الملفات والتقارير", en: "Files and reports", ur: "فائلیں اور رپورٹس" },
-    items: ["ZERO_DATA_ENTRY", "INSTANT_DASHBOARD", "REPORT_FACTORY", "DOCS_TO_EXCEL_100", "DOCS_TO_EXCEL", "DATA_CLEANUP", "TECHNICAL_TRANSLATION", "POWER_BI",
+    items: ["ZERO_DATA_ENTRY", "INSTANT_DASHBOARD", "REPORT_FACTORY", "DECK_BUILDER", "DOCS_TO_EXCEL_100", "DOCS_TO_EXCEL", "DATA_CLEANUP", "TECHNICAL_TRANSLATION", "POWER_BI",
       "POWER_BI_ONE_PAGE", "EXCEL_DASHBOARD", "REPORT_TEMPLATE", "AI_DOCUMENTS"],
     words: ["ملف", "ملفات", "فاتورة", "فواتير", "pdf", "وورد", "word", "اكسل", "إكسل", "excel", "جدول", "تقرير", "تقارير", "داشبورد", "لوحة", "power bi", "بيانات", "إدخال", "ترجمة",
       "file", "invoice", "invoices", "report", "dashboard", "data", "spreadsheet", "table", "translation", "فائل", "انوائس", "رپورٹ", "ڈیش بورڈ", "ڈیٹا", "ترجمہ"],
@@ -41,7 +41,7 @@ export const STORE_CATEGORIES: readonly { id: StoreCategory; title: W; items: re
   },
   {
     id: "engineering", title: { ar: "الهندسة والمشاريع", en: "Engineering and projects", ur: "انجینئرنگ اور منصوبے" },
-    items: ["TSL-CONTROL", "TSL-DOCS", "TSL-MONEY", "PMO", "SCHEDULE_CHECK", "P6_MONTHLY_UPDATE", "P6_SMALL", "P6_MEDIUM", "TENDER_PROGRAMME", "EARNED_VALUE", "CLAIM_REVIEW",
+    items: ["TSL-CONTROL", "TSL-DOCS", "TSL-MONEY", "PMO", "DECK_BUILDER", "SCHEDULE_CHECK", "P6_MONTHLY_UPDATE", "P6_SMALL", "P6_MEDIUM", "TENDER_PROGRAMME", "EARNED_VALUE", "CLAIM_REVIEW",
       "PROJECT_CASHFLOW", "RISK_REGISTER"],
     words: ["مشروع", "مشاريع", "مقاولات", "مقاول", "هندسة", "جدول زمني", "p6", "primavera", "بريمافيرا", "مستخلص", "مستخلصات", "مناقصة", "مخاطر", "موقع العمل", "تسليم",
       "project", "construction", "contractor", "schedule", "claim", "tender", "risk", "engineering", "پروجیکٹ", "تعمیر", "ٹھیکیدار", "شیڈول"],
