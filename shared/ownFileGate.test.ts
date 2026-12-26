@@ -11,6 +11,7 @@ const PASSED_QUALITY = [
   "CV_STUDIO", // 2026-12-26d-2 852903660257, quality pass 26 Dec (160 lines, 0 shown as a match without a yes)
   "EXAM_BUILDER", // 2026-12-25f 43d9331d70ca, quality pass 26 Dec (30,119 questions, 0 wrong keys); its page and digits as in 26d, passed
   "FEASIBILITY_BUILDER", // 2026-12-26h fbd257b8ec31, quality pass 26 Dec (600 studies, 0 wrong; 33 of 33 gaps give no verdict)
+  "FOLLOW_UP_MANAGER", // 2026-12-26b ceac5e344f8d, quality pass 26 Dec (every date right or asked about)
   "INSTANT_DASHBOARD", // 7.9 07829bf2, 53 of 90, not blocked
   "LIFE_BUDGET", // 2026-12-25c, 43 of 85, not blocked
   "MENU_PROFIT", // 7.3 26b 77edb395, 53 of 90, not blocked
