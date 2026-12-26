@@ -189,7 +189,7 @@ export default function StoreAssistant() {
 
 /** What no written price covers: one message to us with everything the visitor said, and a number to answer on. */
 function Custom({ note, lead, name }: { note: string; lead: string; name: string | null }) {
-  return <article className="sa-card" data-result="custom">{name ? <h2>{name}</h2> : null}<p>{lead}</p><LeadForm product="STORE" bare forTool heading="h3" initialMessage={note} /></article>;
+  return <article className="sa-card" data-result="custom">{name ? <h2>{name}</h2> : null}<LeadForm product="STORE" bare forTool heading="h3" initialMessage={note} says={lead} /></article>;
 }
 
 function Result({ line, rows, ordering, onOrder, onInstead }: { line: SalesLine; rows: ReturnType<typeof useServiceRows>; ordering: boolean; onOrder: () => void; onInstead: (target: Target) => void }) {
