@@ -136,7 +136,7 @@ const closedJourney = async (size, me) => {
   await visitor.page.waitForLoadState("networkidle");
   // from here on, the files are the visitor's: nothing may be posted, nothing may go to another site (analytics included), and no request may carry a file
   const sent = [];
-  visitor.page.on("request", r => { const url = r.url(); const body = r.postData() ?? ""; if (r.method() !== "GET" || !url.startsWith(BASE_URL) || /\/api\//.test(url) || /T-10\d|INV-11|AF-11/.test(url + body)) sent.push(`${r.method()} ${url}`); });
+  visitor.page.on("request", r => { const url = r.url(); const body = r.postData() ?? ""; if (!speedOnly(r) && (r.method() !== "GET" || !url.startsWith(BASE_URL) || /\/api\//.test(url))) sent.push(`${r.method()} ${url}`); if (holdsFile(url + body)) sent.push(`file in ${r.method()} ${url}`); });
   check(`${v}: the visitor's checker says the check runs on the device and the files never leave it`, /لا تغادر ملفاتك جهازك/.test(await visitor.page.locator("[data-takes]").innerText()));
   await visitor.page.locator('[data-cta="zx-sample"]').click();
   check(`${v}: the try-out month opens with no account and gives the page's own figures`, await waitFor(async () => (await visitor.page.locator("[data-counts]").count()) === 1) &&
@@ -148,7 +148,7 @@ const closedJourney = async (size, me) => {
   check(`${v}: a visitor's own month is answered with no account: the invoice with a wrong VAT goes back to the supplier`, await waitFor(async () => (await visitor.page.locator("[data-counts]").count()) === 1 && /T-101/.test(await visitor.page.locator("[data-faults]").innerText())));
   check(`${v}: without an account the month's Excel file is held back`, (await visitor.page.locator("[data-workbook-held]").count()) === 1 && (await visitor.page.locator('[data-cta="zx-workbook"]').count()) === 0);
   await visitor.page.waitForTimeout(1500);
-  check(`${v}: nothing left the visitor's device while the month was checked: no post, no other site, no file`, sent.length === 0, sent);
+  check(`${v}: nothing left the visitor's device while the month was checked: no other site, no post but the page-speed numbers, no file in any request`, sent.length === 0, sent);
   check(`${v}: the visitor's checker fits the screen`, (await overflow(visitor.page)) <= 1, await overflow(visitor.page));
   // analytics included (coordinator 2026-12-26): on the live address the page loads the visitor counter, and Vercel's script posts what it is handed to
   // /_vercel/insights/event. A stand-in for that script records every call and posts it the same way; a press may be counted (its button name and the
@@ -168,7 +168,7 @@ const closedJourney = async (size, me) => {
   await counted.route("**/_vercel/insights/event", route => route.fulfill({ status: 200, body: "" }));
   const live = await counted.newPage(); const liveSent = []; const liveErrors = [];
   live.on("pageerror", e => liveErrors.push(String(e.message).slice(0, 160))); live.on("console", m => { if (m.type() === "error") liveErrors.push(m.text().slice(0, 160)); });
-  live.on("request", r => { const body = r.postData() ?? ""; if (r.method() !== "GET" && !/\/_vercel\/insights\/event$/.test(r.url())) liveSent.push(`${r.method()} ${r.url()}`); if (/T-10\d|310000000000003|مؤسسة الاختبار|PD94bWwg|<\?xml|Invoice/.test(r.url() + body)) liveSent.push(`file in ${r.method()} ${r.url()}`); });
+  live.on("request", r => { const body = r.postData() ?? ""; if (r.method() !== "GET" && !/\/_vercel\/insights\/event$/.test(r.url()) && !speedOnly(r)) liveSent.push(`${r.method()} ${r.url()}`); if (holdsFile(r.url() + body)) liveSent.push(`file in ${r.method()} ${r.url()}`); });
   await live.goto(`https://${LIVE_HOST}/zero-data-entry/xml`); await live.waitForLoadState("networkidle");
   await live.locator('[data-cta="zx-sample"]').click();
   const liveSample = await waitFor(async () => (await live.locator("[data-counts]").count()) === 1); await live.waitForTimeout(500);
@@ -183,7 +183,7 @@ const closedJourney = async (size, me) => {
   const calls = Array.isArray(callsSample) && Array.isArray(callsOwn) ? [...callsSample, ...callsOwn] : null;
   check(`${v}: on the live address the visitor counter runs, and of the check it gets only the button pressed and the page`, Array.isArray(calls) && calls.some(c => /"cta":"zx-sample"/.test(c)) && calls.some(c => /"cta":"zx-own"/.test(c)) &&
     calls.every(c => !/T-10\d|310000000000003|مؤسسة الاختبار|\.xml|Invoice/.test(c)), calls);
-  check(`${v}: on the live address, too, no file left the device: nothing posted but the counter's own events, and no request held a file`, liveSent.length === 0 && elsewhere.length === 0, { liveSent, elsewhere });
+  check(`${v}: on the live address, too, no file left the device: nothing posted but the counter's events and the page-speed numbers, and no request held a file`, liveSent.length === 0 && elsewhere.length === 0, { liveSent, elsewhere });
   await counted.close();
   await shot(visitor.page, `${v}-3-xml-month-visitor`);
   for (const way of ["/try/zero-data-entry", "/zero-data-entry/try"]) {
@@ -204,7 +204,7 @@ const closedJourney = async (size, me) => {
   const where = signedIn.page.locator("[data-takes]");
   check(`${v}: the checker says what it takes and where the files go, before the upload`, /لا يتحقق من صحة التوقيع الرقمي/.test(await where.innerText()) && /لا تغادر ملفاتك جهازك/.test(await where.innerText()));
   await signedIn.page.waitForLoadState("networkidle");
-  const sentSigned = []; signedIn.page.on("request", r => { if (r.method() !== "GET" || !r.url().startsWith(BASE_URL) || /T-10\d/.test(r.url() + (r.postData() ?? ""))) sentSigned.push(`${r.method()} ${r.url()}`); });
+  const sentSigned = []; signedIn.page.on("request", r => { if (!speedOnly(r) && (r.method() !== "GET" || !r.url().startsWith(BASE_URL))) sentSigned.push(`${r.method()} ${r.url()}`); if (holdsFile(r.url() + (r.postData() ?? ""))) sentSigned.push(`file in ${r.method()} ${r.url()}`); });
   const month = xmlMonthFiles();
   await signedIn.page.locator('[data-cta="zx-own"] input[type="file"]').setInputFiles(month);
   check(`${v}: the person's own month is answered: the invoice with a wrong VAT goes back to the supplier`, await waitFor(async () => (await signedIn.page.locator("[data-counts]").count()) === 1 && /T-101/.test(await signedIn.page.locator("[data-faults]").innerText())));
@@ -225,6 +225,14 @@ const closedJourney = async (size, me) => {
 
 // three made-up e-invoices, T-101 with a VAT amount off by more than a rounding: the generator's numbers come from one running seed, so each month
 // starts it again (seed 1), or the invoice's fault would depend on how many invoices were made before it
+// what may leave the page during the free check, and nothing else: the page-speed measure (client/src/lib/webVitals.ts), posted when the page is hidden,
+// holding three numbers, how the page was opened and its route; on the live address also the visitor counter's events (checked below). Any request that
+// holds a file's name, its seller, its numbers or its XML fails the journey.
+const holdsFile = text => /T-10\d|310000000000003|مؤسسة الاختبار|PD94bWwg|<\?xml|Invoice/.test(text);
+const speedOnly = r => {
+  if (r.method() !== "POST" || !/\/api\/trpc\/diagnostics\.webVitals$/.test(new URL(r.url()).pathname)) return false;
+  try { const { json } = JSON.parse(r.postData() ?? ""); return Object.keys(json).every(k => ["route", "lcp", "inp", "cls", "navigation"].includes(k)) && json.route === "/zero-data-entry/xml" && ["lcp", "inp", "cls"].every(k => json[k] === undefined || typeof json[k] === "number"); } catch { return false; }
+};
 const xmlMonthFiles = () => { zatcaSet(0, 1); return [100, 101, 102].map(n => ({ name: `310000000000003_2026_T-${n}.xml`, mimeType: "application/xml", buffer: Buffer.from(zatcaInvoice(n === 101 ? "vatAmount" : null, n, { seller: "مؤسسة الاختبار", sellerVat: "310000000000003", buyerVat: "300000000000003", icv: n, id: `T-${n}` }).xml) })); };
 const SIZES = [{ label: "390", viewport: { width: 390, height: 844 }, phone: "0551230390" }, { label: "1440", viewport: { width: 1440, height: 900 }, phone: "0551231440" }];
 for (const size of SIZES) {
