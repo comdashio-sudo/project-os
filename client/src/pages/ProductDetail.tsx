@@ -38,7 +38,8 @@ import { ProductGlyph } from "@/components/store/ProductGlyph";
 import "./productPage.css";
 import { useDropFirstPaint } from "@/components/store/firstPaint";
 import { SectionWalk, StoreNav } from "@/components/store/StoreNav";
-import { familyOf, needOf } from "@/components/store/storeNav";
+import { sectionOf } from "@/components/store/storeSections";
+import { familyOf } from "@/components/store/storeNav";
 import { pageSeo } from "@/components/store/pageSeo";
 
 // V4.0 §02, and P0 of 2026-12-22 (the store from the customer's side): one page per offer. The business result first, then the product's name and brand,
@@ -176,7 +177,7 @@ export default function ProductDetail() {
         <header className="sl-top"><div className="sl-wrap">
           <Link href="/" aria-label={t.home} className="sl-brand"><img src="/brand/icon-primary.svg" alt="" width={36} height={36} /><span dir="ltr">Dashio</span></Link>
           <div className="sl-actions"><LanguageToggle dark /><StoreAccountButton myWorkspace={t.myWorkspace} signIn={t.signIn} /></div>
-        </div><StoreNav need={offer ? needOf(offer.id) : null} /></header>
+        </div><StoreNav section={offer ? sectionOf(offer.id) : null} /></header>
         {!offer || !pitch ? <div className="sl-wrap sl-sec"><Link href="/products" className="sl-crumb">{t.all}</Link><p role="alert" className="sl-h2-line">{t.missing}</p><Link href="/products" className="sl-btn sl-btn-main" style={{ marginTop: 20 }} data-cta="back-to-store">{t.all}</Link></div> : (
           <>
             {/* the result first, then the product's name and brand, its price, the one action and its proof: a moving picture of its own work */}
