@@ -9,6 +9,7 @@ const PASSED_QUALITY = [
   "BOOKING_AGENT", // 8fe31b8, 47 of 85, not blocked
   "COLLECTIONS", // 2cacecd, 46 of 80, not blocked
   "CV_STUDIO", // 2026-12-26d-2 852903660257, quality pass 26 Dec (160 lines, 0 shown as a match without a yes)
+  "DECK_BUILDER", // v1n fc856dacf782cc9f, 43 of 80, not blocked (dashio/quality/scorecards/deck-builder.md)
   "EXAM_BUILDER", // 2026-12-25f 43d9331d70ca, quality pass 26 Dec (30,119 questions, 0 wrong keys); its page and digits as in 26d, passed
   "INSTANT_DASHBOARD", // 7.9 07829bf2, 53 of 90, not blocked
   "LIFE_BUDGET", // 2026-12-25c, 43 of 85, not blocked
