@@ -6,6 +6,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({ overview: { data: undefined as unknown, error: null as unknown }, setPrice: vi.fn(), review: vi.fn(), record: vi.fn(),
   pending: [] as unknown[], trials: [] as unknown[], transfers: [] as unknown[] }));
+// the service orders section has its own test (ServiceOrderPay.test.tsx and storeServiceOrders.database.test.ts)
+vi.mock("@/components/store/StoreAdminServiceOrders", () => ({ StoreAdminServiceOrders: () => null }));
 vi.mock("@/components/LanguageToggle", () => ({ LanguageToggle: () => <button type="button">Language</button> }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: "ar", isArabic: true }) }));
 vi.mock("wouter", () => ({ Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a> }));
