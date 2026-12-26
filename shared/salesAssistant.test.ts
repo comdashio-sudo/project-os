@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { FIRST, INSTEAD, LIMITS, NEEDS, NEW_TALK, QUESTIONS, aim, countsIn, describe as custom, nextQuestion, noteOf, numberFor, outcome, pick, reachable, understand, type Facts, type Measure, type Talk, type Target } from "./salesAssistant";
+import { FIRST, INSTEAD, LIMITS, NEEDS, NEW_TALK, QUESTIONS, aim, countsIn, describe as custom, freeSampleFits, nextQuestion, noteOf, numberFor, outcome, pick, reachable, sameTarget, understand, type Facts, type Measure, type Talk, type Target } from "./salesAssistant";
 import { salesCatalog, salesLine } from "./salesCatalog";
-import { STORE_SERVICES, serviceById } from "./storeServices";
+import { CLOSING_SCOPE } from "./storeClosingSample";
+import { STORE_SERVICES, UNDER_CHECK, serviceById } from "./storeServices";
 import { SERVICE_PAGES } from "./storeServicePages";
 
 // Owner's order 2026-12-26 (the store's automatic sales assistant): it leads only to what the store really shows, never invents a price, and asks again
 // instead of guessing.
 const idOf = (target: Target) => ("id" in target ? target.id : target.kind);
+const CLOSING: Target = { kind: "service", id: "SMALL_AUTOMATION", page: "BRANCH_CLOSING" };
+const pageOf = (id: string) => (id === "BRANCH_CLOSING" ? CLOSING_SCOPE : SERVICE_PAGES[id]);
 const isItem = (target: Target): target is Extract<Target, { kind: "service" | "ai" | "tool" }> => target.kind === "service" || target.kind === "ai" || target.kind === "tool";
 
 /** Messages written by us the way visitors write them, and the item (or need) each one is for; «-x» is a question about buying, «-» is nothing we do. */
@@ -17,6 +20,7 @@ const SAID: readonly (readonly [string, string])[] = [
 ["أبي فيديو إعلاني لمطعمي","AI_ADS"],["كم سعر الفيديو","AI_ADS"],["احتاج عرض بوربوينت لشركتي","PRESENTATIONS"],["اكتبوا لي سيرة ذاتية","CV_WRITING"],["صور منتجات لمتجري","PRODUCT_PICTURES"],
 ["دراسة جدوى لكوفي","feasibility"],["مستخلص مقاول ابي اراجعه","CLAIM_REVIEW"],["جدول زمني بريمافيرا لمشروع","schedule"],["أبغى موقع لشركتي","AI_APPS"],["تطبيقي على lovable ما يشتغل","AI_APP_REPAIR"],["افحصوا موقعي","AI_SITE_TEST"],
 ["كم ربحي من كل طبق في المنيو","MENU_PROFIT"],["عملائي ما دفعوا الفواتير المتأخرة","COLLECTIONS"],["جدول ورديات الموظفين","SHIFT_PLANNER"],["روبوت يرد على العملاء واتساب","AI_SUPPORT"],["نظام إدارة مشاريع لشركة مقاولات","company"],
+["إغلاق الفروع في تقرير واحد","SMALL_AUTOMATION"],["branch closing for my 4 cafes","SMALL_AUTOMATION"],["عندكم عينة مجانية؟","-free"],
 ["السلام عليكم","-hello"],["كيف أدفع؟","-pay"],["فيه خصم؟","-discount"],["أبغى أكلم موظف","-human"],["هل أنت روبوت؟","-bot"],["ابي احد ينظف بيتي","-"],["سيارتي خربانة","-"],["بيتزا","-"],["what is the refund policy","-refund"],["asdf","-"]];
 
 describe("the assistant's understanding", () => {
@@ -73,7 +77,7 @@ describe("where the assistant leads", () => {
 
 // Coordinator, 2026-12-26: a visitor with 80 invoices was told «this one fits» for a package of 12 pages. Every limit the store writes is checked now, on both sides.
 describe("the limits of every written price", () => {
-  const talk = (id: string, facts: Facts, words: string[] = []): Talk => ({ ...NEW_TALK, target: { kind: "service", id }, facts, words });
+  const talk = (id: string, facts: Facts, words: string[] = []): Talk => ({ ...NEW_TALK, target: id === "BRANCH_CLOSING" ? CLOSING : { kind: "service", id }, facts, words });
   /** What the assistant offers for these counts: a service at its written price, or the first count that no written price covers. */
   const offer = (id: string, facts: Facts, words?: string[]) => { const reached = outcome(talk(id, facts, words))!; return reached.over.length ? `quote:${reached.over.join(",")}` : idOf(reached.target); };
 
@@ -100,23 +104,24 @@ describe("the limits of every written price", () => {
     ["EXCEL_DASHBOARD", "files", "EXCEL_DASHBOARD", "quote:files"], ["EXCEL_DASHBOARD", "systems", "EXCEL_DASHBOARD", "quote:systems"],
     ["DIGITAL_FORMS", "forms", "DIGITAL_FORMS", "quote:forms"], ["SMALL_AUTOMATION", "jobs", "SMALL_AUTOMATION", "quote:jobs"], ["APPS_SCRIPT_TASK", "jobs", "APPS_SCRIPT_TASK", "quote:jobs"],
     ["TECHNICAL_TRANSLATION", "pages", "TECHNICAL_TRANSLATION", "quote:pages"], ["TECHNICAL_TRANSLATION", "stamped", "TECHNICAL_TRANSLATION", "quote:stamped"],
+    ["BRANCH_CLOSING", "layouts", "SMALL_AUTOMATION", "quote:layouts"], ["BRANCH_CLOSING", "pictures", "SMALL_AUTOMATION", "quote:pictures"],
   ];
   it.each(EDGES)("%s by %s: at the limit %s, one more %s", (id, measure, at, more) => {
     const most = LIMITS[id][measure]!;
     expect(offer(id, { [measure]: most })).toBe(at);
     expect(offer(id, { [measure]: most + 1 })).toBe(more);
-    expect(offer(id, { [measure]: Infinity })).not.toBe(id); // «I don't know» is never taken for a small number
+    expect([id, at]).not.toContain(offer(id, { [measure]: Infinity })); // «I don't know» is never taken for a small number
   });
   it("the table above holds every limit, and every limit of a count stands in the store's own words for that service", () => {
     const listed = Object.entries(LIMITS).flatMap(([id, facts]) => Object.keys(facts).map(measure => `${id}.${measure}`));
     expect(EDGES.map(([id, measure]) => `${id}.${measure}`).sort()).toEqual(listed.sort());
     for (const [id, facts] of Object.entries(LIMITS)) {
-      const page = SERVICE_PAGES[id], text = [serviceById(id)!.name.ar, ...page.gets.map(one => one.ar), ...page.needs.map(one => one.ar), page.outside.ar].join(" ").replace(/,/g, "");
-      for (const most of Object.values(facts)) if (most > 1) expect(text, `${id}: ${most}`).toMatch(new RegExp(`(^|\\D)${most}(\\D|$)`));
+      const page = pageOf(id), text = [serviceById(id)?.name.ar ?? "", ...page.gets.map(one => one.ar), ...page.needs.map(one => one.ar), page.outside.ar].join(" ").replace(/,/g, "");
+      for (const most of Object.values(facts)) if (most > 1 && id !== "BRANCH_CLOSING") expect(text, `${id}: ${most}`).toMatch(new RegExp(`(^|\\D)${most}(\\D|$)`));
     }
-    const said = (id: string) => [...SERVICE_PAGES[id].gets, ...SERVICE_PAGES[id].needs, SERVICE_PAGES[id].outside].map(one => one.ar).join(" ");
-    // the limits that are words, not numbers
-    for (const [id, words] of [["DOCS_TO_EXCEL_100", ["خط اليد", "أكثر من شكل للجدول", "التكرار كل شهر"]], ["DOCS_TO_EXCEL", ["المتكرر كل شهر"]], ["P6_SMALL", ["تحميل الموارد والتكلفة"]], ["P6_MONTHLY_UPDATE", ["لمطالبة تمديد مدة"]], ["POWER_BI_ONE_PAGE", ["صفحة Power BI واحدة", "ملف Excel واحد"]], ["POWER_BI", ["مصدر بيانات ثانٍ"]], ["EXCEL_DASHBOARD", ["ربط الملف بأنظمة أخرى"]], ["SMALL_AUTOMATION", ["أكثر من سير عمل واحد"]], ["APPS_SCRIPT_TASK", ["أكثر من مهمة واحدة"]], ["TECHNICAL_TRANSLATION", ["ليست ترجمة معتمدة بختم"]]] as const) for (const word of words) expect(said(id), id).toContain(word);
+    const said = (id: string) => [...pageOf(id).gets, ...pageOf(id).needs, pageOf(id).outside].map(one => one.ar).join(" ");
+    // the limits that are words, not numbers (and the four layouts of branch closing, written as a word)
+    for (const [id, words] of [["BRANCH_CLOSING", ["حتى أربعة أشكال ملفات", "قراءة الصور والملفات الممسوحة ضوئياً"]], ["DOCS_TO_EXCEL_100", ["خط اليد", "أكثر من شكل للجدول", "التكرار كل شهر"]], ["DOCS_TO_EXCEL", ["المتكرر كل شهر"]], ["P6_SMALL", ["تحميل الموارد والتكلفة"]], ["P6_MONTHLY_UPDATE", ["لمطالبة تمديد مدة"]], ["POWER_BI_ONE_PAGE", ["صفحة Power BI واحدة", "ملف Excel واحد"]], ["POWER_BI", ["مصدر بيانات ثانٍ"]], ["EXCEL_DASHBOARD", ["ربط الملف بأنظمة أخرى"]], ["SMALL_AUTOMATION", ["أكثر من سير عمل واحد"]], ["APPS_SCRIPT_TASK", ["أكثر من مهمة واحدة"]], ["TECHNICAL_TRANSLATION", ["ليست ترجمة معتمدة بختم"]]] as const) for (const word of words) expect(said(id), id).toContain(word);
   });
   it("reads counts out of the visitor's words, and a tap never hides a larger one they wrote", () => {
     expect(countsIn("مئتين صف و 15 عمود")).toEqual({ rows: 200, columns: 15 });
@@ -131,6 +136,37 @@ describe("the limits of every written price", () => {
     expect(offer("DOCS_TO_EXCEL_100", {}, ["سندات مكتوبة بخط اليد"])).toBe("quote:handwritten");
   });
   it("a certified translation is not offered at all", () => { expect(outcome(talk("TECHNICAL_TRANSLATION", { stamped: 1 }))?.cannot).toBe(true); });
+});
+
+// Owner, 2026-12-26: branch closing is open under «one workflow automated», and the first five invoices are free until January 4, 2027.
+describe("what opened on 2026-12-26", () => {
+  it("branch closing keeps its own name, page and scope, at the approved price of the service it is ordered under", () => {
+    const heard = understand("عندي أربع فروع وأبي إغلاق الفروع في تقرير واحد");
+    expect(heard.targets[0]).toEqual(CLOSING);
+    const talk = aim(NEW_TALK, heard.targets[0]);
+    expect(nextQuestion(talk)?.id).toBe("branch-files");
+    const reached = outcome(pick(talk, nextQuestion(talk)!, "branch-4"))!;
+    expect(reached).toMatchObject({ target: CLOSING, over: [] });
+    const line = salesLine("service", "SMALL_AUTOMATION", [], "BRANCH_CLOSING")!, wide = salesLine("service", "SMALL_AUTOMATION")!;
+    expect(line).toMatchObject({ id: "SMALL_AUTOMATION", path: "/services/branch-closing", sample: "/services/branch-closing", prices: wide.prices, checking: false });
+    expect(line.name.ar).toBe("إغلاق الفروع في تقرير واحد");
+    expect(line.gets).not.toEqual(wide.gets);
+    expect(sameTarget(CLOSING, { kind: "service", id: "SMALL_AUTOMATION" })).toBe(false);
+  });
+  it("the free sample fits papers for Excel, and never handwriting, several layouts or another service", () => {
+    const docs = (...words: string[]) => aim({ ...NEW_TALK, words }, { kind: "need", id: "docs" });
+    expect(freeSampleFits(docs("عندي 80 فاتورة"))).toBe(true);
+    expect(freeSampleFits(docs("فواتير كل شهر"))).toBe(true); // a quote for the month, and five of them free first
+    expect(freeSampleFits(docs("سندات مكتوبة بخط اليد"))).toBe(false);
+    expect(freeSampleFits(docs("فواتير من عدة موردين"))).toBe(false);
+    expect(freeSampleFits({ ...docs(), facts: { layouts: 2, handwritten: 0 } })).toBe(false);
+    expect(freeSampleFits(aim(NEW_TALK, CLOSING))).toBe(false);
+    expect(freeSampleFits(custom(docs()))).toBe(false);
+    expect(freeSampleFits(NEW_TALK)).toBe(false);
+  });
+  it("every service under its final check is marked, and no other", () => {
+    expect(salesCatalog().filter(line => line.checking).map(line => line.id).sort()).toEqual([...UNDER_CHECK].sort());
+  });
 });
 
 describe("the note the order carries", () => {
