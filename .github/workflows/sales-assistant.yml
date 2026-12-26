@@ -110,6 +110,14 @@ jobs:
         env:
           BASE_URL: http://127.0.0.1:3200
           OUT_DIR: ${{ runner.temp }}/ui-screenshots
+      - name: Zero Data Entry journey (whoever changes the store's first page runs it before merge)
+        run: |
+          set -o pipefail
+          node --import tsx scripts/e2e-zde-journey.mjs | tee "$RUNNER_TEMP/zde.out" || echo "SHOTS_FAILED=1" >> "$GITHUB_ENV"
+        env:
+          DATABASE_URL: postgres://postgres:ci-throwaway-postgres@127.0.0.1:5432/project_os_integration_test # secret-scan:allow container-local throw-away value
+          SERVER_DATABASE_URL: postgres://project_os_app:project-os-local-test-only@127.0.0.1:5432/project_os_integration_test # secret-scan:allow the local-only password setup-integration-test-db.mjs gives the role
+          OUT_DIR: ${{ runner.temp }}/zde-journey-out
       - name: Push the pictures to qa/sales-assistant-images (one commit, the branch replaced each run)
         if: always()
         run: |
