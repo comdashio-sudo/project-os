@@ -113,6 +113,22 @@ for (const width of [360, 1440]) {
   console.log(width, "notices", got.notices.join(", "));
   await ctx.close();
 }
+// a browser with no createImageBitmap and no OffscreenCanvas (Safari before 16.4): the PNG receipt is decoded by an <img> on a regular canvas, and the try-out
+// month gives the server's own counts line, its two QR receipts included (coordinator 2026-12-26)
+{
+  const ctx = await browser.newContext({ viewport: { width: 360, height: 780 }, locale: "ar-SA" });
+  await ctx.addInitScript(() => { delete window.createImageBitmap; delete window.OffscreenCanvas; });
+  const page = await ctx.newPage(); const errs = []; page.on("pageerror", e => errs.push(String(e)));
+  await page.goto(`http://localhost:${server.address().port}/`);
+  const gone = await page.evaluate(() => typeof window.createImageBitmap === "undefined" && typeof window.OffscreenCanvas === "undefined");
+  await page.click("[data-cta=zx-sample]"); await page.waitForSelector("[data-counts]", { timeout: 15000 });
+  const line = await page.evaluate(() => document.querySelector("[data-counts-line]")?.textContent ?? "");
+  const serverView = JSON.parse(fs.readFileSync(new URL("./view.json", import.meta.url), "utf8"));
+  if (!gone || !line.includes(serverView.countsLine.ar)) fail("without createImageBitmap and OffscreenCanvas the counts differ from the server's", gone, line);
+  if (errs.length) fail("page errors without createImageBitmap", errs);
+  console.log("no createImageBitmap/OffscreenCanvas:", line);
+  await ctx.close();
+}
 await browser.close(); server.close();
 console.log(failures ? `${failures} failure(s)` : "all checks passed", out);
 process.exit(failures ? 1 : 0);

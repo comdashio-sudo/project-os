@@ -99,8 +99,10 @@ export async function fileOf(bytes: Buffer, name: string): Promise<Filed> {
   const isPdf = head.subarray(0, 5).toString("latin1") === "%PDF-";
   const isPng = head.equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
   if (isPng) {
-    try { if (!pngReader) throw new Error("no PNG reader"); const img = await pngReader(bytes); const qr = qrFromPixels(new Uint8ClampedArray(img.data), img.width, img.height); return qr ? { name, group: "qr", qr, from: "png" } : { name, group: "none", reason: "NO_DATA" }; }
-    catch { return { name, group: "none", reason: "UNREADABLE" }; }
+    try { if (!pngReader) throw new Error("no PNG reader"); const img = await pngReader(bytes); const qr = qrFromPixels(new Uint8ClampedArray(img.data), img.width, img.height); return qr ? { name, group: "qr", qr, from: "png" } : { name, group: "none", reason: "PICTURE_NOT_READ" }; }
+    // a PNG whose code we could not read, or that this device could not decode, is a picture not read, like a JPEG: never sound, never «no data», and
+    // never a broken XML file (coordinator 2026-12-26, with the browser check)
+    catch { return { name, group: "none", reason: "PICTURE_NOT_READ" }; }
   }
   // a JPEG (a phone photo of a receipt): wrapped as one picture in a PDF so pdf.js decodes it, then its QR read; one it cannot find is said as a
   // picture whose code was not read, never as a file with no data (coordinator 2026-12-24)
