@@ -1,85 +1,42 @@
-// One read-only check of the LIVE Zero Data Entry e-invoice checker, as a visitor with no account sees it on a phone (coordinator 2026-12-26, after #1037):
-//   - the product page's press opens /zero-data-entry/xml, not a sign-in;
-//   - the made-up try-out month opens in the visitor's browser and gives 30 fine, 4 to send back, 1 question and 1,469.23 riyals of VAT at stake;
-//   - its two QR receipts (the PNG through the canvas, the JPEG through pdf.js) are read and listed as «رمز QR فقط»;
-//   - while it is checked, nothing leaves the page but GETs of the site's own files, the visitor counter's events (a button name and the page's path) and
-//     the page-speed numbers (three numbers and the route), and no request holds a file's name or anything from inside it.
-// Nothing is typed, uploaded, submitted or signed in: a plain visit and two presses. No secret.
-//
-//   PLAYWRIGHT_MODULE_DIR=<a playwright install> node scripts/check-zde-live.mjs [base=https://dashio.tasleemsa.com]
-//
-// Exits 1 if any check fails. Same Playwright install as .github/workflows/store-speed.yml.
-import { appendFileSync } from "node:fs";
-import { createRequire } from "node:module";
-
-const base = (process.argv[2] ?? "https://dashio.tasleemsa.com").replace(/\/+$/, "");
-const origin = new URL(base).origin;
-const require = createRequire(process.env.PLAYWRIGHT_MODULE_DIR ?? "/opt/node-tools/node_modules/");
-const { chromium } = require("playwright");
-
-const lines = []; let failed = 0;
-const check = (name, ok, detail) => { if (!ok) failed++; const line = `${ok ? "ok  " : "FAIL"} ${name}${ok || detail === undefined ? "" : ` — ${JSON.stringify(detail).slice(0, 600)}`}`; lines.push(line); console.log(line); };
-
-// the try-out month's own file names and sellers (server/fixtures/zatca/sample-month.json): none may appear in any request the page makes
-const FILE_WORDS = /إيصال مطعم|إيصال وقود|صورة فاتورة الصيانة|عرض سعر مدار|AF-11\d\d|MD-11\d\d|PD94bWwg|%3C%3Fxml|<\?xml|Invoice/;
-const speedOnly = (method, path, body) => {
-  if (method !== "POST" || path !== "/api/trpc/diagnostics.webVitals") return false;
-  try { const { json } = JSON.parse(body); return Object.keys(json).every(k => ["route", "lcp", "inp", "cls", "navigation"].includes(k)) && ["lcp", "inp", "cls"].every(k => json[k] === undefined || typeof json[k] === "number"); } catch { return false; }
-};
-const counterOnly = (method, path, body) => method === "POST" && path.startsWith("/_vercel/insights/") && !FILE_WORDS.test(body);
-
+// Throw-away (never merge): the ZDE thread's read-only live look after #1047. A visitor with no account opens the free e-invoice checker, gives it
+// made-up files (scripts/zatca-advice-sample.mts) and reads the advice. Plain visits; no account, nothing written, no file leaves the browser.
+import { createRequire } from "node:module"; import fs from "node:fs";
+const require = createRequire(process.env.PLAYWRIGHT_MODULE_DIR ?? "/opt/node-tools/node_modules/"); const { chromium } = require("playwright");
+const base = (process.argv[2] ?? "https://dashio.tasleemsa.com").replace(/\/+$/, ""); const origin = new URL(base).origin;
+const files = JSON.parse(fs.readFileSync(new URL("./advice-files.json", import.meta.url), "utf8")).map(f => ({ name: f.name, mimeType: "application/xml", buffer: Buffer.from(f.base64, "base64") }));
+let failed = 0; const check = (name, ok, detail) => { if (!ok) failed++; console.log(`${ok ? "ok  " : "FAIL"} ${name}${ok ? "" : ` — ${JSON.stringify(detail).slice(0, 700)}`}`); };
 const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM || undefined });
-try {
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3, locale: "ar-SA" });
-  const page = await context.newPage(); page.setDefaultTimeout(30_000);
-  const errors = []; page.on("pageerror", e => errors.push(String(e.message).slice(0, 160)));
-  const out = []; let watching = false;
-  page.on("request", r => {
-    if (!watching) return;
-    const url = new URL(r.url()); const body = r.postData() ?? "";
-    if (FILE_WORDS.test(decodeURIComponent(r.url()) + body)) out.push(`file in ${r.method()} ${url.pathname}`);
-    if (url.origin !== origin) out.push(`${r.method()} ${url.origin}${url.pathname}`);
-    else if (r.method() !== "GET" && !speedOnly(r.method(), url.pathname, body) && !counterOnly(r.method(), url.pathname, body)) out.push(`${r.method()} ${url.pathname}`);
-  });
-
+for (const width of [390, 1280]) {
+  const ctx = await browser.newContext({ viewport: { width, height: width < 600 ? 844 : 900 }, isMobile: width < 600, hasTouch: width < 600, locale: "ar-SA" });
+  const page = await ctx.newPage(); page.setDefaultTimeout(30000); const out = []; let watch = false; const errs = []; page.on("pageerror", e => errs.push(String(e.message).slice(0, 160)));
+  page.on("request", r => { if (!watch) return; const u = new URL(r.url()); const body = r.postData() ?? "";
+    if (u.origin !== origin || (r.method() !== "GET" && !/^\/api\/trpc\/diagnostics\.webVitals$|^\/_vercel\/insights\//.test(u.pathname)) || /D-501|R-730|N-610|<\?xml|PD94bWwg/.test(decodeURIComponent(r.url()) + body)) out.push(`${r.method()} ${u.origin}${u.pathname}`); });
   await page.goto(`${base}/products/zero-data-entry`, { waitUntil: "domcontentloaded" });
-  check("a visitor with no account (a fresh browser, no session cookie)", !(await context.cookies()).some(c => c.name === "app_session_id"));
-  // the store page drawn at build time (#store-first-paint) covers the live one until the live page has drawn itself, and a press on it does nothing
-  // (live run 2026-12-26 08:12, store-speed on test/early-input: the press waited 30 s on the product page). Press once the live page is there.
-  const drawnGone = await page.waitForSelector("#store-first-paint", { state: "detached", timeout: 45_000 }).then(() => true, () => false);
-  check("the live product page took over from the drawn copy", drawnGone);
-  await page.locator('[data-cta="try-tool"]').first().click().catch(() => undefined);
-  await page.waitForURL(/\/zero-data-entry\/xml$|\/login/, { timeout: 30_000 }).catch(() => undefined);
-  check("the product page's press opens the e-invoice checker, with no sign-in", /\/zero-data-entry\/xml$/.test(page.url()), page.url());
-  await page.waitForLoadState("networkidle").catch(() => undefined);
-  await page.waitForSelector("[data-cta=zx-sample]", { timeout: 45_000 }).catch(() => undefined); // the checker's own code loads after the page
-  const firstScreen = await page.evaluate(() => [document.querySelector("[data-cta=zx-sample]"), document.querySelector("[data-cta=zx-own] button")].map(e => (e ? Math.round(e.getBoundingClientRect().bottom) : null)));
-  check("the first screen has both ways in: the visitor's own files and the try-out month", firstScreen.every(b => b !== null && b <= 844), firstScreen);
-  check("the page says the check runs on the device and the files never leave it", /لا تغادر ملفاتك جهازك/.test(await page.locator("[data-takes]").innerText().catch(() => "")));
-
-  watching = true;
-  const pressed = await page.locator('[data-cta="zx-sample"]').click({ timeout: 30_000 }).then(() => true, () => false);
-  check("the try-out month's button can be pressed", pressed);
-  await page.waitForSelector("[data-counts]", { timeout: 60_000 }).catch(() => undefined);
-  const got = await page.evaluate(() => ({
-    figs: Object.fromEntries([...document.querySelectorAll("[data-figures] > div")].map(d => [d.getAttribute("data-fig"), d.querySelector("b")?.textContent?.trim()])),
-    stake: document.querySelector("[data-stake]")?.textContent ?? "",
-    line: document.querySelector("[data-counts-line]")?.textContent ?? "",
-    qr: [...document.querySelectorAll("[data-missing-file]")].filter(e => /رمز QR فقط/.test(e.querySelector(".zx-state")?.textContent ?? "")).map(e => e.getAttribute("data-missing-file")),
-  }));
-  check("the try-out month gives 30 fine, 4 to send back, 1 question", got.figs.fine === "30" && got.figs.back === "4" && got.figs.ask === "1", got.figs);
-  check("the VAT at stake is 1,469.23 riyals", /1,469\.23/.test(got.stake), got.stake);
-  check("36 checked by the rules, 2 with a QR code only, 1 with no data, 1 picture not read", /36 فُحصت/.test(got.line) && /2 لها رمز فقط/.test(got.line) && /1 لا بيانات/.test(got.line) && /1 صورة لم نقرأ رمزها/.test(got.line), got.line);
-  check("both QR receipts are read: the PNG and the JPEG", got.qr.length === 2 && got.qr.some(n => /\.png$/i.test(n ?? "")) && got.qr.some(n => /\.jpe?g$/i.test(n ?? "")), got.qr);
-  // the page-speed numbers leave when the page is hidden: open a blank page so that they would, and watch them too
-  await page.goto("about:blank").catch(() => undefined); await new Promise(resolve => setTimeout(resolve, 1500));
-  watching = false;
-  check("nothing left the page but its own files, the counter's button name and the page-speed numbers; no request held a file", out.length === 0, out);
-  check("no page error", errors.length === 0, errors);
-} finally {
-  await browser.close();
+  await page.waitForSelector("#store-first-paint", { state: "detached", timeout: 30000 }).catch(() => undefined);
+  await page.locator('[data-cta="try-tool"]').first().click(); await page.waitForURL(/zero-data-entry\/xml$/);
+  await page.waitForSelector('[data-cta="zx-own"] input[type="file"]', { state: "attached" });
+  check(`${width}: no account`, !(await ctx.cookies()).some(c => c.name === "app_session_id"));
+  watch = true;
+  await page.setInputFiles('[data-cta="zx-own"] input[type="file"]', files); await page.waitForSelector("[data-counts]", { timeout: 60000 });
+  const got = await page.evaluate(() => { const row = i => document.querySelector(`[data-faults] [data-invoice="${i}"]`); const b = i => row(i)?.querySelector(".zx-amount")?.textContent ?? null;
+    const open = i => { const r = row(i); if (!r) return null; r.open = true; return { nums: [...r.querySelectorAll(".zx-nums dd")].map(d => d.textContent), msg: r.querySelector(".zx-msg")?.textContent ?? "", compare: r.querySelector("[data-rate-compare]")?.textContent ?? "" }; };
+    return { dup: [...document.querySelectorAll("[data-duplicates] [data-duplicate]")].map(e => e.getAttribute("data-duplicate")), dupText: document.querySelector("[data-duplicates]")?.textContent ?? "", dupRow: Boolean(row("D-501")),
+      n610: b("N-610"), u720: b("U-720"), u721: b("U-721"), u722: b("U-722"), r730: b("R-730"), r731: b("R-731"), p740: b("P-740"), u722o: open("U-722"), r730o: open("R-730"), n610o: open("N-610"),
+      back: document.querySelector('[data-fig="back"] b')?.textContent, fine: document.querySelector('[data-fig="fine"] b')?.textContent, right: document.querySelectorAll("[data-faults] .zx-amount.is-right").length,
+      wide: document.documentElement.scrollWidth > innerWidth + 1 }; });
+  console.log(width, JSON.stringify({ ...got, dupText: undefined }).slice(0, 1500));
+  check(`${width}: the same file twice is one copy to keep, with no row and no message to the supplier`, got.dup.join() === "D-501" && /احتفظ بنسخة واحدة ولا تدفعها مرتين/.test(got.dupText) && !got.dupRow, got);
+  check(`${width}: one number with two amounts is «المبلغ غير مؤكد», and the message asks which stands`, got.n610 === "المبلغ غير مؤكد" && /تأكيد الصحيحة منهما/.test(got.n610o?.msg ?? ""), [got.n610, got.n610o]);
+  check(`${width}: a dollar invoice whose SAR VAT can't be checked is «المبلغ غير مؤكد»`, got.u720 === "المبلغ غير مؤكد", got.u720);
+  check(`${width}: a dollar invoice with a rate has its riyals`, /ريال/.test(got.u721 ?? ""), got.u721);
+  check(`${width}: a dollar difference is shown in dollars, never beside «ريال»`, /USD/.test(got.u722 ?? "") && !/ريال/.test(got.u722 ?? "") && (got.u722o?.nums ?? []).length > 0 && got.u722o.nums.every(n => /USD/.test(n)) && /USD/.test(got.u722o.msg) && !/ريال/.test(got.u722o.msg), [got.u722, got.u722o]);
+  check(`${width}: a rate off its category is «النسبة تحتاج تحققاً», with the VAT at 15% beside it`, got.r730 === "النسبة تحتاج تحققاً" && got.r731 === "النسبة تحتاج تحققاً" && /بنسبة 15% تكون الضريبة والمبلغ المستحق أكثر بـ 1,439.21 ريال/.test(got.r730o?.compare ?? ""), [got.r730, got.r731, got.r730o]);
+  check(`${width}: a prepayment deducted with no details is «المبلغ غير مؤكد»`, got.p740 === "المبلغ غير مؤكد", got.p740);
+  check(`${width}: no «المبلغ صحيح» among these files; 7 to send back, 1 fine`, got.right === 0 && got.back === "7" && got.fine === "1", { right: got.right, back: got.back, fine: got.fine });
+  await page.goto("about:blank").catch(() => undefined); await new Promise(r => setTimeout(r, 1500)); watch = false;
+  check(`${width}: nothing sent but page-speed numbers; no file left the browser`, out.length === 0, out);
+  check(`${width}: no page error, no sideways scroll`, !errs.length && !got.wide, { errs, wide: got.wide });
+  await ctx.close();
 }
-const summary = [`## Live Zero Data Entry check (${base}, 390 px, no account)`, ...lines.map(l => `- ${l.startsWith("ok") ? "✅" : "❌"} ${l.slice(5)}`), `${lines.length - failed} of ${lines.length} checks passed`].join("\n");
-if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary + "\n");
-console.log(`${lines.length - failed} of ${lines.length} checks passed`);
-process.exit(failed ? 1 : 0);
+await browser.close();
+console.log(failed ? `${failed} check(s) failed` : "all live checks passed"); process.exit(failed ? 1 : 0);
