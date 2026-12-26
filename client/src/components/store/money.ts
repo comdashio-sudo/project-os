@@ -24,6 +24,3 @@ export const withVatAndBefore = (halalas: number, language: Language) => pickLan
   en: (money: string) => `with VAT, ${money} before it`,
   ur: (money: string) => `ٹیکس سمیت، ${money} اس سے پہلے`,
 })(storeMoney(halalas, language));
-/** The words that stand beside a price before VAT: that it is before it, then the total with it («قبل الضريبة، و228.85 ريالاً شامل الضريبة»). */
-export const beforeAndWithVat = (halalas: number, language: Language) =>
-  `${pickLanguage(language, { ar: "قبل الضريبة،", en: "before VAT,", ur: "ٹیکس سے پہلے،" })} ${withVat(halalas, language)}`;
