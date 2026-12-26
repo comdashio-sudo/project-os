@@ -1,0 +1,60 @@
+name: Windows try-out
+
+# Throw-away branch, never merged. A sealed package is opened and tried on a real Windows machine; the result leaves sealed. Nothing readable is printed.
+on:
+  push:
+    branches: [qa/win-try]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: win-try
+  cancel-in-progress: true
+
+jobs:
+  try:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+    env:
+      B: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: This machine's own key
+        run: |
+          mkdir -p "$RUNNER_TEMP/k" && (cd "$RUNNER_TEMP/k" && openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out key 2>/dev/null)
+          cp me.pub "$RUNNER_TEMP/k/me.pub"
+          git config user.name ci && git config user.email ci@users.noreply.github.com && git config core.autocrlf false
+          put() { git checkout -q --orphan "t$RANDOM$RANDOM" && git rm -rqf --cached . && rm -rf .github me.pub f; cp "$1" f; echo "{\"git\":{\"deploymentEnabled\":false}}" > vercel.json; git add -f f vercel.json && git commit -qm "$2" && git push -qf origin "HEAD:refs/heads/$3"; }
+          (cd "$RUNNER_TEMP/k" && openssl pkey -in key -pubout -out pub)
+          put "$RUNNER_TEMP/k/pub" "key $GITHUB_RUN_ID" "qa/win-key-$B"
+          declare -f put > "$RUNNER_TEMP/k/put.sh"
+      - name: Wait for the package
+        run: |
+          for _ in $(seq 1 60); do
+            if git fetch -q origin "refs/heads/qa/win-in-$B" 2>/dev/null && [ "$(git log -1 --format=%s FETCH_HEAD)" = "in $GITHUB_RUN_ID" ]; then
+              git show FETCH_HEAD:f > "$RUNNER_TEMP/k/in"; head -c 384 "$RUNNER_TEMP/k/in" > "$RUNNER_TEMP/k/w"; tail -c +385 "$RUNNER_TEMP/k/in" > "$RUNNER_TEMP/k/c"
+              (cd "$RUNNER_TEMP/k" && openssl pkeyutl -decrypt -inkey key -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 -in w -out s && openssl enc -d -aes-256-cbc -pbkdf2 -pass file:s -in c -out p.tgz && mkdir -p ../x && tar xzf p.tgz -C ../x)
+              echo empty > "$RUNNER_TEMP/k/e"; . "$RUNNER_TEMP/k/put.sh"; put "$RUNNER_TEMP/k/e" "used" "qa/win-in-$B"
+              echo opened; exit 0
+            fi
+            sleep 10
+          done
+          echo "nothing came"; exit 1
+      - name: Try it
+        run: |
+          cd "$RUNNER_TEMP/x" && mkdir -p out && (timeout 2100 python -X utf8 harness.py > out/log.txt 2>&1 || true)
+          tar czf ../k/r.tgz out; cd ../k
+          openssl rand -hex 32 > o
+          openssl enc -aes-256-cbc -pbkdf2 -pass file:o -in r.tgz -out oc
+          openssl pkeyutl -encrypt -pubin -inkey me.pub -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 -in o -out ow
+          cat ow oc > out
+          cd "$GITHUB_WORKSPACE"; . "$RUNNER_TEMP/k/put.sh"; put "$RUNNER_TEMP/k/out" "out $GITHUB_RUN_ID" "qa/win-out-$B"
+          rm -f "$RUNNER_TEMP/k/key"; echo done
