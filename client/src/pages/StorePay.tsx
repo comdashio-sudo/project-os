@@ -5,6 +5,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
 import { StoreInvoices } from "@/components/store/StoreInvoices";
 import { getLocalizedProjectError } from "@/lib/projectErrors";
+import { withPostCode } from "@/lib/postCode";
 import { trpc } from "@/lib/trpc";
 import React, { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "wouter";
@@ -56,9 +57,10 @@ export default function StorePay() {
   const data = intent.data;
   const showForm = !!data?.form && !returned;
   useEffect(() => {
-    if (!showForm || !data?.form || !formRef.current) return;
+    const form = data?.form;
+    if (!showForm || !form || !formRef.current) return;
     let cancelled = false;
-    loadMoyasar().then(m => { if (!cancelled) m.init({ element: ".dashio-moyasar-form", language: language === "en" ? "en" : "ar", ...data.form }); }).catch(() => setLoadError(true));
+    loadMoyasar().then(m => { if (!cancelled) m.init({ element: ".dashio-moyasar-form", language: language === "en" ? "en" : "ar", ...withPostCode(form) }); }).catch(() => setLoadError(true));
     return () => { cancelled = true; };
   }, [showForm, data?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const status = data?.status;
