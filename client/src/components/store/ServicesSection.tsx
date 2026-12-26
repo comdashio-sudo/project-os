@@ -4,7 +4,7 @@ import { forBuyers } from "@shared/storeCatalog";
 import { AI_SERVICES, aiServicePath, LEAD_SERVICES, SERVICE_GROUPS, SERVICE_SPEEDS, SERVICES_PATH, STORE_SERVICES, serviceById, serviceGroupPath, serviceHalalas, servicePath, servicesOf, speedDays, speedHalalas, workingDays, type AiState, type ServiceGroupId, type ServiceSpeed, type StoreService } from "@shared/storeServices";
 import React from "react";
 import { Link } from "wouter";
-import { beforeAndWithVat, storeMoney, withVat } from "./money";
+import { beforeAndWithVat, storeMoney, storeVat, withVat, withVatAndBefore } from "./money";
 import { serviceWords } from "./serviceWords";
 import "./services.css";
 
@@ -19,11 +19,12 @@ export function useServiceRows(): NonNullable<Rows> {
   return forBuyers({ items: (prices.isError ? [] : prices.data?.items ?? []) as unknown as (NonNullable<Rows>[number] & { tools?: unknown })[] }).items;
 }
 
-/** One speed of a service: its name, its price before and with VAT, and its working days. */
+/** One speed of a service: its name, the total to pay with VAT as the large figure and the price before it beside it (26 Dec 2026: the buyer pays the total, so it
+ *  is the figure they read first), and its working days. */
 export function SpeedFigures({ service, speed, rows }: { service: StoreService; speed: ServiceSpeed; rows: NonNullable<Rows> }) {
   const { language } = useLanguage();
   const t = serviceWords(language), halalas = speedHalalas(service, speed, rows);
-  return <><i>{t.speeds[speed]}</i><b>{storeMoney(halalas, language)}</b><small>{t.beforeVat}{language === "en" ? "," : "،"} {withVat(halalas, language)}</small><em>{workingDays(speedDays(service, speed), language)}</em></>;
+  return <><i>{t.speeds[speed]}</i><b>{storeMoney(halalas + storeVat(halalas), language)}</b><small>{withVatAndBefore(halalas, language)}</small><em>{workingDays(speedDays(service, speed), language)}</em></>;
 }
 /** The two speeds side by side, to read, on the front's list: the price before VAT, then the total with it. The service's own page has them to choose from
  *  (SpeedChoice.tsx). */
