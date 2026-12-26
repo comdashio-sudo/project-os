@@ -144,7 +144,8 @@ for (const width of [360, 1440]) {
     const row = inv => document.querySelector(`[data-faults] [data-invoice="${inv}"]`);
     const badge = inv => row(inv)?.querySelector(".zx-amount")?.textContent ?? null;
     return { dup: [...document.querySelectorAll("[data-duplicates] [data-duplicate]")].map(e => e.getAttribute("data-duplicate")), dupText: document.querySelector("[data-duplicates]")?.textContent ?? "",
-      dupRow: Boolean(row("D-501")), dupCopy: document.querySelectorAll("[data-duplicates] .zx-copy").length, n610: badge("N-610"), u720: badge("U-720"), u721: badge("U-721"),
+      dupRow: Boolean(row("D-501")), dupCopy: document.querySelectorAll("[data-duplicates] .zx-copy").length, n610: badge("N-610"), u720: badge("U-720"), u721: badge("U-721"), u722: badge("U-722"),
+      u722open: (() => { const r = row("U-722"); if (!r) return null; r.open = true; return { nums: [...r.querySelectorAll(".zx-nums dd")].map(d => d.textContent), msg: r.querySelector(".zx-msg")?.textContent ?? "" }; })(),
       back: document.querySelector('[data-fig="back"] b')?.textContent, fine: document.querySelector('[data-fig="fine"] b')?.textContent,
       wide: document.documentElement.scrollWidth > innerWidth + 1 };
   });
@@ -152,7 +153,9 @@ for (const width of [360, 1440]) {
   if (got.dup.join() !== "D-501" || !/احتفظ بنسخة واحدة ولا تدفعها مرتين/.test(got.dupText) || got.dupRow || got.dupCopy) fail("the file uploaded twice", width, got);
   if (got.n610 !== "المبلغ غير مؤكد" || got.u720 !== "المبلغ غير مؤكد") fail("«المبلغ صحيح» where the amount is open", width, got);
   if (!/ريال/.test(got.u721 ?? "")) fail("the dollar invoice with a rate has its riyals", width, got);
-  if (got.back !== "3" || got.fine !== "1") fail("the figures with a duplicate", width, got);
+  // a dollar difference is shown in dollars, in the row, its figures and its supplier message: never beside «ريال» (coordinator 2026-12-26)
+  if (!/USD/.test(got.u722 ?? "") || /ريال/.test(got.u722 ?? "") || !got.u722open?.nums.length || !got.u722open.nums.every(n => /USD/.test(n)) || !/USD/.test(got.u722open.msg) || /ريال/.test(got.u722open.msg)) fail("a dollar difference shown as riyals", width, got.u722, got.u722open);
+  if (got.back !== "4" || got.fine !== "1") fail("the figures with a duplicate", width, got);
   if (got.wide || errs.length) fail("advice screen", width, got.wide, errs);
   await page.locator("[data-duplicates]").screenshot({ path: path.join(out, `duplicates-ar-${width}.png`) });
   await page.locator('[data-faults] [data-invoice="N-610"]').click(); await page.locator('[data-faults] [data-invoice="N-610"]').screenshot({ path: path.join(out, `same-number-ar-${width}.png`) });

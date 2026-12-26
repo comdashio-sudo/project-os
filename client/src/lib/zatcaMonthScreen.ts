@@ -2,12 +2,14 @@
 // one line per invoice that needs sending back, its cause in plain words, the other differences that follow from it folded under it, the riyals at
 // stake, sorted largest first, with differences of a halala or two at the end. Nothing here changes a figure: every number is the engine's.
 import { formatNumber } from "@/components/ds/format";
-export type Finding = { level: "fault" | "question"; notice?: true; more?: string[]; code: string; files: string[]; seller?: string; invoice?: string; ar: string; says?: string; should?: string };
+export type Finding = { level: "fault" | "question"; notice?: true; more?: string[]; code: string; files: string[]; seller?: string; invoice?: string; ar: string; says?: string; should?: string; currency?: string };
 export type Cause = { lead: Finding; follows: Finding[] };
 export type InvoiceRow = { key: string; invoice?: string; seller?: string; files: string[]; causes: Cause[]; amount: number; vat: number; rounding: boolean; withVat: boolean; message: string;
   /** false when a difference can't be put in riyals here (one number with two amounts, a VAT total in SAR that can't be checked): the row then never says
    *  «المبلغ صحيح» (critic 2026-12-26) */
-  amountKnown: boolean };
+  amountKnown: boolean;
+  /** an invoice in another currency whose difference is known only in that currency: shown with its code, never as riyals (coordinator 2026-12-26) */
+  foreign?: { amount: number; currency: string } };
 /** The same invoice uploaded more than once: one copy to keep and nothing to ask the supplier (critic 2026-12-26). */
 export type Duplicate = { invoice?: string; seller?: string; files: string[] };
 
@@ -83,21 +85,31 @@ export function invoiceRows(faults: Finding[]): InvoiceRow[] {
     // riyals: what the buyer would pay wrongly, from the payable or the total with VAT; a rate written wrong while the money is right is 0 riyals,
     // and a percentage is never counted as riyals
     const rateOnly = causes.every(c => c.lead.code === "CATEGORY_RATE");
-    const sizes = items.filter(f => f.code !== "CATEGORY_RATE" && !(rateOnly && CATEGORY.has(f.code))).map(delta).filter((d): d is number => d !== null);
-    const pay = of(items, "PAYABLE") ?? of(items, "TOTAL_WITH_VAT");
+    // riyals only from figures in SAR; an invoice's figures in another currency give its difference in that currency (coordinator 2026-12-26)
+    const counted = items.filter(f => f.code !== "CATEGORY_RATE" && !(rateOnly && CATEGORY.has(f.code)));
+    const inSar = counted.filter(f => !f.currency), inOther = counted.filter(f => f.currency);
+    const sizes = inSar.map(delta).filter((d): d is number => d !== null);
+    const pay = [of(inSar, "PAYABLE"), of(inSar, "TOTAL_WITH_VAT")].find(Boolean);
     const amount = (pay && delta(pay)) ?? (sizes.length ? Math.max(...sizes) : 0);
-    const vatF = of(items, "VAT_TOTAL"); const vat = (vatF && delta(vatF)) ?? 0;
+    const vatF = of(inSar, "VAT_TOTAL"); const vat = (vatF && delta(vatF)) ?? 0;
+    const otherSizes = inOther.map(delta).filter((d): d is number => d !== null);
+    const otherPay = [of(inOther, "PAYABLE"), of(inOther, "TOTAL_WITH_VAT")].find(Boolean);
+    const foreignAmount = (otherPay && delta(otherPay)) ?? (otherSizes.length ? Math.max(...otherSizes) : 0);
+    const foreign = !amount && foreignAmount ? { amount: foreignAmount, currency: inOther[0].currency! } : undefined;
     const first = items[0];
-    const said = causes.map(c => { const w = plain(c.lead); return c.lead.says !== undefined && c.lead.should !== undefined ? `${w} (في الفاتورة ${money(c.lead.says)} والصحيح ${money(c.lead.should)})` : w; });
+    const unit = (f: Finding) => (f.currency && !NOT_MONEY.has(f.code) ? ` ${f.currency}` : "");
+    const said = causes.map(c => { const w = plain(c.lead); return c.lead.says !== undefined && c.lead.should !== undefined ? `${w} (في الفاتورة ${money(c.lead.says)}${unit(c.lead)} والصحيح ${money(c.lead.should)}${unit(c.lead)})` : w; });
     const twice = of(items, "SAME_NUMBER_DIFFERENT"); const shown = twice ? amountsIn(twice.ar) : [];
     // one number on two invoices with other figures: which one stands is the supplier's to say, before anything is paid
     const message = twice && causes.length === 1
-      ? `السلام عليكم، وصلتنا منكم فاتورتان برقم ${first.invoice ?? key} بمبلغين مختلفين${shown.length > 1 ? ` (${shown.join(" و")})` : ""}. نرجو تأكيد الصحيحة منهما، وإلغاء الأخرى بإشعار دائن. وشكراً لكم.`
+      ? `السلام عليكم، وصلتنا منكم فاتورتان برقم ${first.invoice ?? key} بمبلغين مختلفين${shown.length > 1 ? ` (${shown.map(v => `${v}${twice!.currency ? ` ${twice!.currency}` : ""}`).join(" و")})` : ""}. نرجو تأكيد الصحيحة منهما، وإلغاء الأخرى بإشعار دائن. وشكراً لكم.`
       : `السلام عليكم، في فاتورتكم رقم ${first.invoice ?? key}: ${said.join("؛ و")}. نرجو إرسال إشعار دائن أو مدين يصححها، أو فاتورة مصححة. وشكراً لكم.`;
     // a category whose rate alone is written wrong leaves its taxable amount and VAT without lines: those follow from the rate, as for the riyals above
-    const amountKnown = amount > 0 || !items.filter(f => !(rateOnly && CATEGORY.has(f.code))).some(moneyOpen);
-    return { key, invoice: first.invoice, seller: first.seller, files: first.files, causes, amount, vat, withVat: Boolean(pay && delta(pay)), rounding: amount > 0 && amount <= 2 && sizes.every(d => d <= 2), message, amountKnown };
+    // riyals known only from SAR figures: an invoice in another currency with no SAR difference has its own currency's figure, or none
+    const amountKnown = amount > 0 || (!foreign && !inOther.some(f => delta(f) !== null) && !items.filter(f => !(rateOnly && CATEGORY.has(f.code))).some(moneyOpen));
+    const shownAmount = amount || foreign?.amount || 0; const shownSizes = amount ? sizes : otherSizes;
+    return { key, invoice: first.invoice, seller: first.seller, files: first.files, causes, amount, vat, withVat: Boolean(amount ? pay && delta(pay) : otherPay && delta(otherPay)), rounding: shownAmount > 0 && shownAmount <= 2 && shownSizes.every(d => d <= 2), message, amountKnown, ...(foreign ? { foreign } : {}) };
   });
   // largest first; a halala or two at the end
-  return rows.sort((a, b) => Number(a.rounding) - Number(b.rounding) || b.amount - a.amount);
+  return rows.sort((a, b) => Number(a.rounding) - Number(b.rounding) || b.amount - a.amount || (b.foreign?.amount ?? 0) - (a.foreign?.amount ?? 0));
 }

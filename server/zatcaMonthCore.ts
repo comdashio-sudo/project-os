@@ -125,7 +125,11 @@ export async function fileOf(bytes: Buffer, name: string): Promise<Filed> {
 
 /** says: the figure as the invoice states it; should: as the standard's arithmetic gives it (where the finding is about one figure) */
 /** `notice`: a question in its own group, about something that may well be right (coordinator 2026-12-25): never a fault, never in the VAT difference */
-export type Finding = { level: "fault" | "question"; notice?: true; more?: string[]; code: string; files: string[]; seller?: string; invoice?: string; detail: string; ar: string; says?: string; should?: string };
+/** currency: the currency its says/should are written in, given only when it is not SAR (an invoice in dollars: its figures are dollars, except its VAT
+ *  total in SAR), so a screen never prints a dollar figure as riyals (coordinator 2026-12-26) */
+export type Finding = { level: "fault" | "question"; notice?: true; more?: string[]; code: string; files: string[]; seller?: string; invoice?: string; detail: string; ar: string; says?: string; should?: string; currency?: string };
+/** the currency a check's figures are in: the invoice's own, except the VAT total in the tax currency (its detail says «the VAT total in SAR») */
+const figuresIn = (c: ZatcaCheck, invoiceCurrency: string | null) => { const cur = c.code === "VAT_TOTAL_TAX_CURRENCY" || c.code === "VAT_TOTAL_NO_RATE" ? /VAT total in ([A-Z]{3})\b/.exec(c.detail)?.[1] ?? null : invoiceCurrency; return cur && cur !== "SAR" ? { currency: cur } : {}; };
 // what each finding says, in Arabic, with its own figures (computed by us, then as the file states it)
 export const AR: Record<string, string> = {
   LINE_NET: "الكمية × السعر (± خصم السطر ورسمه) لا تساوي صافي السطر", LINE_VAT: "صافي السطر × نسبته لا يساوي ضريبة السطر", LINE_WITH_VAT: "صافي السطر + ضريبته لا يساوي مبلغه شامل الضريبة",
@@ -186,7 +190,7 @@ export function monthOf(files: Filed[]): MonthReport {
   const exact = files.filter((f): f is Extract<Filed, { group: "exact" }> => f.group === "exact");
   const findings: Finding[] = [];
   for (const f of exact) for (const c of f.result.checks.filter((x: ZatcaCheck) => !x.ok))
-    findings.push({ level: c.level ?? "fault", code: c.code, files: [f.name], seller: f.result.invoice.sellerName ?? undefined, invoice: f.result.invoice.id ?? undefined, ...(c.computed !== undefined && c.stated !== undefined ? { says: c.stated, should: c.computed } : {}), detail: c.computed !== undefined ? `${c.detail}: ${c.computed} / ${c.stated}` : c.detail,
+    findings.push({ level: c.level ?? "fault", code: c.code, files: [f.name], seller: f.result.invoice.sellerName ?? undefined, invoice: f.result.invoice.id ?? undefined, ...(c.computed !== undefined && c.stated !== undefined ? { says: c.stated, should: c.computed, ...figuresIn(c, f.result.invoice.currency) } : {}), detail: c.computed !== undefined ? `${c.detail}: ${c.computed} / ${c.stated}` : c.detail,
       ar: `${c.line ? `السطر ${c.line}: ` : ""}${c.code === "MISSING_FIELD" && c.rule && FIELD_AR[c.rule] ? `ناقص: ${FIELD_AR[c.rule]}` : AR[c.code] ?? c.code}${c.computed !== undefined && c.stated !== undefined ? `: ${ARITHMETIC_CODES.has(c.code) ? "المحسوب" : "المطلوب"} ${c.computed} والمكتوب ${c.stated}` : c.stated ? `: ${c.stated}` : ""}${c.level === "question" && HALALA_CODES.has(c.code) ? " (فرق هللات قليلة: قد يكون تقريباً على مستوى السطر)" : ""}${c.rule && /^BR-|^VAT-LAW/.test(c.rule) ? ` [${c.rule}]` : ""}` });
   // the same seller and invoice number: the same figures twice is the same invoice twice; other figures under one number is a difference
   const byNumber = new Map<string, typeof exact>();
@@ -196,7 +200,7 @@ export function monthOf(files: Filed[]): MonthReport {
     const same = group.every(g => g.result.invoice.total === inv.total && g.result.invoice.vat === inv.vat && g.result.invoice.taxExclusive === inv.taxExclusive);
     findings.push(same
       ? { level: "fault", ar: "", code: "DUPLICATE", files: group.map(g => g.name), seller: inv.sellerName ?? undefined, invoice: inv.id ?? undefined, detail: `the same invoice ${group.length} times (total ${inv.total})` }
-      : { level: "fault", ar: "", code: "SAME_NUMBER_DIFFERENT", files: group.map(g => g.name), seller: inv.sellerName ?? undefined, invoice: inv.id ?? undefined, detail: `one invoice number with different figures: ${group.map(g => g.result.invoice.total).join(" / ")}` });
+      : { level: "fault", ar: "", code: "SAME_NUMBER_DIFFERENT", files: group.map(g => g.name), seller: inv.sellerName ?? undefined, invoice: inv.id ?? undefined, ...(inv.currency && inv.currency !== "SAR" ? { currency: inv.currency } : {}), detail: `one invoice number with different figures: ${group.map(g => g.result.invoice.total).join(" / ")}` });
   }
   // one UUID on two different invoices
   const byUuid = new Map<string, typeof exact>();

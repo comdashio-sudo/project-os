@@ -40,6 +40,22 @@ describe("advice the data supports", () => {
     expect(row.amountKnown).toBe(true);
     expect(sar(row.amount)).toBe(sar(Math.round((Number(lead.should) - Number(lead.says)) * 100)));
   });
+  it("a dollar invoice whose lines don't add up: the difference in dollars with its code, never as riyals, in the row and the supplier message", async () => {
+    const view = await month();
+    expect(view.faults.filter(f => f.files.includes("U-722.xml")).every(f => f.currency === "USD")).toBe(true);
+    const row = invoiceRows(view.faults as never).find(r => r.invoice === "U-722")!;
+    expect(row.amount).toBe(0);
+    expect(row.foreign).toEqual({ amount: 100, currency: "USD" });
+    expect(row.vat).toBe(0);
+    expect(row.message).toMatch(/في الفاتورة [\d,.]+ USD والصحيح [\d,.]+ USD/);
+    expect(row.message).not.toMatch(/ريال/);
+  });
+  it("the VAT total in SAR of a dollar invoice is in riyals, and is the only figure counted as riyals", async () => {
+    const view = await month();
+    const sarVat = view.faults.find(f => f.code === "VAT_TOTAL_TAX_CURRENCY")!;
+    expect(sarVat.currency).toBeUndefined();
+    expect(view.faults.filter(f => f.files.includes("U-721.xml") && f.code !== "VAT_TOTAL_TAX_CURRENCY" && f.says !== undefined).every(f => f.currency === "USD")).toBe(true);
+  });
   it("a fault that says nothing of the money, like a rate written wrong, keeps «المبلغ صحيح»", async () => {
     const view = (await import("../../../scripts/zde-xml-screen/view.json")).default as unknown as { faults: never };
     expect(invoiceRows(view.faults).find(r => r.invoice === "MD-1181")!.amountKnown).toBe(true);

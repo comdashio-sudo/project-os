@@ -60,34 +60,38 @@ function Copy({ id, text }: { id: string; text: string }) {
   const [done, setDone] = useState(false);
   return <button type="button" className="zx-copy" data-copy={id} onClick={() => void toClipboard(text).then(setDone)}>{done ? "نُسخت الرسالة" : "انسخ الرسالة للمورد"}</button>;
 }
-function Nums({ says, should, label = "الصحيح" }: { says?: string; should?: string; label?: string }) {
+/** cur: the currency the two figures are in when it is not SAR, written beside each so a dollar figure never reads as riyals */
+function Nums({ says, should, label = "الصحيح", cur }: { says?: string; should?: string; label?: string; cur?: string }) {
   if (says === undefined && should === undefined) return null;
-  return <dl className="zx-nums"><div><dt>في الفاتورة</dt><dd dir="ltr">{says === undefined ? "غير موجود" : money(says)}</dd></div><div><dt>{label}</dt><dd dir="ltr">{should === undefined ? "—" : money(should)}</dd></div></dl>;
+  const unit = cur ? <small className="zx-cur"> {cur}</small> : null;
+  return <dl className="zx-nums"><div><dt>في الفاتورة</dt><dd dir="ltr">{says === undefined ? "غير موجود" : <>{money(says)}{unit}</>}</dd></div><div><dt>{label}</dt><dd dir="ltr">{should === undefined ? "—" : <>{money(should)}{unit}</>}</dd></div></dl>;
 }
+/** a finding's figures are money in another currency (a rate or a count carries none) */
+const curOf = (f: Finding) => (f.currency && f.code !== "CATEGORY_RATE" && f.code !== "PERCENT_FORM" ? f.currency : undefined);
 function Row({ r }: { r: InvoiceRow }) {
   const lead = r.causes[0];
   return (
     <details className="zx-row" data-invoice={r.invoice ?? r.key}>
       <summary>
         <span className="zx-row-main"><span className="zx-row-top"><b>{r.invoice ?? r.key}</b> · <bdi>{r.seller}</bdi></span><span className="zx-cause">{plain(lead.lead)}{r.causes.length > 1 ? `، و${count(r.causes.length - 1, "سبب آخر", "سببان آخران", "أسباب أخرى", "سبباً آخر")}` : ""}</span></span>
-        {r.amount ? <span className="zx-amount" dir="ltr">{sar(r.amount)}<small>{r.withVat ? "ريال، الفرق شامل الضريبة" : "ريال"}</small></span> : r.amountKnown ? <span className="zx-amount is-right">المبلغ صحيح</span> : <span className="zx-amount is-open" data-amount-open>المبلغ غير مؤكد</span>}
+        {r.amount ? <span className="zx-amount" dir="ltr">{sar(r.amount)}<small>{r.withVat ? "ريال، الفرق شامل الضريبة" : "ريال"}</small></span> : r.foreign ? <span className="zx-amount" dir="ltr" data-amount-currency={r.foreign.currency}>{sar(r.foreign.amount)}<small>{r.foreign.currency}{r.withVat ? "، الفرق شامل الضريبة" : ""}</small></span> : r.amountKnown ? <span className="zx-amount is-right">المبلغ صحيح</span> : <span className="zx-amount is-open" data-amount-open>المبلغ غير مؤكد</span>}
       </summary>
       <div className="zx-open">
         <p className="zx-name" dir="ltr">{r.files.join("، ")}</p>
         {r.causes.map((c, i) => { const w = words(c.lead.ar); return (
           <div key={i} className="zx-diff">
             <p>{w.text}</p>
-            <Nums says={c.lead.says} should={c.lead.should} />
+            <Nums says={c.lead.says} should={c.lead.should} cur={curOf(c.lead)} />
             {w.rule && <p className="zx-rule" dir="ltr">{w.rule}</p>}
             {c.follows.length > 0 && (
               <details className="zx-follows" data-follows={c.follows.length}>
                 <summary>{count(c.follows.length, "يتبعه فرق واحد في الإجماليات", "يتبعه فرقان في الإجماليات", "فروق في الإجماليات تتبعه", "فرقاً في الإجماليات تتبعه")}</summary>
-                {c.follows.map((f, j) => { const fw = words(f.ar); return <div key={j} className="zx-diff zx-sub"><p>{fw.text}</p><Nums says={f.says} should={f.should} />{fw.rule && <p className="zx-rule" dir="ltr">{fw.rule}</p>}</div>; })}
+                {c.follows.map((f, j) => { const fw = words(f.ar); return <div key={j} className="zx-diff zx-sub"><p>{fw.text}</p><Nums says={f.says} should={f.should} cur={curOf(f)} />{fw.rule && <p className="zx-rule" dir="ltr">{fw.rule}</p>}</div>; })}
               </details>
             )}
           </div>
         ); })}
-        <p className="zx-todo"><b>ما العمل:</b> {r.amount ? "اطلب من المورد إشعاراً دائناً أو مديناً يصححها قبل أن تخصم ضريبتها أو تدفعها." : r.amountKnown ? "المبلغ صحيح، لكن الفاتورة لا تطابق المعيار: اطلب نسخة مصححة." : "لا تدفعها ولا تخصم ضريبتها قبل أن يؤكد المورد المبلغ الصحيح."}</p>
+        <p className="zx-todo"><b>ما العمل:</b> {r.amount || r.foreign ? "اطلب من المورد إشعاراً دائناً أو مديناً يصححها قبل أن تخصم ضريبتها أو تدفعها." : r.amountKnown ? "المبلغ صحيح، لكن الفاتورة لا تطابق المعيار: اطلب نسخة مصححة." : "لا تدفعها ولا تخصم ضريبتها قبل أن يؤكد المورد المبلغ الصحيح."}</p>
         <blockquote className="zx-msg">{r.message}</blockquote>
         <Copy id={r.invoice ?? r.key} text={r.message} />
       </div>
@@ -240,7 +244,7 @@ export default function ZeroDataEntryXmlMonth({ promiseLang: asked }: { promiseL
                   {view.questions.length > 1 && <p className="zx-pos" data-position={`${q + 1}/${view.questions.length}`}>{q + 1} من {view.questions.length}</p>}
                   <p className="zx-file"><b>{f.invoice ?? invoiceOfFile(f.files[0]) ?? <span dir="ltr">{f.files.join("، ")}</span>}</b>{f.seller && <> · <bdi>{f.seller}</bdi></>}</p>
                   <p>{w.text}</p>
-                  <Nums says={f.says} should={f.should} label="المحسوب" />
+                  <Nums says={f.says} should={f.should} label="المحسوب" cur={curOf(f)} />
                   <p className="zx-todo"><b>ما العمل:</b> تأكد من المورد. إن كان صحيحاً فلا شيء عليك.</p>
                   {view.questions.length > 1 && (
                     <div className="zx-nav">
