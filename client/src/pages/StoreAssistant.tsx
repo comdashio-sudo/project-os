@@ -41,9 +41,9 @@ function useWords() {
         pay: "لا تدفع شيئاً الآن. نكتب لك النطاق والسعر والموعد، وبعد موافقتك تدفع بتحويل بنكي. الدفع الإلكتروني يُفتح حين ننهي اختباره.",
         refund: "يعود المبلغ كاملاً قبل بدء التنفيذ، ولا استرداد بعده إلا إن كان الخلل منا.", time: "من يوم عمل واحد إلى عشرة حسب الخدمة والسرعة، تُحسب من وصول الدفع وملفاتك كاملة.",
         privacy: "نأخذ ما يلزم لتنفيذ طلبك فقط، ولا نبيع بياناتك. وتكفينا عينة بلا أسماء حساسة لنبدأ.", discount: "الأسعار المكتوبة هي المعتمدة، ولا أستطيع تغييرها ولا الوعد بخصم.",
-        human: "اترك اسمك ورقمك هنا، ونرد عليك خلال يوم عمل واحد.", bot: "أنا مساعد آلي، ولست شخصاً. أختار لك من خدماتنا المكتوبة، وطلبك نقرؤه نحن.",
-        samples: "لكل خدمة نموذج ببيانات مختلقة. قل لي ماذا تحتاج لأفتح لك نموذجه.", revisions: "مع كل خدمة جولتا تعديل ضمن النطاق المكتوب.", files: "لا ترفع شيئاً الآن. ترسل ملفاتك على واتساب بعد أن نتفق على النطاق.",
-        order: "لا أرى الطلبات من هنا. اترك رقمك واكتب متى أرسلت طلبك، ونرد عليك خلال يوم عمل واحد.",
+        human: "اترك اسمك وبريدك هنا، ونرد عليك خلال يوم عمل واحد.", bot: "أنا مساعد آلي، ولست شخصاً. أختار لك من خدماتنا المكتوبة، وطلبك نقرؤه نحن.",
+        samples: "لكل خدمة نموذج ببيانات مختلقة. قل لي ماذا تحتاج لأفتح لك نموذجه.", revisions: "مع كل خدمة جولتا تعديل ضمن النطاق المكتوب.", files: "لا ترفع شيئاً الآن. ترسل ملفاتك رداً على رسالتنا بعد أن نتفق على النطاق.",
+        order: "لا أرى الطلبات من هنا. اترك بريدك واكتب متى أرسلت طلبك، ونرد عليك خلال يوم عمل واحد.",
       } as Record<AnswerId, string>,
     },
     en: {
@@ -62,9 +62,9 @@ function useWords() {
         pay: "You pay nothing now. We write you the scope, the price and the date, and once you agree you pay by bank transfer. Online payment opens when we finish testing it.",
         refund: "The full amount comes back before the work starts, and none after it unless the fault is ours.", time: "One to ten working days, by service and speed, counted from when your payment and all your files have arrived.",
         privacy: "We take only what your order needs, and we do not sell your data. A sample without sensitive names is enough to start.", discount: "The written prices are the approved ones. I cannot change them or promise a discount.",
-        human: "Leave your name and number here, and we answer within one business day.", bot: "I am an automatic assistant, not a person. I pick from our written services, and we read your order ourselves.",
-        samples: "Every service has a sample on made-up data. Tell me what you need and I open its sample.", revisions: "Every service comes with two revision rounds within the written scope.", files: "Nothing to upload now. You send your files on WhatsApp once we agree on the scope.",
-        order: "I cannot see orders from here. Leave your number and write when you sent your order, and we answer within one business day.",
+        human: "Leave your name and e-mail here, and we answer within one business day.", bot: "I am an automatic assistant, not a person. I pick from our written services, and we read your order ourselves.",
+        samples: "Every service has a sample on made-up data. Tell me what you need and I open its sample.", revisions: "Every service comes with two revision rounds within the written scope.", files: "Nothing to upload now. You send your files as a reply to our e-mail once we agree on the scope.",
+        order: "I cannot see orders from here. Leave your e-mail and write when you sent your order, and we answer within one business day.",
       } as Record<AnswerId, string>,
     },
     ur: {
@@ -83,16 +83,16 @@ function useWords() {
         pay: "ابھی کچھ ادا نہ کریں۔ ہم دائرہ، قیمت اور تاریخ لکھ کر دیتے ہیں، اور آپ کی منظوری کے بعد بینک ٹرانسفر سے ادائیگی ہوتی ہے۔ آن لائن ادائیگی جانچ مکمل ہونے پر کھلے گی۔",
         refund: "کام شروع ہونے سے پہلے پوری رقم واپس، اس کے بعد نہیں سوائے اس کے کہ غلطی ہماری ہو۔", time: "سروس اور رفتار کے مطابق ایک سے دس کاروباری دن، ادائیگی اور تمام فائلیں پہنچنے سے۔",
         privacy: "ہم صرف وہی لیتے ہیں جو آپ کے آرڈر کو چاہیے، اور آپ کا ڈیٹا نہیں بیچتے۔ شروع کے لیے حساس ناموں کے بغیر نمونہ کافی ہے۔", discount: "لکھی ہوئی قیمتیں ہی منظور شدہ ہیں۔ میں انہیں بدل نہیں سکتا اور نہ رعایت کا وعدہ کر سکتا ہوں۔",
-        human: "اپنا نام اور نمبر یہاں چھوڑیں، ہم ایک کاروباری دن میں جواب دیتے ہیں۔", bot: "میں خودکار معاون ہوں، کوئی شخص نہیں۔ میں ہماری لکھی خدمات میں سے چنتا ہوں، اور آپ کا آرڈر ہم خود پڑھتے ہیں۔",
-        samples: "ہر سروس کا فرضی ڈیٹا پر نمونہ ہے۔ بتائیں کیا چاہیے، میں اس کا نمونہ کھولتا ہوں۔", revisions: "ہر سروس کے ساتھ لکھے ہوئے دائرے میں دو بار ترمیم ہے۔", files: "ابھی کچھ اپ لوڈ نہ کریں۔ دائرہ طے ہونے کے بعد فائلیں واٹس ایپ پر بھیجتے ہیں۔",
-        order: "میں یہاں سے آرڈر نہیں دیکھ سکتا۔ اپنا نمبر چھوڑیں اور لکھیں آرڈر کب بھیجا تھا، ہم ایک کاروباری دن میں جواب دیتے ہیں۔",
+        human: "اپنا نام اور ای میل یہاں چھوڑیں، ہم ایک کاروباری دن میں جواب دیتے ہیں۔", bot: "میں خودکار معاون ہوں، کوئی شخص نہیں۔ میں ہماری لکھی خدمات میں سے چنتا ہوں، اور آپ کا آرڈر ہم خود پڑھتے ہیں۔",
+        samples: "ہر سروس کا فرضی ڈیٹا پر نمونہ ہے۔ بتائیں کیا چاہیے، میں اس کا نمونہ کھولتا ہوں۔", revisions: "ہر سروس کے ساتھ لکھے ہوئے دائرے میں دو بار ترمیم ہے۔", files: "ابھی کچھ اپ لوڈ نہ کریں۔ دائرہ طے ہونے کے بعد فائلیں ہماری ای میل کے جواب میں بھیجتے ہیں۔",
+        order: "میں یہاں سے آرڈر نہیں دیکھ سکتا۔ اپنی ای میل چھوڑیں اور لکھیں آرڈر کب بھیجا تھا، ہم ایک کاروباری دن میں جواب دیتے ہیں۔",
       } as Record<AnswerId, string>,
     },
   });
 }
 
 type Turn = { who: "me" | "you"; text: string };
-/** The questions whose answer is a person's: the visitor leaves a number instead of being asked what they need. */
+/** The questions whose answer is a person's: the visitor leaves an e-mail instead of being asked what they need. */
 const TO_US: readonly AnswerId[] = ["human", "order"];
 
 export default function StoreAssistant() {

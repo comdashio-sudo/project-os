@@ -1797,9 +1797,9 @@ export const projectErrorMessages = {
   },
   // owner, 2026-12-23: a tool in OWN_FILE_CLOSED (shared/storeCatalog.ts) reads no buyer's own file or figures until its quality check passes
   PROJECT_OS_OWN_FILE_CLOSED: {
-    ar: "نراجع دقة الأداة على ملفات أكثر، ونفتح التجربة على ملفك قريباً. اترك رقمك ونخبرك.",
-    en: "We are checking the tool's accuracy on more files, and will open the trial on your own file soon. Leave your number and we will tell you.",
-    ur: "ہم ٹول کی درستگی مزید فائلوں پر جانچ رہے ہیں، اور جلد آپ کی اپنی فائل پر ٹرائل کھولیں گے۔ اپنا نمبر چھوڑیں، ہم آپ کو بتائیں گے۔",
+    ar: "نراجع دقة الأداة على ملفات أكثر، ونفتح التجربة على ملفك قريباً. اترك بريدك ونخبرك.",
+    en: "We are checking the tool's accuracy on more files, and will open the trial on your own file soon. Leave your e-mail and we will tell you.",
+    ur: "ہم ٹول کی درستگی مزید فائلوں پر جانچ رہے ہیں، اور جلد آپ کی اپنی فائل پر ٹرائل کھولیں گے۔ اپنی ای میل چھوڑیں، ہم آپ کو بتائیں گے۔",
   },
   // server/zatcaTry.ts: the e-invoice month checker takes at most 25 MB of files at once
   PROJECT_OS_XML_MONTH_TOO_BIG: {
@@ -1815,9 +1815,9 @@ export const projectErrorMessages = {
   },
   // coordinator, 2026-12-25: a tool open to try on the buyer's own data but not on sale yet (shared/storeCatalog.ts SALE_HELD)
   PROJECT_OS_SALE_HELD: {
-    ar: "البيع لم يُفتح بعد لهذه الأداة. جرّبها الآن مجاناً، واترك رقمك ونخبرك حين يُفتح.",
-    en: "Sale has not opened yet for this tool. Try it now, free, and leave your number: we will tell you when it opens.",
-    ur: "اس ٹول کی فروخت ابھی شروع نہیں ہوئی۔ اسے ابھی مفت آزمائیں، اور اپنا نمبر چھوڑیں، فروخت شروع ہونے پر ہم آپ کو بتائیں گے۔",
+    ar: "البيع لم يُفتح بعد لهذه الأداة. جرّبها الآن مجاناً، واترك بريدك ونخبرك حين يُفتح.",
+    en: "Sale has not opened yet for this tool. Try it now, free, and leave your e-mail: we will tell you when it opens.",
+    ur: "اس ٹول کی فروخت ابھی شروع نہیں ہوئی۔ اسے ابھی مفت آزمائیں، اور اپنی ای میل چھوڑیں، فروخت شروع ہونے پر ہم آپ کو بتائیں گے۔",
   },
   // server/experimentalExport.ts: a file kind that cannot carry the notice «تجريبي» is held back
   PROJECT_OS_EXPERIMENTAL_KIND_UNKNOWN: {
