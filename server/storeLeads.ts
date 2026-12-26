@@ -11,6 +11,7 @@ import { mailerFromEnv } from "./emailNotifications";
 import { latinDigits } from "../shared/latinDigits";
 import { STORE_ITEMS } from "../shared/storeCatalog";
 import { aiServiceById, serviceById, speedDays, speedHalalas, workingDays, type ServiceSpeed } from "../shared/storeServices";
+import { validPostCode } from "../shared/postCode";
 
 export const STORE_LEAD_GENERAL = "STORE";
 
@@ -45,11 +46,14 @@ const limits = () => ({ perAddress: createRateLimiter({ windowMs: 10 * 60_000, m
 let limiter = limits();
 export function resetStoreLeadLimitsForTests() { limiter = limits(); intentLimiter = intentLimits(); ratingLimiter = ratingLimits(); }
 
+/** Which of our posts the request came from (shared/postCode.ts), the same words in every request so the daily count can find them. */
+const postLine = (post: unknown) => `رمز المنشور: ${validPostCode(post) ?? "غير معروف"}`;
+
 type PriceRows = Parameters<typeof speedHalalas>[2];
 const riyals = (halalas: number) => `${halalas % 100 ? (halalas / 100).toFixed(2) : halalas / 100} ريال`;
 const SPEED_LABEL: Record<ServiceSpeed, string> = { normal: "عادي", urgent: "مستعجل" };
 
-export function buildLeadEmail(lead: { name: string; phone: string; product: string; message: string; language: string; page?: string; speed?: ServiceSpeed }, to: string, at: Date, rows: PriceRows = []) {
+export function buildLeadEmail(lead: { name: string; phone: string; product: string; message: string; language: string; page?: string; speed?: ServiceSpeed; post?: unknown }, to: string, at: Date, rows: PriceRows = []) {
   // the product's own Arabic name and its code (coordinator's buyer check 2026-12-23: a request from a try-out page arrived as «المتجر عموماً»)
   // a done-for-you service (owner, 2026-12-24, /services) by its Arabic name, the chosen speed first; the price and days of that speed follow, so the answer
   // can be written from the mail. An AI service on quote has no price to state, and one in development only wants to be told when it opens.
@@ -68,6 +72,7 @@ export function buildLeadEmail(lead: { name: string; phone: string; product: str
     ai?.state === "soon" ? "الخدمة قيد التطوير: يريد أن نخبره حين تُفتح، ولم يطلب عملاً." : ai ? `السرعة: ${SPEED_LABEL[speed]}. السعر بعرض مكتوب بعد فهم النطاق، ولا سعر معتمد لها.` : "",
     `لغة الصفحة: ${lead.language}`,
     lead.page ? `الصفحة: ${lead.page}` : "",
+    postLine(lead.post),
     `الوقت: ${at.toISOString()}`,
     lead.message ? `رسالته: ${lead.message}` : "رسالته: (لم يكتب رسالة)",
   ].filter(Boolean);
@@ -85,7 +90,7 @@ async function priceRowsFor(product: string): Promise<PriceRows> {
   try { return (await (await import("./storeCommerce")).storefront()).items as PriceRows; } catch (error) { logWarn("store lead: live price not read, the approved price is used", { product, reason: error instanceof Error ? error.message.slice(0, 120) : "unknown" }); return []; }
 }
 
-export async function submitStoreLead(raw: StoreLeadInput, address: string, env: NodeJS.ProcessEnv = process.env, now = new Date()): Promise<StoreLeadResult> {
+export async function submitStoreLead(raw: StoreLeadInput, address: string, env: NodeJS.ProcessEnv = process.env, now = new Date(), post?: unknown): Promise<StoreLeadResult> {
   const input = storeLeadInput.parse(raw);
   // the hidden field: a person never sees it, so whatever fills it is not a person. It is told "received" so it has nothing to learn from.
   if (input.website) return { received: true };
@@ -94,7 +99,7 @@ export async function submitStoreLead(raw: StoreLeadInput, address: string, env:
   const phone = normalizeLeadPhone(input.phone);
   if (!phone) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_STORE_LEAD_BAD_PHONE" });
   const rows = await priceRowsFor(input.product);
-  await sendToOwner(to => buildLeadEmail({ name: input.name, phone, product: input.product, message: input.message, language: input.language, page: input.page, speed: input.speed }, to, now, rows), env, "lead");
+  await sendToOwner(to => buildLeadEmail({ name: input.name, phone, product: input.product, message: input.message, language: input.language, page: input.page, speed: input.speed, post }, to, now, rows), env, "lead");
   return { received: true };
 }
 
@@ -146,7 +151,7 @@ export type CompanyQuoteInput = z.input<typeof companyQuoteInput>;
 
 const PLATFORM_LABEL: Record<(typeof COMPANY_PLATFORMS)[number], string> = { DASHIO: "داشيو", TASLEEM: "تسليم", BOTH: "داشيو وتسليم" };
 
-export function buildCompanyQuoteEmail(input: z.output<typeof companyQuoteInput>, phone: string, to: string, at: Date) {
+export function buildCompanyQuoteEmail(input: z.output<typeof companyQuoteInput>, phone: string, to: string, at: Date, post?: unknown) {
   const kind = input.intent === "demo" ? "طلب عرض توضيحي" : "طلب عرض سعر";
   return mail(to, `عاجل: ${kind} من شركة — ${input.company} (${PLATFORM_LABEL[input.platform]})`, [
     `${kind} لمنصة ${PLATFORM_LABEL[input.platform]}`,
@@ -158,17 +163,18 @@ export function buildCompanyQuoteEmail(input: z.output<typeof companyQuoteInput>
     `عدد المشاريع: ${input.projects ?? "(لم يحدده)"}`,
     input.need ? `ما يحتاجه: ${input.need}` : "ما يحتاجه: (لم يكتب)",
     input.page ? `الصفحة: ${input.page}` : "",
+    postLine(post),
     `الوقت: ${at.toISOString()}`,
   ].filter(Boolean), { href: `https://wa.me/${phone}`, label: "افتح المحادثة في واتساب" });
 }
 
-export async function submitCompanyQuote(raw: CompanyQuoteInput, address: string, env: NodeJS.ProcessEnv = process.env, now = new Date()): Promise<StoreLeadResult> {
+export async function submitCompanyQuote(raw: CompanyQuoteInput, address: string, env: NodeJS.ProcessEnv = process.env, now = new Date(), post?: unknown): Promise<StoreLeadResult> {
   const input = companyQuoteInput.parse(raw);
   if (input.website) return { received: true };
   if (!limiter.perAddress.hit(`quote:${address || "unknown"}`) || !limiter.overall.hit("all")) throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: "PROJECT_OS_STORE_LEAD_TOO_MANY" });
   const phone = normalizeLeadPhone(input.phone);
   if (!phone) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_STORE_LEAD_BAD_PHONE" });
-  await sendToOwner(to => buildCompanyQuoteEmail(input, phone, to, now), env, "company quote", true);
+  await sendToOwner(to => buildCompanyQuoteEmail(input, phone, to, now, post), env, "company quote", true);
   return { received: true };
 }
 
