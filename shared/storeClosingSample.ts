@@ -1,5 +1,6 @@
 // The worked sample of «every branch's closing in one report» (owner, 2026-12-26: «انهي الخدمات كلها ايضاً»): one evening of a made-up café with four branches, each closing in its own
 // way. The figures and their sources are the program's own report on these four files (client/public/store/samples/branch-closing-report.xlsx); the page only lets the visitor walk it.
+import type { ServicePage } from "./storeServicePages";
 import type { ServiceWords } from "./storeServices";
 const w = (ar: string, en: string, ur: string): ServiceWords => ({ ar, en, ur });
 
@@ -55,3 +56,19 @@ export const closingFigure = (branch: ClosingBranch, field: ClosingField) => Mat
 export const closingTotal = (branch: ClosingBranch) => Math.round((closingFigure(branch, "cash") + closingFigure(branch, "card") + closingFigure(branch, "apps")) * 100) / 100;
 /** The evening's total: the held branch counts only once its corrected file has come. */
 export const eveningTotal = (corrected: boolean) => CLOSING_BRANCHES.filter(branch => corrected || branch.id !== HELD.branch).reduce((sum, branch) => sum + closingTotal(branch), 0);
+
+/** What the buyer of this job receives, in place of the general words of «one workflow automated» it is sold under. */
+export const CLOSING_SCOPE: ServicePage = {
+  purpose: w("إغلاق فروعك كل مساء في تقرير واحد.", "Your branches' closing, in one report every evening.", "ہر شام آپ کی شاخوں کی کلوزنگ ایک رپورٹ میں۔"),
+  gets: [
+    w("البرنامج جاهزاً لفروعك، حتى أربعة أشكال ملفات", "The program ready for your branches, up to four file layouts", "آپ کی شاخوں کے لیے تیار پروگرام، فائلوں کی چار شکلوں تک"),
+    w("مطابقة على عشرة أيام سابقة من ملفاتك", "A match against ten past days of your files", "آپ کی فائلوں کے پچھلے دس دنوں سے ملاپ"),
+    w("دليل من صفحة واحدة لك ولموظفك", "A one-page guide for you and your employee", "آپ اور آپ کے ملازم کے لیے ایک صفحے کی رہنما"),
+  ],
+  needs: [
+    w("ملفات عشرة أيام سابقة من كل فرع، وتقاريرك عنها", "Ten past days of files from each branch, and your reports on them", "ہر شاخ کی پچھلے دس دنوں کی فائلیں، اور ان پر آپ کی رپورٹس"),
+    w("قواعدك: ما يدخل في المجموع، وكم فرق الدرج المقبول", "Your rules: what counts in the total, and how far the drawer may differ", "آپ کے اصول: مجموعے میں کیا شامل ہو، اور دراز میں کتنا فرق قبول ہے"),
+    w("كمبيوتر واحد بنظام ويندوز، مفتوح وقت الإغلاق", "One Windows computer, switched on at closing time", "ایک ونڈوز کمپیوٹر، جو کلوزنگ کے وقت چل رہا ہو"),
+  ],
+  outside: w("قراءة الصور والملفات الممسوحة ضوئياً، وسحب الرسائل من واتساب، والربط بنظام الكاشير أو المحاسبة.", "Reading pictures and scanned files, pulling messages out of WhatsApp, and links to a till or accounting system.", "تصاویر اور اسکین شدہ فائلیں پڑھنا، واٹس ایپ سے پیغام نکالنا، اور کیش یا اکاؤنٹنگ سسٹم سے ربط۔"),
+};

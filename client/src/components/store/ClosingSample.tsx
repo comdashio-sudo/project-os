@@ -43,8 +43,6 @@ export function ClosingSample() {
                 : <>{FIELDS.map(field => <td key={field}>{press(branch.id, field, closingFigure(branch, field))}</td>)}<td>{press(branch.id, "total", closingTotal(branch))}</td></>}</tr>;
             })}</tbody>
           </table>
-          <div className="bc-look"><b>{t.look}</b><ul>{corrected ? null : <li>{t.why}</li>}<li>{t.drawer}</li></ul>
-            <button type="button" className="bc-fix" onClick={() => { setCorrected(!corrected); setAt({ branch: HELD.branch, field: "total" }); }}>{corrected ? t.back : t.fix}</button></div>
         </section>
         <section className="bc-file" data-kind={open.kind} aria-live="polite">
           <h3>{t.from} {name(open)}<small>{t.kinds[open.kind]}</small></h3>
@@ -53,6 +51,8 @@ export function ClosingSample() {
             return <li key={index} data-on={lit(line) ? "" : undefined} data-wrong={line.total && wrong ? "" : undefined}><span>{pickLanguage(language, line.says)}</span>{shown ? <bdi>{shown}</bdi> : null}</li>;
           })}</ol>
         </section>
+        <div className="bc-look"><b>{t.look}</b><ul>{corrected ? null : <li>{t.why}</li>}<li>{t.drawer}</li></ul>
+          <button type="button" className="bc-fix" onClick={() => { setCorrected(!corrected); setAt({ branch: HELD.branch, field: "total" }); }}>{corrected ? t.back : t.fix}</button></div>
       </div>
       <figcaption>{t.caption}</figcaption>
     </figure>

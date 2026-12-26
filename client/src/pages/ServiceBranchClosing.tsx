@@ -10,7 +10,7 @@ import { ServiceGroups } from "@/components/store/ServicesSection";
 import { serviceWords } from "@/components/store/serviceWords";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
-import { CLOSING_REPORT, CLOSING_RUN } from "@shared/storeClosingSample";
+import { CLOSING_REPORT, CLOSING_RUN, CLOSING_SCOPE } from "@shared/storeClosingSample";
 import { SAMPLE_PATHS, serviceById, serviceGroupPath, SERVICES_PATH, type ServiceSpeed } from "@shared/storeServices";
 import React, { useEffect, useState } from "react";
 import { Link } from "wouter";
@@ -30,15 +30,15 @@ export default function ServiceBranchClosing() {
     ar: { title: "كل فروعك في تقرير واحد، وكل رقم بمصدره", lead: "يرسل كل فرع أرقام المساء بطريقته: ملف Excel أو CSV أو رسالة. يقرؤها البرنامج على كمبيوترك، ويجهّز ملفاً واحداً، ويوقف الملف الذي يناقض نفسه بدل أن يخمّن.", open: "افتح التقرير نفسه (Excel)",
       file: "ما الذي تستلمه", sheets: [["البرنامج لفروعك", "حتى أربعة أشكال ملفات، على كمبيوتر واحد عندك بنظام ويندوز. لا تصلنا أرقامك اليومية."], ["مطابقة قبل أن تبدأ", "نشغّله على عشرة أيام سابقة من ملفاتك، ونقارنه بتقاريرك التي عملتها بيدك."], ["دليل من صفحة واحدة", "أين تضع الملفات كل مساء، وماذا تفعل حين يوقف ملفاً."]],
       facts: ["ليلة مبيعات طابقت كلها على ويندوز 11", "ملف جرّبناه، أغلبها أفسدناه عمداً", "رقم خاطئ دخل التقرير"], daily: "ما يبقى عليك كل مساء: تحفظ ما أرسلته الفروع في مجلد واحد. البرنامج لا يدخل إلى واتساب، ولا يقرأ الصور ولا الملفات الممسوحة ضوئياً.",
-      honest: "جرّبناه على ملفات مختلقة، وعلى ويندوز 11 وويندوز سيرفر 2025، ولم نجرّبه بعد عند عميل. الشكل الذي لم نتفق عليه يُوقف حتى نضيفه. والمتابعة بعد أول 30 يوماً اختيارية، بـ99 ريالاً شهرياً قبل الضريبة، و113.85 ريالاً شاملة.", price: "السعر والمدة", under: "تُطلب باسم «أتمتة سير عمل واحد»، وهذا نطاقها العام. لإغلاق الفروع تستلم ما ذُكر أعلاه.", back: "خدمات الذكاء الاصطناعي" },
+      honest: "جرّبناه على ملفات مختلقة، وعلى ويندوز 11 وويندوز سيرفر 2025، ولم نجرّبه بعد عند عميل. الشكل الذي لم نتفق عليه يُوقف حتى نضيفه. والمتابعة بعد أول 30 يوماً اختيارية، بـ99 ريالاً شهرياً قبل الضريبة، و113.85 ريالاً شاملة.", price: "السعر والمدة", under: "تُطلب هذه الخدمة باسم «أتمتة سير عمل واحد».", back: "خدمات الذكاء الاصطناعي" },
     en: { title: "Every branch in one report, every figure with its source", lead: "Each branch sends its evening figures its own way: an Excel file, a CSV or a message. The program reads them on your computer, prepares one file, and holds back a file that contradicts itself instead of guessing.", open: "Open the report itself (Excel, Arabic)",
       file: "What you receive", sheets: [["The program for your branches", "Up to four file layouts, on one Windows computer of yours. Your daily figures do not reach us."], ["Matched before you start", "We run it on ten past days of your files and compare it with the reports you made by hand."], ["A one-page guide", "Where to put the files each evening, and what to do when it holds one back."]],
       facts: ["evenings of sales, all matched on Windows 11", "files tried, most damaged on purpose", "wrong figures let into a report"], daily: "What is left for you each evening: save what the branches sent into one folder. The program does not enter WhatsApp, and does not read pictures or scanned files.",
-      honest: "We tried it on made-up files, on Windows 11 and Windows Server 2025, and not yet at a customer's. A layout we have not agreed on is held until we add it. Follow-up after the first 30 days is optional, at SAR 99 a month before VAT, 113.85 with it.", price: "Price and time", under: "You order it as “One workflow automated”, whose general scope is below. For branch closing you receive what is listed above.", back: "AI services" },
+      honest: "We tried it on made-up files, on Windows 11 and Windows Server 2025, and not yet at a customer's. A layout we have not agreed on is held until we add it. Follow-up after the first 30 days is optional, at SAR 99 a month before VAT, 113.85 with it.", price: "Price and time", under: "You order it under the name “One workflow automated”.", back: "AI services" },
     ur: { title: "تمام شاخیں ایک رپورٹ میں، ہر عدد اپنے ماخذ کے ساتھ", lead: "ہر شاخ شام کے اعداد اپنے طریقے سے بھیجتی ہے: Excel فائل، CSV یا پیغام۔ پروگرام انہیں آپ کے کمپیوٹر پر پڑھتا ہے، ایک فائل تیار کرتا ہے، اور خود سے ٹکرانے والی فائل کو اندازے کے بجائے روک لیتا ہے۔", open: "اصل رپورٹ کھولیں (Excel، عربی)",
       file: "آپ کو کیا ملتا ہے", sheets: [["آپ کی شاخوں کا پروگرام", "فائلوں کی چار شکلوں تک، آپ کے ایک ونڈوز کمپیوٹر پر۔ آپ کے روزانہ اعداد ہم تک نہیں پہنچتے۔"], ["شروع سے پہلے ملایا ہوا", "ہم اسے آپ کی فائلوں کے پچھلے دس دنوں پر چلاتے اور آپ کی ہاتھ سے بنی رپورٹس سے ملاتے ہیں۔"], ["ایک صفحے کی رہنما", "ہر شام فائلیں کہاں رکھیں، اور کوئی فائل رکے تو کیا کریں۔"]],
       facts: ["شامیں، ونڈوز 11 پر سب مطابق", "فائلیں آزمائیں، زیادہ تر جان بوجھ کر خراب", "غلط اعداد رپورٹ میں آئے"], daily: "ہر شام آپ کا کام: شاخوں کی بھیجی چیزیں ایک فولڈر میں رکھیں۔ پروگرام واٹس ایپ میں داخل نہیں ہوتا، اور تصاویر یا اسکین شدہ فائلیں نہیں پڑھتا۔",
-      honest: "ہم نے اسے فرضی فائلوں پر، ونڈوز 11 اور ونڈوز سرور 2025 پر آزمایا، ابھی کسی گاہک کے پاس نہیں۔ جس شکل پر اتفاق نہ ہو وہ شامل کرنے تک روکی جاتی ہے۔ پہلے 30 دن کے بعد دیکھ بھال اختیاری ہے، ٹیکس سے پہلے 99 ریال ماہانہ، اور ٹیکس سمیت 113.85۔", price: "قیمت اور مدت", under: "یہ «ایک ورک فلو کی آٹومیشن» کے نام سے منگوائی جاتی ہے، جس کا عمومی دائرہ نیچے ہے۔ شاخوں کی کلوزنگ کے لیے آپ کو اوپر لکھی چیزیں ملتی ہیں۔", back: "AI خدمات" },
+      honest: "ہم نے اسے فرضی فائلوں پر، ونڈوز 11 اور ونڈوز سرور 2025 پر آزمایا، ابھی کسی گاہک کے پاس نہیں۔ جس شکل پر اتفاق نہ ہو وہ شامل کرنے تک روکی جاتی ہے۔ پہلے 30 دن کے بعد دیکھ بھال اختیاری ہے، ٹیکس سے پہلے 99 ریال ماہانہ، اور ٹیکس سمیت 113.85۔", price: "قیمت اور مدت", under: "یہ سروس «ایک ورک فلو کی آٹومیشن» کے نام سے منگوائی جاتی ہے۔", back: "AI خدمات" },
   });
   const [chosen, setChosen] = useState<string | null>(ID);
   const [speed, setSpeed] = useState<ServiceSpeed>("normal");
@@ -69,7 +69,7 @@ export default function ServiceBranchClosing() {
       <section id="prices" className="sl-sec" style={{ paddingTop: 0 }} data-section="service-list"><div className="sl-wrap">
         <h2 className="sl-h2">{t.price}</h2>
         <p className="sl-sub">{t.under}</p>
-        <div className="sv-list"><ServiceItem service={SERVICE} worked={false} speed={speed} onSpeed={setSpeed} onOrder={() => setChosen(ID)} /></div>
+        <div className="sv-list"><ServiceItem service={SERVICE} worked={false} scope={CLOSING_SCOPE} speed={speed} onSpeed={setSpeed} onOrder={() => setChosen(ID)} /></div>
       </div></section>
       <HowAndTerms />
       <div className="sl-wrap"><section id="order" className="sv-order" data-section="order"><ServiceOrderForm service={chosen} onService={setChosen} speed={speed} onSpeed={setSpeed} /></section></div>

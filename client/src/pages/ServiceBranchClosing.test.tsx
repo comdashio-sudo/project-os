@@ -47,6 +47,7 @@ describe("every branch's closing in one report, on its own page (owner, 2026-12-
 
   it("is ordered at the approved price of one workflow, opens the report, and says what was not tried", () => {
     const { container } = render(<ServiceBranchClosing />);
+    expect(container.querySelector("[data-service-item]")?.textContent).toMatch(/أربعة أشكال ملفات.*وسحب الرسائل من واتساب/);
     for (const price of ["1,119", "1,339"]) expect(container.querySelector(".sv-buy")?.textContent, price).toContain(price);
     expect(container.querySelector('[data-order="form"] .sv-chosen')?.textContent).toContain("1,119");
     expect(container.querySelector('[data-cta="open-sample"]')?.getAttribute("href")).toBe("/store/samples/branch-closing-report.xlsx");

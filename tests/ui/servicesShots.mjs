@@ -201,7 +201,7 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
   await page.locator("#order").screenshot({ path: file("32-order-sent") });
   // an AI service in development: a notice, not an order
   await open("/services/ai");
-  await page.locator("#branch-closing [data-cta=tell-me]").click(); await page.waitForTimeout(400);
+  await page.locator("#ai-support [data-cta=tell-me]").click(); await page.waitForTimeout(400);
   await still(); await look("ai-tell-me");
   await page.locator("#order").screenshot({ path: file("33-ai-tell-me") });
   await context.close();
