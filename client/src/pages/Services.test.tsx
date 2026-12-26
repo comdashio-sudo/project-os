@@ -229,9 +229,9 @@ describe("ordering a service", () => {
     for (const part of ["مستعجل", "999", "1,148.85", "يوم عمل واحد"]) expect(form.querySelector(".sv-chosen")?.textContent).toContain(part);
     expect((within(form).getByRole("radio", { name: /مستعجل/ }) as HTMLInputElement).checked).toBe(true);
     await user.type(within(form).getByLabelText(/^الاسم/), "أحمد");
-    await user.type(within(form).getByLabelText(/رقم الجوال/), "0551234567");
+    await user.type(within(form).getByLabelText(/رقم الجوال/), "٠٥٥١٢٣٤٥٦٧");
     await user.click(within(form).getByRole("button", { name: "أرسل الطلب" }));
-    expect(state.mutate).toHaveBeenCalledWith(expect.objectContaining({ product: "CLAIM_REVIEW", speed: "urgent" }));
+    expect(state.mutate).toHaveBeenCalledWith(expect.objectContaining({ product: "CLAIM_REVIEW", speed: "urgent", phone: "0551234567" }));
   });
 
   it("«tell me when it opens» sends the service's code and no speed, and says it is a notice, not an order", async () => {

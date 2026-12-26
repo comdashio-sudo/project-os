@@ -2,6 +2,7 @@ import { Field, Select, TextArea, TextInput } from "@/components/ds";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
 import { trpc } from "@/lib/trpc";
+import { latinDigits } from "@shared/latinDigits";
 import { AI_SERVICES, SERVICE_GROUPS, STORE_SERVICES, aiServiceById, serviceById, serviceHalalas, speedDays, speedHalalas, workingDays, type ServiceSpeed } from "@shared/storeServices";
 import React, { useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
@@ -41,10 +42,10 @@ export function ServiceOrderForm({ service, onService, speed, onSpeed }: { servi
   const chosen = priced ?? ai, soon = ai?.state === "soon";
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
-    const next = { name: name.trim().length < 2 ? ("errName" as const) : undefined, phone: /^\d{8,15}$/.test(phone.replace(/[\s()+-]/g, "")) ? undefined : ("errPhone" as const), service: chosen ? undefined : ("errService" as const) };
+    const next = { name: name.trim().length < 2 ? ("errName" as const) : undefined, phone: /^\d{8,15}$/.test(latinDigits(phone).replace(/[\s()+-]/g, "")) ? undefined : ("errPhone" as const), service: chosen ? undefined : ("errService" as const) };
     setErrors(next);
     if (next.name || next.phone || !chosen) return;
-    lead.mutate({ name: name.trim(), phone: phone.trim(), product: chosen.id, message: need.trim(), ...(soon ? {} : { speed }), language, page: /^\/[A-Za-z0-9/_-]*$/.test(location) ? location.slice(0, 200) : undefined, website });
+    lead.mutate({ name: name.trim(), phone: latinDigits(phone).trim(), product: chosen.id, message: need.trim(), ...(soon ? {} : { speed }), language, page: /^\/[A-Za-z0-9/_-]*$/.test(location) ? location.slice(0, 200) : undefined, website });
   };
   const failure = lead.error ? (lead.error.message.includes("TOO_MANY") ? t.errMany : lead.error.message.includes("BAD_PHONE") ? t.errPhone : t.errSend) : null;
   const tiktok = <a className="sl-btn sl-btn-ghost" href={STORE_CONTACT.url} target="_blank" rel="noopener noreferrer" data-cta="contact-tiktok"><bdi>{t.or} {STORE_CONTACT.inText}</bdi></a>;
