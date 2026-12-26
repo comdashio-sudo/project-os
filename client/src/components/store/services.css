@@ -61,6 +61,7 @@
 .sv-state::before{content:"";width:9px;height:9px;border-radius:50%;border:2px solid currentColor}
 .sv-state[data-state=open]{color:var(--sv)}.sv-state[data-state=open]::before{background:currentColor}
 .sv-state[data-state=soon]{color:var(--sl-amber)}.sv-state[data-state=soon]::before{border-style:dotted}
+.sv-state[data-state=check]{color:var(--sl-amber);font-size:14px}.sv-state[data-state=check]::before{border-style:dashed}
 .sv-states{display:flex;flex-wrap:wrap;gap:2px 16px}
 .sv-states [data-state=quote]{color:#fff}.sv-states [data-state=soon]{color:var(--sl-amber)}
 .sv-groups[data-full]>[data-service-group=ai]{grid-column:1/-1}

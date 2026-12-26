@@ -44,7 +44,7 @@ describe("the AI group's first screen (critic's page scores, 26 Dec 2026)", () =
     const top = container.querySelector("[data-price-top]") as HTMLElement;
     expect(top.dataset.priceTop).toBe("DOCS_TO_EXCEL_100");
     expect(top.textContent).toMatch(/المتاح اليوم.*228\.85.*بعرض سعر/);
-    expect(Array.from(container.querySelectorAll('[data-state="open"] [data-cta="worked-sample"]')).map(link => link.getAttribute("href"))).toEqual(["/services/invoice-reminders", "/services/documents-to-excel"]);
+    expect(Array.from(container.querySelectorAll('[data-state="open"] [data-cta="worked-sample"]')).map(link => link.getAttribute("href"))).toEqual(["/services/invoice-reminders", "/services/documents-to-excel", "/services/branch-closing"]);
     expect(container.querySelector('[data-service-item="AI_APPS"] .sv-buy')?.textContent).toContain("عدد الشاشات");
   });
 });
@@ -54,8 +54,8 @@ describe("the AI group's list (critic's lowest page score, 26 Dec 2026)", () => 
     state.group = "ai";
     const { container } = render(<Services />);
     const parts = Array.from(container.querySelectorAll("[data-stage]"));
-    expect(parts.map(part => [part.getAttribute("data-stage"), part.querySelectorAll("[data-service-item]").length])).toEqual([["open", 2], ["quote", 3], ["soon", 7]]);
-    expect(container.querySelector(".sv-hero-count")?.textContent).toContain("2 متاحة، 3 بعرض سعر، 7 قيد التطوير");
+    expect(parts.map(part => [part.getAttribute("data-stage"), part.querySelectorAll("[data-service-item]").length])).toEqual([["open", 3], ["quote", 3], ["soon", 6]]);
+    expect(container.querySelector(".sv-hero-count")?.textContent).toContain("3 متاحة، 3 بعرض سعر، 6 قيد التطوير");
     for (const link of Array.from(container.querySelectorAll(".sv-by a"))) expect(link.querySelector("small")?.textContent).toMatch(/شامل الضريبة.*قبلها/);
   });
   it("the automation group shows the monthly match as a made-up example of one workflow, at its price, and one press orders it (coordinator, 2026-12-26)", () => {
@@ -116,6 +116,21 @@ describe("the services on the store's front (owner, 2026-12-24 «جهّز قسم
     const { container } = render(<ServicesSection />);
     expect(container.querySelector('a[data-service="P6_SMALL"]')?.textContent).toContain("1,200");
     expect(container.querySelector('a[data-service="P6_SMALL"] [data-speed="urgent"]')?.textContent).toContain("1,439");
+  });
+});
+
+describe("a service under its final check (owner, 2026-12-26: Primavera P6 and Power BI)", () => {
+  it("says so on its card and in the form, keeps its approved price, and takes a request for a quote", () => {
+    for (const [group, checked, clear] of [["planning", ["SCHEDULE_CHECK", "P6_MONTHLY_UPDATE", "P6_SMALL", "P6_MEDIUM", "TENDER_PROGRAMME"], "EARNED_VALUE"], ["dashboards", ["POWER_BI", "POWER_BI_ONE_PAGE"], "EXCEL_DASHBOARD"]] as const) {
+      state.group = group;
+      const { container } = render(<Services />);
+      const card = (id: string) => container.querySelector(`[data-service-item="${id}"]`) as HTMLElement;
+      for (const id of checked) { expect(card(id).textContent, id).toMatch(/في الفحص الأخير.*ولا تدفع شيئاً قبل ذلك.*ريال.*اطلب عرض سعر/); }
+      expect(card(clear).textContent).not.toContain("الفحص الأخير"); expect(card(clear).textContent).toContain("اطلب هذه الخدمة");
+      fireEvent.click(card(checked[0]).querySelector('[data-cta="order-this"]')!);
+      expect(container.querySelector('[data-order="form"] [data-under-check]')).not.toBeNull();
+      cleanup();
+    }
   });
 });
 
@@ -253,13 +268,13 @@ describe("ordering a service", () => {
     state.group = "ai";
     const user = userEvent.setup();
     const { container } = render(<Services />);
-    await user.click((container.querySelector("#branch-closing") as HTMLElement).querySelector('[data-cta="tell-me"]') as HTMLElement);
+    await user.click((container.querySelector("#ai-support") as HTMLElement).querySelector('[data-cta="tell-me"]') as HTMLElement);
     const form = container.querySelector('[data-order="form"]') as HTMLElement;
     expect(form.querySelector("h2")?.textContent).toBe("أخبرني حين تُفتح"); expect(form.querySelector('input[type="radio"]')).toBeNull();
     await user.type(within(form).getByLabelText(/^الاسم/), "أحمد");
     await user.type(within(form).getByLabelText(/البريد الإلكتروني/), "buyer@example.com");
     await user.click(within(form).getByRole("button", { name: "أخبرني" }));
-    expect(state.mutate).toHaveBeenCalledWith({ name: "أحمد", email: "buyer@example.com", product: "BRANCH_CLOSING", message: "", language: "ar", page: "/services/ai", website: "" });
+    expect(state.mutate).toHaveBeenCalledWith({ name: "أحمد", email: "buyer@example.com", product: "AI_SUPPORT", message: "", language: "ar", page: "/services/ai", website: "" });
   });
 
   it("sends nothing before a name, an e-mail address and a service are there, and says which is missing", async () => {
