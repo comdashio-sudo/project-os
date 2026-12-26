@@ -3,12 +3,13 @@ import { useDropFirstPaint } from "@/components/store/firstPaint";
 import { LeadForm } from "@/components/store/LeadForm";
 import { StoreTitle } from "@/components/store/LiveStage";
 import { usePageSeo } from "@/components/store/pageSeo";
+import { storeMoney } from "@/components/store/money";
 import { PoliciesLink } from "@/components/store/PoliciesLink";
 import { ServiceOrderForm } from "@/components/store/ServiceOrderForm";
 import { SpeedFigures, StateBadge, useServiceRows } from "@/components/store/ServicesSection";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
-import { ASSISTANT_PATH, FIRST, INSTEAD, NEEDS, NEW_TALK, aim, describe, nextQuestion, noteOf, numberFor, pick, understand, type AnswerId, type NeedId, type Talk, type Target } from "@shared/salesAssistant";
+import { ASSISTANT_PATH, FIRST, INSTEAD, NEEDS, NEW_TALK, aim, describe, nextQuestion, noteOf, numberFor, outcome, pick, understand, type AnswerId, type Measure, type NeedId, type Talk, type Target } from "@shared/salesAssistant";
 import { salesLine, type SalesLine } from "@shared/salesCatalog";
 import { SERVICE_SPEEDS, serviceById, type ServiceSpeed } from "@shared/storeServices";
 import React, { useEffect, useMemo, useRef, useState } from "react";
@@ -26,12 +27,13 @@ function useWords() {
   return pickLanguage(language, {
     ar: {
       title: "قل لنا ماذا تحتاج", lead: "نريك الخدمة المناسبة وسعرها ونموذجها، ثم تطلبها إن أردت.", badge: "مساعد آلي", about: "يجيب من خدماتنا وأسعارنا المكتوبة، وليس شخصاً. لا يصلنا ما تكتبه حتى ترسل طلبك.",
-      box: "اكتب ما تحتاجه", hint: "مثلاً: 80 فاتورة إلى Excel", send: "أرسل", log: "المحادثة", again: "ابدأ من جديد", you: "أنت", me: "المساعد الآلي",
+      box: "اكتب ما تحتاجه", hint: "مثلاً: فواتير الموردين إلى Excel", send: "أرسل", log: "المحادثة", again: "ابدأ من جديد", you: "أنت", me: "المساعد الآلي",
       got: (name: string) => `فهمت: ${name}.`, mean: "هل تقصد واحدة من هذه؟", none: "لا، شيء آخر", lost: "لم أفهم بعد. اختر الأقرب، أو اكتبه بكلمات أخرى.", asWritten: "أرسلوا لي رداً على ما كتبته",
       yours: "هذه تناسبك", from: "ما تستلمه", needs: "ما نحتاجه منك", outside: "خارج السعر:", clock: "المدة من وصول الدفع وملفاتك كاملة.", sample: "شاهد نموذجاً", page: "كل التفاصيل", order: "اطلبها الآن",
       quote: "بعرض سعر مكتوب، نرسله قبل أن تدفع شيئاً.", soon: "هذه الخدمة لم نفتح بيعها بعد.", waits: "ماذا تنتظر:", tell: "أخبرني حين تُفتح",
       tryIt: "أداة تعمل بها بنفسك. تجربتها مجانية اليوم على بياناتك، وبيعها لم يُفتح بعد.", example: "أداة نفحص دقتها، فتعمل اليوم على مثال جاهز فقط، ولا تُباع بعد.", openTool: "افتح الأداة", seeExample: "شاهد المثال", instead: "ومتاح لك اليوم بدلاً منها:", weDo: "أو نبنيها لك نحن:",
-      beyond: "طلبك خارج حدود السعر المكتوب، فنكتب لك سعراً قبل أن تلتزم بشيء.", beyondNote: "خارج حدود السعر المكتوب: يريد عرض سعر", wants: (name: string) => `الخدمة: ${name}`,
+      beyond: (why: string) => `سعرنا المكتوب لا يغطي طلبك (${why}). نكتب لك سعره قبل أن تلتزم بشيء.`, near: (name: string, price: string) => `للمقارنة: «${name}» بـ${price} شامل الضريبة.`, beyondNote: (why: string) => `خارج حدود السعر المكتوب (${why}): يريد عرض سعر`, cannot: "لا نقدم هذا.",
+      why: { pages: "عدد الصفحات", rows: "عدد الصفوف", columns: "عدد الأعمدة", layouts: "أكثر من شكل للأوراق", handwritten: "فيها خط يد", recurring: "عمل يتكرر", activities: "عدد الأنشطة", loaded: "الموارد والتكلفة", extension: "مطالبة بتمديد المدة", views: "عدد صفحات اللوحة", files: "أكثر من ملف", systems: "الربط بنظام", forms: "عدد الاستمارات", jobs: "أكثر من عمل", stamped: "ترجمة معتمدة بختم" } as Record<Measure, string>, wants: (name: string) => `الخدمة: ${name}`,
       custom: "نقرأ طلبك ونرد عليك خلال يوم عمل واحد: هل ننجزه، وبكم، ومتى.", company: "منصة لإدارة مشاريع شركتك", companyLine: "لدينا منصتان للشركات: داشيو وتسليم. سعرهما بعرض مكتوب حسب حجم فريقك ومشاريعك.", companyGo: "اطلب عرضاً لشركتك", foot: "داشيو. كل النماذج ببيانات مختلقة.", comma: "، ",
       say: {
         hello: "أهلاً بك. ماذا تريد أن ننجز لك؟", thanks: "على الرحب. إن احتجت شيئاً آخر فاكتبه هنا.",
@@ -46,12 +48,13 @@ function useWords() {
     },
     en: {
       title: "Tell us what you need", lead: "We show you the service that fits, its price and a sample. Then you order it if you like.", badge: "Automatic assistant", about: "It answers from our written services and prices, and is not a person. Nothing you write reaches us until you send your order.",
-      box: "Write what you need", hint: "e.g. 80 invoices to Excel", send: "Send", log: "Conversation", again: "Start again", you: "You", me: "Automatic assistant",
+      box: "Write what you need", hint: "e.g. supplier invoices to Excel", send: "Send", log: "Conversation", again: "Start again", you: "You", me: "Automatic assistant",
       got: (name: string) => `Understood: ${name}.`, mean: "Do you mean one of these?", none: "No, something else", lost: "I have not understood yet. Pick the closest, or write it in other words.", asWritten: "Answer me on what I wrote",
       yours: "This one fits", from: "What you receive", needs: "What we need from you", outside: "Not in the price:", clock: "Counted from when your payment and all your files have arrived.", sample: "See a sample", page: "Every detail", order: "Order it now",
       quote: "On a written quote, sent before you pay anything.", soon: "This service is not open for sale yet.", waits: "What it waits for:", tell: "Tell me when it opens",
       tryIt: "A tool you use yourself. It is free to try today on your own data, and not on sale yet.", example: "A tool whose accuracy we are still checking, so today it runs on a ready example only and is not on sale.", openTool: "Open the tool", seeExample: "See the example", instead: "Open to you today instead:", weDo: "Or we build it for you:",
-      beyond: "Your request is outside the written price, so we write you a price before you commit to anything.", beyondNote: "Outside the written price: wants a quote", wants: (name: string) => `Service: ${name}`,
+      beyond: (why: string) => `Our written price does not cover your request (${why}). We write you its price before you commit to anything.`, near: (name: string, price: string) => `For comparison: “${name}” is ${price} with VAT.`, beyondNote: (why: string) => `Outside the written price (${why}): wants a quote`, cannot: "We do not offer this.",
+      why: { pages: "number of pages", rows: "number of rows", columns: "number of columns", layouts: "several layouts", handwritten: "handwriting", recurring: "repeated work", activities: "number of activities", loaded: "resources and cost", extension: "a claim for more time", views: "number of dashboard pages", files: "several files", systems: "a link to a system", forms: "number of forms", jobs: "more than one job", stamped: "a certified, stamped translation" } as Record<Measure, string>, wants: (name: string) => `Service: ${name}`,
       custom: "We read your request and answer within one business day: whether we can do it, for how much and by when.", company: "A platform to run your company's projects", companyLine: "We have two platforms for companies, DASHIO and TASLEEM, on a written quote by the size of your team and projects.", companyGo: "Ask for a quote for your company", foot: "DASHIO. Every sample is made-up data.", comma: ", ",
       say: {
         hello: "Welcome. What do you want done?", thanks: "You are welcome. If you need anything else, write it here.",
@@ -66,12 +69,13 @@ function useWords() {
     },
     ur: {
       title: "بتائیں آپ کو کیا چاہیے", lead: "ہم مناسب سروس، اس کی قیمت اور نمونہ دکھاتے ہیں، پھر چاہیں تو منگوا لیں۔", badge: "خودکار معاون", about: "یہ ہماری لکھی ہوئی خدمات اور قیمتوں سے جواب دیتا ہے، کوئی شخص نہیں۔ آرڈر بھیجنے تک آپ کی لکھی بات ہم تک نہیں پہنچتی۔",
-      box: "لکھیں آپ کو کیا چاہیے", hint: "مثلاً: 80 انوائس Excel میں", send: "بھیجیں", log: "گفتگو", again: "دوبارہ شروع کریں", you: "آپ", me: "خودکار معاون",
+      box: "لکھیں آپ کو کیا چاہیے", hint: "مثلاً: سپلائر انوائس Excel میں", send: "بھیجیں", log: "گفتگو", again: "دوبارہ شروع کریں", you: "آپ", me: "خودکار معاون",
       got: (name: string) => `سمجھ گیا: ${name}۔`, mean: "کیا آپ کی مراد ان میں سے ہے؟", none: "نہیں، کچھ اور", lost: "ابھی سمجھ نہیں آیا۔ قریب ترین چنیں، یا دوسرے الفاظ میں لکھیں۔", asWritten: "میری لکھی بات کا جواب بھیجیں",
       yours: "یہ آپ کے لیے مناسب ہے", from: "آپ کو کیا ملتا ہے", needs: "ہمیں آپ سے کیا چاہیے", outside: "قیمت میں شامل نہیں:", clock: "مدت ادائیگی اور تمام فائلیں پہنچنے سے گنی جاتی ہے۔", sample: "نمونہ دیکھیں", page: "تمام تفصیل", order: "ابھی منگوائیں",
       quote: "قیمت لکھ کر دیتے ہیں، آپ کی کسی بھی ادائیگی سے پہلے۔", soon: "اس سروس کی فروخت ابھی نہیں کھلی۔", waits: "کس چیز کا انتظار ہے:", tell: "کھلنے پر مجھے بتائیں",
       tryIt: "یہ ٹول آپ خود استعمال کرتے ہیں۔ آج اپنے ڈیٹا پر مفت آزمائیں، فروخت ابھی نہیں کھلی۔", example: "ہم اس ٹول کی درستگی جانچ رہے ہیں، اس لیے آج یہ صرف تیار مثال پر چلتا ہے اور فروخت نہیں ہوتا۔", openTool: "ٹول کھولیں", seeExample: "مثال دیکھیں", instead: "اس کی جگہ آج دستیاب ہے:", weDo: "یا ہم آپ کے لیے بنائیں:",
-      beyond: "آپ کا کام لکھی ہوئی قیمت کی حد سے باہر ہے، اس لیے کسی پابندی سے پہلے ہم قیمت لکھ کر دیتے ہیں۔", beyondNote: "لکھی ہوئی قیمت کی حد سے باہر: قیمت چاہیے", wants: (name: string) => `سروس: ${name}`,
+      beyond: (why: string) => `ہماری لکھی ہوئی قیمت آپ کے کام پر پوری نہیں آتی (${why})۔ کسی پابندی سے پہلے ہم قیمت لکھ کر دیتے ہیں۔`, near: (name: string, price: string) => `موازنے کے لیے: «${name}» ${price} ٹیکس سمیت۔`, beyondNote: (why: string) => `لکھی ہوئی قیمت کی حد سے باہر (${why}): قیمت چاہیے`, cannot: "ہم یہ کام نہیں کرتے۔",
+      why: { pages: "صفحات کی تعداد", rows: "قطاروں کی تعداد", columns: "کالموں کی تعداد", layouts: "کئی شکلیں", handwritten: "ہاتھ کی لکھائی", recurring: "بار بار کا کام", activities: "سرگرمیوں کی تعداد", loaded: "وسائل اور لاگت", extension: "مدت بڑھانے کا دعویٰ", views: "ڈیش بورڈ کے صفحات", files: "کئی فائلیں", systems: "سسٹم سے ربط", forms: "فارموں کی تعداد", jobs: "ایک سے زیادہ کام", stamped: "مہر والی مصدقہ ترجمہ" } as Record<Measure, string>, wants: (name: string) => `سروس: ${name}`,
       custom: "ہم آپ کی درخواست پڑھ کر ایک کاروباری دن میں جواب دیتے ہیں: کر سکتے ہیں یا نہیں، کتنے میں، اور کب تک۔", company: "آپ کی کمپنی کے منصوبوں کا پلیٹ فارم", companyLine: "کمپنیوں کے لیے ہمارے دو پلیٹ فارم ہیں، DASHIO اور TASLEEM۔ قیمت ٹیم اور منصوبوں کے حجم کے مطابق لکھ کر دی جاتی ہے۔", companyGo: "اپنی کمپنی کے لیے قیمت منگوائیں", foot: "داشیو۔ تمام نمونے فرضی ڈیٹا ہیں۔", comma: "، ",
       say: {
         hello: "خوش آمدید۔ آپ کیا کروانا چاہتے ہیں؟", thanks: "خوشی ہوئی۔ کچھ اور چاہیے تو یہاں لکھیں۔",
@@ -100,6 +104,7 @@ export default function StoreAssistant() {
   const [maybe, setMaybe] = useState<readonly Target[]>([]);
   const [text, setText] = useState("");
   const [ordering, setOrdering] = useState(false);
+  const [chosen, setChosen] = useState<Target | null>(null); // another service picked in the order form itself
   const [speed, setSpeed] = useState<ServiceSpeed>("normal");
   const [round, setRound] = useState(0); // a new talk starts its forms empty
   const step = useRef<HTMLDivElement>(null), order = useRef<HTMLDivElement>(null);
@@ -114,7 +119,7 @@ export default function StoreAssistant() {
     : target.kind === "need" ? [...FIRST.choices, ...Object.values(NEEDS).flatMap(one => one.choices)].find(one => one.to?.kind === "need" && one.to.id === target.id)!.say[language]
     : salesLine(target.kind, target.id)?.name[language] ?? "";
   const question = maybe.length ? null : nextQuestion(talk);
-  const go = (next: Talk, said: readonly Turn[]) => { setTalk(next); setTurns([...turns, ...said]); setMaybe([]); setText(""); setOrdering(false); };
+  const go = (next: Talk, said: readonly Turn[]) => { setTalk(next); setTurns([...turns, ...said]); setMaybe([]); setText(""); setOrdering(false); setChosen(null); };
   const ask = (choiceId: string) => {
     if (!question) return;
     const choice = question.choices.find(one => one.id === choiceId);
@@ -149,11 +154,12 @@ export default function StoreAssistant() {
     else if (wanted && Object.hasOwn(NEEDS, wanted)) setTalk(aim(NEW_TALK, { kind: "need", id: wanted as NeedId }));
     else if (words) hear(words);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const restart = () => { setTalk(NEW_TALK); setTurns([]); setMaybe([]); setText(""); setOrdering(false); setSpeed("normal"); setRound(round + 1); };
+  const restart = () => { setTalk(NEW_TALK); setTurns([]); setMaybe([]); setText(""); setOrdering(false); setChosen(null); setSpeed("normal"); setRound(round + 1); };
 
-  const note = noteOf(talk, language, t.beyondNote);
-  const line = useMemo(() => (talk.target && !question && talk.target.kind !== "company" && talk.target.kind !== "need" ? salesLine(talk.target.kind, talk.target.id, rows) : null), [talk.target, question, rows]);
-  const custom = talk.custom || (talk.quote && !question);
+  const reached = question ? null : outcome(talk), why = (reached?.over ?? []).map(measure => t.why[measure]).join(t.comma);
+  const target = chosen ?? reached?.target ?? null;
+  const line = useMemo(() => (target && target.kind !== "company" && target.kind !== "need" ? salesLine(target.kind, target.id, rows) : null), [target?.kind, target && "id" in target ? target.id : "", rows]); // eslint-disable-line react-hooks/exhaustive-deps
+  const beyond = Boolean(why), note = noteOf(talk, language, beyond ? t.beyondNote(why) : ""), custom = talk.custom || beyond;
   const chip = (key: string, label: string, press: () => void, href?: string) => href
     // before the app has started, the first question's answers are plain links to the same talk
     ? <li key={key}><a className="sa-chip" href={href} data-choice={key} onClick={event => { event.preventDefault(); press(); }}>{label}</a></li>
@@ -170,11 +176,12 @@ export default function StoreAssistant() {
           <div ref={step} className="sa-step">
             {maybe.length ? <><h2 className="sa-ask">{t.mean}</h2><ul className="sa-chips">{maybe.map(target => chip(`${target.kind}-${"id" in target ? target.id : ""}`, nameOf(target), () => take(target)))}{chip("none", t.none, () => go({ ...talk, target: null }, [{ who: "me", text: t.mean }, { who: "you", text: t.none }]))}</ul></>
               : question ? <><h2 className="sa-ask">{question.ask[language]}</h2><ul className="sa-chips" data-question={question.id}>{question.choices.map(choice => chip(choice.id, choice.say[language], () => ask(choice.id), question === FIRST && !turns.length ? `${ASSISTANT_PATH}?need=${choice.id}` : undefined))}{talk.words.length ? chip("as-written", t.asWritten, () => go(describe(talk), [{ who: "you", text: t.asWritten }])) : null}</ul></>
-              : custom ? <Custom key={round} note={[line ? t.wants(line.name[language]) : "", note].filter(Boolean).join("\n").slice(0, 500)} lead={talk.quote && !talk.custom ? t.beyond : t.custom} name={line?.name[language] ?? null} />
+              : reached?.cannot && line ? <article className="sa-card" data-result="cannot"><h2>{line.name[language]}</h2><p><b>{t.cannot}</b> {line.outside?.[language]}</p></article>
+              : custom ? <Custom key={round} note={[beyond && line ? t.wants(line.name[language]) : "", note].filter(Boolean).join("\n").slice(0, 500)} lead={beyond ? `${t.beyond(why)}${line?.prices[0] ? ` ${t.near(line.name[language], storeMoney(line.prices[0].total, language))}` : ""}` : t.custom} />
               : talk.target?.kind === "company" ? <article className="sa-card" data-result="company"><h2>{t.company}</h2><p>{t.companyLine}</p><div className="sl-ctas"><Link href="/for-companies" className="sl-btn sl-btn-main" data-cta="assistant-company">{t.companyGo}</Link></div></article>
               : line ? <Result line={line} rows={rows} onOrder={() => setOrdering(true)} ordering={ordering} onInstead={target => go(aim(talk, target), [{ who: "you", text: nameOf(target) }])} /> : null}
           </div>
-          {ordering && line && !custom ? <div ref={order} className="sv-order sa-order" data-section="order"><ServiceOrderForm key={`${round}-${line.id}`} service={line.id} onService={id => { const target: Target = serviceById(id) ? { kind: "service", id } : { kind: "ai", id }; if (id !== line.id) setTalk({ ...talk, target }); }} speed={speed} onSpeed={setSpeed} initialNeed={note} /></div> : null}
+          {ordering && line && !custom ? <div ref={order} className="sv-order sa-order" data-section="order"><ServiceOrderForm key={`${round}-${line.id}`} service={line.id} onService={id => { if (id !== line.id) setChosen(serviceById(id) ? { kind: "service", id } : { kind: "ai", id }); }} speed={speed} onSpeed={setSpeed} initialNeed={note} /></div> : null}
           <form noValidate className="sa-box" data-lead-form="ASSISTANT" onSubmit={event => { event.preventDefault(); hear(text); }}>
             <TextInput aria-label={t.box} placeholder={turns.length ? t.box : t.hint} maxLength={300} value={text} onChange={event => setText(event.target.value)} enterKeyHint="send" autoComplete="off" />
             <button type="submit" className="sl-btn sl-btn-ghost" data-cta="assistant-send">{t.send}</button>
@@ -188,8 +195,8 @@ export default function StoreAssistant() {
 }
 
 /** What no written price covers: one message to us with everything the visitor said, and a number to answer on. */
-function Custom({ note, lead, name }: { note: string; lead: string; name: string | null }) {
-  return <article className="sa-card" data-result="custom">{name ? <h2>{name}</h2> : null}<LeadForm product="STORE" bare forTool heading="h3" initialMessage={note} says={lead} /></article>;
+function Custom({ note, lead }: { note: string; lead: string }) {
+  return <article className="sa-card" data-result="custom"><LeadForm product="STORE" bare forTool heading="h3" initialMessage={note} says={lead} /></article>;
 }
 
 function Result({ line, rows, ordering, onOrder, onInstead }: { line: SalesLine; rows: ReturnType<typeof useServiceRows>; ordering: boolean; onOrder: () => void; onInstead: (target: Target) => void }) {
@@ -213,7 +220,7 @@ function Result({ line, rows, ordering, onOrder, onInstead }: { line: SalesLine;
         {line.kind === "tool" || line.state === "soon" ? null : <a href={line.sample ?? line.path} target="_blank" rel="noopener" className="sl-btn sl-btn-ghost" data-cta="assistant-sample">{line.sample ? t.sample : t.page}</a>}
       </div>
       {line.state === "soon" ? null : <div className="sa-scope">{list(t.from, line.gets)}{list(t.needs, line.needs)}</div>}
-      {line.outside && line.state === "order" ? <p className="sl-fine"><b>{t.outside}</b> {line.outside[language]}</p> : null}
+      {line.outside && line.state !== "soon" ? <p className="sl-fine"><b>{t.outside}</b> {line.outside[language]}</p> : null}
       {instead ? <div className="sa-instead"><p>{line.kind === "tool" ? t.weDo : t.instead}</p><button type="button" className="sa-chip" data-cta="assistant-instead" onClick={() => onInstead(other)}>{instead.name[language]}</button></div> : null}
     </article>
   );
