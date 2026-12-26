@@ -106,7 +106,7 @@ export const UR: Record<string, string> = {
   "Approve, or send it back with the reasons": "منظور کریں، یا وجوہات کے ساتھ واپس بھیجیں",
   "Under test, and not on sale yet. Its screens are shown here with synthetic data, and its trial is not open to visitors.": "جانچ میں ہے، اور ابھی فروخت نہیں۔ اس کی اسکرینیں یہاں فرضی ڈیٹا کے ساتھ دکھائی گئی ہیں، اور ٹرائل ابھی زائرین کے لیے نہیں کھلا۔",
   "Can I buy it today?": "کیا میں اسے آج خرید سکتا ہوں؟",
-  "Not yet. It is under test, and goes on sale once it passes. Leave your number in the form and we will tell you.": "ابھی نہیں۔ یہ جانچ میں ہے، اور کامیاب ہونے پر فروخت کے لیے کھلے گا۔ فارم میں اپنا نمبر چھوڑیں، ہم آپ کو بتائیں گے۔",
+  "Not yet. It is under test, and goes on sale once it passes. Leave your e-mail in the form and we will tell you.": "ابھی نہیں۔ یہ جانچ میں ہے، اور کامیاب ہونے پر فروخت کے لیے کھلے گا۔ فارم میں اپنی ای میل چھوڑیں، ہم آپ کو بتائیں گے۔",
   "What will it cost?": "اس کی قیمت کیا ہوگی؟",
   "SAR 99 a month per project, or SAR 45 per valuation, before VAT (113.85 or 51.75 with VAT).": "فی پروجیکٹ 99 ریال ماہانہ، یا فی بل 45 ریال، ٹیکس سے پہلے (ٹیکس سمیت 113.85 یا 51.75)۔",
   "Where will it run?": "یہ کہاں چلے گا؟",

@@ -179,7 +179,7 @@ describe("product page (V4.0 §02)", () => {
     expect(invest.classList.contains("sl-panel")).toBe(false);
     expect(invest.querySelector("[data-lead-form]")?.hasAttribute("data-bare")).toBe(true);
     // a closed tool's form promises to tell them when it opens, not to set the product up
-    expect(invest.textContent).toContain("ونخبرك على واتساب أو بالاتصال حين تُفتح الأداة.");
+    expect(invest.textContent).toContain("ونخبرك بالبريد حين تُفتح الأداة.");
     expect(invest.textContent).not.toContain("لنفعّل لك المنتج");
     // one example number, kept on one line and left to right
     expect(invest.textContent).toContain("مثل \u2066+966\u00a05x\u00a0xxx\u00a0xxxx\u2069");
