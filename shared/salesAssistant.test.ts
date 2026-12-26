@@ -24,6 +24,9 @@ describe("the assistant's understanding", () => {
     if (expected.startsWith("-")) { expect(got).toBe(""); if (expected !== "-") expect(heard.answer).toBe(expected.slice(1)); }
     else expect(got).toBe(expected);
   });
+  it("a question about the assistant itself is answered, and is never an order for a bot", () => {
+    expect(understand("هل أنت روبوت؟")).toEqual({ targets: [], sure: false, answer: "bot", urgent: false });
+  });
   it("marks a rush, and says nothing for nothing", () => {
     expect(understand("أحتاجها بشكل عاجل").urgent).toBe(true);
     expect(understand("؟؟").targets).toEqual([]);
