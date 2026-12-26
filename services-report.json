@@ -1,0 +1,815 @@
+{
+ "hard": 0,
+ "report": [
+  {
+   "where": "en 360 store",
+   "title": "Get more done. In less time.",
+   "height": 8636
+  },
+  {
+   "where": "ar 360 store",
+   "title": "أنجز أكثر. في وقت أقل.",
+   "height": 8039
+  },
+  {
+   "where": "ur 360 store",
+   "title": "زیادہ کام، کم وقت میں۔",
+   "height": 8867
+  },
+  {
+   "where": "en 360 all",
+   "title": "Services we do for you",
+   "height": 7019
+  },
+  {
+   "where": "ar 360 all",
+   "title": "خدمات ننفذها لك",
+   "height": 6128
+  },
+  {
+   "where": "ur 360 all",
+   "title": "خدمات جو ہم آپ کے لیے کرتے ہیں",
+   "height": 6551
+  },
+  {
+   "where": "en 360 planning",
+   "title": "A schedule that tells you where your project stands",
+   "height": 15595
+  },
+  {
+   "where": "ar 360 planning",
+   "title": "جدول زمني تعرف منه أين يقف مشروعك",
+   "height": 13421
+  },
+  {
+   "where": "ur 360 planning",
+   "title": "ایسا شیڈول جو بتائے آپ کا پروجیکٹ کہاں کھڑا ہے",
+   "height": 14111
+  },
+  {
+   "where": "en 360 dashboards",
+   "title": "Your management sees it all on one page",
+   "height": 12857
+  },
+  {
+   "where": "ar 360 dashboards",
+   "title": "إدارتك ترى الوضع كله في صفحة",
+   "height": 11210
+  },
+  {
+   "where": "ur 360 dashboards",
+   "title": "آپ کی انتظامیہ ایک صفحے پر سب دیکھے",
+   "height": 11868
+  },
+  {
+   "where": "en 360 automation",
+   "title": "Repeated work does itself, and your team follows up",
+   "height": 12335
+  },
+  {
+   "where": "ur 360 automation",
+   "title": "دہرایا جانے والا کام خود ہو، اور آپ کی ٹیم نگرانی کرے",
+   "height": 11485
+  },
+  {
+   "where": "ar 360 automation",
+   "title": "العمل المتكرر ينجز نفسه، وفريقك يتابع",
+   "height": 10931
+  },
+  {
+   "where": "en 360 data",
+   "title": "From scattered files to one clean table",
+   "height": 11912
+  },
+  {
+   "where": "ur 360 data",
+   "title": "بکھری فائلوں سے ایک صاف جدول تک",
+   "height": 10955
+  },
+  {
+   "where": "ar 360 data",
+   "title": "من ملفات مبعثرة إلى جدول واحد نظيف",
+   "height": 10334
+  },
+  {
+   "where": "en 360 cost",
+   "title": "Check the figures before you sign them",
+   "height": 10574
+  },
+  {
+   "where": "ur 360 cost",
+   "title": "دستخط سے پہلے اعداد جانچیں",
+   "height": 9607
+  },
+  {
+   "where": "en 360 real-estate",
+   "title": "Know the most to pay for the land before you buy it",
+   "height": 8025
+  },
+  {
+   "where": "ar 360 cost",
+   "title": "راجع الأرقام قبل أن توقّع عليها",
+   "height": 9051
+  },
+  {
+   "where": "ur 360 real-estate",
+   "title": "خریدنے سے پہلے زمین کی زیادہ سے زیادہ قیمت جانیں",
+   "height": 7426
+  },
+  {
+   "where": "en 360 ai",
+   "title": "AI does the work for you, and we check it",
+   "height": 13977
+  },
+  {
+   "where": "ar 360 real-estate",
+   "title": "اعرف أقصى ثمن للأرض قبل أن تشتريها",
+   "height": 6878
+  },
+  {
+   "where": "ur 360 ai",
+   "title": "مصنوعی ذہانت آپ کا کام کرے، اور ہم جانچیں",
+   "height": 12554
+  },
+  {
+   "where": "en 360 dashboard",
+   "title": "Thousands of rows become one page that shows where the problem is",
+   "height": 13619
+  },
+  {
+   "where": "en 360 dashboard-branch",
+   "title": "Thousands of rows become one page that shows where the problem is",
+   "height": 13435
+  },
+  {
+   "where": "ar 360 ai",
+   "title": "الذكاء الاصطناعي يعمل لك، ونحن نراجع",
+   "height": 11657
+  },
+  {
+   "where": "en 360 dashboard-rows",
+   "title": "Thousands of rows become one page that shows where the problem is",
+   "height": 12617
+  },
+  {
+   "where": "ur 360 dashboard",
+   "title": "ہزاروں قطاریں ایک صفحہ بنتی ہیں جو بتاتا ہے مسئلہ کہاں ہے",
+   "height": 12533
+  },
+  {
+   "where": "en 360 reminders",
+   "title": "The job you repeat every day gets itself done on time",
+   "height": 11527
+  },
+  {
+   "where": "ar 360 dashboard",
+   "title": "آلاف الصفوف تصير صفحة واحدة تقول لك أين الخلل",
+   "height": 11992
+  },
+  {
+   "where": "ur 360 dashboard-branch",
+   "title": "ہزاروں قطاریں ایک صفحہ بنتی ہیں جو بتاتا ہے مسئلہ کہاں ہے",
+   "height": 12377
+  },
+  {
+   "where": "en 360 reminders-quiet",
+   "title": "The job you repeat every day gets itself done on time",
+   "height": 10853
+  },
+  {
+   "where": "ar 360 dashboard-branch",
+   "title": "آلاف الصفوف تصير صفحة واحدة تقول لك أين الخلل",
+   "height": 11837
+  },
+  {
+   "where": "ur 360 dashboard-rows",
+   "title": "ہزاروں قطاریں ایک صفحہ بنتی ہیں جو بتاتا ہے مسئلہ کہاں ہے",
+   "height": 11701
+  },
+  {
+   "where": "ar 360 dashboard-rows",
+   "title": "آلاف الصفوف تصير صفحة واحدة تقول لك أين الخلل",
+   "height": 11048
+  },
+  {
+   "where": "en 360 closing",
+   "title": "Every branch in one report, every figure with its source",
+   "height": 8839
+  },
+  {
+   "where": "ur 360 reminders",
+   "title": "جو کام آپ روز دہراتے ہیں وہ اپنے وقت پر خود ہو جاتا ہے",
+   "height": 10699
+  },
+  {
+   "where": "ar 360 reminders",
+   "title": "المهمة التي تعيدها كل يوم تنجز نفسها في موعدها",
+   "height": 10264
+  },
+  {
+   "where": "en 360 closing-corrected",
+   "title": "Every branch in one report, every figure with its source",
+   "height": 8751
+  },
+  {
+   "where": "en 360 website-test",
+   "title": "See where buyers stop on your site",
+   "height": 8211
+  },
+  {
+   "where": "ur 360 reminders-quiet",
+   "title": "جو کام آپ روز دہراتے ہیں وہ اپنے وقت پر خود ہو جاتا ہے",
+   "height": 10060
+  },
+  {
+   "where": "ar 360 reminders-quiet",
+   "title": "المهمة التي تعيدها كل يوم تنجز نفسها في موعدها",
+   "height": 9644
+  },
+  {
+   "where": "en 360 app-repair",
+   "title": "Your app works for you. We make it work for your customers",
+   "height": 9466
+  },
+  {
+   "where": "ur 360 closing",
+   "title": "تمام شاخیں ایک رپورٹ میں، ہر عدد اپنے ماخذ کے ساتھ",
+   "height": 8141
+  },
+  {
+   "where": "ar 360 closing",
+   "title": "كل فروعك في تقرير واحد، وكل رقم بمصدره",
+   "height": 7657
+  },
+  {
+   "where": "en 360 old-page",
+   "title": "A P6 schedule ready to submit, up to 300 activities",
+   "height": 5658
+  },
+  {
+   "where": "ur 360 closing-corrected",
+   "title": "تمام شاخیں ایک رپورٹ میں، ہر عدد اپنے ماخذ کے ساتھ",
+   "height": 8162
+  },
+  {
+   "where": "ar 360 closing-corrected",
+   "title": "كل فروعك في تقرير واحد، وكل رقم بمصدره",
+   "height": 7675
+  },
+  {
+   "where": "en 360 documents",
+   "title": "Your scanned papers become an Excel table matched to its source",
+   "height": 12365
+  },
+  {
+   "where": "ur 360 website-test",
+   "title": "جانیں خریدار آپ کی سائٹ پر کہاں رکتا ہے",
+   "height": 7556
+  },
+  {
+   "where": "ar 360 website-test",
+   "title": "اعرف أين يتوقف المشتري في موقعك",
+   "height": 6992
+  },
+  {
+   "where": "ur 360 app-repair",
+   "title": "ایپ آپ کے پاس چلتی ہے، ہم اسے گاہکوں کے لیے چلاتے ہیں",
+   "height": 8496
+  },
+  {
+   "where": "en 360 documents-stamp",
+   "title": "Your scanned papers become an Excel table matched to its source",
+   "height": 12365
+  },
+  {
+   "where": "en 360 documents-missing",
+   "title": "Your scanned papers become an Excel table matched to its source",
+   "height": 12422
+  },
+  {
+   "where": "ar 360 app-repair",
+   "title": "تطبيقك يعمل عندك، ونجعله يعمل لعملائك",
+   "height": 7939
+  },
+  {
+   "where": "en 360 documents-copy",
+   "title": "Your scanned papers become an Excel table matched to its source",
+   "height": 11816
+  },
+  {
+   "where": "ur 360 old-page",
+   "title": "جمع کرانے کے لیے تیار P6 شیڈول، 300 سرگرمیوں تک",
+   "height": 5655
+  },
+  {
+   "where": "ar 360 old-page",
+   "title": "جدول P6 جاهز للتقديم حتى 300 نشاط",
+   "height": 5102
+  },
+  {
+   "where": "en 360 free-sample-form",
+   "title": "Your scanned papers become an Excel table matched to its source",
+   "height": 12204
+  },
+  {
+   "where": "ur 360 documents",
+   "title": "آپ کے اسکین شدہ کاغذ ماخذ سے ملا ہوا Excel جدول بنتے ہیں",
+   "height": 11463
+  },
+  {
+   "where": "ar 360 documents",
+   "title": "أوراقك الممسوحة تصير جدول Excel مطابقاً لمصدره",
+   "height": 10902
+  },
+  {
+   "where": "ur 360 documents-stamp",
+   "title": "آپ کے اسکین شدہ کاغذ ماخذ سے ملا ہوا Excel جدول بنتے ہیں",
+   "height": 11463
+  },
+  {
+   "where": "ur 360 documents-missing",
+   "title": "آپ کے اسکین شدہ کاغذ ماخذ سے ملا ہوا Excel جدول بنتے ہیں",
+   "height": 11508
+  },
+  {
+   "where": "ar 360 documents-stamp",
+   "title": "أوراقك الممسوحة تصير جدول Excel مطابقاً لمصدره",
+   "height": 10902
+  },
+  {
+   "where": "ur 360 documents-copy",
+   "title": "آپ کے اسکین شدہ کاغذ ماخذ سے ملا ہوا Excel جدول بنتے ہیں",
+   "height": 10907
+  },
+  {
+   "where": "ar 360 documents-missing",
+   "title": "أوراقك الممسوحة تصير جدول Excel مطابقاً لمصدره",
+   "height": 10953
+  },
+  {
+   "where": "ar 360 documents-copy",
+   "title": "أوراقك الممسوحة تصير جدول Excel مطابقاً لمصدره",
+   "height": 10356
+  },
+  {
+   "where": "ur 360 free-sample-form",
+   "title": "آپ کے اسکین شدہ کاغذ ماخذ سے ملا ہوا Excel جدول بنتے ہیں",
+   "height": 11250
+  },
+  {
+   "where": "ar 360 free-sample-form",
+   "title": "أوراقك الممسوحة تصير جدول Excel مطابقاً لمصدره",
+   "height": 10588
+  },
+  {
+   "where": "en 360 order",
+   "title": "Check the figures before you sign them",
+   "height": 10783
+  },
+  {
+   "where": "en 360 order-sent",
+   "title": "Check the figures before you sign them",
+   "height": 10404
+  },
+  {
+   "where": "en 360 ai-tell-me",
+   "title": "AI does the work for you, and we check it",
+   "height": 13875
+  },
+  {
+   "where": "en 1440 store",
+   "title": "Get more done. In less time.",
+   "height": 5510
+  },
+  {
+   "where": "ur 360 order",
+   "title": "دستخط سے پہلے اعداد جانچیں",
+   "height": 9836
+  },
+  {
+   "where": "ar 360 order",
+   "title": "راجع الأرقام قبل أن توقّع عليها",
+   "height": 9280
+  },
+  {
+   "where": "en 1440 all",
+   "title": "Services we do for you",
+   "height": 6110
+  },
+  {
+   "where": "ur 360 order-sent",
+   "title": "دستخط سے پہلے اعداد جانچیں",
+   "height": 9359
+  },
+  {
+   "where": "ar 360 order-sent",
+   "title": "راجع الأرقام قبل أن توقّع عليها",
+   "height": 8813
+  },
+  {
+   "where": "en 1440 planning",
+   "title": "A schedule that tells you where your project stands",
+   "height": 10034
+  },
+  {
+   "where": "ur 360 ai-tell-me",
+   "title": "مصنوعی ذہانت آپ کا کام کرے، اور ہم جانچیں",
+   "height": 12441
+  },
+  {
+   "where": "ar 360 ai-tell-me",
+   "title": "الذكاء الاصطناعي يعمل لك، ونحن نراجع",
+   "height": 11578
+  },
+  {
+   "where": "ur 1440 store",
+   "title": "زیادہ کام، کم وقت میں۔",
+   "height": 5675
+  },
+  {
+   "where": "ar 1440 store",
+   "title": "أنجز أكثر. في وقت أقل.",
+   "height": 5311
+  },
+  {
+   "where": "en 1440 dashboards",
+   "title": "Your management sees it all on one page",
+   "height": 7712
+  },
+  {
+   "where": "ur 1440 all",
+   "title": "خدمات جو ہم آپ کے لیے کرتے ہیں",
+   "height": 5969
+  },
+  {
+   "where": "ar 1440 all",
+   "title": "خدمات ننفذها لك",
+   "height": 5728
+  },
+  {
+   "where": "en 1440 automation",
+   "title": "Repeated work does itself, and your team follows up",
+   "height": 8024
+  },
+  {
+   "where": "ar 1440 planning",
+   "title": "جدول زمني تعرف منه أين يقف مشروعك",
+   "height": 9318
+  },
+  {
+   "where": "ur 1440 planning",
+   "title": "ایسا شیڈول جو بتائے آپ کا پروجیکٹ کہاں کھڑا ہے",
+   "height": 9920
+  },
+  {
+   "where": "en 1440 data",
+   "title": "From scattered files to one clean table",
+   "height": 7277
+  },
+  {
+   "where": "ar 1440 dashboards",
+   "title": "إدارتك ترى الوضع كله في صفحة",
+   "height": 7324
+  },
+  {
+   "where": "ur 1440 dashboards",
+   "title": "آپ کی انتظامیہ ایک صفحے پر سب دیکھے",
+   "height": 7697
+  },
+  {
+   "where": "en 1440 cost",
+   "title": "Check the figures before you sign them",
+   "height": 6880
+  },
+  {
+   "where": "ar 1440 automation",
+   "title": "العمل المتكرر ينجز نفسه، وفريقك يتابع",
+   "height": 7647
+  },
+  {
+   "where": "en 1440 real-estate",
+   "title": "Know the most to pay for the land before you buy it",
+   "height": 5402
+  },
+  {
+   "where": "ur 1440 automation",
+   "title": "دہرایا جانے والا کام خود ہو، اور آپ کی ٹیم نگرانی کرے",
+   "height": 8002
+  },
+  {
+   "where": "en 1440 ai",
+   "title": "AI does the work for you, and we check it",
+   "height": 7703
+  },
+  {
+   "where": "ar 1440 data",
+   "title": "من ملفات مبعثرة إلى جدول واحد نظيف",
+   "height": 6851
+  },
+  {
+   "where": "ur 1440 data",
+   "title": "بکھری فائلوں سے ایک صاف جدول تک",
+   "height": 7212
+  },
+  {
+   "where": "ur 1440 cost",
+   "title": "دستخط سے پہلے اعداد جانچیں",
+   "height": 6872
+  },
+  {
+   "where": "en 1440 dashboard",
+   "title": "Thousands of rows become one page that shows where the problem is",
+   "height": 9036
+  },
+  {
+   "where": "ar 1440 cost",
+   "title": "راجع الأرقام قبل أن توقّع عليها",
+   "height": 6630
+  },
+  {
+   "where": "en 1440 dashboard-branch",
+   "title": "Thousands of rows become one page that shows where the problem is",
+   "height": 8967
+  },
+  {
+   "where": "en 1440 dashboard-rows",
+   "title": "Thousands of rows become one page that shows where the problem is",
+   "height": 8673
+  },
+  {
+   "where": "ur 1440 real-estate",
+   "title": "خریدنے سے پہلے زمین کی زیادہ سے زیادہ قیمت جانیں",
+   "height": 5341
+  },
+  {
+   "where": "ar 1440 real-estate",
+   "title": "اعرف أقصى ثمن للأرض قبل أن تشتريها",
+   "height": 5035
+  },
+  {
+   "where": "en 1440 reminders",
+   "title": "The job you repeat every day gets itself done on time",
+   "height": 7657
+  },
+  {
+   "where": "ur 1440 ai",
+   "title": "مصنوعی ذہانت آپ کا کام کرے، اور ہم جانچیں",
+   "height": 7503
+  },
+  {
+   "where": "en 1440 reminders-quiet",
+   "title": "The job you repeat every day gets itself done on time",
+   "height": 7483
+  },
+  {
+   "where": "ar 1440 ai",
+   "title": "الذكاء الاصطناعي يعمل لك، ونحن نراجع",
+   "height": 7033
+  },
+  {
+   "where": "en 1440 closing",
+   "title": "Every branch in one report, every figure with its source",
+   "height": 5384
+  },
+  {
+   "where": "ur 1440 dashboard",
+   "title": "ہزاروں قطاریں ایک صفحہ بنتی ہیں جو بتاتا ہے مسئلہ کہاں ہے",
+   "height": 9160
+  },
+  {
+   "where": "ar 1440 dashboard",
+   "title": "آلاف الصفوف تصير صفحة واحدة تقول لك أين الخلل",
+   "height": 8625
+  },
+  {
+   "where": "en 1440 closing-corrected",
+   "title": "Every branch in one report, every figure with its source",
+   "height": 5384
+  },
+  {
+   "where": "ur 1440 dashboard-branch",
+   "title": "ہزاروں قطاریں ایک صفحہ بنتی ہیں جو بتاتا ہے مسئلہ کہاں ہے",
+   "height": 9091
+  },
+  {
+   "where": "en 1440 website-test",
+   "title": "See where buyers stop on your site",
+   "height": 5487
+  },
+  {
+   "where": "ur 1440 dashboard-rows",
+   "title": "ہزاروں قطاریں ایک صفحہ بنتی ہیں جو بتاتا ہے مسئلہ کہاں ہے",
+   "height": 8822
+  },
+  {
+   "where": "ar 1440 dashboard-branch",
+   "title": "آلاف الصفوف تصير صفحة واحدة تقول لك أين الخلل",
+   "height": 8557
+  },
+  {
+   "where": "ar 1440 dashboard-rows",
+   "title": "آلاف الصفوف تصير صفحة واحدة تقول لك أين الخلل",
+   "height": 8263
+  },
+  {
+   "where": "en 1440 app-repair",
+   "title": "Your app works for you. We make it work for your customers",
+   "height": 6000
+  },
+  {
+   "where": "ur 1440 reminders",
+   "title": "جو کام آپ روز دہراتے ہیں وہ اپنے وقت پر خود ہو جاتا ہے",
+   "height": 7702
+  },
+  {
+   "where": "ar 1440 reminders",
+   "title": "المهمة التي تعيدها كل يوم تنجز نفسها في موعدها",
+   "height": 7262
+  },
+  {
+   "where": "en 1440 old-page",
+   "title": "A P6 schedule ready to submit, up to 300 activities",
+   "height": 3538
+  },
+  {
+   "where": "ur 1440 reminders-quiet",
+   "title": "جو کام آپ روز دہراتے ہیں وہ اپنے وقت پر خود ہو جاتا ہے",
+   "height": 7508
+  },
+  {
+   "where": "ar 1440 reminders-quiet",
+   "title": "المهمة التي تعيدها كل يوم تنجز نفسها في موعدها",
+   "height": 7088
+  },
+  {
+   "where": "en 1440 documents",
+   "title": "Your scanned papers become an Excel table matched to its source",
+   "height": 8258
+  },
+  {
+   "where": "ur 1440 closing",
+   "title": "تمام شاخیں ایک رپورٹ میں، ہر عدد اپنے ماخذ کے ساتھ",
+   "height": 5331
+  },
+  {
+   "where": "ar 1440 closing",
+   "title": "كل فروعك في تقرير واحد، وكل رقم بمصدره",
+   "height": 4973
+  },
+  {
+   "where": "en 1440 documents-stamp",
+   "title": "Your scanned papers become an Excel table matched to its source",
+   "height": 8258
+  },
+  {
+   "where": "ur 1440 closing-corrected",
+   "title": "تمام شاخیں ایک رپورٹ میں، ہر عدد اپنے ماخذ کے ساتھ",
+   "height": 5294
+  },
+  {
+   "where": "ar 1440 closing-corrected",
+   "title": "كل فروعك في تقرير واحد، وكل رقم بمصدره",
+   "height": 4917
+  },
+  {
+   "where": "en 1440 documents-missing",
+   "title": "Your scanned papers become an Excel table matched to its source",
+   "height": 8303
+  },
+  {
+   "where": "en 1440 documents-copy",
+   "title": "Your scanned papers become an Excel table matched to its source",
+   "height": 8230
+  },
+  {
+   "where": "ur 1440 website-test",
+   "title": "جانیں خریدار آپ کی سائٹ پر کہاں رکتا ہے",
+   "height": 5428
+  },
+  {
+   "where": "ar 1440 website-test",
+   "title": "اعرف أين يتوقف المشتري في موقعك",
+   "height": 5108
+  },
+  {
+   "where": "en 1440 free-sample-form",
+   "title": "Your scanned papers become an Excel table matched to its source",
+   "height": 8145
+  },
+  {
+   "where": "ur 1440 app-repair",
+   "title": "ایپ آپ کے پاس چلتی ہے، ہم اسے گاہکوں کے لیے چلاتے ہیں",
+   "height": 5971
+  },
+  {
+   "where": "ar 1440 app-repair",
+   "title": "تطبيقك يعمل عندك، ونجعله يعمل لعملائك",
+   "height": 5642
+  },
+  {
+   "where": "ur 1440 old-page",
+   "title": "جمع کرانے کے لیے تیار P6 شیڈول، 300 سرگرمیوں تک",
+   "height": 3674
+  },
+  {
+   "where": "ar 1440 old-page",
+   "title": "جدول P6 جاهز للتقديم حتى 300 نشاط",
+   "height": 3433
+  },
+  {
+   "where": "ur 1440 documents",
+   "title": "آپ کے اسکین شدہ کاغذ ماخذ سے ملا ہوا Excel جدول بنتے ہیں",
+   "height": 8221
+  },
+  {
+   "where": "ar 1440 documents",
+   "title": "أوراقك الممسوحة تصير جدول Excel مطابقاً لمصدره",
+   "height": 7794
+  },
+  {
+   "where": "ur 1440 documents-stamp",
+   "title": "آپ کے اسکین شدہ کاغذ ماخذ سے ملا ہوا Excel جدول بنتے ہیں",
+   "height": 8221
+  },
+  {
+   "where": "ar 1440 documents-stamp",
+   "title": "أوراقك الممسوحة تصير جدول Excel مطابقاً لمصدره",
+   "height": 7794
+  },
+  {
+   "where": "ur 1440 documents-missing",
+   "title": "آپ کے اسکین شدہ کاغذ ماخذ سے ملا ہوا Excel جدول بنتے ہیں",
+   "height": 8266
+  },
+  {
+   "where": "ar 1440 documents-missing",
+   "title": "أوراقك الممسوحة تصير جدول Excel مطابقاً لمصدره",
+   "height": 7839
+  },
+  {
+   "where": "ar 1440 documents-copy",
+   "title": "أوراقك الممسوحة تصير جدول Excel مطابقاً لمصدره",
+   "height": 7766
+  },
+  {
+   "where": "ur 1440 documents-copy",
+   "title": "آپ کے اسکین شدہ کاغذ ماخذ سے ملا ہوا Excel جدول بنتے ہیں",
+   "height": 8181
+  },
+  {
+   "where": "ar 1440 free-sample-form",
+   "title": "أوراقك الممسوحة تصير جدول Excel مطابقاً لمصدره",
+   "height": 7703
+  },
+  {
+   "where": "ur 1440 free-sample-form",
+   "title": "آپ کے اسکین شدہ کاغذ ماخذ سے ملا ہوا Excel جدول بنتے ہیں",
+   "height": 8117
+  },
+  {
+   "where": "en 1440 order",
+   "title": "Check the figures before you sign them",
+   "height": 7054
+  },
+  {
+   "where": "en 1440 order-sent",
+   "title": "Check the figures before you sign them",
+   "height": 6644
+  },
+  {
+   "where": "en 1440 ai-tell-me",
+   "title": "AI does the work for you, and we check it",
+   "height": 7645
+  },
+  {
+   "where": "ar 1440 order",
+   "title": "راجع الأرقام قبل أن توقّع عليها",
+   "height": 6803
+  },
+  {
+   "where": "ar 1440 order-sent",
+   "title": "راجع الأرقام قبل أن توقّع عليها",
+   "height": 6384
+  },
+  {
+   "where": "ur 1440 order",
+   "title": "دستخط سے پہلے اعداد جانچیں",
+   "height": 7045
+  },
+  {
+   "where": "ur 1440 order-sent",
+   "title": "دستخط سے پہلے اعداد جانچیں",
+   "height": 6594
+  },
+  {
+   "where": "ar 1440 ai-tell-me",
+   "title": "الذكاء الاصطناعي يعمل لك، ونحن نراجع",
+   "height": 7004
+  },
+  {
+   "where": "ur 1440 ai-tell-me",
+   "title": "مصنوعی ذہانت آپ کا کام کرے، اور ہم جانچیں",
+   "height": 7439
+  }
+ ]
+}
