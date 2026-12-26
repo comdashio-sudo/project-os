@@ -23,7 +23,7 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
     for (const where of [".sv-top", '[data-service-price="CV_WRITING"]']) expect(Array.from(container.querySelectorAll(`${where} [data-flat] b`)).map(price => price.textContent?.replace(/\D/g, ""))).toEqual(["79", "129"]);
     fireEvent.click(container.querySelectorAll('[data-cta="order-this"]')[1]);
     const chosen = form(container).querySelector(".sv-chosen")?.textContent ?? "";
-    for (const part of ["سيرة ذاتية بالعربية والإنجليزية", "129", "شامل الضريبة", "يومان", "من وصول دفعك وإجاباتك"]) expect(chosen).toContain(part);
+    for (const part of ["سيرة ذاتية بالعربية والإنجليزية", "129", "شامل الضريبة", "يومان", "المدة من وصول دفعك وإجاباتك"]) expect(chosen).toContain(part);
     expect(chosen).not.toMatch(/\d\.\d|قبل الضريبة|عادي|مستعجل/);
     expect(form(container).querySelector('input[type="radio"], input[type="file"]')).toBeNull();
     expect(form(container).textContent).toContain("لا ترسل رقم الهوية");
