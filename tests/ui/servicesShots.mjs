@@ -106,6 +106,7 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
   // the worked reminders: a morning of three, then one with nothing new
   await open("/services/invoice-reminders"); await look("reminders"); await priceFirst("reminders"); await still();
   await page.screenshot({ path: file("60-reminders-full"), fullPage: true });
+  await page.locator("[data-section=supplier-invoices] img").scrollIntoViewIfNeeded(); await page.waitForFunction(() => document.querySelector("[data-section=supplier-invoices] img")?.naturalWidth > 0); await page.locator("[data-section=supplier-invoices]").screenshot({ path: file("60b-supplier-invoices") });
   await page.locator("[data-sample=reminders]").screenshot({ path: file("61-reminders") });
   if (await page.locator(".rm-mails li").count() !== 3) fail(at("reminders"), "the first morning does not show its three messages");
   await page.locator("[data-sample=reminders] .dx-tabs button").nth(1).click(); await settle(); await look("reminders-quiet");

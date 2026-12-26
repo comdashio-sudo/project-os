@@ -42,6 +42,19 @@ describe("one repeated job, automated, on its own page (owner, 2026-12-25)", () 
     expect(container.querySelector(".dx-honest")?.textContent).toContain("ولم نشغّلها بعد داخل Google نفسه");
   });
 
+  it("the suppliers' invoices come first after the opening: made-up files, what it was not tried on, who needs less, and one press orders the whole workflow", () => {
+    const { container } = render(<ServiceAutomation />);
+    expect(Array.from(container.querySelectorAll("main [data-section]")).map(node => node.getAttribute("data-section")).slice(0, 2)).toEqual(["service-hero", "supplier-invoices"]);
+    const box = container.querySelector('[data-section="supplier-invoices"]')!;
+    expect(box.querySelector("img")?.getAttribute("src")).toBe("/store/samples/before-after/invoices-ar.webp");
+    for (const words of ["مختلقة", "41 فاتورة", "39 فاتورة", "207 بنود", "لا الورق المصوّر", "ولا على ويندوز"]) expect(box.textContent, words).toContain(words);
+    expect(box.textContent).not.toMatch(/ساع|دقيق|أفضل من/); // no time saved and no comparison is promised
+    expect(box.querySelector("[data-fits] a")?.getAttribute("href")).toBe("/services/documents-to-excel");
+    expect(box.querySelector('[data-cta="open-invoices-report"]')?.getAttribute("href")).toBe("/store/samples/supplier-invoices-report.xlsx");
+    fireEvent.click(box.querySelector('[data-cta="order-invoices"]')!);
+    expect(container.querySelector('[data-order="form"] .sv-chosen')?.textContent).toContain("1,119");
+  });
+
   it("no Arabic on the English page", () => {
     state.language = "en";
     const { container } = render(<ServiceAutomation />);

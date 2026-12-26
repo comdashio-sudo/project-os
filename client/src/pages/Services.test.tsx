@@ -55,7 +55,7 @@ describe("the AI group's list (critic's lowest page score, 26 Dec 2026)", () => 
     const { container } = render(<Services />);
     const parts = Array.from(container.querySelectorAll("[data-stage]"));
     expect(parts.map(part => [part.getAttribute("data-stage"), part.querySelectorAll("[data-service-item]").length])).toEqual([["open", 2], ["quote", 3], ["soon", 7]]);
-    expect(container.querySelector(".sv-hero-count")?.textContent).toContain("2 متاحة، 3 بعرض سعر، 4 قيد التطوير");
+    expect(container.querySelector(".sv-hero-count")?.textContent).toContain("2 متاحة، 3 بعرض سعر، 7 قيد التطوير");
     for (const link of Array.from(container.querySelectorAll(".sv-by a"))) expect(link.querySelector("small")?.textContent).toMatch(/شامل الضريبة.*قبلها/);
   });
   it("puts the service whose sample is a drawing last among the automation services", () => {
