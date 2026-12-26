@@ -48,7 +48,7 @@ export default function ServiceBranchClosing() {
   usePageSeo(language, PATH);
   return (
     <Frame id="ai">
-      <section className="sv-hero" data-section="service-hero"><div className="sl-wrap dx-hero">
+      <section className="sv-hero" data-section="service-hero"><div className="sl-wrap dx-hero bc-hero">
         <div>
           <nav className="sv-crumbs"><Link href="/products" data-cta="back-to-store">{page.store}</Link><Link href={SERVICES_PATH} data-cta="all-services">{page.all}</Link><Link href={serviceGroupPath("ai")} data-cta="group">{t.back}</Link></nav>
           <StoreTitle className="sl-h1">{t.title}</StoreTitle>
