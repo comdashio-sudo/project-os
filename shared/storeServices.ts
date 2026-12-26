@@ -35,7 +35,7 @@ export const STORE_SERVICES: readonly StoreService[] = [
   { id: "EARNED_VALUE", group: "planning", halalas: 83900, days: 3, name: w("تحليل القيمة المكتسبة (EVM)", "Earned value analysis (EVM)", "حاصل شدہ قدر کا تجزیہ (EVM)") },
   { id: "POWER_BI", group: "dashboards", halalas: 166900, days: 5, priced: true, name: w("لوحة Power BI حتى 5 صفحات", "Power BI dashboard, up to 5 pages", "Power BI ڈیش بورڈ، 5 صفحات تک") },
   { id: "POWER_BI_ONE_PAGE", group: "dashboards", halalas: 55900, days: 2, name: w("لوحة Power BI من صفحة واحدة", "One-page Power BI dashboard", "ایک صفحے کا Power BI ڈیش بورڈ") },
-  { id: "EXCEL_DASHBOARD", group: "dashboards", halalas: 83900, days: 3, name: w("لوحة تفاعلية في Excel أو Google Sheets", "Interactive Excel or Google Sheets dashboard", "Excel یا Google Sheets میں انٹرایکٹو ڈیش بورڈ") },
+  { id: "EXCEL_DASHBOARD", group: "dashboards", halalas: 83900, days: 3, name: w("لوحة تفاعلية في Excel", "Interactive Excel dashboard", "Excel میں انٹرایکٹو ڈیش بورڈ") },
   { id: "REPORT_TEMPLATE", group: "dashboards", halalas: 83900, days: 3, name: w("قالب تقرير المشروع الأسبوعي أو الشهري", "Weekly or monthly project report template", "ہفتہ وار یا ماہانہ پروجیکٹ رپورٹ کا سانچہ") },
   { id: "SMALL_AUTOMATION", group: "automation", halalas: 111900, days: 5, priced: true, name: w("أتمتة سير عمل واحد", "One workflow automated", "ایک ورک فلو کی آٹومیشن") },
   { id: "APPS_SCRIPT_TASK", group: "automation", halalas: 41900, days: 2, name: w("سكربت Apps Script لمهمة واحدة", "Apps Script for one task", "ایک کام کے لیے Apps Script") },
