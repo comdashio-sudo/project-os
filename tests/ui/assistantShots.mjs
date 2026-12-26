@@ -77,7 +77,7 @@ for (const lang of ["ar", "en", "ur"]) for (const width of [360, 1440]) {
   await open(); await write(SAY[lang].soon); if (await page.locator("[data-result]").count()) { await says("7-soon", "soon"); await look("7-soon"); }
   await open(); await write(SAY[lang].none); await page.locator('[data-choice="as-written"]').click(); await page.waitForTimeout(300); await says("8-custom", "custom"); await look("8-custom");
   await open("/assistant?need=dashboard"); await look("9-link", false);
-  if (lang === "ar") for (const [name, url] of [["10-services", "/services"], ["11-store", "/products"]]) { await page.goto(`${BASE_URL}${url}`); await settle(); await page.locator('#root [data-cta="assistant"]').first().scrollIntoViewIfNeeded(); await page.screenshot({ path: path.join(OUT, `${lang}-${width}-${name}.png`) }); }
+  if (lang === "ar") for (const [name, url] of [["10-services", "/services"], ["11-store", "/products"]]) { await page.goto(`${BASE_URL}${url}`); await settle(); if (!(await page.locator('#root [data-cta="assistant"]').count())) fail(at(name), "no link to the assistant"); await page.screenshot({ path: path.join(OUT, `${lang}-${width}-${name}.png`) }); }
   await context.close();
 }
 await browser.close();
