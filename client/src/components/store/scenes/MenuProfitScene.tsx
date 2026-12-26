@@ -3,6 +3,7 @@ import { pickLanguage } from "@/lib/language";
 import { formatDate } from "@/components/ds/format";
 import { formatMoney } from "@/lib/profitabilityView";
 import { MENU_PROFIT_SCENE as S } from "@shared/storeScenes/menuProfit";
+import { urduWord } from "@shared/storeUrdu";
 import React, { useEffect, useRef, useState } from "react";
 import "./scenes.css";
 
@@ -41,15 +42,26 @@ const MORE = {
       takeOff: (m: Move) => `Take “${m.dish?.en}” off ${m.channel?.en}`, rise: () => "A supplier price rise" } },
   ur: { month: "تاریخوں والی دو مدتوں سے مہینہ", covers: (d: number, m: number) => `${m} میں سے ${days.ur(d)}`, total: "مہینے کا منافع", moves: "کیا بدلوں: پہلے پانچ قدم", cost: (v: string) => `ماہانہ ${v} پڑتا ہے`, gain: (v: string) => `+${v} ماہانہ`,
     apart: "ہر قدم اسی مہینے کی فروخت پر ریال میں؛ انہیں جوڑا نہیں جاتا۔ قیمت بڑھے تو آرڈر کم ہو سکتے ہیں۔",
-    title: { appRise: (m: Move, p: string) => `${m.channel?.ar} کی ہر قیمت ${p} بڑھائیں`, promo: (m: Move) => `${m.channel?.ar} پر آپ کے ڈسکاؤنٹ`, pack: (m: Move) => `${m.channel?.ar} پر پیکنگ`,
-      hallFc: (m: Move, _p: string, a: string, b: string) => `ہال میں «${m.dish?.ar}» ${a} سے ${b}`, endLoss: (m: Move, _p: string, a: string, b: string) => `${m.channel?.ar} پر «${m.dish?.ar}» ${a} سے ${b}`,
-      takeOff: (m: Move) => `${m.channel?.ar} سے «${m.dish?.ar}» ہٹائیں`, rise: () => "سپلائر کی قیمت میں اضافہ" } },
+    title: { appRise: (m: Move, p: string) => `${urName(m.channel)} کی ہر قیمت ${p} بڑھائیں`, promo: (m: Move) => `${urName(m.channel)} پر آپ کے ڈسکاؤنٹ`, pack: (m: Move) => `${urName(m.channel)} پر پیکنگ`,
+      hallFc: (m: Move, _p: string, a: string, b: string) => `ہال میں «${urName(m.dish)}» ${a} سے ${b}`, endLoss: (m: Move, _p: string, a: string, b: string) => `${urName(m.channel)} پر «${urName(m.dish)}» ${a} سے ${b}`,
+      takeOff: (m: Move) => `${urName(m.channel)} سے «${urName(m.dish)}» ہٹائیں`, rise: () => "سپلائر کی قیمت میں اضافہ" } },
 };
 const COSTS = new Set(["promo", "pack", "rise"]);
+// a name from the tool's sample for an Urdu reader: the Urdu of its English name when the store's dictionary has it, else the English, never the Arabic
+const urName = (words?: { ar: string; en: string } | null) => (words ? urduWord(words.en) ?? words.en : "");
+// the same dish side by side: what it leaves in the hall and on the app at the price chosen above (daily round 2026-12-26: the hall figure was a line of
+// small text under the slider, and the comparison it makes is the reason to buy). Both figures are the engine's own.
+const VS = {
+  ar: { title: "الطبق نفسه: في الصالة وعلى التطبيق", even: "التعادل" },
+  en: { title: "The same dish: in the hall and on the app", even: "Break-even" },
+  ur: { title: "وہی ڈش: ہال میں اور ایپ پر", even: "برابری" },
+};
 
 export function MenuProfitScene() {
   const { language } = useLanguage();
   const lang = language === "en" ? "en" : "ar";
+  const name = (words: { ar: string; en: string }) => (language === "ur" ? urName(words) : words[lang]);
+  const vs = pickLanguage(language, VS);
   const t = pickLanguage(language, TEXT);
   const more = pickLanguage(language, MORE);
   const day = (iso: string) => formatDate(`${iso}T00:00:00Z`, language);
@@ -80,8 +92,8 @@ export function MenuProfitScene() {
   return (
     <figure ref={ref} className="sc-menu" data-scene="menu-profit" data-state={up ? "profit" : "loss"} style={{ margin: 0 }}>
       <header className="sc-head">
-        <div><b>{S.dish[lang]}</b><span>{S.place[lang]} · {t.sample}</span></div>
-        <span className="sc-chip">{S.channel[lang]}</span>
+        <div><b>{name(S.dish)}</b><span>{name(S.place)} · {t.sample}</span></div>
+        <span className="sc-chip">{name(S.channel)}</span>
       </header>
       <h3 className="sc-title">{t.title}</h3>
       <div className="sc-burger-wrap">
@@ -103,11 +115,24 @@ export function MenuProfitScene() {
         <label htmlFor="sc-menu-price">{t.price}<b>{money(step.price, 0)}</b></label>
         <div className="sc-range">
           <button type="button" onClick={() => choose(index - 1)} aria-label={t.lower} disabled={index === 0}>−</button>
-          <input id="sc-menu-price" type="range" min={0} max={S.steps.length - 1} step={1} value={index} onChange={event => choose(Number(event.target.value))} aria-valuetext={money(step.price, 0)} />
+          <span className="sc-track">
+            <input id="sc-menu-price" type="range" min={0} max={S.steps.length - 1} step={1} value={index} onChange={event => choose(Number(event.target.value))} aria-valuetext={money(step.price, 0)} />
+            <span className="sc-even-mark" aria-hidden="true" style={{ insetInlineStart: `calc(11px + (100% - 22px) * ${((S.breakEven - S.steps[0].price) / (top - S.steps[0].price)).toFixed(4)})` }}><i /><small>{vs.even} {money(S.breakEven)}</small></span>
+          </span>
           <button type="button" onClick={() => choose(index + 1)} aria-label={t.higher} disabled={index === S.steps.length - 1}>+</button>
         </div>
         <p>{t.even(money(S.breakEven))} · {t.dine(money(S.dine.profit))}</p>
       </div>
+      <section className="sc-mp-vs" aria-label={vs.title} data-up={up ? "" : undefined}>
+        <h4>{vs.title}</h4>
+        {[{ key: "hall", label: name(S.dineName), value: S.dine.profit }, { key: "app", label: name(S.channel), value: step.profit }].map(row => (
+          <div key={row.key} className="sc-vs-row" data-row={row.key} data-loss={row.value < 0 ? "" : undefined}>
+            <span>{row.label}</span>
+            <span className="sc-vs-bar"><i style={{ width: `${Math.max(2, (Math.abs(row.value) / S.dine.profit) * 100)}%` }} /></span>
+            <b>{row.value < 0 ? "−" : ""}{money(Math.abs(row.value))}</b>
+          </div>
+        ))}
+      </section>
       <section className="sc-mp-month" aria-label={more.month}>
         <h4>{more.month}</h4>
         <ul>{S.month.periods.map(p => <li key={p.start}><span>{day(p.start)} – {day(p.end)} <small>({pickLanguage(language, days)(p.days)})</small></span><b>{money(p.profit, 0)}</b></li>)}</ul>

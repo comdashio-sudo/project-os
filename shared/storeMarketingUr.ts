@@ -10,6 +10,13 @@ import { TRYOUTS_UR } from "./storeTryoutsUr";
 import { ZDE_PRIVACY } from "./zeroDataEntryPrivacy";
 
 export const UR: Record<string, string> = {
+  // the Menu Profit sample's own names (its scene, shared/storeScenes/menuProfit.ts), so an Urdu reader never gets them in Arabic
+  "Al Ward classic burger": "الورد کلاسک برگر",
+  "Al Ward Burger & Café": "الورد برگر اینڈ کیفے",
+  "Delivery app (A)": "ڈیلیوری ایپ (A)",
+  "Dine-in & takeaway": "ہال اور ٹیک اوے",
+  "Double cheeseburger": "ڈبل چیز برگر",
+  "Crispy chicken burger": "کرسپی چکن برگر",
   ...TRYOUTS_UR,
   ...TRYOUT_PAGES_UR,
   // the privacy answer is built from the one sentence in zeroDataEntryPrivacy.ts, so its Urdu is built from the same sentence

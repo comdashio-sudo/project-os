@@ -6,7 +6,8 @@ import { MENU_PROFIT_SCENE } from "@shared/storeScenes/menuProfit";
 import { MenuProfitScene } from "./MenuProfitScene";
 
 const plain = (text: string | null | undefined) => (text ?? "").replace(/[\u2066-\u2069]/g, "");
-vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: "ar", isArabic: true }) }));
+const lang = vi.hoisted(() => ({ language: "ar" as "ar" | "en" | "ur" }));
+vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: lang.language, isArabic: lang.language === "ar" }) }));
 afterEach(cleanup);
 
 describe("Menu Profit at work on its offer page", () => {
@@ -57,5 +58,31 @@ describe("Menu Profit at work on its offer page", () => {
     expect(moves).toHaveLength(5);
     MENU_PROFIT_SCENE.moves.forEach((m, k) => expect(moves[k].hasAttribute("data-cost")).toBe(["promo", "pack", "rise"].includes(m.kind)));
     expect(plain(container.querySelector(".sc-mp-moves")!.textContent)).toContain("لا تُجمع");
+  });
+
+  // daily round 2026-12-26: the same dish in the hall and on the app, on one scale, and the break-even price marked on the slider
+  it("sets the dish in the hall against the app at the chosen price, and marks break-even on the slider", () => {
+    lang.language = "ar";
+    const { container } = render(<MenuProfitScene />);
+    const hall = container.querySelector('.sc-vs-row[data-row="hall"]') as HTMLElement;
+    const app = container.querySelector('.sc-vs-row[data-row="app"]') as HTMLElement;
+    expect(hall.textContent).toContain("11.87");
+    expect(app.textContent).toContain("1.82");
+    expect(app.hasAttribute("data-loss")).toBe(true);
+    expect(hall.hasAttribute("data-loss")).toBe(false);
+    expect(container.querySelector(".sc-even-mark")?.textContent).toContain("32.41");
+    const range = container.querySelector("#sc-menu-price") as HTMLInputElement;
+    fireEvent.change(range, { target: { value: String(MENU_PROFIT_SCENE.steps.length - 1) } });
+    const last = MENU_PROFIT_SCENE.steps[MENU_PROFIT_SCENE.steps.length - 1];
+    expect(container.querySelector('.sc-vs-row[data-row="app"]')?.textContent).toContain(last.profit.toFixed(2));
+    expect(container.querySelector('.sc-vs-row[data-row="app"]')?.hasAttribute("data-loss")).toBe(false);
+  });
+  it("gives an Urdu reader the sample's names in Urdu, never in Arabic", () => {
+    lang.language = "ur";
+    const { container } = render(<MenuProfitScene />);
+    const text = container.textContent ?? "";
+    for (const words of [MENU_PROFIT_SCENE.dish, MENU_PROFIT_SCENE.place, MENU_PROFIT_SCENE.channel, MENU_PROFIT_SCENE.dineName]) expect(text).not.toContain(words.ar);
+    expect(text).toContain("ڈیلیوری ایپ (A)");
+    lang.language = "ar";
   });
 });

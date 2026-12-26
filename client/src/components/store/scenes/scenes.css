@@ -52,3 +52,22 @@
 .sc-mp-month p{padding:8px 10px;border-radius:12px;background:color-mix(in srgb,#fff 6%,transparent)}
 .sc-mp-moves b{color:var(--dashio-aqua,#2ED3C6)}.sc-mp-moves li[data-cost] b{color:#FF9A9A}
 .sc-mp-moves>p{margin:0;font-size:12px;color:var(--sl-mut,#9FB0C8)}
+
+/* Menu Profit: the break-even mark under the price slider, and the same dish in the hall against the app (daily round 2026-12-26) */
+.sc-track{position:relative;flex:1;min-width:0;display:flex;flex-direction:column}
+.sc-track input{width:100%}
+.sc-even-mark{position:absolute;top:34px;transform:translateX(50%);display:flex;flex-direction:column;align-items:center;gap:1px;pointer-events:none;white-space:nowrap}
+[dir=ltr] .sc-even-mark,.sc-menu:dir(ltr) .sc-even-mark{transform:translateX(-50%)}
+.sc-even-mark i{width:2px;height:8px;border-radius:1px;background:var(--dashio-aqua,#2ED3C6)}
+.sc-even-mark small{font-size:11.5px;color:var(--dashio-aqua,#2ED3C6);font-variant-numeric:tabular-nums}
+.sc-menu .sc-range{padding-bottom:22px}
+.sc-mp-vs{display:grid;gap:8px;padding:14px 16px;border-radius:16px;border:1px solid var(--sl-line,#2A4C7A);background:color-mix(in srgb,var(--sl-plane,#17325A) 55%,transparent)}
+.sc-mp-vs h4{margin:0;font-size:14px;color:#fff}
+.sc-vs-row{display:grid;grid-template-columns:minmax(0,7.5em) minmax(0,1fr) auto;align-items:center;gap:10px;font-size:13.5px;color:var(--sl-soft,#D9E6F5)}
+.sc-vs-row span:first-child{overflow-wrap:anywhere;line-height:1.35}
+.sc-vs-bar{height:12px;border-radius:6px;background:color-mix(in srgb,#fff 8%,transparent);overflow:hidden}
+.sc-vs-bar i{display:block;height:100%;border-radius:6px;background:var(--dashio-aqua,#2ED3C6);transition:width .35s ease}
+.sc-vs-row[data-loss] .sc-vs-bar i{background:#FF8FA6}
+.sc-vs-row b{color:#fff;font-variant-numeric:tabular-nums;min-width:5.5em;text-align:end}
+.sc-vs-row[data-loss] b{color:#FF8FA6}
+@media (prefers-reduced-motion:reduce){.sc-vs-bar i{transition:none}}

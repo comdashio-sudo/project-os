@@ -21,7 +21,7 @@ import { FREE_TRY_WORDS } from "@/components/store/freeTryWords";
 import { HELD_TRIAL_WORDS, heldTrial } from "@shared/storeHeldTrial";
 import { STORE_CONTACT } from "@/components/store/contact";
 import { trpc } from "@/lib/trpc";
-import { storeMoney, unitLabel, withVat } from "@/components/store/money";
+import { storeMoney, unitLabel, withVat, withVatAndBefore } from "@/components/store/money";
 import { availableToday, buildOffers, forSale, offerFromSlug, offerPath, tasleemPricing, type Offer } from "@/components/store/offers";
 import { AfterPayment, BeforeOrder, SimilarOffers } from "@/components/store/AfterPurchase";
 import { BrandMark, OfferActions, OfferPrice, ReadinessBadge, type StoreActions } from "@/components/store/StoreOffers";
@@ -195,7 +195,7 @@ export default function ProductDetail() {
                 <StoreTitle className="sl-h1">{say(pitch.outcome, lang)}</StoreTitle>
                 {pitch.covers ? <p className="sl-lead" data-covers>{say(pitch.covers, lang)}</p> : null}
                 <p className="sl-lead" data-name>{name}{product ? ` · ${t.buyer}: ${product.buyer[lang]}` : ""}</p>
-                <div className="pd-price"><OfferPrice offer={offer} rows={rows} language={language} prices={prices.isError ? "failed" : prices.isPending ? "loading" : "ready"} /></div>
+                <div className="pd-price"><OfferPrice vatFirst offer={offer} rows={rows} language={language} prices={prices.isError ? "failed" : prices.isPending ? "loading" : "ready"} /></div>
                 {/* coordinator, 2026-12-25: what starting the week takes is said before the button, not after the press */}
                 {trying ? <p className="sl-fine" data-needs-account>{W.account[lang]}</p> : null}
                 {ctas}
@@ -349,7 +349,8 @@ function ToolPrice({ tool, sku, language, title, pending, failed, vat, lang }: {
             {items.map(item => {
               const net = item.offer ? (item.offer.netHalalas as number) : (item.amountHalalas as number);
               const tax = item.offer ? item.offer.netVatHalalas : (item.vatHalalas as number);
-              return <li key={item.sku} data-price={item.sku}><span>{priceName(item.name, lang)}</span><span><b>{storeMoney(net, language)}</b> <small>{unitLabel(item.unit, language)} · {vat} {storeMoney(tax, language)}</small> <span data-with-vat>{withVat(net, language, tax)}</span></span></li>;
+              // the price the buyer pays first, then the price before VAT and the VAT (owner's review 2026-12-25; the daily round 2026-12-26 found this section still net-first)
+              return <li key={item.sku} data-price={item.sku} data-vat-first><span>{priceName(item.name, lang)}</span><span><b data-with-vat>{storeMoney(net + tax, language)}</b> <small>{withVatAndBefore(net, language)} · {unitLabel(item.unit, language)}</small></span></li>;
             })}
           </ul>
         )}

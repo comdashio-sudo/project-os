@@ -27,8 +27,15 @@ describe("a tool's page shows the store's approved prices", () => {
     expect(live.querySelector('[data-price="INVEST"]')?.textContent).toContain("99");
     expect(live.querySelector('[data-price="INVEST_STUDY"]')?.textContent).toContain("45");
     // every price with its total with VAT beside it (the owner's approved /policies), the VAT as the server computed it
-    for (const item of Array.from(live.querySelectorAll("li[data-price]"))) expect(item.querySelector("[data-with-vat]")?.textContent, item.textContent ?? "").toMatch(/شامل الضريبة|with VAT/);
+    // the price the buyer pays comes first (owner's review 2026-12-25), then the words that say so and the price before VAT
+    for (const item of Array.from(live.querySelectorAll("li[data-price]"))) {
+      expect(item.textContent, item.textContent ?? "").toMatch(/شامل الضريبة|with VAT/);
+      const total = item.querySelector("[data-with-vat]") as HTMLElement;
+      expect(total.tagName).toBe("B");
+      expect(item.textContent!.indexOf(total.textContent!)).toBeLessThan(item.textContent!.indexOf("قبلها"));
+    }
     expect(live.querySelector('[data-price="INVEST"] [data-with-vat]')?.textContent).toContain("113.85");
+    expect(live.querySelector('[data-price="INVEST"]')?.textContent).toMatch(/شامل الضريبة، و.*99.*قبلها/);
     expect(live.querySelector('[data-price="DOCS_EMPLOYEE"]')).toBeNull();
     expect(live.querySelector('[data-price="QUOTE_ONLY"]')).toBeNull();
     expect(screen.getByRole("heading", { name: "السعر عند الفتح" })).toBeTruthy();
