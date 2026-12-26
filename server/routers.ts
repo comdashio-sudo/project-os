@@ -148,6 +148,7 @@ import { sdk } from "./_core/sdk";
 import { sessionStore } from "./_core/sessionStore";
 import { systemRouter } from "./_core/systemRouter";
 import { mfaProcedure, protectedProcedure, publicProcedure, router } from "./_core/trpc";
+import { POST_CODE_HEADER } from "../shared/postCode";
 import { companyIntentInput, companyQuoteInput, noteCompanyIntent, ratingInput, storeLeadInput, submitCompanyQuote, submitRating, submitStoreLead } from "./storeLeads";
 import { logInfo, logWarn, safePath } from "./_core/logger";
 import { createCompanyLogoUpload, getCompanyProfile, updateCompanyProfile } from "./companyProfile";
@@ -404,9 +405,9 @@ export const appRouter = router({
     setConsent: protectedProcedure.input(z.object({ optIn: z.boolean() }).strict()).mutation(({ ctx, input }) => setMarketingConsent(ctx.user.id, input.optIn)),
     unsubscribe: publicProcedure.input(z.object({ token: z.string().max(64) }).strict()).mutation(({ input }) => unsubscribeByToken(input.token)),
     // a visitor asks to be contacted about a product: name and number go by e-mail to the owner's own inbox (server/storeLeads.ts), rate-limited, with a hidden field for bots
-    lead: publicProcedure.input(storeLeadInput).mutation(({ ctx, input }) => submitStoreLead(input, ctx.req.ip ?? "")),
+    lead: publicProcedure.input(storeLeadInput).mutation(({ ctx, input }) => submitStoreLead(input, ctx.req.ip ?? "", process.env, new Date(), ctx.req.headers[POST_CODE_HEADER])),
     // a company asks for a quote or a demo of the full DASHIO or TASLEEM platform: an urgent e-mail to the owner and to every alert address (server/storeLeads.ts)
-    companyQuote: publicProcedure.input(companyQuoteInput).mutation(({ ctx, input }) => submitCompanyQuote(input, ctx.req.ip ?? "")),
+    companyQuote: publicProcedure.input(companyQuoteInput).mutation(({ ctx, input }) => submitCompanyQuote(input, ctx.req.ip ?? "", process.env, new Date(), ctx.req.headers[POST_CODE_HEADER])),
     // a sign of serious interest on the companies page with nothing personal in it (prices seen again, the form left): one e-mail, tightly limited
     companyIntent: publicProcedure.input(companyIntentInput).mutation(({ ctx, input }) => noteCompanyIntent(input, ctx.req.ip ?? "")),
     // a rating after a use: one tap for the stars, the reasons optional; 3 or below also goes to the alert addresses
