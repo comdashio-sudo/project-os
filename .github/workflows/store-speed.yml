@@ -25,5 +25,5 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/playwright" --no-save --no-audit --no-fund "playwright@$PLAYWRIGHT_VERSION"
           "$RUNNER_TEMP/playwright/node_modules/.bin/playwright" install --with-deps chromium
           echo "PLAYWRIGHT_MODULE_DIR=$RUNNER_TEMP/playwright/node_modules/" >> "$GITHUB_ENV"
-      - name: Early input live
-        run: node tests/drawnCompare/early.mjs https://dashio.tasleemsa.com
+      - name: ZDE live check (read only)
+        run: node tests/drawnCompare/check-zde-live.mjs https://dashio.tasleemsa.com
