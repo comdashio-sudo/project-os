@@ -133,7 +133,9 @@ describe("the store's front", () => {
     state.language = "ur";
     const urdu = render(<Products />).container;
     const line = urdu.querySelector('#now .sf-card[data-item="ZERO_DATA_ENTRY"] .sf-item-line')?.textContent ?? "";
-    expect(line).toMatch(/ZATCA/); // the English line, never the Arabic one, on an Urdu page with no Urdu line
+    // the store's Urdu for the line (storeMarketingUr.ts), as say() gives it on every other store page: never the Arabic line, never English beside Urdu
+    expect(line).toBe("مہینے کی ای انوائسز ZATCA کے اصولوں کے مطابق جانچی گئیں، ایک ایک کر کے");
+    for (const one of Array.from(urdu.querySelectorAll<HTMLElement>("#now .sf-card .sf-item-line"))) expect(one.textContent, one.closest("[data-item]")?.getAttribute("data-item") ?? "").not.toMatch(/^[A-Za-z]/);
     expect(urdu.querySelector('#now .sf-card[data-item="PROFIT_LENS"] [data-unit="month"]')?.textContent).toContain("ماہانہ");
   });
 

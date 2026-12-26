@@ -6,6 +6,7 @@ import { forBuyers, saleOpen, toolStaticPath } from "@shared/storeCatalog";
 import { STORE_CATEGORIES, categoriesOf, categoryFromQuery, type StoreCategory } from "@shared/storeCategories";
 import { pathOf, PATH_WORDS, STORE_PATHS, type StorePath } from "@shared/storePaths";
 import { searchStore } from "@shared/storeSearch";
+import { urduWord } from "@shared/storeUrdu";
 import { AI_SERVICES, STORE_SERVICES, aiServicePath, servicePath, workingDays, type AiState } from "@shared/storeServices";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
@@ -24,7 +25,9 @@ type Kind = "tool" | "agent" | "platform" | "service" | "ai";
 export type FrontItem = { id: string; kind: Kind; path: StorePath; name: W; line: W | null; href: (language: Language) => string; state: OfferState | AiState; halalas?: number; days?: number; skus?: readonly string[] };
 
 /** A text in the page's language. An Urdu page with no Urdu line reads the English one: an Urdu reader reads Arabic letters, not Arabic (live check, 2026-12-26). */
-const word = (text: W | null | undefined, language: Language) => (text ? text[language] || (language === "ur" ? text.en || text.ar : text.ar) : "");
+/** A text in the page's language. An Urdu page reads the line's own Urdu, else the store's Urdu dictionary (the same lookup as say(), storeMarketing.ts), and
+ *  English only where neither has it: the front read English on Urdu cards while the dictionary held their Urdu (live check, 2026-12-26). */
+const word = (text: W | null | undefined, language: Language) => (!text ? "" : language === "ar" ? text.ar : language === "ur" ? text.ur || urduWord(text.en) || text.en || text.ar : text.en || text.ar);
 /** A name as short as a tile needs it: «Profit Lens — الربح الحقيقي للمتجر» reads «الربح الحقيقي للمتجر» on an Arabic or Urdu page. */
 const shortName = (text: W, language: Language) => {
   const full = word(text, language), parts = full.split(" — ");
@@ -175,7 +178,7 @@ export function FrontSearch({ items, rows }: { items: readonly FrontItem[]; rows
   const t = words(language);
   const [query, setQuery] = useState("");
   const [all, setAll] = useState(false);
-  const entries = useMemo(() => items.filter(item => !notYet(item)).map(item => ({ id: item.id, names: [item.name.ar, item.name.en, item.name.ur ?? ""], text: item.line ? [item.line.ar, item.line.en, item.line.ur ?? ""].join(" ") : "" })), [items]);
+  const entries = useMemo(() => items.filter(item => !notYet(item)).map(item => ({ id: item.id, names: [item.name.ar, item.name.en, item.name.ur ?? urduWord(item.name.en) ?? ""], text: item.line ? [item.line.ar, item.line.en, item.line.ur ?? urduWord(item.line.en) ?? ""].join(" ") : "" })), [items]);
   const hits = useMemo(() => searchStore(query, entries, categoriesOf), [query, entries]);
   const byId = useMemo(() => new Map(items.map(item => [item.id, item])), [items]);
   const shown = (all ? hits : hits.slice(0, 5)).map(hit => byId.get(hit.id)).filter((item): item is FrontItem => Boolean(item));
