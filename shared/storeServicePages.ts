@@ -231,6 +231,18 @@ export const AI_PAGES: Record<string, AiPage> = {
     purpose: w("إعلان قصير لمنتجك من صوره ولقطاته، بعبارات عربية وسعره وطريقة طلبه.", "A short ad for your product from its photos and clips, with its words, its price and how to order.", "آپ کی مصنوعات کا مختصر اشتہار، اس کی تصاویر اور کلپس سے، قیمت اور آرڈر کے طریقے کے ساتھ۔"),
     waits: w("لا نفتحها حتى يتفوق إعلاننا في المقارنة على ما تصنعه الأدوات العامة.", "We open it only when our ad beats what the general tools make, side by side.", "ہم اسے تب کھولیں گے جب ہمارا اشتہار مقابلے میں عام ٹولز سے بہتر ہو۔"),
   },
+  PRESENTATIONS: {
+    purpose: w("ملفك أو ملاحظاتك تصير عرض PowerPoint مرتباً تعدّله بنفسك. لصاحب عمل عنده اجتماع، ولمدرب يجهّز دورة، ولمعلم يجهّز درساً.", "Your file or notes become an ordered PowerPoint deck you can edit yourself. For a business owner with a meeting, a trainer preparing a course, or a teacher preparing a lesson.", "آپ کی فائل یا نوٹس ایک مرتب PowerPoint پریزنٹیشن بنتے ہیں جسے آپ خود بدل سکیں۔ میٹنگ والے کاروباری کے لیے، کورس تیار کرنے والے ٹرینر کے لیے، یا سبق تیار کرنے والے استاد کے لیے۔"),
+    waits: w("لا نفتحها حتى يتفوق عرضنا في المقارنة على ما تصنعه الأدوات العامة، ثم نكتب سعرها.", "We open it only when our deck beats what the general tools make, side by side, and then we write its price.", "ہم اسے تب کھولیں گے جب ہماری پریزنٹیشن مقابلے میں عام ٹولز سے بہتر ہو، پھر قیمت لکھیں گے۔"),
+  },
+  PRODUCT_PICTURES: {
+    purpose: w("صور منتجك التي التقطتها بجوالك تصير صوراً تصلح لمتجرك وإعلانك، ويبقى المنتج نفسه كما هو.", "Photos of your product taken on your phone become pictures fit for your store and your ads, with the product itself unchanged.", "موبائل سے لی گئی پروڈکٹ کی تصاویر اسٹور اور اشتہار کے لائق بنتی ہیں، اور پروڈکٹ ویسی ہی رہتی ہے۔"),
+    waits: w("لا نفتحها حتى نتأكد في المقارنة أن الصورة لا تغيّر المنتج، ثم نكتب سعرها.", "We open it only once our comparison shows that the picture does not change the product, and then we write its price.", "ہم اسے تب کھولیں گے جب موازنے سے ثابت ہو کہ تصویر پروڈکٹ کو نہیں بدلتی، پھر قیمت لکھیں گے۔"),
+  },
+  CV_WRITING: {
+    purpose: w("خبرتك ودراستك كما هي، مرتبة ومكتوبة بوضوح في ملف Word تعدّله. لا نضيف خبرة لم تذكرها.", "Your experience and study as they are, ordered and clearly written in a Word file you can edit. We add no experience you did not mention.", "آپ کا تجربہ اور تعلیم جیسی ہے، Word فائل میں مرتب اور واضح لکھی ہوئی جسے آپ بدل سکیں۔ جو تجربہ آپ نے نہیں بتایا وہ ہم نہیں لکھتے۔"),
+    waits: w("لا نفتحها حتى تتفوق في المقارنة على ما تصنعه الأدوات العامة، ثم نكتب سعرها.", "We open it only when it beats what the general tools make, side by side, and then we write its price.", "ہم اسے تب کھولیں گے جب یہ مقابلے میں عام ٹولز سے بہتر ہو، پھر قیمت لکھیں گے۔"),
+  },
   AI_SUPPORT: {
     purpose: w("مساعد يجيب عملاءك من سياساتك وأسئلتك الشائعة وحدها، ويحوّل ما لا يعرفه إلى موظف.", "An assistant that answers your customers from your own policies and common questions only, and passes on to a person what it does not know.", "ایسا اسسٹنٹ جو گاہکوں کو صرف آپ کی پالیسیوں اور عام سوالات سے جواب دے، اور جو نہ جانتا ہو ملازم کو بھیج دے۔"),
     waits: w("نفتحها بعد أن تجتاز اختباراً بمئة سؤال بالعربية.", "We open it after it passes a test of one hundred questions in Arabic.", "ہم اسے عربی کے سو سوالات کا امتحان پاس کرنے کے بعد کھولیں گے۔"),
