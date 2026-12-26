@@ -68,7 +68,7 @@
       var field = function (label, value) { return d.para(d.run(label + ': ', bold, true) + (value ? d.plain(value, grey) : d.run(blank, grey, true)), { after: 30, before: 30 }); };
       var third = W / 3, body = d.para(d.plain(info.title, { sz: 32, b: true, color: '123A63' }), { center: true, after: 80 }) +
         d.table([d.cell(field(say('المدرسة', 'School'), info.school), third) + d.cell(field(say('المعلم', 'Teacher'), info.teacher), third) + d.cell(field(say('التاريخ', 'Date'), info.date), third),
-          d.cell(field(say('النموذج', 'Version'), name.replace(/^\S+ /, '')), third) + d.cell(field(say('الزمن', 'Time'), info.minutes ? info.minutes + say(info.minutes % 100 >= 3 && info.minutes % 100 <= 10 ? ' دقائق' : ' دقيقة', ' minutes') : ''), third) + d.cell(field(say('الدرجة', 'Mark'), '........ ' + say('من ', 'of ') + o.total), third)], [third, third, third], true) +
+          d.cell(field(say('النموذج', 'Version'), name.replace(/^\S+ /, '')), third) + d.cell(field(say('الزمن', 'Time'), info.minutes ? d.D(info.minutes) + say(info.minutes % 100 >= 3 && info.minutes % 100 <= 10 ? ' دقائق' : ' دقيقة', ' minutes') : ''), third) + d.cell(field(say('الدرجة', 'Mark'), '........ ' + say('من ', 'of ') + d.D(o.total)), third)], [third, third, third], true) +
         d.para(d.run(say('اسم الطالب: ', 'Name: '), { sz: 26, b: true }, true) + (o.names && o.names[v] ? d.plain(o.names[v], { sz: 26 }) : d.run('................................................................', { sz: 26 }, true)), { before: 200, after: 60 }) +
         d.para(d.run(say('اختر الإجابة الصحيحة لكل سؤال.', 'Choose the right answer to each question.'), { sz: 24, color: '526175' }, true), { after: 120 }) +
         paper.map(function (q, i) {

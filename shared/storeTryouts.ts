@@ -62,7 +62,7 @@ export const TRYOUTS: readonly Tryout[] = [
     outputs: [w("مهام مرتبة بالموعد", "Tasks in order of day"), w("القرارات والأسئلة المفتوحة", "Decisions and open questions"), w("تنبيه لما ينقصه صاحب أو موعد", "A flag on what lacks an owner or a day")],
   },
   {
-    id: "CV_STUDIO", need: "careers", roles: [], sectors: [],
+    id: "CV_STUDIO", need: "careers", roles: [], sectors: [], open: true,
     name: { ar: "CV Studio — استوديو السيرة", en: "CV Studio" },
     outcome: w("سيرتك مرتبة للوظيفة التي تريدها، بالعربية والإنجليزية، دون كلمة مخترعة عنك", "Your CV ordered for the job you want, in Arabic and English, with no word invented about you"),
     outputs: [w("سيرة بثلاثة أشكال ولغتين", "A CV in three looks and two languages"), w("ما تثبته سيرتك وما ينقصها", "What your CV proves and what it lacks"), w("فحص للفجوات والأرقام", "A check for gaps and figures")],

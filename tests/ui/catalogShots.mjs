@@ -1,6 +1,6 @@
 // Owner 2026-12-24 («علي بكل المنتجات اللذي رشحها تكون بالمتجر»): the store with his thirty products, photographed against the production build at 360 and
 // 1440 px in Arabic, English and Urdu: the page's top, the whole list, one offer page per section, and the open try-out each product leads to.
-// Hard failures (exit 1): fewer or more than thirty products, a line that opens no page, a page that scrolls sideways, a page error, a bar of sections cut at the screen's
+// Hard failures (exit 1): fewer than his thirty products or one listed twice, a line that opens no page, a page that scrolls sideways, a page error, a bar of sections cut at the screen's
 // edge, Arabic left on an English page, English sentences on an Urdu one, an offer page with no
 // picture or no title, a «try it» that opens nothing, a way to pay for a product that is closed to the buyer's own data (or words that speak of paying), and an opening that does not fill the
 // width (seen at 1440 px on 2026-12-24: the window squeezed into half of it).
@@ -15,6 +15,8 @@ const BASE_URL = process.env.BASE_URL ?? "http://127.0.0.1:3200";
 const OUT = path.join(process.env.OUT_DIR ?? "./ui-audit-out", "catalog");
 mkdirSync(OUT, { recursive: true });
 const PICTURED = ["instant-dashboard", "profit-lens", "shift-planner", "support-agent", "life-budget", "invest", "tsl-docs", "english-coach", "property-simulator", "interview-simulator"];
+// where a «try it» may lead: the tool's own page, the e-invoice month checker, or a try-out that asks for an account first (Collections)
+const OPENS = /^\/(?:tools\/|zero-data-entry\/xml|try\/|login)/;
 const report = [];
 let hard = 0;
 const fail = (where, what) => { hard += 1; report.push({ where, fail: what }); console.error(`FAIL ${where}: ${what}`); };
@@ -40,7 +42,7 @@ for (const lang of ["ar", "en", "ur"]) for (const width of [360, 1440]) {
   // the sticky header and the phone's bar would be drawn across the tall pictures of single sections
   const bars = await page.addStyleTag({ content: ".sl-top,.sl-mbar{position:static!important}.sl-mbar{display:none!important}" });
   const lines = await page.locator("[data-catalog-item]").evaluateAll(all => all.map(line => ({ id: line.dataset.catalogItem, href: line.getAttribute("href"), state: line.dataset.state, text: line.textContent })));
-  if (lines.length !== 30) fail(at("store"), `${lines.length} products on the list, not 30`);
+  if (lines.length < 30 || new Set(lines.map(line => line.id)).size !== lines.length) fail(at("store"), `${lines.length} products on the list, his thirty and none twice expected`);
   // the whole opening, from its title to the end of its window: the first picture stops at the screen's edge
   await page.locator(".sl-hero-window").first().screenshot({ path: path.join(OUT, `${lang}-${width}-01-opening.png`) });
   await page.locator("[data-section=needs]").screenshot({ path: path.join(OUT, `${lang}-${width}-02-sections.png`) });
@@ -73,8 +75,8 @@ for (const lang of ["ar", "en", "ur"]) for (const width of [360, 1440]) {
     if (PICTURED.includes(slug)) { await shot(`${10 + PICTURED.indexOf(slug)}-${slug}`); await shot(`${10 + PICTURED.indexOf(slug)}-${slug}-full`, { fullPage: true }); }
     if (facts.tryIt && lang !== "ur") {
       await page.locator("[data-cta=try-tool]").first().click();
-      await page.waitForURL(url => url.pathname.startsWith("/tools/"), { timeout: 15_000 }).catch(() => undefined); await settle();
-      if (!new URL(page.url()).pathname.startsWith("/tools/")) fail(at(slug), `«try it» led to ${page.url()}`);
+      await page.waitForURL(url => OPENS.test(url.pathname), { timeout: 15_000 }).catch(() => undefined); await settle();
+      if (!OPENS.test(new URL(page.url()).pathname)) fail(at(slug), `«try it» led to ${page.url()}`);
       else if (await wide() > 1) fail(at(`${slug} try-out`), `scrolls sideways by ${await wide()}`);
       if (errors.length) fail(at(`${slug} try-out`), errors.join(" | "));
     }
