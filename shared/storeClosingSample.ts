@@ -19,7 +19,7 @@ export const HELD = { branch: "jeddah", written: 17680, adds: 17180 } as const;
 export const CLOSING_RUN = { evenings: 13, tried: 2729, wrong: 0 } as const;
 
 export const CLOSING_BRANCHES: readonly ClosingBranch[] = [
-  { id: "olaya", name: w("العليا", "Olaya", "العلیا"), kind: "sheet", file: "اغلاق العليا 2026-12-21.xlsx", lines: [
+  { id: "olaya", name: w("العليا", "Olaya", "العلیا"), kind: "sheet", file: "إغلاق العليا 2026-12-21.xlsx", lines: [
     { says: w("إغلاق فرع العليا", "Olaya branch closing", "العلیا شاخ کی کلوزنگ") },
     { says: w("نقد", "Cash", "نقد"), feeds: "cash", amount: 2975, shown: "2975" },
     { says: w("شبكة", "Card", "کارڈ"), feeds: "card", amount: 5950, shown: "5950" },

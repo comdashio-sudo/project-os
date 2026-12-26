@@ -19,7 +19,7 @@ describe("every branch's closing in one report, on its own page (owner, 2026-12-
     const report = { olaya: [2975, 5950, 2645, 11570, 255, 2975], malaz: [2140, 4700, 2150, 8990, 218, 1955], jeddah: [4245, 8475, 4460, 17180, 396, 4245], khobar: [2935, 5375, 2190, 10500, 267, 2935] } as Record<string, number[]>;
     for (const branch of CLOSING_BRANCHES) expect([closingFigure(branch, "cash"), closingFigure(branch, "card"), closingFigure(branch, "apps"), closingTotal(branch), closingFigure(branch, "orders"), closingFigure(branch, "drawer")], branch.id).toEqual(report[branch.id]);
     expect([eveningTotal(false), eveningTotal(true)]).toEqual([31060, 48240]);
-    expect(CLOSING_BRANCHES.map(branch => branch.file), "the names a visitor meets in the downloaded report").toEqual(["اغلاق العليا 2026-12-21.xlsx", "malaz_2026-12-21.csv", "واتساب الخبر 2026-12-21.txt", "Jeddah 2026-12-21.xlsx"]);
+    expect(CLOSING_BRANCHES.map(branch => branch.file), "the names a visitor meets in the downloaded report").toEqual(["إغلاق العليا 2026-12-21.xlsx", "malaz_2026-12-21.csv", "واتساب الخبر 2026-12-21.txt", "Jeddah 2026-12-21.xlsx"]);
     expect(CLOSING_RUN.tried).toBe(750 + 1933 + 46);
     expect(closingTotal(CLOSING_BRANCHES.find(branch => branch.id === HELD.branch)!)).toBe(HELD.adds);
   });
