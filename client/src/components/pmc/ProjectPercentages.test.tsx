@@ -40,4 +40,15 @@ describe("ProjectPercentages", () => {
     const { container } = render(<ProjectPercentages tenantId="t1" id="company-percentages" />);
     expect(container.innerHTML).toBe("");
   });
+
+  it("COO-02: a role without PMC read (server answers FORBIDDEN) sees no card and no refusal message", () => {
+    h.query = { isSuccess: false, isError: true, data: undefined, error: { data: { code: "FORBIDDEN" }, message: "PROJECT_OS_PERMISSION_DENIED" } };
+    const { container } = render(<ProjectPercentages tenantId="t1" id="company-percentages" />);
+    expect(container.innerHTML).toBe("");
+  });
+  it("COO-02: any other failure still shows its notice (not hidden)", () => {
+    h.query = { isSuccess: false, isError: true, data: undefined, error: { data: { code: "INTERNAL_SERVER_ERROR" }, message: "boom" }, refetch: () => undefined };
+    const { container } = render(<ProjectPercentages tenantId="t1" id="company-percentages" />);
+    expect(container.innerHTML).not.toBe("");
+  });
 });
