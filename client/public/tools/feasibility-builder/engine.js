@@ -12,15 +12,19 @@
      unit                  {ticket (average SAR per sale), varPct (% of the sale price spent per sale), perDay (sales per day at full volume), days (working days per month)}
      rampMonths            months to reach full volume: volume in month m = min(1, m / rampMonths) of full volume
      growth                annual volume growth %, applied from year 2: year y volume × (1 + growth)^(y−1)
-     loan                  {amount, rate (annual %), years}  amortising loan, equal monthly payments from month 1
+     loan                  {amount, rate (annual %), years, grace}  amortising loan; for `grace` months only the profit is paid, then equal monthly payments to the end of the term
+     useMix, mix           [{name, price, cost, perDay}]  several products (SAR a sale each); their weighted average takes the place of unit.ticket / varPct / perDay
+     rentEvery             how many months of rent each payment covers, paid in advance: 1 (default), 3, 6 or 12
+     rentFirst             'startup' when the first of those payments is already among the startup costs, so it is not paid again in month 1
+     useSeason, season     12 percentages of a normal month's sales, January to December; openMonth 1–12 is the calendar month of month 1
      est                   {path: true} numbers that are still DASHIO's estimate (cleared when the user types)
 
    Cash rules (all monthly, constant prices and costs; no inflation, no depreciation, no zakat or tax):
      revenue = sales × ticket; variable = revenue × varPct; gross = revenue − variable; operating = gross − fixed
-     net cash flow = operating − loan payment (interest + principal)
+     net cash flow = operating − loan payment (interest + principal) + rent of the month − rent really paid in the month (rent paid in advance leaves first and is used up later)
      reserve = reserveMonths × (fixed + loan payment); startup total = Σ items + reserve
      owner's money = startup total − loan (0 if the loan covers everything); opening cash in the business = reserve (+ any loan above the total)
-     owner position(m) = −owner's money + Σ net cash flow → payback = first month it reaches 0 (searched up to 120 months)
+     owner position(m) = −owner's money + Σ net cash flow → payback = the month after which it is never below 0 again (looked at over 120 months)
      cash balance(m) = opening cash + Σ net cash flow → the lowest point in 36 months shows whether the reserve is enough
    Verdict (see NOTES.md):
      not viable  if a sale does not cover its own variable cost, or at full volume the month does not cover fixed costs + loan payment, or payback is not reached within 36 months
@@ -48,29 +52,51 @@
     return L * r / (1 - Math.pow(1 + r, -n));
   }
 
+  /** A figure as people type it, or null when it can be read two ways or not at all: never a guess (the same reader as Life Budget, which passed its check). */
+  function amount(text) {
+    var s = String(text).replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); }).replace(/٬/g, ',').replace(/٫/g, '.').replace(/ريال(اً|ات)?|ر\.\s?س\.?|SAR|SR|﷼|%|٪/gi, '').trim().replace(/[\u00A0\u202F]/g, ' ');
+    var m;
+    if (/^\d{1,9}$/.test(s)) return Number(s);
+    if ((m = s.match(/^([1-9]\d{0,2}(?:([,. ])\d{3})(?:\2\d{3})*)(?:([.,])(\d{1,2}))?$/)) && m[2] !== m[3]) return Number(m[1].replace(/\D/g, '') + (m[4] ? '.' + m[4] : ''));
+    if ((m = s.match(/^(\d{1,9})[.,](\d{1,2})$/))) return Number(m[1] + '.' + m[2]);
+    return null;
+  }
+
   /* ---------- the model ---------- */
   function inputs(S) {
-    var f = S.fixed || {}, u = S.unit || {}, l = S.loan || {};
-    var sal = P(f.salaries), gosi = clamp(P(f.gosi), 0, 100) / 100;
+    var f = S.fixed || {}, u = S.unit || {}, l = S.loan || {}, k = S.k || {}, kf = k.fixed === undefined ? 1 : k.fixed, kp = k.price === undefined ? 1 : k.price, kv = k.volume === undefined ? 1 : k.volume;
+    var sal = P(f.salaries) * kf, gosi = clamp(P(f.gosi), 0, 100) / 100;
     var lines = [
-      { key: 'rent', value: P(f.rent) },
+      { key: 'rent', value: P(f.rent) * kf },
       { key: 'salaries', value: sal * (1 + gosi) },
-      { key: 'utilities', value: P(f.utilities) },
-      { key: 'subscriptions', value: P(f.subscriptions) },
-      { key: 'maintenance', value: P(f.maintenance) },
-      { key: 'other', value: P(f.other) }
+      { key: 'utilities', value: P(f.utilities) * kf },
+      { key: 'subscriptions', value: P(f.subscriptions) * kf },
+      { key: 'maintenance', value: P(f.maintenance) * kf },
+      { key: 'other', value: P(f.other) * kf }
     ];
     var fixed = lines.reduce(function (s, x) { return s + x.value; }, 0);
-    var ticket = P(u.ticket), varPct = clamp(P(u.varPct), 0, 100) / 100, perDay = P(u.perDay), days = clamp(P(u.days), 0, 31);
-    var loanAmt = P(l.amount), months = Math.max(1, Math.round(P(l.years) * 12)), rate = clamp(P(l.rate), 0, 100);
-    return { lines: lines, fixed: fixed, salaries: sal, gosi: gosi, ticket: ticket, varPct: varPct, perDay: perDay, days: days, perMonth: perDay * days,
-      contrib: ticket * (1 - varPct), ramp: clamp(Math.round(P(S.rampMonths)), 0, 60), growth: clamp(N(S.growth), -90, 500) / 100,
-      loanAmt: loanAmt, loanMonths: months, rate: rate, payment: pmt(loanAmt, rate, months), reserveMonths: clamp(P(S.reserveMonths), 0, 36) };
+    // the average sale and what it costs in riyals; several products give their weighted average. A lower price does not make the materials cheaper, so the cost stays in riyals.
+    var ticket = P(u.ticket), cost = ticket * clamp(P(u.varPct), 0, 100) / 100, perDay = P(u.perDay), days = clamp(P(u.days), 0, 31), mix = null;
+    if (S.useMix) {
+      mix = (S.mix || []).map(function (x, i) { return { i: i, name: x.name, price: P(x.price) * kp, cost: P(x.cost), perDay: P(x.perDay) * kv }; });
+      perDay = mix.reduce(function (t, x) { return t + P(S.mix[x.i].perDay); }, 0);
+      ticket = perDay > 0 ? mix.reduce(function (t, x) { return t + P(S.mix[x.i].price) * P(S.mix[x.i].perDay); }, 0) / perDay : 0;
+      cost = perDay > 0 ? mix.reduce(function (t, x) { return t + x.cost * P(S.mix[x.i].perDay); }, 0) / perDay : 0;
+    }
+    ticket *= kp; perDay *= kv;
+    var loanAmt = P(l.amount), months = Math.max(1, Math.round(P(l.years) * 12)), rate = clamp(P(l.rate), 0, 100), grace = clamp(Math.round(P(l.grace)), 0, months - 1);
+    var every = [1, 3, 6, 12].indexOf(Math.round(P(S.rentEvery))) >= 0 ? Math.round(P(S.rentEvery)) : 1;
+    var season = S.useSeason && S.season && S.season.length === 12 ? S.season.map(function (x) { return clamp(P(x), 0, 1000) / 100; }) : null;
+    return { lines: lines, fixed: fixed, rent: lines[0].value, rentEvery: every, rentFirst: every > 1 && S.rentFirst === 'startup' ? 'startup' : 'month1', salaries: sal, gosi: gosi, mix: mix, ticket: ticket, unitCost: cost, varPct: ticket > 0 ? cost / ticket : 0, perDay: perDay, days: days, perMonth: perDay * days,
+      contrib: ticket - cost, ramp: clamp(Math.round(P(S.rampMonths)), 0, 60), growth: clamp(N(S.growth), -90, 500) / 100, season: season, openMonth: clamp(Math.round(P(S.openMonth)) || 1, 1, 12),
+      loanAmt: loanAmt, loanMonths: months, grace: grace, rate: rate, payment: pmt(loanAmt, rate, months - grace), reserveMonths: clamp(P(S.reserveMonths), 0, 36) };
   }
-  function volumeFactor(m, ramp, growth) {
+  function volumeFactor(m, ramp, growth, season, open) {
     var f = ramp > 0 ? Math.min(1, m / ramp) : 1;
-    return f * Math.pow(1 + growth, Math.floor((m - 1) / 12));
+    return f * Math.pow(1 + growth, Math.floor((m - 1) / 12)) * (season ? season[(open - 1 + m - 1) % 12] : 1);
   }
+  /** The rent that leaves the account in month m: every 1, 3, 6 or 12 months, in advance. */
+  function rentPaid(I, m) { return (m - 1) % I.rentEvery ? 0 : m === 1 && I.rentFirst === 'startup' ? 0 : I.rent * I.rentEvery; }
 
   /** Runs the whole study. Returns everything the screen, the reading, the Excel and the print need. */
   function compute(S) {
@@ -83,7 +109,7 @@
     var opening = reserve + loanOver;
 
     var full = { sales: I.perMonth, revenue: I.perMonth * I.ticket };
-    full.variable = full.revenue * I.varPct; full.gross = full.revenue - full.variable; full.fixed = I.fixed;
+    full.variable = I.perMonth * I.unitCost; full.gross = full.revenue - full.variable; full.fixed = I.fixed;
     full.operating = full.gross - I.fixed; full.payment = I.payment; full.netCash = full.operating - I.payment;
     full.margin = full.revenue > 0 ? full.operating / full.revenue : null;
 
@@ -94,36 +120,38 @@
       be.safety = be.cashPerMonth > 0 ? I.perMonth / be.cashPerMonth - 1 : (I.perMonth > 0 ? Infinity : null);
     }
 
-    var months = [], bal = I.loanAmt, cash = opening, pos = -owner, payback = owner > 0 ? null : 0;
+    var months = [], bal = I.loanAmt, cash = opening, pos = -owner, below = 0;
     var opBE = null, cashPos = null, reserveOut = null, minCash = { value: opening, month: 0 };
     var r = I.rate / 1200;
     for (var m = 1; m <= LONG; m++) {
-      var fct = volumeFactor(m, I.ramp, I.growth), sales = I.perMonth * fct, rev = sales * I.ticket, vc = rev * I.varPct, gross = rev - vc, op = gross - I.fixed;
+      var fct = volumeFactor(m, I.ramp, I.growth, I.season, I.openMonth), sales = I.perMonth * fct, rev = sales * I.ticket, vc = sales * I.unitCost, gross = rev - vc, op = gross - I.fixed;
       var interest = 0, principal = 0;
-      if (bal > 1e-9 && m <= I.loanMonths) { interest = bal * r; principal = Math.min(bal, I.payment - interest); if (m === I.loanMonths) principal = bal; bal -= principal; }
-      var net = op - interest, cf = op - interest - principal;
+      if (bal > 1e-9 && m <= I.loanMonths) { interest = bal * r; principal = m <= I.grace ? 0 : Math.min(bal, I.payment - interest); if (m === I.loanMonths) principal = bal; bal -= principal; }
+      var paid = rentPaid(I, m), net = op - interest, cf = op - interest - principal + I.rent - paid;
       cash += cf; pos += cf;
       if (opBE === null && op >= 0) opBE = m;
       if (cashPos === null && cf >= 0) cashPos = m;
-      if (payback === null && pos >= -1e-6) payback = m;
+      if (pos < -1e-6) below = m;
       if (m <= HORIZON) {
         if (cash < minCash.value) minCash = { value: cash, month: m };
         if (reserveOut === null && cash < -1e-6) reserveOut = m;
-        months.push({ m: m, factor: fct, sales: sales, revenue: rev, variable: vc, gross: gross, fixed: I.fixed, operating: op, interest: interest, principal: principal, net: net, cash: cf, balance: cash, position: pos, loanLeft: bal });
+        months.push({ m: m, factor: fct, sales: sales, revenue: rev, variable: vc, gross: gross, fixed: I.fixed, operating: op, interest: interest, principal: principal, net: net, cash: cf, balance: cash, position: pos, loanLeft: bal, rentPaid: paid, timing: I.rent - paid });
       }
     }
+    var payback = owner <= 0 ? 0 : below === LONG ? null : below + 1; // the month after which the owner is never out of pocket again
     function sum(list, k) { return list.reduce(function (s, x) { return s + x[k]; }, 0); }
-    var KEYS = ['sales', 'revenue', 'variable', 'gross', 'fixed', 'operating', 'interest', 'principal', 'net', 'cash'];
+    var KEYS = ['sales', 'revenue', 'variable', 'gross', 'fixed', 'operating', 'interest', 'principal', 'net', 'cash', 'rentPaid', 'timing'];
     var years = [0, 1, 2].map(function (y) { var part = months.slice(y * 12, y * 12 + 12), o = { year: y + 1 }; KEYS.forEach(function (k) { o[k] = sum(part, k); }); o.endBalance = part[part.length - 1].balance; o.endPosition = part[part.length - 1].position; return o; });
     var totals = {}; KEYS.forEach(function (k) { totals[k] = sum(months, k); });
     totals.endBalance = months[HORIZON - 1].balance; totals.roi = owner > 0 ? totals.cash / owner : null;
 
     var R = { inputs: I, startup: { items: items, itemsTotal: itemsTotal, reserve: reserve, reserveMonths: I.reserveMonths, total: total, owner: owner, loan: I.loanAmt, loanOver: loanOver, opening: opening },
       fixed: { lines: I.lines, total: I.fixed }, full: full, be: be,
-      loan: { amount: I.loanAmt, payment: I.payment, months: I.loanMonths, rate: I.rate, interest: I.loanAmt > 0 ? I.payment * I.loanMonths - I.loanAmt : 0 },
+      loan: { amount: I.loanAmt, payment: I.payment, months: I.loanMonths, rate: I.rate, grace: I.grace, interest: I.loanAmt > 0 ? I.grace * I.loanAmt * r + I.payment * (I.loanMonths - I.grace) - I.loanAmt : 0 },
       months: months, years: years, totals: totals, payback: payback, opBreakEvenMonth: opBE, cashPositiveMonth: cashPos, reserveOutMonth: reserveOut,
       minCash: minCash, covered: minCash.value >= -1e-6, shortfall: Math.max(0, -minCash.value) };
     R.empty = itemsTotal <= 0 && I.fixed <= 0 && I.ticket <= 0 && I.perDay <= 0;
+    R.missing = missing(S); if (R.missing.length) R.empty = true; // a study with a gap has no verdict yet, however it was started
     var v = R.empty ? { verdict: 'empty', reasons: ['empty'] } : verdict(R); R.verdict = v.verdict; R.reasons = v.reasons;
     return R;
   }
@@ -143,10 +171,10 @@
   /* ---------- what-if ---------- */
   var SCEN = ['base', 'price', 'volume', 'fixed', 'worst'];
   function scenario(S, key) {
-    var s = clone(S); s.unit = s.unit || {}; s.fixed = s.fixed || {};
-    if (key === 'price' || key === 'worst') s.unit.ticket = P(s.unit.ticket) * 0.9;
-    if (key === 'volume' || key === 'worst') s.unit.perDay = P(s.unit.perDay) * 0.8;
-    if (key === 'fixed' || key === 'worst') FIXED_KEYS.forEach(function (k) { s.fixed[k] = P(s.fixed[k]) * 1.1; });
+    var s = clone(S), k = s.k = s.k || {}, by = function (n, x) { k[n] = (k[n] === undefined ? 1 : k[n]) * x; };
+    if (key === 'price' || key === 'worst') by('price', 0.9);
+    if (key === 'volume' || key === 'worst') by('volume', 0.8);
+    if (key === 'fixed' || key === 'worst') by('fixed', 1.1);
     return s;
   }
   /** Base, price −10%, volume −20%, fixed costs +10%, and all three together. */
@@ -156,14 +184,49 @@
       return { key: k, operating: R.full.operating, netCash: R.full.netCash, beDay: R.be.cashPerDay, payback: R.payback, minCash: R.minCash.value, minMonth: R.minCash.month, cash3: R.totals.cash, verdict: R.verdict, total: R.startup.total };
     });
   }
-  /** Same study with a change applied: {price: +0.1} raises the ticket 10%, {fixedCut: 1000} lowers rent by 1,000 a month… */
+  /** The same study at another price: {price: +0.1} raises every price 10%, the cost of a sale in riyals unchanged. */
   function withChange(S, ch) {
-    var s = clone(S); s.unit = s.unit || {}; s.fixed = s.fixed || {};
-    if (ch.price) s.unit.ticket = P(s.unit.ticket) * (1 + ch.price);
-    if (ch.reserveMonths !== undefined) s.reserveMonths = ch.reserveMonths;
-    if (ch.years !== undefined) { s.loan = s.loan || {}; s.loan.years = ch.years; }
+    var s = clone(S);
+    if (ch.price) { s.k = s.k || {}; s.k.price = (s.k.price === undefined ? 1 : s.k.price) * (1 + ch.price); }
     return s;
   }
+
+  /** How far one figure alone can go before the study stops being «viable», or must go to become so: the lowest average price, the fewest sales a day, the
+      dearest rent, the largest startup cost. Each is found by trying (halving the gap), then rounded to the safe side and tried again. null: that figure alone is not enough. */
+  function limits(S) {
+    var R = compute(S), I = R.inputs; if (R.empty || I.contrib <= 0 || I.perMonth <= 0) return null;
+    var ok = function (s) { return compute(s).verdict === 'viable'; };
+    var tryK = function (n) { return function (v, now) { var s = clone(S); s.k = s.k || {}; s.k[n] = (s.k[n] === undefined ? 1 : s.k[n]) * v / now; return ok(s); }; };
+    /** least: the smallest value that passes (more is better); otherwise the largest (less is better) */
+    function edge(now, top, step, least, passes) {
+      var good = least ? top : 0, bad = least ? 0 : top; if (!passes(good)) return null; if (!least && passes(top)) return Infinity;
+      for (var i = 0; i < 60; i++) { var mid = (good + bad) / 2; if (passes(mid)) good = mid; else bad = mid; }
+      var v = least ? Math.ceil(good / step - 1e-6) * step : Math.floor(good / step + 1e-6) * step; v = r2(v);
+      if (!passes(v)) v = r2(v + (least ? step : -step)); return v >= 0 && passes(v) ? v : null;
+    }
+    var price = tryK('price'), volume = tryK('volume'), stepP = I.ticket < 100 ? 0.1 : 1, stepV = I.perDay < 10 ? 0.1 : 1;
+    var rent = function (v) { var s = clone(S), k = s.k && s.k.fixed || 1; s.fixed.rent = v / k; return ok(s); }, start = function (v) { var s = clone(S); s.items = [{ label: '', amount: v }]; return ok(s); };
+    var big = Math.max(R.startup.total, R.full.revenue * 40, 1000);
+    return { price: { now: I.ticket, limit: edge(I.ticket, I.ticket * 10, stepP, true, function (v) { return price(v, I.ticket); }) }, perDay: { now: I.perDay, limit: edge(I.perDay, I.perDay * 10, stepV, true, function (v) { return volume(v, I.perDay); }) },
+      rent: { now: I.rent, limit: edge(I.rent, Math.max(I.rent, R.full.revenue, 1000) * 2, 10, false, rent) }, startup: { now: R.startup.itemsTotal, limit: edge(R.startup.itemsTotal, big, 100, false, start) }, viable: R.verdict === 'viable' };
+  }
+
+  /* Where a figure comes from, so the study never calls a figure the owner's when it is not: 'yours' they typed it · 'example' an example activity's illustration ·
+     'assumed' a value the tool starts with (reserve, days, months to full pace, growth, term, opening month) · 'none' a box left empty, counted as 0. */
+  var SETUP = { reserveMonths: 1, 'unit.days': 1, rampMonths: 1, growth: 1, 'loan.years': 1, openMonth: 1 };
+  function at(S, p) { return p.split('.').reduce(function (a, k) { return a === undefined || a === null ? undefined : a[k]; }, S); }
+  function given(v) { return !(v === undefined || v === null || String(v).trim() === ''); }
+  function source(S, p) { if (p === 'openMonth') return given(S.openMonth) ? 'yours' : 'assumed'; if (isEst(S, p)) return SETUP[p] ? 'assumed' : 'example'; return given(at(S, p)) ? 'yours' : 'none'; }
+  /** The figures no verdict can do without. An empty one is never taken for 0: the owner types 0 when it is 0 (no rent at home, say). 'items' = no startup cost at all, 'mix' = a product with a gap. */
+  function missing(S) {
+    var out = []; if (!(S.items || []).some(function (it) { return given(it.amount); })) out.push('items'); ['fixed.rent', 'fixed.salaries'].forEach(function (p) { if (!given(at(S, p))) out.push(p); });
+    if (S.useMix) { if (!(S.mix || []).length || S.mix.some(function (x) { return !given(x.price) || !given(x.cost) || !given(x.perDay); })) out.push('mix'); } else ['unit.ticket', 'unit.varPct', 'unit.perDay'].forEach(function (p) { if (!given(at(S, p))) out.push(p); });
+    ['unit.days', 'rampMonths', 'reserveMonths'].forEach(function (p) { if (!given(at(S, p))) out.push(p); }); if (S.useSeason && !(Array.isArray(S.season) && S.season.length === 12 && S.season.every(given))) out.push('season'); if (P(at(S, 'loan.amount')) > 0) ['loan.rate', 'loan.years'].forEach(function (p) { if (!given(at(S, p)) || p === 'loan.years' && !(P(at(S, p)) > 0)) out.push(p); }); return out;
+  }
+  var NEED = { ar: { items: 'مبلغ واحد على الأقل من تكاليف البدء', 'fixed.rent': 'الإيجار الشهري', 'fixed.salaries': 'الرواتب الشهرية', mix: 'سعر كل منتج وتكلفته ومبيعاته يومياً', 'unit.ticket': 'متوسط سعر البيع', 'unit.varPct': 'التكلفة المتغيرة من السعر', 'unit.perDay': 'المبيعات يومياً', 'unit.days': 'أيام العمل في الشهر', rampMonths: 'أشهر الوصول للطاقة الكاملة', reserveMonths: 'أشهر الاحتياطي', season: 'نسبة كل شهر في المواسم', 'loan.rate': 'نسبة الربح أو الفائدة على القرض', 'loan.years': 'مدة سداد القرض بالسنوات' },
+    en: { items: 'at least one startup cost', 'fixed.rent': 'monthly rent', 'fixed.salaries': 'monthly salaries', mix: 'each product’s price, cost and daily sales', 'unit.ticket': 'average sale price', 'unit.varPct': 'variable cost as % of price', 'unit.perDay': 'sales a day', 'unit.days': 'working days a month', rampMonths: 'months to reach full volume', reserveMonths: 'months of reserve', season: 'every month’s season percentage', 'loan.rate': 'the loan’s profit or interest rate', 'loan.years': 'the loan’s term in years' } };
+  /** The other boxes left empty: they count as 0, and the study says so by name. */
+  function skipped(S) { var miss = missing(S); return numericPaths(S).filter(function (p) { var m = /^items\.(\d+)/.exec(p); return p !== 'loan.amount' && miss.indexOf(p) < 0 && source(S, p) === 'none' && (!m || nm(S.items[+m[1]].label, 'ar') || nm(S.items[+m[1]].label, 'en')); }); }
 
   /** How many of the numbers on screen are still DASHIO's estimates. */
   function estimates(S) {
@@ -177,8 +240,9 @@
     var p = (S.items || []).map(function (_, i) { return 'items.' + i + '.amount'; });
     p.push('reserveMonths');
     ['rent', 'salaries', 'gosi', 'utilities', 'subscriptions', 'maintenance', 'other'].forEach(function (k) { p.push('fixed.' + k); });
-    ['ticket', 'varPct', 'perDay', 'days'].forEach(function (k) { p.push('unit.' + k); });
-    p.push('rampMonths', 'growth', 'loan.amount', 'loan.rate', 'loan.years');
+    (S.useMix ? ['days'] : ['ticket', 'varPct', 'perDay', 'days']).forEach(function (k) { p.push('unit.' + k); });
+    p.push('rampMonths', 'growth', 'loan.amount');
+    if (P((S.loan || {}).amount) > 0) p.push('loan.rate', 'loan.years');
     return p;
   }
 
@@ -213,6 +277,8 @@
     var up = function (v) { return v >= 10 ? Math.ceil(v - 1e-9) : Math.ceil(v * 10 - 1e-9) / 10; }; // a break-even count is rounded up: 36.2 cars means you need 37
     var name = nm(S.name, lang) || (ar ? 'مشروعك' : 'Your business'), city = nm(S.city, lang);
     var ins = [];
+    if (R.empty && (S.activity !== 'blank' || R.missing.length < (S.useMix ? 4 : 6))) { var left = R.missing.map(function (p) { return NEED[lang][p]; }).join(ar ? '، ' : ', ');
+      return { verdict: 'empty', summary: ar ? name + (city ? ' في ' + city : '') + ': بقي لنحسب الدراسة: ' + left + '. اكتب 0 إن كان صفراً فعلاً. لا نحكم قبل أن نعرفها.' : name + (city ? ' in ' + city : '') + ': still needed: ' + left + '. Type 0 where it really is 0. There is no verdict before that.', insights: [] }; }
     if (R.empty) {
       return ar ? { verdict: 'empty', summary: name + (city ? ' في ' + city : '') + ': اكتب تكاليف البدء ومصاريفك الشهرية وسعرك ومبيعاتك المتوقعة، وتظهر هنا قراءة كاملة: رأس المال، ونقطة التعادل، والاسترداد، وأصعب شهر نقدياً.', insights: [
         { tone: 'info', title: 'ابدأ بتكاليف البدء', body: 'المعدات والتجهيز والرخص والتأمين والبضاعة الأولى وتسويق الافتتاح.', action: 'اطلب عرض سعر مكتوباً لكل بند كبير.' },
@@ -231,7 +297,7 @@
     } else if (R.be.cashPerDay !== null) {
       var beD = up(R.be.cashPerDay), plan = I.perDay, withLoan = I.payment > 0;
       if (plan < R.be.cashPerDay - 1e-9) {
-        var priceNeed = (I.fixed + I.payment) / (I.perMonth * (1 - I.varPct) || 1), cut = (I.fixed + I.payment) - I.perMonth * I.contrib;
+        var priceNeed = ceilCount(I.unitCost + (I.fixed + I.payment) / (I.perMonth || 1)), cut = (I.fixed + I.payment) - I.perMonth * I.contrib;
         ins.push(ar ? { tone: 'bad', title: 'تتعادل عند ' + C(beD) + ' يومياً وخطتك ' + C(plan), body: 'يبقى لك ' + money(lang, I.contrib) + ' من كل عملية بعد التكلفة المتغيرة. المصاريف الثابتة ' + M(I.fixed) + (withLoan ? ' والقسط ' + M(I.payment) : '') + ' شهرياً تحتاج ' + C(up(R.be.cashPerMonth)) + ' في الشهر على ' + fmt(I.days) + ' يوم عمل.', action: 'ارفع متوسط السعر إلى ' + money(lang, priceNeed) + ' أو خفّض المصاريف الثابتة ' + M(cut) + ' شهرياً لتتعادل بخطتك الحالية.' }
           : { tone: 'bad', title: 'You break even at ' + C(beD) + ' a day but plan ' + C(plan), body: 'Each sale leaves ' + money(lang, I.contrib) + ' after variable cost. Fixed costs of ' + M(I.fixed) + (withLoan ? ' plus the loan payment of ' + M(I.payment) : '') + ' a month need ' + C(up(R.be.cashPerMonth)) + ' a month over ' + fmt(I.days) + ' working days.', action: 'Raise the average price to ' + money(lang, priceNeed) + ' or cut fixed costs by ' + M(cut) + ' a month to break even on your current plan.' });
       } else if (R.be.safety < 0.2) {
@@ -248,8 +314,8 @@
     if (!R.covered) {
       var perM = I.fixed + I.payment, needM = perM > 0 ? Math.ceil(I.reserveMonths + R.shortfall / perM) : I.reserveMonths;
       var before = R.opBreakEvenMonth !== null && R.opBreakEvenMonth > R.reserveOutMonth;
-      ins.push(ar ? { tone: 'bad', title: 'الاحتياطي ينفد في الشهر ' + R.reserveOutMonth + (before ? ' قبل التعادل في الشهر ' + R.opBreakEvenMonth : (R.opBreakEvenMonth === null ? ' والمشروع لا يتعادل' : '')), body: 'أدنى رصيد نقدي ' + M(R.minCash.value) + ' في الشهر ' + mm + '. تحتاج ' + M(R.shortfall) + ' إضافية فوق رأس المال الذي خططت له.', action: R.opBreakEvenMonth === null ? 'لا يكفي زيادة الاحتياطي: غيّر السعر أو التكاليف أولاً.' : 'ارفع الاحتياطي إلى ' + needM + ' أشهر، أو أضف ' + M(R.shortfall) + ' للتمويل قبل الافتتاح.' }
-        : { tone: 'bad', title: 'The reserve runs out in month ' + R.reserveOutMonth + (before ? ', before break-even in month ' + R.opBreakEvenMonth : (R.opBreakEvenMonth === null ? ' and the business never breaks even' : '')), body: 'The lowest cash balance is ' + M(R.minCash.value) + ' in month ' + mm + '. You need ' + M(R.shortfall) + ' more than the capital you planned.', action: R.opBreakEvenMonth === null ? 'A bigger reserve is not enough: change the price or the costs first.' : 'Raise the reserve to ' + needM + ' months, or add ' + M(R.shortfall) + ' to your funding before opening.' });
+      ins.push(ar ? { tone: 'bad', title: 'الاحتياطي ينفد في الشهر ' + R.reserveOutMonth + (before ? ' قبل التعادل في الشهر ' + R.opBreakEvenMonth : (R.opBreakEvenMonth === null ? ' والمشروع لا يتعادل' : '')), body: 'أدنى رصيد نقدي ' + M(R.minCash.value) + ' في الشهر ' + mm + '. تحتاج ' + M(R.shortfall) + ' إضافية فوق رأس المال الذي خططت له.', action: R.opBreakEvenMonth === null ? 'لا يكفي زيادة الاحتياطي: غيّر السعر أو التكاليف أولاً.' : 'ارفع الاحتياطي إلى ' + needM + ' أشهر، أو أضف ' + M(R.shortfall) + ' من مالك قبل الافتتاح.' }
+        : { tone: 'bad', title: 'The reserve runs out in month ' + R.reserveOutMonth + (before ? ', before break-even in month ' + R.opBreakEvenMonth : (R.opBreakEvenMonth === null ? ' and the business never breaks even' : '')), body: 'The lowest cash balance is ' + M(R.minCash.value) + ' in month ' + mm + '. You need ' + M(R.shortfall) + ' more than the capital you planned.', action: R.opBreakEvenMonth === null ? 'A bigger reserve is not enough: change the price or the costs first.' : 'Raise the reserve to ' + needM + ' months, or add ' + M(R.shortfall) + ' of your own money before opening.' });
     } else {
       ins.push(ar ? { tone: 'good', title: 'الاحتياطي يغطي أصعب شهر', body: 'أدنى رصيد نقدي ' + M(R.minCash.value) + (mm ? ' في الشهر ' + mm : ' يوم الافتتاح') + '، ويبقى فوق الصفر طوال 36 شهراً' + (R.opBreakEvenMonth ? '، والتعادل التشغيلي في الشهر ' + R.opBreakEvenMonth : '') + '.', action: 'لا تصرف الاحتياطي على التوسع قبل أن تثبت المبيعات ثلاثة أشهر متتالية.' }
         : { tone: 'good', title: 'The reserve covers the hardest month', body: 'The lowest cash balance is ' + M(R.minCash.value) + (mm ? ' in month ' + mm : ' on opening day') + ' and stays above zero for all 36 months' + (R.opBreakEvenMonth ? '; operating break-even comes in month ' + R.opBreakEvenMonth : '') + '.', action: 'Do not spend the reserve on expansion before sales hold for three months in a row.' });
@@ -297,9 +363,11 @@
 
     // 6. how much of this is still our estimate
     var E = estimates(S);
-    if (E.est > 0) ins.push(ar ? { tone: 'info', title: E.est + ' من ' + E.total + ' رقماً ما زالت تقديرية', body: 'الأرقام المعلّمة «تقديري» وضعناها مثالاً للتوضيح، وليست بيانات سوق.', action: 'استبدلها بعروض أسعار حقيقية قبل أن تقدّم الدراسة لأي جهة تمويل.' }
-      : { tone: 'info', title: E.est + ' of ' + E.total + ' numbers are still estimates', body: 'Numbers marked "Estimate" are our illustration, not market data.', action: 'Replace them with real quotes before you show the study to any funder.' });
-    else if (R.full.revenue > 0) ins.push(ar ? { tone: 'good', title: 'كل الأرقام أرقامك', body: 'لا يوجد رقم تقديري متبقٍ في الدراسة.', action: 'احتفظ بعروض الأسعار مع الدراسة لتثبت كل رقم.' }
+    if (E.est > 0) ins.push(ar ? { tone: 'info', title: E.est + ' من ' + E.total + ' رقماً ليست أرقامك بعد', body: 'المعلّم «تقديري» مثال للتوضيح، والمعلّم «افتراض» قيمة تبدأ بها الأداة. كلاهما ليس بيانات سوق.', action: 'اكتب رقمك مكان كل منها قبل أن تعرض الدراسة على أي جهة.' }
+      : { tone: 'info', title: E.est + ' of ' + E.total + ' numbers are not yours yet', body: 'Those marked "Estimate" are examples and those marked "Assumption" are values the tool starts with. Neither is market data.', action: 'Type your own in place of each before you show the study to anyone.' });
+    var none = skipped(S); if (none.length) { var called = none.slice(0, 4).map(function (p) { var m = /^items\.(\d+)/.exec(p); return m ? nm(S.items[+m[1]].label, lang) : (FIXED_NAME[lang][p.split('.')[1]] || (ar ? 'رقم آخر' : 'another figure')); }).join(ar ? '، ' : ', ') + (none.length > 4 ? (ar ? ' وغيرها' : ' and others') : '');
+      ins.push(ar ? { tone: 'warn', title: 'خانات لم تكتبها وحُسبت صفراً: ' + none.length, body: called + '. إن كان أحدها مصروفاً حقيقياً فالحكم أفضل من الواقع.', action: 'اكتب رقم كل خانة، أو اكتب 0 إن كانت لا تخصك.' } : { tone: 'warn', title: 'Boxes left empty and counted as 0: ' + none.length, body: called + '. If one of them is a real cost, the verdict looks better than the truth.', action: 'Type each figure, or 0 where it does not apply.' }); }
+    else if (E.est === 0 && R.full.revenue > 0) ins.push(ar ? { tone: 'good', title: 'كل الأرقام أرقامك', body: 'لا يوجد رقم تقديري متبقٍ في الدراسة.', action: 'احتفظ بعروض الأسعار مع الدراسة لتثبت كل رقم.' }
       : { tone: 'good', title: 'Every number is yours', body: 'No estimate is left in the study.', action: 'Keep the quotes with the study to back every number.' });
 
     var order = { bad: 0, warn: 1, info: 2, good: 3 };
@@ -354,15 +422,15 @@
   /** The opening screen: «مغسلة سيارات المثال» in Riyadh. */
   function sample() { return preset('carwash'); }
   function blank(lang) {
-    var S = { activity: 'blank', name: lang === 'en' ? 'My business' : 'مشروعي', city: L('الرياض', 'Riyadh'), unitName: { ar: 'عملية بيع', arPl: 'عمليات بيع', arAcc: 'عملية بيع', en: 'sales' },
+    var S = { activity: 'blank', name: lang === 'en' ? 'My business' : 'مشروعي', city: L('', ''), unitName: { ar: 'عملية بيع', arPl: 'عمليات بيع', arAcc: 'عملية بيع', en: 'sales' },
       items: BASE_ITEMS(['', '', '', '', '', '']), reserveMonths: 3,
       fixed: { rent: '', salaries: '', gosi: '', utilities: '', subscriptions: '', maintenance: '', other: '' },
-      unit: { ticket: '', varPct: '', perDay: '', days: 26 }, rampMonths: 6, growth: 0, loan: { amount: '', rate: '', years: 3 }, est: {} };
+      unit: { ticket: '', varPct: '', perDay: '', days: 26 }, rampMonths: 6, growth: 0, loan: { amount: '', rate: '', years: 3 }, est: { reserveMonths: true, 'unit.days': true, rampMonths: true, growth: true, 'loan.years': true } };
     return S;
   }
 
   function ceilCount(v) { return v === null || v === undefined || !isFinite(v) ? v : (v >= 10 ? Math.ceil(v - 1e-9) : Math.ceil(v * 10 - 1e-9) / 10); }
-  return { ceilCount: ceilCount, sample: sample, preset: preset, blank: blank, PRESETS: PRESETS, ACTIVITIES: ACTIVITIES, SCENARIOS: SCEN, SCEN_NAME: SCEN_NAME, FIXED_NAME: FIXED_NAME, VERDICT: VERDICT, FIXED_KEYS: FIXED_KEYS,
-    pmt: pmt, compute: compute, sensitivity: sensitivity, scenario: scenario, withChange: withChange, estimates: estimates, isEst: isEst, numericPaths: numericPaths, read: read,
+  return { r2: r2, ceilCount: ceilCount, sample: sample, preset: preset, blank: blank, PRESETS: PRESETS, ACTIVITIES: ACTIVITIES, SCENARIOS: SCEN, SCEN_NAME: SCEN_NAME, FIXED_NAME: FIXED_NAME, VERDICT: VERDICT, FIXED_KEYS: FIXED_KEYS,
+    pmt: pmt, compute: compute, limits: limits, amount: amount, rentPaid: rentPaid, sensitivity: sensitivity, scenario: scenario, withChange: withChange, estimates: estimates, isEst: isEst, source: source, missing: missing, skipped: skipped, NEED: NEED, numericPaths: numericPaths, read: read, LONG: LONG,
     money: money, pct: pct, count: count, monthLabel: monthLabel, name: nm, num: N, HORIZON: HORIZON };
 });

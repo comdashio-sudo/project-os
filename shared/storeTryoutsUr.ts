@@ -66,7 +66,7 @@ export const TRYOUTS_UR: Record<string, string> = {
   "Know before you open: what you need, when you break even and when you get your money back": "اپنا کاروبار کھولنے سے پہلے جانیں: کتنی رقم چاہیے، کب برابر پر آئیں گے، اور رقم کب واپس آئے گی",
   "Capital, break-even and payback month": "سرمایہ، برابری کا نقطہ اور واپسی کا مہینہ",
   "A 36-month cash flow and its hardest month": "36 ماہ کا نقد بہاؤ اور اس کا سب سے مشکل مہینہ",
-  "What if the price or the sales drop": "اگر قیمت یا فروخت گر جائے تو کیا",
+  "A study in PDF and Word, and an Excel file that recalculates": "PDF اور Word میں اسٹڈی، اور Excel فائل جو دوبارہ حساب کرتی ہے",
   "A model the buyer turns inside your site, opens floor by floor and reads each room's area": "ایک ماڈل جسے خریدار آپ کی سائٹ کے اندر گھمائے، منزل بہ منزل کھولے اور ہر کمرے کا رقبہ پڑھے",
   "A live model on phone and computer": "فون اور کمپیوٹر پر زندہ ماڈل",
   "Floors lifted apart and a cut plan": "الگ الگ اٹھتی منزلیں اور کٹا ہوا نقشہ",

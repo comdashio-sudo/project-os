@@ -21,6 +21,10 @@ describe("where the words of a right-to-left line stand once printed", () => {
 });
 
 describe("the Arabic Word files", () => {
+  it("Feasibility Builder's study: whatever the owner types, in every kind of block", () => {
+    const box = load("feasibility-builder", ["office.js", "study.js"], "FeasStudy") as { word(o: object): Uint8Array };
+    for (const v of TYPED) { const file = box.word({ lang: "ar", note: v, foot: v, blocks: [...["title", "sub", "h1", "h2", "p", "small"].map(t => ({ t, v })), { t: "li", lead: v, v }, { t: "box", v, tone: "good" }, { t: "table", head: [v, v], rows: [[v, { v, tone: "bad" }]] }] }); expect(paragraphs(file).length).toBeGreaterThan(12); expect(wrong(file), v).toEqual([]); }
+  });
   it("CV Studio's CV and letter: whatever the person types, in every look", () => {
     const box = load("cv-studio", ["cvdoc.js"], "CvDoc") as { word(o: object): Uint8Array };
     for (const v of TYPED) { const t = [v, v], cv = { name: t, role: t, city: ["Riyadh", ""], phone: "0500000000", mail: "omar@example.com", link: "linkedin.com/in/omar", summary: t, jobs: [{ title: t, at: ["Example Market", ""], from: 24260, to: null, points: [{ t }] }], studies: [{ what: ["CMA", ""], at: ["IMA", ""], year: 2019 }], courses: [{ what: t, at: ["", ""], year: 2021 }], skills: ["Odoo", "Excel", "ISO 9001", "المحاسبة", "Slack"].map(s => ({ t: [s, s] })), tongues: [{ t: ["IELTS", ""], level: null }, { t: ["TOEFL", ""], level: 2 }] };
