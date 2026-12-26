@@ -1,0 +1,4 @@
+const T = require("./tk.cjs"), { L, put } = T; const one = s => s.replace(/\s+/g, " ").trim();
+(async () => { const b = await L.chromium.launch(); const main = async p => one(await p.locator("main").innerText());
+  await T.run(b, "id2", {}, "en", async (p, n) => { await T.load(p, "/tools/instant-dashboard/index.html"); await p.locator("input[type=file]").first().setInputFiles("messy2.csv"); await p.waitForTimeout(3000); for (let i = 0; i < 8; i++) { const bs = p.locator("main button:visible"), t = (await bs.allInnerTexts()).map(one); let k = t.indexOf("Leave them out"); if (k < 0) { const pr = await bs.evaluateAll(a => a.map(e => e.getAttribute("aria-pressed"))); k = t.findIndex((x, j) => x === "Sale" && pr[j] !== "true"); } if (k < 0) k = t.findIndex(x => /show the result/i.test(x)); if (k < 0) break; await bs.nth(k).click(); await p.waitForTimeout(1300); } await T.see(p, n); put(n, (await main(p)).slice(150, 2600)); });
+  await b.close(); })();
