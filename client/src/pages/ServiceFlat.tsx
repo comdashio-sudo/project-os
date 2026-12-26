@@ -30,7 +30,7 @@ function OpenPage({ of, words: t, picture, children }: FlatPageProps) {
   const { language } = useLanguage();
   const page = usePageWords(), words = serviceWords(language), own = flatWords(of, language);
   const path = SAMPLE_PATHS[of], flats = flatsOf(of), same = flats.every(flat => flat.totalHalalas === flats[0].totalHalalas);
-  const [chosen, setChosen] = useState<string | null>(null);
+  const [chosen, setChosen] = useState<string | null>(flats.length === 1 ? flats[0].id : null);
   const [speed, setSpeed] = useState<ServiceSpeed>("normal");
   useDropFirstPaint();
   useAnchor(path);
