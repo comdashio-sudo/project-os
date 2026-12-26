@@ -9,6 +9,7 @@ import { randomInt } from "node:crypto";
 import { createRateLimiter } from "./_core/auth/rateLimiter";
 import { logError, logWarn } from "./_core/logger";
 import type { Mailer, OutgoingMail } from "./_core/auth/mailer";
+import { FREE_SAMPLE, isFreeSample } from "../shared/freeSample";
 import { STORE_ITEMS } from "../shared/storeCatalog";
 import { SITE_ORIGIN } from "../shared/storeSeo";
 import { aiServiceById, serviceById, speedDays, speedHalalas, workingDays, type ServiceSpeed } from "../shared/storeServices";
@@ -28,6 +29,7 @@ const WORDS = {
     subject: (ref: string) => `وصلنا طلبك ${ref} | متجر داشيو`, arrived: "وصلنا طلبك. هذه رسالة آلية من متجر داشيو.", ref: "رقم الطلب", item: "طلبك", general: "طلب خاص نقرؤه ونرد عليه", speed: "السرعة", speeds: { normal: "عادي", urgent: "مستعجل" },
     price: "السعر", money: (total: string, net: string) => `${total} ريال شامل الضريبة (${net} ريال قبلها)`, days: "المدة", from: "من وصول الدفع وملفاتك كاملة", quote: "نكتب لك السعر قبل أن تلتزم بشيء",
     next: "ماذا يحدث الآن", steps: ["نرد عليك خلال يوم عمل واحد على هذا البريد.", "نكتب لك النطاق والسعر والموعد، وتوافق عليها أو تعتذر.", "بعد الاتفاق المكتوب تدفع، وترسل ملفاتك رداً على رسالتنا (حتى 15 ميجابايت في كل رسالة)، فنبدأ."],
+    free: "مجاناً، بلا التزام", fromFiles: "من وصول فواتيرك", sample: ["رد على هذه الرسالة وأرفق حتى 5 فواتير، صوراً أو PDF، بشكل واحد ونص مطبوع (حتى 15 ميجابايت في كل رسالة).", "تستلم ملف Excel خلال يومي عمل من وصولها.", "تقرر بعدها: إن أردت باقي الشهر نكتب لك النطاق والسعر، وإن لم ترد فلا شيء عليك."], sampleWait: "نرد عليك خلال يوم عمل واحد على هذا البريد، وترسل فواتيرك الخمس رداً على رسالتنا.",
     soon: ["هذه الخدمة لم نفتح بيعها بعد. نكتب لك على هذا البريد حين تُفتح.", "لم تطلب عملاً، وليس عليك شيء."], money0: "لا تدفع شيئاً قبل أن يصلك الاتفاق مكتوباً. ويعود المبلغ كاملاً قبل بدء التنفيذ.",
     reply: "لديك سؤال أو تغيير؟ رد على هذه الرسالة وأبقِ رقم الطلب في عنوانها.",
     change: "لتغيير طلبك أرسل طلباً جديداً من المتجر واكتب فيه رقم هذا الطلب", unread: "لا نقرأ الردود على هذا البريد.", ignore: "إن لم تطلب شيئاً منا فتجاهل هذه الرسالة: كتب أحد بريدك في نموذج المتجر، ولم نضف بريدك إلى أي قائمة.",
@@ -36,6 +38,7 @@ const WORDS = {
     subject: (ref: string) => `We received your request ${ref} | DASHIO store`, arrived: "We received your request. This is an automatic message from the DASHIO store.", ref: "Request number", item: "Your request", general: "A request of your own, which we read and answer", speed: "Speed", speeds: { normal: "Standard", urgent: "Urgent" },
     price: "Price", money: (total: string, net: string) => `SAR ${total} with VAT (SAR ${net} before it)`, days: "Time", from: "from when your payment and all your files have arrived", quote: "We write you the price before you commit to anything",
     next: "What happens now", steps: ["We answer within one business day, at this e-mail address.", "We write you the scope, the price and the date, and you agree or decline.", "After the written agreement you pay, send your files as a reply to our e-mail (up to 15 MB in each message), and we start."],
+    free: "Free, with no obligation", fromFiles: "from when your invoices arrive", sample: ["Reply to this message and attach up to 5 invoices, as pictures or PDF, of one layout and printed (up to 15 MB in each message).", "You receive the Excel file within two business days of their arrival.", "Then you decide: for the rest of the month we write you the scope and the price, and if you do not want it you owe nothing."], sampleWait: "We answer within one business day, at this e-mail address, and you send your five invoices as a reply.",
     soon: ["This service is not open for sale yet. We write to this address when it opens.", "You have ordered no work and you owe nothing."], money0: "Pay nothing before the agreement reaches you in writing. The full amount comes back before the work starts.",
     reply: "A question or a change? Reply to this message and keep the request number in its subject.",
     change: "To change your request, send a new one from the store and write this number in it", unread: "We do not read replies to this address.", ignore: "If you asked us for nothing, ignore this message: someone wrote your address in the store's form, and we have added you to no list.",
@@ -44,6 +47,7 @@ const WORDS = {
     subject: (ref: string) => `آپ کی درخواست ${ref} مل گئی | DASHIO اسٹور`, arrived: "آپ کی درخواست مل گئی۔ یہ DASHIO اسٹور کا خودکار پیغام ہے۔", ref: "درخواست نمبر", item: "آپ کی درخواست", general: "آپ کی خاص درخواست، جسے ہم پڑھ کر جواب دیتے ہیں", speed: "رفتار", speeds: { normal: "عام", urgent: "فوری" },
     price: "قیمت", money: (total: string, net: string) => `${total} ریال ٹیکس سمیت (${net} ریال اس سے پہلے)`, days: "مدت", from: "ادائیگی اور تمام فائلیں پہنچنے سے", quote: "کسی پابندی سے پہلے ہم قیمت لکھ کر دیتے ہیں",
     next: "اب کیا ہوگا", steps: ["ہم ایک کاروباری دن میں اسی ای میل پر جواب دیتے ہیں۔", "ہم دائرہ، قیمت اور تاریخ لکھ کر دیتے ہیں، آپ منظور کریں یا معذرت کریں۔", "تحریری اتفاق کے بعد آپ ادائیگی کرتے اور ہماری ای میل کے جواب میں فائلیں بھیجتے ہیں (ہر پیغام میں 15 MB تک)، پھر ہم کام شروع کرتے ہیں۔"],
+    free: "مفت، بغیر کسی پابندی کے", fromFiles: "انوائسز پہنچنے سے", sample: ["اس پیغام کا جواب دیں اور 5 تک انوائسز منسلک کریں، تصاویر یا PDF، ایک ہی شکل کی اور چھپی ہوئی (ہر پیغام میں 15 MB تک)۔", "ان کے پہنچنے کے بعد دو کاروباری دنوں میں Excel فائل ملتی ہے۔", "پھر آپ فیصلہ کرتے ہیں: باقی مہینے کے لیے ہم دائرہ اور قیمت لکھ کر دیتے ہیں، اور نہ چاہیں تو آپ پر کچھ واجب نہیں۔"], sampleWait: "ہم ایک کاروباری دن میں اسی ای میل پر جواب دیتے ہیں، اور آپ جواب میں پانچ انوائسز بھیجتے ہیں۔",
     soon: ["اس سروس کی فروخت ابھی نہیں کھلی۔ کھلنے پر ہم اسی پتے پر لکھیں گے۔", "آپ نے کوئی کام نہیں منگوایا اور آپ پر کچھ واجب نہیں۔"], money0: "تحریری اتفاق ملنے سے پہلے کچھ ادا نہ کریں۔ کام شروع ہونے سے پہلے پوری رقم واپس ہوتی ہے۔",
     reply: "کوئی سوال یا تبدیلی؟ اسی پیغام کا جواب دیں اور درخواست نمبر عنوان میں رہنے دیں۔",
     change: "درخواست بدلنے کے لیے اسٹور سے نئی درخواست بھیجیں اور اس میں یہ نمبر لکھیں", unread: "ہم اس پتے پر جوابات نہیں پڑھتے۔", ignore: "اگر آپ نے ہم سے کچھ نہیں مانگا تو اسے نظر انداز کریں: کسی نے اسٹور کے فارم میں آپ کا پتہ لکھا، اور ہم نے آپ کو کسی فہرست میں شامل نہیں کیا۔",
@@ -61,18 +65,19 @@ export function replyAddress(env: NodeJS.ProcessEnv): string | null {
 export function buildLeadConfirmation(lead: { ref: string; product: string; speed?: ServiceSpeed; language: Language }, to: string, rows: Rows = [], replyTo: string | null = null): OutgoingMail {
   const t = WORDS[lead.language], language = lead.language, speed = lead.speed ?? "normal";
   const service = serviceById(lead.product), ai = service ? null : aiServiceById(lead.product), item = STORE_ITEMS.find(one => one.id === lead.product);
-  const name = (service ?? ai)?.name[language] ?? (item ? item.name[language] || item.name.en : t.general);
+  const free = isFreeSample(lead.product); // the free sample: no price and no payment, and the invoices may come as a reply at once
+  const name = free ? FREE_SAMPLE.name[language] : (service ?? ai)?.name[language] ?? (item ? item.name[language] || item.name.en : t.general);
   const net = service ? speedHalalas(service, speed, rows) : 0;
   const facts: [string, string][] = [
     [t.ref, lead.ref], [t.item, name],
-    ...(service ? [[t.speed, t.speeds[speed]], [t.price, t.money(amount(net + Math.round((net * 15) / 100)), amount(net))], [t.days, `${workingDays(speedDays(service, speed), language)} ${t.from}`]] as [string, string][] : ai?.state === "soon" ? [] : [[t.price, t.quote]] as [string, string][]),
+    ...(free ? [[t.price, t.free], [t.days, `${workingDays(FREE_SAMPLE.days, language)} ${t.fromFiles}`]] as [string, string][] : service ? [[t.speed, t.speeds[speed]], [t.price, t.money(amount(net + Math.round((net * 15) / 100)), amount(net))], [t.days, `${workingDays(speedDays(service, speed), language)} ${t.from}`]] as [string, string][] : ai?.state === "soon" ? [] : [[t.price, t.quote]] as [string, string][]),
   ];
-  const soon = ai?.state === "soon", steps: readonly string[] = soon ? t.soon : t.steps, link = `${SITE_ORIGIN}/services`;
-  const change = replyTo ? t.reply : `${t.change}: ${link}`, tail = [...(soon ? [] : [t.money0]), change, ...(replyTo ? [] : [t.unread]), t.ignore];
+  const soon = ai?.state === "soon", steps: readonly string[] = free ? (replyTo ? t.sample : [t.sampleWait, ...t.sample.slice(1)]) : soon ? t.soon : t.steps, link = `${SITE_ORIGIN}/services`;
+  const change = replyTo ? t.reply : `${t.change}: ${link}`, tail = [...(soon || free ? [] : [t.money0]), change, ...(replyTo ? [] : [t.unread]), t.ignore];
   const text = [t.arrived, "", ...facts.map(([label, value]) => `${label}: ${value}`), "", `${t.next}:`, ...steps.map((step, at) => `${at + 1}. ${step}`), "", ...tail].join("\n");
   const rtl = language !== "en", p = (inner: string, style = "margin:0 0 10px") => `<p style="${style}">${inner}</p>`;
   // every word in the HTML is ours (the texts above and the store's own names), so there is nothing of the visitor's to escape
-  const html = `<div dir="${rtl ? "rtl" : "ltr"}" lang="${language}" style="font-family:Tahoma,Arial,sans-serif;font-size:16px;line-height:1.8;color:#102440;max-width:560px">${p(`<b>${t.arrived}</b>`)}<table role="presentation" style="border-collapse:collapse;margin:0 0 14px">${facts.map(([label, value]) => `<tr><td style="padding:4px 0;color:#5a6b80;vertical-align:top">${label}</td><td style="padding:4px 14px"><b><bdi>${value}</bdi></b></td></tr>`).join("")}</table>${p(`<b>${t.next}</b>`, "margin:0 0 4px")}<ol style="margin:0 0 14px;padding-inline-start:22px">${steps.map(step => `<li>${step}</li>`).join("")}</ol>${soon ? "" : p(`<b>${t.money0}</b>`)}${p(replyTo ? `<b>${t.reply}</b>` : `${t.change}: <a href="${link}">${link}</a>`)}${p([replyTo ? "" : t.unread, t.ignore].filter(Boolean).join(" "), "margin:14px 0 0;color:#5a6b80;font-size:13px")}</div>`;
+  const html = `<div dir="${rtl ? "rtl" : "ltr"}" lang="${language}" style="font-family:Tahoma,Arial,sans-serif;font-size:16px;line-height:1.8;color:#102440;max-width:560px">${p(`<b>${t.arrived}</b>`)}<table role="presentation" style="border-collapse:collapse;margin:0 0 14px">${facts.map(([label, value]) => `<tr><td style="padding:4px 0;color:#5a6b80;vertical-align:top">${label}</td><td style="padding:4px 14px"><b><bdi>${value}</bdi></b></td></tr>`).join("")}</table>${p(`<b>${t.next}</b>`, "margin:0 0 4px")}<ol style="margin:0 0 14px;padding-inline-start:22px">${steps.map(step => `<li>${step}</li>`).join("")}</ol>${soon || free ? "" : p(`<b>${t.money0}</b>`)}${p(replyTo ? `<b>${t.reply}</b>` : `${t.change}: <a href="${link}">${link}</a>`)}${p([replyTo ? "" : t.unread, t.ignore].filter(Boolean).join(" "), "margin:14px 0 0;color:#5a6b80;font-size:13px")}</div>`;
   return { to, subject: t.subject(lead.ref), text, html, ...(replyTo ? { replyTo } : {}) };
 }
 
