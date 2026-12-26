@@ -1,0 +1,170 @@
+{
+ "documents-to-excel before": {
+  "price": [
+   385,
+   "⁧⁦228.85⁩ ريال⁩"
+  ],
+  "buttonEnds": 684
+ },
+ "sales-dashboard before": {
+  "price": [
+   385,
+   "⁧⁦964.85⁩ ريال⁩"
+  ],
+  "buttonEnds": 684
+ },
+ "invoice-reminders before": {
+  "price": [
+   385,
+   "⁧⁦481.85⁩ ريال⁩"
+  ],
+  "buttonEnds": 684
+ },
+ "website-test before": {
+  "price": [
+   5875,
+   "شامل الضريبة، و⁧⁦419⁩ ريال⁩ قبلها"
+  ],
+  "buttonEnds": 494
+ },
+ "app-repair before": {
+  "price": [
+   6850,
+   "شامل الضريبة، و⁧⁦419⁩ ريال⁩ قبلها"
+  ],
+  "buttonEnds": 494
+ },
+ "data before": {
+  "price": [
+   346,
+   "⁧⁦228.85⁩ ريال⁩"
+  ],
+  "buttonEnds": 617
+ },
+ "dashboards before": {
+  "price": [
+   346,
+   "⁧⁦642.85⁩ ريال⁩"
+  ],
+  "buttonEnds": 617
+ },
+ "automation before": {
+  "price": [
+   346,
+   "⁧⁦481.85⁩ ريال⁩"
+  ],
+  "buttonEnds": 617
+ },
+ "planning before": {
+  "price": [
+   371,
+   "⁧⁦481.85⁩ ريال⁩"
+  ],
+  "buttonEnds": 642
+ },
+ "cost before": {
+  "price": [
+   346,
+   "⁧⁦803.85⁩ ريال⁩"
+  ],
+  "buttonEnds": 617
+ },
+ "real-estate before": {
+  "price": [
+   346,
+   "⁧⁦1,597.35⁩ ريال⁩"
+  ],
+  "buttonEnds": 617
+ },
+ "ai before": {
+  "price": [
+   371,
+   "⁧⁦228.85⁩ ريال⁩"
+  ],
+  "buttonEnds": 696
+ },
+ "documents-to-excel after": {
+  "price": [
+   439,
+   "⁧⁦228.85⁩ ريال⁩"
+  ],
+  "buttonEnds": 644
+ },
+ "sales-dashboard after": {
+  "price": [
+   385,
+   "⁧⁦964.85⁩ ريال⁩"
+  ],
+  "buttonEnds": 684
+ },
+ "invoice-reminders after": {
+  "price": [
+   385,
+   "⁧⁦481.85⁩ ريال⁩"
+  ],
+  "buttonEnds": 684
+ },
+ "website-test after": {
+  "price": [
+   6009,
+   "شامل الضريبة، و⁧⁦419⁩ ريال⁩ قبلها"
+  ],
+  "buttonEnds": 494
+ },
+ "app-repair after": {
+  "price": [
+   6985,
+   "شامل الضريبة، و⁧⁦419⁩ ريال⁩ قبلها"
+  ],
+  "buttonEnds": 494
+ },
+ "data after": {
+  "price": [
+   346,
+   "⁧⁦228.85⁩ ريال⁩"
+  ],
+  "buttonEnds": 617
+ },
+ "dashboards after": {
+  "price": [
+   371,
+   "⁧⁦642.85⁩ ريال⁩"
+  ],
+  "buttonEnds": 642
+ },
+ "automation after": {
+  "price": [
+   346,
+   "⁧⁦481.85⁩ ريال⁩"
+  ],
+  "buttonEnds": 617
+ },
+ "planning after": {
+  "price": [
+   371,
+   "⁧⁦481.85⁩ ريال⁩"
+  ],
+  "buttonEnds": 642
+ },
+ "cost after": {
+  "price": [
+   346,
+   "⁧⁦803.85⁩ ريال⁩"
+  ],
+  "buttonEnds": 617
+ },
+ "real-estate after": {
+  "price": [
+   346,
+   "⁧⁦1,597.35⁩ ريال⁩"
+  ],
+  "buttonEnds": 617
+ },
+ "ai after": {
+  "price": [
+   371,
+   "⁧⁦228.85⁩ ريال⁩"
+  ],
+  "buttonEnds": 696
+ }
+}
