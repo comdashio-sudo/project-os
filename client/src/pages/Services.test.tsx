@@ -5,7 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { SERVICE_WAYS, wayTool } from "@shared/storeServiceWays";
 import { DELIVERIES } from "@shared/storeDeliveries";
-import { AI_SERVICES, aiServicePath, LEAD_SERVICES, SERVICE_GROUPS, STORE_SERVICES, serviceAnchor, servicePath, servicesOf } from "@shared/storeServices";
+import { AI_SERVICES, aiServicePath, flatsOf, LEAD_SERVICES, SERVICE_GROUPS, STORE_SERVICES, serviceAnchor, servicePath, servicesOf } from "@shared/storeServices";
 
 const state = vi.hoisted(() => ({ language: "ar" as "ar" | "en" | "ur", group: undefined as string | undefined, items: [] as unknown[], mutate: vi.fn(), isSuccess: false, error: null as null | { message: string } }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: state.language, isArabic: state.language === "ar" }) }));
@@ -44,7 +44,7 @@ describe("the AI group's first screen (critic's page scores, 26 Dec 2026)", () =
     const top = container.querySelector("[data-price-top]") as HTMLElement;
     expect(top.dataset.priceTop).toBe("DOCS_TO_EXCEL_100");
     expect(top.textContent).toMatch(/المتاح اليوم.*228\.85.*بعرض سعر/);
-    expect(Array.from(container.querySelectorAll('[data-state="open"] [data-cta="worked-sample"]')).map(link => link.getAttribute("href"))).toEqual(["/services/invoice-reminders", "/services/documents-to-excel"]);
+    expect(Array.from(container.querySelectorAll('[data-state="open"] [data-cta="worked-sample"]')).map(link => link.getAttribute("href"))).toEqual(["/services/invoice-reminders", "/services/documents-to-excel", "/services/company-and-investor-decks", "/services/cv"]);
     expect(container.querySelector('[data-service-item="AI_APPS"] .sv-buy')?.textContent).toContain("عدد الشاشات");
   });
 });
@@ -87,13 +87,13 @@ describe("the services on the store's front (owner, 2026-12-24 «جهّز قسم
     for (const page of [<ServicesSection key="front" />, <Services key="page" />]) {
       const { container } = render(page);
       const five = Array.from(container.querySelectorAll("a[data-lead]"));
-      expect(five.map(link => link.getAttribute("data-lead"))).toEqual(["documents", "automation", "dashboards", "ad-videos", "presentations", "product-pictures", "cv"]);
+      expect(five.map(link => link.getAttribute("data-lead"))).toEqual(["documents", "presentations", "automation", "dashboards", "cv", "ad-videos", "product-pictures"]);
       expect(five.map(link => link.getAttribute("href"))).toEqual(LEAD_SERVICES.map(lead => lead.path));
-      ["199", "419", "559"].forEach((price, index) => expect(five[index].textContent, String(index)).toContain(price));
+      ["199", "344", "419", "559", "79"].forEach((price, index) => expect(five[index].textContent, String(index)).toContain(price));
       // each price beside its total with VAT, on the cards and on every group (live check, 2026-12-25: they said «before VAT» and no total)
-      ["228.85", "481.85", "642.85"].forEach((total, index) => { const price = five[index].querySelector(".sv-from")!; expect(price.textContent, String(index)).toContain(total); expect(price.querySelector("small")?.textContent, String(index)).not.toContain(total); }); // the total is the larger figure
+      ["228.85", "344", "481.85", "642.85", "79"].forEach((total, index) => { const price = five[index].querySelector(".sv-from")!; expect(price.textContent, String(index)).toContain(total); expect(price.querySelector("small")?.textContent, String(index)).not.toContain(total); }); // the total is the larger figure
       for (const card of Array.from(container.querySelectorAll('article[data-service-group]:not([data-service-group="ai"]) .sv-from'))) expect(card.querySelector("small")?.textContent).toMatch(/شامل الضريبة، و[\u2066-\u2069]*\d.*قبلها/);
-      for (const link of five.slice(3)) { expect(link.textContent).toContain("قيد التطوير"); expect(link.textContent).not.toMatch(/ريال|\d/); }
+      for (const link of five.slice(5)) { expect(link.textContent).toContain("قيد التطوير"); expect(link.textContent).not.toMatch(/ريال|\d/); }
       expect(five[6].compareDocumentPosition(container.querySelector("article[data-service-group]")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
       cleanup();
     }
@@ -170,6 +170,9 @@ describe("a group's page", () => {
     for (const service of AI_SERVICES) {
       const item = container.querySelector(`#${serviceAnchor(service.id)}`) as HTMLElement;
       expect(item.querySelectorAll("a[data-service]"), service.id).toHaveLength(service.by?.length ?? 0);
+      // a service at a price of its own: each choice with its total, its days and its own order button, and no second speed
+      expect(item.querySelectorAll("[data-flat]"), service.id).toHaveLength(flatsOf(service.id).length); expect(item.querySelectorAll('[data-cta="order-this"]')).toHaveLength(flatsOf(service.id).length);
+      expect(item.querySelector("[data-speed]"), service.id).toBeNull();
       expect(Boolean(item.querySelector('[data-cta="quote-this"]')), service.id).toBe(service.state === "quote");
       expect(Boolean(item.querySelector('[data-cta="tell-me"]') && item.querySelector("[data-waits]")), service.id).toBe(service.state === "soon");
       if (service.state !== "open") expect(item.textContent, service.id).not.toMatch(/ريال/);

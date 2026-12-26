@@ -10,7 +10,7 @@ import { logError, logWarn } from "./_core/logger";
 import { mailerFromEnv } from "./emailNotifications";
 import { latinDigits } from "../shared/latinDigits";
 import { STORE_ITEMS } from "../shared/storeCatalog";
-import { aiServiceById, serviceById, speedDays, speedHalalas, workingDays, type ServiceSpeed } from "../shared/storeServices";
+import { aiServiceById, flatById, serviceById, speedDays, speedHalalas, workingDays, type ServiceSpeed } from "../shared/storeServices";
 import { validPostCode } from "../shared/postCode";
 
 export const STORE_LEAD_GENERAL = "STORE";
@@ -57,8 +57,10 @@ export function buildLeadEmail(lead: { name: string; phone: string; product: str
   // the product's own Arabic name and its code (coordinator's buyer check 2026-12-23: a request from a try-out page arrived as «المتجر عموماً»)
   // a done-for-you service (owner, 2026-12-24, /services) by its Arabic name, the chosen speed first; the price and days of that speed follow, so the answer
   // can be written from the mail. An AI service on quote has no price to state, and one in development only wants to be told when it opens.
-  const service = serviceById(lead.product), ai = service ? null : aiServiceById(lead.product), speed = lead.speed ?? "normal";
-  const named = service ?? ai ? `خدمة: ${(service ?? ai)!.name.ar}` : STORE_ITEMS.find(item => item.id === lead.product)?.name.ar;
+  // a service at one price that holds the VAT (FLAT_SERVICES) has one speed: the mail states the same total as its page and its form, and nothing is added to it
+  const flat = flatById(lead.product);
+  const service = serviceById(lead.product), ai = service || flat ? null : aiServiceById(lead.product), speed = lead.speed ?? "normal";
+  const done = service ?? flat ?? ai, named = done ? `خدمة: ${done.name.ar}` : STORE_ITEMS.find(item => item.id === lead.product)?.name.ar;
   const product = lead.product === STORE_LEAD_GENERAL ? "المتجر عموماً" : named ? `${named} (${lead.product})` : lead.product;
   const first = service ? `${SPEED_LABEL[speed]} — ` : ai?.state === "soon" ? "تنبيه عند الفتح — " : ai ? `عرض سعر، ${SPEED_LABEL[speed]} — ` : "";
   const subject = oneLine(`مهتم جديد في متجر داشيو: ${first}${product} — ${lead.name}`).slice(0, 180);
@@ -69,6 +71,7 @@ export function buildLeadEmail(lead: { name: string; phone: string; product: str
     `المنتج: ${product}`,
     service ? `السرعة: ${SPEED_LABEL[speed]}` : "",
     service ? `السعر المعتمد: ${riyals(price)} قبل الضريبة، و${riyals(price + Math.round((price * 15) / 100))} شامل الضريبة، والمدة ${workingDays(speedDays(service, speed), "ar")} من الدفع واكتمال الملفات` : "",
+    flat ? `السعر المعتمد: ${riyals(flat.totalHalalas)} شامل الضريبة، والمدة ${workingDays(flat.days, "ar")} من وصول الدفع وإجاباته كاملة. لا يوجد خيار مستعجل.` : "",
     ai?.state === "soon" ? "الخدمة قيد التطوير: يريد أن نخبره حين تُفتح، ولم يطلب عملاً." : ai ? `السرعة: ${SPEED_LABEL[speed]}. السعر بعرض مكتوب بعد فهم النطاق، ولا سعر معتمد لها.` : "",
     `لغة الصفحة: ${lead.language}`,
     lead.page ? `الصفحة: ${lead.page}` : "",
