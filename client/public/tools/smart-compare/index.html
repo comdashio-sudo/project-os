@@ -1,13 +1,13 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" class="dk-boot" data-own="closed">
+<html lang="ar" dir="rtl" data-langs="ar en ur" class="dk-boot" data-own="closed">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Smart Compare · DASHIO</title>
-<meta name="claude:search" content="Smart Compare by DASHIO: a supplier quote comparison tool in Arabic and English. Paste or upload 2 to 5 supplier quotations (text, Excel cells or a file); it matches the same item across suppliers even when spelled differently, normalises units and VAT, builds a price matrix, picks the best single supplier and the best split, scores suppliers on price, delivery, payment terms and warranty, and lists what to negotiate with whom.">
+<meta name="claude:search" content="Smart Compare by DASHIO: a supplier quote comparison tool in Arabic, English and Urdu. Paste or upload 2 to 5 supplier quotations (text, Excel cells or a file); it matches the same item across suppliers even when spelled differently, normalises units and VAT, builds a price matrix, picks the best single supplier and the best split, scores suppliers on price, delivery, payment terms and warranty, and lists what to negotiate with whom.">
 <link rel="preload" href="../kit/fonts/plex-ar-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../kit/fonts/plex-ar-700.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../kit/kit.css">
+<link rel="stylesheet" href="kit.css">
 <style>
 [hidden]{display:none!important}
 [dir=ltr] .mx td.sp .nm{text-align:left}[dir=rtl] .mx td.sp .nm{text-align:right}
@@ -30,7 +30,41 @@
 .sdot{width:12px;height:12px;border-radius:4px;flex:none;display:inline-block}
 .stabs .cnt{font-size:12px;color:var(--mut);font-weight:400}
 textarea.plain.quote{min-height:210px;font-size:15px;white-space:pre;overflow:auto;tab-size:14}
-.readout{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;font-size:14px;color:var(--ink2)}
+.readout{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-top:10px;font-size:14px;color:var(--ink2)}
+.pv{margin:0;padding:10px 12px;border-radius:var(--r-m);border:1px solid var(--line);font-weight:600;line-height:1.5}
+.pv.good{border-color:rgba(46,211,198,.5);background:rgba(46,211,198,.1);color:var(--ink)}
+.pv.warn{border-color:rgba(255,200,87,.5);background:rgba(255,200,87,.08);color:var(--ink)}
+.pv.info{background:var(--bg)}
+.pq{display:grid;gap:6px;padding:10px 12px;border:1px solid rgba(255,200,87,.5);border-radius:var(--r-m)}
+.pq .row{gap:8px}.pq .sub{font-size:12.5px;unicode-bidi:plaintext}
+.rtap{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;background:var(--card);padding:6px 0}
+.rtap .cnt{font-weight:700;color:var(--tq);margin-inline-start:auto}
+.rls{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;min-width:0}
+details.rls>summary{cursor:pointer;padding:6px 0;font-weight:600}
+.rl{min-width:0;display:grid;grid-template-columns:minmax(0,1fr) 28px;grid-template-rows:auto auto;align-items:center;gap:2px 8px;width:100%;min-height:52px;padding:8px 12px;text-align:start;border:1px dashed var(--line);border-radius:var(--r-m);background:var(--bg);color:var(--ink);font:inherit;cursor:pointer}
+.rl .t{grid-column:1;overflow-wrap:anywhere;unicode-bidi:plaintext}
+.rl .v{grid-column:1;grid-row:2;color:var(--mut);font-size:13px;unicode-bidi:plaintext}
+.rl .m{grid-column:2;grid-row:1/3;font-size:20px;color:var(--tq);text-align:center}
+.rl.on{border-style:solid;border-color:rgba(46,211,198,.55);background:rgba(46,211,198,.07)}
+.rl.open{display:grid;gap:8px;cursor:default;border-style:solid;border-color:var(--tq)}
+.rf{display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr));gap:8px}
+.rf label{font-size:12px;display:grid;gap:3px}
+.rl input.cell,.lk input.cell{min-height:42px;background:rgba(11,26,46,.6);border:1px solid var(--line);border-radius:8px;color:var(--ink);padding:0 10px;font:inherit;width:100%}
+.ra{display:flex;gap:8px;justify-content:flex-end}
+@media(max-width:560px){.rf{grid-template-columns:repeat(3,minmax(0,1fr))}.rf .nm{grid-column:1/-1}}
+.lk li.wait{border-color:rgba(255,200,87,.45)}
+.lk li.ok{border-color:rgba(46,211,198,.4)}
+.lk p.ok{margin:3px 0 0;font-size:14px;unicode-bidi:plaintext}.lk p.ok small,.lk small.fg{display:block;color:var(--mut);font-size:12.5px}
+.lk .cv{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:13px}.lk .cv input.cell{width:7em;min-height:38px}.lk .cv.done{color:var(--tq)}
+.lk .mcb{margin-top:10px;width:100%;min-height:46px}
+.mcc{font-weight:700;color:var(--tq);margin:0 0 10px}
+.lk li.one{padding:0}
+.lk .mline{display:grid;grid-template-columns:minmax(0,1fr) 28px;grid-template-rows:auto auto;gap:2px 8px;width:100%;min-height:52px;padding:8px 12px;text-align:start;background:none;border:0;color:var(--ink);font:inherit;cursor:pointer}
+.lk .mline b{grid-column:1;font-size:14px;overflow-wrap:anywhere}.lk .mline small{grid-column:1;color:var(--mut);font-size:12.5px}.lk .mline .m{grid-column:2;grid-row:1/3;color:var(--tq);font-size:20px;text-align:center;align-self:center}
+.lk .lnk{display:block;margin:8px auto 0;background:none;border:0;color:var(--mut);font:inherit;font-size:13px;text-decoration:underline;cursor:pointer;min-height:36px}
+.mx tr.pend td{background:rgba(255,200,87,.06)}
+@media(max-width:560px){#supTable thead{display:none}#supTable,#supTable tbody,#supTable tr{display:block}#supTable tr{border:1px solid var(--line);border-radius:var(--r-m);margin-bottom:8px;padding:8px 10px}
+#supTable td{display:flex;justify-content:space-between;gap:10px;border:0;padding:3px 0}#supTable td.sn{font-weight:700}#supTable td[data-l]::before{content:attr(data-l);color:var(--mut);font-weight:400}}
 details.sk{margin-top:8px;font-size:13px;color:var(--mut)}
 details.sk summary{cursor:pointer;min-height:32px;display:flex;align-items:center}
 details.sk li{margin:2px 0}
@@ -48,7 +82,7 @@ details.sk li{margin:2px 0}
 .mx td.sp{min-width:128px;vertical-align:top;padding:8px}
 .mx td.sp .per{display:inline}
 .mx td.sp .p{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums}
-.mx td.sp .nm{display:block;color:var(--mut);font-size:11.5px;line-height:1.3;max-width:20ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mx td.sp .nm{display:block;color:var(--mut);font-size:11.5px;line-height:1.3;max-width:24ch;white-space:normal;overflow-wrap:anywhere}
 .mx td.sp .pl{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
 .mx td.best{background:rgba(46,211,198,.10);box-shadow:inset 0 0 0 1px rgba(46,211,198,.4)}
 .mx td.best .p{color:var(--tq)}
@@ -58,7 +92,7 @@ details.sk li{margin:2px 0}
 .mx tfoot td{font-weight:700;border-bottom:0;border-top:1px solid var(--line2);padding:10px 8px}
 .mx tr.dim td{opacity:.35}
 .pill{font-size:11.5px;padding:1px 7px}
-@media(max-width:700px){
+@media(max-width:900px){
   .mx{min-width:0;display:block}.mx thead{display:none}.mx tbody,.mx tfoot,.mx tr{display:block}
   .mx tr{border:1px solid var(--line);border-radius:var(--r-m);margin-bottom:10px;overflow:hidden;background:var(--bg)}
   .mx td{display:block;border-bottom:1px solid var(--line)}
@@ -185,7 +219,8 @@ pre.msg{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);b
       <p class="note" data-t="mxNote"></p>
     </div>
     <div id="pane-links" role="tabpanel" hidden>
-      <div class="row" style="justify-content:space-between;margin-bottom:12px"><p class="sub" data-t="linksLead" style="max-width:70ch"></p><button type="button" class="sm" id="relinkAll" data-t="relinkAll"></button></div>
+      <div class="row" style="justify-content:space-between;margin-bottom:12px"><p class="sub" data-t="mcLead" style="max-width:70ch"></p><button type="button" class="sm" id="relinkAll" data-t="relinkAll"></button></div>
+      <p class="mcc" id="mcCount" aria-live="polite"></p>
       <ul class="lk" id="links"></ul>
     </div>
     <div id="pane-neg" role="tabpanel" hidden>
@@ -230,7 +265,8 @@ pre.msg{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);b
   <section id="memo" class="print-only" aria-hidden="true"></section>
 </main>
 <footer id="dk-foot"></footer>
-<script src="../kit/kit.js"></script>
+<script src="../kit/own-lock.js"></script>
+<script src="kit.js"></script>
 <script src="engine.js"></script>
 <script src="app.js"></script>
 </body>
