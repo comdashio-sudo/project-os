@@ -5,7 +5,7 @@ import path from "node:path";
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@shared/assistantSwitch", () => ({ ASSISTANT_OPEN: false }));
+vi.mock("@shared/assistantSwitch", () => ({ ASSISTANT_OPEN: false, UNDER_CHECK_BUYER_MAIL: false }));
 vi.mock("@/_core/hooks/useAuth", () => ({ useAuth: () => ({ isAuthenticated: false, settled: true }) }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: "ar", isArabic: true, setLanguage: vi.fn() }) }));
 vi.mock("@/contexts/accountLanguage", () => ({ useAccountLanguage: () => ({ signedIn: false, save: vi.fn() }) }));
