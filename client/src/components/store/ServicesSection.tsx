@@ -29,10 +29,11 @@ export function SpeedFigures({ service, speed, rows }: { service: StoreService; 
   return <><i>{t.speeds[speed]}</i><b>{storeMoney(halalas + storeVat(halalas), language)}</b><small>{withVatAndBefore(halalas, language)}</small><em>{workingDays(speedDays(service, speed), language)}</em></>;
 }
 /** The two speeds side by side, to read, on the front's list: the total with VAT, then the price before it. The service's own page has them to choose from
- *  (SpeedChoice.tsx). */
+ *  (SpeedChoice.tsx). A service under its final check shows no price and no days, here as on its own card: we write them in its quote (quality, 2026-12-27). */
 export function ServiceSpeeds({ service, rows }: { service: StoreService; rows: NonNullable<Rows> }) {
   const { language } = useLanguage();
   const t = serviceWords(language);
+  if (underCheck(service.id)) return <span className="sv-ask-price">{t.checkAsk}</span>;
   return <span className="sv-speeds" data-service-price={service.id}>{SERVICE_SPEEDS.map(speed => {
     const halalas = speedHalalas(service, speed, rows);
     return <span key={speed} data-speed={speed}><span className="sv-speed-hd"><i>{t.speeds[speed]}</i><em>{workingDays(speedDays(service, speed), language)}</em></span><b>{storeMoney(halalas + storeVat(halalas), language)}</b><small>{withVatAndBefore(halalas, language)}</small></span>;
@@ -48,7 +49,9 @@ export function CheckBadge({ id }: { id: string }) {
   return underCheck(id) ? <span className="sv-state sv-check" data-state="check">{serviceWords(language).check}</span> : null;
 }
 
-const lowest = (services: readonly StoreService[], rows: NonNullable<Rows>) => Math.min(...services.map(service => serviceHalalas(service, rows)));
+/** The services whose price can be shown: not those under their final check. */
+export const pricedNow = (services: readonly StoreService[]) => services.filter(service => !underCheck(service.id));
+const lowest = (services: readonly StoreService[], rows: NonNullable<Rows>) => Math.min(...pricedNow(services).map(service => serviceHalalas(service, rows)));
 /** «from 228.85 with VAT, 199 before it»: the total the buyer pays is the larger figure, as on the services' own pages. */
 export function FromPrice({ halalas, one = false, word }: { halalas: number; one?: boolean; word?: string }) {
   const { language } = useLanguage();
@@ -80,7 +83,7 @@ export function ServiceGroups({ except }: { except?: ServiceGroupId }) {
               <span className="sv-group-text">
                 <strong>{group.title[language]}</strong>
                 <span>{group.line[language]}</span>
-                {ai ? <span className="sv-from sv-states">{AI_STATES.map(state => <span key={state} data-state={state}>{AI_SERVICES.filter(service => service.state === state).length} {t.byState[state]}</span>)}</span> : <span className="sv-from"><span className="sv-count">{t.count(services.length)}<i>{language === "en" ? ", " : "، "}</i></span><FromPrice halalas={lowest(services, rows)} one={services.length === 1} word={t.price} /></span>}
+                {ai ? <span className="sv-from sv-states">{AI_STATES.map(state => <span key={state} data-state={state}>{AI_SERVICES.filter(service => service.state === state).length} {t.byState[state]}</span>)}</span> : <span className="sv-from"><span className="sv-count">{t.count(services.length)}<i>{language === "en" ? ", " : "، "}</i></span>{pricedNow(services).length ? <FromPrice halalas={lowest(services, rows)} one={services.length === 1} word={t.price} /> : t.check}</span>}
               </span>
             </Link>
             {except ? null : (
