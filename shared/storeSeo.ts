@@ -124,7 +124,7 @@ export const STORE_SEO: Readonly<Record<string, SeoEntry>> = {
   },
   FOLLOW_UP_MANAGER: {
     title: { ar: "متابعة العملاء يومياً: من تكلم ولماذا | DASHIO", en: "Daily customer follow-up list with messages | DASHIO", ur: "گاہکوں کا روزانہ فالو اپ اور پیغامات | DASHIO" },
-    description: { ar: "يرتب عملاءك المفتوحين كل يوم: من تتابع أولاً وسبب ذلك، ورسالة مناسبة لكل مرحلة، ومتى تتوقف عن المتابعة.", en: "Puts your open customers in order each day: who to follow up first and why, a message for each stage, and when to stop.", ur: "ہر روز آپ کے کھلے گاہکوں کو ترتیب دیتا ہے: پہلے کس سے بات کریں اور کیوں، ہر مرحلے کا پیغام، اور کب رکنا ہے۔" },
+    description: { ar: "يخبرك كل صباح بمن سأل ولم يشترِ: من تراسل اليوم ولماذا، والرسالة جاهزة، ومتى تتوقف، وحساب الشهر بالأسماء.", en: "Each morning, the people who asked and did not buy: who to write to today and why, the message ready, when to stop, and the month by name.", ur: "ہر صبح وہ لوگ جنہوں نے پوچھا اور خریدا نہیں: آج کس کو لکھیں اور کیوں، پیغام تیار، کب رکنا ہے، اور مہینے کا حساب ناموں کے ساتھ۔" },
   },
   RECRUITMENT_ASSISTANT: {
     title: { ar: "ترتيب المتقدمين للوظيفة بحسب الشروط | DASHIO", en: "Rank job applicants by your own needs | DASHIO", ur: "امیدواروں کی ترتیب آپ کی شرائط پر | DASHIO" },
