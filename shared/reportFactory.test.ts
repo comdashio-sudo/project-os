@@ -29,6 +29,8 @@ describe("report factory", () => {
       for (const g of rep.now.groups) expect(g.reduce((t: number, x: any) => t + x.s[0] - x.was.s[0], 0)).toBe(rep.now.s[0] - rep.now.was.s[0]);
       const shut = G.close({ ...book, set: taught }, job, X.today, {}); expect(JSON.stringify(shut.closed.slice(0, 2))).toBe(before); expect(() => G.close(shut, job, X.today, {})).toThrow("closed"); expect(G.sort(shut, o.lines, X.today).again).toBe("2026-03");
       const words = W.blocks(rep, taught, { lang: l, title: "T", issued: X.today, left: o.left, file: "f.xlsx", cur: "SAR" }), make = () => [F.word(words, { lang: l, foot: "T" }), F.book({ rep, lines: job.lines, prev: rep.prev.lines, set: taught, lang: l, title: "T" })].map(b => Buffer.from(b).toString("base64")); expect(make()).toEqual(make());
+      const [key, by] = ["figures", "group"].map(as => words.find((b: any) => b.as === as)), chart = words.find((b: any) => b.t === "chart"); expect(key.rows.map((r: any) => r[0])).toEqual(rep.w.map((c: any) => c.label)); // a count of lines is no figure of the shop's
+      expect(by.head.at(-1)).toBe(l === "en" ? "Quantity (March)" : "الكمية (مارس)"); expect(chart.vals).toEqual(rep.series.map((x: any) => x.s[0] / K)); expect(F.bars({ ...chart, ar: l === "ar" })).toContain('<c:showVal val="1"/>');
     }
   });
   it("names: spaces, case and letter forms are one name; a mark that can tell two apart keeps them apart", () => {
