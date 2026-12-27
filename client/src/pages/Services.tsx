@@ -190,6 +190,8 @@ export default function Services() {
           <LeadServices />
           <h2 className="sv-all">{words.everything}</h2>
           <ServiceGroups />
+          <h2 className="sv-all">{words.soonTitle}</h2>
+          <LeadServices soon />
         </div></section>
       )}
       <HowAndTerms />

@@ -5,7 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { SERVICE_WAYS, wayTool } from "@shared/storeServiceWays";
 import { DELIVERIES } from "@shared/storeDeliveries";
-import { AI_SERVICES, aiServicePath, LEAD_SERVICES, SERVICE_GROUPS, STORE_SERVICES, serviceAnchor, servicePath, servicesOf } from "@shared/storeServices";
+import { AI_SERVICES, aiServicePath, LEAD_SERVICES, LEAD_SOON, SERVICE_GROUPS, STORE_SERVICES, serviceAnchor, servicePath, servicesOf } from "@shared/storeServices";
 
 const state = vi.hoisted(() => ({ language: "ar" as "ar" | "en" | "ur", group: undefined as string | undefined, items: [] as unknown[], mutate: vi.fn(), isSuccess: false, error: null as null | { message: string } }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: state.language, isArabic: state.language === "ar" }) }));
@@ -95,18 +95,20 @@ describe("the services on the store's front (owner, 2026-12-24 «جهّز قسم
     expect(container.querySelector('[data-cta="order-service"]')?.getAttribute("href")).toBe("/services#order");
   });
 
-  it("leads with the owner's six and the CV before the groups: what can be ordered today first with its lowest price, the others in development with no price (2026-12-26)", () => {
+  it("leads with only what can be ordered now, each on its own page; what is in development stands under the groups with no price (2026-12-27)", () => {
     for (const page of [<ServicesSection key="front" />, <Services key="page" />]) {
       const { container } = render(page);
       const five = Array.from(container.querySelectorAll("a[data-lead]"));
-      expect(five.map(link => link.getAttribute("data-lead"))).toEqual(["documents", "automation", "dashboards", "ad-videos", "presentations", "product-pictures", "cv"]);
-      expect(five.map(link => link.getAttribute("href"))).toEqual(LEAD_SERVICES.map(lead => lead.path));
-      ["199", "419", "559"].forEach((price, index) => expect(five[index].textContent, String(index)).toContain(price));
+      expect(five.map(link => link.getAttribute("data-lead"))).toEqual(["documents", "automation", "dashboards", "branch-closing", "ad-videos", "presentations", "product-pictures", "cv"]);
+      expect(five.map(link => link.getAttribute("href"))).toEqual([...LEAD_SERVICES, ...LEAD_SOON].map(lead => lead.path));
+      ["199", "419", "839", "1,119"].forEach((price, index) => expect(five[index].textContent, String(index)).toContain(price));
       // each price beside its total with VAT, on the cards and on every group (live check, 2026-12-25: they said «before VAT» and no total)
-      ["228.85", "481.85", "642.85"].forEach((total, index) => { const price = five[index].querySelector(".sv-from")!; expect(price.textContent, String(index)).toContain(total); expect(price.querySelector("small")?.textContent, String(index)).not.toContain(total); }); // the total is the larger figure
+      ["228.85", "481.85", "964.85", "1,286.85"].forEach((total, index) => { const price = five[index].querySelector(".sv-from")!; expect(price.textContent, String(index)).toContain(total); expect(price.querySelector("small")?.textContent, String(index)).not.toContain(total); }); // the total is the larger figure
       for (const card of Array.from(container.querySelectorAll('article[data-service-group]:not([data-service-group="ai"]) .sv-from'))) expect(card.querySelector("small")?.textContent).toMatch(/شامل الضريبة، و[\u2066-\u2069]*\d.*قبلها/);
-      for (const link of five.slice(3)) { expect(link.textContent).toContain("قيد التطوير"); expect(link.textContent).not.toMatch(/ريال|\d/); }
-      expect(five[6].compareDocumentPosition(container.querySelector("article[data-service-group]")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      for (const link of five.slice(4)) { expect(link.textContent).toContain("قيد التطوير"); expect(link.textContent).not.toMatch(/ريال|\d/); }
+      const groups = Array.from(container.querySelectorAll("article[data-service-group]"));
+      expect(five[3].compareDocumentPosition(groups[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(five[4].compareDocumentPosition(groups[groups.length - 1]) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
       cleanup();
     }
   });

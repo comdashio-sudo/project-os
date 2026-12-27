@@ -77,7 +77,8 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
   // the store's front has its own cards since 26 Dec 2026 (StoreFront.tsx), so the full list is counted on its page
   const links = await page.locator("a[data-service]").evaluateAll(all => all.map(link => link.getAttribute("href")));
   if (links.length !== 22) fail(at("all"), `${links.length} services on the list, not 22`);
-  if ((await page.locator("a[data-lead]").count()) !== 7) fail(at("all"), "not seven leading services");
+  if ((await page.locator("a[data-lead]").count()) !== 8) fail(at("all"), "not eight leading services");
+  if ((await page.locator(".sv-lead:not([data-soon]) .sv-state").count()) !== 0) fail(at("all"), "a service in development among the first ones");
   const speeds = await page.locator("a[data-service] [data-speed]").count(), ai = await page.locator("a[data-ai-service] .sv-state").count();
   if (speeds !== 44 || ai !== 12) fail(at("all"), `${speeds} speeds and ${ai} AI states on the list, not 44 and 12`);
   for (const [index, group] of GROUPS.entries()) {

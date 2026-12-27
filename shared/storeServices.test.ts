@@ -3,7 +3,7 @@ import { DRAWN_PAGES } from "../scripts/lib/storePages.mjs";
 import { SEO_LANGUAGES } from "./storeSeo";
 import { SERVICE_PAGE_SEO } from "./storeServiceSeo";
 import { AI_PAGES, GROUP_PAGES, SERVICE_PAGES } from "./storeServicePages";
-import { AI_SERVICES, aiServicePath, LEAD_SERVICES, SAMPLE_PAGE_PATHS, SAMPLE_PATHS, SERVICE_GROUPS, SERVICES_PATH, STORE_SERVICES, serviceAnchor, serviceById, serviceGroupPath, serviceHalalas, servicePath, servicesOf, speedDays, speedHalalas, UNDER_CHECK, urgentHalalas, workingDays } from "./storeServices";
+import { AI_SERVICES, aiServicePath, LEAD_SERVICES, LEAD_SOON, SAMPLE_PAGE_PATHS, SAMPLE_PATHS, SERVICE_GROUPS, SERVICES_PATH, STORE_SERVICES, serviceAnchor, serviceById, serviceGroupPath, serviceHalalas, servicePath, servicesOf, speedDays, speedHalalas, UNDER_CHECK, urgentHalalas, workingDays } from "./storeServices";
 
 // the owner's approved table (2026-12-21 «اعتمد الأسعار» and «559 موافق», 2026-12-22 «اعتمدها كلها»): riyals before VAT and working days. A change here is his word.
 const APPROVED: Record<string, [number, number]> = {
@@ -85,19 +85,20 @@ describe("the done-for-you services (owner, 2026-12-24)", () => {
 
   it("the services it leads with point to real places, their prices to priced services, and general groups come before the engineering ones (owner, 2026-12-25)", () => {
     const places = [...SAMPLE_PAGE_PATHS, ...SERVICE_GROUPS.map(item => serviceGroupPath(item.id)), ...STORE_SERVICES.map(servicePath), ...AI_SERVICES.map(aiServicePath)];
-    for (const lead of LEAD_SERVICES) {
+    for (const lead of [...LEAD_SERVICES, ...LEAD_SOON]) {
       expect(places, lead.id).toContain(lead.path);
-      expect(lead.path.startsWith(serviceGroupPath(lead.group)) || (lead.from ?? AI_SERVICES.map(item => item.id)).some(id => SAMPLE_PATHS[id] === lead.path), lead.id).toBe(true);
+      expect(lead.path.startsWith(serviceGroupPath(lead.group)) || SAMPLE_PAGE_PATHS.includes(lead.path), lead.id).toBe(true);
       for (const id of lead.from ?? []) expect(serviceById(id)?.group, id).toBe(lead.group);
       if (!lead.from) expect(AI_SERVICES.find(item => item.id === lead.ai)?.state, lead.id).toBeTruthy();
     }
-    // what can be ordered today stands before what cannot (owner, 2026-12-26: «الأقرب إلى البيع»)
-    const today = LEAD_SERVICES.map(lead => Boolean(lead.from)); expect(today).toEqual([...today].sort((a, b) => Number(b) - Number(a)));
+    // the first group holds only what can be ordered now, none of it under its final check; the other holds only what is in development
+    for (const lead of LEAD_SERVICES) { expect(lead.from?.length, lead.id).toBeTruthy(); for (const id of lead.from!) expect(UNDER_CHECK, id).not.toContain(id); }
+    for (const lead of LEAD_SOON) { expect(lead.from, lead.id).toBeUndefined(); expect(AI_SERVICES.find(item => item.id === lead.ai)?.state, lead.id).toBe("soon"); }
     expect(SERVICE_GROUPS.map(item => item.id)).toEqual(["automation", "data", "dashboards", "ai", "planning", "cost", "real-estate"]);
   });
 
   it("NEGATIVE: no person, account, bank detail, rating or client count in any word, and no digits other than 0-9", () => {
-    const all = words([SERVICE_GROUPS, LEAD_SERVICES.map(item => [item.name, item.line]), STORE_SERVICES.map(item => item.name), AI_SERVICES.map(item => item.name), GROUP_PAGES, SERVICE_PAGES, AI_PAGES]).join("\n");
+    const all = words([SERVICE_GROUPS, [...LEAD_SERVICES, ...LEAD_SOON].map(item => [item.name, item.line]), STORE_SERVICES.map(item => item.name), AI_SERVICES.map(item => item.name), GROUP_PAGES, SERVICE_PAGES, AI_PAGES]).join("\n");
     expect(all).not.toMatch(/linkedin|@|https?:|\bSA\d{2}|IBAN|آيبان|\+?966|05\d{8}/i);
     expect(all).not.toMatch(/عميل راضٍ|تقييم \d|happy clients|\d+ clients|we guarantee|نضمن/i);
     expect(all).not.toMatch(/[٠-٩۰-۹]/);
