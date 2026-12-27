@@ -70,6 +70,11 @@ try {
   g.state.props.AP_ENGINE_URL = url; g.state.props.AP_ENGINE_SECRET = secret;
   const send = (list: typeof day1) => { for (const [id, name, bytes, type] of list) g.deliver({ from: "synthetic@example.test", subject: id, attachments: [[name, bytes, type]], labelName: "DASHIO Autopilot" }); ctx.apRunNow(); };
   send(day1); send(day2);
+  // EXTRA_DIGITS=1 (not in the frozen set): invoice 1003 again in Latin digits (a duplicate of D1-03, printed in Arabic digits), and a different invoice 1013 in Arabic digits
+  if (process.env.EXTRA_DIGITS === "1") send([
+    ["X-01", "inv-1003-latin.docx", await invoiceDocx(d1["D1-03"], "01/12/2026"), DOCX],
+    ["X-02", "inv-1013.docx", await invoiceDocx({ ...d1["D1-03"], number: "1013" }, "03/12/2026", true), DOCX],
+  ]);
   const ss = Object.values(g.state.sheets)[0] as any;
   const tab = (n: string) => ss.getSheetByName(n)?._rows ?? [];
   const out: Record<string, unknown> = {};

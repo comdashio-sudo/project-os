@@ -69,6 +69,7 @@ var AP_I18N = {
       hello: "السلام عليكم،", introReport: function (refs) { return "استلمنا " + refs + "، وقبل اعتماده نرجو مراجعة الملاحظات التالية:"; },
       introGeneric: "استلمنا رسالتكم، وقبل اعتماد البيانات نرجو مراجعة الملاحظات التالية:", closing: "نرجو إرسال النسخة المصححة أو تأكيد الأرقام، وشكراً لكم.",
       folderWir: "طلبات فحص", folderClaims: "مستخلصات", tplInvoice: "فاتورة ضريبية", tplWir: "طلب فحص", tplClaim: "مستخلص",
+      printedAs: function (x) { return "الرقم كما كُتب في الملف: " + x; },
       dupNotCounted: function (a, b, c) { return "مكررة: لم تُحسب مبالغها في مجموع السجل. في الملف: قبل الضريبة " + a + "، الضريبة " + b + "، الإجمالي " + c; },
       folderDaily: "تقارير يومية", folderInvoices: "فواتير", folderOther: "ملفات أخرى", folderNoProject: "عام",
       board: ["آخر تحديث", "ملفات وصلت اليوم", "منها مقروءة سليمة", "منها فيها أخطاء أو تحذيرات", "منها نسخ مكررة (لم تُكتب بياناتها)", "مسودات رد جاهزة اليوم (لم تُرسل)", "كل الملفات منذ البدء", "ما يحتاجك الآن"],
@@ -130,6 +131,7 @@ var AP_I18N = {
       hello: "Hello,", introReport: function (refs) { return "We received " + refs + ". Before we approve it, please review the following:"; },
       introGeneric: "We received your message. Before we approve the data, please review the following:", closing: "Please send a corrected copy or confirm the figures. Thank you.",
       folderWir: "Inspection requests", folderClaims: "Payment claims", tplInvoice: "Tax invoice", tplWir: "Inspection request", tplClaim: "Payment claim",
+      printedAs: function (x) { return "Number as printed in the file: " + x; },
       dupNotCounted: function (a, b, c) { return "Duplicate: its amounts are left out of the register total. In the file: subtotal " + a + ", VAT " + b + ", total " + c; },
       folderDaily: "Daily reports", folderInvoices: "Invoices", folderOther: "Other files", folderNoProject: "General",
       board: ["Last updated", "Files received today", "Read clean", "With errors or warnings", "Copies of earlier files (data not written)", "Reply drafts ready today (not sent)", "All files since the start", "What needs you now"],
@@ -278,6 +280,11 @@ var AP_MAX_BYTES = 10 * 1024 * 1024;
 function apText_(v) { return v == null ? "" : String(v); }
 /** A value Sheets must keep as text (leading zeros, ids, hashes): written with a leading apostrophe. */
 function apKeep_(v) { return v == null || v === "" ? "" : "'" + String(v); }
+/** Arabic-Indic and Persian digits to Latin, and ٬ ٫ between digits to , . — so the sheet's own search, filter and sort find «١٠٠٣» as 1003. */
+function apLatinDigits_(v) {
+  return String(v).replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); }).replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06f0); })
+    .replace(/(\d)٬(?=\d)/g, "$1,").replace(/(\d)٫(?=\d)/g, "$1.");
+}
 function apNum_(v) { var n = ZDE.num(v); return n == null ? apText_(v) : n; }
 
 /** The keys already in the ledger: "messageId|sha256" (this file in this message) and "sha256" (this file in any message). */
@@ -408,8 +415,12 @@ function apRun(env, cfg) {
       if (engine) {
         var regTab = AP_REGISTERS[engineKind];
         if (!data[regTab]) data[regTab] = [];
-        var regRow = apRegisterFields_(regTab).map(function (k) { var v = engine.fields ? engine.fields[k] : null; return v == null ? "" : typeof v === "number" ? v : apKeep_(v); });
+        var printed = {};
+        var regRow = apRegisterFields_(regTab).map(function (k) { var v = engine.fields ? engine.fields[k] : null; if (v == null) return ""; if (typeof v === "number") return v; var l = apLatinDigits_(v); if (l !== String(v)) printed[k] = String(v); return apKeep_(l); });
         var regAlerts = an.issues.map(apIssueText_);
+        // the number as printed stays readable next to it, in the row's alerts
+        var firstKey = apRegisterFields_(regTab)[0];
+        if (printed[firstKey]) regAlerts.push(AP_T.printedAs(printed[firstKey]));
         // an invoice the register already holds (same number and seller) keeps its row and its alert, but its amounts move into the alert, so a
         // total of the register's money columns counts that invoice once (owner's yes, 2026-12-26: 459,000 had been summed for 344,000)
         if (engineKind === "invoice" && (engine.history || []).some(function (h) { return h.code === "DUPLICATE_INVOICE"; })) {

@@ -471,6 +471,19 @@ test("step 3: the same invoice twice in ONE email (a PDF and a re-saved copy): t
   assert.equal(dup.length, 1); assert.equal(dup[0][3], "خطأ"); assert.match(dup[0][7], /سجل الفواتير 2/);
 });
 
+test("step 3: an invoice printed in Arabic-Indic digits is saved in Latin digits (so the sheet's search finds it), with the printed number kept in the row's alerts", () => {
+  const engine = () => ({ status: 200, body: { code: "PROJECT_OS_ENGINE_READ", engine: "1.0.0", kind: "invoice", read: true,
+    fields: { invoiceNo: "١٠٠٣", date: "٠١/١٢/٢٠٢٦", seller: "مؤسسة الضوء، للكهرباء", vatNumber: "٣٢٠٠٠٠٠٠٠٠٠٠٠٢٣", subtotal: 40000, vat: 6000, total: 46000 },
+    document: { fields: [], checks: [], needsReview: 0 }, preview: null, history: [] } });
+  const g = makeGas({ engine }); const ctx = g.load(code); ctx.apSetup();
+  ctx.apSetEngine("https://dashio.example/api/engine/documents/read", "test-engine-secret-123");
+  g.deliver({ from: "ap@example.test", subject: "invoice", attachments: [["inv-ar.pdf", new Uint8Array([37, 80, 68, 70]), PDF]], labelName: "DASHIO Autopilot" });
+  ctx.apRunNow();
+  const row = body(g, "سجل الفواتير")[0];
+  assert.deepEqual(row.slice(0, 7), ["'1003", "'01/12/2026", "'مؤسسة الضوء، للكهرباء", "'320000000000023", 40000, 6000, 46000], "digits are Latin; the Arabic comma in a name stays");
+  assert.match(row[8], /الرقم كما كُتب في الملف: ١٠٠٣/);
+});
+
 test("step 3: when the engine does not answer, the file is still filed and logged with a warning, and nothing goes to a register; without the engine nothing is sent anywhere", () => {
   const calls = []; const g = makeGas({ engine: req => { calls.push(req); return { status: 500, body: { code: "PROJECT_OS_ENGINE_FAILED" } }; } }); const ctx = g.load(code); ctx.apSetup();
   ctx.apSetEngine("https://dashio.example/api/engine/documents/read", "test-engine-secret-123");
