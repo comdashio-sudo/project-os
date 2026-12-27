@@ -127,12 +127,18 @@ function Assistant() {
   const [free, setFree] = useState(false); // the order form stands on the free sample
   const [speed, setSpeed] = useState<ServiceSpeed>("normal");
   const [round, setRound] = useState(0); // a new talk starts its forms empty
-  const step = useRef<HTMLDivElement>(null), order = useRef<HTMLDivElement>(null);
+  const step = useRef<HTMLDivElement>(null), order = useRef<HTMLDivElement>(null), answered = useRef(false);
   useDropFirstPaint();
   useEffect(() => { const before = document.title; document.title = `${t.title} | DASHIO`; return () => { document.title = before; }; }, [t.title]);
   usePageSeo(language, ASSISTANT_PATH);
   // the next question comes to the middle of the screen, where the visitor's thumb already is, and a result opens at its name and price; never on the first draw
-  useEffect(() => { if (turns.length) step.current?.scrollIntoView?.({ block: step.current.querySelector("[data-result]") ? "start" : "center" }); }, [turns.length]);
+  // an answer to a common question comes to the middle itself: it stands above the card, and would stay out of sight (seen live 2026-12-27)
+  useEffect(() => {
+    if (!turns.length) return;
+    if (answered.current) step.current?.parentElement?.querySelector(".sa-turn:last-child")?.scrollIntoView?.({ block: "center" });
+    else step.current?.scrollIntoView?.({ block: step.current.querySelector("[data-result]") ? "start" : "center" });
+    answered.current = false;
+  }, [turns.length]);
   useEffect(() => { if (ordering || free) order.current?.scrollIntoView?.({ block: "start" }); }, [ordering, free]);
 
   const nameOf = (target: Target): string => target.kind === "company" ? t.company
@@ -153,7 +159,7 @@ function Assistant() {
   const answer = (id: FaqId) => {
     const said: Turn[] = [{ who: "you", text: t.asks[id] }, { who: "me", text: id === "free" && freeOpen ? [FREE_SAMPLE.name[language], ...FREE_SAMPLE_TERMS[language]].join("\n") : t.say[id] }];
     if (TO_US.includes(id)) go(describe(talk), said);
-    else { setGuess(null); setTurns([...turns, ...said]); }
+    else { answered.current = true; setGuess(null); setTurns([...turns, ...said]); }
   };
   const hear = (raw: string) => {
     const words = raw.trim().slice(0, 300);
@@ -252,7 +258,7 @@ function Result({ line, rows, job, sample, ordering, onOrder, onInstead }: { job
       {line.condition ? <p className="sv-condition">{line.condition[language]}</p> : null}
       <div className="sl-ctas">
         {line.kind === "tool" ? <Link href={line.path} className="sl-btn sl-btn-main" data-cta="assistant-tool">{line.state === "example" ? t.seeExample : t.openTool}</Link>
-          : line.kind === "ai" && line.state === "order" ? <a href={`${line.path}#order`} className="sl-btn sl-btn-main" data-cta="assistant-flat">{t.order}</a> /* its own page holds its form, with the two choices */
+          : line.kind === "ai" && line.state === "order" ? <a href={`${line.path}?from=assistant#order`} className="sl-btn sl-btn-main" data-cta="assistant-flat">{t.order}</a> /* its own page holds its form, with the two choices */
           : ordering ? null : <button type="button" className={`sl-btn ${line.state === "soon" && instead ? "sl-btn-ghost" : "sl-btn-main"}`} data-cta="assistant-order" onClick={onOrder}>{line.state === "soon" ? t.tell : line.checking ? checks.checkAsk : t.order}</button>}
         {line.kind === "tool" || line.state === "soon" ? null : <a href={line.sample ?? line.path} target="_blank" rel="noopener" className="sl-btn sl-btn-ghost" data-cta="assistant-sample">{line.sample ? t.sample : t.page}</a>}
       </div>

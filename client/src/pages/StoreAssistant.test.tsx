@@ -139,6 +139,22 @@ describe("the store's automatic sales assistant (owner, 2026-12-26)", () => {
     expect(box.querySelector<HTMLInputElement>('[data-section="order"] input[autocomplete=name]')?.value).toBe("أحمد");
   });
 
+  it("an answer to a common question is brought into view, above the card it stands over (seen live 2026-12-27: it stayed out of sight)", () => {
+    const seen: Element[] = [], before = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function (this: Element) { seen.push(this); };
+    try {
+      const box = open();
+      tap(box, "docs");
+      answerAll(box);
+      expect(seen.at(-1)?.className).toBe("sa-step"); // a result opens at its name and price
+      tap(box, "faq-pay");
+      expect(seen.at(-1)?.textContent).toContain("تدفع بتحويل بنكي");
+      fireEvent.click(box.querySelector('[data-cta="assistant-again"]')!);
+      tap(box, "docs");
+      expect(seen.at(-1)?.className).toBe("sa-step"); // the next question again, not the last answer
+    } finally { Element.prototype.scrollIntoView = before; }
+  });
+
   // the independent release test of 2026-12-27 (84 messages): in these eleven a service under its final check was offered as ready to order
   it.each(([
     ["كم سعر جدول بريمافيرا P6 لمشروع فيلا؟", ["build", "300", "plain"], "P6_SMALL"], ["ابي مراجعة الجدول الزمني قبل ما اقدمه للاستشاري", [], "SCHEDULE_CHECK"],
@@ -218,7 +234,7 @@ describe("the store's automatic sales assistant (owner, 2026-12-26)", () => {
     say(box, "أبي فيديو إعلاني لمطعمي");
     expect(result(box)?.dataset.result).toBe("order"); expect(result(box)?.textContent).not.toContain("قيد التطوير");
     expect(Array.from(result(box)!.querySelectorAll("[data-flat] b")).map(price => price.textContent?.replace(/\D/g, ""))).toEqual(["99", "249"]);
-    expect(box.querySelector('[data-cta="assistant-flat"]')?.getAttribute("href")).toBe("/services/video-ad#order");
+    expect(box.querySelector('[data-cta="assistant-flat"]')?.getAttribute("href")).toBe("/services/video-ad?from=assistant#order"); // its order then says it came through the assistant (ServiceOrderForm)
   });
 
   it("a link from a ready reply opens on its need, and starting again clears everything", () => {
