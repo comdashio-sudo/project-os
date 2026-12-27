@@ -75,6 +75,6 @@ describe("documents to Excel, on its own page (owner, 2026-12-25)", () => {
 
   it("shows one whole order before and after, marked as made up, in the page's language", () => {
     const box = render(<ServiceDocuments />).container.querySelector('[data-section="before-after"]')!;
-    expect(box.querySelector("img")?.getAttribute("src")).toBe("/store/samples/before-after/documents-ar.webp"); expect(box.textContent).toContain("مختلقة"); expect(box.textContent).toContain("645");
+    expect(box.querySelector("img")).toBeNull(); expect(box.querySelector("[data-scene=docs-match]")).toBeTruthy(); expect(box.textContent).toContain("مختلق"); expect(box.textContent).toContain("106,476.50");
   });
 });
