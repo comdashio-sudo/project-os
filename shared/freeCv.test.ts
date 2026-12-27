@@ -73,7 +73,7 @@ describe("the free CV: the page", () => {
   });
 
   it("says it is free on the title and the download, links to the store, and keeps DASHIO's name out of the visitor's own file (owner, 2026-12-27)", () => {
-    const html = read("index.html"), app = read("app.js"); expect(html).toMatch(/<h1[^>]*>[^<]*مجاناً/); expect(app).toContain("take: 'نزّلها مجاناً (Word أو PDF)'"); expect(app).toContain("take: 'Download it free (Word or PDF)'"); expect(html.match(/href="\/products"[^>]*data-cta="store/g)).toHaveLength(2);
+    const html = read("index.html"), app = read("app.js"); expect(html).toMatch(/<h1[^>]*>[^<]*مجاناً/); expect(app).toContain("take: 'نزّلها مجاناً'"); expect(app).toContain("take: 'Download it free'"); expect(html.match(/href="\/products"[^>]*data-cta="store/g)).toHaveLength(2);
     expect(Buffer.from(D.word({ cv, lang: "ar", color: "navy", room: 1, heads: sales.heads, order: sales.order })).toString("utf8")).not.toMatch(/dashio|داشيو|tasleem/i);
   });
 
