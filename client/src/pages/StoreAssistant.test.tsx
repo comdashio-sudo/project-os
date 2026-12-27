@@ -8,6 +8,7 @@ vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: s
 vi.mock("@/components/LanguageToggle", () => ({ LanguageToggle: () => <button type="button">Language</button> }));
 vi.mock("wouter", () => ({ Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a>, useParams: () => ({}), useLocation: () => ["/assistant", vi.fn()] }));
 vi.mock("@/lib/trpc", () => ({ trpc: { storeCommerce: { storefront: { useQuery: () => ({ data: { items: [], freeSample: state.freeSample }, isError: false }) }, lead: { useMutation: () => ({ mutate: (input: Record<string, unknown>) => { state.sent.push(input); }, isPending: false, isSuccess: false, error: null }) } } } }));
+vi.mock("@shared/assistantSwitch", () => ({ ASSISTANT_OPEN: true })); // the page itself, whatever the store shows today
 import StoreAssistant from "./StoreAssistant";
 
 beforeEach(() => { vi.useFakeTimers({ now: Date.parse("2026-12-27T09:00:00Z"), toFake: ["Date"] }); });
@@ -120,7 +121,7 @@ describe("the store's automatic sales assistant (owner, 2026-12-26)", () => {
     expect(result(box)?.querySelector('[data-state="check"]')?.textContent).toBe(english ? "Under final checks" : "في الفحص الأخير");
     expect(result(box)?.querySelector("[data-under-check]")).not.toBeNull();
     expect(box.querySelector('[data-cta="assistant-order"]')?.textContent).toBe(english ? "Ask for a quote" : "اطلب عرض سعر");
-    expect(result(box)?.textContent).not.toMatch(/اطلبها الآن|Order it now/);
+    expect(result(box)?.textContent).not.toMatch(/اطلبها الآن|Order it now|وصول الدفع|your payment/);
   });
 
   it("names the size their words give, not the smaller one", () => {

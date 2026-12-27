@@ -228,7 +228,7 @@ function Result({ line, rows, job, sample, ordering, onOrder, onInstead }: { job
     <article className="sa-card" data-result={line.state} data-item={line.id}>
       <p className="sa-fits">{line.state === "order" || line.state === "quote" ? t.yours : null}{line.kind === "ai" ? <StateBadge state={line.state === "quote" ? "quote" : "soon"} /> : null}<CheckBadge id={line.id} /></p>
       <h2>{line.name[language]}</h2>
-      {service ? <><div className="sv-speeds" data-price="">{SERVICE_SPEEDS.map(speed => <span key={speed} data-speed={speed}><SpeedFigures service={service} speed={speed} rows={rows} /></span>)}</div><p className="sl-fine">{t.clock}{job ? ` ${t.under(service.name[language])}` : null}</p></> : null}
+      {service ? <><div className="sv-speeds" data-price="">{SERVICE_SPEEDS.map(speed => <span key={speed} data-speed={speed}><SpeedFigures service={service} speed={speed} rows={rows} /></span>)}</div>{line.checking ? null : <p className="sl-fine">{t.clock}{job ? ` ${t.under(service.name[language])}` : null}</p>}</> : null}
       {line.checking ? <p data-under-check="">{checks.checkLine}</p> : null}
       {line.state === "quote" ? <p><b>{t.quote}</b> {line.because?.[language]}</p> : null}
       {line.state === "soon" ? <p>{t.soon} {line.because ? <><b>{t.waits}</b> {line.because[language]}</> : null}</p> : null}
