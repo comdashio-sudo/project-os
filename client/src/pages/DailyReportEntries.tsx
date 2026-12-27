@@ -21,23 +21,23 @@ const text = {
   ar: {
     title: "التقارير اليومية", intro: "كل تقرير يومي صفاً: أرقامه كما أُرسلت. انقر مرتين على رقم أو ملاحظة لتصحيحها. التقرير المُرسل لا يُكتب فوقه: يُضاف تصحيح بجانبه بأثر في السجل، ويظهر الرقم المصحَّح هنا وفي التقرير.",
     from: "من تاريخ", to: "إلى تاريخ", status: "حالة التقرير", all: "الكل", date: "التاريخ", number: "الرقم", by: "أعدّه", save: "حفظ", cancel: "إلغاء",
-    saved: "سُجّل التصحيح بجانب التقرير.", sent: "أُرسل", corrected: "مصحَّح", draft: "المسودة تُعدَّل من شاشة التقرير", locked: "غير مسموح", open: "فتح", none: "لا تقارير بهذه التصفية.", cut: "القائمة أطول من الحد: ضيّق التواريخ.",
+    saved: "سُجّل التصحيح بجانب التقرير.", sent: "أُرسل", corrected: "مصحَّح", draft: "لم يُرسل بعد: يُعدَّل من شاشة التقرير", locked: "غير مسموح", open: "فتح", none: "لا تقارير بهذه التصفية.", cut: "القائمة أطول من الحد: ضيّق التواريخ.",
     fields: { mainLabourCount: "عمالة رئيسية", subLabourCount: "عمالة مقاولين", workHours: "ساعات العمل", remainingDays: "الأيام المتبقية", dayProgressPercent: "إنجاز اليوم %", summary: "الملخص", obstacles: "المعوقات", recommendations: "التوصيات" },
-    statuses: { draft: "مسودة", submitted: "مُرسل", approved: "معتمد", rejected: "مرفوض" },
+    statuses: { draft: "مُدخل", submitted: "مُرسل", approved: "معتمد", rejected: "مرفوض" },
   },
   en: {
     title: "Daily reports", intro: "Each daily report in a row: its figures as sent. Double-click a figure or a note to correct it. A sent report is never written over: a correction is added beside it, traced in the log, and the corrected figure shows here and in the report.",
     from: "From", to: "To", status: "Report status", all: "All", date: "Date", number: "No.", by: "Prepared by", save: "Save", cancel: "Cancel",
-    saved: "The correction was recorded beside the report.", sent: "Sent", corrected: "Corrected", draft: "A draft is edited in the report screen", locked: "Not allowed", open: "Open", none: "No reports with this filter.", cut: "The list is longer than the limit: narrow the dates.",
+    saved: "The correction was recorded beside the report.", sent: "Sent", corrected: "Corrected", draft: "Not sent yet: edited in the report screen", locked: "Not allowed", open: "Open", none: "No reports with this filter.", cut: "The list is longer than the limit: narrow the dates.",
     fields: { mainLabourCount: "Main labour", subLabourCount: "Subcontractor labour", workHours: "Work hours", remainingDays: "Days remaining", dayProgressPercent: "Day progress %", summary: "Summary", obstacles: "Obstacles", recommendations: "Recommendations" },
-    statuses: { draft: "Draft", submitted: "Submitted", approved: "Approved", rejected: "Rejected" },
+    statuses: { draft: "Entered", submitted: "Submitted", approved: "Approved", rejected: "Rejected" },
   },
   ur: {
     title: "روزانہ رپورٹیں", intro: "ہر روزانہ رپورٹ ایک قطار میں: بھیجے گئے اعداد۔ درستی کے لیے کسی عدد یا نوٹ پر دو بار کلک کریں۔ بھیجی گئی رپورٹ پر کبھی اوور رائٹ نہیں ہوتا: اس کے ساتھ ایک درستی شامل ہوتی ہے، لاگ میں نشان کے ساتھ، اور درست عدد یہاں اور رپورٹ میں دکھتا ہے۔",
     from: "تاریخ سے", to: "تاریخ تک", status: "رپورٹ کی حالت", all: "سب", date: "تاریخ", number: "نمبر", by: "تیار کنندہ", save: "محفوظ", cancel: "منسوخ",
-    saved: "درستی رپورٹ کے ساتھ درج ہو گئی۔", sent: "بھیجا گیا", corrected: "درست شدہ", draft: "مسودہ رپورٹ اسکرین سے ترمیم ہوتا ہے", locked: "اجازت نہیں", open: "کھولیں", none: "اس فلٹر کے ساتھ کوئی رپورٹ نہیں۔", cut: "فہرست حد سے لمبی ہے: تاریخیں محدود کریں۔",
+    saved: "درستی رپورٹ کے ساتھ درج ہو گئی۔", sent: "بھیجا گیا", corrected: "درست شدہ", draft: "ابھی نہیں بھیجی گئی: رپورٹ اسکرین سے ترمیم ہوتی ہے", locked: "اجازت نہیں", open: "کھولیں", none: "اس فلٹر کے ساتھ کوئی رپورٹ نہیں۔", cut: "فہرست حد سے لمبی ہے: تاریخیں محدود کریں۔",
     fields: { mainLabourCount: "مرکزی مزدور", subLabourCount: "ذیلی ٹھیکیدار مزدور", workHours: "کام کے گھنٹے", remainingDays: "باقی دن", dayProgressPercent: "دن کی پیش رفت %", summary: "خلاصہ", obstacles: "رکاوٹیں", recommendations: "سفارشات" },
-    statuses: { draft: "مسودہ", submitted: "بھیجا گیا", approved: "منظور شدہ", rejected: "مسترد" },
+    statuses: { draft: "درج شدہ", submitted: "بھیجا گیا", approved: "منظور شدہ", rejected: "مسترد" },
   },
 };
 

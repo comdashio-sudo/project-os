@@ -136,8 +136,7 @@ try {
   const activitySelect = siteScreen.page.getByLabel("Activity");
   await choose(siteScreen.page, activitySelect, cell.def_id);
   await choose(siteScreen.page, siteScreen.page.getByLabel("Status after the work"), "COMPLETE");
-  await siteScreen.page.getByRole("button", { name: "Save draft" }).click();
-  await siteScreen.page.getByText("Draft saved").waitFor();
+  // owner 2026-12-27: one press saves and sends
   await siteScreen.page.getByRole("button", { name: "Send for approval" }).click();
   await siteScreen.page.getByText("The report was sent for approval").waitFor();
   await shot(siteScreen.page, "1a-site-report-sent-phone");

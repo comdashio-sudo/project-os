@@ -20,7 +20,7 @@ type Picked = { name: string; base64?: string; uploadKey?: string };
 const text = {
   ar: {
     open: "استيراد التقرير اليومي (Word / PDF)", title: "استيراد التقرير اليومي (Word / PDF)", hint: "ملف التقرير اليومي للموقع (Word أو PDF) حتى 20 ميجابايت. يُقرأ كل قسم منه إلى هذا التقرير بعد المعاينة.",
-    choose: "اختيار الملف", reading: "جارٍ قراءة الملف…", uploading: "جارٍ رفع الملف…", tooLarge: "الملف أكبر من 20 ميجابايت.", close: "إغلاق", needDraft: "تعذّر حفظ مسودة التقرير قبل الاستيراد. أكمل الحقول المطلوبة في الرأس ثم أعد المحاولة.", savingDraft: "جارٍ حفظ مسودة التقرير…",
+    choose: "اختيار الملف", reading: "جارٍ قراءة الملف…", uploading: "جارٍ رفع الملف…", tooLarge: "الملف أكبر من 20 ميجابايت.", close: "إغلاق", needDraft: "تعذّر حفظ التقرير قبل الاستيراد. أكمل الحقول المطلوبة في الرأس ثم أعد المحاولة.", savingDraft: "جارٍ حفظ التقرير…",
     fileDate: "تاريخ الملف", reportDate: "تاريخ التقرير", noDate: "لم يُعثر على تاريخ", dateDiffers: "التاريخ مختلف عن تاريخ التقرير.", acceptDate: (day: string) => `استورد إلى يوم التقرير المفتوح (${day})`,
     found: (n: number) => `أقسام وُجدت في الملف: ${n} من 10`, missing: "أقسام ليست في الملف", errors: "أخطاء تمنع الاستيراد", warnings: "تنبيهات",
     header: "الرأس", weather: "الطقس", temperature: "الحرارة", wind: "الرياح", workHours: "ساعات العمل", inFile: "في الملف", toField: "في الحقل", rule: { option: "يطابق أحد خيارات الحقل", notes: "لا يطابق خيارًا: يُكتب في ملاحظات الملخص", max: "مدى: تُؤخذ القيمة العليا، والمدى في الملاحظات", value: "القيمة كما هي", length: "طول الدوام بالساعات، والنص في الملاحظات", empty: "فارغ" } as Record<string, string>,
@@ -40,7 +40,7 @@ const text = {
   },
   en: {
     open: "Import the daily report (Word / PDF)", title: "Import the daily report (Word / PDF)", hint: "The site's daily report file (Word or PDF), up to 20 MB. After the preview each of its sections is read into this report.",
-    choose: "Choose the file", reading: "Reading the file…", uploading: "Uploading the file…", tooLarge: "The file is larger than 20 MB.", close: "Close", needDraft: "The report draft could not be saved before the import. Complete the header's required fields and try again.", savingDraft: "Saving the report draft…",
+    choose: "Choose the file", reading: "Reading the file…", uploading: "Uploading the file…", tooLarge: "The file is larger than 20 MB.", close: "Close", needDraft: "The report could not be saved before the import. Complete the header's required fields and try again.", savingDraft: "Saving the report…",
     fileDate: "File date", reportDate: "Report date", noDate: "No date found", dateDiffers: "The date differs from the report's date.", acceptDate: (day: string) => `Import into the open report's day (${day})`,
     found: (n: number) => `Sections found in the file: ${n} of 10`, missing: "Sections not in the file", errors: "Errors that stop the import", warnings: "Warnings",
     header: "Header", weather: "Weather", temperature: "Temperature", wind: "Wind", workHours: "Working hours", inFile: "In the file", toField: "In the field", rule: { option: "Matches one of the field's options", notes: "Matches no option: written in the summary's notes", max: "A range: the highest value is taken, the range goes to the notes", value: "The value as written", length: "The day's length in hours; the text goes to the notes", empty: "Empty" } as Record<string, string>,
@@ -60,7 +60,7 @@ const text = {
   },
   ur: {
     open: "روزانہ رپورٹ درآمد کریں (Word / PDF)", title: "روزانہ رپورٹ درآمد کریں (Word / PDF)", hint: "سائٹ کی روزانہ رپورٹ کی فائل (Word یا PDF)، 20 MB تک۔ پیش منظر کے بعد اس کا ہر حصہ اس رپورٹ میں پڑھا جاتا ہے۔",
-    choose: "فائل منتخب کریں", reading: "فائل پڑھی جا رہی ہے…", uploading: "فائل اپ لوڈ ہو رہی ہے…", tooLarge: "فائل 20 MB سے بڑی ہے۔", close: "بند کریں", needDraft: "درآمد سے پہلے رپورٹ کا مسودہ محفوظ نہ ہو سکا۔ ہیڈر کے لازمی خانے مکمل کر کے دوبارہ کوشش کریں۔", savingDraft: "رپورٹ کا مسودہ محفوظ ہو رہا ہے…",
+    choose: "فائل منتخب کریں", reading: "فائل پڑھی جا رہی ہے…", uploading: "فائل اپ لوڈ ہو رہی ہے…", tooLarge: "فائل 20 MB سے بڑی ہے۔", close: "بند کریں", needDraft: "درآمد سے پہلے رپورٹ محفوظ نہ ہو سکی۔ ہیڈر کے لازمی خانے مکمل کر کے دوبارہ کوشش کریں۔", savingDraft: "رپورٹ محفوظ ہو رہی ہے…",
     fileDate: "فائل کی تاریخ", reportDate: "رپورٹ کی تاریخ", noDate: "کوئی تاریخ نہیں ملی", dateDiffers: "تاریخ رپورٹ کی تاریخ سے مختلف ہے۔", acceptDate: (day: string) => `کھلی رپورٹ کے دن (${day}) میں درآمد کریں`,
     found: (n: number) => `فائل میں ملنے والے حصے: 10 میں سے ${n}`, missing: "وہ حصے جو فائل میں نہیں", errors: "درآمد روکنے والی غلطیاں", warnings: "تنبیہات",
     header: "ہیڈر", weather: "موسم", temperature: "درجۂ حرارت", wind: "ہوا", workHours: "کام کے گھنٹے", inFile: "فائل میں", toField: "خانے میں", rule: { option: "خانے کے کسی انتخاب سے ملتا ہے", notes: "کسی انتخاب سے نہیں ملتا: خلاصے کے نوٹس میں لکھا جاتا ہے", max: "حد: سب سے زیادہ قدر لی جاتی ہے، حد نوٹس میں", value: "قدر جیسی لکھی گئی", length: "دن کی لمبائی گھنٹوں میں؛ متن نوٹس میں", empty: "خالی" } as Record<string, string>,

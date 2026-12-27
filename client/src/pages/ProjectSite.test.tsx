@@ -41,7 +41,7 @@ describe("ProjectSite (Q-36 2 b)", () => {
     render(<ProjectSite />);
     expect(document.querySelector("h1")!.textContent).toBe("Site and execution");
     expect(card("dailyReport")!.querySelector("a")!.getAttribute("href")).toBe("/m/t/p/report");
-    expect(card("dailyReport")!.textContent).toContain("Today's report: Awaiting approval");
+    expect(card("dailyReport")!.textContent).toContain("Today's report: Sent");
     expect(card("dailyReport")!.textContent).toContain("2 reports awaiting approval");
     expect(card("progress")!.querySelector("a")!.getAttribute("href")).toBe("/m/t/p/progress");
     expect(card("progress")!.textContent).toContain("3 activities in the weights table");

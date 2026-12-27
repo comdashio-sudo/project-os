@@ -43,7 +43,7 @@ describe("SectionOnlyReport (Q-12)", () => {
   it("the HSE engineer sees the safety section of the open report, and saves it alone", () => {
     render(<SectionOnlyReport {...at} access={{ see: ["hse"], edit: ["hse"], whole: false }} />);
     // only open reports are offered to a writer
-    expect(within(screen.getByLabelText("The day's report")).getAllByRole("option").map(option => option.textContent)).toEqual([expect.stringContaining("Draft")]);
+    expect(within(screen.getByLabelText("The day's report")).getAllByRole("option").map(option => option.textContent)).toEqual([expect.stringContaining("Entered")]);
     expect(screen.getByText("Safety (HSE)")).toBeTruthy();
     expect(screen.queryByText("Materials received and inspections")).toBeNull();
     expect(screen.queryByText("The whole report")).toBeNull();
