@@ -17,14 +17,15 @@ const sent = (service: string, language: "ar" | "en" | "ur") => {
   const { container } = render(<ServiceOrderForm service={service} onService={vi.fn()} speed="normal" onSpeed={vi.fn()} />);
   return container.querySelector<HTMLElement>('[data-order="sent"]')!;
 };
-const PRICE = /(ريال|SAR|ریال)/, DAYS = /أيام عمل|أيام العمل|working day|کاروباری دن|\(\d\)/, PAY = /بتحويل بنكي|bank transfer|بینک ٹرانسفر/;
+const PRICE = /(ريال|SAR|ریال)/, DAYS = /(يوم|أيام|يومي) عمل|working day|business day|کاروباری/, PAY = /بتحويل بنكي|bank transfer|بینک ٹرانسفر/;
 
 describe("the screen after an order is sent", () => {
   it.each(UNDER_CHECK)("%s, under its final check: its name and state, and no price, days or payment step", id => {
     for (const language of ["ar", "en", "ur"] as const) {
       const screen = sent(id, language);
       expect(screen.querySelector("[data-under-check]")?.textContent, language).toBe({ ar: "في الفحص الأخير", en: "Under final checks", ur: "آخری جانچ میں" }[language]);
-      for (const words of [PRICE, DAYS, PAY]) expect(screen.textContent, `${language} ${words}`).not.toMatch(words);
+      for (const words of [PRICE, PAY]) expect(screen.textContent, `${language} ${words}`).not.toMatch(words);
+      expect(screen.querySelector(".sv-chosen")?.textContent, language).not.toMatch(DAYS); // the time we answer in («one business day») stands above it, and stays
       cleanup();
     }
   });
@@ -32,6 +33,7 @@ describe("the screen after an order is sent", () => {
     const screen = sent(STORE_SERVICES.find(service => !underCheck(service.id))!.id, "ar");
     expect(screen.textContent).toMatch(PRICE);
     expect(screen.textContent).toMatch(PAY);
+    expect(screen.querySelector(".sv-chosen")?.textContent).toMatch(DAYS);
     expect(screen.querySelector("[data-under-check]")).toBeNull();
   });
 });
