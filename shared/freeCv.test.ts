@@ -4,6 +4,7 @@ import { createContext, runInContext } from "node:vm";
 import { describe, expect, it } from "vitest";
 import { FREE_CV, freeCvHtml, sitemapXml } from "../scripts/lib/storePages.mjs";
 
+const cvRatingFields = ["liked", "note", "profession", "cvLanguage", "design", "language"]; // server/storeLeads.ts cvRatingInput refuses any other
 const dir = "client/public/free/cv", read = (file: string) => readFileSync(`${dir}/${file}`, "utf8");
 type Pair = [string, string];
 type Blank = { type: "n" | "t" | "pick"; label: Pair; eg?: Pair; options?: { id: string; t: Pair }[]; unit?: string };
@@ -17,8 +18,8 @@ const cv = { name: ["ريم المثالي", "Reem Almithali"], role: ["بائع
 const sales = W.PROFESSIONS[0], order = (p: Profession, lang = "ar") => D.blocks({ cv, lang, heads: p.heads, order: p.order }).filter(b => b.k === "head").map(b => b.id);
 
 describe("the free CV: questions by profession", () => {
-  it("has five professions and one for any other job, each in two languages with its own questions", () => {
-    expect(W.PROFESSIONS.map(p => p.id)).toEqual(["sales", "teacher", "nurse", "accountant", "graduate", "other"]);
+  it("has eleven professions and one for any other job, each in two languages with its own questions", () => {
+    expect(W.PROFESSIONS.map(p => p.id)).toEqual(["sales", "teacher", "nurse", "accountant", "driver", "admin", "support", "food", "tech", "guard", "graduate", "other"]);
     for (const p of W.PROFESSIONS) {
       expect(p.ask.length, p.id).toBeGreaterThanOrEqual(5);
       expect([...p.order].sort(), p.id).toEqual(["courses", "skills", "study", "summary", "tongues", "work"]);
@@ -68,9 +69,12 @@ describe("the free CV: the Word file", () => {
 });
 
 describe("the free CV: the page", () => {
-  it("sends nothing anywhere and asks for nothing: no request, no sign-in, no follow", () => {
-    const app = read("app.js"), html = read("index.html");
-    for (const file of [app, read("words.js"), read("word.js")]) expect(file).not.toMatch(/\bfetch\(|XMLHttpRequest|sendBeacon|WebSocket|EventSource|\.innerHTML/);
+  it("sends nothing of the CV anywhere and asks for nothing: no sign-in, no follow; the one road out is the yes or no after the download", () => {
+    const app = read("app.js"), html = read("index.html"), road = /XMLHttpRequest|WebSocket|EventSource|\.innerHTML/;
+    for (const file of [read("words.js"), read("word.js")]) expect(file).not.toMatch(/\bfetch\(|sendBeacon/); for (const file of [app, read("words.js"), read("word.js")]) expect(file).not.toMatch(road);
+    expect(app.match(/\bfetch\(/g)).toHaveLength(1); expect(app.match(/\.sendBeacon\(/g)).toHaveLength(1); expect(app).toContain("fetch(RATE,"); expect(app).toContain(".sendBeacon(RATE, body)"); expect(app).toContain("var RATE = '/api/trpc/store.rateFreeCv'");
+    const body = app.match(/function rateBody\(\) \{.*\}/)![0]; expect(body.match(/\bS\.\w+/g)).toEqual(["S.ui"]); // the page's language, and nothing the visitor wrote in the CV
+    for (const field of cvRatingFields) expect(body).toContain(`${field}:`);
     expect(html + app).not.toMatch(/تابعنا|تابع حساب|follow us|sign up to|سجّل حساب/i); expect(html).not.toMatch(/<script(?![^>]*\ssrc=)/); // the store's policy runs no inline script
     expect(html).not.toMatch(/(?:src|href)="https?:\/\/(?!dashio\.tasleemsa\.com)/);
   });

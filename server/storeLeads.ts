@@ -257,7 +257,7 @@ export async function submitRating(raw: z.input<typeof ratingInput>, address: st
 // The answer, a short comment and three words about the choice made on the page: nothing from the CV is accepted, and an unknown field is refused (.strict()).
 // It goes by e-mail like the other ratings. The mail account's daily allowance is shared with the orders' own mails, so an instance sends a few a day at most and
 // answers the rest calmly without a mail; a count of every answer needs a table, which waits for the owner's word.
-export const CV_PROFESSIONS = ["sales", "teacher", "nurse", "accountant", "graduate", "other"] as const;
+export const CV_PROFESSIONS = ["sales", "teacher", "nurse", "accountant", "driver", "admin", "support", "food", "tech", "guard", "graduate", "other"] as const;
 export const cvRatingInput = z.object({
   liked: z.boolean(),
   note: z.string().trim().max(300).optional().default(""),
@@ -267,7 +267,7 @@ export const cvRatingInput = z.object({
   language: z.enum(["ar", "en"]).default("ar"),
   website: z.string().max(200).optional().default(""),
 }).strict();
-const CV_LABEL: Record<string, string> = { sales: "بائع", teacher: "معلم", nurse: "ممرض", accountant: "محاسب", graduate: "حديث تخرج", other: "مهنة أخرى", band: "فخم", classic: "كلاسيكي", soft: "هادئ", ar: "العربية", en: "الإنجليزية" };
+const CV_LABEL: Record<string, string> = { sales: "بائع", teacher: "معلم", nurse: "ممرض", accountant: "محاسب", driver: "سائق", admin: "إداري أو استقبال", support: "خدمة عملاء", food: "مطاعم ومقاهٍ", tech: "فني صيانة", guard: "حارس أمن", graduate: "حديث تخرج", other: "مهنة أخرى", band: "فخم", classic: "كلاسيكي", soft: "هادئ", ar: "العربية", en: "الإنجليزية" };
 const cvLimits = () => ({ perAddress: createRateLimiter({ windowMs: 60 * 60_000, max: 10 }), overall: createRateLimiter({ windowMs: 24 * 60 * 60_000, max: 20 }) });
 let cvLimiter = cvLimits();
 
