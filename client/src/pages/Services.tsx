@@ -10,7 +10,7 @@ import { ServiceOrderForm } from "@/components/store/ServiceOrderForm";
 import { AI_TODAY, FlatBox, OrderHow, ServicePriceTop } from "@/components/store/ServicePriceTop";
 import { ServiceSample } from "@/components/store/ServiceSample";
 import { ServiceWays } from "@/components/store/ServiceWays";
-import { AI_STATES, AssistantLink, CheckBadge, FromPrice, LeadServices, ServiceFacts, ServiceGroups, StateBadge, useServiceRows } from "@/components/store/ServicesSection";
+import { AI_STATES, AssistantLink, CheckBadge, FromPrice, LeadServices, ServiceFacts, ServiceGroups, StateBadge, useServiceRows, pricedNow } from "@/components/store/ServicesSection";
 import { flatWords } from "@/components/store/flatWords";
 import { serviceWords } from "@/components/store/serviceWords";
 import { SpeedChoice } from "@/components/store/SpeedChoice";
@@ -70,9 +70,10 @@ export function ServiceItem({ service, speed, onSpeed, onOrder, worked = true, s
         <p className="sv-outside"><b>{t.outside}</b> {page.outside[language]}</p>
         {worked && SAMPLE_PATHS[service.id] ? <p className="sv-worked"><Link href={SAMPLE_PATHS[service.id]} data-cta="worked-sample">{t.worked}</Link></p> : null}
       </div>
-      <div className="sv-buy" data-service-price={service.id}>
-        <SpeedChoice name={`speed-${serviceAnchor(service.id)}`} service={service} speed={speed} onSpeed={onSpeed} />
-        <span>{t.withVatDays}</span>
+      {/* under its final check: no price and no days, as in the order form and its mail; we write them in the quote (quality, 2026-12-27) */}
+      <div className="sv-buy" data-service-price={checking ? undefined : service.id}>
+        {checking ? <span>{t.quoteLine}</span> : <><SpeedChoice name={`speed-${serviceAnchor(service.id)}`} service={service} speed={speed} onSpeed={onSpeed} />
+        <span>{t.withVatDays}</span></>}
         <a href="#order" className="sl-btn sl-btn-main" data-cta="order-this" onClick={onOrder}>{checking ? words.checkAsk : t.orderThis}</a>
       </div>
       {scope ? null : <><DeliverySample service={service.id} name={service.name[language]} /><ServiceWays service={service.id} /></>}
@@ -97,7 +98,7 @@ export function AiItem({ service, onOrder, worked = true }: { service: AiService
         {page.outside ? <p className="sv-outside"><b>{t.outside}</b> {page.outside[language]}</p> : null}
         {worked && SAMPLE_PATHS[service.id] ? <p className="sv-worked"><Link href={SAMPLE_PATHS[service.id]} data-cta="worked-sample">{t.worked}</Link></p> : null}
         {page.waits ? <p className="sv-outside" data-waits=""><b>{t.waits}</b> {page.waits[language]}</p> : null}
-        {service.by ? <><p className="sv-through">{t.through}</p><ul className="sv-by">{service.by.map(id => serviceById(id)!).map(item => <li key={item.id}><Link href={servicePath(item)} data-service={item.id}><span className="sv-name">{item.name[language]}</span><span><FromPrice halalas={serviceHalalas(item, rows)} /></span></Link></li>)}</ul></> : null}
+        {service.by ? <><p className="sv-through">{t.through}</p><ul className="sv-by">{service.by.map(id => serviceById(id)!).map(item => <li key={item.id}><Link href={servicePath(item)} data-service={item.id}><span className="sv-name">{item.name[language]}</span><span>{underCheck(item.id) ? serviceWords(language).check : <FromPrice halalas={serviceHalalas(item, rows)} />}</span></Link></li>)}</ul></> : null}
       </div>
       {/* at a price of its own: each choice with its total, its days and its own order button */}
       {flats.length ? <div className="sv-buy" data-service-price={service.id}>
@@ -167,6 +168,7 @@ export default function Services() {
   usePageSeo(language, slug ? `${SERVICES_PATH}/${slug}` : SERVICES_PATH);
 
   if (slug && !group) return <Frame id={null}><div className="sl-wrap sl-sec"><StoreTitle className="sl-h2">{words.title}</StoreTitle><p role="alert" className="sl-h2-line">{t.missing}</p><div className="sl-ctas"><Link href={SERVICES_PATH} className="sl-btn sl-btn-main">{t.all}</Link></div></div></Frame>;
+  const unpriced = Boolean(group) && group!.id !== "ai" && !pricedNow(servicesOf(group!.id)).length; // all under their final check: nothing on the page says «prices»
   const crumbs = <nav className="sv-crumbs"><Link href="/products" data-cta="back-to-store">{t.store}</Link>{group ? <Link href={SERVICES_PATH} data-cta="all-services">{t.all}</Link> : null}</nav>;
   const order = <a href="#order" className="sl-btn sl-btn-main" data-cta="order-service">{t.order}</a>;
   return (
@@ -178,7 +180,7 @@ export default function Services() {
             <StoreTitle className="sl-h1">{GROUP_PAGES[group.id].headline[language]}</StoreTitle>
             <ServicePriceTop services={group.id === "ai" ? AI_TODAY : servicesOf(group.id)} ai={group.id === "ai"} />
             <p className="sl-lead">{GROUP_PAGES[group.id].lead[language]}</p>
-            <div className="sl-ctas">{order}<a href="#prices" className="sl-btn sl-btn-ghost" data-cta="see-prices">{group.id === "ai" ? t.seeAi : t.see}</a></div>
+            <div className="sl-ctas">{order}<a href="#prices" className="sl-btn sl-btn-ghost" data-cta="see-prices">{group.id === "ai" || unpriced ? t.seeAi : t.see}</a></div>
             <OrderHow />
             <p className="sv-hero-count">{group.title[language]}{language === "en" ? ": " : "، "}{group.id === "ai" ? AI_STATES.map(state => `${AI_SERVICES.filter(service => service.state === state).length} ${words.byState[state]}`).join(language === "en" ? ", " : "، ") : words.count(servicesOf(group.id).length)}</p>
           </div>
@@ -186,7 +188,7 @@ export default function Services() {
         </div></section>
         {group.id === "automation" ? <MonthMatch onOrder={() => setChosen("SMALL_AUTOMATION")} /> : null}
         <section id="prices" className="sl-sec" data-section="service-list" aria-labelledby="prices-title"><div className="sl-wrap">
-          <h2 id="prices-title" className="sl-h2">{group.id === "ai" ? t.aiList : t.list}</h2>
+          <h2 id="prices-title" className="sl-h2">{group.id === "ai" || unpriced ? t.aiList : t.list}</h2>
           {/* the AI services by where each stands: what is ordered today first, what is still in development last and short */}
           {group.id === "ai" ? AI_STATES.map(state => <section key={state} className="sv-stage" data-stage={state}><h3>{t.stages[state]}</h3><div className="sv-list">{provenFirst(AI_SERVICES.filter(service => service.state === state)).map(service => <AiItem key={service.id} service={service} onOrder={setChosen} />)}</div></section>)
           : <div className="sv-list">{provenFirst(servicesOf(group.id)).map(service => <ServiceItem key={service.id} service={service} speed={speed} onSpeed={setSpeed} onOrder={() => setChosen(service.id)} />)}</div>}

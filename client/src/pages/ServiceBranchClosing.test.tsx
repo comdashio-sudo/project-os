@@ -40,7 +40,7 @@ describe("every branch's closing in one report, on its own page (owner, 2026-12-
     const { container } = render(<ServiceBranchClosing />);
     expect(container.querySelector(".bc-sum")?.textContent).toMatch(/31,060.*3 من 4/);
     expect(container.querySelector(".bc tr[data-held]")?.textContent).toContain("موقوف للمراجعة");
-    expect(container.querySelector(".bc-look")?.textContent).toMatch(/17,680.*17,180.*500 ريال.*نقص في الدرج 185/);
+    expect(container.querySelector(".bc-look")?.textContent).toMatch(/جدة الكورنيش غير محسوب بعد.*17,680.*17,180.*500 ريال.*للفروع الثلاثة الأخرى.*الملز محسوب في المجموع.*185/); // each branch by name: the line under Khobar's open file read as Khobar's (marketing, 2026-12-27)
     fireEvent.click(container.querySelector(".bc-fix")!);
     expect(container.querySelector(".bc-sum")?.textContent).toMatch(/48,240.*4 من 4/);
     expect(container.querySelector(".bc tr[data-held]")).toBeNull();
