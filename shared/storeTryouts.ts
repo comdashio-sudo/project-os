@@ -41,10 +41,10 @@ export const TRYOUTS: readonly Tryout[] = [
     outputs: [w("رد مع القاعدة التي بُني عليها", "An answer with the rule behind it"), w("بدء الاسترجاع والاستبدال", "Returns and exchanges started"), w("ملخص لكل سؤال يصل إلى موظف", "A summary of each question a person gets")],
   },
   {
-    id: "FOLLOW_UP_MANAGER", need: "agents", roles: ["sales", "owner"], sectors: ["small_business", "contracting"],
+    id: "FOLLOW_UP_MANAGER", need: "agents", roles: ["sales", "owner"], sectors: ["small_business", "contracting"], open: true,
     name: { ar: "Follow-up Manager — مدير المتابعة", en: "Follow-up Manager" },
-    outcome: w("كل يوم: من تكلّم من عملائك، ولماذا هو بالذات، والرسالة جاهزة", "Every day: which customers to talk to, why each one, and the message ready"),
-    outputs: [w("قائمة اليوم والأهم أولاً", "Today's list, what matters first"), w("رسالة لكل مرحلة", "A message for each stage"), w("تنبيه حين يحين وقت التوقف", "A sign when it is time to stop")],
+    outcome: w("سألوا ولم يشتروا: من تراسل اليوم، ولماذا، ومتى تتوقف", "They asked and did not buy: who to write to today, why, and when to stop"),
+    outputs: [w("قائمة اليوم وسبب كل اسم فيها", "Today's list, with the reason for each name"), w("رسالة جاهزة بكلامك", "A message ready in your own words"), w("شهر يُغلق بلا فرق: سألوا واشتروا وانتهوا وبقوا", "A month that closes: asked, bought, ended, still open")],
   },
   {
     id: "RECRUITMENT_ASSISTANT", need: "agents", roles: ["owner", "operations"], sectors: ["small_business", "retail"],
@@ -121,10 +121,10 @@ export const TRYOUTS: readonly Tryout[] = [
     outputs: [w("العائد السنوي على ما دفعته حتى يوم البيع", "The yearly return on your own money, up to the sale"), w("أقل إيجار لا تدفع معه من جيبك", "The lowest rent that covers itself"), w("مقارنة عقارين تحت الظرف نفسه", "Two homes under the same conditions")],
   },
   {
-    id: "FEASIBILITY_BUILDER", need: "education", roles: ["owner", "finance"], sectors: ["small_business", "restaurants", "retail"],
+    id: "FEASIBILITY_BUILDER", need: "education", roles: ["owner", "finance"], sectors: ["small_business", "restaurants", "retail"], open: true,
     name: { ar: "Feasibility Builder — دراسة جدوى لمشروعك", en: "Feasibility Builder" },
     outcome: w("اعرف قبل أن تفتح مشروعك: كم تحتاج، ومتى تتعادل، ومتى تسترد مالك", "Know before you open: what you need, when you break even and when you get your money back"),
-    outputs: [w("رأس المال ونقطة التعادل وشهر الاسترداد", "Capital, break-even and payback month"), w("تدفق نقدي 36 شهراً وأصعب شهر فيه", "A 36-month cash flow and its hardest month"), w("ماذا لو قلّ السعر أو المبيعات", "What if the price or the sales drop")],
+    outputs: [w("رأس المال ونقطة التعادل وشهر الاسترداد", "Capital, break-even and payback month"), w("تدفق نقدي 36 شهراً وأصعب شهر فيه", "A 36-month cash flow and its hardest month"), w("دراسة PDF وWord، وملف Excel يعيد الحساب", "A study in PDF and Word, and an Excel file that recalculates")],
   },
   {
     id: "VIEWER_3D", need: "education", roles: ["owner", "sales"], sectors: ["real_estate", "consulting"],
