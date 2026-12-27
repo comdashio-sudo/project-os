@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 import advice from "../../../scripts/zde-xml-screen/advice-files.json";
 import gaps from "../../../scripts/zde-xml-screen/gap-months.json";
+import means from "../../../scripts/zde-xml-screen/means-month.json";
 import sample from "../../../server/fixtures/zatca/sample-month.json";
 import { checkMonth, monthView } from "../../../server/zatcaMonth";
 import { monthGroups } from "./zatcaMonthScreen";
@@ -51,5 +52,22 @@ describe("the groups a month's invoices fall in", () => {
     expect({ fine: a.g.fine, back: a.g.back, copies: a.g.copies }).toEqual({ fine: 1, back: 8, copies: 1 });
     const s = await groupsAddUp(of64(sample as File64[]));
     expect({ fine: s.g.fine, back: s.g.back, ask: s.g.ask }).toEqual({ fine: 30, back: 4, ask: 1 }); expect(s.g.rounding).toBe(1); // the offer page's scene: 30, 4, 1, and a halala of rounding among the other five
+  });
+  // the payment means code (BT-81): ZATCA's subset of UNTDID 4461 (BR-KSA-16, BR-CL-16), and the code where a payment means is given (BR-49)
+  it("a month with right, wrong and missing payment means codes: no sound invoice leaves the clean count", async () => {
+    const files = means as Array<File64 & { code: string | null; want: "fine" | "wrong" | "missing" }>;
+    const { view, g } = await groupsAddUp(of64(files));
+    for (const f of files.filter(x => x.want === "fine")) expect([f.code, g.state.get(f.name) ?? "fine"]).toEqual([f.code, "fine"]);
+    expect(g.fine).toBe(8); expect(g.back).toBe(3); expect(g.ask).toBe(0);
+    for (const f of files.filter(x => x.want === "wrong")) {
+      const row = g.rows.find(r => r.files.includes(f.name))!;
+      expect(row.amountKnown).toBe(true);
+      expect(row.message).toContain(`رمز طريقة الدفع (${f.code}) ليس من رموز الهيئة`);
+      expect(row.message).toContain("المبلغ لا يتغير");
+      expect(row.message).not.toMatch(/إشعار دائن|إشعار مدين/);
+    }
+    // a payment means with no code breaks the UBL structure: the file is not checked, and the page says which field is missing
+    const missing = files.find(x => x.want === "missing")!;
+    expect(view.none.find(n => n.name === missing.name)?.why).toMatch(/PaymentMeansCode/);
   });
 });

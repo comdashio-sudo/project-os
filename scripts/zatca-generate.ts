@@ -38,7 +38,9 @@ export type ZatcaOptions = { seller?: string; sellerVat?: string; buyerVat?: str
   /** the issue date (YYYY-MM-DD), so a supplier's dates can run with its counter; drawn in November 2026 otherwise */
   date?: string;
   /** a standard tax invoice, never a simplified one */
-  standard?: boolean };
+  standard?: boolean;
+  /** a payment means with this code ("" for one with no code); none written otherwise, except a credit note's */
+  paymentMeans?: string };
 export function zatcaInvoice(fault: string | null, seq: number, opts: ZatcaOptions = {}): ZatcaDoc {
   const drawnStandard = rnd() < 0.8; const standard = opts.standard ?? drawnStandard;
   const seller = opts.seller ?? pick(["شركة المثال للخرسانة", "Example Steel Trading", "مؤسسة العينة للتوريدات", "Sample Pipes Co."]);
@@ -128,7 +130,8 @@ ${SIGNATURE_EXT}
   <cac:AccountingSupplierParty><cac:Party><cac:PartyIdentification><cbc:ID schemeID="CRN">10100${String(seq).padStart(5, "0")}</cbc:ID></cac:PartyIdentification>${SELLER_ADDRESS}<cac:PartyTaxScheme><cbc:CompanyID>${shownVat}</cbc:CompanyID><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:PartyTaxScheme><cac:PartyLegalEntity><cbc:RegistrationName>${esc(seller)}</cbc:RegistrationName></cac:PartyLegalEntity></cac:Party></cac:AccountingSupplierParty>
   <cac:AccountingCustomerParty><cac:Party>${BUYER_ADDRESS}<cac:PartyTaxScheme><cbc:CompanyID>${opts.buyerVat ?? "300000000000003"}</cbc:CompanyID><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:PartyTaxScheme><cac:PartyLegalEntity><cbc:RegistrationName>Example Buyer Co.</cbc:RegistrationName></cac:PartyLegalEntity></cac:Party></cac:AccountingCustomerParty>
   <cac:Delivery><cbc:ActualDeliveryDate>${date}</cbc:ActualDeliveryDate></cac:Delivery>${opts.credit ? `
-  <cac:PaymentMeans><cbc:PaymentMeansCode>10</cbc:PaymentMeansCode><cbc:InstructionNote>Returned goods</cbc:InstructionNote></cac:PaymentMeans>` : ""}
+  <cac:PaymentMeans><cbc:PaymentMeansCode>10</cbc:PaymentMeansCode><cbc:InstructionNote>Returned goods</cbc:InstructionNote></cac:PaymentMeans>` : opts.paymentMeans !== undefined ? `
+  <cac:PaymentMeans>${opts.paymentMeans ? `<cbc:PaymentMeansCode>${esc(opts.paymentMeans)}</cbc:PaymentMeansCode>` : ""}</cac:PaymentMeans>` : ""}
 ${allowXml}
   <cac:TaxTotal><cbc:TaxAmount currencyID="SAR">${hal(vatTotalH)}</cbc:TaxAmount></cac:TaxTotal>
   <cac:TaxTotal>

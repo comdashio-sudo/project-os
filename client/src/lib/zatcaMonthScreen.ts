@@ -64,6 +64,7 @@ const PLAIN: Record<string, (f: Finding) => string> = {
   CATEGORY_RATE: f => (f.says && f.should ? `نسبة الضريبة مكتوبة ${Number(f.says)}%، وفئتها تكون بنسبة ${Number(f.should)}%` : "نسبة الضريبة لا تناسب فئتها"),
   SAME_NUMBER_DIFFERENT: f => { const n = amountsIn(f.ar); return `رقم واحد على فاتورتين بمبلغين مختلفين${n.length > 1 ? `: ${n.join(" و")}` : ""}`; },
   VAT_TOTALS_SAME: () => "ضريبتها بالريال مكتوبة بالرقم نفسه الذي بعملة الفاتورة",
+  PAYMENT_MEANS: f => { const code = f.says ?? /:\s*([^\s\[]+)\s*(?:\[|$)/.exec(f.ar)?.[1]; return `رمز طريقة الدفع${code ? ` (${code})` : ""} ليس من رموز الهيئة`; },
 };
 export const plain = (f: Finding) => PLAIN[f.code]?.(f) ?? words(f.ar).text;
 const of = (items: Finding[], code: string) => items.find(f => f.code === code);
@@ -148,7 +149,12 @@ export function invoiceRows(faults: Finding[]): InvoiceRow[] {
     const rateAsk = rateOpen && causes.every(c => RATE_CODES.has(c.lead.code))
       ? `السلام عليكم، في فاتورتكم رقم ${first.invoice ?? key}: ${said.join("؛ و")}. نرجو تأكيد نوع التوريد ونسبته${rateCheck && rateCheck.change !== 0 ? `: إن كان بنسبة ${rateCheck.rate}% فنرجو إشعاراً ${rateCheck.change > 0 ? "مديناً" : "دائناً"} بفرق الضريبة (${fx(rateCheck.change)})، وإن كانت النسبة المكتوبة هي نسبته فنرجو فاتورة مصححة بفئة الضريبة المناسبة` : "، وفاتورة مصححة بفئة الضريبة ونسبتها المناسبتين"}. وشكراً لكم.`
       : null;
-    const message = rateAsk ?? (twice && causes.length === 1
+    // a payment means code alone, wrong or missing: the money stands, so the ask is a corrected invoice with the code of how it is really paid
+    // (UNTDID 4461's own meanings of the codes most used here; ZATCA takes a subset of that list)
+    const meansAsk = causes.every(c => c.lead.code === "PAYMENT_MEANS" || (c.lead.code === "MISSING_FIELD" && /\[BR-49\]/.test(c.lead.ar)))
+      ? `السلام عليكم، في فاتورتكم رقم ${first.invoice ?? key}: ${said.join("؛ و")}. نرجو إرسال فاتورة مصححة برمز طريقة الدفع الفعلية، مثل 10 للدفع نقداً، أو 30 للتحويل، أو 42 للدفع إلى حساب بنكي، أو 48 للبطاقة البنكية. المبلغ لا يتغير. وشكراً لكم.`
+      : null;
+    const message = rateAsk ?? meansAsk ?? (twice && causes.length === 1
       ? `السلام عليكم، وصلتنا منكم فاتورتان برقم ${first.invoice ?? key} بمبلغين مختلفين${shown.length > 1 ? ` (${shown.map(v => `${v}${twice!.currency ? ` ${twice!.currency}` : ""}`).join(" و")})` : ""}. نرجو تأكيد الصحيحة منهما، وإلغاء الأخرى بإشعار دائن. وشكراً لكم.`
       : `السلام عليكم، في فاتورتكم رقم ${first.invoice ?? key}: ${said.join("؛ و")}. نرجو إرسال إشعار دائن أو مدين يصححها، أو فاتورة مصححة. وشكراً لكم.`);
     // a category whose rate alone is written wrong leaves its taxable amount and VAT without lines: those follow from the rate, as for the riyals above

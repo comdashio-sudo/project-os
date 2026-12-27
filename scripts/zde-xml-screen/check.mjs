@@ -193,6 +193,33 @@ for (const width of [360, 1440]) {
     await ctx.close();
   }
 }
+// the payment means code: right codes stay fine, a wrong one goes back with its code in plain words and «المبلغ صحيح», a missing one is a file not checked
+{
+  const files = JSON.parse(fs.readFileSync(new URL("./means-month.json", import.meta.url), "utf8"));
+  for (const width of [360, 1440]) {
+    const ctx = await browser.newContext({ viewport: { width, height: width < 600 ? 780 : 900 }, deviceScaleFactor: width < 600 ? 2 : 1, locale: "ar-SA" });
+    const page = await ctx.newPage(); const errs = []; page.on("pageerror", e => errs.push(String(e)));
+    await page.goto(`http://localhost:${server.address().port}/`);
+    await page.setInputFiles('[data-cta="zx-own"] input[type="file"]', files.map(f => ({ name: f.name, mimeType: "application/xml", buffer: Buffer.from(f.base64, "base64") })));
+    await page.waitForSelector("[data-counts]", { timeout: 15000 });
+    const got = await page.evaluate(() => {
+      const fig = k => Number(document.querySelector(`[data-fig="${k}"] b`)?.textContent);
+      const row = i => document.querySelector(`[data-faults] [data-invoice="${i}"]`);
+      const r = row("P-308"); if (r) r.open = true;
+      return { fine: fig("fine"), back: fig("back"), ask: fig("ask"), badge: r?.querySelector(".zx-amount")?.textContent ?? null, cause: r?.querySelector(".zx-cause")?.textContent ?? "",
+        msg: r?.querySelector(".zx-msg")?.textContent ?? "", rows: [...document.querySelectorAll("[data-faults] [data-invoice]")].map(e => e.getAttribute("data-invoice")),
+        unchecked: [...document.querySelectorAll("[data-missing-file]")].map(e => e.getAttribute("data-missing-file")), wide: document.documentElement.scrollWidth > innerWidth + 1 };
+    });
+    console.log(width, "means", JSON.stringify(got).slice(0, 600));
+    if (got.fine !== 8 || got.back !== 3 || got.ask !== 0) fail("payment means: the figures", width, got);
+    if (got.rows.sort().join() !== "P-308,P-309,P-310") fail("payment means: only the wrong codes go back", width, got.rows);
+    if (got.badge !== "المبلغ صحيح" || !/رمز طريقة الدفع \(99\) ليس من رموز الهيئة/.test(got.cause + got.msg) || !/المبلغ لا يتغير/.test(got.msg) || /إشعار/.test(got.msg)) fail("payment means: the row and its message", width, got);
+    if (!got.unchecked.includes("P-311.xml")) fail("payment means: a payment means with no code is a file not checked", width, got.unchecked);
+    if (got.wide || errs.length) fail("payment means screen", width, got.wide, errs);
+    if (width === 360) await page.locator('[data-faults] [data-invoice="P-308"]').screenshot({ path: path.join(out, "payment-means-ar.png") });
+    await ctx.close();
+  }
+}
 await browser.close(); server.close();
 console.log(failures ? `${failures} failure(s)` : "all checks passed", out);
 process.exit(failures ? 1 : 0);
