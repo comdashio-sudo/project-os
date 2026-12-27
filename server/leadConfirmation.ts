@@ -13,7 +13,7 @@ import { UNDER_CHECK_BUYER_MAIL } from "../shared/assistantSwitch";
 import { FREE_SAMPLE, isFreeSample } from "../shared/freeSample";
 import { STORE_ITEMS } from "../shared/storeCatalog";
 import { SITE_ORIGIN } from "../shared/storeSeo";
-import { aiServiceById, serviceById, speedDays, speedHalalas, underCheck, workingDays, type ServiceSpeed } from "../shared/storeServices";
+import { aiServiceById, flatBefore, flatById, serviceById, speedDays, speedHalalas, underCheck, workingDays, type ServiceSpeed } from "../shared/storeServices";
 
 const LETTERS = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"; // no 0/O, 1/I/L: a number read out on the phone is written right
 /** The request's number, the same in the owner's mail, on the screen and in the visitor's mail: D-261226-K7QX (Riyadh's date, then four letters by chance). */
@@ -68,14 +68,14 @@ export function replyAddress(env: NodeJS.ProcessEnv): string | null {
 /** `replyTo`: a reply reaches an inbox we read. The price is worked out here from the service and its speed, never taken from the page. */
 export function buildLeadConfirmation(lead: { ref: string; product: string; speed?: ServiceSpeed; language: Language }, to: string, rows: Rows = [], replyTo: string | null = null): OutgoingMail {
   const t = WORDS[lead.language], language = lead.language, speed = lead.speed ?? "normal";
-  const service = serviceById(lead.product), ai = service ? null : aiServiceById(lead.product), item = STORE_ITEMS.find(one => one.id === lead.product);
+  const service = serviceById(lead.product), flat = flatById(lead.product), ai = service ? null : aiServiceById(lead.product), item = STORE_ITEMS.find(one => one.id === lead.product);
   const free = isFreeSample(lead.product); // the free sample: no price and no payment, and the invoices may come as a reply at once
-  const name = free ? FREE_SAMPLE.name[language] : (service ?? ai)?.name[language] ?? (item ? item.name[language] || item.name.en : t.general);
+  const name = free ? FREE_SAMPLE.name[language] : (service ?? flat ?? ai)?.name[language] ?? (item ? item.name[language] || item.name.en : t.general);
   const checking = underCheck(service?.id); // its quality verdict is not in: no price, no days and nothing about paying or files, as nothing is agreed or promised yet
   const net = service ? speedHalalas(service, speed, rows) : 0;
   const facts: [string, string][] = [
     [t.ref, lead.ref], [t.item, name],
-    ...(free ? [[t.price, t.free], [t.days, `${workingDays(FREE_SAMPLE.days, language)} ${t.fromFiles}`]] as [string, string][] : checking ? [[t.speed, t.speeds[speed]], [t.state, t.checkState], [t.price, t.quote]] as [string, string][] : service ? [[t.speed, t.speeds[speed]], [t.price, t.money(amount(net + Math.round((net * 15) / 100)), amount(net))], [t.days, `${workingDays(speedDays(service, speed), language)} ${t.from}`]] as [string, string][] : ai?.state === "soon" ? [] : [[t.price, t.quote]] as [string, string][]),
+    ...(free ? [[t.price, t.free], [t.days, `${workingDays(FREE_SAMPLE.days, language)} ${t.fromFiles}`]] as [string, string][] : checking ? [[t.speed, t.speeds[speed]], [t.state, t.checkState], [t.price, t.quote]] as [string, string][] : service ? [[t.speed, t.speeds[speed]], [t.price, t.money(amount(net + Math.round((net * 15) / 100)), amount(net))], [t.days, `${workingDays(speedDays(service, speed), language)} ${t.from}`]] as [string, string][] : flat ? [[t.price, t.money(amount(flat.totalHalalas), amount(flatBefore(flat)))], [t.days, `${workingDays(flat.days, language)} ${t.from}`]] as [string, string][] : ai?.state === "soon" ? [] : [[t.price, t.quote]] as [string, string][]),
   ];
   const soon = ai?.state === "soon", steps: readonly string[] = free ? (replyTo ? t.sample : [t.sampleWait, ...t.sample.slice(1)]) : soon ? t.soon : checking ? t.check : t.steps, link = `${SITE_ORIGIN}/services`;
   const change = replyTo ? t.reply : `${t.change}: ${link}`, money = soon || free ? "" : checking ? t.check0 : t.money0, tail = [...(money ? [money] : []), change, ...(replyTo ? [] : [t.unread]), t.ignore];
