@@ -484,6 +484,19 @@ test("step 3: an invoice printed in Arabic-Indic digits is saved in Latin digits
   assert.match(row[8], /الرقم كما كُتب في الملف: ١٠٠٣/);
 });
 
+test("step 3: an exact copy of an invoice the engine read shows in «الوارد» as a tax invoice too, not as what the local reader alone would guess", () => {
+  const calls = []; const g = makeGas({ engine: fakeEngine(calls) }); const ctx = g.load(code); ctx.apSetup();
+  ctx.apSetEngine("https://dashio.example/api/engine/documents/read", "test-engine-secret-123");
+  const bytes = new Uint8Array([37, 80, 68, 70, 7]);
+  g.deliver({ from: "ap@example.test", subject: "invoice", attachments: [["inv-0600.pdf", bytes, PDF]], labelName: "DASHIO Autopilot" });
+  g.deliver({ from: "ap@example.test", subject: "invoice again", attachments: [["inv-0600-copy.pdf", bytes, PDF]], labelName: "DASHIO Autopilot" });
+  ctx.apRunNow();
+  g.deliver({ from: "ap@example.test", subject: "invoice, a third time", attachments: [["inv-0600-again.pdf", bytes, PDF]], labelName: "DASHIO Autopilot" });
+  ctx.apRunNow();
+  assert.equal(calls.length, 1, "the copies are not read again");
+  assert.deepEqual(body(g, "الوارد").map(r => [r[7], r[8]]), [["فاتورة ضريبية", "مقروء — فيه أخطاء"], ["فاتورة ضريبية", "مكرر — لم تُكتب بياناته"], ["فاتورة ضريبية", "مكرر — لم تُكتب بياناته"]]);
+});
+
 test("step 3: when the engine does not answer, the file is still filed and logged with a warning, and nothing goes to a register; without the engine nothing is sent anywhere", () => {
   const calls = []; const g = makeGas({ engine: req => { calls.push(req); return { status: 500, body: { code: "PROJECT_OS_ENGINE_FAILED" } }; } }); const ctx = g.load(code); ctx.apSetup();
   ctx.apSetEngine("https://dashio.example/api/engine/documents/read", "test-engine-secret-123");

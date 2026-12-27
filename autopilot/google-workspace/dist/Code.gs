@@ -669,15 +669,17 @@ function apNum_(v) { var n = ZDE.num(v); return n == null ? apText_(v) : n; }
 
 /** The keys already in the ledger: "messageId|sha256" (this file in this message) and "sha256" (this file in any message). */
 function apLedger_(inboxRows) {
-  var byMessage = {}, byFile = {};
+  var byMessage = {}, byFile = {}, tplByFile = {};
   for (var i = 0; i < inboxRows.length; i++) {
     var r = inboxRows[i], id = String(r[1] || "").replace(/^'/, ""), sha = String(r[6] || "").replace(/^'/, "");
     if (!id) continue;
     byMessage[id + "|" + sha] = true;
     // the first copy's Drive link, so a repeat points to it instead of filing a second copy
     if (sha && sha !== "-" && !byFile[sha]) byFile[sha] = String(r[11] || "") || true;
+    // and its kind as first read, so the repeat's row names it the same (the local reader alone took an invoice copy for a daily report)
+    if (sha && sha !== "-" && !tplByFile[sha] && r[7]) tplByFile[sha] = String(r[7]);
   }
-  return { byMessage: byMessage, byFile: byFile };
+  return { byMessage: byMessage, byFile: byFile, tplByFile: tplByFile };
 }
 
 /** Reads and checks one attachment. Never throws: unreadable or unsupported files come back as an issue. */
@@ -785,6 +787,8 @@ function apRun(env, cfg) {
       var warnCount = an.issues.length - errCount;
       var status = an.status === "READ" || an.status === "ENGINE" ? (errCount ? AP_T.readErrors : warnCount ? AP_T.readWarnings : AP_T.readClean) : an.status === "SAME_FILE" ? AP_T.duplicate : apIssueText_(an.issues[0]);
       var tplName = { dailyReport: AP_T.tplDaily, invoices: AP_T.tplInvoices, invoice: AP_T.tplInvoice, inspectionRequest: AP_T.tplWir, paymentClaim: AP_T.tplClaim }[an.template] || "";
+      if (sameFile && ledger.tplByFile[sha] !== undefined) tplName = ledger.tplByFile[sha];
+      else if (!sameFile && sha && !(sha in ledger.tplByFile)) ledger.tplByFile[sha] = tplName;
       inbox.push([now, apKeep_(m.id), m.from, m.subject, when, a.name, apKeep_(sha), tplName, status, errCount, warnCount, saved.url, m.link || "", ""]);
       for (var ii = 0; ii < an.issues.length; ii++) {
         var is = an.issues[ii];
