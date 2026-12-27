@@ -37,7 +37,7 @@ const assertEnabled = (env: NodeJS.ProcessEnv) => { if (!serviceOrdersEnabled(en
 export type ServiceSpeed = "normal" | "urgent";
 // The urgent price (owner, 2026-12-24 «اعتمدها»): the store's own table and rule, shared/storeServices.ts, so an order is priced exactly as its page.
 export { urgentHalalas } from "@shared/storeServices";
-import { urgentHalalas } from "@shared/storeServices";
+import { FLAT_PRICES, flatBefore, urgentHalalas } from "@shared/storeServices";
 
 /** The largest quote the owner can type for one order: 100,000 SAR before VAT (a typing error of a digit too many is refused, not charged). */
 export const SERVICE_QUOTE_MAX_HALALAS = 10_000_000;
@@ -65,6 +65,9 @@ export async function createServiceOrder(adminId: number, input: ServiceOrderInp
   }
   const [price] = rowsOf<{ sku: string; unit: string; amount_halalas: number | null }>(await db.execute(sql`SELECT sku, unit, amount_halalas FROM store_prices WHERE sku = ${input.sku}`));
   if (!price || price.unit !== "service") throw refuse("BAD_REQUEST", "PROJECT_OS_SERVICE_NOT_FOUND");
+  // a one-price service (shared/storeServices.ts FLAT_PRICES: the approved figure is the total the buyer pays) has one speed and no urgent price
+  const flat = FLAT_PRICES.find(service => service.id === price.sku) ?? null;
+  if (flat && input.speed === "urgent") throw refuse("BAD_REQUEST", "PROJECT_OS_SERVICE_NO_URGENT");
   let net: number;
   if (price.amount_halalas !== null) {
     // a priced service is paid at the store's price for its speed; the owner changes a price in the store's admin, not order by order
@@ -79,7 +82,9 @@ export async function createServiceOrder(adminId: number, input: ServiceOrderInp
   // the buyer signs in (or signs up) first, so the payment and its invoice are in their own account
   if (!buyer) throw refuse("NOT_FOUND", "PROJECT_OS_SERVICE_BUYER_NOT_FOUND");
   const id = randomUUID();
-  const vat = vatOf(net);
+  // its total is the approved figure: the VAT is that total less the part before it (79 → 68.70 + 10.30), so the page, the order and the invoice show the
+  // same 79; rounded from the net alone (vatOf) it would be 79.01. A price the owner changes in the admin is not the approved one, and takes vatOf.
+  const vat = flat && net === flatBefore(flat) ? flat.totalHalalas - net : vatOf(net);
   await db.transaction(async tx => {
     await tx.execute(sql`INSERT INTO store_service_orders (id, user_id, sku, speed, scope, deliver_by, net_halalas, vat_halalas, total_halalas, created_by_user_id)
       VALUES (${id}, ${buyer.id}, ${price.sku}, ${input.speed}, ${scope}, ${input.deliverBy}::date, ${net}, ${vat}, ${net + vat}, ${adminId})`);

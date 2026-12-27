@@ -115,6 +115,22 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("a service or
     }
   });
 
+  it("a one-price service (FLAT_PRICES) has no urgent speed, and its order totals exactly the approved figure: 79 is 68.70 + 10.30, not 79.01", async () => {
+    expect(await code(create("admin", { sku: "VIDEO_AD_ONE", speed: "urgent" }))).toBe("PROJECT_OS_SERVICE_NO_URGENT");
+    expect(await code(create("admin", { sku: "VIDEO_AD_THREE", speed: "urgent" }))).toBe("PROJECT_OS_SERVICE_NO_URGENT");
+    // a service of 79 with VAT has no row in 0090 (its sale is closed); this test gives it one at flatBefore, as a later migration would
+    const db = await getDb();
+    await db!.execute(sql`INSERT INTO store_prices (sku, name_ar, name_en, unit, amount_halalas, tools, sort_order) VALUES ('CV_ONE_LANGUAGE', 'سيرة ذاتية بلغة واحدة', 'CV in one language', 'service', 6870, ARRAY[]::text[], 900) ON CONFLICT (sku) DO NOTHING`);
+    const cv = await create("admin", { sku: "CV_ONE_LANGUAGE" });
+    expect([cv.netHalalas, cv.vatHalalas, cv.totalHalalas]).toEqual([6870, 1030, 7900]);
+    // a price the owner changes in the admin is not the approved figure, and its VAT is rounded from the net as everywhere else
+    await db!.execute(sql`UPDATE store_prices SET amount_halalas = 7000 WHERE sku = 'CV_ONE_LANGUAGE'`);
+    const changed = await create("admin", { sku: "CV_ONE_LANGUAGE" });
+    expect([changed.netHalalas, changed.vatHalalas, changed.totalHalalas]).toEqual([7000, 1050, 8050]);
+    await db!.execute(sql`DELETE FROM store_service_orders WHERE sku = 'CV_ONE_LANGUAGE'`);
+    await db!.execute(sql`DELETE FROM store_prices WHERE sku = 'CV_ONE_LANGUAGE'`);
+  });
+
   it("the buyer sees their own order only, and pays exactly its amount; the webhook turns it paid with its invoice, opens no tool, and a repeated notice records nothing", async () => {
     const fixed = await create("admin");
     expect(await code(caller("other").storeCommerce.serviceOrder({ id: fixed.orderId }))).toBe("PROJECT_OS_SERVICE_ORDER_NOT_FOUND");
