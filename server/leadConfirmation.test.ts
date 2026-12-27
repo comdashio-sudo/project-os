@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { OutgoingMail } from "./_core/auth/mailer";
 import { useMailerForTests } from "./emailNotifications";
 import { buildLeadConfirmation, newLeadRef, replyAddress, resetConfirmationLimitsForTests } from "./leadConfirmation";
+import { UNDER_CHECK } from "../shared/storeServices";
 import { resetStoreLeadLimitsForTests, storeLeadInput, submitStoreLead } from "./storeLeads";
 
 // Owner's order 2026-12-26: an immediate automatic answer to each store request, which can never be used to write to a stranger in our name.
@@ -59,12 +60,31 @@ describe("the automatic confirmation of a store request", () => {
     for (const email of ["a@b.com,c@d.com", "a@b.com\nBcc: c@d.com", "not an address"]) expect(storeLeadInput.safeParse({ ...lead, email }).success, email).toBe(false);
   });
 
+  // the independent release test of 2026-12-27: the mail for these stated a price, days from payment and «after the written agreement you pay»
+  it.each(UNDER_CHECK)("%s, under its final check: the mail says so, and states no price, no days and no payment step", id => {
+    for (const language of ["ar", "en", "ur"] as const) {
+      const mail = buildLeadConfirmation({ ref: "D-261227-K7QX", product: id, language }, "b@example.com", [], "orders@example.com");
+      for (const part of [mail.text, mail.html]) {
+        expect(part, language).toContain({ ar: "في الفحص الأخير", en: "Under final checks", ur: "آخری جانچ میں" }[language]);
+        expect(part, language).not.toMatch(/\d+(\.\d+)? (ريال|ریال)|SAR|شامل الضريبة|with VAT|ٹیکس|وصول الدفع|your payment|تدفع،|you pay|ادائیگی|working days|أيام عمل|15 (ميجابايت|MB)/);
+      }
+    }
+  });
+
   it("promises no price for a request on quote, and no work for a service that is not open", () => {
     const base = { ref: "D-261226-K7QX", language: "ar" as const };
     expect(buildLeadConfirmation({ ...base, product: "STORE" }, "a@example.com").text).toContain("نكتب لك السعر قبل أن تلتزم بشيء");
     const soon = buildLeadConfirmation({ ...base, product: "AI_SUPPORT" }, "a@example.com").text;
     expect(soon).toContain("لم نفتح بيعها بعد");
     expect(soon).not.toMatch(/ريال|تدفع/);
+  });
+
+  it("the video ad: the choice by its name at its own total with VAT and its days, no speed, and the transfer only after the written agreement", () => {
+    for (const [product, name, total, before, days] of [["VIDEO_AD_ONE", "فيديو إعلاني واحد", "99", "86.09", "يومان"], ["VIDEO_AD_THREE", "ثلاثة فيديوهات إعلانية لمتجر واحد", "249", "216.52", "3 أيام عمل"]]) {
+      const text = buildLeadConfirmation({ ref: "D-261227-K7QX", product, language: "ar" }, "a@example.com", [], "orders@example.com").text;
+      for (const part of [`طلبك: ${name}`, `${total} ريال شامل الضريبة (${before} ريال قبلها)`, days, "لا تدفع شيئاً قبل أن يصلك الاتفاق مكتوباً"]) expect(text, product).toContain(part);
+      expect(text).not.toMatch(/السرعة|نكتب لك السعر قبل|لم نفتح بيعها/);
+    }
   });
 
   it("reads whole in each language, and says replies are not read only when they are not", () => {

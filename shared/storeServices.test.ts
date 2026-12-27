@@ -120,6 +120,7 @@ describe("the done-for-you services (owner, 2026-12-24)", () => {
     }
     // the first group holds only what can be ordered now, none of it under its final check; the other holds only what is in development
     for (const lead of LEAD_SERVICES) { expect(lead.from?.length || flatsOf(lead.ai).length, lead.id).toBeTruthy(); for (const id of lead.from ?? []) expect(UNDER_CHECK, id).not.toContain(id); }
+    expect(LEAD_SERVICES.map(lead => lead.id)).toEqual(["documents", "automation", "dashboards", "ad-videos", "branch-closing"]); // owner, 2026-12-27: what can be ordered now, the video ad among it
     for (const lead of LEAD_SOON) { expect(lead.from, lead.id).toBeUndefined(); expect(AI_SERVICES.find(item => item.id === lead.ai)?.state, lead.id).toBe("soon"); }
     expect(SERVICE_GROUPS.map(item => item.id)).toEqual(["automation", "data", "dashboards", "ai", "planning", "cost", "real-estate"]);
   });

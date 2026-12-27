@@ -120,7 +120,7 @@ for (const page of seoPages) {
     for (const src of paths) languageRoutes.push({ src, has: [{ type: "query", key: "lang", value: language }], dest: `/${target}`, headers: { "Cache-Control": NO_CACHE } });
   }
 }
-writeFileSync(join(output, "static", "sitemap.xml"), sitemapXml(seoPages.map(page => page.path), SEO_LANGUAGES, pageUrl));
+writeFileSync(join(output, "static", "sitemap.xml"), sitemapXml(seoPages.filter(page => !page.unlisted).map(page => page.path), SEO_LANGUAGES, pageUrl));
 writeFileSync(join(output, "static", "robots.txt"), robotsTxt(SITE_ORIGIN));
 console.log(JSON.stringify({ seoPages: seoPages.length, withPrice: seoPages.filter(page => page.prices.length).map(page => page.path) }));
 

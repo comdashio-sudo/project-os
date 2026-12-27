@@ -51,6 +51,7 @@ export function ServiceOrderForm({ sample = false, service, onService, speed, on
   const free = isFreeSample(service);
   const flat = flatById(service), own = !free && (flat || only) ? flatWords(flat?.of ?? only!, language) : null;
   const chosen = free ? FREE_SAMPLE : priced ?? flat ?? ai, soon = ai?.state === "soon";
+  const checking = underCheck(priced?.id); // under its final check: nothing after sending speaks of paying or of files
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
     const next = { name: name.trim().length < 2 ? ("errName" as const) : undefined, email: /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim()) ? undefined : ("errEmail" as const), phone: !phone.trim() || /^\d{8,15}$/.test(latinDigits(phone).replace(/[\s()+-]/g, "")) ? undefined : ("errPhone" as const), service: chosen ? undefined : ("errService" as const) };
@@ -68,9 +69,10 @@ export function ServiceOrderForm({ sample = false, service, onService, speed, on
       <h2 className="sl-lead-title" role="status">{free ? t.sampleDone : soon ? t.soonDone : t.done}</h2>
       <LeadNumber answer={lead.data} />
       <p className="sv-done-reply">{free ? (lead.data?.mailed ? t.sampleNow : t.sampleReply) : soon ? t.soonReply : t.reply}</p>
-      {summary ? <p className="sv-chosen"><small>{t.yours}</small>{summary}</p> : null}
-      {soon ? null : <><h3>{t.next}</h3><ol className="sv-next">{(free ? t.sampleSteps : own?.steps ?? t.steps).map(step => <li key={step}>{step}</li>)}</ol></>}
-      <p className="sl-fine">{free ? t.sampleNote : soon ? t.soonNote : t.nothing}</p>
+      {/* as in their mail: no price and no days for a service under its final check, since we have yet to write them */}
+      {summary ? <p className="sv-chosen"><small>{t.yours}</small>{checking && chosen ? <><b>{chosen.name[language]}</b><span data-under-check="">{words.check}</span></> : summary}</p> : null}
+      {soon ? null : <><h3>{t.next}</h3><ol className="sv-next">{(free ? t.sampleSteps : checking ? [words.checkLine] : own?.steps ?? t.steps).map(step => <li key={step}>{step}</li>)}</ol></>}
+      <p className="sl-fine">{free ? t.sampleNote : soon ? t.soonNote : checking ? null : t.nothing}</p>
       <div className="sl-ctas">{tiktok}</div>
     </div>
   );
@@ -89,7 +91,7 @@ export function ServiceOrderForm({ sample = false, service, onService, speed, on
         {soon || free || own ? null : <SpeedChoice name="speed-order" service={priced} quote={Boolean(ai)} speed={speed} onSpeed={onSpeed} />}
         {summary ? <p className="sv-chosen" aria-live="polite">{summary}</p> : null}
         {free ? <ul className="sl-fine sv-free-terms" data-sample-terms="">{FREE_SAMPLE_TERMS[language].map(term => <li key={term}>{term}</li>)}</ul> : null}
-        {underCheck(priced?.id) ? <p className="sl-fine" data-under-check="">{words.checkLine}</p> : null}
+        {checking ? <p className="sl-fine" data-under-check="">{words.checkLine}</p> : null}
         {priced?.id.startsWith("DOCS_TO_EXCEL") ? <p className="sl-fine" data-quote-instead="">{t.docs}</p> : null}
         {own ? <p className="sl-fine" data-flat-note="">{own.note}</p> : null}
         <Field label={free ? t.sampleNeed : own?.need ?? t.need} hint={own?.needHint} optional>{props => <TextArea {...props} maxLength={500} rows={2} value={need} onChange={event => setNeed(event.target.value)} />}</Field>
