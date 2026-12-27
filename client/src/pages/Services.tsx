@@ -72,7 +72,7 @@ export function ServiceItem({ service, speed, onSpeed, onOrder, worked = true, s
       </div>
       <div className="sv-buy" data-service-price={service.id}>
         <SpeedChoice name={`speed-${serviceAnchor(service.id)}`} service={service} speed={speed} onSpeed={onSpeed} />
-        <span>{t.withVatDays}</span>
+        <span>{checking ? words.checkQuote : t.withVatDays}</span>
         <a href="#order" className="sl-btn sl-btn-main" data-cta="order-this" onClick={onOrder}>{checking ? words.checkAsk : t.orderThis}</a>
       </div>
       {scope ? null : <><DeliverySample service={service.id} name={service.name[language]} /><ServiceWays service={service.id} /></>}
