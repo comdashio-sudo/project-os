@@ -57,6 +57,7 @@ for (const lang of ["ar", "en", "ur"]) for (const width of [360, 1440]) {
     await page.screenshot({ path: path.join(OUT, `${lang}-${width}-${name}.png`), fullPage: whole, ...(whole ? { style: still } : {}) });
   };
   const write = async words => { await page.locator(".sa-box input").fill(words); await page.locator('[data-cta="assistant-send"]').click(); await page.waitForTimeout(250); };
+  const near = async () => { const first = page.locator("#root [data-near] [data-choice]"); if (await first.count()) { await first.first().click(); await page.waitForTimeout(250); } };
   const tapOn = async () => { for (let n = 0; n < 5 && !(await page.locator("[data-result]").count()); n++) { await page.locator("#root .sa-chips [data-choice]").first().click(); await page.waitForTimeout(250); } };
   const says = async (name, state) => { const got = await page.locator("[data-result]").getAttribute("data-result", { timeout: 3000 }).catch(() => null); if (got !== state) fail(at(name), `result «${got}», expected «${state}»`); };
 
@@ -67,7 +68,7 @@ for (const lang of ["ar", "en", "ur"]) for (const width of [360, 1440]) {
   if (seen.includes(false)) fail(at("3-result"), `the price and the order button are not both on the first screen of the result: ${seen}`);
   await page.screenshot({ path: path.join(OUT, `${lang}-${width}-3-screen.png`) }); await look("3-result"); 
   await page.locator('[data-cta="assistant-order"]').click(); await settle(); await look("4-order");
-  await open(); await write(SAY[lang].discount); await write(SAY[lang].own); await look("5-own-words", false); await tapOn(); await says("6-own-order", "order");
+  await open(); await write(SAY[lang].discount); await write(SAY[lang].own); await look("5-own-words", false); await near(); await tapOn(); await says("6-own-order", "order");
   if ((await page.locator("[data-result]").getAttribute("data-item")) !== "DOCS_TO_EXCEL") fail(at("5-eighty"), "80 invoices were not offered the 500-row package");
   await page.screenshot({ path: path.join(OUT, `${lang}-${width}-5-eighty-one-layout.png`) });
   await page.locator('[data-cta="assistant-order"]').click(); await settle();
@@ -78,18 +79,18 @@ for (const lang of ["ar", "en", "ur"]) for (const width of [360, 1440]) {
   const sent = JSON.stringify(orders.at(-1) ?? null);
   if (!sent.includes(SAY[lang].own)) fail(at("6-sent"), `the order does not carry what they wrote: ${sent.slice(0, 200)}`);
   if (!(await page.locator("[data-lead-ref]").textContent().catch(() => ""))?.includes("D-261226-K7QX")) fail(at("6-sent"), "no request number on the screen");
-  await open(); await write(SAY[lang].soon); if (await page.locator("[data-result]").count()) { await says("7-soon", "soon"); await look("7-soon"); }
+  await open(); await write(SAY[lang].soon); await near(); if (await page.locator("[data-result]").count()) { await says("7-soon", "soon"); await look("7-soon"); }
   await open(); await write(SAY[lang].none); await page.locator('[data-choice="as-written"]').click(); await page.waitForTimeout(300); await says("8-custom", "custom"); await look("8-custom");
-  await open(); await write(SAY[lang].own); await page.locator('[data-choice="500"]').click(); await page.locator('[data-choice="shapes"]').click(); await page.waitForTimeout(300); await says("5-eighty-suppliers", "custom"); await look("5-eighty-suppliers");
+  await open(); await write(SAY[lang].own); await near(); await page.locator('[data-choice="500"]').click(); await page.locator('[data-choice="shapes"]').click(); await page.waitForTimeout(300); await says("5-eighty-suppliers", "custom"); await look("5-eighty-suppliers");
   // the free sample beside a result (until January 4, 2027), its form without a price, branch closing under its own name, and a service in its final check
-  await open(); await write(SAY[lang].own); await tapOn();
+  await open(); await write(SAY[lang].own); await near(); await tapOn();
   if (await page.locator('[data-cta="assistant-free-sample"]').count()) {
     await page.locator('[data-cta="assistant-free-sample"]').click(); await settle(); await look("12-free-sample");
     if (!(await page.locator("[data-sample-terms]").count()) || (await page.locator('.sa-order [data-speed]').count())) fail(at("12-free-sample"), "the sample's form has no conditions, or still has a price");
   } else if (Date.now() < Date.parse("2027-01-04T21:00:00Z")) fail(at("12-free-sample"), "no free sample beside 80 invoices of one layout");
-  await open(); await write(SAY[lang].branches); if (await page.locator('[data-choice="service-SMALL_AUTOMATION"]').count()) await page.locator('[data-choice="service-SMALL_AUTOMATION"]').first().click(); await tapOn(); await says("13-branches", "order"); await look("13-branches");
+  await open(); await write(SAY[lang].branches); await near(); if (await page.locator('[data-choice="service-SMALL_AUTOMATION"]').count()) await page.locator('[data-choice="service-SMALL_AUTOMATION"]').first().click(); await tapOn(); await says("13-branches", "order"); await look("13-branches");
   if ((await page.locator('[data-cta="assistant-sample"]').getAttribute("href").catch(() => null)) !== "/services/branch-closing") fail(at("13-branches"), "no link to the branch closing page");
-  await open(); await write(SAY[lang].check); await tapOn(); await look("14-final-check"); if (!(await page.locator("[data-under-check]").count())) fail(at("14-final-check"), "the final check is not said");
+  await open(); await write(SAY[lang].check); await near(); await tapOn(); await look("14-final-check"); if (!(await page.locator("[data-under-check]").count())) fail(at("14-final-check"), "the final check is not said");
   await open("/assistant?need=dashboard"); await look("9-link", false);
   if (lang === "ar") for (const [name, url] of [["10-services", "/services"], ["11-store", "/products"]]) { await page.goto(`${BASE_URL}${url}`); await settle(); if (!(await page.locator('#root [data-cta="assistant"]').count())) fail(at(name), "no link to the assistant"); await page.screenshot({ path: path.join(OUT, `${lang}-${width}-${name}.png`) }); }
   await context.close();

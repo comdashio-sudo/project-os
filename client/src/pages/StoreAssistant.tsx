@@ -22,7 +22,9 @@ import Services, { Frame } from "./Services";
 import "@/components/store/assistant.css";
 
 // Owner's order 2026-12-26 («DASHIO AI Sales Agent», then «مسؤول عن تحويل الاستفسارات إلى طلبات مدفوعة، وليس مجرد الرد عليها»): the store's sales assistant.
-// The visitor taps an answer or writes in their own words; two or three questions later they have the one service that fits, with its approved price, days and
+// The visitor taps an answer, or writes in their own words and picks the nearest from what they could mean: a word list never decides for them (17 of 54 fresh
+// messages went wrong when it did, release test 2026-12-27). Common questions are answered on a tap. Two or three questions later they have the one service that
+// fits, with its approved price, days and
 // sample, and its order form already filled in. A request we have no service for goes to us as one clear message. It says at the top that it is automatic and
 // not a language model, keeps nothing and sends nothing until the visitor sends the order (shared/salesAssistant.ts holds the rules).
 
@@ -30,9 +32,10 @@ function useWords() {
   const { language } = useLanguage();
   return pickLanguage(language, {
     ar: {
-      title: "قل لنا ماذا تحتاج", lead: "نريك الخدمة المناسبة وسعرها ونموذجها، ثم تطلبها إن أردت.", badge: "مساعد آلي", about: "يجيب من خدماتنا وأسعارنا المكتوبة، وليس شخصاً. لا يصلنا ما تكتبه حتى ترسل طلبك.",
+      title: "قل لنا ماذا تحتاج", lead: "نريك الخدمة المناسبة وسعرها ونموذجها، ثم تطلبها إن أردت.", badge: "مساعد آلي", about: "يجيب من خدماتنا وأسعارنا المكتوبة، وليس شخصاً. لا يصلنا ما تكتبه حتى ترسل طلبك. لا تدفع شيئاً هنا، ولا نعطي رقم حساب في هذه الصفحة.",
       box: "اكتب ما تحتاجه", hint: "مثلاً: فواتير الموردين إلى Excel", send: "أرسل", log: "المحادثة", again: "ابدأ من جديد", you: "أنت", me: "المساعد الآلي",
-      got: (name: string) => `فهمت: ${name}.`, mean: "هل تقصد واحدة من هذه؟", none: "لا، شيء آخر", lost: "لم أفهم بعد. اختر الأقرب، أو اكتبه بكلمات أخرى.", asWritten: "أرسلوا لي رداً على ما كتبته",
+      mean: "اختر الأقرب لما كتبته", none: "لا، شيء آخر", lost: "اختر الأقرب، أو أرسل لنا ما كتبته كما هو.", asWritten: "أرسلوا لي رداً على ما كتبته", faq: "أسئلة شائعة",
+      asks: { time: "كم تأخذون من الوقت؟", pay: "كيف أدفع؟", refund: "متى يعود مبلغي؟", revisions: "هل التعديل مشمول؟", files: "كيف أرسل ملفاتي؟", samples: "أريد أن أرى نموذجاً", privacy: "من يرى ملفاتي؟", discount: "هل يوجد خصم؟", price: "كيف أعرف السعر؟", free: "العينة المجانية", human: "أريد رداً من شخص", order: "أين طلبي؟", bot: "من يجيبني هنا؟" },
       yours: "هذه تناسبك", from: "ما تستلمه", needs: "ما نحتاجه منك", outside: "خارج السعر:", clock: "المدة من وصول الدفع وملفاتك كاملة.", sample: "شاهد نموذجاً", page: "كل التفاصيل", order: "اطلبها الآن", under: (name: string) => `تطلبها باسم «${name}».`, free: "اطلب العينة المجانية",
       quote: "بعرض سعر مكتوب، نرسله قبل أن تدفع شيئاً.", soon: "هذه الخدمة لم نفتح بيعها بعد.", waits: "ماذا تنتظر:", tell: "أخبرني حين تُفتح",
       tryIt: "أداة تعمل بها بنفسك. تجربتها مجانية اليوم على بياناتك، وبيعها لم يُفتح بعد.", example: "أداة نفحص دقتها، فتعمل اليوم على مثال جاهز فقط، ولا تُباع بعد.", openTool: "افتح الأداة", seeExample: "شاهد المثال", instead: "ومتاح لك اليوم بدلاً منها:", weDo: "أو نبنيها لك نحن:",
@@ -51,9 +54,10 @@ function useWords() {
       } as Record<AnswerId, string>,
     },
     en: {
-      title: "Tell us what you need", lead: "We show you the service that fits, its price and a sample. Then you order it if you like.", badge: "Automatic assistant", about: "It answers from our written services and prices, and is not a person. Nothing you write reaches us until you send your order.",
+      title: "Tell us what you need", lead: "We show you the service that fits, its price and a sample. Then you order it if you like.", badge: "Automatic assistant", about: "It answers from our written services and prices, and is not a person. Nothing you write reaches us until you send your order. Pay nothing here; we never give an account number on this page.",
       box: "Write what you need", hint: "e.g. supplier invoices to Excel", send: "Send", log: "Conversation", again: "Start again", you: "You", me: "Automatic assistant",
-      got: (name: string) => `Understood: ${name}.`, mean: "Do you mean one of these?", none: "No, something else", lost: "I have not understood yet. Pick the closest, or write it in other words.", asWritten: "Answer me on what I wrote",
+      mean: "Pick the nearest to what you wrote", none: "No, something else", lost: "Pick the nearest, or send us what you wrote as it is.", asWritten: "Answer me on what I wrote", faq: "Common questions",
+      asks: { time: "How long does it take?", pay: "How do I pay?", refund: "When do I get my money back?", revisions: "Are changes included?", files: "How do I send my files?", samples: "I want to see a sample", privacy: "Who sees my files?", discount: "Is there a discount?", price: "How do I know the price?", free: "The free sample", human: "I want a person to answer", order: "Where is my order?", bot: "Who answers me here?" },
       yours: "This one fits", from: "What you receive", needs: "What we need from you", outside: "Not in the price:", clock: "Counted from when your payment and all your files have arrived.", sample: "See a sample", page: "Every detail", order: "Order it now", under: (name: string) => `You order it under the name “${name}”.`, free: "Ask for the free sample",
       quote: "On a written quote, sent before you pay anything.", soon: "This service is not open for sale yet.", waits: "What it waits for:", tell: "Tell me when it opens",
       tryIt: "A tool you use yourself. It is free to try today on your own data, and not on sale yet.", example: "A tool whose accuracy we are still checking, so today it runs on a ready example only and is not on sale.", openTool: "Open the tool", seeExample: "See the example", instead: "Open to you today instead:", weDo: "Or we build it for you:",
@@ -72,9 +76,10 @@ function useWords() {
       } as Record<AnswerId, string>,
     },
     ur: {
-      title: "بتائیں آپ کو کیا چاہیے", lead: "ہم مناسب سروس، اس کی قیمت اور نمونہ دکھاتے ہیں، پھر چاہیں تو منگوا لیں۔", badge: "خودکار معاون", about: "یہ ہماری لکھی ہوئی خدمات اور قیمتوں سے جواب دیتا ہے، کوئی شخص نہیں۔ آرڈر بھیجنے تک آپ کی لکھی بات ہم تک نہیں پہنچتی۔",
+      title: "بتائیں آپ کو کیا چاہیے", lead: "ہم مناسب سروس، اس کی قیمت اور نمونہ دکھاتے ہیں، پھر چاہیں تو منگوا لیں۔", badge: "خودکار معاون", about: "یہ ہماری لکھی ہوئی خدمات اور قیمتوں سے جواب دیتا ہے، کوئی شخص نہیں۔ آرڈر بھیجنے تک آپ کی لکھی بات ہم تک نہیں پہنچتی۔ یہاں کچھ ادا نہ کریں، ہم اس صفحے پر اکاؤنٹ نمبر نہیں دیتے۔",
       box: "لکھیں آپ کو کیا چاہیے", hint: "مثلاً: سپلائر انوائس Excel میں", send: "بھیجیں", log: "گفتگو", again: "دوبارہ شروع کریں", you: "آپ", me: "خودکار معاون",
-      got: (name: string) => `سمجھ گیا: ${name}۔`, mean: "کیا آپ کی مراد ان میں سے ہے؟", none: "نہیں، کچھ اور", lost: "ابھی سمجھ نہیں آیا۔ قریب ترین چنیں، یا دوسرے الفاظ میں لکھیں۔", asWritten: "میری لکھی بات کا جواب بھیجیں",
+      mean: "جو آپ نے لکھا، اس کے قریب ترین چنیں", none: "نہیں، کچھ اور", lost: "قریب ترین چنیں، یا جو لکھا ہے ویسے ہی ہمیں بھیج دیں۔", asWritten: "میری لکھی بات کا جواب بھیجیں", faq: "عام سوالات",
+      asks: { time: "کتنا وقت لگتا ہے؟", pay: "ادائیگی کیسے کروں؟", refund: "میری رقم کب واپس ملتی ہے؟", revisions: "کیا ترمیم شامل ہے؟", files: "فائلیں کیسے بھیجوں؟", samples: "میں نمونہ دیکھنا چاہتا ہوں", privacy: "میری فائلیں کون دیکھتا ہے؟", discount: "کیا رعایت ہے؟", price: "قیمت کیسے معلوم ہو؟", free: "مفت نمونہ", human: "مجھے کسی شخص کا جواب چاہیے", order: "میرا آرڈر کہاں ہے؟", bot: "یہاں کون جواب دیتا ہے؟" },
       yours: "یہ آپ کے لیے مناسب ہے", from: "آپ کو کیا ملتا ہے", needs: "ہمیں آپ سے کیا چاہیے", outside: "قیمت میں شامل نہیں:", clock: "مدت ادائیگی اور تمام فائلیں پہنچنے سے گنی جاتی ہے۔", sample: "نمونہ دیکھیں", page: "تمام تفصیل", order: "ابھی منگوائیں", under: (name: string) => `یہ «${name}» کے نام سے منگوائی جاتی ہے۔`, free: "مفت نمونہ منگوائیں",
       quote: "قیمت لکھ کر دیتے ہیں، آپ کی کسی بھی ادائیگی سے پہلے۔", soon: "اس سروس کی فروخت ابھی نہیں کھلی۔", waits: "کس چیز کا انتظار ہے:", tell: "کھلنے پر مجھے بتائیں",
       tryIt: "یہ ٹول آپ خود استعمال کرتے ہیں۔ آج اپنے ڈیٹا پر مفت آزمائیں، فروخت ابھی نہیں کھلی۔", example: "ہم اس ٹول کی درستگی جانچ رہے ہیں، اس لیے آج یہ صرف تیار مثال پر چلتا ہے اور فروخت نہیں ہوتا۔", openTool: "ٹول کھولیں", seeExample: "مثال دیکھیں", instead: "اس کی جگہ آج دستیاب ہے:", weDo: "یا ہم آپ کے لیے بنائیں:",
@@ -99,6 +104,8 @@ type Turn = { who: "me" | "you"; text: string };
 /** The questions whose answer is a person's: the visitor leaves an e-mail instead of being asked what they need. */
 const TO_US: readonly AnswerId[] = ["human", "order"];
 
+type FaqId = Exclude<AnswerId, "hello" | "thanks">;
+
 /** Off (shared/assistantSwitch.ts), its address shows the services page. */
 export default function StoreAssistant() {
   return ASSISTANT_OPEN ? <Assistant /> : <Services />;
@@ -111,6 +118,7 @@ function Assistant() {
   const [talk, setTalk] = useState<Talk>(NEW_TALK);
   const [turns, setTurns] = useState<readonly Turn[]>([]);
   const [maybe, setMaybe] = useState<readonly Target[]>([]);
+  const [guess, setGuess] = useState<AnswerId | null>(null); // the common question their words sound like, offered first
   const [text, setText] = useState("");
   const [ordering, setOrdering] = useState(false);
   const [chosen, setChosen] = useState<Target | null>(null); // another service picked in the order form itself
@@ -130,13 +138,22 @@ function Assistant() {
     : target.kind === "need" ? [...FIRST.choices, ...Object.values(NEEDS).flatMap(one => one.choices)].find(one => one.to?.kind === "need" && one.to.id === target.id)!.say[language]
     : salesLine(target.kind, target.id, rows, target.kind === "service" ? target.page : undefined)?.name[language] ?? "";
   const question = maybe.length ? null : nextQuestion(talk);
-  const go = (next: Talk, said: readonly Turn[]) => { setTalk(next); setTurns([...turns, ...said]); setMaybe([]); setText(""); setOrdering(false); setChosen(null); setFree(false); };
+  const asks = (Object.keys(t.asks) as FaqId[]).filter(id => id !== "free" || freeOpen);
+  /** The name of what they would get for the size their own words give («خمس صفحات»), never the smaller one. */
+  const sizedName = (target: Target): string => { const sized = target.kind === "service" ? outcome(aim(talk, target)) : null; return nameOf(sized && !sized.over.length ? sized.target : target); };
+  const go = (next: Talk, said: readonly Turn[]) => { setGuess(null); setTalk(next); setTurns([...turns, ...said]); setMaybe([]); setText(""); setOrdering(false); setChosen(null); setFree(false); };
   const ask = (choiceId: string) => {
     if (!question) return;
     const choice = question.choices.find(one => one.id === choiceId);
     if (choice) go(pick(talk, question, choiceId), [{ who: "me", text: question.ask[language] }, { who: "you", text: choice.say[language] }]);
   };
-  const take = (target: Target) => go(aim(talk, target), [{ who: "me", text: t.mean }, { who: "you", text: nameOf(target) }]);
+  const take = (target: Target) => go(aim(talk, target), [{ who: "me", text: t.mean }, { who: "you", text: sizedName(target) }]);
+  // an answer is only added to the talk, so a list of choices, a card or a half-filled order stays where it was
+  const answer = (id: FaqId) => {
+    const said: Turn[] = [{ who: "you", text: t.asks[id] }, { who: "me", text: id === "free" && freeOpen ? [FREE_SAMPLE.name[language], ...FREE_SAMPLE_TERMS[language]].join("\n") : t.say[id] }];
+    if (TO_US.includes(id)) go(describe(talk), said);
+    else { setGuess(null); setTurns([...turns, ...said]); }
+  };
   const hear = (raw: string) => {
     const words = raw.trim().slice(0, 300);
     if (!words) return;
@@ -146,17 +163,9 @@ function Assistant() {
     if (question && tapped) { go(pick(talk, question, tapped), [{ who: "me", text: question.ask[language] }, said]); return; }
     const heard = understand(words);
     if (heard.urgent) setSpeed("urgent");
-    const answered: Turn[] = heard.answer && (!heard.targets.length || !["price", "time", "hello", "files"].includes(heard.answer)) ? [{ who: "me", text: heard.answer === "free" && freeOpen ? [FREE_SAMPLE.name[language], ...FREE_SAMPLE_TERMS[language]].join("\n") : t.say[heard.answer] }] : [];
-    const kept: Talk = heard.answer && !heard.targets.length && !TO_US.includes(heard.answer) ? talk : { ...talk, words: [...talk.words, words] };
-    if (heard.sure) {
-      // the size their own words already give («خمس صفحات») is the one named back, never the smaller one
-      const next = aim(kept, heard.targets[0]), sized = heard.targets[0].kind === "service" ? outcome(next) : null;
-      go(next, [said, ...answered, { who: "me", text: t.got(nameOf(sized && !sized.over.length ? sized.target : heard.targets[0])) }]);
-    }
-    else if (heard.targets.length) { go(kept, [said, ...answered]); setMaybe(heard.targets); }
-    else if (heard.answer && TO_US.includes(heard.answer)) go(describe(kept), [said, ...answered]);
-    else if (heard.answer) go(kept, [said, ...answered]);
-    else go({ ...kept, target: null }, [said, { who: "me", text: t.lost }]);
+    // their words are kept for the order, and only sort what they are offered: the pick is theirs
+    go({ ...talk, target: null, words: [...talk.words, words] }, heard.near.length ? [said] : [said, { who: "me", text: heard.answer === "hello" || heard.answer === "thanks" ? t.say[heard.answer] : t.lost }]);
+    setMaybe(heard.near); setGuess(heard.answer);
   };
   // a link may open the talk on one need (/assistant?need=docs, from an automatic reply) or on the visitor's words (?q=)
   const linked = useRef(false);
@@ -184,6 +193,9 @@ function Assistant() {
     ? <li key={key}><a className="sa-chip" href={href} data-choice={key} onClick={event => { event.preventDefault(); press(); }}>{label}</a></li>
     : <li key={key}><button type="button" className="sa-chip" data-choice={key} onClick={press}>{label}</button></li>;
 
+  const asWritten = talk.words.length ? chip("as-written", t.asWritten, () => go(describe(talk), [{ who: "you", text: t.asWritten }])) : null;
+  const asked = guess && guess in t.asks && (guess !== "free" || freeOpen) ? chip(`ask-${guess}`, t.asks[guess as FaqId], () => answer(guess as FaqId)) : null;
+
   return (
     <Frame id={null}>
       <section className="sl-sec sa-page" data-section="assistant"><div className="sl-wrap sa-wrap">
@@ -193,10 +205,10 @@ function Assistant() {
         <div className="sa-talk" data-talk="">
           <div role="log" aria-label={t.log} aria-live="polite" className="sa-log">{turns.map((turn, index) => <p key={index} className="sa-turn" data-who={turn.who}><span className="sr-only">{turn.who === "me" ? t.me : t.you}: </span>{turn.text}</p>)}</div>
           <div ref={step} className="sa-step">
-            {maybe.length ? <><h2 className="sa-ask">{t.mean}</h2><ul className="sa-chips">{maybe.map(target => chip(`${target.kind}-${"id" in target ? target.id : ""}`, nameOf(target), () => take(target)))}{chip("none", t.none, () => go({ ...talk, target: null }, [{ who: "me", text: t.mean }, { who: "you", text: t.none }]))}</ul></>
-              : question ? <><h2 className="sa-ask">{question.ask[language]}</h2><ul className="sa-chips" data-question={question.id}>{question.choices.map(choice => chip(choice.id, choice.say[language], () => ask(choice.id), question === FIRST && !turns.length ? `${ASSISTANT_PATH}?need=${choice.id}` : undefined))}{talk.words.length ? chip("as-written", t.asWritten, () => go(describe(talk), [{ who: "you", text: t.asWritten }])) : null}</ul></>
+            {maybe.length ? <><h2 className="sa-ask">{t.mean}</h2><ul className="sa-chips" data-near="">{maybe.map(target => chip(`${target.kind}-${"id" in target ? target.id : ""}`, sizedName(target), () => take(target)))}{asked}{asWritten}{chip("none", t.none, () => go({ ...talk, target: null }, [{ who: "me", text: t.mean }, { who: "you", text: t.none }]))}</ul></>
+              : question ? <><h2 className="sa-ask">{question.ask[language]}</h2><ul className="sa-chips" data-question={question.id}>{asked}{question.choices.map(choice => chip(choice.id, choice.say[language], () => ask(choice.id), question === FIRST && !turns.length ? `${ASSISTANT_PATH}?need=${choice.id}` : undefined))}{asWritten}</ul></>
               : reached?.cannot && line ? <article className="sa-card" data-result="cannot"><h2>{line.name[language]}</h2><p><b>{t.cannot}</b> {line.outside?.[language]}</p></article>
-              : custom ? <Custom key={round} note={[beyond && line ? t.wants(line.name[language]) : "", note].filter(Boolean).join("\n").slice(0, 500)} lead={beyond ? `${t.beyond(why)}${line?.prices[0] ? ` ${t.near(line.name[language], storeMoney(line.prices[0].total, language))}` : ""}` : t.custom}>{sample}</Custom>
+              : custom ? <Custom key={round} note={[beyond && line ? t.wants(line.name[language]) : "", note].filter(Boolean).join("\n").slice(0, 500)} lead={beyond ? `${t.beyond(why)}${line?.prices[0] && !line.checking ? ` ${t.near(line.name[language], storeMoney(line.prices[0].total, language))}` : ""}` : t.custom}>{sample}</Custom>
               : talk.target?.kind === "company" ? <article className="sa-card" data-result="company"><h2>{t.company}</h2><p>{t.companyLine}</p><div className="sl-ctas"><Link href="/for-companies" className="sl-btn sl-btn-main" data-cta="assistant-company">{t.companyGo}</Link></div></article>
               : line ? <Result line={line} rows={rows} job={job} sample={sample} onOrder={() => { setFree(false); setOrdering(true); }} ordering={ordering && !free} onInstead={target => go(aim(talk, target), [{ who: "you", text: nameOf(target) }])} /> : null}
           </div>
@@ -205,6 +217,7 @@ function Assistant() {
             <TextInput aria-label={t.box} placeholder={turns.length ? t.box : t.hint} maxLength={300} value={text} onChange={event => setText(event.target.value)} enterKeyHint="send" autoComplete="off" />
             <button type="submit" className="sl-btn sl-btn-ghost" data-cta="assistant-send">{t.send}</button>
           </form>
+          <details className="sa-faq" open={turns.at(-1)?.text === t.lost}><summary>{t.faq}</summary><ul className="sa-chips">{asks.map(id => chip(`faq-${id}`, t.asks[id], () => answer(id)))}</ul></details>
           {turns.length ? <button type="button" className="sa-again" data-cta="assistant-again" onClick={restart}>{t.again}</button> : null}
         </div>
       </div></section>
@@ -228,7 +241,8 @@ function Result({ line, rows, job, sample, ordering, onOrder, onInstead }: { job
     <article className="sa-card" data-result={line.state} data-item={line.id}>
       <p className="sa-fits">{line.state === "order" || line.state === "quote" ? t.yours : null}{line.kind === "ai" ? <StateBadge state={line.state === "quote" ? "quote" : "soon"} /> : null}<CheckBadge id={line.id} /></p>
       <h2>{line.name[language]}</h2>
-      {service ? <><div className="sv-speeds" data-price="">{SERVICE_SPEEDS.map(speed => <span key={speed} data-speed={speed}><SpeedFigures service={service} speed={speed} rows={rows} /></span>)}</div>{line.checking ? null : <p className="sl-fine">{t.clock}{job ? ` ${t.under(service.name[language])}` : null}</p>}</> : null}
+      {/* a service under its final check: its price and days are written to them, as in its mail and after sending */}
+      {service && !line.checking ? <><div className="sv-speeds" data-price="">{SERVICE_SPEEDS.map(speed => <span key={speed} data-speed={speed}><SpeedFigures service={service} speed={speed} rows={rows} /></span>)}</div><p className="sl-fine">{t.clock}{job ? ` ${t.under(service.name[language])}` : null}</p></> : null}
       {line.checking ? <p data-under-check="">{checks.checkLine}</p> : null}
       {line.state === "quote" ? <p><b>{t.quote}</b> {line.because?.[language]}</p> : null}
       {line.state === "soon" ? <p>{t.soon} {line.because ? <><b>{t.waits}</b> {line.because[language]}</> : null}</p> : null}
