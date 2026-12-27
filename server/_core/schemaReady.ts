@@ -177,6 +177,8 @@ export const REQUIRED_SCHEMA = [
   { migration: "0089_store_moyasar", kind: "check-allows", table: "store_admin_log", column: "store_admin_log_entity_check", value: "service_order" },
   // 0090 changes rows only (past entered daily reports become sent); the code runs the same before and after it, so only its table is asked for
   { migration: "0090_daily_reports_sent", kind: "table", table: "site_daily_reports" },
+  // 0091 adds rows, not structure: ready when the last of its eighteen service prices is there
+  { migration: "0091_store_service_rows", kind: "price-row", table: "store_prices", column: "VIDEO_AD_THREE" },
   // 0012 takes UPDATE on the immutable columns away from the application role: applied when the role (the one running this query) can no longer update tenant_id
   { migration: "0012_wo20_column_level_update", kind: "immutable-column-locked", table: "projects", column: "tenant_id" },
 ] as const;
@@ -217,6 +219,8 @@ export async function schemaReadiness(now = Date.now()): Promise<SchemaReadiness
         ? (await db.execute(sql`SELECT EXISTS (SELECT 1 FROM pg_trigger WHERE tgrelid = ${`public.${item.table}`}::regclass AND tgname = ${item.column} AND NOT tgisinternal) AS present`)).rows[0]?.present
         : item.kind === "permission"
         ? (await db.execute(sql`SELECT EXISTS (SELECT 1 FROM permissions WHERE code = ${item.column}) AS present`)).rows[0]?.present
+        : item.kind === "price-row"
+        ? (await db.execute(sql`SELECT EXISTS (SELECT 1 FROM store_prices WHERE sku = ${item.column}) AS present`)).rows[0]?.present
         : item.kind === "check-allows"
         ? (await db.execute(sql`SELECT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = ${`public.${item.table}`}::regclass AND conname = ${item.column} AND pg_get_constraintdef(oid) LIKE ${`%'${"value" in item ? item.value : ""}'%`}) AS present`)).rows[0]?.present
         : item.kind === "immutable-column-locked"
