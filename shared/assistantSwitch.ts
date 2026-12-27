@@ -5,4 +5,4 @@ export const ASSISTANT_OPEN: boolean = false;
 
 /** Whether the buyer of a service under its final check (UNDER_CHECK) gets the automatic confirmation mail. Off: none goes; the owner's mail, the answer on the screen and
  *  every other service's mail stay as they are. True only once the same release test has passed that mail. */
-export const UNDER_CHECK_BUYER_MAIL: boolean = false;
+export const UNDER_CHECK_BUYER_MAIL: boolean = true;
