@@ -17,6 +17,7 @@
 .dm-ledger td{padding:8px 10px;border-bottom:1px solid #DCE3EB;white-space:nowrap}
 .dm-ledger th:nth-child(n+3),.dm-ledger td:nth-child(n+3){text-align:end}
 .dm-ledger td small{display:block;font-size:12px;font-weight:700;color:#7A4B00}
+.dm-ledger td small.dm-rows-in{display:none;font-weight:600;color:#566273}
 .dm-ledger tr[data-asked]{background:#FFF8E6}
 .dm-ledger td[data-gap]{font-weight:800;color:#2F6A0F}
 .dm-ledger td[data-gap] span{display:inline-block}
@@ -33,4 +34,5 @@
 @keyframes dm-tick{0%{transform:scale(0)}70%{transform:scale(1.35)}100%{transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){.dm *{animation:none!important}.dm[data-phase] .dm-papers li,.dm[data-phase] .dm-ledger tr{opacity:1}}
 @media (min-width:900px){.dm-scene{grid-template-columns:minmax(0,.62fr) minmax(0,1fr);column-gap:30px;align-items:start}.dm-papers{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 10px}.dm-papers i{max-width:66px}.dm-asks,.dm-scene figcaption{grid-column:1/-1}}
-@media (max-width:480px){.dm-ledger{font-size:13.5px}.dm-ledger th{font-size:12.5px;padding:8px 6px}.dm-ledger td{padding:7px 6px}.dm-papers{gap:4px}.dm-papers span{font-size:11px}}
+/* on a phone the row count moves under the note number, so the gap column, the point of the sheet, stays on screen (round pictures 2026-12-27: it was cut) */
+@media (max-width:480px){.dm-ledger th:nth-child(2),.dm-ledger td:nth-child(2){display:none}.dm-ledger td small.dm-rows-in{display:block}.dm-ledger{font-size:13.5px}.dm-ledger th{font-size:12.5px;padding:8px 6px}.dm-ledger td{padding:7px 6px}.dm-papers{gap:4px}.dm-papers span{font-size:11px}}
