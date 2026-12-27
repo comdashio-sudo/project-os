@@ -12,7 +12,7 @@ const APPROVED: Record<string, [number, number]> = {
   POWER_BI: [1669, 5], POWER_BI_ONE_PAGE: [559, 2], EXCEL_DASHBOARD: [839, 3], REPORT_TEMPLATE: [839, 3],
   SMALL_AUTOMATION: [1119, 5], APPS_SCRIPT_TASK: [419, 2], APPSHEET_APP: [2229, 10], DIGITAL_FORMS: [559, 3],
   DOCS_TO_EXCEL_100: [199, 2], DOCS_TO_EXCEL: [559, 3], DATA_CLEANUP: [559, 2], TECHNICAL_TRANSLATION: [559, 3],
-  CLAIM_REVIEW: [839, 3], PROJECT_CASHFLOW: [839, 3], RISK_REGISTER: [699, 3], FEASIBILITY_STUDY: [1389, 5],
+  CLAIM_REVIEW: [599, 3], PROJECT_CASHFLOW: [839, 3], RISK_REGISTER: [699, 3], FEASIBILITY_STUDY: [1389, 5],
 };
 const words = (value: unknown): string[] => (typeof value === "string" ? [value] : value && typeof value === "object" ? Object.values(value).flatMap(words) : []);
 
@@ -24,6 +24,7 @@ describe("the done-for-you services (owner, 2026-12-24)", () => {
   it("urgent: the owner's five approved prices exactly, the four others as listed to him, each ending in 9 and never less than 80 SAR more (2026-12-24 «اعتمدها»)", () => {
     expect([419, 559, 839, 1119, 2779].map(price => urgentHalalas(price * 100) / 100)).toEqual([499, 669, 999, 1339, 3329]);
     expect(urgentHalalas(19900)).toBe(27900); // owner, 2026-12-25 «نعم، بالسعرين»
+    expect(urgentHalalas(59900)).toBe(70900); // the claim review's, by the rule (2026-12-27)
     expect([699, 1389, 1669, 2229].map(price => urgentHalalas(price * 100) / 100)).toEqual([839, 1669, 1999, 2669]);
     for (const service of STORE_SERVICES) {
       const more = speedHalalas(service, "urgent") - speedHalalas(service, "normal");
@@ -63,9 +64,9 @@ describe("the done-for-you services (owner, 2026-12-24)", () => {
   });
 
   it("the video ad, the company profile and the CV cost what the owner approved with the VAT in it, and nothing adds to it (2026-12-26: 99, 249, 344, 79 and 129)", () => {
-    expect(FLAT_PRICES.map(item => [item.id, item.of, item.totalHalalas, item.days])).toEqual([["VIDEO_AD_ONE", "AI_ADS", 9900, 2], ["VIDEO_AD_THREE", "AI_ADS", 24900, 3], ["COMPANY_PROFILE", "COMPANY_PROFILES", 34400, 4], ["CV_ONE_LANGUAGE", "CV_WRITING", 7900, 2], ["CV_TWO_LANGUAGES", "CV_WRITING", 12900, 2]]);
+    expect(FLAT_PRICES.map(item => [item.id, item.of, item.totalHalalas, item.days])).toEqual([["VIDEO_AD_ONE", "AI_ADS", 9900, 2], ["VIDEO_AD_THREE", "AI_ADS", 24900, 3], ["COMPANY_PROFILE", "COMPANY_PROFILES", 34400, 4], ["CV_ONE_LANGUAGE", "CV_WRITING", 7900, 2], ["CV_TWO_LANGUAGES", "CV_WRITING", 12900, 2], ["PRODUCT_PICTURE_ONE", "PRODUCT_PICTURES", 7900, 2], ["PRODUCT_PICTURES_FOUR", "PRODUCT_PICTURES", 24900, 3]]);
     // the part before the VAT and the VAT on it make the total to the halala
-    expect(FLAT_PRICES.map(flatBefore)).toEqual([8609, 21652, 29913, 6870, 11217]);
+    expect(FLAT_PRICES.map(flatBefore)).toEqual([8609, 21652, 29913, 6870, 11217, 6870, 21652]);
     for (const item of FLAT_PRICES) {
       expect(Math.abs(item.totalHalalas - flatBefore(item) * 1.15)).toBeLessThan(1);
       expect(serviceById(item.id)).toBeNull();

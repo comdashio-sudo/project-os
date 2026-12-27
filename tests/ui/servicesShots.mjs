@@ -211,7 +211,7 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
   await open("/services/cost");
   await page.locator("#claim-review [data-speed=urgent] input").check();
   await page.locator("#claim-review [data-cta=order-this]").click(); await page.waitForTimeout(500);
-  if (!/\b999\b/.test(await page.locator("[data-order=form] .sv-chosen").innerText().catch(() => ""))) fail(at("order"), "the form does not carry the urgent price");
+  if (!/\b709\b/.test(await page.locator("[data-order=form] .sv-chosen").innerText().catch(() => ""))) fail(at("order"), "the form does not carry the urgent price");
   if (!(await page.locator("[data-order=form] .sv-chosen").count())) fail(at("order"), "the service's button did not fill the form");
   if (phone) await page.screenshot({ path: file("30-order-opened") });
   await page.locator("[data-order=form] [role=combobox]").click(); await page.waitForTimeout(300);
