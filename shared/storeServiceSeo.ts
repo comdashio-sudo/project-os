@@ -67,7 +67,7 @@ export const SERVICE_PAGE_SEO: Readonly<Record<string, SeoEntry>> = {
   ),
   "/services/video-ad": e(
     { ar: "فيديو إعلاني قصير لمنتجك من صور الجوال | DASHIO", en: "Short video ad from your phone photos | DASHIO", ur: "موبائل کی تصاویر سے مختصر ویڈیو اشتہار | DASHIO" },
-    { ar: "ترسل صور منتجك وسعره، وتستلم فيديو من 13 إلى 15 ثانية جاهزاً لـTikTok وInstagram وحالة واتساب، ومعه نص المنشور. شاهد ثلاث عينات قبل وبعد.", en: "Send your product's photos and price and receive a 13 to 15 second video ready for TikTok, Instagram and WhatsApp, with its caption. See three samples.", ur: "پروڈکٹ کی تصاویر اور قیمت بھیجیں، اور TikTok، Instagram اور واٹس ایپ کے لیے 13 سے 15 سیکنڈ کی تیار ویڈیو لیں، پوسٹ کے متن کے ساتھ۔ تین نمونے دیکھیں۔" },
+    { ar: "ترسل صور منتجك وسعره، وتستلم فيديو من 13 إلى 15 ثانية جاهزاً لـTikTok وInstagram وحالة واتساب، ومعه نص المنشور. شاهد عينتين، قبل وبعد.", en: "Send your product's photos and price and receive a 13 to 15 second video ready for TikTok, Instagram and WhatsApp, with its caption. See two samples.", ur: "پروڈکٹ کی تصاویر اور قیمت بھیجیں، اور TikTok، Instagram اور واٹس ایپ کے لیے 13 سے 15 سیکنڈ کی تیار ویڈیو لیں، پوسٹ کے متن کے ساتھ۔ دو نمونے دیکھیں۔" },
   ),
   "/services/company-profile": e(
     { ar: "تصميم ملف تعريفي لشركة PowerPoint وPDF | DASHIO", en: "Company profile design, PowerPoint and PDF | DASHIO", ur: "کمپنی پروفائل کا ڈیزائن، PowerPoint اور PDF | DASHIO" },
