@@ -251,15 +251,15 @@ export const UR: Record<string, string> = {
   "Filter by branch or period": "برانچ یا مدت کے لحاظ سے فلٹر کریں",
 
   // ── Report Factory
-  "The monthly report ready from your table, without writing from scratch": "آپ کی شیٹ سے ماہانہ رپورٹ تیار، شروع سے لکھے بغیر",
-  "Writing the sales, expenses or progress report every month takes a day of the team's time.": "ہر مہینے فروخت، اخراجات یا پیش رفت کی رپورٹ لکھنے میں ٹیم کا ایک دن لگ جاتا ہے۔",
-  "Drop or paste your table: the report type is chosen and a summary, findings, recommendations and charts are written on A4 pages, and you can edit any paragraph before export.": "اپنا جدول ڈالیں یا پیسٹ کریں: رپورٹ کی قسم چنی جاتی ہے اور A4 صفحات پر خلاصہ، نتائج، سفارشات اور چارٹس لکھے جاتے ہیں، اور ایکسپورٹ سے پہلے آپ کوئی بھی پیراگراف بدل سکتے ہیں۔",
-  "An executive summary and key figures": "ایگزیکٹو خلاصہ اور اہم اعداد",
-  "Charts and clean tables": "چارٹس اور صاف ستھرے جدول",
-  "Findings, recommendations and data-quality notes": "نتائج، سفارشات اور ڈیٹا کے معیار پر نوٹس",
-  "Drop or paste the table": "جدول ڈالیں یا پیسٹ کریں",
-  "Choose the report type and style": "رپورٹ کی قسم اور انداز چنیں",
-  "Edit, then export": "ترمیم کریں، پھر ایکسپورٹ کریں",
+  "The same monthly report from the month's file, set up once": "مہینے کی فائل سے وہی ماہانہ رپورٹ، ترتیب صرف ایک بار",
+  "Every month the sales or expenses report is built by hand again: a column renamed, a branch written another way, a late line that changes a month you already sent.": "ہر مہینے فروخت یا اخراجات کی رپورٹ دوبارہ ہاتھ سے بنتی ہے: کالم کا نام بدل گیا، برانچ کا نام مختلف لکھا گیا، یا دیر سے آئی سطر نے بھیجا ہوا مہینہ بدل دیا۔",
+  "You say once what each column is. After that you drop the new month's file: it asks only what changed, compares it with the month before and says which branch or department the change came from; you write your comment and close the month. A closed month never changes, and if a later file gives it other figures, that shows as a dated correction.": "آپ ایک بار بتاتے ہیں کہ ہر کالم کیا ہے۔ اس کے بعد نئے مہینے کی فائل ڈالیں: یہ صرف بدلی ہوئی باتیں پوچھتا ہے، پچھلے مہینے سے موازنہ کرتا ہے اور بتاتا ہے کہ فرق کس برانچ یا شعبے سے آیا؛ آپ تبصرہ لکھ کر مہینہ بند کر دیتے ہیں۔ بند مہینہ نہیں بدلتا، اور اگر بعد کی فائل میں اس کے اعداد مختلف ہوں تو وہ تاریخ کے ساتھ تصحیح کے طور پر دکھائی دیتے ہیں۔",
+  "Key figures against the period before, last year and your target": "پچھلی مدت، پچھلے سال اور آپ کے ہدف کے مقابلے میں اہم اعداد",
+  "Where the change came from, branch by branch, adding up to the whole change": "فرق کہاں سے آیا، برانچ بہ برانچ، اور مجموعہ پورے فرق کے برابر",
+  "A Word file, an Excel file with its formulas, and print or PDF from your browser": "Word فائل، فارمولوں والی Excel فائل، اور آپ کے براؤزر سے پرنٹ یا PDF",
+  "Say what each column is, once": "ایک بار بتائیں کہ ہر کالم کیا ہے",
+  "Drop each month's file and answer what changed": "ہر مہینے کی فائل ڈالیں اور بدلی ہوئی باتوں کا جواب دیں",
+  "Write your comment, close the month and download the files": "تبصرہ لکھیں، مہینہ بند کریں اور فائلیں ڈاؤن لوڈ کریں",
 
   // ── Quote Builder
   "A professional quotation from your words, as you'd type them on WhatsApp": "واٹس ایپ پر جیسے آپ لکھتے ہیں، انہی الفاظ سے پروفیشنل کوٹیشن",
@@ -330,7 +330,7 @@ export const UR: Record<string, string> = {
   "Instant Dashboard": "فوری ڈیش بورڈ",
   "Drop your sales file as it is: it understands it, builds the figures, charts and forecast, and tells you what drives sales and where they fall.": "اپنی سیلز فائل جیسی ہے ڈالیں: یہ اسے سمجھتا ہے، اعداد، چارٹس اور پیش گوئی بناتا ہے، اور بتاتا ہے کہ فروخت کس سے بڑھ رہی ہے اور کہاں گر رہی ہے۔",
   "Report Factory": "رپورٹ فیکٹری",
-  "From an Excel table to an A4 management report: summary, figures, charts, findings and recommendations, every paragraph editable.": "Excel جدول سے A4 انتظامی رپورٹ تک: خلاصہ، اعداد، چارٹس، نتائج اور سفارشات، اور ہر پیراگراف قابلِ ترمیم۔",
+  "The same monthly or weekly report from each new file: it asks only what changed, compares with the period before, and what you close never changes.": "ہر نئی فائل سے وہی ماہانہ یا ہفتہ وار رپورٹ: صرف بدلی ہوئی باتیں پوچھتی ہے، پچھلی مدت سے موازنہ کرتی ہے، اور بند کی گئی رپورٹ کبھی نہیں بدلتی۔",
   "Quote Builder": "کوٹیشن بلڈر",
   "Type the items the way you send them on WhatsApp: it adds VAT, writes the amount in words and checks your margin and terms before you send.": "آئٹمز ویسے ہی لکھیں جیسے واٹس ایپ پر بھیجتے ہیں: یہ VAT شامل کرتا ہے، رقم الفاظ میں لکھتا ہے اور بھیجنے سے پہلے آپ کا مارجن اور شرائط جانچتا ہے۔",
   "Smart Compare": "اسمارٹ موازنہ",

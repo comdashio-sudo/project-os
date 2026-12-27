@@ -1,362 +1,251 @@
-{
-const E = window.ReportEngine, SAMPLES = window.ReportSamples, LIMIT = 100;
-const P = { slug: 'report-factory', name: { ar: 'مصنع التقارير', en: 'Report Factory' }, tagline: { ar: 'من الجدول إلى تقرير إداري جاهز', en: 'From a table to a finished management report' }, status: 'trial',
-  full: { ar: ['تصدير PDF بصفحات A4 جاهزة للطباعة', 'تصدير Word قابل للتعديل', 'تصدير جداول التقرير والبيانات إلى Excel', 'حفظ القوالب وبيانات شركتك', 'ملفاتك كاملة بلا حد الـ100 صف'],
-    en: ['PDF export on print-ready A4 pages', 'Editable Word export', 'Report tables and data to Excel', 'Saved templates and company details', 'Your whole file, no 100-row limit'] } };
+(() => {
+'use strict';
+const T = window.ReportTable, G = window.ReportLedger, W = window.ReportWords, F = window.ReportFiles, S = window.ReportStore, X = window.ReportExample, C = window.CollectReader, K = T.K;
+const $ = DK.$, NOTE = window.DASHIO_EXPERIMENTAL, OPEN = !TRYOUT.closed || Boolean(NOTE); // open: the person's own files, and the finished reports
+const en = () => DK.lang === 'en', L = (ar, e) => en() ? e : ar, lg = () => en() ? 'en' : 'ar', esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), b_ = (s) => '<bdi>' + esc(s) + '</bdi>';
+const P = { slug: 'report-factory', name: { ar: 'مصنع التقارير', en: 'Report Factory' }, tagline: { ar: 'تقريرك الشهري من ملفك', en: 'Your monthly report from your file' }, status: 'trial', full: { ar: [], en: [] } };
 const D = {
-  ar: { h1: 'لا تكتب التقرير الشهري من الصفر بعد اليوم', lead: 'ارفع جدول Excel أو الصقه، فيقرأ «مصنع التقارير» أعمدتك ويكتب تقريراً إدارياً بصفحات A4: ملخص تنفيذي، أرقام رئيسية، رسوم وجداول، نتائج وتوصيات، وملاحظات على جودة البيانات. بالعربي أو الإنجليزي، وتعدّل أي فقرة بيدك قبل التصدير.',
-    c1: 'يفهم أعمدتك تلقائياً', c2: 'يكتب النص من أرقامك لا من قالب', c3: 'صفحات A4 تعدّلها مباشرة', c4: 'عربي وإنجليزي',
-    srcTitle: 'بياناتك', sampleAria: 'أمثلة جاهزة', sExp: 'مصروفات شركة', sSales: 'مبيعات متجر', sProg: 'مهام مشروع',
-    drop: 'ارفع ملف Excel أو CSV', dropSub: 'أو اسحبه هنا · التجربة حتى 100 صف', dropAria: 'ارفع ملف Excel أو CSV',
-    pasteLabel: 'الصق خلايا من Excel', pastePh: 'أو انسخ الجدول من Excel مع العناوين والصقه هنا…', pasteGo: 'حوّله إلى تقرير',
-    toolsAria: 'إعدادات التقرير', typeL: 'نوع التقرير', tSales: 'مبيعات شهري', tExp: 'مصروفات', tProg: 'سير العمل والإنجاز', tSum: 'ملخص عام', sug: 'مقترح',
-    toneL: 'الأسلوب', concise: 'مختصر', detailed: 'مفصّل', docLang: 'لغة التقرير', asOf: 'تاريخ التقرير',
-    xPdf: 'PDF', xWord: 'Word', xXlsx: 'Excel', xTpl: 'احفظ كقالب', gPdf: 'تصدير PDF', gWord: 'تصدير Word', gXlsx: 'تصدير Excel', gTpl: 'حفظ القالب وبيانات الشركة',
-    editHint: 'انقر أي فقرة في التقرير لتعديلها', reset: 'أعد النص الآلي', resetDone: 'أُعيد النص كما كتبه المصنع',
-    colTitle: 'فهمت أعمدتك هكذا', colSub: 'إن أخطأتُ في عمود، غيّر معناه وسيُعاد التقرير فوراً.', canTitle: 'ما لا تكشفه هذه البيانات',
-    howTitle: 'كيف يعمل', h1t: '1. جدولك', h1d: 'ارفع Excel أو CSV أو الصق الخلايا كما هي من الشيت.', h2t: '2. فهم الأعمدة', h2d: 'يتعرف على التاريخ والمبالغ والبنود والحالة والمواعيد، ويقترح نوع التقرير.', h3t: '3. الكتابة', h3d: 'يحسب الاتجاه والأشهر غير المعتادة والتركّز والتأخير، ويكتبها جملاً بأرقامها.', h4t: '4. المراجعة والتصدير', h4d: 'عدّل أي فقرة، ثم صدّر PDF أو Word أو Excel في النسخة الكاملة.',
-    kinds: { none: 'لا يُستخدم', date: 'التاريخ (للأشهر)', amount: 'المبلغ الرئيسي', category: 'البند / التصنيف', party: 'الجهة / العميل / القناة', qty: 'الكمية', budget: 'الميزانية / المستهدف', task: 'اسم المهمة', owner: 'المسؤول', status: 'الحالة', progress: 'نسبة الإنجاز', start: 'تاريخ البدء', due: 'تاريخ الاستحقاق' },
-    types: { date: 'تاريخ', number: 'أرقام', percent: 'نسب', category: 'فئات', text: 'نص' }, colAria: 'معنى العمود', example: 'مثال',
-    pages: n => n === 1 ? 'صفحة A4 واحدة' : n === 2 ? 'صفحتان بمقاس A4' : n + ' صفحات A4', vals: n => n + ' قيمة', nowSample: (c, n) => 'تعرض الآن مثالاً: ' + c + ' · ' + n, nowOwn: (f, n) => 'ملفك: ' + f + ' · ' + n, rowsN: n => n + ' صفاً',
-    pasted: 'الخلايا الملصقة', pasteEmpty: 'الصق جدولاً فيه صف عناوين وصفّان على الأقل.', fileEmpty: 'لم أجد جدولاً في هذا الملف.', needAmount: 'يحتاج هذا النوع عموداً للمبالغ', needProg: 'يحتاج هذا النوع عمود حالة أو نسبة إنجاز',
-    company: 'اسم شركتك', prepared: 'الإدارة المالية', preparedP: 'مكتب إدارة المشاريع', prepL: 'إعداد', dateL: 'تاريخ الإصدار', internal: 'للاستخدام الداخلي', pageOf: (a, b) => 'صفحة ' + a + ' من ' + b, madeBy: 'مصنع التقارير · DASHIO',
-    tplName: 'اسم القالب', tplSaved: 'حُفظ القالب', printTrial: 'الطباعة وحفظ PDF من مزايا النسخة الكاملة لمصنع التقارير.' },
-  en: { h1: 'Stop writing the monthly report from scratch', lead: 'Upload or paste an Excel table. Report Factory reads your columns and writes a management report on A4 pages: executive summary, key figures, charts and tables, findings, recommendations and data-quality notes. In Arabic or English, and you can edit any paragraph before you export.',
-    c1: 'Understands your columns', c2: 'Writes from your numbers, not a template', c3: 'A4 pages you edit in place', c4: 'Arabic and English',
-    srcTitle: 'Your data', sampleAria: 'Ready examples', sExp: 'Company expenses', sSales: 'Store sales', sProg: 'Project tasks',
-    drop: 'Upload an Excel or CSV file', dropSub: 'or drop it here · trial up to 100 rows', dropAria: 'Upload an Excel or CSV file',
-    pasteLabel: 'Paste cells from Excel', pastePh: 'Or copy the table from Excel with its headers and paste it here…', pasteGo: 'Turn it into a report',
-    toolsAria: 'Report settings', typeL: 'Report type', tSales: 'Monthly sales', tExp: 'Expenses', tProg: 'Progress', tSum: 'General summary', sug: 'Suggested',
-    toneL: 'Style', concise: 'Concise', detailed: 'Detailed', docLang: 'Report language', asOf: 'Report date',
-    xPdf: 'PDF', xWord: 'Word', xXlsx: 'Excel', xTpl: 'Save as template', gPdf: 'PDF export', gWord: 'Word export', gXlsx: 'Excel export', gTpl: 'Saving templates and company details',
-    editHint: 'Click any paragraph in the report to edit it', reset: 'Restore generated text', resetDone: 'The generated text is back',
-    colTitle: 'How I read your columns', colSub: 'If I got a column wrong, change its meaning and the report is rewritten at once.', canTitle: 'What this data cannot tell',
-    howTitle: 'How it works', h1t: '1. Your table', h1d: 'Upload Excel or CSV, or paste the cells straight from the sheet.', h2t: '2. Columns understood', h2d: 'It finds dates, amounts, lines, status and due dates, and suggests the report type.', h3t: '3. Written up', h3d: 'It works out the trend, unusual months, concentration and delays, and writes them as sentences with the numbers.', h4t: '4. Review and export', h4d: 'Edit any paragraph, then export PDF, Word or Excel in the full version.',
-    kinds: { none: 'Not used', date: 'Date (for months)', amount: 'Main amount', category: 'Line / category', party: 'Payee / customer / channel', qty: 'Quantity', budget: 'Budget / target', task: 'Task name', owner: 'Owner', status: 'Status', progress: 'Completion %', start: 'Start date', due: 'Due date' },
-    types: { date: 'date', number: 'numbers', percent: 'percent', category: 'groups', text: 'text' }, colAria: 'Column meaning', example: 'e.g.',
-    pages: n => n === 1 ? '1 A4 page' : n + ' A4 pages', vals: n => n + ' values', nowSample: (c, n) => 'Showing an example: ' + c + ' · ' + n, nowOwn: (f, n) => 'Your file: ' + f + ' · ' + n, rowsN: n => n + ' rows',
-    pasted: 'Pasted cells', pasteEmpty: 'Paste a table with a header row and at least two rows.', fileEmpty: 'I could not find a table in this file.', needAmount: 'This type needs an amount column', needProg: 'This type needs a status or completion column',
-    company: 'Your company name', prepared: 'Finance department', preparedP: 'Project management office', prepL: 'Prepared by', dateL: 'Issued', internal: 'Internal use', pageOf: (a, b) => 'Page ' + a + ' of ' + b, madeBy: 'Report Factory · DASHIO',
-    tplName: 'Template name', tplSaved: 'Template saved', printTrial: 'Printing and saving as PDF are part of the Report Factory full version.' }
+  ar: { eyebrow: 'Report Factory', h1: 'تقريرك نفسه، <em>كل شهر، من ملف الشهر</em>', lead: 'اضبطه مرة واحدة على جدولك. بعدها ضع ملف الشهر الجديد، وأجب عما تغيّر فقط، ثم أقفل الشهر وأرسل التقرير.', ownBtn: 'ابدأ بملفي', ownHint: 'Excel أو CSV. يبقى على جهازك.', toOwn: 'ارجع إلى تقاريري', bringBtn: 'عندي نسخة احتياطية', shutDlg: 'أغلق', howT: 'كيف يعمل؟', how1: 'مرة واحدة', how1b: 'تقول ما كل عمود: التاريخ، والأرقام التي نجمعها، وما نقسّم حسبه.', how2: 'كل شهر أو أسبوع', how2b: 'تضع الملف الجديد، ويسألك فقط عما تغيّر: عمود تغيّر اسمه، اسم مكتوب بشكل آخر، سطر بلا رقم.', how3: 'ثم تُقفل', how3b: 'التقرير المقفل لا يتغير أبداً. وإن جاء ملف لاحق بأرقام أخرى لشهر مقفل، ظهر ذلك تصحيحاً بتاريخه في التقرير التالي.',
+    honest: 'كل شيء يجري داخل متصفحك ولا يُرسل ملفك إلى أي جهة. تقاريرك محفوظة على هذا الجهاز وحده: مسح بيانات المتصفح يمحوها، فخذ نسخة احتياطية بعد كل إقفال. الأداة تجمع وتقارن وتقول أين حدث التغير، أما لماذا فتكتبه أنت في التعليق. لا تجلب الأرقام من أي نظام، ولا تكتب تقارير سير المشاريع.' },
+  en: { eyebrow: 'Report Factory', h1: 'The same report, <em>every month, from the month’s file</em>', lead: 'Set it up once on your own table. After that, drop the new month’s file, answer only what changed, close the month and send the report.', ownBtn: 'Start with my file', ownHint: 'Excel or CSV. It stays on your device.', toOwn: 'Back to my reports', bringBtn: 'I have a backup copy', shutDlg: 'Close', howT: 'How does it work?', how1: 'Once', how1b: 'You say what each column is: the date, the figures to add up, and what to split by.', how2: 'Every month or week', how2b: 'You drop the new file, and it asks only what changed: a renamed column, a name written another way, a line with no figure.', how3: 'Then you close it', how3b: 'A closed report never changes. If a later file gives a closed month other figures, the next report says so as a dated correction.',
+    honest: 'Everything happens inside your browser and your file is sent nowhere. Your reports are kept on this device only: clearing the browser’s data erases them, so take a backup copy after each closing. The tool adds up, compares and says where the change happened; why it happened is yours to write in the comment. It does not fetch figures from any system, and it does not write project progress reports.' }
 };
 DK.init(P, D);
+if (OPEN) document.documentElement.setAttribute('data-free', ''); // nothing here is kept back for a full version
 
-const T = (k, a, b) => DK.t(k, a, b);
-const $ = s => document.querySelector(s), $$ = s => Array.from(document.querySelectorAll(s));
-const esc = DK.esc;
-const st = { src: 'sample', sample: 'expenses', rows: null, name: '', model: null, typeAuto: true, type: null, tone: 'concise', docLang: DK.lang, asOf: null, edits: {}, cover: {}, rep: null, f: null, pages: 0, truncated: 0 };
-const draft = DK.load('draft', null);
-if (draft) { if (draft.tone) st.tone = draft.tone; if (draft.cover) st.cover = draft.cover; }
+/* ---------- what is on the page ---------- */
+const now = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+let own = { v: 1, active: null, reports: [] }, ex = true, exRep = null, view = 'work', job = null, setup = null, shown = null, msg = null, erase = false; // job: the file in hand and its answers
+const today = () => ex ? X.today : now(), rep = () => ex ? exRep : own.reports.find((r) => r.id === own.active) || null, per = (id) => W.period(id, lg()), dayOf = (d, y) => W.day(d, lg(), y), lines = (n) => W.lines(n, lg());
+const keepState = () => ex ? Promise.resolve() : S.put('state', own).catch(() => { say(NOKEEP()); });
+const NOKEEP = () => L('متصفحك لا يسمح بالحفظ هنا (تصفح خاص أو مساحة ممتلئة). نزّل ملفاتك قبل أن تغلق الصفحة.', 'Your browser does not allow keeping anything here (private browsing or no space). Download your files before you close the page.');
+const say = (t) => { msg = t; const m = $('#msg'); m.hidden = !t; m.textContent = t || ''; };
 
-function toISO(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
-// A sample's report is issued today (coordinator's buyer check 2026-12-23: it showed yesterday's date). The task-list sample keeps its own date, because
-// which of its tasks are late is counted from that date.
-function sampleDate(key) { if (key === 'progress') return fromISO(SAMPLES[key].asOf); const today = new Date(); today.setHours(12, 0, 0, 0); return today; }
-function fromISO(s) { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return m ? new Date(+m[1], +m[2] - 1, +m[3], 12) : null; }
-
-/* ---------- data in ---------- */
-function loadSample(key) {
-  st.src = 'sample'; st.sample = key; st.rows = SAMPLES[key].rows(st.docLang); st.name = ''; st.truncated = 0;
-  st.model = E.detect(st.rows); st.typeAuto = true; st.asOf = sampleDate(key); st.edits = {}; $('#paste').value = '';
-  $('#asOf').value = toISO(st.asOf); render(true);
+/* ---------- a file in hand ---------- */
+function useExample() {
+  ex = true; const l = lg(), set = X.set(l); let book = { v: 1, set, closed: [] };
+  ['2026-01', '2026-02'].forEach((id, i) => { const j = { id, lines: X.lines(id, l), fixes: [], print: null }; book = shut(book, j, { on: ['2026-02-02', '2026-03-02'][i], left: [], file: L('المبيعات-' + ['يناير', 'فبراير'][i] + '.xlsx', 'sales-' + ['january', 'february'][i] + '.xlsx'), note: i ? L('بدأ عرض الهدايا يوم 12.', 'The gift offer began on the 12th.') : '' }).book; });
+  exRep = { id: 'example', book, notes: {} }; job = take(X.grid(l), { file: L('المبيعات-مارس.xlsx', 'sales-march.xlsx') }); view = 'work'; shown = null; setup = null;
 }
-function loadOwn(rows, name) {
-  const clean = rows.filter(r => r && r.some(c => c !== null && c !== undefined && String(c).trim() !== ''));
-  let m = E.detect(clean);
-  if (m.header.length < 2 || m.rows.length < 1) { DK.toast(T('fileEmpty')); return; }
-  st.truncated = 0;
-  if (m.rows.length > LIMIT) { st.truncated = m.rows.length; m = E.detect(clean.slice(0, m.offset - 1 + LIMIT)); }
-  st.src = 'own'; st.rows = clean; st.name = name; st.model = m; st.typeAuto = true; st.edits = {};
-  st.asOf = new Date(); st.asOf.setHours(12, 0, 0, 0); $('#asOf').value = toISO(st.asOf);
-  render(true);
+const take = (grid, o) => Object.assign({ grid, first: 1, ans: {}, trail: [], pid: null, whole: null, old: {} }, o);
+/** Reads the file in hand as far as the answers go. → {stage: 'read' | 'again' | 'none' | 'when' | 'twin' | 'old' | 'whole' | 'report', …} */
+function look() {
+  const r = rep(), set = r.book.set, o = T.read(job.grid, set, job.ans, today(), { first: job.first, head: job.head }); if (o.asks.length) return { stage: 'read', o }; const taught = T.taught(set, o.learn), book = { v: 1, set: taught, closed: r.book.closed }, s = G.sort(book, o.lines, today()); let id;
+  if (!o.lines.length) return { stage: 'none', o, s, empty: true };
+  if (!o.dated) {
+    const last = book.closed.map((p) => p.id).sort().pop(), list = []; for (let i = 0, z = G.idOf(today(), taught); i < 13; i++, z = G.shift(z, -1)) if (!G.find(book, z)) list.push(z);
+    id = job.pid && list.includes(job.pid) ? job.pid : null; const tw = G.twin(book, id || '', o.lines); if (tw) return { stage: 'twin', o, s, of: tw.id }; if (!id) return { stage: 'when', o, s, list, next: last ? G.shift(last, 1) : list[1] || list[0] }; s.in = { [id]: o.lines }; s.open = list;
+  } else { if (s.again) return { stage: 'again', o, s, of: s.again }; if (!s.next) return { stage: 'none', o, s }; id = job.pid && s.open.includes(job.pid) ? job.pid : s.next; }
+  const ask = s.old.find((x) => x.ask && !job.old[x.id]); if (ask) return { stage: 'old', o, s, ask, id };
+  const mine = s.in[id], cut = o.dated ? G.short(id, mine, today(), taught.every) : null, monthly = mine.every((x) => !x.d || x.d.slice(8) === '01') && taught.every !== 'week'; if (cut && !monthly && !s.ids.some((z) => z > id) && job.whole === null) return { stage: 'whole', o, s, id, cut, going: today() <= G.end(id) };
+  // months of the same file before this one and not closed here: kept to compare with, said on the page; one the file starts in the middle of is not
+  let b2 = book; const past = o.dated ? s.open.filter((z) => z < id && !(z === s.ids[0] && s.from > C.addDays(G.start(z), 3))) : []; past.forEach((z) => { b2 = G.close(b2, { id: z, lines: s.in[z], fixes: [] }, today(), { history: true }); });
+  const fixes = s.old.map((x) => G.correction(x, x.part || job.old[x.id] === 'late' ? 'late' : 'whole')).filter((f) => f.add.length || f.gone.length), j = { id, lines: mine, upto: cut && !monthly && job.whole === 'no' ? cut : null, fixes, print: o.dated ? s.print : null };
+  return { stage: 'report', o, s, id, job: j, book: b2, past, meta: { mixed: o.mixed, left: o.left, file: job.file, note: (r.notes || {})[id] || '', on: today() } };
 }
-DK.dropzone($('#drop'), file => DK.readFile(file).then(r => {
-  const sh = r.sheets.slice().sort((a, b) => b.rows.length - a.rows.length)[0];
-  if (!sh || !sh.rows.length) return DK.toast(T('fileEmpty'));
-  loadOwn(sh.rows, r.name);
-}, e => DK.toast(e.message)));
-$('#pasteGo').addEventListener('click', () => {
-  const rows = E.parsePaste($('#paste').value);
-  if (rows.length < 3) return DK.toast(T('pasteEmpty'));
-  loadOwn(rows, T('pasted'));
-});
-$$('#samples button').forEach(b => b.addEventListener('click', () => loadSample(b.dataset.s)));
-
-/* ---------- settings ---------- */
-function allowed(type, m) {
-  const r = m.roles;
-  if (type === 'sales' || type === 'expenses') return r.amount !== null;
-  if (type === 'progress') return r.progress !== null || r.status !== null;
-  return true;
-}
-$$('#types button').forEach(b => b.addEventListener('click', () => { if (b.disabled) return; st.type = b.dataset.v; st.typeAuto = false; render(); }));
-$$('#tone button').forEach(b => b.addEventListener('click', () => { st.tone = b.dataset.v; render(); }));
-$$('#dlang button').forEach(b => b.addEventListener('click', () => { if (st.docLang === b.dataset.v) return; st.docLang = b.dataset.v; if (st.src === 'sample') { const keepType = st.typeAuto ? null : st.type; st.rows = SAMPLES[st.sample].rows(st.docLang); st.model = E.detect(st.rows); if (keepType) st.type = keepType; } render(true); }));
-$('#asOf').addEventListener('change', () => { const d = fromISO($('#asOf').value); if (d) { st.asOf = d; render(); } });
-$('#reset').addEventListener('click', () => { const k = docKey(); Object.keys(st.edits).forEach(x => { if (x.indexOf(k + '|') === 0) delete st.edits[x]; }); render(); DK.toast(T('resetDone')); });
-
-/* ---------- columns panel ---------- */
-const KIND_ORDER = ['none', 'date', 'amount', 'category', 'party', 'qty', 'budget', 'task', 'owner', 'status', 'progress', 'start', 'due'];
-function sampleValue(ci) { const r = st.model.rows.find(r => r[ci] !== null && r[ci] !== undefined && String(r[ci]).trim() !== ''); if (!r) return '—'; const v = r[ci]; const d = typeof v === 'number' && st.model.cols[ci].type === 'date' ? DK.toDate(v) : null; return d ? toISO(d) : String(v).slice(0, 28); }
-function renderCols() {
-  const k = T('kinds'), ty = T('types');
-  $('#cols').innerHTML = st.model.cols.map(c => {
-    const id = 'col' + c.i;
-    return '<div class="rf-col' + (c.kind ? ' on' : '') + '"><div class="nm"><b title="' + esc(c.name) + '">' + esc(c.name) + '</b><span class="pill ' + (c.kind ? 'good' : 'mut') + '">' + esc(ty[c.type] || c.type) + '</span></div>' +
-      '<label class="sr" for="' + id + '">' + esc(T('colAria') + ': ' + c.name) + '</label><div class="field"><select id="' + id + '" data-i="' + c.i + '">' +
-      KIND_ORDER.map(x => '<option value="' + x + '"' + ((c.kind || 'none') === x ? ' selected' : '') + '>' + esc(k[x]) + '</option>').join('') + '</select></div>' +
-      '<small>' + esc(T('example')) + ': ' + esc(sampleValue(c.i)) + ' · ' + esc(E.count(c.filled, 'value', DK.lang)) + '</small></div>';
-  }).join('');
-  $$('#cols select').forEach(s => s.addEventListener('change', () => { st.model = E.setRole(st.model, +s.dataset.i, s.value === 'none' ? null : s.value); st.edits = {}; render(true); const n = document.getElementById('col' + s.dataset.i); if (n) n.focus(); }));
+const words = (book, j, m) => { const R = G.report(book, j), set = book.set; return { R, blocks: W.blocks(R, set, { lang: lg(), title: set.title, company: set.company, by: set.by, issued: m.on, note: m.note, left: m.left, file: m.file, cur: set.cur || '', mixed: m.mixed }) }; };
+const stamp = () => NOTE ? L(NOTE.ar, NOTE.en) : ex ? L('مثال بأرقام غير حقيقية', 'An example with made-up figures') : '';
+const nameOf = (set, id) => (set.title + ' ' + per(id)).replace(/[\\/:*?"<>|]+/g, '-').trim();
+/** Closes a period: its figures, its words and its two files are made once, here, and kept. */
+function shut(book, j, m) {
+  const { R, blocks } = words(book, j, m), set = book.set, files = { word: F.word(blocks, { lang: lg(), note: stamp(), foot: [set.company, set.title].filter(Boolean).join(' · ') }), excel: F.book({ rep: R, lines: j.lines, prev: R.prev && R.prev.lines, set, lang: lg(), title: set.title, note: stamp() }), name: nameOf(set, j.id) };
+  return { files, book: G.close(book, j, m.on, { blocks, lang: lg(), note: stamp(), file: m.file, name: files.name, left: m.left.length }) };
 }
 
-/* ---------- document blocks ---------- */
-const L = (ar, en) => st.docLang === 'en' ? en : ar;
-function docKey() { return st.type + '|' + st.docLang + '|' + st.tone; }
-function edited(key, def) { const v = st.edits[docKey() + '|' + key]; return v === undefined ? def : v; }
-function ed(key, text, tag, cls) { const v = edited(key, text); return '<' + tag + ' class="' + (cls || '') + (v !== text ? ' edited' : '') + '" contenteditable="true" spellcheck="false" data-edit="' + esc(key) + '">' + esc(v) + '</' + tag + '>'; }
-function niceMax(v) { if (v <= 0) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))), f = v / p; const s = [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].find(x => x >= f - 1e-9); return s * p; }
-function cmp(n, l) { const a = Math.abs(n); if (a >= 1e6) return DK.fmt(n / 1e6, a >= 1e7 ? 0 : 1) + (l === 'en' ? 'M' : ' مليون'); if (a >= 1e3) return DK.fmt(n / 1e3, a >= 1e4 ? 0 : 1) + (l === 'en' ? 'K' : ' ألف'); return DK.fmt(n); }
-function colSvg(b, W, l) {
-  const H = 200, pT = 20, pB = 26, pS = 50, pE = 6, rtl = l === 'ar', n = b.values.length;
-  const mx = niceMax(Math.max.apply(null, b.values.concat([1]))), lo = Math.min.apply(null, b.values.concat([0])), mn = lo < 0 ? -niceMax(-lo) : 0;
-  const Y = v => pT + (mx - v) * (H - pT - pB) / ((mx - mn) || 1), iw = W - pS - pE, bw = iw / Math.max(n, 1);
-  const X = i => { const x0 = pS + i * bw; return rtl ? W - x0 - bw : x0; };
-  const x1 = rtl ? pE : pS, x2 = rtl ? W - pS : W - pE;
-  let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" direction="ltr" role="img" aria-label="' + esc(b.aria || '') + '">';
-  for (let k = 0; k <= 4; k++) { const v = mn + (mx - mn) * k / 4, y = Y(v).toFixed(1); s += '<line x1="' + x1 + '" x2="' + x2 + '" y1="' + y + '" y2="' + y + '" stroke="' + (v === 0 ? '#b9c8d6' : '#e6edf3') + '" stroke-width="1"/><text x="' + (rtl ? W - 2 : pS - 6) + '" y="' + (+y + 4) + '" text-anchor="end">' + esc(cmp(v, l)) + '</text>'; }
-  const step = Math.max(1, Math.ceil(30 / bw));
-  b.values.forEach((v, i) => {
-    const t = b.tones[i], x = X(i) + bw * 0.17, w = bw * 0.66, y = Y(Math.max(v, 0)), h = Math.max(1, Math.abs(Y(v) - Y(0)));
-    const fill = t === 'bad' ? '#d9534a' : t === 'on' ? '#2ED3C6' : '#123A63';
-    s += '<rect x="' + x.toFixed(1) + '" y="' + (v < 0 ? Y(0) : y).toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="3" fill="' + fill + '"/>';
-    if (t) s += '<text class="v" x="' + (x + w / 2).toFixed(1) + '" y="' + (y - 5).toFixed(1) + '" text-anchor="middle">' + esc(cmp(v, l)) + '</text>';
-    if (i % step === 0) s += '<text x="' + (x + w / 2).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle">' + esc(b.labels[i]) + '</text>';
+/* ---------- the report on paper: one maker for the screen and the print window ---------- */
+function paper(blocks, l, screen) {
+  const ar = l !== 'en', line = (x) => { x = String(x); return ar && /[0-9A-Za-z%)][\u2066-\u2069 ]*[،؛•|·][\u2066-\u2069 ]*[(0-9A-Za-z]/.test(x) ? x.split(/([ ]*[،؛•|·][ ]*)/).map((z, i) => i % 2 ? esc(z) : '<bdi dir="rtl">' + esc(z) + '</bdi>').join('') : esc(x); }, txt = (c) => c && c.v !== undefined ? c.v : c, tone = (c) => c && c.tone ? ' t-' + c.tone : '';
+  let h = '<div class="cov">', cov = true, list = false;
+  blocks.forEach((b) => {
+    if (cov && !['title', 'sub', 'small', 'box'].includes(b.t)) { h += '</div>'; cov = false; } if (list && b.t !== 'li') { h += '</ul>'; list = false; }
+    if (b.t === 'title') h += '<h1>' + line(b.v) + '</h1>'; else if (b.t === 'sub') h += '<p class="s">' + line(b.v) + '</p>'; else if (b.t === 'box') h += '<p class="bx t-' + b.tone + '">' + line(b.v) + '</p>'; else if (b.t === 'h1') h += '<h2>' + line(b.v) + '</h2>';
+    else if (b.t === 'li') { h += (list ? '' : '<ul>') + '<li><b>' + line(b.lead) + '</b> ' + line(b.v) + '</li>'; list = true; }
+    else if (b.t === 'chart') h += '<figure class="ch">' + bars(b, ar) + '<figcaption>' + esc(b.title) + '</figcaption></figure>';
+    else if (b.t === 'table' && b.as === 'figures') h += '<div class="figs">' + b.rows.map((r) => '<div><span>' + line(r[0]) + '</span><b>' + esc(txt(r[1])) + '</b><dl>' + r.slice(2).map((c, i) => txt(c) === '—' ? '' : '<div><dt>' + esc(b.head[i + 2]) + '</dt><dd class="' + tone(c) + '">' + esc(txt(c)) + '</dd></div>').join('') + '</dl></div>').join('') + '</div>';
+    else if (b.t === 'table') { const g = b.as === 'group' ? ++paper.g : 0; h += '<table class="gt"><thead><tr>' + b.head.map((x, i) => '<th' + (i ? ' class="n"' : '') + '>' + line(x) + '</th>').join('') + '</tr></thead><tbody>' + b.rows.map((r, k) => { const all = (b.strong || []).includes(k); return '<tr' + (all ? ' class="st"' : '') + '>' + r.map((c, i) => i ? '<td class="n' + tone(c) + '" data-h="' + esc(String(b.head[i]).replace(/ 20\d\d$/, '')) + '">' + esc(txt(c)) + '</td>' : '<td>' + (screen && !all ? '<button type="button" class="ln" data-lines="' + (g - 1) + '|' + k + '">' + b_(txt(c)) + '</button>' : b_(txt(c))) + '</td>').join('') + '</tr>'; }).join('') + '</tbody></table>'; }
+    else h += '<p' + (b.t === 'small' ? ' class="note"' : '') + '>' + line(b.v) + '</p>';
   });
-  if (b.avg) { const ya = Y(b.avg).toFixed(1); s += '<line x1="' + x1 + '" x2="' + x2 + '" y1="' + ya + '" y2="' + ya + '" stroke="#0B1A2E" stroke-width="1.2" stroke-dasharray="5 4" opacity=".7"/>'; }
-  return s + '</svg>';
+  return h + (list ? '</ul>' : '') + (cov ? '</div>' : '');
 }
-const STACK_C = { on: '#2ED3C6', mid: '#123A63', bad: '#d9534a', mut: '#c5d2de', warn: '#e0a93b' };
-function renderHead(b, no) { return '<h2 class="rf-h"><span class="no">' + String(no).padStart(2, '0') + '</span><span>' + esc(b.text) + '</span></h2>'; }
-function blockShell(b) {
-  // returns [html of the container, selector of where items go]
-  if (b.kind === 'table') {
-    const th = b.head.map((h, i) => '<th' + (b.num[i] ? ' class="n"' : '') + '>' + esc(h) + '</th>').join('');
-    return '<div class="scroll rf-tw"><table class="rf-t"><thead><tr>' + th + '</tr></thead><tbody></tbody></table></div>';
+const sheetOf = (blocks, l, note, screen) => { paper.g = 0; return '<article class="paper" lang="' + l + '" dir="' + (l === 'en' ? 'ltr' : 'rtl') + '">' + (note ? '<p class="mk">' + esc(note) + '</p>' : '') + paper(blocks, l, screen) + '</article>'; };
+/** Columns at a fixed size, so a phone shows and prints the same picture as a computer. */
+function bars(b, ar) {
+  const w = 700, h = 210, t = 14, m = 26, l = 74, vals = b.vals.map((v) => v || 0), hi0 = Math.max(0, ...vals), lo0 = Math.min(0, ...vals), raw = Math.max(1e-9, (hi0 - lo0) / 4), p = Math.pow(10, Math.floor(Math.log10(raw))), st = [1, 2, 2.5, 5, 10].map((k) => k * p).find((k) => k >= raw - 1e-12), lo = Math.floor(lo0 / st) * st, hi = Math.max(lo + st, Math.ceil(hi0 / st) * st), Y = (v) => t + (hi - v) * (h - t - m) / (hi - lo), n = b.cats.length, cw = (w - l - 10) / n, x0 = (i) => ar ? w - l - (i + 1) * cw : l + i * cw, bw = Math.min(46, cw * 0.6); let g = '';
+  const f = (v) => { const a = Math.abs(v), k = a >= 1e6 ? [1e6, L('م', 'M')] : a >= 1e4 ? [1e3, L('ألف', 'k')] : [1, '']; return (v < 0 ? '−' : '') + DK.fmt(a / k[0], (a / k[0]) % 1 ? 1 : 0) + (k[1] ? ' ' + k[1] : ''); };
+  for (let v = lo; v <= hi + st / 2; v += st) g += '<line x1="' + (ar ? 10 : l) + '" x2="' + (ar ? w - l : w - 10) + '" y1="' + Y(v).toFixed(1) + '" y2="' + Y(v).toFixed(1) + '" stroke="' + (Math.abs(v) < st / 2 ? '#0B1A2E' : '#D9E1EB') + '"/><text x="' + (ar ? w - l + 8 : l - 8) + '" y="' + (Y(v) + 4).toFixed(1) + '" text-anchor="' + (ar ? 'start' : 'end') + '">' + esc(f(Math.abs(v) < st / 2 ? 0 : v)) + '</text>';
+  b.cats.forEach((c, i) => { const v = b.vals[i], x = x0(i) + (cw - bw) / 2; if (v !== null) g += '<rect x="' + x.toFixed(1) + '" width="' + bw.toFixed(1) + '" y="' + Math.min(Y(v), Y(0)).toFixed(1) + '" height="' + Math.max(1, Math.abs(Y(v) - Y(0))).toFixed(1) + '" rx="3" fill="' + (i === n - 1 ? '#0E9F92' : '#8FB7CF') + '"/>'; g += '<text' + (n > 6 && (n - 1 - i) % 2 ? ' class="o"' : '') + ' x="' + (x0(i) + cw / 2).toFixed(1) + '" y="' + (h - 8) + '" text-anchor="middle">' + esc(n > 6 && i && !/^(يناير|Jan)/.test(c) ? c.replace(/ \d\d$/, '') : c) + '</text>'; });
+  return '<svg viewBox="0 0 ' + w + ' ' + h + '" direction="ltr" role="img" aria-label="' + esc(b.words) + '">' + g + '</svg>';
+}
+
+/* ---------- the questions ---------- */
+const nums = (l) => l.slice(0, 6).join(L('، ', ', ')) + (l.length > 6 ? L(' وغيرها', ' and others') : ''), rowsOf = (l) => l.length === 1 ? L('السطر ', 'line ') + l[0] : L('الأسطر ', 'lines ') + nums(l), q = (s) => L('«' + b_(s) + '»', '“' + b_(s) + '”'), lab = (c) => c.label || c.name, fig = (v) => v === null || v === undefined ? '' : W.num(v, v % K ? 2 : 0);
+/** One card: {h, p, opts: [[label, small, {answers}]]}. Labels are safe HTML already. */
+function cardOf(a) {
+  const id = a.id, one = (v) => ({ [id]: v });
+  switch (a.kind) {
+    case 'head': return { h: L('لم أجد سطر العناوين', 'I could not find the heading row'), p: L('أحتاج سطراً فيه أسماء الأعمدة، وتحته الأسطر مباشرة. أي سطر هو؟', 'I need a row with the columns’ names and the lines right under it. Which row is it?'), pick: 'head' };
+    case 'col': return a.from.length || !a.must ? { h: L('أين عمود ' + q(lab(a.col)) + ' في هذا الملف؟', 'Where is the column ' + q(lab(a.col)) + ' in this file?'), p: L('كان بهذا الاسم في الملفات السابقة، ولا أجده هنا.', 'It had this name in earlier files, and I can’t find it here.'), opts: a.from.map((c) => [L('هو ', 'It is ') + q(c.name), L('مثل: ', 'Such as: ') + c.show.map(b_).join(L('، ', ', ')), one(c.key)]).concat(a.must ? [] : [[L('لم يعد موجوداً', 'It is no longer there'), L('يخرج من هذا التقرير', 'It leaves this report'), one('gone')]]) } : { h: L('هذا الملف بلا عمود ' + q(lab(a.col)), 'This file has no column ' + q(lab(a.col))), p: L('لا يُحسب التقرير بدونه. هل هو الملف الصحيح؟', 'The report can’t be worked out without it. Is this the right file?'), stop: true };
+    case 'mark': { const m = C.money(a.show) || {}; return { h: L('كيف نقرأ ' + q(a.show) + '؟', 'How is ' + q(a.show) + ' to be read?'), p: L('الفاصلة هنا قد تعني الآلاف أو الكسور.', 'The mark here may stand for thousands or for decimals.'), opts: ['dot', 'comma'].filter((k) => typeof m[k] === 'number').map((k) => [esc(DK.fmt(m[k], m[k] % 1 ? 3 : 0)), '', one(k)]) }; }
+    case 'totals': return { h: L('هل هذه أسطر مجموع؟', 'Are these total lines?'), p: a.list.slice(0, 5).map((x) => L('السطر ', 'Line ') + x.row + ': ' + b_(x.text)).join('<br>') + '<br>' + L('رقمها لا يساوي مجموع ما فوقها، فلا أحسم وحدي.', 'Their figure is not the sum of what is above them, so I won’t settle it alone.'), opts: [[L('نعم، اتركها', 'Yes, leave them out'), '', one('out')], [L('لا، أدخلها في الحساب', 'No, count them'), '', one('in')]] };
+    case 'line': return { h: L('هل السطر ' + a.row + ' مجموع؟', 'Is line ' + a.row + ' a total?'), p: b_(a.text), opts: [[L('نعم، اتركه', 'Yes, leave it out'), '', one('out')], [L('لا، أدخله في الحساب', 'No, count it'), '', one('in')]] };
+    case 'empty': return { h: L(lines(a.rows.length) + ' بلا رقم', lines(a.rows.length) + ' with no figure'), p: L('في ', 'In ') + rowsOf(a.rows) + '.', opts: [[L('اتركها خارج الحساب', 'Leave them out'), '', one('out')], [L('الفارغ يعني صفراً', 'Empty means 0'), '', one('zero')]] };
+    case 'bad': return { h: q(a.show) + L(' ليست رقماً', ' is not a figure'), p: L('مكتوبة مكان الرقم في ', 'It stands where the figure should be, in ') + rowsOf(a.rows) + '.', opts: [[L('اترك ' + (a.rows.length > 1 ? 'هذه الأسطر' : 'هذا السطر'), 'Leave ' + (a.rows.length > 1 ? 'these lines' : 'this line') + ' out'), '', one('out')], [L('احسبها صفراً', 'Count it as 0'), '', one('zero')]] };
+    case 'cur': return { h: L('في الملف أكثر من عملة', 'The file holds more than one currency'), p: L('لا أجمع عملتين معاً. اختر عملة هذا التقرير، وتُترك أسطر غيرها ويُذكر عددها.', 'Two currencies are never added together. Pick this report’s currency; the other lines are left out and counted.'), opts: a.from.map((c) => [c.cur ? b_(cur(c.cur)) : esc(L('بلا رمز عملة', 'No currency sign')), lines(c.n), one(c.cur)]) };
+    case 'unit': return { h: L('في عمود ' + q(a.name) + ' أكثر من وحدة', 'The column ' + q(a.name) + ' holds more than one unit'), p: L('هل أجمع ' + q(lab(a.col)) + ' من وحدات مختلفة؟ أتذكر جوابك.', 'Should ' + q(lab(a.col)) + ' be added across different units? I’ll remember your answer.'), opts: [[L('اجمعها، ويُذكر ذلك في التقرير', 'Add them, and say so in the report'), a.from.slice(0, 4).map((u) => b_(u.name || L('فارغ', 'empty'))).join(L('، ', ', ')), one('all')]].concat(a.from.filter((u) => u.name).slice(0, 4).map((u) => [L('أسطر ' + q(u.name) + ' فقط', 'Only the lines in ' + q(u.name)), L(lines(u.n) + '، ويُترك غيرها', lines(u.n) + ', the rest are left out'), one(u.key)])) };
+    case 'newcur': return { h: L('عملة هذا الملف ' + b_(cur(a.now)) + '، وتقاريرك السابقة ' + b_(cur(a.was)), 'This file is in ' + b_(cur(a.now)) + ', your earlier reports in ' + b_(cur(a.was))), p: L('المقارنة بين عملتين لا تصح.', 'Two currencies can’t be compared.'), opts: [[L('العملة لم تتغير، الرمز في الملف خطأ', 'The currency is the same; the file’s sign is wrong'), '', one('same')]], stop: true };
+    case 'fill': return { h: L('خانات فارغة في عمود ' + q(lab(a.col)), 'Empty cells in the column ' + q(lab(a.col))), p: L(lines(a.rows.length) + ' من ' + a.n + ': ', lines(a.rows.length) + ' of ' + a.n + ': ') + rowsOf(a.rows) + '.', opts: (a.can ? [[L('تتبع ما فوقها', 'They follow what is above them'), L('مكتوب مرة واحدة أعلى كل مجموعة', 'Written once at the top of each group'), one('above')]] : []).concat([[a.day ? L('اتركها، لا تاريخ لها', 'Leave them out, they have no date') : L('فارغة فعلاً', 'Really empty'), a.day ? '' : L('تظهر باسم «غير محدد»', 'Shown as “Not given”'), one('blank')]]) };
+    case 'swap': return { h: L('هل انقلب اليوم والشهر في الملف؟', 'Have the day and the month changed places?'), p: L('السطر ' + a.row + ' تاريخه ' + dayOf(a.a) + '. يفعل Excel هذا أحياناً حين يفتح ملفاً من بلد آخر.', 'Line ' + a.row + ' is dated ' + dayOf(a.a) + '. Excel does this at times when it opens a file from another country.'), opts: [[L('نعم، المقصود ' + dayOf(a.b), 'Yes, it means ' + dayOf(a.b)), L('أصحح ' + lines(a.n), 'I’ll put ' + lines(a.n) + ' right'), one('yes')], [L('لا، ' + dayOf(a.a) + ' صحيح', 'No, ' + dayOf(a.a) + ' is right'), '', one('no')]] };
+    case 'order': return { h: L('ما تاريخ ' + q(a.show) + '؟', 'What date is ' + q(a.show) + '?'), p: a.both ? L('في الملف تواريخ لا تُقرأ إلا يوماً أولاً، وأخرى لا تُقرأ إلا شهراً أولاً.', 'Some dates in the file only read day first, others only month first.') : '', opts: [['dmy', a.a], ['mdy', a.b]].filter((x) => x[1]).map((x) => [dayOf(x[1]), x[0] === 'dmy' ? L('اليوم أولاً', 'Day first') : L('الشهر أولاً', 'Month first'), one(x[0])]) };
+    case 'future': return { h: L('أسطر بتاريخ لم يأتِ بعد', 'Lines dated in the future'), p: rowsOf(a.rows) + L('، مثل ', ', such as ') + dayOf(a.d) + '.', opts: [[L('اتركها', 'Leave them out'), '', one('out')], [L('أدخلها، التاريخ صحيح', 'Keep them, the date is right'), '', one('keep')]] };
+    case 'twice': return { h: a.pairs.length === 1 ? L('سطر مكرر حرفياً', 'A line written twice') : L('أسطر مكررة حرفياً: ' + a.pairs.length, 'Lines written twice: ' + a.pairs.length), p: a.pairs.slice(0, 5).map((p) => L('السطر ' + p[1] + ' مثل ' + p[0], 'Line ' + p[1] + ' is the same as ' + p[0])).join(L('، ', ', ')) + (a.pairs.length > 5 ? ' …' : '') + '.<br>' + b_(a.text), opts: [[L('خطأ، احسبه مرة واحدة', 'A mistake, count it once'), '', one('once')], [L('عمليتان فعلاً، احسبهما', 'Really two, count both'), '', one('both')], [L('هذا عادي عندي دائماً', 'This is always normal for me'), L('لا تسألني عنه مرة أخرى', 'Don’t ask me again'), one('always')]] };
+    case 'same': return { h: L('هل ' + q(a.b) + ' هو ' + q(a.a) + '؟', 'Is ' + q(a.b) + ' the same as ' + q(a.a) + '?'), p: L('في عمود ' + q(lab(a.col)) + '. أتذكر جوابك.', 'In the column ' + q(lab(a.col)) + '. I’ll remember your answer.'), opts: [[a.old ? L('نعم، هما واحد', 'Yes, they are one') : L('واحد، واسمه ' + q(a.a), 'One, called ' + q(a.a)), '', one('a')]].concat(a.old ? [] : [[L('واحد، واسمه ' + q(a.b), 'One, called ' + q(a.b)), '', one('b')]], [[L('لا، اثنان مختلفان', 'No, two different ones'), '', one('no')]]) };
   }
-  if (b.kind === 'list') return '<ul class="rf-l' + (b.numbered ? ' num' : '') + (b.small ? ' small' : '') + '"></ul>';
-  return '';
+  return { h: esc(id), p: '' };
 }
-function tableRow(b, i) {
-  if (i === b.rows.length) return '<tr class="tot">' + b.foot.map((c, k) => '<td' + (b.num[k] ? ' class="n"' : '') + '>' + esc(c) + '</td>').join('') + '</tr>';
-  const r = b.rows[i], cls = [(b.tones && b.tones[i]) || '', b.mark && b.mark[i] ? 'mark' : ''].join(' ').trim();
-  return '<tr' + (cls ? ' class="' + cls + '"' : '') + '>' + r.map((c, k) => '<td' + (b.num[k] ? ' class="n"' : '') + '>' + esc(c) + '</td>').join('') + '</tr>';
-}
-function listItem(b, i) { const it = b.items[i]; return ed(b.id + ':' + it.id, it.text, 'li', it.tone || ''); }
-function renderBlock(b) {
-  if (b.kind === 'p') return ed(b.id, b.text, 'p', 'rf-p' + (b.lead ? ' lead' : '') + (b.small ? ' small' : ''));
-  if (b.kind === 'kpis') return '<div class="rf-kpis">' + b.items.map(k => '<div class="rf-k ' + (k.tone || '') + '"><span>' + esc(k.label) + '</span><b>' + esc(k.value) + '</b>' + (k.note ? '<small>' + esc(k.note) + '</small>' : '') + '</div>').join('') + '</div>';
-  if (b.kind === 'columns') return '<figure class="rf-fig"><div class="rf-chart" data-chart="' + esc(b.id) + '">' + colSvg(b, 682, st.docLang) + '</div><figcaption>' + esc(b.caption || '') + (b.avgLabel ? ' · ' + esc(b.avgLabel) : '') + '</figcaption></figure>';
-  if (b.kind === 'hbars') { const mx = b.max || Math.max.apply(null, b.items.map(x => Math.abs(x.value)).concat([1])); return '<div class="rf-hb">' + b.items.map(x => '<div class="r ' + (x.tone || '') + '"><span class="lb" title="' + esc(x.label) + '">' + esc(x.label === '—' ? L('غير مصنّف', 'Uncategorised') : x.label) + '</span><span class="tr"><i style="width:' + Math.max(1, Math.abs(x.value) / mx * 100).toFixed(1) + '%"></i></span><span class="vl">' + esc(x.text) + '</span></div>').join('') + '</div>'; }
-  if (b.kind === 'stack') return '<div class="rf-stack"><div class="bar">' + b.parts.map(p => '<i style="width:' + (p.value / b.total * 100).toFixed(2) + '%;background:' + STACK_C[p.tone] + '" title="' + esc(p.label) + '"></i>').join('') + '</div><ul>' + b.parts.map(p => '<li><i style="background:' + STACK_C[p.tone] + '"></i>' + esc(p.label) + ' <b>' + p.value + '</b></li>').join('') + '</ul></div>';
-  if (b.kind === 'tnote') return '<p class="rf-tn">' + esc(b.text) + '</p>';
-  return '';
-}
-function coverHtml(rep) {
-  const s = SAMPLES[st.sample], own = st.src === 'own';
-  const company = st.cover.company || (own ? T('company') : (s.company[st.docLang] || s.company.ar));
-  const prepDef = st.type === 'progress' ? L('مكتب إدارة المشاريع', 'Project management office') : L('الإدارة المالية', 'Finance department');
-  const prep = st.cover.prepared || prepDef;
-  const sub = st.src === 'sample' && st.type === 'progress' && s.project ? s.project[st.docLang] + ' · ' + rep.subtitle : rep.subtitle;
-  const initial = (company.trim().replace(/^(شركة|مؤسسة|متجر|مكتب)\s+/, '').charAt(0) || 'D').toUpperCase();
-  return '<header class="rf-cover"><div class="rf-co"><span class="rf-logo" aria-hidden="true">' + esc(initial) + '</span><span class="nm" contenteditable="true" spellcheck="false" data-cover="company">' + esc(company) + '</span><span class="tag">' + esc(L('للاستخدام الداخلي', 'Internal use')) + '</span></div>' +
-    ed('cover:title', rep.title, 'h1', '') + ed('cover:sub', sub, 'p', 'st') +
-    '<div class="rf-meta"><span>' + esc(L('تاريخ الإصدار', 'Issued')) + ': <b>' + esc(E.dateText(st.asOf, st.docLang)) + '</b></span><span>' + esc(L('إعداد', 'Prepared by')) + ': <b contenteditable="true" spellcheck="false" data-cover="prepared">' + esc(prep) + '</b></span></div></header>';
-}
-
-/* ---------- pagination into A4 pages ---------- */
-const BODY_H = 1063;
-function frag(html) { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; }
-function paginate(rep) {
-  const M = $('#measure'); M.innerHTML = ''; M.dir = rep.lang === 'ar' ? 'rtl' : 'ltr'; M.lang = rep.lang; M.className = 'rf-measure rf-doc';
-  const pages = []; let body;
-  const newPage = () => { const pg = frag('<article class="rf-page"><div class="rf-body"></div></article>'); M.appendChild(pg); body = pg.firstChild; pages.push(pg); };
-  const over = () => body.scrollHeight > BODY_H + 0.5;
-  newPage(); body.appendChild(frag(coverHtml(rep)));
-  let no = 0, head = null;
-  const blocks = [];
-  rep.blocks.forEach(b => { blocks.push(b); if (b.kind === 'table' && b.note) blocks.push({ id: b.id + '-n', kind: 'tnote', text: b.note }); });
-  const takeHead = () => { if (head && head.parentNode === body && body.lastElementChild === head) { body.removeChild(head); return head; } return null; };
-  blocks.forEach(b => {
-    if (b.kind === 'h') { no++; head = frag(renderHead(b, no)); body.appendChild(head); if (over()) { body.removeChild(head); newPage(); body.appendChild(head); } return; }
-    if (b.kind !== 'table' && b.kind !== 'list') {
-      const node = frag(renderBlock(b)); body.appendChild(node);
-      if (over() && body.children.length > 1) { body.removeChild(node); const h = takeHead(); newPage(); if (h) body.appendChild(h); body.appendChild(node); }
-      head = null; return;
-    }
-    const total = b.kind === 'table' ? b.rows.length + (b.foot ? 1 : 0) : b.items.length;
-    let i = 0, first = true;
-    while (i < total) {
-      const shell = frag(blockShell(b)); body.appendChild(shell);
-      const host = b.kind === 'table' ? shell.querySelector('tbody') : shell;
-      let added = 0;
-      while (i < total) {
-        const row = frag(b.kind === 'table' ? '<table><tbody>' + tableRow(b, i) + '</tbody></table>' : '<ul>' + listItem(b, i) + '</ul>');
-        const el = b.kind === 'table' ? row.querySelector('tr') : row.firstChild;
-        host.appendChild(el);
-        if (over()) { host.removeChild(el); break; }
-        i++; added++;
-      }
-      const tooFew = first && i < total && added < Math.min(3, total);
-      if ((added === 0 || tooFew) && body.children.length > 1) {
-        body.removeChild(shell); i -= added; const h = first ? takeHead() : null; newPage(); if (h) body.appendChild(h); continue;
-      }
-      if (added === 0) { i++; } // a single item taller than a page: let it overflow rather than loop
-      first = false;
-      if (i < total) newPage();
-    }
-    head = null;
-  });
-  return pages;
-}
-let renderTimer = null;
-function mount(pages) {
-  const doc = $('#doc'); doc.innerHTML = ''; doc.dir = st.docLang === 'ar' ? 'rtl' : 'ltr'; doc.lang = st.docLang;
-  const company = companyName();
-  pages.forEach((pg, i) => {
-    pg.appendChild(frag('<footer class="rf-pfoot"><span><b>' + esc(company) + '</b> · ' + esc(edited('cover:title', st.rep.title)) + '</span><span>' + esc(L('صفحة ' + (i + 1) + ' من ' + pages.length, 'Page ' + (i + 1) + ' of ' + pages.length)) + ' · ' + esc(L('مصنع التقارير · DASHIO', 'Report Factory · DASHIO')) + '</span></footer>'));
-    const box = document.createElement('div'); box.className = 'rf-pagebox'; box.appendChild(pg); doc.appendChild(box);
-  });
-  fit();
-  wireEdits();
-}
-function fit() {
-  const doc = $('#doc'), W = doc.clientWidth;
-  const fluid = W < 640; doc.classList.toggle('fluid', fluid);
-  const s = Math.min(1, W / 794);
-  $$('#doc .rf-pagebox').forEach(box => { if (fluid) { box.style.width = ''; box.style.height = ''; box.firstChild.style.transform = ''; } else { box.style.width = (794 * s) + 'px'; box.style.height = (1123 * s) + 'px'; box.firstChild.style.transform = 'scale(' + s + ')'; } });
-  $$('#doc .rf-chart').forEach(c => { const b = st.rep.blocks.find(x => x.id === c.dataset.chart); if (!b) return; const w = fluid ? Math.max(260, c.clientWidth) : 682; if (c._w !== w) { c.innerHTML = colSvg(b, w, st.docLang); c._w = w; } });
-}
-function wireEdits() {
-  $$('#doc [data-edit]').forEach(el => {
-    el.addEventListener('input', () => { st.edits[docKey() + '|' + el.dataset.edit] = el.innerText.replace(/\n+$/, ''); el.classList.add('edited'); $('#reset').hidden = false; });
-    el.addEventListener('blur', () => { clearTimeout(renderTimer); renderTimer = setTimeout(() => { if (!$('#doc').contains(document.activeElement) || !document.activeElement.isContentEditable) layout(); }, 120); });
-    el.addEventListener('keydown', e => { if (e.key === 'Escape') el.blur(); });
-  });
-  $$('#doc [data-cover]').forEach(el => {
-    el.addEventListener('input', () => { st.cover[el.dataset.cover] = el.innerText.trim(); saveDraft(); });
-    el.addEventListener('blur', () => { setTimeout(() => { if (!document.activeElement || !document.activeElement.isContentEditable) layout(); }, 120); });
-    el.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); el.blur(); } });
-  });
-}
-function layout() {
-  const pages = paginate(st.rep); st.pages = pages.length; mount(pages);
-  $('#pageCount').textContent = T('pages', st.pages);
-  $('#reset').hidden = !Object.keys(st.edits).some(k => k.indexOf(docKey() + '|') === 0);
-  const rd = E.reading(st.f, DK.lang, { pages: st.pages });
-  DK.analyst($('#ai'), { summary: rd.summary, insights: rd.insights });
-  $('#cannot').innerHTML = rd.cannot.map(c => '<li>' + esc(c) + '</li>').join('');
-}
-
-/* ---------- render ---------- */
-function render(modelChanged) {
-  const m = st.model, sg = E.suggest(m);
-  if (st.typeAuto || !allowed(st.type, m)) { st.type = sg.type; st.typeAuto = true; }
-  $$('#types button').forEach(b => {
-    const ok = allowed(b.dataset.v, m); b.disabled = !ok; b.setAttribute('aria-pressed', String(b.dataset.v === st.type));
-    b.title = ok ? '' : T(b.dataset.v === 'progress' ? 'needProg' : 'needAmount');
-    let tag = b.querySelector('.sug'); if (b.dataset.v === sg.type) { if (!tag) { tag = document.createElement('span'); tag.className = 'sug'; b.appendChild(tag); } tag.textContent = T('sug'); } else if (tag) tag.remove();
-  });
-  $$('#tone button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === st.tone)));
-  $$('#dlang button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === st.docLang)));
-  $$('#samples button').forEach(b => b.setAttribute('aria-pressed', String(st.src === 'sample' && b.dataset.s === st.sample)));
-  $('#sampleBadge').hidden = st.src !== 'sample';
-  $('#why').textContent = sg.why[DK.lang];
-  const n = m.rows.length;
-  $('#now').innerHTML = '<span>' + esc(st.src === 'sample' ? T('nowSample', SAMPLES[st.sample].company[DK.lang], T('rowsN', n)) : T('nowOwn', st.name, T('rowsN', n))) + '</span>' + (st.truncated ? '<span class="pill warn">' + esc(DK.t('ownLimit', LIMIT)) + '</span>' : '');
-  if (modelChanged !== false) renderCols();
-  st.f = E.compute(m, st.type, { asOf: st.asOf });
-  st.rep = E.write(st.f, { lang: st.docLang, tone: st.tone });
-  layout();
-  saveDraft();
-}
-function saveDraft() { DK.save('draft', { tone: st.tone, cover: st.cover }); }
-
-/* ---------- full version: export and templates (locked in the trial) ---------- */
-function blocksForExport() {
-  const rep = st.rep, out = [];
-  rep.blocks.forEach(b => {
-    if (b.kind === 'p') out.push({ k: 'p', t: edited(b.id, b.text), small: b.small });
-    else if (b.kind === 'h') out.push({ k: 'h', t: b.text });
-    else if (b.kind === 'list') out.push({ k: 'list', num: b.numbered, items: b.items.map(it => edited(b.id + ':' + it.id, it.text)) });
-    else if (b.kind === 'kpis') out.push({ k: 'table', head: [L('المؤشر', 'Figure'), L('القيمة', 'Value')], rows: b.items.map(x => [x.label, x.value + (x.note ? ' (' + x.note + ')' : '')]) });
-    else if (b.kind === 'table') out.push({ k: 'table', head: b.head, rows: b.rows.concat(b.foot ? [b.foot] : []) });
-    else if (b.kind === 'hbars') out.push({ k: 'table', head: [L('البند', 'Line'), L('القيمة', 'Value')], rows: b.items.map(x => [x.label, x.text]) });
-    else if (b.kind === 'columns') out.push({ k: 'table', head: [L('الشهر', 'Month'), L('القيمة', 'Value')], rows: b.labels.map((x, i) => [x, DK.fmt(b.values[i])]) });
-    else if (b.kind === 'stack') out.push({ k: 'table', head: [L('الحالة', 'Status'), L('العدد', 'Count')], rows: b.parts.map(p => [p.label, String(p.value)]) });
-  });
+const cur = (c) => (W.CUR[c] || [c, c])[en() ? 1 : 0];
+/** The cards of a reading: new columns together, dates that can't be read together, the rest one by one. */
+function cards(asks) {
+  const out = [], fresh = asks.filter((a) => a.kind === 'new'), days = asks.filter((a) => a.kind === 'day'), all = (l, v) => l.reduce((o, a) => { o[a.id] = v; return o; }, {});
+  asks.forEach((a) => { if (a.kind !== 'new' && a.kind !== 'day') out.push(cardOf(a)); });
+  if (fresh.length) out.push({ h: fresh.length === 1 ? L('عمود جديد: ' + q(fresh[0].name), 'A new column: ' + q(fresh[0].name)) : L('أعمدة جديدة: ', 'New columns: ') + fresh.map((a) => b_(a.name)).join(L('، ', ', ')), p: L('لم تكن في ملفاتك السابقة، ولا تدخل في هذا التقرير. لإدخالها ابدأ تقريراً جديداً.', 'They were not in your earlier files and don’t enter this report. To use them, start a new report.'), opts: [[L('أكمل بدونها', 'Go on without them'), '', all(fresh, 'skip')]] });
+  if (days.length) out.push({ h: days.length === 1 ? L('تاريخ لا يُقرأ', 'A date that can’t be read') : L('تواريخ لا تُقرأ: ' + days.length, 'Dates that can’t be read: ' + days.length), p: days.slice(0, 5).map((a) => L('السطر ', 'Line ') + a.row + ': ' + b_(a.show)).join('<br>'), opts: [[L('اترك هذه الأسطر', 'Leave these lines out'), L('أو صححها في ملفك وضعه من جديد', 'Or correct them in your file and drop it again'), all(days, 'out')]] });
   return out;
 }
-function companyName() { return st.cover.company || (st.src === 'own' ? T('company') : SAMPLES[st.sample].company[st.docLang]); }
-function fileBase() { return (edited('cover:title', st.rep.title) || 'report').replace(/[\\/:*?"<>|]+/g, ' ').trim(); }
-function exportWord() {
-  const rtl = st.docLang === 'ar', a = rtl ? 'right' : 'left';
-  const cell = 'border:1px solid #cfd9e3;padding:5px 8px;text-align:' + a + ';';
-  let h = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>' + esc(fileBase()) + '</title></head><body dir="' + (rtl ? 'rtl' : 'ltr') + '" style="font-family:Arial,Tahoma,sans-serif;font-size:11pt;color:#0B1A2E">';
-  h += '<p style="color:#566b82">' + esc(companyName()) + '</p><h1 style="font-size:20pt;color:#0B1A2E">' + esc(edited('cover:title', st.rep.title)) + '</h1><p style="color:#123A63">' + esc(edited('cover:sub', st.rep.subtitle)) + ' · ' + esc(E.dateText(st.asOf, st.docLang)) + '</p>';
-  blocksForExport().forEach(x => {
-    if (x.k === 'h') h += '<h2 style="font-size:13pt;color:#123A63;border-bottom:1px solid #cfd9e3">' + esc(x.t) + '</h2>';
-    else if (x.k === 'p') h += '<p style="' + (x.small ? 'font-size:9pt;color:#566b82' : '') + '">' + esc(x.t) + '</p>';
-    else if (x.k === 'list') h += '<' + (x.num ? 'ol' : 'ul') + '>' + x.items.map(t => '<li>' + esc(t) + '</li>').join('') + '</' + (x.num ? 'ol' : 'ul') + '>';
-    else h += '<table style="border-collapse:collapse;width:100%;margin:6pt 0"><tr>' + x.head.map(c => '<th style="' + cell + 'background:#123A63;color:#fff">' + esc(c) + '</th>').join('') + '</tr>' + x.rows.map(r => '<tr>' + r.map(c => '<td style="' + cell + '">' + esc(c) + '</td>').join('') + '</tr>').join('') + '</table>';
-  });
-  h += '</body></html>';
-  DK.downloadBlob(fileBase() + '.doc', new Blob(['\ufeff', h], { type: 'application/msword' }));
-}
-function exportXlsx() {
-  const sheets = [], first = [[edited('cover:title', st.rep.title)], [companyName()], [edited('cover:sub', st.rep.subtitle)], [E.dateText(st.asOf, st.docLang)], []];
-  const used = {}; let lastH = L('المؤشرات', 'Key figures');
-  blocksForExport().forEach(x => {
-    if (x.k === 'h') { first.push([], [x.t]); lastH = x.t; }
-    else if (x.k === 'p') first.push([x.t]);
-    else if (x.k === 'list') x.items.forEach((t, i) => first.push([(x.num ? (i + 1) + '. ' : '• ') + t]));
-    else { let nm = (used[lastH.slice(0, 28)] && lastH === L('الملخص التنفيذي', 'Executive summary') ? L('المؤشرات', 'Key figures') : lastH).replace(/[\\/?*\[\]:]/g, ' ').slice(0, 28);
-      if (lastH === L('الملخص التنفيذي', 'Executive summary')) nm = L('المؤشرات', 'Key figures'); while (used[nm]) nm = nm.slice(0, 26) + '_' + Object.keys(used).length; used[nm] = 1; sheets.push({ name: nm, rows: [x.head].concat(x.rows) }); }
-  });
-  sheets.unshift({ name: L('التقرير', 'Report'), rows: first });
-  sheets.push({ name: L('البيانات', 'Data'), rows: [st.model.header].concat(st.model.rows) });
-  DK.exportXlsx(fileBase() + '.xlsx', sheets);
-}
-function printNow() {
-  const root = document.createElement('div'); root.className = 'rf-printroot rf-doc'; root.dir = st.docLang === 'ar' ? 'rtl' : 'ltr';
-  if (DK.entitled()) { const doc = $('#doc'); const wasFluid = doc.classList.contains('fluid'); doc.classList.remove('fluid'); $$('#doc .rf-page').forEach(p => { const c = p.cloneNode(true); c.style.transform = ''; c.querySelectorAll('.rf-chart').forEach(ch => { const b = st.rep.blocks.find(x => x.id === ch.dataset.chart); if (b) ch.innerHTML = colSvg(b, 682, st.docLang); }); root.appendChild(c); }); if (wasFluid) doc.classList.add('fluid'); }
-  else root.innerHTML = '<div class="rf-printmsg">' + esc(T('printTrial')) + '</div>';
-  document.body.appendChild(root);
-  return root;
-}
-let printRoot = null;
-window.addEventListener('beforeprint', () => { if (!printRoot) printRoot = printNow(); });
-window.addEventListener('afterprint', () => { if (printRoot) { printRoot.remove(); printRoot = null; } });
-$('#xPdf').addEventListener('click', () => { if (DK.gate('gPdf')) window.print(); });
-$('#xWord').addEventListener('click', () => { if (DK.gate('gWord')) exportWord(); });
-$('#xXlsx').addEventListener('click', () => { if (DK.gate('gXlsx')) exportXlsx(); });
-$('#xTpl').addEventListener('click', () => {
-  if (!DK.gate('gTpl')) return;
-  const name = window.prompt(T('tplName'), st.cover.company || ''); if (!name) return;
-  const list = DK.load('templates', []); list.push({ name: name, at: toISO(new Date()), company: st.cover.company || '', prepared: st.cover.prepared || '', type: st.type, tone: st.tone, lang: st.docLang });
-  DK.save('templates', list.slice(-20)); DK.toast(T('tplSaved'));
-});
+let deck = []; // what each option on the page answers
+const cardHtml = (c) => '<section class="card q">' + '<h3>' + c.h + '</h3>' + (c.p ? '<p>' + c.p + '</p>' : '') + (c.pick === 'head' ? '<div class="row"><div class="field"><input id="headRow" inputmode="numeric" value="1" aria-label="' + esc(L('رقم سطر العناوين', 'Heading row number')) + '"></div><button type="button" data-do="head">' + esc(L('هذا هو', 'This one')) + '</button></div>' : '') + (c.opts ? '<div class="ops">' + c.opts.map((o) => { deck.push(o[2]); return '<button type="button" data-a="' + (deck.length - 1) + '"><span>' + o[0] + (o[1] ? '<small>' + o[1] + '</small>' : '') + '</span></button>'; }).join('') + '</div>' : '') + (c.stop ? '<div class="row"><button type="button" class="ghost" data-do="drop">' + esc(L('اترك هذا الملف', 'Put this file aside')) + '</button></div>' : '') + '</section>';
 
-/* ---------- language, resize, start ---------- */
-document.addEventListener('dk:lang', () => {
-  st.docLang = DK.lang;
-  if (st.src === 'sample') { const keep = st.typeAuto ? null : st.type; st.rows = SAMPLES[st.sample].rows(st.docLang); st.model = E.detect(st.rows); if (keep) st.type = keep; }
-  render(true);
-});
-let rz = null, lastW = 0;
-window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { const w = $('#doc').clientWidth; if (Math.abs(w - lastW) > 4) { lastW = w; fit(); } }, 120); });
-loadSample('expenses');
-lastW = $('#doc').clientWidth;
-if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => layout());
-window.RF = { st: st, render: render, layout: layout };
+/* ---------- drawing ---------- */
+const btn = (d, t, cls, more) => '<button type="button" data-do="' + d + '" class="' + (cls || '') + '"' + (more || '') + '>' + esc(t) + '</button>', LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3h1a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2zm2 0h6V7a3 3 0 0 0-6 0z"/></svg>', lock = OPEN ? '' : ' lock';
+function shelf() {
+  const r = rep(), list = r ? r.book.closed.filter((p) => !p.history).slice().reverse() : [], hist = r ? r.book.closed.filter((p) => p.history).length : 0; let h = '';
+  if (!ex && own.reports.length > 1) h += '<div class="seg" role="group" aria-label="' + esc(L('تقاريرك', 'Your reports')) + '">' + own.reports.map((x) => '<button type="button" data-rep="' + x.id + '" aria-pressed="' + (x.id === own.active) + '">' + b_(x.book.set.title) + '</button>').join('') + '</div>';
+  h += '<h2>' + (r ? b_(r.book.set.title) : '') + (ex ? ' <span class="pill warn">' + esc(L('مثال', 'Example')) + '</span>' : '') + '</h2><ol class="shelf">';
+  if (job) h += '<li><button type="button" data-do="work" aria-pressed="' + (view === 'work') + '"><i class="dot"></i><span>' + esc(L('ملف جديد', 'New file')) + '<small>' + b_(job.file) + '</small></span></button></li>';
+  h += list.map((p) => '<li><button type="button" data-shown="' + p.id + '" aria-pressed="' + (view === 'closed' && shown === p.id) + '">' + LOCK + '<span>' + esc(per(p.id)) + '<small>' + esc(L('أُقفل ', 'Closed ') + dayOf(p.at) + (p.upto ? L('، حتى ', ', up to ') + dayOf(p.upto, true) : '')) + '</small></span></button></li>').join('') + '</ol>';
+  if (hist) h += '<p class="note">' + esc(W.count(hist, lg(), ['فترة أقدم محفوظة للمقارنة فقط', 'فترتان أقدم محفوظتان للمقارنة فقط', 'فترات أقدم محفوظة للمقارنة فقط', 'فترة أقدم محفوظة للمقارنة فقط', 'فترة أقدم محفوظة للمقارنة فقط'], ['earlier period kept only to compare with', 'earlier periods kept only to compare with']).replace(/^فترة أقدم/, 'فترة واحدة أقدم')) + '</p>';
+  if (!ex && r) h += '<div class="tools">' + btn('pick', L('ضع ملفاً جديداً', 'Drop a new file'), job ? '' : 'primary') + btn('copy', L('خذ نسخة احتياطية', 'Take a backup copy')) + btn('bring', L('افتح نسخة احتياطية', 'Open a backup copy'), 'ghost') + btn('fresh', L('تقرير جديد من جدول آخر', 'A new report from another table'), 'ghost') + btn('erase', erase ? L('اضغط مرة أخرى لتمحو هذا التقرير وكل ما أُقفل فيه', 'Press again to erase this report and everything closed in it') : L('امحُ هذا التقرير', 'Erase this report'), 'ghost' + (erase ? ' danger' : '')) + '</div>';
+  return h;
 }
+function files(p) { return '<div class="row files">' + '<button type="button" class="primary' + lock + '" data-do="word">' + esc(L('نزّل Word', 'Download Word')) + '</button><button type="button" class="' + lock + '" data-do="excel">' + esc(L('نزّل Excel', 'Download Excel')) + '</button><button type="button" class="' + lock + '" data-do="print">' + esc(L('اطبع، أو اختر «حفظ PDF» في نافذة الطباعة', 'Print, or pick “Save as PDF” in the print window')) + '</button></div>'; }
+let NOW = null;
+function draw() {
+  const r = rep(); deck = []; $('.hero').hidden = !ex; $('#btnOwn').classList.toggle('lock', !OPEN); $('#toOwn').hidden = !(ex && own.reports.length); say(msg);
+  $('#side').hidden = view === 'setup' || !r; $('#side').classList.toggle('busy', Boolean(job) && view === 'work'); $('#stage').classList.toggle('wide', view === 'setup' || !r); $('#side').innerHTML = r && view !== 'setup' ? shelf() : ''; const m = $('#main'); NOW = null;
+  if (view === 'setup') { m.innerHTML = setupHtml(); return; }
+  if (view === 'closed' && r) { const p = G.find(r.book, shown); if (p) { m.innerHTML = '<section class="card done"><h3>' + LOCK + esc(per(p.id)) + ' ' + esc(L('مقفل', 'is closed')) + '</h3><p>' + esc(L('هذا هو التقرير كما أُرسل. لن يتغير، وتنزيله بعد سنة يعطيك الملف نفسه.', 'This is the report as it was sent. It will not change, and downloading it a year from now gives the same file.')) + '</p>' + later(r.book, p) + files() + (justShut && !ex ? '<div class="warnbox"><p>' + esc(L('خذ نسخة احتياطية الآن: هذا الجهاز هو المكان الوحيد لتقاريرك.', 'Take a backup copy now: this device is the only place your reports are kept.')) + '</p>' + btn('copy', L('خذ نسخة احتياطية', 'Take a backup copy'), 'primary') + '</div>' : '') + '</section>' + sheetOf(p.blocks, p.lang, p.note, true); return; } view = 'work'; }
+  if (!job) { m.innerHTML = '<label class="drop" id="dropZone"><b>' + esc(L('ضع ملف الفترة الجديدة هنا', 'Drop the new period’s file here')) + '</b><span class="sub">' + esc(L('Excel أو CSV، ويبقى على جهازك. أعرف تقريرك من أعمدته.', 'Excel or CSV, and it stays on your device. I know your report by its columns.')) + '</span></label>'; return; }
+  const z = look(), left = z.o.left.length, undo = (job.trail.length ? btn('undo', L('ارجع عن آخر جواب', 'Take back the last answer'), 'ghost sm') : '') + (ex ? '' : btn('drop', L('اترك هذا الملف', 'Put this file aside'), 'ghost sm')); let h = '';
+  const top = (t, sub) => '<div class="lead2"><h2>' + t + '</h2>' + (sub ? '<p>' + sub + '</p>' : '') + undo + '</div>', solo = (c) => cardHtml(c);
+  if (z.stage === 'read') { const l = cards(z.o.asks); h = top(esc(L('تغيّر شيء في الملف الجديد', 'Something changed in the new file')), esc(l.length === 1 ? L('سؤال واحد قبل التقرير.', 'One question before the report.') : L(W.count(l.length, 'ar', ['سؤال', 'سؤالان', 'أسئلة', 'سؤالاً'], ['', '']) + ' قبل التقرير.', l.length + ' questions before the report.'))) + l.map(solo).join(''); }
+  else if (z.stage === 'again' || z.stage === 'twin') h = top(esc(L('هذا الملف أُقفل به ' + per(z.of) + ' من قبل', per(z.of) + ' was already closed with this file')), esc(L('أسطره هي نفسها، فلا يُقفل مرتين. ضع ملف الفترة التالية.', 'Its lines are the same, so it isn’t closed twice. Drop the next period’s file.'))) + '<div class="row">' + btn('open:' + z.of, L('افتح تقرير ' + per(z.of), 'Open the report of ' + per(z.of)), 'primary') + btn('drop', L('اترك هذا الملف', 'Put this file aside'), 'ghost') + '</div>';
+  else if (z.stage === 'none') h = top(esc(z.empty ? L('لا أسطر تُحسب في هذا الملف', 'No lines to count in this file') : L('لا فترة جديدة في هذا الملف', 'No new period in this file')), esc(z.empty ? L('كل أسطره تُركت بحسب أجوبتك.', 'All of its lines were left out by your answers.') : L('كل ما فيه مقفل هنا.', 'Everything in it is closed here already.') + (z.s.old.length ? ' ' + L('وفيه أرقام أخرى لـ' + z.s.old.map((x) => per(x.id)).join(L('، ', ', ')) + '، وستظهر تصحيحاً حين تضع ملف الفترة التالية.', 'It gives other figures for ' + z.s.old.map((x) => per(x.id)).join(', ') + '; they will show as corrections when you drop the next period’s file.') : ''))) + '<div class="row">' + btn('drop', L('اترك هذا الملف', 'Put this file aside')) + '</div>';
+  else if (z.stage === 'when') h = top(esc(L('عن أي فترة هذا الملف؟', 'Which period is this file for?')), esc(L('ليس فيه عمود تاريخ، فأحتاج أن تقول.', 'It has no date column, so I need you to say.'))) + '<div class="row"><div class="field"><select id="when">' + z.list.map((id) => '<option value="' + id + '"' + (id === z.next ? ' selected' : '') + '>' + esc(per(id)) + '</option>').join('') + '</select></div>' + btn('when', L('هذه هي', 'This one'), 'primary') + '</div>';
+  else if (z.stage === 'old') h = top(esc(L('شهر مقفل نقصت أسطره', 'A closed period has fewer lines'))) + solo({ h: L('كان في ' + per(z.ask.id) + ' ' + lines(z.ask.diff.gone.length) + (z.ask.diff.gone.length === 1 ? ' لا أجده' : z.ask.diff.gone.length === 2 ? ' لا أجدهما' : ' لا أجدها') + ' في هذا الملف', per(z.ask.id) + ' had ' + lines(z.ask.diff.gone.length) + ' that I can’t find in this file'), p: L('تقرير ' + per(z.ask.id) + ' المُرسل لا يتغير في الحالتين.', 'The report sent for ' + per(z.ask.id) + ' does not change either way.'), opts: [[L('حُذفت فعلاً، صحّح', 'They were really taken out: correct it'), L('يظهر تصحيحاً بتاريخه في هذا التقرير', 'Shown as a dated correction in this report'), { old: z.ask.id, v: 'whole' }], [L('الملف ناقص، أبقِها', 'The file is incomplete: keep them'), '', { old: z.ask.id, v: 'late' }]] });
+  else if (z.stage === 'whole') h = top(esc(L('آخر سطر يوم ' + dayOf(z.cut), 'The last line is on ' + dayOf(z.cut)))) + solo({ h: L('هل اكتملت أرقام ' + per(z.id) + '؟', 'Are the figures of ' + per(z.id) + ' complete?'), p: z.going ? L('الفترة لم تنتهِ بعد.', 'The period isn’t over yet.') : '', opts: [[L('نعم، اكتملت', 'Yes, complete'), '', { whole: 'yes' }], [L('لا، حتى ' + dayOf(z.cut, true) + ' فقط', 'No, only up to ' + dayOf(z.cut, true)), L('تُقارن بالأيام نفسها من الفترة السابقة', 'Compared with the same days of the period before'), { whole: 'no' }]] });
+  else { NOW = z; const w = words(z.book, z.job, z.meta); z.R = w.R; z.blocks = w.blocks; h = reportHtml(z, undo, left); }
+  m.innerHTML = h; if (!OPEN) m.querySelectorAll('textarea').forEach((t) => { t.readOnly = true; });
+}
+/** A closed report whose period was corrected since: said beside it, never in it. */
+function later(book, p) { const l = book.closed.filter((x) => (x.fixes || []).some((f) => f.of === p.id)); return l.length ? '<p class="warnbox">' + esc(L('وصلت بعد إقفاله أسطر غيّرت أرقامه. التصحيح مكتوب في تقرير ' + l.map((x) => per(x.id)).join('، ') + '.', 'Lines that changed its figures came after it was closed. The correction is in the report of ' + l.map((x) => per(x.id)).join(', ') + '.')) + '</p>' : ''; }
+function reportHtml(z, undo, left) {
+  const other = z.o.rows - z.job.lines.length - left, open = z.s.open.length > 1 ? '<label class="per">' + esc(L('الفترة', 'Period')) + '<span class="field"><select id="pid">' + z.s.open.slice().reverse().map((id) => '<option value="' + id + '"' + (id === z.id ? ' selected' : '') + '>' + esc(per(id)) + '</option>').join('') + '</select></span></label>' : '';
+  return '<section class="card done"><h3>' + esc(L('تقرير ' + per(z.id) + ' جاهز للمراجعة', 'The report of ' + per(z.id) + ' is ready to check')) + '</h3>' + open
+    + '<ul class="facts"><li>' + esc(lines(z.job.lines.length) + L(' في الحساب', ' counted')) + '</li>' + (left ? '<li>' + btn('left', lines(left) + L(' خارج الحساب', ' left out'), 'link') + '</li>' : '') + (other > 0 ? '<li>' + esc(lines(other) + L(' لفترات أخرى', ' of other periods')) + '</li>' : '') + '<li>' + esc(L('المجموع كما في الملف: ', 'In the file: ') + lines(z.o.rows)) + '</li></ul>'
+    + (z.past.length ? '<p class="note">' + esc(L('أخذت من الملف فترات أقدم للمقارنة فقط: ', 'Earlier periods taken from the file only to compare with: ') + (z.past.length > 3 ? L('من ' + per(z.past[0]) + ' إلى ' + per(z.past[z.past.length - 1]) + '، وعددها ' + z.past.length, 'from ' + per(z.past[0]) + ' to ' + per(z.past[z.past.length - 1]) + ', ' + z.past.length + ' in all') : z.past.map(per).join(L('، ', ', '))) + '.') + '</p>' : '') + (z.s.blind ? '<p class="note">' + esc(L('الملف يبدأ من ' + dayOf(z.s.blind.from) + '، فلم أراجع ما قبله من ' + per(z.s.blind.id) + '.', 'The file starts on ' + dayOf(z.s.blind.from) + ', so I did not check the days before it in ' + per(z.s.blind.id) + '.')) + '</p>' : '')
+    + '<label for="note">' + esc(L('تعليقك: لماذا حدث هذا؟ (اختياري)', 'Your comment: why did it happen? (optional)')) + '</label><textarea id="note" class="plain" rows="3" maxlength="1500" placeholder="' + esc(L('مثل: افتتحنا فرعاً جديداً في منتصف الشهر.', 'Such as: we opened a new branch mid-month.')) + '">' + esc(z.meta.note) + '</textarea>'
+    + '<div class="row">' + btn('shut', L('أقفل ' + per(z.id), 'Close ' + per(z.id)), 'primary' + (ex ? '' : lock)) + undo + '</div><p class="note">' + esc(z.job.upto ? L('الأرقام حتى ' + dayOf(z.job.upto) + ' فقط. إن أقفلت الآن فما يأتي بعدها يظهر تصحيحاً في التقرير التالي. الأفضل أن تنتظر الملف الكامل.', 'The figures run to ' + dayOf(z.job.upto) + ' only. If you close now, what comes after shows as a correction in the next report. Better to wait for the full file.') : L('بعد الإقفال تنزّل الملفات، ولا يتغير التقرير بعدها. اضغط أي اسم في الجداول لترى أسطره.', 'After closing you download the files, and the report does not change any more. Press any name in the tables to see its lines.')) + '</p></section>' + '<div id="paper">' + sheetOf(z.blocks, lg(), stamp(), true) + '</div>';
+}
+
+/* ---------- setting a report up, once ---------- */
+const USE = [['date', 'التاريخ', 'The date'], ['sum', 'رقم نجمعه', 'A figure to add up'], ['group', 'نقسّم حسبه', 'Split by it'], ['skip', 'لا نستعمله', 'Not used']], WD = [['الأحد', 'Sunday'], ['الاثنين', 'Monday'], ['الثلاثاء', 'Tuesday'], ['الأربعاء', 'Wednesday'], ['الخميس', 'Thursday'], ['الجمعة', 'Friday'], ['السبت', 'Saturday']];
+function begin(grid, o) {
+  const head = o.head !== undefined ? o.head : T.headOf(grid), cols = T.columns(grid, head), signs = {}; let c0 = ''; cols.forEach((c) => { c.use = c.hint; c.sug = true; c.label = c.name; const f = ' ' + c.key + ' '; c.good = /(cost|expense|spend|waste|return|refund|مصروف|المصروف|تكلفه|التكلفه|هدر|مرتجع)/.test(f) ? -1 : /(sales|revenue|income|qty|quantity|profit|orders|مبيعات|المبيعات|ايراد|الايراد|كميه|الكميه|ربح|الربح|دخل)/.test(f) ? 1 : 0; c.unit = /(qty|quantity|count|units|hours|كميه|الكميه|عدد|العدد|ساعات)/.test(f) ? '' : 'cur'; c.avg = /(price|rate|percent|%|average|avg|سعر|نسبه|معدل|متوسط)/.test(f + c.name) || c.show.some((s) => /%/.test(s)); grid.slice(head + 1).forEach((r) => { const x = (r || [])[c.i], k = x && (x.k === 's' || x.k === 'n') ? C.currencyOf(x.w)[0] : ''; if (k) signs[k] = (signs[k] || 0) + 1; }); });
+  const seen = Object.keys(signs).sort((a, b) => signs[b] - signs[a])[0]; if (seen && signs[seen] >= (grid.length - head - 1) / 2) c0 = seen;
+  setup = Object.assign({ grid, head, cols, title: '', company: '', by: '', every: 'month', weekStart: 0, cur: c0 || 'SAR', found: Boolean(c0), main: (cols.find((c) => c.use === 'sum' && c.unit === 'cur') || {}).key }, o, { head }); const same = own.reports[0]; if (same && !o.company) { setup.company = same.book.set.company; setup.by = same.book.set.by; } job = null; view = 'setup'; msg = null; draw(); scrollTo(0, $('#stage').offsetTop - 90);
+}
+const field = (id, label, value, more) => '<div><label for="' + id + '">' + esc(label) + '</label><div class="field"><input id="' + id + '" data-set="' + id.slice(2) + '" value="' + esc(value) + '" autocomplete="off" ' + (more || '') + '></div></div>', sel = (id, label, list, v) => '<div><label for="' + id + '">' + esc(label) + '</label><div class="field"><select id="' + id + '" data-set="' + id.slice(2) + '">' + list.map((o) => '<option value="' + o[0] + '"' + (String(o[0]) === String(v) ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('') + '</select></div></div>';
+const faults = () => { const n = (u) => setup.cols.filter((c) => c.use === u).length, l = []; if (!n('sum')) l.push(L('اختر رقماً واحداً على الأقل نجمعه.', 'Pick at least one figure to add up.')); if (n('sum') > 3) l.push(L('ثلاثة أرقام على الأكثر.', 'Three figures at most.')); if (n('group') > 3) l.push(L('نقسّم حسب ثلاثة أعمدة على الأكثر.', 'Split by three columns at most.')); if (n('date') > 1) l.push(L('عمود تاريخ واحد فقط.', 'One date column only.')); if (!String(setup.title).trim()) l.push(L('اكتب عنوان التقرير.', 'Type the report’s title.')); setup.cols.forEach((c) => { if (c.use === 'sum' && c.target && C.money(c.target) === null) l.push(L('المستهدف رقم واحد واضح.', 'The target is one clear figure.')); }); return l; };
+function setupHtml() {
+  const s = setup, f = faults(), sums = s.cols.filter((c) => c.use === 'sum'), date = s.cols.some((c) => c.use === 'date');
+  return '<section class="card"><h2>' + esc(L('ما كل عمود في جدولك؟', 'What is each column in your table?')) + '</h2><p class="sub">' + esc(L('مرة واحدة فقط. المعلّم «اقتراح» اخترناه لك من شكل الجدول، فراجعه.', 'Only once. What is marked “suggested” was picked from the look of the table, so check it.')) + '</p>'
+    + '<div class="row hd"><span>' + esc(L('العناوين في السطر ', 'Headings are in row ') + (s.head >= 0 ? s.head + s.first : '؟')) + '</span>' + btn('hdDown', '−', 'icon', ' aria-label="' + esc(L('السطر السابق', 'Row before')) + '"') + btn('hdUp', '+', 'icon', ' aria-label="' + esc(L('السطر التالي', 'Next row')) + '"') + '</div>'
+    + '<div class="cols">' + s.cols.map((c, i) => '<div class="col u-' + c.use + '"><div class="nm"><b>' + b_(c.name) + '</b>' + (c.sug && c.use !== 'skip' ? '<span class="pill info">' + esc(L('اقتراح', 'suggested')) + '</span>' : '') + '<small>' + esc(L('مثل: ', 'Such as: ')) + c.show.map(b_).join(L('، ', ', ')) + '</small></div><div class="seg" role="group" aria-label="' + esc(c.name) + '">' + USE.map((u) => '<button type="button" data-use="' + i + '|' + u[0] + '" aria-pressed="' + (c.use === u[0]) + '">' + esc(L(u[1], u[2])) + '</button>').join('') + '</div>'
+      + (c.use === 'sum' ? '<div class="more"><div class="seg" role="group" aria-label="' + esc(L('الزيادة فيه', 'More of it is')) + '">' + [[1, L('زيادته جيدة', 'More is good')], [-1, L('زيادته سيئة', 'More is bad')], [0, L('لا هذا ولا ذاك', 'Neither')]].map((g) => '<button type="button" data-good="' + i + '|' + g[0] + '" aria-pressed="' + (c.good === g[0]) + '">' + esc(g[1]) + '</button>').join('') + '</div><div class="seg" role="group" aria-label="' + esc(L('نوعه', 'Its kind')) + '">' + [['cur', L('مبلغ', 'Money')], ['', L('عدد', 'Count')]].map((g) => '<button type="button" data-unit="' + i + '|' + g[0] + '" aria-pressed="' + ((c.unit || '') === g[0]) + '">' + esc(g[1]) + '</button>').join('') + '</div><div class="field"><input data-target="' + i + '" inputmode="decimal" value="' + esc(c.target || '') + '" placeholder="' + esc(L('المستهدف لكل فترة، إن وُجد', 'Target a period, if any')) + '" aria-label="' + esc(L('المستهدف', 'Target') + ' ' + c.name) + '"></div>' + (sums.length > 1 ? (sums.find((x) => x.key === s.main) || sums[0]) === c ? '<span class="pill good">' + esc(L('الرقم الأساسي', 'Main figure')) + '</span>' : '<button type="button" class="sm ghost" data-main="' + i + '">' + esc(L('اجعله الأساسي', 'Make it the main one')) + '</button>' : '') + (c.avg ? '<p class="err">' + esc(L('يبدو سعراً أو نسبة، وجمع الأسعار أو النسب لا معنى له.', 'It looks like a price or a rate; adding those up means nothing.')) + '</p>' : '') + '</div>' : '') + '</div>').join('') + '</div></section>'
+    + '<section class="card"><h2>' + esc(L('التقرير', 'The report')) + '</h2><div class="grid3">' + field('s-title', L('العنوان', 'Title'), s.title, 'maxlength="80" placeholder="' + esc(L('مثل: تقرير المبيعات الشهري', 'Such as: Monthly sales report')) + '"') + field('s-company', L('الشركة أو المتجر (اختياري)', 'Company or shop (optional)'), s.company, 'maxlength="60"') + field('s-by', L('من أعدّه (اختياري)', 'Prepared by (optional)'), s.by, 'maxlength="60"')
+    + sel('s-every', L('كل', 'Every'), [['month', L('شهر', 'month')], ['week', L('أسبوع', 'week')]], s.every) + (s.every === 'week' ? sel('s-weekStart', L('أول أيام الأسبوع', 'First day of the week'), WD.map((d, i) => [i, L(d[0], d[1])]), s.weekStart) : '') + (sums.some((c) => c.unit === 'cur') ? sel('s-cur', L('العملة', 'Currency') + (s.found ? '' : L(' (اقتراح)', ' (suggested)')), Object.keys(W.CUR).map((k) => [k, en() ? k : { SAR: 'ريال سعودي', AED: 'درهم إماراتي', KWD: 'دينار كويتي', BHD: 'دينار بحريني', QAR: 'ريال قطري', OMR: 'ريال عماني', USD: 'دولار', EUR: 'يورو', EGP: 'جنيه مصري', JOD: 'دينار أردني', GBP: 'جنيه إسترليني', YER: 'ريال يمني' }[k] || k]).concat([['', L('بلا عملة', 'No currency')]]), s.cur) : '') + '</div>'
+    + (date ? '' : '<p class="note">' + esc(L('بلا عمود تاريخ: يُعدّ كل ملف فترة كاملة، وتقول أنت أي فترة هو.', 'With no date column, each file counts as one whole period, and you say which.')) + '</p>') + '<div id="faults" role="status">' + f.map((x) => '<p class="err">' + esc(x) + '</p>').join('') + '</div><div class="row">' + btn('made', L('نعم، ابنِ التقرير', 'Yes, build the report'), 'primary', f.length ? ' disabled' : '') + btn('noset', L('إلغاء', 'Cancel'), 'ghost') + '</div></section>';
+}
+function make() {
+  const s = setup; if (faults().length) return; const cols = s.cols.slice(), main = cols.find((c) => c.key === s.main && c.use === 'sum'); if (main) { cols.splice(cols.indexOf(main), 1); cols.unshift(main); }
+  const set = { title: s.title.trim(), company: s.company.trim(), by: s.by.trim(), every: s.every, weekStart: +s.weekStart, cur: cols.some((c) => c.use === 'sum' && c.unit === 'cur') ? s.cur : '', sheet: s.sheet || '', cols: cols.map((c) => ({ key: c.key, name: c.name, label: c.name, use: c.use, good: c.good, unit: c.unit })), alias: [], apart: {}, fill: {}, targets: cols.filter((c) => c.use === 'sum').map((c) => { const m = c.target ? C.money(c.target) : null; return m ? T.int((m.neg ? -1 : 1) * (m.dot === null ? m.comma : m.dot)) : null; }) };
+  const r = { id: 'r' + Date.now().toString(36), book: { v: 1, set, closed: [] }, notes: {} }; ex = false; own.reports.push(r); own.active = r.id; job = take(s.grid, { file: s.file, first: s.first, head: s.head }); setup = null; view = 'work'; keepState(); draw(); scrollTo(0, $('#stage').offsetTop - 90);
+}
+
+/* ---------- files in ---------- */
+let route = 'auto', justShut = false; // where the next file goes: the report whose columns it has, or a new report
+function readFile(file) {
+  const bad = () => say(L('لم أستطع قراءة هذا الملف. احفظه بصيغة xlsx أو CSV.', 'I could not read this file. Save it as xlsx or CSV.')); say(null); if (file.size > 15 * 1024 * 1024) return say(L('الملف أكبر من 15 ميجابايت.', 'The file is larger than 15 MB.'));
+  file.arrayBuffer().then((buf) => {
+    if (/\.(csv|tsv|txt)$/i.test(file.name)) { const u = new Uint8Array(buf); let t; if (u[0] === 0xFF && u[1] === 0xFE) t = new TextDecoder('utf-16le').decode(buf); else if (u[0] === 0xFE && u[1] === 0xFF) t = new TextDecoder('utf-16be').decode(buf); else { try { t = new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch (e) { t = new TextDecoder('windows-1256').decode(buf); } } return choose(file.name, [{ name: '', grid: C.delimited(t), first: 1 }]); }
+    return DK.needXlsx().then((XL) => { const wb = XL.read(new Uint8Array(buf), { type: 'array', cellDates: false, cellNF: true, cellFormula: true }), old = Boolean(wb.Workbook && wb.Workbook.WBProps && wb.Workbook.WBProps.date1904); choose(file.name, wb.SheetNames.map((n, i) => { const ws = wb.Sheets[n], R = ws && ws['!ref'] ? XL.utils.decode_range(ws['!ref']) : null; return { name: n, grid: C.sheet(XL, ws, old), first: R ? R.s.r + 1 : 1, long: R ? R.e.r - R.s.r > 20000 || R.e.c - R.s.c > 60 : false, hidden: Boolean(wb.Workbook && wb.Workbook.Sheets && wb.Workbook.Sheets[i] && wb.Workbook.Sheets[i].Hidden) }; })); });
+  }).catch(bad);
+}
+const held = (set, grid) => { const h = T.headOf(grid, set), keys = h < 0 ? [] : T.columns(grid, h).map((c) => c.key), use = set.cols.filter((c) => c.use !== 'skip'); return use.filter((c) => [c.key].concat(c.was || []).some((k) => keys.includes(k))).length / use.length; };
+let sheets = null;
+function choose(name, list) {
+  list = list.filter((s) => s.grid.filter((r) => r.some(T.full)).length > 1); if (!list.length) return say(L('لا أجد جدولاً في هذا الملف.', 'I can’t find a table in this file.')); if (list.some((s) => s.long || s.grid.length > 20001)) return say(L('الملف أطول من 20,000 سطر أو أعرض من 60 عموداً. قسّمه أو صدّر فترة أقصر.', 'The file is longer than 20,000 lines or wider than 60 columns. Split it, or export a shorter period.'));
+  if (route !== 'new' && own.reports.length) { // a file of a report that is here already
+    let best = null; own.reports.forEach((r) => list.forEach((s) => { const v = held(r.book.set, s.grid) + (r.id === own.active ? 0.01 : 0) + (s.name && s.name === r.book.set.sheet ? 0.005 : 0) - (s.hidden ? 0.02 : 0); if (!best || v > best.v) best = { v, r, s }; }));
+    if (best.v >= 0.5) { ex = false; own.active = best.r.id; setup = null; justShut = false; job = take(best.s.grid, { file: name, first: best.s.first }); view = 'work'; route = 'auto'; draw(); return scrollTo(0, $('#stage').offsetTop - 90); }
+  }
+  const go = (s) => { sheets = null; route = 'auto'; ex = false; begin(s.grid, { file: name, first: s.first, sheet: s.name }); }; if (list.length === 1) return go(list[0]);
+  sheets = list.map((s) => () => go(s)); ex = false; view = 'work'; job = null; $('#main').innerHTML = '<section class="card q"><h3>' + esc(L('أي ورقة فيها الجدول؟', 'Which sheet holds the table?')) + '</h3><div class="ops">' + list.map((s, i) => '<button type="button" data-sheet="' + i + '"><span>' + b_(s.name) + '<small>' + esc(lines(s.grid.length) + (s.hidden ? L(' · ورقة مخفية', ' · hidden sheet') : '')) + '</small></span></button>').join('') + '</div></section>'; $('.hero').hidden = true; $('#side').hidden = true; $('#stage').classList.add('wide');
+}
+
+/* ---------- what the buttons do ---------- */
+function answer(a) { job.trail.push(JSON.stringify([job.ans, job.old, job.whole])); if (a.old) job.old[a.old] = a.v; else if (a.whole) job.whole = a.whole; else Object.assign(job.ans, a); draw(); const m = $('#main'); if (m.getBoundingClientRect().top < 0) m.scrollIntoView({ block: 'start' }); }
+function closeNow() {
+  const z = NOW, r = rep(); if (!z || (!ex && !OPEN)) return; const out = shut(z.book, z.job, z.meta), book = out.book, id = z.id, end = () => { r.book = book; job = null; view = 'closed'; shown = id; justShut = true; draw(); scrollTo(0, $('#stage').offsetTop - 90); };
+  if (ex) { exFiles[id] = out.files; return end(); } const next = { v: 1, active: own.active, reports: own.reports.map((x) => x.id === r.id ? Object.assign({}, x, { book }) : x) };
+  S.all([['state', next], [S.fileKey(r.id, id), out.files]]).then(() => { if (!S.ok) say(NOKEEP()); end(); }, () => { loose[id] = out.files; end(); say(NOKEEP()); });
+}
+const exFiles = {}, loose = {};
+/** The very files made when the period was closed. The example's older months are made when asked for. */
+function kept(id) {
+  const r = rep(); if (!ex) return S.get(S.fileKey(r.id, id)).then((f) => f || loose[id]); if (exFiles[id]) return Promise.resolve(exFiles[id]);
+  const p = G.find(r.book, id), before = { v: 1, set: r.book.set, closed: r.book.closed.filter((x) => x.id < id) }; return Promise.resolve(exFiles[id] = shut(before, { id, lines: p.lines, fixes: p.fixes, upto: p.upto }, { on: p.at, left: [], file: p.file, note: '' }).files).then((f) => Object.assign(f, { word: F.word(p.blocks, { lang: p.lang, note: p.note, foot: [r.book.set.company, r.book.set.title].join(' · ') }) }));
+}
+const save = (kind) => { if (!OPEN) return; kept(shown).then((f) => { if (!f) return say(L('لا أجد ملف هذه الفترة على هذا الجهاز. افتح نسختك الاحتياطية.', 'I can’t find this period’s file on this device. Open your backup copy.')); const t = kind === 'word' ? ['docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'] : ['xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']; DK.downloadBlob(f.name + '.' + t[0], new Blob([f[kind]], { type: t[1] })); }); };
+/** The lines behind a figure, or the lines left out, in a window over the page. */
+function linesOf(spec) {
+  const [g, k] = spec.split('|').map(Number), r = rep(), z = view === 'closed' ? null : NOW, p = z ? null : G.find(r.book, shown), l = z ? z.job.lines : p.lines, blocks = z ? z.blocks : p.blocks, tables = blocks.filter((b) => b.as === 'group'), gs = r.book.set.cols.filter((c) => c.use === 'group'), heads = tables.map((b) => b.head[0]), gi = gs.findIndex((c) => lab(c) === heads[g]), row = tables[g].rows[k], name = String(row[0].v !== undefined ? row[0].v : row[0]).replace(/ \((جديد|new|لم يظهر هذه المرة|not there this time)\)$/, ''), none = L('غير محدد', 'Not given'), named = tables[g].rows.slice(0, k + 1).map((x) => String(x[0]).replace(/ \((جديد|new|لم يظهر هذه المرة|not there this time)\)$/, '')), rest = /^(الباقون|The others) \(/.test(name);
+  const hit = l.filter((x) => { const n = x.g[gi < 0 ? g : gi] || ''; return rest ? !named.includes(n || none) : n === name || (!n && name === none); }), w = r.book.set.cols.filter((c) => c.use === 'sum'); sheetUp(name, hit.length ? '<table class="tbl"><thead><tr>' + (z ? '<th>' + esc(L('السطر', 'Line')) + '</th>' : '') + '<th>' + esc(L('التاريخ', 'Date')) + '</th>' + gs.map((c) => '<th>' + b_(lab(c)) + '</th>').join('') + w.map((c) => '<th class="n">' + b_(lab(c)) + '</th>').join('') + '</tr></thead><tbody>' + hit.slice(0, 300).map((x) => '<tr>' + (z ? '<td>' + x.row + '</td>' : '') + '<td class="d">' + esc(x.d || '—') + '</td>' + gs.map((_, i) => '<td>' + b_(x.g[i] || none) + '</td>').join('') + x.s.map((v) => '<td class="n">' + esc(fig(v)) + '</td>').join('') + '</tr>').join('') + '</tbody></table>' + (hit.length > 300 ? '<p class="note">' + esc(L('أول 300 سطر من ' + hit.length + '. كلها في ملف Excel.', 'The first 300 of ' + hit.length + ' lines. All are in the Excel file.')) + '</p>' : '') : '<p>' + esc(L('لا أسطر له في هذه الفترة.', 'It has no lines in this period.')) + '</p>');
+}
+function sheetUp(title, html) { const d = $('#dlg'); $('#dlgT').textContent = title; $('#dlgB').innerHTML = html; if (d.showModal) d.showModal(); else d.setAttribute('open', ''); }
+const DO = {
+  work: () => { view = 'work'; draw(); }, undo: () => { const t = JSON.parse(job.trail.pop()); job.ans = t[0]; job.old = t[1]; job.whole = t[2]; draw(); }, drop: () => { job = null; if (ex) useExample(); view = 'work'; draw(); }, when: () => { job.pid = $('#when').value; draw(); }, head: () => { const n = DK.num($('#headRow').value, 0); if (n >= job.first) { job.head = n - job.first; draw(); } },
+  shut: closeNow, word: () => save('word'), excel: () => save('excel'), print: () => { if (!OPEN) return; const p = G.find(rep().book, shown); $('#printArea').innerHTML = sheetOf(p.blocks, p.lang, p.note, false); window.print(); }, left: () => sheetUp(L('أسطر خارج الحساب', 'Lines left out'), '<table class="tbl"><thead><tr><th>' + esc(L('السطر', 'Line')) + '</th><th>' + esc(L('السبب', 'Why')) + '</th><th>' + esc(L('ما فيه', 'What it holds')) + '</th></tr></thead><tbody>' + NOW.o.left.slice().sort((a, b) => a.row - b.row).slice(0, 300).map((x) => '<tr><td>' + x.row + '</td><td>' + esc(x.proven ? L('سطر مجموع، يساوي ما فوقه', 'a total line, equal to what is above it') : x.of ? L('مكرر عن السطر ' + x.of, 'the same as line ' + x.of) : (W.WHY[x.why] || ['', ''])[en() ? 1 : 0]) + '</td><td>' + b_(x.text) + '</td></tr>').join('') + '</tbody></table>'),
+  pick: () => { route = 'auto'; $('#file').click(); }, fresh: () => { route = 'new'; $('#file').click(); }, bring: () => $('#copyFile').click(), copy: () => S.copy(own).then((t) => { DK.downloadBlob('dashio-reports-' + now() + '.json', new Blob([t], { type: 'application/json' })); justShut = false; draw(); }),
+  erase: () => { if (!erase) { erase = true; draw(); setTimeout(() => { if (erase) { erase = false; draw(); } }, 6000); return; } erase = false; const id = own.active, gone = own.reports.find((r) => r.id === id); own.reports = own.reports.filter((r) => r.id !== id); own.active = (own.reports[0] || {}).id || null; job = null; const wipe = gone.book.closed.map((p) => [S.fileKey(id, p.id), undefined]); S.all(wipe.concat([['state', own]])).catch(() => {}); if (!own.reports.length) useExample(); view = 'work'; draw(); },
+  made: make, noset: () => { setup = null; if (!own.reports.length) useExample(); else { ex = false; job = null; } view = 'work'; draw(); }, hdUp: () => shiftHead(1), hdDown: () => shiftHead(-1)
+};
+const shiftHead = (n) => { const h = Math.max(0, Math.min(setup.grid.length - 2, setup.head + n)), o = { file: setup.file, first: setup.first, sheet: setup.sheet, head: h, title: setup.title, company: setup.company, by: setup.by, every: setup.every, weekStart: setup.weekStart }, y = scrollY; begin(setup.grid, o); scrollTo(0, y); };
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('button'); if (!t || t.classList.contains('lock')) return; const d = t.dataset;
+  if (d.a !== undefined) return answer(deck[+d.a]); if (d.sheet !== undefined) return sheets[+d.sheet](); if (d.lines) return linesOf(d.lines); if (d.shown) { shown = d.shown; view = 'closed'; draw(); if (innerWidth < 900) $('#main').scrollIntoView({ block: 'start' }); return; } if (d.rep) { own.active = d.rep; job = null; view = 'work'; keepState(); return draw(); }
+  if (d.use) { const [i, u] = d.use.split('|'), c = setup.cols[+i]; if (u === 'date') setup.cols.forEach((x) => { if (x.use === 'date') x.use = 'skip'; }); c.use = u; c.sug = false; return draw(); } if (d.good) { const [i, g] = d.good.split('|'); setup.cols[+i].good = +g; return draw(); } if (d.unit) { const [i, g] = d.unit.split('|'); setup.cols[+i].unit = g; return draw(); } if (d.main) { setup.main = setup.cols[+d.main].key; return draw(); }
+  if (d.do) { if (d.do.startsWith('open:')) { shown = d.do.slice(5); view = 'closed'; return draw(); } if (DO[d.do]) return DO[d.do](); }
+});
+let slow; document.addEventListener('input', (e) => { const t = e.target; if (t.id === 'note' && NOW) { const r = rep(); (r.notes = r.notes || {})[NOW.id] = t.value; NOW.meta.note = t.value; clearTimeout(slow); slow = setTimeout(() => { if (!NOW) return; NOW.blocks = words(NOW.book, NOW.job, NOW.meta).blocks; $('#paper').innerHTML = sheetOf(NOW.blocks, lg(), stamp(), true); keepState(); }, 250); }
+  if (setup && t.dataset.set && t.tagName === 'INPUT') { setup[t.dataset.set] = t.value; check(); } if (setup && t.dataset.target !== undefined) { setup.cols[+t.dataset.target].target = t.value; check(); } });
+const check = () => { const f = faults(); $('#faults').innerHTML = f.map((x) => '<p class="err">' + esc(x) + '</p>').join(''); $('[data-do=made]').disabled = f.length > 0; };
+document.addEventListener('change', (e) => { const t = e.target; if (t.id === 'pid') { job.pid = t.value; job.whole = null; job.old = {}; return draw(); } if (setup && t.dataset.set && t.tagName === 'SELECT') { setup[t.dataset.set] = t.value; return draw(); }
+  if (t.id === 'file' && t.files[0]) { const f = t.files[0]; t.value = ''; return OPEN && readFile(f); } if (t.id === 'copyFile' && t.files[0]) { const f = t.files[0]; t.value = ''; return OPEN && f.text().then((x) => { const m = S.merge(own, x); if (!m) return say(L('هذا ليس ملف نسخة احتياطية من مصنع التقارير.', 'This is not a Report Factory backup copy.')); return S.all(m.files.concat([['state', m.state]])).catch(() => {}).then(() => { own = m.state; ex = !own.reports.length; job = null; view = 'work'; if (ex) useExample(); say(m.kept ? L('على هذا الجهاز فترات ليست في النسخة، فأبقيت تقريرك كما هو ولم أستبدله.', 'This device holds periods that are not in the copy, so your report was kept as it is and not replaced.') : L('فُتحت النسخة: تقاريرك وملفاتها هنا الآن.', 'The copy is open: your reports and their files are here now.')); draw(); }); }); } });
+$('#btnOwn').addEventListener('click', () => { if (OPEN) { route = 'auto'; $('#file').click(); } }); $('#toOwn').addEventListener('click', () => { ex = false; job = null; view = 'work'; msg = null; draw(); }); $('#btnBring').addEventListener('click', () => { if (OPEN) $('#copyFile').click(); });
+$('#dlgX').addEventListener('click', () => { const d = $('#dlg'); if (d.close) d.close(); else d.removeAttribute('open'); }); $('#dlg').addEventListener('click', (e) => { if (e.target === $('#dlg')) $('#dlg').close(); });
+document.addEventListener('click', (e) => { if (e.target.closest('#dropZone')) { e.preventDefault(); DO.pick(); } }); ['dragover', 'drop'].forEach((n) => document.addEventListener(n, (e) => { if (!e.dataTransfer || !Array.from(e.dataTransfer.types || []).includes('Files')) return; e.preventDefault(); if (n === 'drop' && OPEN && e.dataTransfer.files[0]) { route = 'auto'; readFile(e.dataTransfer.files[0]); } }));
+document.addEventListener('dk:lang', () => { if (ex) { const v = view, s = shown, had = job; Object.keys(exFiles).forEach((k) => delete exFiles[k]); useExample(); if (v === 'closed' && had && G.find(exRep.book, s)) { view = v; shown = s; } } draw(); });
+if (OPEN) document.querySelectorAll('#own .lock').forEach((b) => b.classList.remove('lock'));
+useExample(); draw();
+if (OPEN) S.get('state').then((s) => { if (!S.ok) return; if (s && s.reports && s.reports.length && !setup && ex) { own = s; ex = false; job = null; view = 'work'; draw(); } }).catch(() => {});
+})();

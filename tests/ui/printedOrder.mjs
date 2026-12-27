@@ -29,6 +29,7 @@ const pair = t => [t, ''], CV = { name: pair('عمر المثالي'), role: pai
 const typed = {
   'cv-studio': async p => { await p.evaluate(cv => window.DK.save('mine', { cv, ad: '', picks: {}, gaps: {}, look: 'plain', tone: 'navy', both: 'ar', let3: { job: '', firm: '', mine: false, text: '' } }), CV); await p.reload(); await p.waitForTimeout(300); },
   'feasibility-builder': async p => { await p.locator('#city').fill('Jeddah'); const items = p.locator('#items input:not([inputmode]):not([type=checkbox])'); for (const [i, t] of ['POS • iPad', 'Oven، Mixer'].entries()) await items.nth(i).fill(t); await p.waitForTimeout(300); },
+  'report-factory': async p => { await p.locator('.ops button').first().click(); await p.locator('.ops button').first().click(); await p.locator('#note').fill('توقف Odoo، Excel، SAP يوم 12، 13، 14'); await p.waitForTimeout(400); await p.locator('[data-do=shut]').click(); await p.waitForTimeout(300); },
   'instant-dashboard': async p => { await p.locator('button:has-text("جرّب ملفاً")').first().click(); await p.waitForTimeout(700); await p.locator('#pdf').click(); await p.locator('[data-act="print"]').first().click(); },
 };
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM, args: ['--no-sandbox'] }); let bad = 0;

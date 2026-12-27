@@ -14,7 +14,7 @@
     // Latin words and figures keep their own direction inside an Arabic line (a mark holds a minus on the figure's left, and marks hold a comma between two Latin words, or the two swap places); Arabic words keep theirs inside an English one
     var text = function (s, st) {
       s = String(s).replace(/[\u2066-\u2069]/g, ''); st = st || {};
-      return ar ? s.split(/((?:[−-]?[0-9]|[A-Za-z])(?:[0-9A-Za-z+@._%#&'\/,:\-]*[0-9A-Za-z+%#])?(?: +[0-9A-Za-z](?:[0-9A-Za-z+@._%#&'\/,:\-]*[0-9A-Za-z+%#])?)*)/).filter(Boolean).map(function (p) { return /^[−-]?[0-9A-Za-z]/.test(p) ? run((/^[−-]/.test(p) ? LRM : '') + p, st, false) : run(/[،؛•|·]/.test(p) && !/[\u0621-\u064A]/.test(p) ? RLM + p + RLM : p, st, true); }).join('') : s.split(/([\u0600-\u06FF][\u0600-\u06FF\s]*)/).filter(Boolean).map(function (p) { return run(p, st, /[\u0600-\u06FF]/.test(p)); }).join('');
+      return ar ? s.split(/((?:[−+-]?[0-9]|[A-Za-z])(?:[0-9A-Za-z+@._%#&'\/,:\-]*[0-9A-Za-z+%#])?(?: +[0-9A-Za-z](?:[0-9A-Za-z+@._%#&'\/,:\-]*[0-9A-Za-z+%#])?)*)/).filter(Boolean).map(function (p) { return /^[−+-]?[0-9A-Za-z]/.test(p) ? run((/^[−+-]/.test(p) ? LRM : '') + p, st, false) : run(/[،؛•|·]/.test(p) && !/[\u0621-\u064A]/.test(p) ? RLM + p + RLM : p, st, true); }).join('') : s.split(/([\u0600-\u06FF][\u0600-\u06FF\s]*)/).filter(Boolean).map(function (p) { return run(p, st, /[\u0600-\u06FF]/.test(p)); }).join('');
     };
     var para = function (inner, style, more) { return '<w:p><w:pPr>' + (style ? '<w:pStyle w:val="' + style + '"/>' : '') + (more || '') + '</w:pPr>' + inner + '</w:p>'; };
     // w:pPr keeps its children in the schema's order: keepNext, pageBreakBefore, shd, bidi, spacing, jc

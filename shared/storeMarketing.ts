@@ -277,11 +277,11 @@ export const STORE_PITCHES: readonly StorePitch[] = [
   },
   {
     id: "REPORT_FACTORY", needs: ["automation"], roles: ["owner", "finance", "operations"], sectors: ["small_business", "consulting"], readiness: "live",
-    outcome: { ar: "التقرير الشهري جاهز من جدولك، بلا كتابة من الصفر", en: "The monthly report ready from your table, without writing from scratch" },
-    problem: { ar: "كتابة تقرير المبيعات أو المصروفات أو سير العمل كل شهر تأخذ يوماً من وقت الفريق.", en: "Writing the sales, expenses or progress report every month takes a day of the team's time." },
-    solution: { ar: "ارفع جدولك أو الصقه، فيُختار نوع التقرير ويُكتب ملخص ونتائج وتوصيات ورسوم في صفحات A4، وتعدّل أي فقرة قبل التصدير.", en: "Drop or paste your table: the report type is chosen and a summary, findings, recommendations and charts are written on A4 pages, and you can edit any paragraph before export." },
-    outputs: [{ ar: "ملخص تنفيذي وأرقام رئيسية", en: "An executive summary and key figures" }, { ar: "رسوم وجداول مرتبة", en: "Charts and clean tables" }, { ar: "نتائج وتوصيات وملاحظات جودة البيانات", en: "Findings, recommendations and data-quality notes" }],
-    how: [{ ar: "ارفع الجدول أو الصقه", en: "Drop or paste the table" }, { ar: "اختر نوع التقرير وأسلوبه", en: "Choose the report type and style" }, { ar: "عدّل ثم صدّر", en: "Edit, then export" }],
+    outcome: { ar: "تقريرك الشهري نفسه من ملف الشهر، يُضبط مرة واحدة", en: "The same monthly report from the month's file, set up once" },
+    problem: { ar: "كل شهر تُبنى تقارير المبيعات أو المصروفات بيدك من جديد: عمود تغيّر اسمه، وفرع كُتب بشكل آخر، وسطر وصل متأخراً فتغيّر به شهر أرسلته.", en: "Every month the sales or expenses report is built by hand again: a column renamed, a branch written another way, a late line that changes a month you already sent." },
+    solution: { ar: "تقول مرة واحدة ما كل عمود. بعدها تضع ملف الشهر الجديد، فيسألك عما تغيّر فقط، ويقارنه بالشهر السابق ويقول من أي فرع أو قسم جاء الفرق، ثم تكتب تعليقك وتقفل الشهر. المقفل لا يتغير، وإن اختلفت أرقامه في ملف لاحق ظهر ذلك تصحيحاً بتاريخه.", en: "You say once what each column is. After that you drop the new month's file: it asks only what changed, compares it with the month before and says which branch or department the change came from; you write your comment and close the month. A closed month never changes, and if a later file gives it other figures, that shows as a dated correction." },
+    outputs: [{ ar: "الأرقام الرئيسية مقارنةً بالفترة السابقة وبالسنة الماضية وبالمستهدف", en: "Key figures against the period before, last year and your target" }, { ar: "من أين جاء الفرق، فرعاً فرعاً، ومجموعه يطابق الفرق كله", en: "Where the change came from, branch by branch, adding up to the whole change" }, { ar: "ملف Word وملف Excel بمعادلاته، وطباعة أو PDF من متصفحك", en: "A Word file, an Excel file with its formulas, and print or PDF from your browser" }],
+    how: [{ ar: "قل ما كل عمود، مرة واحدة", en: "Say what each column is, once" }, { ar: "ضع ملف كل شهر وأجب عما تغيّر", en: "Drop each month's file and answer what changed" }, { ar: "اكتب تعليقك وأقفل الشهر ونزّل الملفات", en: "Write your comment, close the month and download the files" }],
     priceSkus: ["REPORT_FACTORY"],
   },
   {
