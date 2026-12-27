@@ -38,7 +38,7 @@
     ex = true; day = X.day; me = L(X.me.ar, X.me.en); open = {}; F = null; var r = R.read(X.grid(DK.lang, false), X.answers(R, DK.lang), day), items = P.identify(r.items);
     led = { items: items, events: X.events(items, P), imports: [{ date: day, n: items.length }] }; led.base = led.events.length;
   }
-  function own() { if (!MAY[A.state]) askAccess().then(function () { if (!ex) draw(); }); ex = false; day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Riyadh' }).format(new Date()); led = P.empty(); me = ''; F = null; open = {}; try { var s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && s.led && Array.isArray(s.led.items)) { led = s.led; me = s.me || ''; notes.seen = s.seen || {}; } } catch (e) { } led.base = led.events.length; view = led.items.length ? 'today' : 'file'; }
+  function own() { if (!MAY[A.state]) askAccess().then(function () { if (!ex) draw(); }); ex = false; day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Riyadh' }).format(new Date()); led = P.empty(); me = ''; F = null; open = {}; try { var s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && s.led && Array.isArray(s.led.items)) { led = P.rekey(s.led, R); me = s.me || ''; notes.seen = s.seen || {}; } } catch (e) { } led.base = led.events.length; view = led.items.length ? 'today' : 'file'; }
 
   // ── today ──
   function drawToday() {

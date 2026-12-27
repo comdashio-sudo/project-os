@@ -14,14 +14,17 @@ import { flatWords } from "./flatWords";
 function useTopWords() {
   const { language } = useLanguage();
   return pickLanguage(language, {
-    ar: { from: "تبدأ الأسعار من:", today: "المتاح اليوم يبدأ من:", less: (name: string, total: string) => `أقل سعر في الصفحة: ${name}، ${total} شامل الضريبة.`, clock: "المدة من وصول دفعك وملفاتك كاملة، لا من لحظة الطلب.", others: "وثلاث خدمات أخرى بعرض سعر مكتوب.", quote: "بعرض سعر مكتوب، نرسله قبل أن تدفع شيئاً.", answer: "نرد على طلبك بالبريد خلال يوم عمل.", files: "وترسل ملفاتك رداً على رسالتنا بعد أن توافق على النطاق." },
-    en: { from: "Prices start at:", today: "Available today, starting at:", less: (name: string, total: string) => `The lowest price on this page: ${name}, ${total} with VAT.`, clock: "The days count from when your payment and all your files have arrived, not from the order.", others: "Three more services are on a written quote.", quote: "On a written quote, sent before you pay anything.", answer: "We answer your order by e-mail within one business day.", files: "You send your files as a reply once you agree to the scope." },
-    ur: { from: "قیمتیں شروع:", today: "آج دستیاب، شروع:", less: (name: string, total: string) => `اس صفحے کی کم ترین قیمت: ${name}، ${total} ٹیکس سمیت۔`, clock: "مدت آپ کی ادائیگی اور تمام فائلیں پہنچنے سے شروع ہوتی ہے، آرڈر کے وقت سے نہیں۔", others: "تین اور خدمات کی قیمت لکھ کر دی جاتی ہے۔", quote: "قیمت لکھ کر دیتے ہیں، آپ کی کسی بھی ادائیگی سے پہلے۔", answer: "ہم ایک کاروباری دن میں ای میل پر جواب دیتے ہیں۔", files: "دائرہ منظور کرنے کے بعد آپ جواب میں فائلیں بھیجتے ہیں۔" },
+    ar: { from: "تبدأ الأسعار من:", today: "المتاح اليوم يبدأ من:", less: (name: string, total: string) => `أقل سعر في الصفحة: ${name}، ${total} شامل الضريبة.`, clock: "المدة من وصول دفعك وملفاتك كاملة، لا من لحظة الطلب.", others: (n: number) => (n === 1 ? "وخدمة أخرى بعرض سعر مكتوب." : n === 2 ? "وخدمتان أخريان بعرض سعر مكتوب." : `و${n} خدمات أخرى بعرض سعر مكتوب.`), quote: "بعرض سعر مكتوب، نرسله قبل أن تدفع شيئاً.", answer: "نرد على طلبك بالبريد خلال يوم عمل.", files: "وترسل ملفاتك رداً على رسالتنا بعد أن توافق على النطاق." },
+    en: { from: "Prices start at:", today: "Available today, starting at:", less: (name: string, total: string) => `The lowest price on this page: ${name}, ${total} with VAT.`, clock: "The days count from when your payment and all your files have arrived, not from the order.", others: (n: number) => (n === 1 ? "One more service is on a written quote." : `${n} more services are on a written quote.`), quote: "On a written quote, sent before you pay anything.", answer: "We answer your order by e-mail within one business day.", files: "You send your files as a reply once you agree to the scope." },
+    ur: { from: "قیمتیں شروع:", today: "آج دستیاب، شروع:", less: (name: string, total: string) => `اس صفحے کی کم ترین قیمت: ${name}، ${total} ٹیکس سمیت۔`, clock: "مدت آپ کی ادائیگی اور تمام فائلیں پہنچنے سے شروع ہوتی ہے، آرڈر کے وقت سے نہیں۔", others: (n: number) => (n === 1 ? "ایک اور سروس کی قیمت لکھ کر دی جاتی ہے۔" : `${n} اور خدمات کی قیمت لکھ کر دی جاتی ہے۔`), quote: "قیمت لکھ کر دیتے ہیں، آپ کی کسی بھی ادائیگی سے پہلے۔", answer: "ہم ایک کاروباری دن میں ای میل پر جواب دیتے ہیں۔", files: "دائرہ منظور کرنے کے بعد آپ جواب میں فائلیں بھیجتے ہیں۔" },
   });
 }
 
 /** The priced services that do the AI services open today, each once. */
 export const AI_TODAY: readonly StoreService[] = Array.from(new Set(AI_SERVICES.flatMap(service => (service.state === "open" ? service.by ?? [] : [])))).map(id => serviceById(id)!);
+
+/** How many AI services are on a written quote today. */
+const ON_QUOTE = AI_SERVICES.filter(service => service.state === "quote").length;
 
 const lowestOf = (services: readonly StoreService[], rows: ReturnType<typeof useServiceRows>) => services.reduce((low, item) => (serviceHalalas(item, rows) < serviceHalalas(low, rows) ? item : low));
 
@@ -36,12 +39,12 @@ export function ServicePriceTop({ services: all, own = false, ai = false }: { se
   const service = own ? services[0] : lowest, cost = serviceHalalas(service, rows);
   // on the AI services' page the lowest price of today may be one that already holds the VAT (the CV)
   const flat = ai ? FLAT_SERVICES.find(item => item.totalHalalas < cost + storeVat(cost) && FLAT_SERVICES.every(other => other.totalHalalas >= item.totalHalalas)) : undefined;
-  if (flat) return <div className="sv-top" data-price-top={flat.id}><p className="sv-top-name">{t.today} <b>{flat.name[language]}</b></p><div className="sv-speeds" data-one=""><FlatBox service={flat} label={null} /></div><p className="sv-top-note">{flatWords(flat.of, language).clock} {t.others}</p></div>;
+  if (flat) return <div className="sv-top" data-price-top={flat.id}><p className="sv-top-name">{t.today} <b>{flat.name[language]}</b></p><div className="sv-speeds" data-one=""><FlatBox service={flat} label={null} /></div><p className="sv-top-note">{flatWords(flat.of, language).clock} {t.others(ON_QUOTE)}</p></div>;
   return (
     <div className="sv-top" data-price-top={service.id}>
       <p className="sv-top-name">{ai ? `${t.today} ` : !own && services.length > 1 ? `${t.from} ` : ""}<b>{service.name[language]}</b></p>
       <div className="sv-speeds">{SERVICE_SPEEDS.map(speed => <span key={speed} data-speed={speed}><SpeedFigures service={service} speed={speed} rows={rows} /></span>)}</div>
-      <p className="sv-top-note">{t.clock}{ai ? ` ${t.others}` : null}</p>
+      <p className="sv-top-note">{t.clock}{ai ? ` ${t.others(ON_QUOTE)}` : null}</p>
     </div>
   );
 }

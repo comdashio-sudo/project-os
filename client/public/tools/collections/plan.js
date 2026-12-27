@@ -107,6 +107,18 @@
     var out = {}, old = ledger.people || {}; Object.keys(old).forEach(function (k) { var p = old[k], t = {}; Object.keys(p.tags).forEach(function (h) { t[h] = Object.assign({}, p.tags[h]); }); out[k] = Object.assign({}, p, { tags: t, nums: Object.assign({}, p.nums) }); });
     ledger.items.forEach(function (i) { learn(out[i.key] = out[i.key] || person(i.key, i), i); if (i.mark && !out[i.key].mark) out[i.key].mark = i.mark; }); return out;
   }
+  /** A record kept before a name's marks counted (R.loose) moves to the keys that tell them apart (R.keyOf): lines that stood under one key because their names differ by a mark
+      alone part again, each with its own payments, promises and reminders' lines. A reminder sent to the joined name stays with the name the record shows. Once only. */
+  function rekey(ledger, R) {
+    if (ledger.keys === 2) return ledger; var move = function (key, who) { return who && nameKey(key) === R.loose(who) ? R.keyOf(who) + key.slice(nameKey(key).length) : key; }, old = ledger.people || {}, first = {}, ids = {}, torn = {}, n = {};
+    Object.keys(old).forEach(function (k) { first[k] = move(k, old[k].who); }); ledger.items.forEach(function (i) { if (first[i.key] === undefined) first[i.key] = move(i.key, i.who); });
+    var items = ledger.items.map(function (i) { var key = move(i.key, i.who); if (key === i.key && first[i.key] !== undefined && nameKey(i.key) !== R.loose(i.who || '')) key = first[i.key]; if (key === i.key || i.base === undefined) return i; torn[i.base] = 1; var base = key + i.base.slice(i.key.length); torn[base] = 1; return Object.assign({}, i, { key: key, base: base, from: i.key }); });
+    items = items.map(function (i) { if (!torn[i.base]) return i; var m = n[i.base] = (n[i.base] || 0) + 1, id = i.base + (m > 1 ? '#' + m : ''), o = Object.assign({}, i, { id: id }); ids[i.id] = id; delete o.from; return o; });
+    var people = {}; Object.keys(old).forEach(function (k) { var to = first[k], p = Object.assign({}, old[k], { key: to, nums: Object.assign({}, old[k].nums) }); ledger.items.forEach(function (i, x) { if (i.key === k && items[x].key !== to) delete p.nums[i.cur + '|' + tail(i)]; }); people[to] = p; });
+    var alias = {}; Object.keys(ledger.alias || {}).forEach(function (a) { alias[a] = first[ledger.alias[a]] || ledger.alias[a]; });
+    var events = ledger.events.map(function (e) { if (e.id !== undefined && ids[e.id] !== undefined) return Object.assign({}, e, { id: ids[e.id] }); if (e.group === undefined) return e; var g = e.group.split('|'), k = g.slice(0, -1).join('|'); return first[k] !== undefined && first[k] !== k ? Object.assign({}, e, { group: first[k] + '|' + g[g.length - 1] }) : e; });
+    return Object.assign({}, ledger, { items: items, events: events, alias: ledger.alias && alias, keys: 2 }, ledger.people ? { people: people } : {});
+  }
   var CODED = /(^| )(code|id|ids|vat|tax|cr|كود|رمز|معرف|هويه|الهويه|الضريبي|السجل)( |$)/;
   /** 'yes': the same customer by a detail the person said tells customers apart, by a code, or because nothing differs; 'no': such a told detail differs; 'maybe': another detail differs; '': nothing to go by. */
   function alike(a, b, split, flat) {
@@ -237,10 +249,10 @@
     var clash = {}; c.kept.forEach(function (k) { clash[k.item.id] = kept[k.item.id] || 'mine'; });
     items.forEach(function (i) { var had = ledger.items.some(function (o) { return o.id === i.id; }); if (had && clash[i.id] !== 'mine') ev = ev.filter(function (e) { return !(e.id === i.id && e.type === 'paid'); }); }); // the file's own figure already carries it
     var named = ans.people || {}, stay = items.concat(extra).filter(function (i) { return !drop[i.id]; }).map(function (i) { var p = named[i.key]; return p && (p.mark !== (i.mark || '') || p.who !== i.who) ? Object.assign({}, i, { mark: p.mark, who: p.who }) : i; });
-    return { items: stay, events: ev.filter(function (e) { return !e.id || !drop[e.id]; }), imports: (ledger.imports || []).concat({ date: day, n: items.length }), alias: lasting(ans.alias || ledger.alias), no: lasting(ans.no || ledger.no), people: ans.people || people(ledger), split: ans.split || ledger.split, flat: ans.flat || ledger.flat };
+    return { items: stay, events: ev.filter(function (e) { return !e.id || !drop[e.id]; }), imports: (ledger.imports || []).concat({ date: day, n: items.length }), alias: lasting(ans.alias || ledger.alias), no: lasting(ans.no || ledger.no), people: ans.people || people(ledger), split: ans.split || ledger.split, flat: ans.flat || ledger.flat, keys: ledger.keys };
   }
   /** Lines whose status in the file says they are on hold or disputed are counted and never reminded; when the file stops saying so, the hold it brought ends. */
   function hold(ledger, day) { var ev = ledger.events.slice(); ledger.items.forEach(function (i) { var last = ev.filter(function (e) { return e.id === i.id && e.type === 'dispute'; }).pop(), on = last && !last.over; if (i.hold && !on) ev.push({ type: 'dispute', id: i.id, date: day, by: 'file' }); else if (!i.hold && on && last.by === 'file') ev.push({ type: 'dispute', id: i.id, over: true, date: day, by: 'file' }); }); return Object.assign({}, ledger, { events: ev }); }
-  var api = { guard: guard, hold: hold, place: place, people: people, FROM: FROM, EVERY: EVERY, BUCKETS: BUCKETS, state: state, customers: customers, today: today, letter: letter, identify: identify, compare: compare, take: take, addDays: addDays, between: between, workday: workday, money: money, daysAr: daysAr, empty: function () { return { items: [], events: [], imports: [] }; } };
+  var api = { guard: guard, hold: hold, place: place, people: people, FROM: FROM, EVERY: EVERY, BUCKETS: BUCKETS, state: state, customers: customers, today: today, letter: letter, identify: identify, compare: compare, take: take, addDays: addDays, between: between, workday: workday, money: money, daysAr: daysAr, empty: function () { return { items: [], events: [], imports: [], keys: 2 }; }, rekey: rekey };
   root.CollectPlan = api; if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

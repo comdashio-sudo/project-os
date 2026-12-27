@@ -33,6 +33,7 @@ describe("the app-shell worker (D-33)", () => {
   it("NEGATIVE: a ready solution's page (/tools/, drizzle/0086) is left to the network, so it never replaces the kept shell", () => {
     expect(at("/tools/menu-profit/index.html", { mode: "navigate" })).toBe("network");
     expect(at("/tools/kit/kit.js")).toBe("network");
+    expect(at("/store/samples/booking-app/index.html", { mode: "navigate" })).toBe("network");
     expect(at("/products/menu-profit", { mode: "navigate" })).toBe("page");
   });
   it("listens for install, activate, fetch, and the page's list of files", () => {

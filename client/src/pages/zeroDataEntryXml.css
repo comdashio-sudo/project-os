@@ -109,6 +109,9 @@
 .zx [data-dropzone] svg { color: var(--zx-teal); }
 /* the offer page's picture of the try-out month borrows the screen's look, not its page frame (coordinator, 2026-12-25: a 780px empty block at 360) */
 .zx.zx-scene { min-height: 0; padding: 0; background: transparent; margin: 0; }
+/* live speed check 2026-12-27 (desktop, cold): the sentence under the three figures wraps to 3 lines in the fallback font and 2 in IBM Plex, so the
+   swap at ~0.35 s pulled the rest of the page up 21px (page jump 0.12 > 0.1). Its three lines are kept from the start, so the swap moves nothing. */
+@media (min-width: 900px) { .zx.zx-scene [data-scene-rest] { min-height: calc(3 * 1.6em); } }
 /* the start screen: room between the explanation and the upload box, and the box's button as the page's main act */
 .zx .zx-start .zx-takes { margin-block-end: 24px; }
 .zx [data-dropzone] button { width: 100%; max-width: 420px; min-height: 52px; border: 0; border-radius: 12px; background: var(--zx-teal); color: var(--zx-teal-ink); font-weight: 700; font-size: 1.05rem; }
