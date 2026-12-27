@@ -6,6 +6,20 @@ const base = (process.argv[2] ?? "https://dashio.tasleemsa.com").replace(/\/+$/,
 const files = JSON.parse(fs.readFileSync(new URL("./advice-files.json", import.meta.url), "utf8")).map(f => ({ name: f.name, mimeType: "application/xml", buffer: Buffer.from(f.base64, "base64") }));
 let failed = 0; const check = (name, ok, detail) => { if (!ok) failed++; console.log(`${ok ? "ok  " : "FAIL"} ${name}${ok ? "" : ` — ${JSON.stringify(detail).slice(0, 700)}`}`); };
 const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM || undefined });
+// what the video shows: the try-out month from the product page, signed out at phone width
+{
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: "ar-SA" });
+  const page = await ctx.newPage(); page.setDefaultTimeout(30000);
+  await page.goto(`${base}/products/zero-data-entry`, { waitUntil: "domcontentloaded" });
+  await page.waitForSelector("#store-first-paint", { state: "detached", timeout: 30000 }).catch(() => undefined);
+  await page.locator('[data-cta="try-tool"]').first().click(); await page.waitForURL(/zero-data-entry\/xml$/);
+  await page.locator('[data-cta="zx-sample"]').click(); await page.waitForSelector("[data-counts]", { timeout: 60000 });
+  const got = await page.evaluate(() => ({ figs: Object.fromEntries([...document.querySelectorAll("[data-figures] > div")].map(d => [d.getAttribute("data-fig"), d.querySelector("b")?.textContent?.trim()])),
+    stake: document.querySelector("[data-stake]")?.textContent ?? "", first: document.querySelector("[data-faults] [data-invoice]")?.getAttribute("data-invoice") }));
+  console.log("sample", JSON.stringify(got));
+  check("the try-out month as the video shows it: 30 fine, 4 to send back, 1 question, 1,469.23 riyals at stake, AF-1182 first", got.figs.fine === "30" && got.figs.back === "4" && got.figs.ask === "1" && /1,469\.23/.test(got.stake) && got.first === "AF-1182", got);
+  await ctx.close();
+}
 for (const width of [390, 1280]) {
   const ctx = await browser.newContext({ viewport: { width, height: width < 600 ? 844 : 900 }, isMobile: width < 600, hasTouch: width < 600, locale: "ar-SA" });
   const page = await ctx.newPage(); page.setDefaultTimeout(30000); const out = []; let watch = false; const errs = []; page.on("pageerror", e => errs.push(String(e.message).slice(0, 160)));
