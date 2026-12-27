@@ -5,10 +5,11 @@ import { Link, useLocation } from "wouter";
 import { FailureCode } from "@/components/FailureCode";
 import { isChunkLoadError } from "@/lib/chunkReload";
 import { ReleaseMessage, notePageShowedReleaseMessage } from "@/components/ReleaseNotice";
+import { isStoreRoute } from "@/lib/platformHome";
 
 // G-100: a page that fails to render is contained to its own route. The rest of the app (navigation, the other
 // workspaces) keeps working, and the person is given a way out instead of the app-wide failure screen.
-type Props = { children: React.ReactNode; isArabic: boolean; language?: Language; isRtl?: boolean };
+type Props = { children: React.ReactNode; isArabic: boolean; language?: Language; isRtl?: boolean; home?: string };
 type State = { failed: boolean; code: string; chunk: boolean };
 
 // Q-56 (7): a short code the person can read out; the same code is in the server's log, so a report «I saw R-7KQ2M» finds its line.
@@ -53,7 +54,7 @@ class RouteErrorBoundary extends React.Component<Props, State> {
         <FailureCode label={t.code} code={this.state.code} />
         <div className="mt-4 flex gap-3">
           <button type="button" className="min-h-[44px] rounded-lg border border-destructive/30 bg-white px-4 text-sm font-semibold" onClick={() => this.setState({ failed: false, code: "", chunk: false })}>{t.retry}</button>
-          <Link href="/" className="inline-flex min-h-[44px] items-center rounded-lg border border-destructive/30 bg-white px-4 text-sm font-semibold">{t.home}</Link>
+          <Link href={this.props.home ?? "/workspace"} className="inline-flex min-h-[44px] items-center rounded-lg border border-destructive/30 bg-white px-4 text-sm font-semibold">{t.home}</Link>
         </div>
       </main>
     );
@@ -64,5 +65,6 @@ class RouteErrorBoundary extends React.Component<Props, State> {
 export function RouteBoundary({ children }: { children: React.ReactNode }) {
   const { isArabic, isRtl, language } = useLanguage();
   const [location] = useLocation();
-  return <RouteErrorBoundary key={location} isArabic={isArabic} isRtl={isRtl} language={language}>{children}</RouteErrorBoundary>;
+  // «Back to the workspace» goes to the workspace, never to the site's root, which is the store (owner, 2026-12-27); a store try-out or payment page keeps its own way back to the store
+  return <RouteErrorBoundary key={location} isArabic={isArabic} isRtl={isRtl} language={language} home={isStoreRoute(location) ? "/" : "/workspace"}>{children}</RouteErrorBoundary>;
 }

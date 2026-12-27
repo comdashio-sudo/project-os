@@ -54,6 +54,8 @@ export function mailerFromEnv(env: EmailEnv = currentEnv()): Mailer | null {
   return senderOverride ?? (env.smtp ? createSmtpMailer(env.smtp) : null);
 }
 
+/** The platform's home in a mail to its people: the workspace, never the site's root, which is the store (owner, 2026-12-27). */
+export const PLATFORM_HOME = "/workspace";
 export const linkTo = (path: string) => { const base = currentEnv().appBaseUrl; return base ? `${base}${path}` : null; };
 
 /** Queues one mail. False when the same mail (same dedupe key) was already queued: every producer can run twice safely. */
@@ -148,7 +150,7 @@ export async function enqueueApprovalReminders(db: Db, now: Date) {
     const wanting = new Set(await recipientsWhoWant(db, tenantId, "approvals_waiting", Array.from(waiting.keys())));
     for (const [userId, queues] of Array.from(waiting.entries())) {
       if (!wanting.has(userId)) continue;
-      const mail = approvalsWaitingEmail({ queues, link: linkTo("/") }); if (!mail) continue;
+      const mail = approvalsWaitingEmail({ queues, link: linkTo(PLATFORM_HOME) }); if (!mail) continue;
       if (await enqueueEmail(db, { tenantId, recipientUserId: userId, kind: "approvals_waiting", dedupeKey: `approvals:${window.day}`, mail })) queued += 1;
     }
   }
@@ -179,7 +181,7 @@ export async function enqueueDailyDigests(db: Db, now: Date) {
       if (!wanting.has(holder.userId)) continue;
       const reached = projectsReachedBy(holder, all);
       const digest: DigestProject[] = all.filter(project => reached.has(project.id)).map(project => ({ code: project.code, name: project.name, approvalsWaiting: waitingPerProject.get(project.id) ?? 0, overdueActions: overdue.get(project.id) ?? 0, openCriticalIssues: critical.get(project.id) ?? 0, openNcrs: openNcr.get(project.id) ?? 0, progressLoggedYesterday: progress.get(project.id) ?? 0 }));
-      const mail = dailyDigestEmail({ date: window.day, projects: digest, link: linkTo("/") }); if (!mail) continue;
+      const mail = dailyDigestEmail({ date: window.day, projects: digest, link: linkTo(PLATFORM_HOME) }); if (!mail) continue;
       if (await enqueueEmail(db, { tenantId, recipientUserId: holder.userId, kind: "daily_digest", dedupeKey: `digest:${window.day}`, mail })) queued += 1;
     }
   }
