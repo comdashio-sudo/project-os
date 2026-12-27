@@ -79,6 +79,14 @@ describe("the automatic confirmation of a store request", () => {
     expect(soon).not.toMatch(/ريال|تدفع/);
   });
 
+  it("the video ad: the choice by its name at its own total with VAT and its days, no speed, and the transfer only after the written agreement", () => {
+    for (const [product, name, total, before, days] of [["VIDEO_AD_ONE", "فيديو إعلاني واحد", "99", "86.09", "يومان"], ["VIDEO_AD_THREE", "ثلاثة فيديوهات إعلانية لمتجر واحد", "249", "216.52", "3 أيام عمل"]]) {
+      const text = buildLeadConfirmation({ ref: "D-261227-K7QX", product, language: "ar" }, "a@example.com", [], "orders@example.com").text;
+      for (const part of [`طلبك: ${name}`, `${total} ريال شامل الضريبة (${before} ريال قبلها)`, days, "لا تدفع شيئاً قبل أن يصلك الاتفاق مكتوباً"]) expect(text, product).toContain(part);
+      expect(text).not.toMatch(/السرعة|نكتب لك السعر قبل|لم نفتح بيعها/);
+    }
+  });
+
   it("reads whole in each language, and says replies are not read only when they are not", () => {
     for (const language of ["ar", "en", "ur"] as const) {
       const mail = buildLeadConfirmation({ ref: "D-261226-K7QX", product: "P6_SMALL", language }, "a@example.com");
