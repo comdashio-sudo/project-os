@@ -59,14 +59,14 @@ export function ServiceOrderForm({ sample = false, service, onService, speed, on
   const tiktok = <a className="sl-btn sl-btn-ghost" href={STORE_CONTACT.url} target="_blank" rel="noopener noreferrer" data-cta="contact-tiktok"><bdi>{t.or} {STORE_CONTACT.inText}</bdi></a>;
   const state = ai ? words.states[ai.state] : null, comma = language === "en" ? ", " : "، ";
   const cost = priced ? speedHalalas(priced, speed, rows) : 0;
-  const summary = chosen ? <><b>{chosen.name[language]}</b>{free ? <><span>{t.sampleFree}</span><span>{workingDays(FREE_SAMPLE.days, language)}</span></> : priced ? <><span>{words.speeds[speed]}{comma}{storeMoney(cost, language)} {words.beforeVat}{comma}{withVat(cost, language)}</span><span>{workingDays(speedDays(priced, speed), language)}</span></> : <span>{state}{soon ? null : <>{comma}{words.speeds[speed]}{comma}{t.quoteLine}</>}</span>}</> : null;
+  // a service under its final check: no price and no days before or after sending, since we have yet to write them, as in its mail
+  const summary = checking && chosen ? <><b>{chosen.name[language]}</b><span data-under-check="">{words.check}</span></> : chosen ? <><b>{chosen.name[language]}</b>{free ? <><span>{t.sampleFree}</span><span>{workingDays(FREE_SAMPLE.days, language)}</span></> : priced ? <><span>{words.speeds[speed]}{comma}{storeMoney(cost, language)} {words.beforeVat}{comma}{withVat(cost, language)}</span><span>{workingDays(speedDays(priced, speed), language)}</span></> : <span>{state}{soon ? null : <>{comma}{words.speeds[speed]}{comma}{t.quoteLine}</>}</span>}</> : null;
   if (lead.isSuccess) return (
     <div ref={answer} className="sl-lead-form sv-done" data-order="sent">
       <h2 className="sl-lead-title" role="status">{free ? t.sampleDone : soon ? t.soonDone : t.done}</h2>
       <LeadNumber answer={lead.data} />
       <p className="sv-done-reply">{free ? (lead.data?.mailed ? t.sampleNow : t.sampleReply) : soon ? t.soonReply : t.reply}</p>
-      {/* as in their mail: no price and no days for a service under its final check, since we have yet to write them */}
-      {summary ? <p className="sv-chosen"><small>{t.yours}</small>{checking && chosen ? <><b>{chosen.name[language]}</b><span data-under-check="">{words.check}</span></> : summary}</p> : null}
+      {summary ? <p className="sv-chosen"><small>{t.yours}</small>{summary}</p> : null}
       {soon ? null : <><h3>{t.next}</h3><ol className="sv-next">{(free ? t.sampleSteps : checking ? [words.checkLine] : t.steps).map(step => <li key={step}>{step}</li>)}</ol></>}
       <p className="sl-fine">{free ? t.sampleNote : soon ? t.soonNote : checking ? null : t.nothing}</p>
       <div className="sl-ctas">{tiktok}</div>
@@ -83,8 +83,8 @@ export function ServiceOrderForm({ sample = false, service, onService, speed, on
         <Field label={t.service} required error={errors.service ? t[errors.service] : undefined}>{props => <Select id={props.id} aria-describedby={props["aria-describedby"]} invalid={props["aria-invalid"]} aria-required placeholder={t.pick} value={service ?? undefined} onValueChange={value => { if (value) onService(value); /* the list reports an empty choice while it is still being drawn */ }}
           options={[...(sample || free ? [{ value: FREE_SAMPLE.id as string, label: FREE_SAMPLE.name[language], description: t.sampleFree, group: SERVICE_GROUPS.find(group => group.id === "data")!.title[language] }] : []), ...SERVICE_GROUPS.flatMap(group => group.id === "ai"
             ? AI_SERVICES.filter(item => item.state !== "open").map(item => ({ value: item.id, label: item.name[language], description: words.states[item.state], group: group.title[language] }))
-            : STORE_SERVICES.filter(item => item.group === group.id).map(item => ({ value: item.id, label: item.name[language], description: `${storeMoney(serviceHalalas(item, rows), language)} ${words.beforeVat}`, group: group.title[language] })))]} />}</Field>
-        {soon || free ? null : <SpeedChoice name="speed-order" service={priced} quote={Boolean(ai)} speed={speed} onSpeed={onSpeed} />}
+            : STORE_SERVICES.filter(item => item.group === group.id).map(item => ({ value: item.id, label: item.name[language], description: underCheck(item.id) ? words.check : `${storeMoney(serviceHalalas(item, rows), language)} ${words.beforeVat}`, group: group.title[language] })))]} />}</Field>
+        {soon || free || checking ? null : <SpeedChoice name="speed-order" service={priced} quote={Boolean(ai)} speed={speed} onSpeed={onSpeed} />}
         {summary ? <p className="sv-chosen" aria-live="polite">{summary}</p> : null}
         {free ? <ul className="sl-fine sv-free-terms" data-sample-terms="">{FREE_SAMPLE_TERMS[language].map(term => <li key={term}>{term}</li>)}</ul> : null}
         {checking ? <p className="sl-fine" data-under-check="">{words.checkLine}</p> : null}

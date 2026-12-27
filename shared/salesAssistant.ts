@@ -20,7 +20,8 @@ export type ServiceJob = "BRANCH_CLOSING";
 export type NeedId = "docs" | "automation" | "dashboard" | "digital" | "engineering" | "schedule" | "feasibility" | "more";
 export type AnswerId = "price" | "pay" | "refund" | "time" | "privacy" | "discount" | "human" | "bot" | "samples" | "revisions" | "files" | "order" | "hello" | "thanks" | "free";
 /** `sure`: the words named the item; otherwise they only leaned towards it, and the visitor is asked «do you mean…?» before anything else. */
-export type Understanding = { targets: Target[]; sure: boolean; answer: AnswerId | null; urgent: boolean };
+/** `near`: what the words could mean, nearest first, for the visitor to pick from; the page never answers or picks for them (release test, 2026-12-27). */
+export type Understanding = { targets: Target[]; near: Target[]; sure: boolean; answer: AnswerId | null; urgent: boolean };
 
 export const ASSISTANT_PATH = "/assistant";
 /** What is open today beside an item that is closed or only a tool: the service that does the same job, or the free tool. The assistant shows it under the item. */
@@ -146,11 +147,12 @@ const READY_URGENT = folded(URGENT);
  *  Words that name nothing we know give no target: the visitor is asked again and never sent to a guess. */
 export function understand(text: string): Understanding {
   const heard = hear(text.slice(0, 500));
-  const scored = READY.map(({ to, words, pairs }) => {
+  const all = READY.map(({ to, words, pairs }) => {
     let score = together(heard, pairs) ? 4 : 0;
     for (const [points, list] of words) for (const word of list) if (has(heard, word)) score += points + (word.includes(" ") ? 1 : 0);
     return { to, score };
-  }).filter(hit => hit.score >= 2).sort((a, b) => b.score - a.score);
+  }).filter(hit => hit.score > 0).sort((a, b) => b.score - a.score);
+  const scored = all.filter(hit => hit.score >= 2);
   // a service the words name exactly stands before the need it belongs to («match the till and the bank» is one service, not «automation» in general)
   for (const [exact, wide] of PARENTS) { const child = scored.find(hit => sameTarget(hit.to, service(exact))), parent = scored.findIndex(hit => sameTarget(hit.to, need(wide))); if (child && child.score >= 3 && parent >= 0) scored.splice(parent, 1); }
   // «a Power BI dashboard for my stock»: the thing to build is named, and the stock is only what it shows, so a tool of the store is not what they asked for
@@ -168,7 +170,9 @@ export function understand(text: string): Understanding {
   const asked = READY_ANSWERS.find(({ words, pairs }) => words.some(word => has(heard, word)) || together(heard, pairs)) ?? (targets.length ? undefined : READY_ANSWERS.find(({ alone }) => alone.some(word => has(heard, word))));
   const answer = asked?.id ?? null;
   // the words of a question about us («is this a real person or an automatic reply?») are not an order for a bot
-  return { targets: answer === "bot" ? [] : targets, sure: answer !== "bot" && targets.length === 1 && best >= 3, answer, urgent: READY_URGENT.some(word => has(heard, word)) };
+  // a service of ours before a tool the visitor would run alone, at the same strength of match
+  const near = [...targets, ...all.map(hit => hit.to).sort((a, b) => Number(a.kind === "tool") - Number(b.kind === "tool"))].filter((to, at, list) => list.findIndex(one => sameTarget(one, to)) === at).slice(0, 4);
+  return { targets: answer === "bot" ? [] : targets, near: answer === "bot" ? [] : near, sure: answer !== "bot" && targets.length === 1 && best >= 3, answer, urgent: READY_URGENT.some(word => has(heard, word)) };
 }
 
 // ── The questions ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────

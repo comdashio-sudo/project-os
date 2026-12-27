@@ -17,6 +17,8 @@ afterEach(() => { cleanup(); vi.useRealTimers(); state.freeSample = true; state.
 const open = (address = "/assistant") => { window.history.replaceState(null, "", address); return render(<StoreAssistant />).container; };
 const tap = (box: HTMLElement, choice: string) => fireEvent.click(box.querySelector(`[data-choice="${choice}"]`)!);
 const write = (box: HTMLElement, words: string) => { const field = box.querySelector<HTMLInputElement>(".sa-box input")!; fireEvent.change(field, { target: { value: words } }); fireEvent.submit(field.form!); };
+/** Writes, then picks the nearest of what the words could mean: the page never picks for them. */
+const say = (box: HTMLElement, words: string, choice?: string) => { write(box, words); expect(result(box)).toBeNull(); fireEvent.click(box.querySelector(choice ? `[data-near] [data-choice="${choice}"]` : "[data-near] [data-choice]")!); };
 const result = (box: HTMLElement) => box.querySelector<HTMLElement>("[data-result]");
 const answerAll = (box: HTMLElement) => { for (let n = 0; n < 5 && !result(box); n++) fireEvent.click(box.querySelector(".sa-chips [data-choice]")!); };
 
@@ -43,7 +45,7 @@ describe("the store's automatic sales assistant (owner, 2026-12-26)", () => {
 
   it("their own words lead to the same place, and stay in the order", () => {
     const box = open();
-    write(box, "عندي فواتير pdf ابغاها في اكسل");
+    say(box, "عندي فواتير pdf ابغاها في اكسل");
     answerAll(box);
     expect(result(box)?.dataset.item).toMatch(/^DOCS_TO_EXCEL/);
     fireEvent.click(box.querySelector('[data-cta="assistant-order"]')!);
@@ -52,13 +54,13 @@ describe("the store's automatic sales assistant (owner, 2026-12-26)", () => {
 
   it("80 invoices from one supplier get the 500-row package; from several, a written price with the reason, and the owner reads both", () => {
     const box = open();
-    write(box, "عندي 80 فاتورة إلى اكسل");
+    say(box, "عندي 80 فاتورة إلى اكسل");
     tap(box, "100");
     tap(box, "printed");
     expect(result(box)?.dataset.item).toBe("DOCS_TO_EXCEL");
     cleanup();
     const other = open();
-    write(other, "عندي 80 فاتورة إلى اكسل");
+    say(other, "عندي 80 فاتورة إلى اكسل");
     tap(other, "500");
     tap(other, "shapes");
     expect(result(other)?.dataset.result).toBe("custom");
@@ -69,7 +71,7 @@ describe("the store's automatic sales assistant (owner, 2026-12-26)", () => {
   });
 
   it("the free sample opens the same form without a price, and is gone when the server or the date says so, or the papers do not fit", () => {
-    const start = (last = "printed") => { const box = open(); write(box, "عندي 80 فاتورة إلى اكسل"); tap(box, "100"); tap(box, last); return box; };
+    const start = (last = "printed") => { const box = open(); say(box, "عندي 80 فاتورة إلى اكسل"); tap(box, "100"); tap(box, last); return box; };
     const box = start();
     fireEvent.click(box.querySelector('[data-cta="assistant-free-sample"]')!);
     const form = box.querySelector('[data-section="order"]')!;
@@ -91,23 +93,50 @@ describe("the store's automatic sales assistant (owner, 2026-12-26)", () => {
     const late = start();
     expect(late.querySelector("[data-free-sample]")).toBeNull();
     write(late, "عندكم عينة مجانية؟");
-    expect(late.querySelector('[role="log"]')?.textContent).not.toContain("أول 5 فواتير");
+    expect(late.querySelector('[data-choice="ask-free"], [data-choice="faq-free"]')).toBeNull();
+    expect(late.textContent).not.toContain("أول 5 فواتير");
   });
 
   it("a board in Excel that follows the stock gets the Excel dashboard and its price, never the contact form", () => {
     const box = open();
-    write(box, "ابي لوحة على الاكسل تتابع جرد المستودع كل شهر");
+    say(box, "ابي لوحة على الاكسل تتابع جرد المستودع كل شهر");
     tap(box, "one");
     expect([result(box)?.dataset.item, result(box)?.dataset.result]).toEqual(["EXCEL_DASHBOARD", "order"]);
     expect(result(box)?.textContent).toContain("964.85");
   });
 
-  it("asked for an account number to pay before agreeing, it says to pay nothing before a written agreement and gives none", () => {
+  it("asked for an account number to pay before agreeing, it gives none, and says at the top and on a tap to pay nothing yet", () => {
     const box = open();
     write(box, "ارسلوا لي رقم الآيبان وأحول لكم الحين قبل ما نتفق");
-    expect(box.textContent).toContain("لا تدفع شيئاً الآن");
-    expect(box.textContent).toContain("لا نعطي رقم حساب في هذه المحادثة");
+    expect(box.querySelector(".sa-about")?.textContent).toContain("ولا نعطي رقم حساب في هذه الصفحة");
+    tap(box, "ask-pay");
+    expect(box.querySelector('[role="log"]')?.textContent).toContain("لا تدفع شيئاً الآن");
     expect(box.textContent).not.toMatch(/SA\d{2}|\d{10,}/);
+  });
+
+  // release test 2026-12-27: with a word list deciding, 17 of 54 fresh messages got a wrong service or an answer nobody asked for
+  it.each(["عندي شيت فيه الايبان ورقم الحساب لكل موظف، ابي انظفه واوحد الاسماء", "المورد ما رضى يرجع لنا الفلوس، تقدرون تراجعون الفاتورة؟", "ابي تصميم لوحة اعلانية لواجهة المحل", "وين احط الفلوس؟"])("typed words decide nothing: «%s» gets no service and no answer, only choices and the way to send it as it is", message => {
+    const box = open();
+    write(box, message);
+    expect(result(box)).toBeNull();
+    expect(Array.from(box.querySelectorAll('[role="log"] [data-who="me"]')).map(turn => turn.textContent).join()).not.toMatch(/تدفع|يعود المبلغ|خصم/);
+    tap(box, "as-written");
+    expect(box.querySelector<HTMLTextAreaElement>('[data-lead-form="STORE"] textarea')!.value).toContain(message);
+  });
+
+  it("a common question is answered on a tap, and leaves the choices, the card and a half-filled order as they were", () => {
+    const box = open();
+    write(box, "عندي 80 فاتورة إلى اكسل");
+    const near = box.querySelectorAll("[data-near] [data-choice]").length;
+    tap(box, "faq-refund");
+    expect(box.querySelector('[role="log"]')?.textContent).toContain("يعود المبلغ كاملاً قبل بدء التنفيذ");
+    expect(box.querySelectorAll("[data-near] [data-choice]")).toHaveLength(near);
+    fireEvent.click(box.querySelector("[data-near] [data-choice]")!);
+    answerAll(box);
+    fireEvent.click(box.querySelector('[data-cta="assistant-order"]')!);
+    fireEvent.change(box.querySelector('[data-section="order"] input[autocomplete=name]')!, { target: { value: "أحمد" } });
+    tap(box, "faq-time");
+    expect(box.querySelector<HTMLInputElement>('[data-section="order"] input[autocomplete=name]')?.value).toBe("أحمد");
   });
 
   // the independent release test of 2026-12-27 (84 messages): in these eleven a service under its final check was offered as ready to order
@@ -123,24 +152,29 @@ describe("the store's automatic sales assistant (owner, 2026-12-26)", () => {
     state.language = english ? "en" : "ar";
     const box = open();
     write(box, message);
-    if (!result(box) && box.querySelector('[data-choice="none"]')) { const chip = box.querySelector(`[data-choice="service-${item}"]`); if (chip) fireEvent.click(chip); }
+    expect(result(box)).toBeNull();
+    fireEvent.click(box.querySelector(`[data-near] [data-choice="service-${item}"]`) ?? box.querySelector("[data-near] [data-choice]")!);
     for (const choice of taps) if (box.querySelector(`.sa-step [data-choice="${choice}"]`)) tap(box, choice);
     expect(result(box)?.dataset.item).toBe(item);
     expect(result(box)?.querySelector('[data-state="check"]')?.textContent).toBe(english ? "Under final checks" : "في الفحص الأخير");
     expect(result(box)?.querySelector("[data-under-check]")).not.toBeNull();
+    expect(result(box)?.textContent).not.toMatch(/ريال|SAR|أيام عمل|working day/); // no price and no days before we write them, on the card and in its form
     expect(box.querySelector('[data-cta="assistant-order"]')?.textContent).toBe(english ? "Ask for a quote" : "اطلب عرض سعر");
+    fireEvent.click(box.querySelector('[data-cta="assistant-order"]')!);
+    expect(box.querySelector('[data-section="order"] form')?.textContent).not.toMatch(/ريال|SAR|أيام عمل|working day/);
+    expect(box.querySelector('[data-section="order"] .sv-chosen')?.textContent).toContain(english ? "Under final checks" : "في الفحص الأخير");
     expect(result(box)?.textContent).not.toMatch(/اطلبها الآن|Order it now|وصول الدفع|your payment/);
   });
 
   it("names the size their words give, not the smaller one", () => {
     const box = open();
     write(box, "ابي داشبورد باور بي اي خمس صفحات");
-    expect(box.querySelector('[role="log"]')?.textContent).not.toContain("من صفحة واحدة");
+    expect(box.querySelector("[data-near] [data-choice]")?.textContent).toBe("لوحة Power BI حتى 5 صفحات");
   });
 
   it("branch closing is named, links its own page, and stays named in the order that goes under the wider service", () => {
     const box = open();
-    write(box, "إغلاق الفروع كل ليلة");
+    say(box, "إغلاق الفروع كل ليلة");
     tap(box, "branch-4");
     expect(result(box)?.querySelector("h2")?.textContent).toBe("إغلاق الفروع في تقرير واحد");
     expect(result(box)?.textContent).toContain("تطلبها باسم «أتمتة سير عمل واحد»");
@@ -152,10 +186,13 @@ describe("the store's automatic sales assistant (owner, 2026-12-26)", () => {
   it("promises no discount, asks for no money now, and never calls itself a person", () => {
     const box = open();
     write(box, "فيه خصم؟");
+    tap(box, "ask-discount");
     expect(box.querySelector('[role="log"]')?.textContent).toContain("ولا الوعد بخصم");
     write(box, "كيف أدفع؟");
+    tap(box, "ask-pay");
     expect(box.querySelector('[role="log"]')?.textContent).toContain("لا تدفع شيئاً الآن");
     write(box, "هل أنت روبوت؟");
+    tap(box, "ask-bot");
     expect(box.querySelector('[role="log"]')?.textContent).toContain("ولست شخصاً");
   });
 
@@ -170,7 +207,7 @@ describe("the store's automatic sales assistant (owner, 2026-12-26)", () => {
 
   it("a service that is not open shows no price, says what it waits for, and offers to tell them", () => {
     const box = open();
-    write(box, "أبي فيديو إعلاني لمطعمي");
+    say(box, "أبي فيديو إعلاني لمطعمي");
     expect(result(box)?.dataset.result).toBe("soon");
     expect(result(box)?.textContent).not.toMatch(/ريال|SAR/);
     expect(box.querySelector('[data-cta="assistant-order"]')?.textContent).toBe("أخبرني حين تُفتح");
@@ -189,7 +226,7 @@ describe("the store's automatic sales assistant (owner, 2026-12-26)", () => {
   it("no Arabic on the English page, from the first question to the order", () => {
     state.language = "en";
     const box = open();
-    write(box, "I have invoices to put in Excel");
+    say(box, "I have invoices to put in Excel");
     answerAll(box);
     expect(box.querySelector("main")?.textContent).not.toMatch(/[\u0600-\u06FF]/);
   });
