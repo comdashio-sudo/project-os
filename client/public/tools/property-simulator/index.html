@@ -37,30 +37,114 @@
 .stps{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
 .home,.fears button{white-space:normal}
 @media(max-width:640px){.home small{font-size:13px}.fears button{grid-template-columns:auto minmax(0,1fr)}.fears .hit{grid-column:2}}
+[hidden]{display:none!important}
+.top.one{grid-template-columns:minmax(0,1fr)}.top.many{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+@media(max-width:640px){.top.many{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.home b{overflow-wrap:anywhere}
+.hero-own{margin-top:16px;gap:8px 14px;align-items:center}.hero-own .hint{margin:0;flex:1 1 200px}
+.hint{display:block;font-size:13px;color:var(--mut);margin-top:4px;line-height:1.5}
+.err{display:block;font-size:13px;color:var(--bad);margin-top:4px;line-height:1.5}
+.field:has([aria-invalid=true]){border-color:var(--bad)}
+.ht{margin:-4px 0 16px;gap:8px}
+#formCard{margin-bottom:18px}
+#formCard fieldset{border:0;margin:0;padding:0;min-width:0}
+#formCard fieldset+fieldset{border-top:1px solid var(--line);margin-top:18px;padding-top:16px}
+#formCard legend{font-weight:700;font-size:16px;padding:0;float:inline-start;width:100%;margin-bottom:10px}#formCard legend+*{clear:both}
+.bxs{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:12px 14px;align-items:start}
+.bx label{display:block;font-size:14px;color:var(--ink2)}
+.bx .field select{padding-inline:8px}.bx .field input+select{flex:0 0 auto;width:auto;border-inline-start:1px solid var(--line);border-radius:0}
+.segs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.outs{display:grid;gap:6px;margin-top:14px;background:var(--deep);border-radius:var(--r-m);padding:12px 14px}
+.outs div{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:14px;color:var(--ink2)}.outs b{font-variant-numeric:tabular-nums;color:var(--ink)}
+.need{background:rgba(255,200,87,.07);border:1px dashed rgba(255,200,87,.45);border-radius:var(--r-m);padding:12px 14px}.need p{margin:0 0 8px;color:var(--ink2);font-size:15px}
+.nv #result,.nv .rest{display:none}
+.conds{list-style:none;margin:0 0 14px;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.conds li{border:1px solid var(--line2);border-radius:99px;padding:5px 12px;font-size:14px}.conds .ok b{color:var(--good)}.conds .no b{color:var(--bad)}.conds .no{border-color:rgba(255,122,122,.55)}
+.skip{margin:12px 0 0;font-size:14px;color:var(--ink2)}.skip button{margin-top:6px}
+.files{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.lims{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.lims li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:12px 14px;border-radius:var(--r-m);background:var(--deep)}
+.lims b{font-variant-numeric:tabular-nums;font-size:17px;color:var(--tq);text-align:end}.lims small{grid-column:1/-1;color:var(--mut);font-size:13px;line-height:1.5}
+.kpis .kpi b{overflow-wrap:anywhere}
+/* printable study (full version) */
+#printArea{display:none}
+@media print{
+  @page{size:A4;margin:14mm 12mm}
+  html,body{background:#fff!important}
+  body>*:not(#printArea){display:none!important}
+  #printArea,#printArea *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #printArea{display:block;color:#0B1A2E;font-size:11px;line-height:1.6}
+  #printArea .cov{background:#0B1A2E;color:#fff;border-radius:12px;padding:26px 24px 20px;border-bottom:6px solid #2ED3C6;margin-bottom:14px}
+  #printArea .cov p{margin:0;font-size:13px;color:#2ED3C6;font-weight:600}
+  #printArea .cov h1{font-size:30px;line-height:1.3;color:#fff;margin:2px 0 4px}
+  #printArea .cov .note{color:#C9D6E6;font-size:11px;font-weight:400}
+  #printArea .cov .bx2{margin:14px 0 8px;display:inline-block;padding:7px 18px;border-radius:999px;font-weight:700;font-size:16px}
+  #printArea .t-good{background:#D5F5F0;color:#0B6B5E;font-weight:700}#printArea .t-warn{background:#FFEFC7;color:#8A5A00;font-weight:700}#printArea .t-bad{background:#FFD9E0;color:#9C0B2E;font-weight:700}
+  #printArea .cov .t-good{color:#0B6B5E}#printArea .cov .t-warn{color:#8A5A00}#printArea .cov .t-bad{color:#9C0B2E}
+  #printArea .mk{color:#8A5A00;font-weight:700;margin:0 0 8px}
+  #printArea h2,#printArea h3{break-inside:avoid}
+  #printArea h2{font-size:17px;margin:12px 0 8px;padding-top:6px;color:#123A63;border-bottom:2px solid #2ED3C6;padding-bottom:4px;break-after:avoid}
+  #printArea h3{font-size:13px;margin:12px 0 5px;color:#0B1A2E;break-after:avoid}
+  #printArea p{margin:4px 0}
+  #printArea .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:6px 0 10px}
+  #printArea .tiles div{border:1px solid #D9E1EB;border-top:3px solid #2ED3C6;border-radius:8px;padding:8px 10px;break-inside:avoid}
+  #printArea .tiles span{display:block;font-size:9.5px;color:#4a5d72;line-height:1.4;min-height:27px}
+  #printArea .tiles b{font-size:14.5px;font-variant-numeric:tabular-nums}
+  #printArea .ch{break-inside:avoid;border:1px solid #D9E1EB;border-radius:8px;padding:8px}#printArea .ch svg{display:block;width:100%;height:auto}#printArea .ch text{font-size:10px;fill:#4a5d72;font-family:inherit}
+  #printArea table{width:100%;border-collapse:collapse;margin:4px 0 10px}
+  #printArea thead{display:table-header-group}#printArea tr{break-inside:avoid}
+  #printArea th,#printArea td{border-bottom:1px solid #dfe6ee;padding:4px 6px;text-align:start;vertical-align:top}
+  #printArea th{background:#123A63;color:#fff;font-weight:600}
+  #printArea .st td{background:#E9F7F5;font-weight:700}
+  #printArea .neg{color:#9C0B2E}
+  #printArea td.n,#printArea th.n{text-align:end;white-space:nowrap;font-variant-numeric:tabular-nums}
+  #printArea .wide th,#printArea .wide td{font-size:8.5px;padding:3px 3px}
+  #printArea .note{color:#4a5d72;font-size:10px}
+  #printArea ul{margin:4px 0 10px;padding-inline-start:18px}
+  #printArea li{margin:4px 0;break-inside:avoid}
+}
 </style>
 </head>
 <body>
 <header id="dk-top"></header>
 <main class="wrap">
   <section class="hero">
-    <div><p class="eyebrow" data-t="eyebrow"></p><h1 data-t-html="h1"></h1><p class="lead" data-t="lead"></p></div>
+    <div><p class="eyebrow" data-t="eyebrow"></p><h1 data-t-html="h1"></h1><p class="lead" data-t="lead"></p>
+      <div class="row hero-own"><button type="button" id="btnOwn" class="primary lock" data-t="ownBtn"></button><span class="hint" data-t="ownHint"></span></div></div>
   </section>
   <div class="top" id="homes"></div>
-  <section class="card"><p class="verdict" id="verdict" role="status"></p><div class="kpis" id="kpis"></div></section>
-  <div class="two">
+  <div class="row ht" id="homeTools" hidden><button type="button" id="addHome" class="sm"><span data-t="addHome"></span></button><button type="button" id="delHome" class="sm ghost" data-t="delHome"></button><button type="button" id="undoDel" class="sm" data-t="undoDel" hidden></button><button type="button" id="backEx" class="sm ghost" data-t="backEx"></button></div>
+  <section class="card" id="formCard" hidden><h2 data-t="formT"></h2>
+    <fieldset><legend data-t="s1"></legend><div class="bxs" id="f1"></div></fieldset>
+    <fieldset><legend data-t="s2"></legend><div class="segs" id="f2s"></div><div class="bxs" id="f2"></div><div class="outs" id="o2" hidden></div></fieldset>
+    <fieldset><legend data-t="s3"></legend><div class="bxs" id="f3"></div></fieldset>
+    <fieldset><legend data-t="s4"></legend><div class="bxs" id="f4"></div></fieldset>
+  </section>
+  <section class="card" id="verCard">
+    <div class="need" id="need" role="status" hidden><p id="needT"></p><div class="row" id="needL"></div></div>
+    <div id="result"><p class="verdict" id="verdict" role="status"></p><ul class="conds" id="conds"></ul><div class="kpis" id="kpis"></div>
+      <div class="skip" id="skip" hidden><span id="skipT"></span><br><button type="button" id="btnZero" class="sm" data-t="allZero"></button></div>
+      <div class="files"><button type="button" id="btnExcel" class="lock" data-t="xlsx"></button><button type="button" id="btnWord" class="lock" data-t="word"></button><button type="button" id="btnPrint" class="lock" data-t="print"></button><button type="button" id="btnCopy" class="ghost" data-t="copy"></button></div><p class="hint" data-t="filesS"></p></div>
+  </section>
+  <div class="two rest">
     <section class="card"><h2 data-t="fearT"></h2><p class="sub" data-t="fearS" style="margin-bottom:12px"></p><div class="fears" id="fears"></div></section>
     <section class="card"><h2 data-t="flowT"></h2><ul class="flow" id="flow"></ul></section>
     <section class="card"><h2 data-t="chartT"></h2><div id="chart" dir="ltr"></div><ul class="legend" id="legend"></ul></section>
-    <section class="card"><h2 data-t="cmpT"></h2><div class="scroll"><table class="tbl" id="cmp"></table></div></section>
+    <section class="card" id="cmpCard"><h2 data-t="cmpT"></h2><div class="scroll"><table class="tbl" id="cmp"></table></div></section>
   </div>
-  <section class="card" style="margin-top:18px"><h2 data-t="numsT"></h2><p class="sub" data-t="numsS" style="margin-bottom:12px"></p><div class="stps" id="stps"></div>
-    <div class="row" style="margin-top:16px"><button type="button" id="reset" data-t="reset"></button><button type="button" class="lock" data-t="xlsx"></button><button type="button" class="lock" data-t="own"></button></div></section>
+  <section class="card rest" style="margin-top:18px"><h2 data-t="limT"></h2><p class="sub" id="limSub" style="margin-bottom:12px"></p><ul class="lims" id="lims"></ul></section>
+  <section class="card" id="stpCard" style="margin-top:18px"><h2 data-t="numsT"></h2><p class="sub" data-t="numsS" style="margin-bottom:12px"></p><div class="stps" id="stps"></div>
+    <div class="row" style="margin-top:16px"><button type="button" id="reset" data-t="reset"></button></div></section>
   <section class="section how"><h2 data-t="howT"></h2><ol><li><b data-t="how1"></b><span data-t="how1b"></span></li><li><b data-t="how2"></b><span data-t="how2b"></span></li><li><b data-t="how3"></b><span data-t="how3b"></span></li></ol><p class="note" data-t="honest"></p></section>
 </main>
 <footer id="dk-foot"></footer>
+<div id="printArea" aria-hidden="true"></div>
 <script src="../kit/kit.js"></script>
 <script src="../kit/tryout.js"></script>
 <script src="engine.js"></script>
+<script src="../feasibility-builder/office.js"></script>
+<script src="../feasibility-builder/study.js"></script>
+<script src="book.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

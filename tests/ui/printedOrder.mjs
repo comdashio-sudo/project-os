@@ -3,7 +3,7 @@
 // The Word files are checked in shared/printedOrder.test.ts. PLAYWRIGHT=… CHROMIUM=… node tests/ui/printedOrder.mjs
 import fs from 'node:fs'; import http from 'node:http'; import path from 'node:path';
 const { chromium } = await import(process.env.PLAYWRIGHT ?? 'playwright'), root = path.resolve(import.meta.dirname, '../../client/public');
-const PRINTS = ['cashflow-simulator', 'cv-studio', 'feasibility-builder', 'instant-dashboard', 'menu-profit', 'quote-builder', 'report-factory', 'shop-stock', 'smart-compare'];
+const PRINTS = ['cashflow-simulator', 'cv-studio', 'feasibility-builder', 'instant-dashboard', 'menu-profit', 'property-simulator', 'quote-builder', 'report-factory', 'shop-stock', 'smart-compare'];
 const ENGLISH_LISTS = { 'profit-lens': /Salla help|DASHIO · Profit Lens/ }; // names of English pages, in an English list
 const slugs = fs.readdirSync(path.join(root, 'tools')).filter(d => fs.existsSync(path.join(root, 'tools', d, 'index.html')) && !process.argv[3] || process.argv[3] === d);
 const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.json': 'application/json' };
@@ -29,6 +29,7 @@ const pair = t => [t, ''], CV = { name: pair('عمر المثالي'), role: pai
 const typed = {
   'cv-studio': async p => { await p.evaluate(cv => window.DK.save('mine', { cv, ad: '', picks: {}, gaps: {}, look: 'plain', tone: 'navy', both: 'ar', let3: { job: '', firm: '', mine: false, text: '' } }), CV); await p.reload(); await p.waitForTimeout(300); },
   'feasibility-builder': async p => { await p.locator('#city').fill('Jeddah'); const items = p.locator('#items input:not([inputmode]):not([type=checkbox])'); for (const [i, t] of ['POS • iPad', 'Oven، Mixer'].entries()) await items.nth(i).fill(t); await p.waitForTimeout(300); },
+  'property-simulator': async p => { await p.locator('#btnOwn').click(); await p.locator('#b-name').fill('Unit 12، Tower B'); for (const [k, v] of Object.entries({ price: 750000, buy: 5, down: 30, rate: 4.5, years: 20, rent: 4000, empty: 2, upkeep: 10, hold: 5, alt: 4 })) { await p.locator(`#b-${k}`).fill(String(v)); await p.locator(`#b-${k}`).dispatchEvent('change'); } await p.waitForTimeout(300); },
   'instant-dashboard': async p => { await p.locator('button:has-text("جرّب ملفاً")').first().click(); await p.waitForTimeout(700); await p.locator('#pdf').click(); await p.locator('[data-act="print"]').first().click(); },
 };
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM, args: ['--no-sandbox'] }); let bad = 0;
