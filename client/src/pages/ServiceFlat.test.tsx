@@ -46,6 +46,18 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
     expect(next).toContain("حتى 10 أسئلة"); expect(next).toContain("لا تحوّل شيئاً قبله");
   });
 
+  it("an order opened from the store's assistant says so in its page line, so it is counted as the assistant's", () => {
+    window.history.replaceState(null, "", "/services/cv?from=assistant#order");
+    try {
+      const { container } = render(<ServiceCv />);
+      fireEvent.click(container.querySelectorAll('[data-cta="order-this"]')[0]);
+      fireEvent.change(within(form(container)).getByLabelText(/^الاسم/), { target: { value: "أحمد" } });
+      fireEvent.change(within(form(container)).getByLabelText(/البريد الإلكتروني/), { target: { value: "buyer@example.com" } });
+      fireEvent.click(within(form(container)).getByRole("button", { name: "أرسل الطلب" }));
+      expect(state.mutate).toHaveBeenCalledWith(expect.objectContaining({ product: "CV_ONE_LANGUAGE", page: "/assistant/services/cv" }));
+    } finally { window.history.replaceState(null, "", "/"); }
+  });
+
   it("the CV page keeps its promises small: figures from the buyer, nothing added, no job promised, a lapsed certificate only if they want it, samples invented", () => {
     const { container } = render(<ServiceCv />);
     const honest = container.querySelector("[data-honest]")?.textContent ?? "";
