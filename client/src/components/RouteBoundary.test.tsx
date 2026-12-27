@@ -31,10 +31,19 @@ describe("RouteBoundary (G-100)", () => {
   it("contains a page that fails to render: says so, offers the way out, and tries again on request", () => {
     render(<RouteBoundary><Page /></RouteBoundary>);
     expect(screen.getByRole("alert").textContent).toContain("This page could not be shown");
-    expect(screen.getByText("Back to the workspace").getAttribute("href")).toBe("/");
+    // owner, 2026-12-27: the way out of a platform page is the workspace, never the site's root (the store)
+    expect(screen.getByText("Back to the workspace").getAttribute("href")).toBe("/workspace");
     state.explode = false; // the cause is gone
     fireEvent.click(screen.getByText("Try again"));
     expect(screen.getByText("page ok")).toBeTruthy();
+  });
+  it("sends a platform page's way out to /workspace and keeps a store try-out's way back to the store (owner, 2026-12-27)", () => {
+    for (const [location, home] of [["/projects/t/p/baseline", "/workspace"], ["/my-work/t", "/workspace"], ["/levels/t/company", "/workspace"], ["/try/profit-lens", "/"], ["/pay/intent-1", "/"], ["/zero-data-entry/try", "/"]] as const) {
+      state.location = location;
+      render(<RouteBoundary><Page /></RouteBoundary>);
+      expect(screen.getByText("Back to the workspace").getAttribute("href"), location).toBe(home);
+      cleanup();
+    }
   });
   it("reports only the error name to the console, never its message (a message can carry data)", () => {
     render(<RouteBoundary><Page /></RouteBoundary>);
