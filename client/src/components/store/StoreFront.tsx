@@ -2,6 +2,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { useAccountLanguage } from "@/contexts/accountLanguage";
 import { LANGUAGE_NAMES, LANGUAGES, pickLanguage, type Language } from "@/lib/language";
 import { trpc } from "@/lib/trpc";
+import { ASSISTANT_OPEN } from "@shared/assistantSwitch";
 import { forBuyers, saleOpen, toolStaticPath } from "@shared/storeCatalog";
 import { STORE_CATEGORIES, categoriesOf, categoryFromQuery, type StoreCategory } from "@shared/storeCategories";
 import { pathOf, PATH_WORDS, STORE_PATHS, type StorePath } from "@shared/storePaths";
@@ -203,7 +204,7 @@ export function FrontSearch({ items, rows }: { items: readonly FrontItem[]; rows
           </> : <p className="sf-results-head">{t.none} <a href="#store-custom" data-cta="search-none" onClick={() => askForTool(query.trim())}>{t.noneAsk}</a></p>}
         </div>
       ) : null}
-      <p className="sf-assistant">{ASSISTANT[language][0]} <Link href="/assistant" data-cta="assistant">{ASSISTANT[language][1]}</Link></p>
+      {ASSISTANT_OPEN ? <p className="sf-assistant">{ASSISTANT[language][0]} <Link href="/assistant" data-cta="assistant">{ASSISTANT[language][1]}</Link></p> : null}
     </div>
   );
 }

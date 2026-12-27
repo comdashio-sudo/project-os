@@ -22,6 +22,7 @@ import ServiceAppRepair from "@/pages/ServiceAppRepair";
 import ServiceSiteTest from "@/pages/ServiceSiteTest";
 import Services from "@/pages/Services";
 import StoreAssistant from "@/pages/StoreAssistant";
+import { ASSISTANT_OPEN } from "@shared/assistantSwitch";
 import StorePolicies from "@/pages/StorePolicies";
 import { PlatformLanding } from "@/pages/Home";
 import { buildOffers, offerPath } from "@/components/store/offers";
@@ -98,7 +99,7 @@ export function storeSeoPages(storefront: { items?: readonly SeedPrice[] } | nul
   const pages: SeoPage[] = [
     { path: "/", slug: null, seo: STORE_PAGE_SEO["/"], kind: "website", state: "open", prices: [], image: null },
     { path: "/policies", slug: null, seo: STORE_PAGE_SEO["/policies"], kind: "website", state: "open", prices: [], image: null },
-    { path: "/assistant", slug: null, seo: STORE_PAGE_SEO["/assistant"], kind: "website", state: "open", prices: [], image: null },
+    { path: "/assistant", slug: null, seo: ASSISTANT_OPEN ? STORE_PAGE_SEO["/assistant"] : SERVICE_PAGE_SEO[SERVICES_PATH], kind: "website", state: "open", prices: [], image: null },
     // the done-for-you services (owner, 2026-12-24): the six groups and a page for each
     ...[SERVICES_PATH, ...SERVICE_GROUPS.map(group => serviceGroupPath(group.id)), ...SAMPLE_PAGE_PATHS].map((path): SeoPage => ({ path, slug: null, seo: SERVICE_PAGE_SEO[path], kind: "website", state: "open", prices: [], image: null })),
   ];
