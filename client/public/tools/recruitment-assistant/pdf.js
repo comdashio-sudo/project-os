@@ -87,31 +87,35 @@
   function page(shapes) {
     var seen = {}, own = shapes.filter(function (g) { if (!g.t.trim() && !(g.w > 0.01)) return false; var k = g.t + '|' + Math.round(g.x) + '|' + Math.round(g.y); if (g.t.trim() && seen[k]) return false; seen[k] = 1; return true; }); // a bold made by writing twice
     var marks = own.filter(function (g) { return g.mark; }); own = own.filter(function (g) { return !g.mark; }).map(function (g) {
-      return g.waw === 1 ? Object.assign({}, g, { t: marks.some(function (m) { return m.x > g.x - g.s * 0.1 && m.x < g.x + g.w + g.s * 0.1 && Math.abs(m.y - g.y) < g.s * 0.7; }) ? '\u0624' : '\u0648' }) : g;
+      if (!g.bare) return g; var on = marks.filter(function (m) { return m.x > g.x - g.s * 0.1 && m.x < g.x + g.w + g.s * 0.1 && Math.abs(m.from - g.y) < g.s * 0.4; }), up = on.filter(function (m) { return m.y > g.y + g.s * 0.25; }), low = on.filter(function (m) { return m.y < g.y; });
+      var one = up.filter(function (m) { return m.n === 1; })[0], t = g.bare === 'w' ? (one ? '\u0624' : '\u0648') : g.bare === 'a' ? (one ? (one.flat ? '\u0622' : '\u0623') : low.length ? '\u0625' : '\u0627') : one ? '\u0626' : low.length ? '\u064a' : '\u0649'; return Object.assign({}, g, { t: t });
     });
     own = own.filter(function (g) { return g.t.trim() ? !/^\p{M}+$/u.test(plain(g.t).trim() || 'x') : !own.some(function (o) { return o.t.trim() && Math.abs(o.y - g.y) < 1 && g.x + g.w / 2 > o.x + o.w * 0.1 && g.x + g.w / 2 < o.x + o.w * 0.9; }); }); // a space lying on a letter only turns the direction; a vowel mark drawn apart says nothing a CV needs
     var quiet = own.filter(function (g) { return !plain(g.t).trim() && g.t !== '\u0640'; }), gaps = quiet.filter(function (g) { return !g.t.trim(); }), loose = gaps.length * 14 > own.length ? 0.3 : 0.17; // a file that writes its spaces needs no guess from a small gap
     var arabic = own.filter(function (g) { return RTL.test(g.t); }).length > own.filter(function (g) { return /[A-Za-z]/.test(g.t); }).length; // on an Arabic page a line with one Arabic word in it is still read from the right
-    return [].concat.apply([], split(own, 0).map(function (block) { return block.map(function (r) { var t = line(r.g.concat(quiet.filter(function (g) { return Math.abs(g.y - r.y) < r.s * 0.3 && g.x > r.a && g.x < r.b; })), loose, arabic); return r.even ? t.replace(/\t/g, ' ') : t; }); })).filter(function (t) { return t.trim(); });
+    return [].concat.apply([], split(own, 0).map(function (block) { return block.map(function (r) { var t = line(r.g.concat(quiet.filter(function (g) { return Math.abs(g.y - r.y) < r.s * 0.3 && g.x > r.a && g.x < r.b; })), loose, arabic); if (r.even) t = t.replace(/\t/g, ' '); return t.replace(/(^|[^\p{L}\p{M}\ufffd])\ufffd+(?![\p{L}\p{M}\ufffd])/gu, '$1').replace(/^ +| +$/g, ''); }); })).filter(function (t) { return t.trim(); });
   }
 
   /** Does it read as words? A file without its letters' names (a scan, or a font that hides them) gives none or nonsense: {ok, why: 'none' | 'broken'}. */
   function reads(lines) {
     var t = lines.join(' '), letters = (t.match(/\p{L}/gu) || []).length, odd = (t.match(/[\ufffd]/g) || []).length; if (letters < 40) return { ok: false, why: 'none' };
-    if (odd > letters * 0.008) return { ok: false, why: 'broken' }; var ar = (t.match(/[\u0621-\u064a]/g) || []).length;
+    if (odd) return { ok: false, why: 'broken' }; // one hidden letter is enough: a word that can't be found would read as "not written"
+    var ar = (t.match(/[\u0621-\u064a]/g) || []).length;
     if (ar > letters * 0.4) { var common = (t.match(/ا|ل|ي|ن|م|ر|و|ت/g) || []).length / ar, al = (t.match(/(^|[\s(،])(ال|وال|بال|لل)[\u0621-\u064a]{2}/g) || []).length, back = (t.match(/[\u0621-\u064a]{2}لا(?=$|[\s،)])/g) || []).length; if (common < 0.4 || (back > 6 && back > al * 2)) return { ok: false, why: 'broken' }; }
-    return { ok: true, holes: odd }; // holes: letters the file hides, shown as \ufffd, for the person to fill
+    return { ok: true };
   }
 
-  function named(font, g) { var u = font && font.toUnicode, m = u && u._map, c = g.originalCharCode; if (!m || c === undefined) return true; if (font.known === undefined) { var n = 0; for (var k in m) if (m[k] !== undefined) { n++; break; } try { font.known = n > 0; } catch (e) { return true; } } return !font.known || m[c] !== undefined || !g.unicode || !!g.isSpace; }
+  function named(font, g) { var u = font && font.toUnicode, m = u && u._map, c = g.originalCharCode; if (!m || c === undefined) return true; if (font.known === undefined) { var n = 0; for (var k in m) if (m[k] !== undefined) { n++; break; } try { font.known = n > 0; } catch (e) { return true; } } return !font.known || m[c] !== undefined || !g.unicode ; }
   /** A shape's drawing, in parts of its size: {n: closed pieces, x: [from, to], y: [from, to]}. null when it is not at hand. Steps: 0 move, 1 line, 2 curve (3 points), 3 curve (2 points), 4 close. */
   function drawing(font, g, fontOf) {
     var o = font && fontOf(font.loadedName + '_path_' + g.fontChar), p = o && (o.path || o), n = p && p.length, x = [], y = [], size = { 0: 1, 1: 1, 2: 3, 3: 2, 4: 0 }, count = 0; if (!n) return null;
     for (var i = 0; i < n;) { if (p[i] === 0) count++; var k = size[p[i++]]; if (k === undefined) return null; while (k--) { x.push(p[i++]); y.push(p[i++]); } } if (!x.length) return null;
     return { n: count, x: [Math.min.apply(null, x), Math.max.apply(null, x)], y: [Math.min.apply(null, y), Math.max.apply(null, y)] };
   }
-  /** Some programs draw «ؤ» as a bare «و» with a hamza of its own and then name both alike, so «مستودع» comes out as «مستؤدع». The drawing tells: 1 a bare one, 2 one with its hamza, 0 not this letter or not known. */
-  function waw(font, g, fontOf) { if (!/^[\u0648\u0624\ufeed\ufeee\ufe85\ufe86]$/.test(g.unicode)) return 0; var d = drawing(font, g, fontOf); return !d ? 0 : d.n > 2 ? 2 : 1; }
+  /** Some programs draw «ؤ» as a bare «و» with a hamza of its own, and then name both alike («مستؤدع») or leave the hamza out («موسسة»). The same goes for the alef and the ya.
+      The drawing tells which shape is bare; page() then puts back the mark that lies on it. */
+  var BARE = [['w', /^[\u0648\u0624\ufeed\ufeee\ufe85\ufe86]$/, 2], ['a', /^[\u0627\u0623\u0625\u0622\ufe8d\ufe8e\ufe81-\ufe84\ufe87\ufe88]$/, 1], ['y', /^[\u064a\u0649\u0626\ufef1-\ufef4\ufeef\ufef0\ufe89-\ufe8c]$/, 1]];
+  function bare(font, g, fontOf) { var k = BARE.filter(function (b) { return b[1].test(g.unicode); })[0]; if (!k) return ''; var d = drawing(font, g, fontOf); return d && d.n <= k[2] ? k[0] : ''; }
   /** The shapes of one page, from pdf.js's list of drawing steps. */
   function shapesOf(list, OPS, fontOf) {
     var mul = function (a, b) { return [a[0] * b[0] + a[2] * b[1], a[1] * b[0] + a[3] * b[1], a[0] * b[2] + a[2] * b[3], a[1] * b[2] + a[3] * b[3], a[0] * b[4] + a[2] * b[5] + a[4], a[1] * b[4] + a[3] * b[5] + a[5]]; };
@@ -135,12 +139,16 @@
           (a[0] || []).forEach(function (g, at, all) {
             if (typeof g === 'number') { tm = mul(tm, [1, 0, 0, 1, -g / 1000 * S.size * S.hs, 0]); return; } if (!g) return;
             var w = (g.width || 0) * unit * S.size, step = (w + S.cs + (g.isSpace ? S.ws : 0)) * S.hs, p = mul(S.m, mul(tm, [1, 0, 0, 1, 0, S.rise])), q = mul(p, [1, 0, 0, 1, w * S.hs, 0]);
-            if (!named(S.font, g)) { // the file gives no letter for it: a flat bar is the stroke that stretches a word, anything else is a letter we cannot know
-              var twin = function (o) { return o && typeof o === 'object' && o.originalCharCode === g.originalCharCode; }, d = drawing(S.font, g, fontOf), bar = d && d.y[1] < 0.25 && d.y[0] > -0.12 && d.y[1] - d.y[0] < 0.22 && d.x[1] - d.x[0] >= (g.width || 0) / 1000 * 0.9;
-              if (w > 0) g = { unicode: (bar === null ? twin(all[at + 1]) || twin(all[at + 2]) || twin(all[at - 1]) || twin(all[at - 2]) : bar) ? '\u0640' : '\ufffd', width: g.width }; else { if (d) { var c = mul(p, [1, 0, 0, 1, (d.x[0] + d.x[1]) / 2 * S.size * S.hs, 0]); out.push({ t: '\u0654', mark: 1, x: c[4], y: p[5], w: 0, s: Math.hypot(p[2], p[3]) * Math.abs(S.size) }); } tm = mul(tm, [1, 0, 0, 1, step, 0]); return; }
+            var hidden = g.unicode && !/[^\u0000\ufffd\ue000-\uf8ff]/.test(g.unicode);
+            if (hidden || (!named(S.font, g) && !(g.isSpace && !drawing(S.font, g, fontOf)))) { // the file gives no letter for it: a flat bar is the stroke that stretches a word, one without a width is a mark on its neighbour, anything else is a letter we cannot know
+              var twin = function (o) { return o && typeof o === 'object' && o.originalCharCode === g.originalCharCode; }, d = drawing(S.font, g, fontOf), high = d && d.y[1] - d.y[0], long = d && d.x[1] - d.x[0], bar = d && d.y[1] < 0.25 && d.y[0] > -0.12 && high < 0.22 && long >= (g.width || 0) / 1000 * 0.9;
+              if (!(w > S.size * (hidden ? 0.12 : 0))) {
+                if (d) { var c = mul(p, [1, 0, 0, 1, (d.x[0] + d.x[1]) / 2 * S.size * S.hs, (d.y[0] + d.y[1]) / 2 * S.size]); out.push({ t: '\u0654', mark: 1, n: d.n, flat: long > high * 2.2, x: c[4], y: c[5], from: p[5], w: 0, s: Math.hypot(p[2], p[3]) * Math.abs(S.size) }); }
+                tm = mul(tm, [1, 0, 0, 1, step, 0]); return;
+              }
+              g = { unicode: (bar === null ? !hidden && (twin(all[at + 1]) || twin(all[at + 2]) || twin(all[at - 1]) || twin(all[at - 2])) : bar) ? '\u0640' : '\ufffd', width: g.width };
             }
-            if (g.unicode && !/[^\u0000\ufffd\ue000-\uf8ff]/.test(g.unicode)) { if (!(w > S.size * 0.12)) { tm = mul(tm, [1, 0, 0, 1, step, 0]); return; } g = { unicode: '\ufffd', width: g.width }; } // a shape whose letter the file does not name
-            if (g.unicode && Math.abs(q[5] - p[5]) < 1 + Math.abs(q[4] - p[4]) * 0.2) out.push({ t: g.unicode, x: Math.min(p[4], q[4]), y: p[5], w: Math.abs(q[4] - p[4]), s: Math.hypot(p[2], p[3]) * Math.abs(S.size), waw: waw(S.font, g, fontOf) }); // a line written upwards is decoration
+            if (g.unicode && Math.abs(q[5] - p[5]) < 1 + Math.abs(q[4] - p[4]) * 0.2) out.push({ t: g.unicode, x: Math.min(p[4], q[4]), y: p[5], w: Math.abs(q[4] - p[4]), s: Math.hypot(p[2], p[3]) * Math.abs(S.size), bare: bare(S.font, g, fontOf) }); // a line written upwards is decoration
             tm = mul(tm, [1, 0, 0, 1, step, 0]);
           });
         }

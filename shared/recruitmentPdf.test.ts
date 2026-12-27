@@ -17,10 +17,10 @@ describe("cv pdf: letters", () => {
     expect(one([["ﺕ", "ﻻ", "ﻭ", "ﺎ", "ﻘ", "ﻤ", "ﻠ", "ﻟ"]])).toBe("للمقاولات");
   });
   it("tells a bare waw from one with a hamza of its own", () => {
-    const w = [{ t: "ؤ", x: 50, y: 700, w: 5, s: 10, waw: 1 }, { t: "م", x: 55, y: 700, w: 5, s: 10 }];
+    const w = [{ t: "ؤ", x: 50, y: 700, w: 5, s: 10, bare: "w" }, { t: "م", x: 55, y: 700, w: 5, s: 10 }];
     const rest = put([ar("السيرة"), ar("الذاتية")], 600);
     expect(P.page([...w, ...rest])[0]).toBe("مو");
-    expect(P.page([...w, { t: "ٔ", mark: 1, x: 52, y: 702, w: 0, s: 10 }, ...rest])[0]).toBe("مؤ");
+    expect(P.page([...w, { t: "ٔ", mark: 1, n: 1, x: 52, y: 707, from: 701, w: 0, s: 10 }, ...rest])[0]).toBe("مؤ");
   });
   it("drops a vowel mark drawn apart and a stroke that stretches a word", () => {
     const l = put([["ا", "ف", "ظ", "ـ", "و", "م"]], 700); l.push({ t: "ً", x: 50, y: 706, w: 5, s: 10 });
@@ -67,9 +67,13 @@ describe("cv pdf: columns", () => {
 });
 
 describe("cv pdf: what it refuses", () => {
+  it("drops an icon, and keeps a hidden letter visible so that the file is refused", () => {
+    expect(one([ar("جدة"), "\ufffd"])).toBe("جدة");
+    expect(one([["ة", "\ufffd", "ل", "م", "ع"]])).toBe("عمل\ufffdة");
+  });
   it("says when a file holds no text, or hides its letters", () => {
     expect(P.reads([])).toEqual({ ok: false, why: "none" });
-    expect(P.reads(["محاسب بخبرة في حسابات الشركات والمقاولات الكبيرة وإعداد التقارير"])).toMatchObject({ ok: true, holes: 0 });
-    expect(P.reads(["محاسب بخ\ufffdرة في حسابات الشرك\ufffdت والمقاولات الكبيرة وإعداد التقارير"])).toEqual({ ok: false, why: "broken" });
+    expect(P.reads(["محاسب بخبرة في حسابات الشركات والمقاولات الكبيرة وإعداد التقارير"])).toEqual({ ok: true });
+    expect(P.reads(["محاسب بخ\ufffdرة في حسابات الشركات والمقاولات الكبيرة وإعداد التقارير"])).toEqual({ ok: false, why: "broken" });
   });
 });
