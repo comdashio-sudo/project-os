@@ -35,9 +35,10 @@ export function salesLine(kind: SalesLine["kind"], id: string, rows: Rows = [], 
   if (kind === "ai") {
     const service = aiServiceById(id), page = AI_PAGES[id];
     const flats = flatsOf(id);
-    if (!service || !page || (service.state === "open" && !flats.length)) return null; // an open one with no price of its own is ordered as the priced services that do it
+    if (!service || !page) return null;
     // sold at one price with no speed (the video ad): each choice at its own total, the first one first
     if (flats.length) return { id, kind, state: "order", name: service.name, path: SAMPLE_PATHS[id], sample: SAMPLE_PATHS[id], prices: flats.map((flat): SpeedPrice => ({ speed: "normal", net: flatBefore(flat), vat: flat.totalHalalas - flatBefore(flat), total: flat.totalHalalas, days: flat.days })), gets: page.gets ?? [], needs: page.needs ?? [], outside: page.outside ?? null, condition: null, because: null, checking: false };
+    if (service.state === "open") return null; // an open one with no price of its own is ordered as the priced services that do it
     return { id, kind, state: service.state, name: service.name, path: aiServicePath(service), sample: service.state === "quote" ? SAMPLE_PATHS[id] ?? null : null, prices: [], gets: page.gets ?? [], needs: page.needs ?? [], outside: page.outside ?? null, condition: null, because: (service.state === "quote" ? page.decides : page.waits) ?? null, checking: false };
   }
   const item = STORE_ITEMS.find(one => one.id === id && one.kind === "tool");
