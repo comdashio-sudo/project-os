@@ -33,7 +33,7 @@ describe("DailyReportEntries (Q-82 batch 2)", () => {
     const labour = rows[0].querySelector('[data-report-cell="mainLabourCount"]')!;
     expect(labour.textContent).toContain("44");
     expect(labour.textContent).toMatch(/Corrected.*Sent: 40/);
-    expect(rows[1].textContent).toContain("A draft is edited in the report screen");
+    expect(rows[1].textContent).toContain("Not sent yet: edited in the report screen");
     expect((rows[0].querySelector("a") as HTMLAnchorElement).getAttribute("href")).toBe("/m/t/p/report?date=2026-12-02");
   });
 

@@ -8,11 +8,10 @@ for (const [w, h, mobile] of [[390, 844, true], [1440, 900, false]]) {
   const go = async p => { await page.goto(`${process.env.BASE_URL}${p}`, { waitUntil: "domcontentloaded" }); await page.waitForLoadState("networkidle").catch(() => {}); await page.waitForTimeout(700); await page.addStyleTag({ content: ".sl-top,.sl-mbar{position:static!important}" }); };
   const shot = async (sel, n) => page.locator(sel).first().screenshot({ path: path.join(OUT, `u-${n}-${w}.png`) });
   try {
-    await go("/services/planning"); await page.screenshot({ path: path.join(OUT, `u-top-${w}.png`) }); await shot('[data-service-item="SCHEDULE_CHECK"] .sv-buy', "buy");
-    out[w] = await page.evaluate(() => ({ over: document.documentElement.scrollWidth - innerWidth, days: document.querySelectorAll(".sv-buy em, .sv-top em").length }));
-    await page.locator('[data-service-item="SCHEDULE_CHECK"] [data-cta="order-this"]').click(); await page.waitForTimeout(500); await shot("#order", "form");
-    await go("/services/branch-closing"); await shot(".bc", "bc");
-    await go("/services"); await shot(`article[data-service-group="planning"]`, "group"); await shot(`article[data-service-group="dashboards"]`, "gdash"); await go("/services/dashboards"); await page.screenshot({ path: path.join(OUT, `u-dash-${w}.png`), fullPage: true });
+    await go("/services/cost"); await page.screenshot({ path: path.join(OUT, `u-top-${w}.png`) }); await shot("#claim-review", "claim");
+    out[w] = await page.evaluate(() => ({ over: document.documentElement.scrollWidth - innerWidth, y: document.querySelector("#claim-review").getBoundingClientRect().top + scrollY }));
+    await page.locator('#claim-review [data-cta="order-this"]').click(); await page.waitForTimeout(500); await shot("#order", "form");
+    await go("/services"); await shot(`article[data-service-group="cost"]`, "group");
   } catch (e) { out[`error ${w}`] = String(e).slice(0, 300); }
 }
 writeFileSync(path.join(OUT, "ba.json"), JSON.stringify(out, null, 1)); await browser.close();

@@ -42,6 +42,7 @@ describe("the price stands right under the title of every page a service is orde
     const { container } = render(<Services />);
     const top = container.querySelector("[data-price-top]")?.textContent ?? "";
     expect(top).toMatch(/في الفحص الأخير.*بعرض سعر مكتوب/); expect(top).not.toMatch(/ريال|\d/);
+    expect(container.querySelector('[data-cta="see-prices"]')?.textContent).toBe("شاهد الخدمات"); expect(container.querySelector("#prices-title")?.textContent).not.toContain("أسعار");
   });
 });
 
@@ -137,7 +138,7 @@ describe("a service under its final check (owner, 2026-12-26: planning and Power
       state.group = group;
       const { container } = render(<Services />);
       const card = (id: string) => container.querySelector(`[data-service-item="${id}"]`) as HTMLElement;
-      for (const id of checked) { expect(card(id).textContent, id).toMatch(/في الفحص الأخير.*ولا تدفع شيئاً قبل ذلك.*اطلب عرض سعر/); const buy = card(id).querySelector(".sv-buy")!; expect(buy.textContent, id).not.toMatch(/ريال|\d/); expect(buy.querySelector("input"), id).toBeNull(); }
+      for (const id of checked) { expect(card(id).textContent, id).toMatch(/في الفحص الأخير.*ولا تدفع شيئاً قبل ذلك.*اطلب عرض سعر/); const buy = card(id).querySelector(".sv-buy")!; expect(buy.textContent, id).not.toMatch(/ريال|\d/); expect(buy.querySelector("input"), id).toBeNull(); expect(card(id).textContent, id).not.toContain("السعر الذي في هذه البطاقة"); }
       if (clear) { expect(card(clear).textContent).not.toContain("الفحص الأخير"); expect(card(clear).textContent).toContain("اطلب هذه الخدمة"); }
       fireEvent.click(card(checked[0]).querySelector('[data-cta="order-this"]')!);
       expect(container.querySelector('[data-order="form"] [data-under-check]')).not.toBeNull();
@@ -220,7 +221,8 @@ describe("a group's page", () => {
     const { container } = render(<Services />);
     expect(container.querySelectorAll("[data-condition]")).toHaveLength(2);
     expect(container.querySelector('input[type="file"], [data-cta="pay"], [data-payment]')).toBeNull();
-    expect(container.textContent).toContain("بتحويل بنكي، بعد أن نتفق كتابةً على النطاق والموعد");
+    expect(container.textContent).toContain("بتحويل بنكي، بعد أن نتفق كتابةً على النطاق والسعر والموعد ونؤكد طلبك");
+    expect(container.textContent).not.toMatch(/ميسر|الدفع الإلكتروني/);
     expect(container.textContent).toContain("ولا يلزمك بشيء");
     expect(container.textContent).not.toMatch(/IBAN|آيبان|linkedin/i);
   });
@@ -251,7 +253,7 @@ describe("ordering a service", () => {
     await user.click((container.querySelector("#claim-review") as HTMLElement).querySelector('[data-cta="order-this"]') as HTMLElement);
     const form = container.querySelector('[data-order="form"]') as HTMLElement;
     expect(form.querySelector(".sv-chosen")?.textContent).toContain("مراجعة مستخلص مقاول");
-    expect(form.querySelector(".sv-chosen")?.textContent).toContain("964.85");
+    expect(form.querySelector(".sv-chosen")?.textContent).toContain("688.85");
     await user.type(within(form).getByLabelText(/^الاسم/), "أحمد");
     await user.type(within(form).getByLabelText(/البريد الإلكتروني/), "buyer@example.com");
     await user.type(within(form).getByLabelText(/ماذا تحتاج/), "مستخلص 3 لمبنى مكاتب");
@@ -267,7 +269,7 @@ describe("ordering a service", () => {
     await user.click(within(card).getByRole("radio", { name: /مستعجل/ }));
     await user.click(card.querySelector('[data-cta="order-this"]') as HTMLElement);
     const form = container.querySelector('[data-order="form"]') as HTMLElement;
-    for (const part of ["مستعجل", "999", "1,148.85", "يوم عمل واحد"]) expect(form.querySelector(".sv-chosen")?.textContent).toContain(part);
+    for (const part of ["مستعجل", "709", "815.35", "يوم عمل واحد"]) expect(form.querySelector(".sv-chosen")?.textContent).toContain(part);
     expect((within(form).getByRole("radio", { name: /مستعجل/ }) as HTMLInputElement).checked).toBe(true);
     await user.type(within(form).getByLabelText(/^الاسم/), "أحمد");
     await user.type(within(form).getByLabelText(/البريد الإلكتروني/), "buyer@example.com");

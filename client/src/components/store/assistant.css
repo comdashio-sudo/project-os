@@ -35,3 +35,6 @@
   .sa-card{padding:24px}
   .sa-scope{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+.sa-faq summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--sl-soft);font-size:15px;text-decoration:underline;text-underline-offset:4px}
+.sa-faq summary:focus-visible{outline:3px solid var(--dashio-aqua);outline-offset:2px}
+.sa-faq .sa-chips{padding-top:8px}
