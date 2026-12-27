@@ -17,7 +17,7 @@ const sent = (service: string, language: "ar" | "en" | "ur") => {
   const { container } = render(<ServiceOrderForm service={service} onService={vi.fn()} speed="normal" onSpeed={vi.fn()} />);
   return container.querySelector<HTMLElement>('[data-order="sent"]')!;
 };
-const PRICE = /(ريال|SAR|ریال)/, DAYS = /أيام عمل|أيام العمل|working day|کاروباری دنوں|\(\d\)/, PAY = /بتحويل بنكي|bank transfer|بینک ٹرانسفر/;
+const PRICE = /(ريال|SAR|ریال)/, DAYS = /أيام عمل|أيام العمل|working day|کاروباری دن|\(\d\)/, PAY = /بتحويل بنكي|bank transfer|بینک ٹرانسفر/;
 
 describe("the screen after an order is sent", () => {
   it.each(UNDER_CHECK)("%s, under its final check: its name and state, and no price, days or payment step", id => {
