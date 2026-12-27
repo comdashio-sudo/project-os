@@ -46,6 +46,7 @@ export function ServiceOrderForm({ sample = false, service, onService, speed, on
   const fields = useFirstMissing(errors);
   const priced = serviceById(service), ai = priced ? null : aiServiceById(service);
   const free = isFreeSample(service);
+  const checking = underCheck(priced?.id); // under its final check: nothing after sending speaks of paying or of files
   const chosen = free ? FREE_SAMPLE : priced ?? ai, soon = ai?.state === "soon";
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
@@ -65,8 +66,8 @@ export function ServiceOrderForm({ sample = false, service, onService, speed, on
       <LeadNumber answer={lead.data} />
       <p className="sv-done-reply">{free ? (lead.data?.mailed ? t.sampleNow : t.sampleReply) : soon ? t.soonReply : t.reply}</p>
       {summary ? <p className="sv-chosen"><small>{t.yours}</small>{summary}</p> : null}
-      {soon ? null : <><h3>{t.next}</h3><ol className="sv-next">{(free ? t.sampleSteps : t.steps).map(step => <li key={step}>{step}</li>)}</ol></>}
-      <p className="sl-fine">{free ? t.sampleNote : soon ? t.soonNote : t.nothing}</p>
+      {soon ? null : <><h3>{t.next}</h3><ol className="sv-next">{(free ? t.sampleSteps : checking ? [words.checkLine] : t.steps).map(step => <li key={step}>{step}</li>)}</ol></>}
+      <p className="sl-fine">{free ? t.sampleNote : soon ? t.soonNote : checking ? null : t.nothing}</p>
       <div className="sl-ctas">{tiktok}</div>
     </div>
   );
@@ -85,7 +86,7 @@ export function ServiceOrderForm({ sample = false, service, onService, speed, on
         {soon || free ? null : <SpeedChoice name="speed-order" service={priced} quote={Boolean(ai)} speed={speed} onSpeed={onSpeed} />}
         {summary ? <p className="sv-chosen" aria-live="polite">{summary}</p> : null}
         {free ? <ul className="sl-fine sv-free-terms" data-sample-terms="">{FREE_SAMPLE_TERMS[language].map(term => <li key={term}>{term}</li>)}</ul> : null}
-        {underCheck(priced?.id) ? <p className="sl-fine" data-under-check="">{words.checkLine}</p> : null}
+        {checking ? <p className="sl-fine" data-under-check="">{words.checkLine}</p> : null}
         {priced?.id.startsWith("DOCS_TO_EXCEL") ? <p className="sl-fine" data-quote-instead="">{t.docs}</p> : null}
         <Field label={free ? t.sampleNeed : t.need} optional>{props => <TextArea {...props} maxLength={500} rows={2} value={need} onChange={event => setNeed(event.target.value)} />}</Field>
         {/* for bots only: hidden from people and from screen readers, never focused */}

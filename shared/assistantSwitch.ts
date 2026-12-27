@@ -1,3 +1,4 @@
-/** The store's automatic assistant on or off, in one place: false hides its links on the store and the services pages, and its address (/assistant) shows the services
- *  page instead, so an old link or a ready reply still leads somewhere useful. Nothing else depends on it. */
-export const ASSISTANT_OPEN: boolean = true;
+/** The store's automatic assistant on or off, in one place. Off: no page links to it, the sitemap leaves it out, and its address (/assistant) shows the services page
+ *  instead. The order forms, their mails, the free sample and branch closing do not depend on it.
+ *  Off until the independent release test passes the head that turns it on (2026-12-27). */
+export const ASSISTANT_OPEN: boolean = false;

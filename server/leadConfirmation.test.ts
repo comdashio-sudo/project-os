@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { OutgoingMail } from "./_core/auth/mailer";
 import { useMailerForTests } from "./emailNotifications";
 import { buildLeadConfirmation, newLeadRef, replyAddress, resetConfirmationLimitsForTests } from "./leadConfirmation";
+import { UNDER_CHECK } from "../shared/storeServices";
 import { resetStoreLeadLimitsForTests, storeLeadInput, submitStoreLead } from "./storeLeads";
 
 // Owner's order 2026-12-26: an immediate automatic answer to each store request, which can never be used to write to a stranger in our name.
@@ -57,6 +58,17 @@ describe("the automatic confirmation of a store request", () => {
     useMailerForTests({ send: async mail => { if (mail.to !== "owner@example.com") throw new Error("refused"); sent.push(mail); } });
     await expect(submitStoreLead(lead, "198.51.100.32", env)).resolves.toMatchObject({ received: true, mailed: false });
     for (const email of ["a@b.com,c@d.com", "a@b.com\nBcc: c@d.com", "not an address"]) expect(storeLeadInput.safeParse({ ...lead, email }).success, email).toBe(false);
+  });
+
+  // the independent release test of 2026-12-27: the mail for these stated a price, days from payment and «after the written agreement you pay»
+  it.each(UNDER_CHECK)("%s, under its final check: the mail says so, and states no price, no days and no payment step", id => {
+    for (const language of ["ar", "en", "ur"] as const) {
+      const mail = buildLeadConfirmation({ ref: "D-261227-K7QX", product: id, language }, "b@example.com", [], "orders@example.com");
+      for (const part of [mail.text, mail.html]) {
+        expect(part, language).toContain({ ar: "في الفحص الأخير", en: "Under final checks", ur: "آخری جانچ میں" }[language]);
+        expect(part, language).not.toMatch(/\d+(\.\d+)? (ريال|ریال)|SAR|شامل الضريبة|with VAT|ٹیکس|وصول الدفع|your payment|تدفع،|you pay|ادائیگی|working days|أيام عمل|15 (ميجابايت|MB)/);
+      }
+    }
   });
 
   it("promises no price for a request on quote, and no work for a service that is not open", () => {
