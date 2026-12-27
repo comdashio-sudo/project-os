@@ -1,0 +1,217 @@
+{
+  "failed": 0,
+  "report": [
+    {
+      "tag": "390-ar",
+      "orderButtonBottom": 684,
+      "viewport": 844
+    },
+    {
+      "tag": "390-ar",
+      "img": false,
+      "rows": 10,
+      "papers": 11,
+      "foot": "المجموع100 صفوف100106,476.50106,476.50✓ 0",
+      "gaps": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "hidden": 0,
+      "overflow": -16,
+      "leftOverflow": 0,
+      "gapsOff": 0,
+      "tableScroll": 0,
+      "title": "قبل وبعد: كل سند يطابق مجموعه المطبوع"
+    },
+    {
+      "tag": "390-en",
+      "orderButtonBottom": 726,
+      "viewport": 844
+    },
+    {
+      "tag": "390-en",
+      "img": false,
+      "rows": 10,
+      "papers": 11,
+      "foot": "Total100 rows100106,476.50106,476.50✓ 0",
+      "gaps": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "hidden": 0,
+      "overflow": -16,
+      "leftOverflow": 0,
+      "gapsOff": 0,
+      "tableScroll": 0,
+      "title": "Before and after: every note matches its printed total"
+    },
+    {
+      "tag": "390-ur",
+      "orderButtonBottom": 698,
+      "viewport": 844
+    },
+    {
+      "tag": "390-ur",
+      "img": false,
+      "rows": 10,
+      "papers": 11,
+      "foot": "کل100 قطاریں100106,476.50106,476.50✓ 0",
+      "gaps": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "hidden": 0,
+      "overflow": -16,
+      "leftOverflow": 0,
+      "gapsOff": 0,
+      "tableScroll": 0,
+      "title": "پہلے اور بعد: ہر رسید اپنے چھپے ہوئے کل سے ملتی ہے"
+    },
+    {
+      "tag": "1440-ar",
+      "orderButtonBottom": 704,
+      "viewport": 900
+    },
+    {
+      "tag": "1440-ar",
+      "img": false,
+      "rows": 10,
+      "papers": 11,
+      "foot": "المجموع100 صفوف100106,476.50106,476.50✓ 0",
+      "gaps": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "hidden": 0,
+      "overflow": -60,
+      "leftOverflow": 0,
+      "gapsOff": 0,
+      "tableScroll": 0,
+      "title": "قبل وبعد: كل سند يطابق مجموعه المطبوع"
+    },
+    {
+      "tag": "1440-en",
+      "orderButtonBottom": 740,
+      "viewport": 900
+    },
+    {
+      "tag": "1440-en",
+      "img": false,
+      "rows": 10,
+      "papers": 11,
+      "foot": "Total100 rows100106,476.50106,476.50✓ 0",
+      "gaps": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "hidden": 0,
+      "overflow": -60,
+      "leftOverflow": 0,
+      "gapsOff": 0,
+      "tableScroll": 0,
+      "title": "Before and after: every note matches its printed total"
+    },
+    {
+      "tag": "1440-ur",
+      "orderButtonBottom": 763,
+      "viewport": 900
+    },
+    {
+      "tag": "1440-ur",
+      "img": false,
+      "rows": 10,
+      "papers": 11,
+      "foot": "کل100 قطاریں100106,476.50106,476.50✓ 0",
+      "gaps": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "hidden": 0,
+      "overflow": -60,
+      "leftOverflow": 0,
+      "gapsOff": 0,
+      "tableScroll": 0,
+      "title": "پہلے اور بعد: ہر رسید اپنے چھپے ہوئے کل سے ملتی ہے"
+    },
+    {
+      "tag": "390-ar-moving",
+      "img": false,
+      "rows": 10,
+      "papers": 11,
+      "foot": "المجموع100 صفوف100106,476.50106,476.50✓ 0",
+      "gaps": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "hidden": 0,
+      "overflow": -16,
+      "leftOverflow": 0,
+      "gapsOff": 0,
+      "tableScroll": 0,
+      "title": "قبل وبعد: كل سند يطابق مجموعه المطبوع"
+    }
+  ]
+}
