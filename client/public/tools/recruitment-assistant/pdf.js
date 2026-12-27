@@ -76,11 +76,12 @@
     return all.concat(top.length ? split(top, deep + 1) : [], two[0], two[1], low.length ? split(low, deep + 1) : []);
   }
   function columns(R, s, wide) { // both sides hold lines of their own: not dates beside their jobs, nor a small table such as a language beside its level
-    var mid = (s[0] + s[1]) / 2, side = [{ n: 0, w: 0, days: 0 }, { n: 0, w: 0, days: 0 }], both = 0; R.forEach(function (r) {
-      var part = [r.g.filter(function (g) { return g.x + g.w / 2 < mid; }), r.g.filter(function (g) { return g.x + g.w / 2 >= mid; })]; if (part[0].length && part[1].length) both++;
-      part.forEach(function (l, k) { if (!l.length) return; var o = side[k]; o.n++; o.w = Math.max(o.w, Math.max.apply(null, l.map(function (g) { return g.x + g.w; })) - Math.min.apply(null, l.map(function (g) { return g.x; }))); if (l.filter(function (g) { return DIGIT.test(plain(g.t)); }).length >= 2) o.days++; });
+    var mid = (s[0] + s[1]) / 2, side = [{ n: 0, w: 0, days: 0 }, { n: 0, w: 0, days: 0 }], both = 0, dated = 0, year = function (l) { return l.filter(function (g) { return DIGIT.test(plain(g.t)); }).length >= 4; }; R.forEach(function (r) {
+      var part = [r.g.filter(function (g) { return g.x + g.w / 2 < mid; }), r.g.filter(function (g) { return g.x + g.w / 2 >= mid; })]; if (part[0].length && part[1].length) { both++; if (year(part[0]) || year(part[1])) dated++; }
+      part.forEach(function (l, k) { if (!l.length) return; var o = side[k]; o.n++; o.w = Math.max(o.w, Math.max.apply(null, l.map(function (g) { return g.x + g.w; })) - Math.min.apply(null, l.map(function (g) { return g.x; }))); var d = l.filter(function (g) { return DIGIT.test(plain(g.t)); }).length; if (d >= 2) o.days++; });
     });
     var few = side[0].n <= side[1].n ? side[0] : side[1], many = few === side[0] ? side[1] : side[0]; if (few.n < 3) return false;
+    if (both >= few.n * 0.8 && dated >= both * 0.8) return false; // dates, each on its job's line, whichever side has more lines
     return !(both >= few.n * 0.8 && few.w < wide * 0.4 && (few.days >= few.n * 0.5 || both >= many.n * 0.8));
   }
   /** A page's shapes to its lines, top to bottom, column after column. */

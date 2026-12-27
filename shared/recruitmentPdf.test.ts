@@ -55,6 +55,10 @@ describe("cv pdf: columns", () => {
   it("keeps a date beside its job on the job's line", () => {
     const l = P.page([700, 680, 660, 640, 620].flatMap(job)); expect(l).toHaveLength(5); expect(l[0]).toBe("محاسب شركة المثال\t2019 - 2021");
   });
+  it("does not lift long dates out of a short page, nor titles away from them", () => {
+    const rows = [0, 1, 2].flatMap(k => [...put([ar("محاسب")], 700 - k * 60, 260), ...put(["2021", ar("يناير"), "-", "2019", ar("فبراير")], 700 - k * 60, 50), ...put([ar("متابعة"), ar("الفواتير")], 680 - k * 60, 50)]);
+    const l = P.page(rows); expect(l).toHaveLength(6); expect(l.filter((t: string) => t.startsWith("محاسب\t"))).toHaveLength(3);
+  });
   it("reads two columns one after the other", () => {
     const main = [ar("محاسب"), ar("مراجع"), ar("مدير"), ar("مشرف"), ar("منسق"), ar("كاتب")], side = [ar("التفاوض"), ar("الحزم"), ar("اللغات"), ar("التنظيم")];
     const l = P.page([...main.flatMap((w, i) => put([ar("المثال"), ar("شركة"), ar("لدى"), ar("سنوات"), ar("بخبرة"), w], 700 - i * 20, 300)), ...side.flatMap((w, i) => put([w], 690 - i * 26, 60))]);

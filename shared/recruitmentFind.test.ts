@@ -40,6 +40,12 @@ describe("years in a kind of work", () => {
     const c = cv("Work experience", "January 2025 - now", "Math Teacher, Trial Group", "Managed a budget of 250,000", "June 2024 - November 2024", "Senior Sales Executive, Model Hospital"), o = F.look(c, sales);
     expect(c.jobs.map((j: any) => j.names)).toEqual([[1, 2], [4, 5]]); expect(o).toMatchObject({ state: "less", months: [6, 6], lines: [4, 5] });
   });
+  it("reads a date that touches the employer's name, and never takes a duty for the job's name", () => {
+    expect(span("مدير فرع، مركز الرعاية الأولسبتمبر 2023 - حتى الآن")).toEqual(["2023-9 2023-9 2026-12 2026-12"]); expect(span("Accountant, First Care CenterJuly 2024 - present")).toEqual(["2024-7 2024-7 2026-12 2026-12"]);
+    const c = cv("Experience", "Sales Manager, Sample Ltd", "October 2023 - present", "Accountant, Example Trading Co.", "October 2022 - March 2023", "Handled sales reports"); expect(c.jobs.map((j: any) => j.names)).toEqual([[1, 2], [3, 4]]);
+    expect(cv("الخبرة", "محاسب أول، مركز العينة\tأكتوبر 2024 - حتى الآن", "تقارير مبيعات الفرع").jobs[0].names).toEqual([1]);
+    expect(cv("الخبرة", "محاسب، شركة المثال\t2020 - 2022", "• مشروع 2019 - 2021 في الدمام").jobs).toHaveLength(1);
+  });
   it("leaves to the person what the dates can't settle", () => {
     expect(F.look(cv("الخبرة", "مدير مبيعات، شركة المثال\t2017 - 2021"), sales)).toMatchObject({ state: "unclear", why: "years", months: [38, 60] });
     expect(F.look(cv("الخبرة", "مدير مبيعات، شركة المثال\t2023 - 2020"), sales)).toMatchObject({ state: "unclear", why: "dates" });

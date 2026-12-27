@@ -23,13 +23,14 @@
   var DAY = '(?:(?:\\d{1,2}[ /.-])?(' + ANY + ')\\.?[ ,،/-]*((?:19|20)\\d\\d)|(?:\\d{1,2}[/.-])?(\\d{1,2})[/.-]((?:19|20)\\d\\d)|((?:19|20)\\d\\d)[/.-](\\d{1,2})(?![\\d])|((?:19|20)\\d\\d))(?!\\d)(?: ?م(?![\\u0621-\\u064a]))?';
   var OPEN = '(?:حتي الان|الي الان|لغايه الان|الي الوقت الحالي|حتي تاريخه|علي راس العمل|الان|حاليا|اليوم|to date|till now|until now|present|current|currently|today|now|ongoing)', DASH = ' ?(?:-|–|—|‑|~|to|until|till|حتي|الي) ?';
   var SPAN = new RegExp('(?:^|[^0-9a-z\\u0621-\\u064a])' + DAY + '(?:' + DASH + '(?:' + DAY + '|' + OPEN + ')|\\s+' + OPEN + ')', 'g'), SINCE = new RegExp('(?:منذ|من|since|from) ' + DAY + '(?! ?(?:-|–|—|to|until|till|حتي|الي))', 'g');
+  var GLUED = new RegExp('([\\u0621-\\u064a])(' + MON.join('|').split('|').filter(function (n) { return n.length > 3 && /[\u0621-\u064a]/.test(n); }).join('|') + ')(?= ?(?:19|20)\\d\\d)', 'g'); // an employer's name that touches its date
   function day(m, i) { // → {a: earliest month it can mean, b: latest}
     var y, k = null; if (m[i + 1]) { y = +m[i + 1]; k = monthOf(m[i]); } else if (m[i + 3]) { y = +m[i + 3]; k = +m[i + 2] - 1; } else if (m[i + 4]) { y = +m[i + 4]; k = +m[i + 5] - 1; } else if (m[i + 6]) y = +m[i + 6]; else return null;
     if (k !== null && (k < 0 || k > 11)) return null; return k === null ? { a: y * 12, b: y * 12 + 11, loose: true } : { a: y * 12 + k, b: y * 12 + k };
   }
   /** The spans of time written in a line. now = year * 12 + month. */
   function spans(line, now) {
-    var t = norm(line).replace(/ ?([-–—‑]) ?/g, ' $1 ').replace(/(\d) - (?=\d{1,2}(?!\d))(?!\d{4})/g, '$1-').replace(/\s+/g, ' '), out = [], m; SPAN.lastIndex = 0;
+    var t = norm(String(line).replace(/([a-z.)])(?=(?:January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept?|Oct|Nov|Dec)\.? ?(?:19|20)\d\d)/g, '$1 ')).replace(GLUED, '$1 $2').replace(/ ?([-–—‑]) ?/g, ' $1 ').replace(/(\d) - (?=\d{1,2}(?!\d))(?!\d{4})/g, '$1-').replace(/\s+/g, ' '), out = [], m; SPAN.lastIndex = 0;
     while ((m = SPAN.exec(t))) { var f = day(m, 1), open = !(m[9] || m[11] || m[12] || m[14]), e = open ? { a: now, b: now } : day(m, 8); if (f && e) out.push({ from: f, to: e, open: open, bad: f.a > e.b || f.a > now || e.a > now + 1 }); }
     if (!out.length) { SINCE.lastIndex = 0; if ((m = SINCE.exec(t)) && /منذ|since/.test(m[0])) { f = day(m, 1); if (f) out.push({ from: f, to: { a: now, b: now }, open: true, bad: f.a > now }); } }
     return out;
@@ -61,13 +62,14 @@
       if (l.head || !(headed ? l.part === 'work' : l.part !== 'study' && l.part !== 'course')) return;
       var s = spans(l.t, now); if (!s.length || (!headed && DEGREE.test(n) && !FIRM.test(n))) return; jobs.push({ at: l.i, span: s[0], more: s.length > 1 });
     });
+    if (jobs.some(function (j) { return !L[j.at].dot; })) jobs = jobs.filter(function (j) { return !L[j.at].dot; }); // where the jobs have lines of their own, a dated point under one of them is a duty
     var alone = function (t) { return FIRM.test(norm(t)) && !/[,،|–—\-\t]/.test(t) && !/ (?:at|في|لدى) /.test(t); }; // an employer's name with no job title in its line
     var side = null; jobs.forEach(function (j, k) { // the lines that name the job: the one with its dates, and the plain lines that touch it above (or below, when nothing stands above)
-      var from = k ? jobs[k - 1].at : -1, to = k + 1 < jobs.length ? jobs[k + 1].at : L.length, ok = function (i) { var l = L[i]; return l && i > from && i < to && !l.head && !l.dot && l.part === L[j.at].part && l.t.length < 90 && !/[.؟!]\s*$/.test(l.t); };
-      var own = rest(L[j.at].t), firm = FIRM.test(own), names = [j.at], above = function () {
+      var from = k ? jobs[k - 1].at : -1, to = k + 1 < jobs.length ? jobs[k + 1].at : L.length, ok = function (i) { var l = L[i]; return l && i > from && i < to && !l.head && !l.dot && l.part === L[j.at].part && l.t.length < 90 && (!/[.؟!]\s*$/.test(l.t) || /\b(?:co|ltd|inc|est|corp|llc|bros)\.\s*$/i.test(l.t)); };
+      var own = rest(L[j.at].t), firm = alone(norm(L[j.at].t).replace(new RegExp(DAY, 'g'), ' ').replace(new RegExp(OPEN, 'g'), ' ').replace(/(?:^| )(?:من|الي|to|from)(?= |$)/g, ' ').replace(/^[^a-z\u0621-\u064a]+|[^a-z\u0621-\u064a)]+$/g, '')), names = [j.at], above = function () {
         if (!ok(j.at - 1)) return false; names.unshift(j.at - 1); if (!own && alone(L[j.at - 1].t) && ok(j.at - 2) && !/\d/.test(L[j.at - 2].t) && split(L[j.at - 2].t).length <= 5) names.unshift(j.at - 2); return true;
       }, below = function () { if (!ok(j.at + 1)) return false; names.push(j.at + 1); if (!own && ok(j.at + 2) && FIRM.test(norm(L[j.at + 1].t) + ' ' + norm(L[j.at + 2].t)) && !(FIRM.test(norm(L[j.at + 1].t)) && !alone(L[j.at + 1].t))) names.push(j.at + 2); return true; };
-      if (!own || firm || own.split(' ').length < 2) { if (side === null || side === 'above') { if (above()) side = side || 'above'; else if (below()) side = side || 'below'; } else if (!below()) above(); } // a CV writes all its jobs one way: the first one, under its heading, shows which
+      if (!own || firm || own.split(' ').length < 2) { if (side === null || side === 'above') { if (above()) side = side || 'above'; else if (below()) side = side || 'below'; } else below(); } // a CV writes all its jobs one way: the first one, under its heading, shows which
       j.names = names;
     });
     jobs.forEach(function (j, k) { var end = L.length; for (var i = j.at + 1; i < L.length; i++) if (L[i].head) { end = i; break; } if (k + 1 < jobs.length) end = Math.min(end, jobs[k + 1].names[0]); j.end = end; });
