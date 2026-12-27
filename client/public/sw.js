@@ -28,6 +28,8 @@ function routeOf(request) {
   if (request.method !== "GET") return "network";
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return "network";
+  // the free CV (client/public/free/cv) is a page of its own too, and /cv is its short address
+  if (/^\/(?:free\/)?cv(?:\/|$)/.test(url.pathname)) return "network";
   if (url.pathname.startsWith("/api/") || url.pathname === "/healthz") return "network";
   // the ready solutions are pages of their own (client/public/tools/, drizzle/0086), not the app: kept out, so a tool page never becomes the kept shell
   // and so are the samples a visitor opens (a PDF, a page to try)

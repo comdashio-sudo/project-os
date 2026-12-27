@@ -52,6 +52,7 @@ export const sceneFileFor = (path: string): string | null => {
 };
 // the build opens a browser-only tool's page only when the one setting does (shared/storeCatalog.ts OWN_FILE_CLOSED)
 export { ownFileOpenSlug, saleOpenSlug } from "@shared/storeCatalog";
+export { FLAT_OPEN } from "@shared/flatOpen";
 
 /** Every offer page of the catalogue (its /products/<slug> path), so each one is drawn, not only those the list shows first (since #951 the list opens on
  *  four best sellers, and the other pages were left as an empty navy screen until the app had started). */
