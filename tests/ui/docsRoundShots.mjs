@@ -36,6 +36,8 @@ for (const [w, h, phone, motion] of runs) {
       hidden: [...node.querySelectorAll(".dm-ledger tr, .dm-papers li")].filter(el => Number(getComputedStyle(el).opacity) < 0.99).length,
       overflow: Math.round(Math.max(...[...node.querySelectorAll("*")].map(el => el.getBoundingClientRect().right)) - document.documentElement.clientWidth),
       leftOverflow: Math.round(Math.min(...[...node.querySelectorAll("*")].map(el => el.getBoundingClientRect().left))),
+      gapsOff: [...node.querySelectorAll("td[data-gap]")].filter(cell => { const box = cell.getBoundingClientRect(); return box.left < 0 || box.right > document.documentElement.clientWidth || box.width < 20; }).length,
+      tableScroll: Math.round((node.querySelector(".dm-after")?.scrollWidth ?? 0) - (node.querySelector(".dm-after")?.clientWidth ?? 0)),
       title: node.querySelector("h2")?.textContent }));
     report.push({ tag, ...facts });
     if (facts.img) fail(`${tag}: a picture still stands in the before/after`);
@@ -43,6 +45,7 @@ for (const [w, h, phone, motion] of runs) {
     if (!facts.foot.includes("106,476.50") || facts.gaps.some(gap => gap !== "0")) fail(`${tag}: totals ${facts.foot} gaps ${facts.gaps}`);
     if (facts.hidden) fail(`${tag}: ${facts.hidden} rows still hidden after the motion`);
     if (facts.overflow > 0 || facts.leftOverflow < 0) fail(`${tag}: scene wider than the page (${facts.overflow}, ${facts.leftOverflow})`);
+    if (facts.gapsOff || facts.tableScroll > 1) fail(`${tag}: the gap column is off screen (${facts.gapsOff} cells, table scrolls ${facts.tableScroll} px)`);
     await context.close();
   }
 }
