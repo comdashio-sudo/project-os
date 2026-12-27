@@ -43,7 +43,7 @@ export function frontItems(): FrontItem[] {
     id: offer.id, kind: offer.kind === "package" || offer.kind === "product" ? "platform" : pathOf(offer) === "auto" ? "agent" : "tool", path: pathOf(offer),
     name: offer.name ?? offer.pitch.outcome, line: offer.pitch.outcome, href: language => offerPath(offer, language), state: stateOf(offer), skus: offer.pitch.priceSkus,
   }));
-  const services = STORE_SERVICES.map((service): FrontItem => ({ id: service.id, kind: "service", path: "done", name: service.name, line: null, href: () => servicePath(service), state: underCheck(service.id) ? "check" : "request", halalas: service.halalas, days: service.days }));
+  const services = STORE_SERVICES.map((service): FrontItem => ({ id: service.id, kind: "service", path: "done", name: service.name, line: null, href: () => servicePath(service), ...(underCheck(service.id) ? { state: "check" as const } : { state: "request" as const, halalas: service.halalas, days: service.days }) })); // under its final check: its state only, no price and no days
   const ai = AI_SERVICES.map((service): FrontItem => {
     const flat = [...flatsOf(service.id)].sort((a, b) => a.totalHalalas - b.totalHalalas)[0];
     return { id: service.id, kind: "ai", path: "done", name: service.name, line: null, href: () => (flat ? SAMPLE_PATHS[service.id] : undefined) ?? aiServicePath(service), state: service.state, ...(flat ? { halalas: flatBefore(flat), total: flat.totalHalalas, days: flat.days } : {}) };
@@ -392,9 +392,12 @@ export function NeedSections({ items, rows, path, setPath }: { items: readonly F
 }
 
 /** What can be ordered or tried today: services with their price first, then the tools open to try. */
-/** Each service here shows a small picture of its own real sample (the files of /services' «عينة التسليم»), loaded only as it nears the screen. */
+/** A service under its final check is left out and comes back by itself once it passes (UNDER_CHECK).
+ *  Each service here shows a small picture of its own real sample (the files of /services' «عينة التسليم»), loaded only as it nears the screen. */
 const NOW_SERVICES: readonly { id: string; picture: (language: Language) => string; size: readonly [number, number]; illustrative?: true }[] = [
   { id: "DOCS_TO_EXCEL_100", picture: () => "/store/samples/thumbs/documents-to-excel.webp", size: [480, 200] },
+  { id: "AI_ADS", picture: () => "/store/samples/thumbs/video-ad.webp", size: [480, 200] },
+  { id: "EXCEL_DASHBOARD", picture: () => "/store/samples/thumbs/excel-dashboard.webp", size: [480, 200] },
   { id: "SCHEDULE_CHECK", picture: language => `/store/samples/thumbs/schedule-check-${language === "ar" ? "ar" : "en"}.webp`, size: [480, 320] },
   { id: "POWER_BI_ONE_PAGE", picture: language => `/store/samples/thumbs/power-bi-one-page-${language === "ar" ? "ar" : "en"}.webp`, size: [480, 270], illustrative: true },
   { id: "DATA_CLEANUP", picture: language => `/store/samples/thumbs/data-cleanup-${language === "ar" ? "ar" : "en"}.webp`, size: [480, 320] },
@@ -404,7 +407,7 @@ const NOW_SERVICES: readonly { id: string; picture: (language: Language) => stri
 export function NowStrip({ items, rows }: { items: readonly FrontItem[]; rows: readonly Row[] }) {
   const { language } = useLanguage();
   const t = words(language);
-  const services = NOW_SERVICES.flatMap(entry => { const item = items.find(candidate => candidate.id === entry.id); return item ? [{ item, entry }] : []; });
+  const services = NOW_SERVICES.flatMap(entry => { const item = items.find(candidate => candidate.id === entry.id); return item?.state === "request" || item?.state === "open" ? [{ item, entry }] : []; });
   // only what passed its accuracy check and opens on the visitor's own data (coordinator, 2026-12-25): never a tool on its example only
   const tools = items.filter(item => item.kind !== "service" && item.kind !== "ai" && (item.state === "open" || item.state === "ready"))
     .sort((a, b) => (SALES_ORDER.includes(a.id) ? SALES_ORDER.indexOf(a.id) : 50) - (SALES_ORDER.includes(b.id) ? SALES_ORDER.indexOf(b.id) : 50)).slice(0, 6);
@@ -417,8 +420,7 @@ export function NowStrip({ items, rows }: { items: readonly FrontItem[]; rows: r
           <li key={item.id} className="sf-card" data-path="done" data-item={item.id}>
             <span className="sf-thumb"><img src={entry.picture(language)} alt={entry.illustrative ? t.illustrative : t.sampleOf(word(item.name, language))} width={entry.size[0]} height={entry.size[1]} loading="lazy" decoding="async" />{entry.illustrative ? <em className="sf-thumb-note">{t.illustrative}</em> : null}</span>
             <b>{word(item.name, language)}</b>
-            {item.state === "check" ? <StateTag item={item} language={language} /> : null}
-            <span className="sf-card-price">{item.halalas ? <Price halalas={item.halalas} language={language} /> : null}{item.days ? <span className="sf-days">{workingDays(item.days, language)}</span> : null}</span>
+            <span className="sf-card-price">{item.halalas ? <Price halalas={item.halalas} total={item.total} language={language} /> : null}{item.days ? <span className="sf-days">{workingDays(item.days, language)}</span> : null}</span>
             <Link href={item.href(language)} className="sl-btn sl-btn-main sf-card-go" data-cta={`now-${item.id}`}>{stepOf(item, language).label}</Link>
           </li>
         ))}</ul>
