@@ -88,15 +88,19 @@ export const SAMPLE_PATHS: Readonly<Record<string, string>> = { DOCS_TO_EXCEL_10
 /** The monthly match of till, bank and delivery app: an example of SMALL_AUTOMATION on its group's page. */
 export const MONTH_MATCH_PATH = "/services/automation#month-match";
 export const SAMPLE_PAGE_PATHS: readonly string[] = Array.from(new Set(Object.values(SAMPLE_PATHS)));
-/** The services the store leads with (owner, 2026-12-26 «Cash-In First»): ad videos, PowerPoint, automation, product pictures, documents and dashboards, then the
- *  CV. What can be ordered today stands first, documents at its head for its worked sample and lowest price; the others follow in his order as «in development»,
- *  with no price, and move up when they open. A priced one names the services its lowest price is read from; an AI one takes its state from AI_SERVICES (`ai`). */
+/** The services the store leads with. First only what can be ordered now, in the owner's order of 2026-12-27: documents (its worked sample and lowest price),
+ *  automation, the Excel dashboard, branch closing; each opens its own page. What is in development (LEAD_SOON: his «Cash-In First» services of 2026-12-26 and
+ *  the CV) stands lower on the same page, with no price, and moves up when it opens. A Power BI dashboard joins once its final check is over (UNDER_CHECK).
+ *  A priced one names the services its lowest price is read from; an AI one takes its state from AI_SERVICES (`ai`). */
 export type LeadService = { id: string; group: ServiceGroupId; from?: readonly string[]; ai?: string; path: string; name: ServiceWords; line: ServiceWords };
 const lead = (id: string, ai: string, line: ServiceWords): LeadService => { const service = aiServiceById(ai)!; return { id, group: "ai", ai, path: aiServicePath(service), name: service.name, line }; };
 export const LEAD_SERVICES: readonly LeadService[] = [
   { id: "documents", group: "data", from: ["DOCS_TO_EXCEL_100", "DOCS_TO_EXCEL"], path: SAMPLE_PATHS.DOCS_TO_EXCEL, name: w("تحويل المستندات إلى Excel", "Documents to Excel", "دستاویزات سے Excel"), line: w("فواتير وسندات ممسوحة تصير جدولاً مطابقاً لمصدره.", "Scanned invoices and notes become a table matched to its source.", "اسکین شدہ انوائس اور رسیدیں ماخذ سے ملا ہوا جدول بنتی ہیں۔") },
   { id: "automation", group: "automation", from: ["APPS_SCRIPT_TASK", "SMALL_AUTOMATION"], path: "/services/automation", name: w("أتمتة مهمة متكررة", "A repeated job, automated", "دہرائے جانے والے کام کی آٹومیشن"), line: w("فواتير مورديك كل أسبوع، ومطابقة الكاشير والبنك كل شهر.", "Your suppliers' invoices each week, and till and bank matched each month.", "سپلائرز کی انوائس ہر ہفتے، اور کاؤنٹر اور بینک کا ملاپ ہر ماہ۔") },
-  { id: "dashboards", group: "dashboards", from: ["POWER_BI_ONE_PAGE", "EXCEL_DASHBOARD", "POWER_BI"], path: SAMPLE_PATHS.EXCEL_DASHBOARD, name: w("لوحة لبياناتك", "A dashboard for your data", "آپ کے ڈیٹا کا ڈیش بورڈ"), line: w("أرقامك في صفحة Power BI أو Excel تُقرأ في دقيقة.", "Your figures on a Power BI or Excel page you read in a minute.", "آپ کے اعداد Power BI یا Excel کے ایک صفحے پر۔") },
+  { id: "dashboards", group: "dashboards", from: ["EXCEL_DASHBOARD"], path: SAMPLE_PATHS.EXCEL_DASHBOARD, name: w("لوحة تفاعلية في Excel", "An interactive Excel dashboard", "Excel میں انٹرایکٹو ڈیش بورڈ"), line: w("أرقامك في صفحة واحدة تُقرأ في دقيقة.", "Your figures on one page you read in a minute.", "آپ کے اعداد ایک صفحے پر، ایک منٹ میں پڑھے جائیں۔") },
+  { id: "branch-closing", group: "automation", from: ["SMALL_AUTOMATION"], path: SAMPLE_PATHS.BRANCH_CLOSING, name: aiServiceById("BRANCH_CLOSING")!.name, line: w("إقفالات فروعك كل ليلة في تقرير واحد.", "Your branches' closings each night, in one report.", "آپ کی شاخوں کی ہر رات کی کلوزنگ، ایک رپورٹ میں۔") },
+];
+export const LEAD_SOON: readonly LeadService[] = [
   lead("ad-videos", "AI_ADS", w("إعلان بمقطع قصير يعرض منتجك وسعره وطريقة طلبه.", "A short clip that shows your product, its price and how to order.", "مختصر کلپ جو آپ کی پروڈکٹ، قیمت اور آرڈر کا طریقہ دکھائے۔")),
   lead("presentations", "PRESENTATIONS", w("عرض مرتب من ملفك، لاجتماع أو دورة أو درس.", "An ordered deck from your file, for a meeting, a course or a lesson.", "آپ کی فائل سے مرتب پریزنٹیشن، میٹنگ، کورس یا سبق کے لیے۔")),
   lead("product-pictures", "PRODUCT_PICTURES", w("صورة منتجك كما هو، بخلفية تصلح للمتجر والإعلان.", "Your product as it is, on a background fit for a store or an ad.", "آپ کی پروڈکٹ جیسی ہے، اسٹور یا اشتہار کے لائق پس منظر پر۔")),
