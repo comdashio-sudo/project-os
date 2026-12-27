@@ -131,6 +131,19 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("a service or
     await db!.execute(sql`DELETE FROM store_prices WHERE sku = 'CV_ONE_LANGUAGE'`);
   });
 
+  it("drizzle/0092: product pictures cost 79 and 249 with VAT at one speed, and the claim review 599 before VAT (owner, 2026-12-27 «اكمل وطور موافق»)", async () => {
+    const one = await create("admin", { sku: "PRODUCT_PICTURE_ONE" });
+    expect([one.netHalalas, one.vatHalalas, one.totalHalalas]).toEqual([6870, 1030, 7900]);
+    const four = await create("admin", { sku: "PRODUCT_PICTURES_FOUR" });
+    expect([four.netHalalas, four.vatHalalas, four.totalHalalas]).toEqual([21652, 3248, 24900]);
+    expect(await code(create("admin", { sku: "PRODUCT_PICTURE_ONE", speed: "urgent" }))).toBe("PROJECT_OS_SERVICE_NO_URGENT");
+    const claim = await create("admin", { sku: "CLAIM_REVIEW" });
+    expect([claim.netHalalas, claim.vatHalalas, claim.totalHalalas]).toEqual([59900, 8985, 68885]);
+    expect((await create("admin", { sku: "CLAIM_REVIEW", speed: "urgent" })).netHalalas).toBe(70900);
+    const db = await getDb();
+    await db!.execute(sql`DELETE FROM store_service_orders WHERE sku IN ('PRODUCT_PICTURE_ONE', 'PRODUCT_PICTURES_FOUR', 'CLAIM_REVIEW')`);
+  });
+
   it("the buyer sees their own order only, and pays exactly its amount; the webhook turns it paid with its invoice, opens no tool, and a repeated notice records nothing", async () => {
     const fixed = await create("admin");
     expect(await code(caller("other").storeCommerce.serviceOrder({ id: fixed.orderId }))).toBe("PROJECT_OS_SERVICE_ORDER_NOT_FOUND");

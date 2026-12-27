@@ -179,6 +179,8 @@ export const REQUIRED_SCHEMA = [
   { migration: "0090_daily_reports_sent", kind: "table", table: "site_daily_reports" },
   // 0091 adds rows, not structure: ready when the last of its eighteen service prices is there
   { migration: "0091_store_service_rows", kind: "price-row", table: "store_prices", column: "VIDEO_AD_THREE" },
+  // 0092 adds the two picture prices and moves one: ready when the last picture price is there
+  { migration: "0092_store_pictures_claim_review", kind: "price-row", table: "store_prices", column: "PRODUCT_PICTURES_FOUR" },
   // 0012 takes UPDATE on the immutable columns away from the application role: applied when the role (the one running this query) can no longer update tenant_id
   { migration: "0012_wo20_column_level_update", kind: "immutable-column-locked", table: "projects", column: "tenant_id" },
 ] as const;

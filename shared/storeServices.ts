@@ -47,7 +47,7 @@ export const STORE_SERVICES: readonly StoreService[] = [
   { id: "DOCS_TO_EXCEL", group: "data", halalas: 55900, days: 3, name: w("تحويل المستندات إلى Excel حتى 500 صف", "Documents to Excel, up to 500 rows", "دستاویزات سے Excel، 500 قطاروں تک") },
   { id: "DATA_CLEANUP", group: "data", halalas: 55900, days: 2, name: w("تنظيف وتوحيد ملف بيانات", "Data file cleaned and standardised", "ڈیٹا فائل کی صفائی اور یکسانیت") },
   { id: "TECHNICAL_TRANSLATION", group: "data", halalas: 55900, days: 3, name: w("ترجمة مستند فني بين العربية والإنجليزية", "Technical document translated, Arabic and English", "تکنیکی دستاویز کا ترجمہ، عربی اور انگریزی") },
-  { id: "CLAIM_REVIEW", group: "cost", halalas: 83900, days: 3, name: w("مراجعة مستخلص مقاول", "Contractor payment claim review", "ٹھیکیدار کے بل کا جائزہ") },
+  { id: "CLAIM_REVIEW", group: "cost", halalas: 59900, days: 3, name: w("مراجعة مستخلص مقاول", "Contractor payment claim review", "ٹھیکیدار کے بل کا جائزہ") },
   { id: "PROJECT_CASHFLOW", group: "cost", halalas: 83900, days: 3, name: w("نموذج التدفق النقدي للمشروع", "Project cash flow forecast", "پروجیکٹ کے نقد بہاؤ کا ماڈل") },
   { id: "RISK_REGISTER", group: "cost", halalas: 69900, days: 3, name: w("سجل المخاطر وخطة الاستجابة", "Risk register and response plan", "خطرات کا رجسٹر اور جوابی منصوبہ") },
   { id: "FEASIBILITY_STUDY", group: "real-estate", halalas: 138900, days: 5, priced: true, name: w("دراسة جدوى مبدئية لمشروع سكني", "Preliminary feasibility study, residential project", "رہائشی پروجیکٹ کی ابتدائی فزیبلٹی اسٹڈی") },
@@ -85,6 +85,9 @@ export const FLAT_PRICES: readonly FlatService[] = [
   { id: "COMPANY_PROFILE", of: "COMPANY_PROFILES", totalHalalas: 34400, days: 4, name: w("ملف تعريفي لشركة، حتى 15 شريحة", "Company profile, up to 15 slides", "کمپنی پروفائل، 15 سلائیڈز تک"), kind: w("ملف تعريفي حتى 15 شريحة", "Company profile, up to 15 slides", "کمپنی پروفائل، 15 سلائیڈز تک") },
   { id: "CV_ONE_LANGUAGE", of: "CV_WRITING", totalHalalas: 7900, days: 2, name: w("سيرة ذاتية بلغة واحدة", "CV in one language", "ایک زبان میں سی وی"), kind: w("بلغة واحدة", "One language", "ایک زبان") },
   { id: "CV_TWO_LANGUAGES", of: "CV_WRITING", totalHalalas: 12900, days: 2, name: w("سيرة ذاتية بالعربية والإنجليزية", "CV in Arabic and English", "عربی اور انگریزی میں سی وی"), kind: w("بالعربية والإنجليزية", "Arabic and English", "عربی اور انگریزی") },
+  // owner, 2026-12-27 «اكمل وطور موافق» to the services thread's prices: 79 for one product's three pictures, 249 for four products' twelve (drizzle/0092)
+  { id: "PRODUCT_PICTURE_ONE", of: "PRODUCT_PICTURES", totalHalalas: 7900, days: 2, name: w("صور منتج واحد للمتجر والإعلان", "Pictures of one product for your store and ads", "اسٹور اور اشتہار کے لیے ایک پروڈکٹ کی تصاویر"), kind: w("منتج واحد، 3 صور", "One product, 3 pictures", "ایک پروڈکٹ، 3 تصاویر") },
+  { id: "PRODUCT_PICTURES_FOUR", of: "PRODUCT_PICTURES", totalHalalas: 24900, days: 3, name: w("صور أربعة منتجات للمتجر والإعلان", "Pictures of four products for your store and ads", "اسٹور اور اشتہار کے لیے چار پروڈکٹس کی تصاویر"), kind: w("أربعة منتجات، 12 صورة", "Four products, 12 pictures", "چار پروڈکٹس، 12 تصاویر") },
 ];
 /** Those a buyer can order today (flatOpen.ts); every list, price and form reads this one, so a closed service's price shows nowhere. */
 export const FLAT_SERVICES: readonly FlatService[] = FLAT_PRICES.filter(service => FLAT_OPEN.includes(service.of));

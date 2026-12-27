@@ -360,6 +360,8 @@ export const UR: Record<string, string> = {
   "Data file cleaned and standardised": "ڈیٹا فائل کی صفائی اور یکسانیت",
   "Technical document translated, Arabic and English": "تکنیکی دستاویز کا ترجمہ، عربی اور انگریزی",
   "Contractor payment claim review": "ٹھیکیدار کے بل کا جائزہ",
+  "Pictures of one product for your store and ads": "اسٹور اور اشتہار کے لیے ایک پروڈکٹ کی تصاویر",
+  "Pictures of four products for your store and ads": "اسٹور اور اشتہار کے لیے چار پروڈکٹس کی تصاویر",
   "Project cash flow forecast": "پروجیکٹ کے نقد بہاؤ کا ماڈل",
   "Risk register and response plan": "خطرات کا رجسٹر اور جوابی منصوبہ",
   "One video ad": "ایک ویڈیو اشتہار",
