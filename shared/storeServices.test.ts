@@ -24,6 +24,7 @@ describe("the done-for-you services (owner, 2026-12-24)", () => {
   it("urgent: the owner's five approved prices exactly, the four others as listed to him, each ending in 9 and never less than 80 SAR more (2026-12-24 «اعتمدها»)", () => {
     expect([419, 559, 839, 1119, 2779].map(price => urgentHalalas(price * 100) / 100)).toEqual([499, 669, 999, 1339, 3329]);
     expect(urgentHalalas(19900)).toBe(27900); // owner, 2026-12-25 «نعم، بالسعرين»
+    expect(urgentHalalas(59900)).toBe(70900); // the claim review's, by the rule (2026-12-27)
     expect([699, 1389, 1669, 2229].map(price => urgentHalalas(price * 100) / 100)).toEqual([839, 1669, 1999, 2669]);
     for (const service of STORE_SERVICES) {
       const more = speedHalalas(service, "urgent") - speedHalalas(service, "normal");
