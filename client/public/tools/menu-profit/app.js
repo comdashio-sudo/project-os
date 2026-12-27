@@ -8,7 +8,7 @@ const P = { slug: 'menu-profit', name: { ar: 'ربح المنيو', en: 'Menu Pr
     ur: ['لاگت کارڈز اور چینل کے حساب سے منافع کی Excel ایکسپورٹ', 'اپنے مینو کے لیے لامحدود ڈشیں', 'کئی مینو محفوظ کریں اور کسی بھی ورژن پر واپس جائیں', 'کچن کے لیے ترکیب کارڈز پرنٹ کریں'] } };
 const OWN_MAX = 5, SAMPLE_MAX = 10;
 // which channels the month's losses are on: delivery only, the dining room only, or both (critic 2026-12-26: a dine-in-only place read «lost on delivery»)
-const lossHead = (ls) => { const dine = ls.filter((l) => l.kind === 'dine').length; return !ls.length || !dine ? 'kLoss' : dine === ls.length ? 'kLossDine' : 'kLossAll'; };
+const lossHead = (ls) => ({ delivery: 'kLoss', dine: 'kLossDine', both: 'kLossAll' })[E.lossWhere(ls)];
 const D = {
   ar: {
     eyebrow: 'تكلفة الوجبة وتسعير المنيو', h1: 'كم يربح البرجر فعلاً… <em>في الصالة وعلى كل تطبيق توصيل؟</em>',
