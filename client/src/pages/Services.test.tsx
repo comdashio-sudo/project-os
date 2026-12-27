@@ -7,7 +7,7 @@ import { SERVICE_WAYS, wayTool } from "@shared/storeServiceWays";
 import { DELIVERIES } from "@shared/storeDeliveries";
 // the services at one price before any opens (shared/flatOpen.ts); ServiceFlat.test.tsx holds them open, so opening one changes no test
 vi.mock("@shared/flatOpen", () => ({ FLAT_OPEN: [] }));
-import { AI_SERVICES, aiServicePath, LEAD_SERVICES, LEAD_SOON, SERVICE_GROUPS, STORE_SERVICES, serviceAnchor, servicePath, servicesOf } from "@shared/storeServices";
+import { AI_SERVICES, aiServicePath, LEAD_SERVICES, LEAD_SOON, SERVICE_GROUPS, STORE_SERVICES, serviceAnchor, servicePath, servicesOf, underCheck } from "@shared/storeServices";
 
 const state = vi.hoisted(() => ({ language: "ar" as "ar" | "en" | "ur", group: undefined as string | undefined, items: [] as unknown[], mutate: vi.fn(), isSuccess: false, error: null as null | { message: string } }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: state.language, isArabic: state.language === "ar" }) }));
@@ -33,8 +33,9 @@ describe("the price stands right under the title of every page a service is orde
     expect(top.textContent).toContain(lowest.name.ar);
     const total = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2 }).format((lowest.halalas * 1.15) / 100);
     expect(top.querySelector('[data-speed="normal"] b')?.textContent).toContain(total);
-    expect(top.querySelectorAll(".sv-speeds em")).toHaveLength(2);
-    expect(top.textContent).toMatch(/من وصول دفعك وملفاتك/);
+    // the days and when they start; a service under its final check has none, and says its quote confirms the price
+    expect(top.querySelectorAll(".sv-speeds em")).toHaveLength(underCheck(lowest.id) ? 0 : 2);
+    expect(top.textContent).toMatch(underCheck(lowest.id) ? /عرض مكتوب مع الموعد قبل أن تدفع/ : /من وصول دفعك وملفاتك/);
     expect(container.querySelector("[data-order-how]")?.textContent).toContain("بالبريد خلال يوم عمل");
   });
 });
@@ -87,9 +88,10 @@ describe("the services on the store's front (owner, 2026-12-24 «جهّز قسم
     const rows = Array.from(container.querySelectorAll("a[data-service]"));
     expect(rows.map(row => row.getAttribute("href"))).toEqual(SERVICE_GROUPS.flatMap(group => servicesOf(group.id).map(servicePath)));
     const check = container.querySelector('a[data-service="SCHEDULE_CHECK"]')?.textContent ?? "";
-    expect(check).toContain("419"); expect(check).toContain("481.85"); expect(check).toContain("يومان (2) من أيام العمل");
+    expect(check).toContain("419"); expect(check).toContain("481.85"); expect(check).not.toContain("عمل"); // under its final check: the price, no days
+    expect(container.querySelector('a[data-service="DOCS_TO_EXCEL_100"]')?.textContent).toContain("يومان (2) من أيام العمل");
     const urgent = container.querySelector('a[data-service="SCHEDULE_CHECK"] [data-speed="urgent"]')?.textContent ?? "";
-    for (const part of ["مستعجل", "499", "573.85", "يوم عمل واحد"]) expect(urgent).toContain(part);
+    for (const part of ["مستعجل", "499", "573.85"]) expect(urgent).toContain(part);
     // the AI services: a state, never a price
     const ai = Array.from(container.querySelectorAll("a[data-ai-service]"));
     expect(ai.map(row => row.getAttribute("href"))).toEqual(AI_SERVICES.map(aiServicePath));
@@ -129,10 +131,11 @@ describe("a service under its final check (owner, 2026-12-26: planning and Power
       state.group = group;
       const { container } = render(<Services />);
       const card = (id: string) => container.querySelector(`[data-service-item="${id}"]`) as HTMLElement;
-      for (const id of checked) { expect(card(id).textContent, id).toMatch(/في الفحص الأخير.*ولا تدفع شيئاً قبل ذلك.*ريال.*اطلب عرض سعر/); }
+      for (const id of checked) { expect(card(id).textContent, id).toMatch(/في الفحص الأخير.*ولا تدفع شيئاً قبل ذلك.*ريال.*عرض مكتوب مع الموعد.*اطلب عرض سعر/); expect(card(id).querySelector(".sv-buy em"), id).toBeNull(); }
       if (clear) { expect(card(clear).textContent).not.toContain("الفحص الأخير"); expect(card(clear).textContent).toContain("اطلب هذه الخدمة"); }
       fireEvent.click(card(checked[0]).querySelector('[data-cta="order-this"]')!);
       expect(container.querySelector('[data-order="form"] [data-under-check]')).not.toBeNull();
+      expect(container.querySelector('[data-order="form"] .sv-chosen')?.textContent).toMatch(/ريال/); expect(container.querySelector('[data-order="form"] .sv-chosen')?.textContent).not.toMatch(/عمل/);
       cleanup();
     }
   });

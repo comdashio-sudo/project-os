@@ -22,11 +22,11 @@ export function useServiceRows(): NonNullable<Rows> {
 }
 
 /** One speed of a service: its name, the total to pay with VAT as the large figure and the price before it beside it (26 Dec 2026: the buyer pays the total, so it
- *  is the figure they read first), and its working days. */
+ *  is the figure they read first), and its working days. A service under its final check keeps its price and shows no days: its written quote gives them (coordinator, 2026-12-27). */
 export function SpeedFigures({ service, speed, rows }: { service: StoreService; speed: ServiceSpeed; rows: NonNullable<Rows> }) {
   const { language } = useLanguage();
   const t = serviceWords(language), halalas = speedHalalas(service, speed, rows);
-  return <><i>{t.speeds[speed]}</i><b>{storeMoney(halalas + storeVat(halalas), language)}</b><small>{withVatAndBefore(halalas, language)}</small><em>{workingDays(speedDays(service, speed), language)}</em></>;
+  return <><i>{t.speeds[speed]}</i><b>{storeMoney(halalas + storeVat(halalas), language)}</b><small>{withVatAndBefore(halalas, language)}</small>{underCheck(service.id) ? null : <em>{workingDays(speedDays(service, speed), language)}</em>}</>;
 }
 /** The two speeds side by side, to read, on the front's list: the total with VAT, then the price before it. The service's own page has them to choose from
  *  (SpeedChoice.tsx). */
@@ -35,7 +35,7 @@ export function ServiceSpeeds({ service, rows }: { service: StoreService; rows: 
   const t = serviceWords(language);
   return <span className="sv-speeds" data-service-price={service.id}>{SERVICE_SPEEDS.map(speed => {
     const halalas = speedHalalas(service, speed, rows);
-    return <span key={speed} data-speed={speed}><span className="sv-speed-hd"><i>{t.speeds[speed]}</i><em>{workingDays(speedDays(service, speed), language)}</em></span><b>{storeMoney(halalas + storeVat(halalas), language)}</b><small>{withVatAndBefore(halalas, language)}</small></span>;
+    return <span key={speed} data-speed={speed}><span className="sv-speed-hd"><i>{t.speeds[speed]}</i>{underCheck(service.id) ? null : <em>{workingDays(speedDays(service, speed), language)}</em>}</span><b>{storeMoney(halalas + storeVat(halalas), language)}</b><small>{withVatAndBefore(halalas, language)}</small></span>;
   })}</span>;
 }
 export function StateBadge({ state }: { state: AiState }) {
