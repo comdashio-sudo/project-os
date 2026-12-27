@@ -383,7 +383,7 @@ function apSendSelfTest() {
 // Everything here is synchronous and talks to the outside only through `env` (see gas-adapter.js for Google Apps Script, and the
 // fake in test/fake-gas.mjs). The same file runs inside the customer's own Google account and in the tests.
 
-var AP_VERSION = "0.6.4";
+var AP_VERSION = "0.6.5";
 
 // Owner, 2026-12-21: every product in Arabic AND English. The customer picks the language once (AP_LANG, «ar» or «en», set by apSetLanguage or at
 // build time); the tab names, the headings, the statuses, the alerts, the reply draft and every message a person reads follow it.
@@ -449,6 +449,8 @@ var AP_I18N = {
       hello: "السلام عليكم،", introReport: function (refs) { return "استلمنا " + refs + "، وقبل اعتماده نرجو مراجعة الملاحظات التالية:"; },
       introGeneric: "استلمنا رسالتكم، وقبل اعتماد البيانات نرجو مراجعة الملاحظات التالية:", closing: "نرجو إرسال النسخة المصححة أو تأكيد الأرقام، وشكراً لكم.",
       folderWir: "طلبات فحص", folderClaims: "مستخلصات", tplInvoice: "فاتورة ضريبية", tplWir: "طلب فحص", tplClaim: "مستخلص",
+      printedAs: function (x) { return "الرقم كما كُتب في الملف: " + x; },
+      dupNotCounted: function (a, b, c) { return "مكررة: لم تُحسب مبالغها في مجموع السجل. في الملف: قبل الضريبة " + a + "، الضريبة " + b + "، الإجمالي " + c; },
       folderDaily: "تقارير يومية", folderInvoices: "فواتير", folderOther: "ملفات أخرى", folderNoProject: "عام",
       board: ["آخر تحديث", "ملفات وصلت اليوم", "منها مقروءة سليمة", "منها فيها أخطاء أو تحذيرات", "منها نسخ مكررة (لم تُكتب بياناتها)", "مسودات رد جاهزة اليوم (لم تُرسل)", "كل الملفات منذ البدء", "ما يحتاجك الآن"],
       needsYou: function (n) { return n ? n + " ملف فيه أخطاء: راجع «التنبيهات» والمسودات في Gmail" : "لا شيء: كل ملفات اليوم سليمة"; },
@@ -509,6 +511,8 @@ var AP_I18N = {
       hello: "Hello,", introReport: function (refs) { return "We received " + refs + ". Before we approve it, please review the following:"; },
       introGeneric: "We received your message. Before we approve the data, please review the following:", closing: "Please send a corrected copy or confirm the figures. Thank you.",
       folderWir: "Inspection requests", folderClaims: "Payment claims", tplInvoice: "Tax invoice", tplWir: "Inspection request", tplClaim: "Payment claim",
+      printedAs: function (x) { return "Number as printed in the file: " + x; },
+      dupNotCounted: function (a, b, c) { return "Duplicate: its amounts are left out of the register total. In the file: subtotal " + a + ", VAT " + b + ", total " + c; },
       folderDaily: "Daily reports", folderInvoices: "Invoices", folderOther: "Other files", folderNoProject: "General",
       board: ["Last updated", "Files received today", "Read clean", "With errors or warnings", "Copies of earlier files (data not written)", "Reply drafts ready today (not sent)", "All files since the start", "What needs you now"],
       needsYou: function (n) { return n ? n + " file(s) with errors: check \"Alerts\" and the drafts in Gmail" : "Nothing: all of today's files are clean"; },
@@ -656,19 +660,26 @@ var AP_MAX_BYTES = 10 * 1024 * 1024;
 function apText_(v) { return v == null ? "" : String(v); }
 /** A value Sheets must keep as text (leading zeros, ids, hashes): written with a leading apostrophe. */
 function apKeep_(v) { return v == null || v === "" ? "" : "'" + String(v); }
+/** Arabic-Indic and Persian digits to Latin, and ٬ ٫ between digits to , . — so the sheet's own search, filter and sort find «١٠٠٣» as 1003. */
+function apLatinDigits_(v) {
+  return String(v).replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); }).replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06f0); })
+    .replace(/(\d)٬(?=\d)/g, "$1,").replace(/(\d)٫(?=\d)/g, "$1.");
+}
 function apNum_(v) { var n = ZDE.num(v); return n == null ? apText_(v) : n; }
 
 /** The keys already in the ledger: "messageId|sha256" (this file in this message) and "sha256" (this file in any message). */
 function apLedger_(inboxRows) {
-  var byMessage = {}, byFile = {};
+  var byMessage = {}, byFile = {}, tplByFile = {};
   for (var i = 0; i < inboxRows.length; i++) {
     var r = inboxRows[i], id = String(r[1] || "").replace(/^'/, ""), sha = String(r[6] || "").replace(/^'/, "");
     if (!id) continue;
     byMessage[id + "|" + sha] = true;
     // the first copy's Drive link, so a repeat points to it instead of filing a second copy
     if (sha && sha !== "-" && !byFile[sha]) byFile[sha] = String(r[11] || "") || true;
+    // and its kind as first read, so the repeat's row names it the same (the local reader alone took an invoice copy for a daily report)
+    if (sha && sha !== "-" && !tplByFile[sha] && r[7]) tplByFile[sha] = String(r[7]);
   }
-  return { byMessage: byMessage, byFile: byFile };
+  return { byMessage: byMessage, byFile: byFile, tplByFile: tplByFile };
 }
 
 /** Reads and checks one attachment. Never throws: unreadable or unsupported files come back as an issue. */
@@ -762,7 +773,8 @@ function apRun(env, cfg) {
       // step 3: a Word file the local reader does not know, or a PDF, goes to the one DASHIO engine (when it is set up); its kinds fill the registers
       var engine = null, engineKind = null;
       if (!sameFile && env.engineRead && apUsesEngine_(a.name, analyzed)) {
-        var tried = env.engineRead(a.name, bytes, function () { var h = []; for (var kind in AP_REGISTERS) h = h.concat(apHistory_(kind, env.readTab(AP_REGISTERS[kind]))); return h.slice(-500); });
+        // the history holds this message's own rows too: the same invoice twice in one email (a PDF and a Word copy, written together after the message) is a duplicate
+        var tried = env.engineRead(a.name, bytes, function () { var h = []; for (var kind in AP_REGISTERS) h = h.concat(apHistory_(kind, env.readTab(AP_REGISTERS[kind]).concat(data[AP_REGISTERS[kind]] || []))); return h.slice(-500); });
         if (tried && tried.answer && tried.answer.read && AP_REGISTERS[tried.answer.kind]) { engine = tried.answer; engineKind = engine.kind; }
         else if (tried && tried.error) analyzed.issues = analyzed.issues.concat([{ severity: "warn", code: "ENGINE_UNAVAILABLE", section: "file", line: null, detail: tried.error }]);
       }
@@ -775,6 +787,8 @@ function apRun(env, cfg) {
       var warnCount = an.issues.length - errCount;
       var status = an.status === "READ" || an.status === "ENGINE" ? (errCount ? AP_T.readErrors : warnCount ? AP_T.readWarnings : AP_T.readClean) : an.status === "SAME_FILE" ? AP_T.duplicate : apIssueText_(an.issues[0]);
       var tplName = { dailyReport: AP_T.tplDaily, invoices: AP_T.tplInvoices, invoice: AP_T.tplInvoice, inspectionRequest: AP_T.tplWir, paymentClaim: AP_T.tplClaim }[an.template] || "";
+      if (sameFile && ledger.tplByFile[sha] !== undefined) tplName = ledger.tplByFile[sha];
+      else if (!sameFile && sha && !(sha in ledger.tplByFile)) ledger.tplByFile[sha] = tplName;
       inbox.push([now, apKeep_(m.id), m.from, m.subject, when, a.name, apKeep_(sha), tplName, status, errCount, warnCount, saved.url, m.link || "", ""]);
       for (var ii = 0; ii < an.issues.length; ii++) {
         var is = an.issues[ii];
@@ -785,8 +799,19 @@ function apRun(env, cfg) {
       if (engine) {
         var regTab = AP_REGISTERS[engineKind];
         if (!data[regTab]) data[regTab] = [];
-        var regRow = apRegisterFields_(regTab).map(function (k) { var v = engine.fields ? engine.fields[k] : null; return v == null ? "" : typeof v === "number" ? v : apKeep_(v); });
-        data[regTab].push(regRow.concat([(engine.document && engine.document.needsReview) || 0, an.issues.map(apIssueText_).join(" | "), saved.url, apKeep_(m.id), engine.engine || ""]));
+        var printed = {};
+        var regRow = apRegisterFields_(regTab).map(function (k) { var v = engine.fields ? engine.fields[k] : null; if (v == null) return ""; if (typeof v === "number") return v; var l = apLatinDigits_(v); if (l !== String(v)) printed[k] = String(v); return apKeep_(l); });
+        var regAlerts = an.issues.map(apIssueText_);
+        // the number as printed stays readable next to it, in the row's alerts
+        var firstKey = apRegisterFields_(regTab)[0];
+        if (printed[firstKey]) regAlerts.push(AP_T.printedAs(printed[firstKey]));
+        // an invoice the register already holds (same number and seller) keeps its row and its alert, but its amounts move into the alert, so a
+        // total of the register's money columns counts that invoice once (owner's yes, 2026-12-26: 459,000 had been summed for 344,000)
+        if (engineKind === "invoice" && (engine.history || []).some(function (h) { return h.code === "DUPLICATE_INVOICE"; })) {
+          var keys = apRegisterFields_(regTab), money = ["subtotal", "vat", "total"].map(function (k) { var i = keys.indexOf(k), v = regRow[i]; regRow[i] = ""; return v === "" ? "—" : String(v).replace(/^'/, ""); });
+          regAlerts.push(AP_T.dupNotCounted(money[0], money[1], money[2]));
+        }
+        data[regTab].push(regRow.concat([(engine.document && engine.document.needsReview) || 0, regAlerts.join(" | "), saved.url, apKeep_(m.id), engine.engine || ""]));
         ledger.byFile[sha] = saved.url || true;
       }
       if (an.status === "READ") {
