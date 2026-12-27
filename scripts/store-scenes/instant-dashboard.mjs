@@ -128,7 +128,12 @@ export function instantDashboardScene(root = ".") {
       partial: o.partial ? { ym: o.partial.ym, label: E.monthLabel(o.partial.ym, lang), day: o.partial.day } : null,
     };
   };
-  return { ar: one("ar"), en: one("en") };
+  // the tool's own words for the rows of its two example files, the messy one drawn here and the tidy one it opens with: the store and the tool say one number
+  const account = lang => {
+    const [messy, tidy] = [E.messy(lang), E.sample(lang)].map(aoa => E.ledgerText(dashboard(aoa, lang).u, lang));
+    return { messy: messy.line, left: messy.groups.map(group => group.title).join(" · "), tidy: tidy.line };
+  };
+  return { ar: one("ar"), en: one("en"), account: { ar: account("ar"), en: account("en"), ur: account("ur") } };
 }
 
 const banner = "// Written by scripts/store-scenes/instant-dashboard.mjs from the Instant Dashboard tool's own sample and engine: do not edit by hand (instantDashboardScene.test.ts).\n";

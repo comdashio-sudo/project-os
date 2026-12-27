@@ -9,7 +9,9 @@ describe("the store's commercial words", () => {
     for (const pitch of STORE_PITCHES) {
       for (const words of [pitch.outcome, pitch.problem, pitch.solution, ...pitch.outputs, ...pitch.how]) { expect(words.ar.trim(), pitch.id).not.toBe(""); expect(words.en.trim(), pitch.id).not.toBe(""); }
       // a product for a person (the individuals' section) has no business role or sector; its page says who it is for (shared/storeTryouts.test.ts)
-      expect(pitch.needs.length && (pitch.needs.includes("careers") || (pitch.roles.length && pitch.sectors.length)), pitch.id).toBeTruthy();
+      // a teacher has none of the store's business roles or trades: the page says who it is for in words
+      const forTeachers = ["EXAM_BUILDER", "TEACHER_KIT"];
+      expect(pitch.needs.length && (pitch.needs.includes("careers") || forTeachers.includes(pitch.id) || (pitch.roles.length && pitch.sectors.length)), pitch.id).toBeTruthy();
       expect(pitch.outputs.length, pitch.id).toBeGreaterThan(0);
     }
   });

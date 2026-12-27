@@ -30,9 +30,17 @@ const BUYER_ADDRESS = "<cac:PostalAddress><cbc:StreetName>Prince Sultan Street</
 const vatNo = () => `3${Array.from({ length: 13 }, () => int(0, 9)).join("")}3`;
 
 /** For a month: the same seller over several invoices, its own counter, the buyer's VAT number, a credit note against an invoice. */
-export type ZatcaOptions = { seller?: string; sellerVat?: string; buyerVat?: string; icv?: number; id?: string; credit?: string };
+export type ZatcaOptions = { seller?: string; sellerVat?: string; buyerVat?: string; icv?: number; id?: string; credit?: string;
+  /** every standard-rated line, its breakdown and the document allowance at this rate, all consistent (a rate off 15% with nothing else wrong) */
+  rateS?: number;
+  /** a prepaid amount in halalas deducted from the payable, with no prepayment lines (BR-KSA-73), at most half the total */
+  prepaid?: number;
+  /** the issue date (YYYY-MM-DD), so a supplier's dates can run with its counter; drawn in November 2026 otherwise */
+  date?: string;
+  /** a standard tax invoice, never a simplified one */
+  standard?: boolean };
 export function zatcaInvoice(fault: string | null, seq: number, opts: ZatcaOptions = {}): ZatcaDoc {
-  const standard = rnd() < 0.8;
+  const drawnStandard = rnd() < 0.8; const standard = opts.standard ?? drawnStandard;
   const seller = opts.seller ?? pick(["شركة المثال للخرسانة", "Example Steel Trading", "مؤسسة العينة للتوريدات", "Sample Pipes Co."]);
   const drawnVat = vatNo(); const sellerVat = opts.sellerVat ?? drawnVat;
   const id = opts.id ?? `INV-${String(seq).padStart(5, "0")}`;
@@ -51,7 +59,7 @@ export function zatcaInvoice(fault: string | null, seq: number, opts: ZatcaOptio
     let netH = grossH - allowH;
     if (fault === "lineNet" && i === 0) netH += pick([1, 100, 1000]);
     const cat = rnd() < 0.8 ? "S" : pick(["Z", "E"] as const);
-    lines.push({ qtyC, priceH, base, allowH, netH, cat, rate: cat === "S" ? 15 : 0, name: pick(["خرسانة جاهزة C40", "حديد تسليح 16 مم", "Pipe 110 mm", "Pump hire", "نقل ومعدات"]) });
+    lines.push({ qtyC, priceH, base, allowH, netH, cat, rate: cat === "S" ? (opts.rateS ?? 15) : 0, name: pick(["خرسانة جاهزة C40", "حديد تسليح 16 مم", "Pipe 110 mm", "Pump hire", "نقل ومعدات"]) });
   }
   // a document allowance now and then (a discount on the standard-rated lines), as an amount or a base × percentage
   const allowKind = rnd() < 0.35 ? pick(["amount", "rate"]) : null;
@@ -75,9 +83,9 @@ export function zatcaInvoice(fault: string | null, seq: number, opts: ZatcaOptio
   if (fault === "lineLeftOut") beforeVatH = linesSumH - allowTotalH;
   let vatTotalH = subs.reduce((a, s) => a + s.vatH, 0); if (fault === "vatTotal") vatTotalH += 100;
   let totalH = beforeVatH + vatTotalH; if (fault === "total") totalH += pick([1, 100]);
-  const prepaidH = 0; let payableH = totalH - prepaidH; if (fault === "payable") payableH += 100;
+  const prepaidH = opts.prepaid ? Math.min(opts.prepaid, Math.floor(totalH / 2)) : 0; let payableH = totalH - prepaidH; if (fault === "payable") payableH += 100;
   // November 2026: an issue date is never later than the day it is checked (BR-KSA-04)
-  const date = `2026-11-${String(int(1, 28)).padStart(2, "0")}`;
+  const drawnDate = `2026-11-${String(int(1, 28)).padStart(2, "0")}`; const date = opts.date ?? drawnDate;
   const qr = tlv([[1, seller], [2, sellerVat], [3, `${date}T10:${String(int(10, 59))}:00`], [4, hal(fault === "qrTotal" ? totalH + 100 : totalH)], [5, hal(fault === "qrVat" ? vatTotalH + 100 : vatTotalH)], [6, "aGFzaA=="]]);
   const shownVat = fault === "sellerVat" ? sellerVat.slice(0, 14) : sellerVat;
   const lineXml = lines.map((l, i) => {
@@ -98,7 +106,7 @@ export function zatcaInvoice(fault: string | null, seq: number, opts: ZatcaOptio
     <cbc:MultiplierFactorNumeric>${pct}</cbc:MultiplierFactorNumeric>` : ""}
     <cbc:Amount currencyID="SAR">${hal(docAllowH)}</cbc:Amount>${allowKind === "rate" ? `
     <cbc:BaseAmount currencyID="SAR">${hal(fault === "allowanceBase" ? sBase + 10000 : sBase)}</cbc:BaseAmount>` : ""}
-    <cac:TaxCategory><cbc:ID>S</cbc:ID><cbc:Percent>15.00</cbc:Percent><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:TaxCategory>
+    <cac:TaxCategory><cbc:ID>S</cbc:ID><cbc:Percent>${(opts.rateS ?? 15).toFixed(2)}</cbc:Percent><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:TaxCategory>
   </cac:AllowanceCharge>` : "";
   const subXml = fault === "noBreakdown" && subs.length > 1 ? subs.slice(1) : subs;
   const xml = `<?xml version="1.0" encoding="UTF-8"?>

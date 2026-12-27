@@ -8,6 +8,7 @@ import { Link } from "wouter";
 import { buildOffers, offerPath, shownInStore, type Offer } from "./offers";
 import { RESTORE_FLAG, backHref, placeFor } from "./storeNav";
 import { sectionOf, shownSections } from "./storeSections";
+import { WayBack, WayHome } from "./StoreWay";
 import "./storeNav.css";
 
 const TEXTS = {
@@ -17,7 +18,6 @@ const TEXTS = {
 };
 // the store front's nine sections, with the front's names, in its order (storeSections.ts): the bar and the front cannot name them differently
 const title = (id: StoreCategory, lang: CatalogLanguage) => { const one = STORE_CATEGORIES.find(category => category.id === id)!; return one.title[lang] || one.title.ar; };
-const ARROW = <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M7 4l5 5-5 5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 
 /** Owner 2026-12-23 («لا يوجد رجوع للقائمة بشكل جميل عند الدخول الى المنتج ولم اعرف كيف اعود للقائمة الرئيسية او الى الاقسام»، «اريد ابداع»): on an offer page
  *  the way back sits in the sticky header, seen without scrolling and kept while scrolling. «كل الحلول» returns to the list where the buyer left it (its
@@ -44,10 +44,10 @@ export function StoreNav({ section, product }: { section: StoreCategory | null; 
   );
   return (
     <nav className="sl-nav" aria-label={t.sections}><div className="sl-nav-in">
-      <Link href={back} className="sl-back" data-cta="back-to-store" onClick={keep}>
-        {ARROW}<span>{t.back}</span>{from ? <small data-from={from}>{title(from, lang)}</small> : null}
-      </Link>
-      {product ? <Link href={product} className="sl-prod" data-cta="back-to-product">{t.product}</Link> : null}
+      {/* owner 2026-12-26: the same «رجوع» and «الرئيسية» as every store page (StoreWay.tsx). On an offer page «رجوع» returns to the list where the buyer
+          left it, and names that section; on a try page it returns to the product's page. */}
+      {product ? <WayBack href={product} where={t.product} cta="back-to-product" /> : <WayBack href={back} where={from ? title(from, lang) : t.back} onClick={keep} cta="back-to-store" />}
+      <WayHome />
       <ul className="sl-nav-sections">{shown.map(one => <li key={one.id}>{link(one)}</li>)}</ul>
       <details className="sl-nav-pick">
         <summary>{t.pick}{section && section !== from ? <b>{title(section, lang)}</b> : null}</summary>

@@ -30,14 +30,14 @@ export const STORE_CATEGORIES: readonly { id: StoreCategory; title: W; items: re
   },
   {
     id: "learning", title: { ar: "التعليم والوظائف", en: "Learning and jobs", ur: "تعلیم اور ملازمت" },
-    items: ["EXAM_BUILDER", "TEACHER_KIT", "CV_STUDIO", "INTERVIEW_SIMULATOR", "ENGLISH_COACH"],
+    items: ["EXAM_BUILDER", "TEACHER_KIT", "CV_STUDIO", "CV_WRITING", "INTERVIEW_SIMULATOR", "ENGLISH_COACH"],
     words: ["معلم", "معلمة", "مدرسة", "طالب", "اختبار", "امتحان", "تعليم", "سيرة ذاتية", "سيرة", "cv", "وظيفة", "مقابلة", "انجليزي", "إنجليزي", "teacher", "school", "exam", "test", "resume", "job", "interview", "english",
       "استاد", "امتحان", "سی وی", "نوکری", "انٹرویو", "انگریزی"],
   },
   {
     id: "design", title: { ar: "التصميم والمحتوى", en: "Design and content", ur: "ڈیزائن اور مواد" },
-    items: ["AI_ADS", "VIEWER_3D"],
-    words: ["تصميم", "محتوى", "فيديو", "إعلان", "اعلان", "ثلاثي الأبعاد", "3d", "design", "content", "video", "ad", "ads", "ڈیزائن", "ویڈیو", "اشتہار"],
+    items: ["AI_ADS", "PRESENTATIONS", "PRODUCT_PICTURES", "VIEWER_3D"],
+    words: ["تصميم", "بوربوينت", "باوربوينت", "powerpoint", "شرائح", "صور منتجات", "پاورپوائنٹ", "محتوى", "فيديو", "إعلان", "اعلان", "ثلاثي الأبعاد", "3d", "design", "content", "video", "ad", "ads", "ڈیزائن", "ویڈیو", "اشتہار"],
   },
   {
     id: "engineering", title: { ar: "الهندسة والمشاريع", en: "Engineering and projects", ur: "انجینئرنگ اور منصوبے" },

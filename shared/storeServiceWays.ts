@@ -2,7 +2,7 @@
 // tool yourself, we do it for you, or we automate it. Words only: no new price and no bundle. What the first way promises follows the tool's real state
 // (shared/storeCatalog.ts ownFileOpen), so opening a tool changes the sentence here with nothing else to edit. The third way is the service «one workflow
 // automated» with its own price; a service whose result does not repeat (a feasibility study) has no third way.
-import { DASHIO_TOOLS, ownFileOpen, toolSlug } from "./storeCatalog";
+import { DASHIO_TOOLS, ownFileOpen, pageGate, toolSlug } from "./storeCatalog";
 import type { ServiceWords } from "./storeServices";
 
 const w = (ar: string, en: string, ur: string): ServiceWords => ({ ar, en, ur });
@@ -23,4 +23,5 @@ export const SERVICE_WAYS: Readonly<Record<string, ServiceWay>> = {
 };
 /** The service that does the third way. */
 export const AUTO_SERVICE = "SMALL_AUTOMATION";
-export const wayTool = (id: string) => { const item = DASHIO_TOOLS.find(tool => tool.id === id)!; return { name: item.name, path: `/products/${toolSlug(id)}`, own: ownFileOpen(id) }; };
+/** `xml`: the tool's own reader is closed, and its page opens the free check of a month's e-invoices (XML) on the buyer's own files instead (PAGE_GATE): the way says that, and that paper is not read. */
+export const wayTool = (id: string) => { const item = DASHIO_TOOLS.find(tool => tool.id === id)!; return { name: item.name, path: `/products/${toolSlug(id)}`, own: ownFileOpen(id), xml: !ownFileOpen(id) && pageGate(id) === "ZDE_XML" }; };

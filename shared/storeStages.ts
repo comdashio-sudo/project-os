@@ -120,10 +120,10 @@ export const STAGES: Readonly<Record<string, StageSpec>> = {
   },
   FOLLOW_UP_MANAGER: {
     kind: "ledger", look: "alerts", label: w("مثال متحرك: قائمة عملاء تتحول إلى متابعات اليوم", "Moving example: a customer list becomes today's follow-ups"),
-    paper: { title: w("دفتر العملاء", "The customer book"), meta: MADE_UP, lines: [{ label: w("عملاء مفتوحون", "Open customers"), value: "12" }, { label: w("قيمتهم", "What they are worth"), value: "180,400" }, { label: w("من أكلم اليوم؟", "Who do I call today?"), value: "?" }] },
-    title: w("متابعات اليوم", "Today's follow-ups"), status: [w("يحسب دور كل عميل", "Working out who is due"), w("يرتّب الأهم أولاً", "Putting what matters first"), w("القائمة جاهزة", "The list is ready")],
-    rows: [{ label: w("رسائل اليوم", "Messages today"), value: "5", tone: "ok" }, { label: w("متابعات تأخرت", "Follow-ups running late"), value: "4", tone: "bad" }, { label: w("قيمة المتأخر", "Worth of the late ones"), value: "59,400", tone: "warn" }],
-    verdict: { tone: "ok", text: w("ابدأ بمن حدّد لك هذا اليوم، ثم بالأكبر قيمة.", "Start with whoever named today, then the largest amount.") },
+    paper: { title: w("من سألوا ولم يشتروا", "They asked and did not buy"), meta: MADE_UP, lines: [{ label: w("عملاء مفتوحون", "Open customers"), value: "11" }, { label: w("قيمتهم", "What they are worth"), value: "258,600" }, { label: w("من أراسل اليوم؟", "Who do I write to today?"), value: "?" }] },
+    title: w("متابعات اليوم", "Today's follow-ups"), status: [w("يحسب دور كل عميل", "Working out who is due"), w("يقدّم من ينتظر ردك", "Putting first who waits for you"), w("القائمة جاهزة", "The list is ready")],
+    rows: [{ label: w("على قائمة اليوم", "On today's list"), value: "8", tone: "ok" }, { label: w("ينتظرون ردك أنت", "Waiting for your answer"), value: "3", tone: "warn" }, { label: w("بلغ حدّ الرسائل: توقف", "At the message limit: stop"), value: "1", tone: "bad" }],
+    verdict: { tone: "ok", text: w("ابدأ بمن ينتظر ردك، ثم بمن طال انتظاره.", "Start with whoever waits for your answer, then whoever has waited longest.") },
   },
   RECRUITMENT_ASSISTANT: {
     kind: "bars", label: w("مثال متحرك: متقدمون يُرتبون بحسب الشروط", "Moving example: applicants ranked by the needs"),
@@ -136,14 +136,14 @@ export const STAGES: Readonly<Record<string, StageSpec>> = {
     kind: "ledger", look: "figures", label: w("مثال متحرك: سيرة تُقارن بوظيفة", "Moving example: a CV compared with a job"),
     paper: { title: w("سيرة محاسب", "An accountant's CV"), meta: MADE_UP, lines: [{ label: w("وظائف سابقة", "Past jobs"), value: "3" }, { label: w("إنجازات مكتوبة", "Achievements written"), value: "7" }, { label: w("هل تناسب «محلل مالي»؟", "Does it suit “financial analyst”?"), value: "?" }] },
     title: w("السيرة أمام الوظيفة", "The CV against the job"), status: [w("يقرأ المطالب", "Reading the needs"), w("يرتّب السطور", "Ordering the lines"), w("النتيجة جاهزة", "The result is ready")],
-    rows: [{ label: w("مطالب تثبتها السيرة", "Needs the CV proves"), value: "2", tone: "ok" }, { label: w("مذكورة بلا دليل", "Listed with no proof"), value: "2", tone: "warn" }, { label: w("ليست في السيرة", "Not in the CV"), value: "1", tone: "bad" }],
+    rows: [{ label: w("مطالب أكّد أن سيرته تثبتها", "Needs they confirmed their CV proves"), value: "2", tone: "ok" }, { label: w("مذكورة بلا دليل", "Listed with no proof"), value: "2", tone: "warn" }, { label: w("ليست في السيرة", "Not in the CV"), value: "1", tone: "bad" }],
     verdict: { tone: "warn", text: w("ينقصها مطلب أساسي واحد: لا نكتبه عنك، بل نخبرك به.", "One main need is missing: we do not write it for you, we tell you.") },
   },
   EXAM_BUILDER: {
     kind: "ledger", look: "stamp", label: w("مثال متحرك: خطة اختبار تتحول إلى ثلاثة نماذج", "Moving example: an exam plan becomes three versions"),
-    paper: { title: w("خطة الاختبار", "The exam plan"), meta: MADE_UP, lines: [{ label: w("أسئلة", "Questions"), value: "11" }, { label: w("مواضيع", "Topics"), value: "4" }, { label: w("نماذج مختلفة؟", "Different versions?"), value: "?" }] },
+    paper: { title: w("خطة الاختبار", "The exam plan"), meta: MADE_UP, lines: [{ label: w("أسئلة", "Questions"), value: "12" }, { label: w("دروس الكتاب", "Lessons in the book"), value: "66" }, { label: w("نماذج مختلفة؟", "Different versions?"), value: "?" }] },
     title: w("النماذج الثلاثة", "The three versions"), status: [w("يكتب الأسئلة", "Writing the questions"), w("يحسب الإجابات", "Working out the answers"), w("النماذج جاهزة", "The versions are ready")],
-    rows: [{ label: w("أسئلة مختلفة في النماذج", "Different questions in all"), value: "33", tone: "ok" }, { label: w("درجة كل نموذج", "Marks in each version"), value: "21", tone: "ok" }, { label: w("أسئلة مكررة", "Repeated questions"), value: "0", tone: "ok" }],
+    rows: [{ label: w("أسئلة مختلفة في النماذج", "Different questions in all"), value: "36", tone: "ok" }, { label: w("درجة كل نموذج", "Marks in each version"), value: "21", tone: "ok" }, { label: w("أسئلة مكررة", "Repeated questions"), value: "0", tone: "ok" }],
     verdict: { tone: "ok", text: w("الدرجات والوقت نفسها في كل نموذج، والأرقام مختلفة.", "The same marks and time in each version, with different numbers.") },
   },
   TEACHER_KIT: {

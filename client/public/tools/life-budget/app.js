@@ -70,8 +70,10 @@ document.addEventListener('DOMContentLoaded', function () {
   function box(key, value, on, max) {
     var i = el('input', 'plain num'); i.type = 'text'; i.inputMode = 'decimal'; i.dir = 'ltr'; i.dataset.key = key; i.autocomplete = 'off';
     var show = function (v) { i.value = v ? DK.fmt(v, v % 1 ? 2 : 0) : ''; }; if (red[key] !== undefined) { i.value = red[key]; i.setAttribute('aria-invalid', 'true'); } else show(value); i.placeholder = '0';
-    i.addEventListener('change', function () { var t = i.value.trim(), under = key === 'savings' && /^[-−]/.test(t), v = t === '' ? 0 : E.amount(under ? t.slice(1) : t); if (under && v) v = -v; // a balance can be under zero, nothing else can
-       if (v === null || v > (max || 1e8)) { red[key] = t; i.setAttribute('aria-invalid', 'true'); drawAll(); return; } delete red[key]; i.removeAttribute('aria-invalid'); show(v); on(v); drawAll(); });
+    var late = 0, read = function (t) { var under = key === 'savings' && /^[-−]/.test(t), v = t === '' ? 0 : E.amount(under ? t.slice(1) : t); if (under && v) v = -v; return v === null || v > (max || 1e8) ? null : v; }; // a balance can be under zero, nothing else can
+    i.addEventListener('change', function () { clearTimeout(late); var t = i.value.trim(), v = read(t); if (v === null) { red[key] = t; i.setAttribute('aria-invalid', 'true'); drawAll(); return; } delete red[key]; i.removeAttribute('aria-invalid'); show(v); on(v); drawAll(); });
+    // the year follows the figure while it is typed; a figure not clear yet waits until the box is left, and the box itself is not rewritten under the hand
+    i.addEventListener('input', function () { clearTimeout(late); late = setTimeout(function () { var v = i.isConnected ? read(i.value.trim()) : null; if (v === null) return; delete red[key]; i.removeAttribute('aria-invalid'); on(v); drawAll(); }, 350); });
     return i;
   }
   function pick(value, on) { var s = el('select', 'plain'); MON.forEach(function (m, i) { var o = el('option', '', L(m[0], m[1])); o.value = i + 1; s.appendChild(o); }); s.value = value; s.addEventListener('change', function () { on(Number(s.value)); drawAll(); }); return s; }

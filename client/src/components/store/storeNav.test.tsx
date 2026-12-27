@@ -62,7 +62,7 @@ describe("the way back from an offer page", () => {
 
   it("goes back to this offer's own section, marked on the bar, when he did not come from the list", () => {
     const { container, getByText } = render(<StoreNav section="engineering" />);
-    expect(getByText("كل الحلول").closest("a")?.getAttribute("href")).toBe("/products?section=engineering");
+    expect(getByText("رجوع").closest("a")?.getAttribute("href")).toBe("/products?section=engineering");
     expect(container.querySelector(".sl-nav-sections a[aria-current]")?.getAttribute("href")).toBe("/products?section=engineering");
     expect(container.querySelector(".sl-back small")?.textContent).toBe("الهندسة والمشاريع");
   });
@@ -72,7 +72,7 @@ describe("the way back from an offer page", () => {
     rememberPlace({ path: "/products", need: "ALL", y: 1800, next: "/products/shop-stock" });
     expect(backHref("/products/shop-stock", "commerce")).toBe("/products");
     const { getByText } = render(<StoreNav section="commerce" />);
-    const back = getByText("كل الحلول").closest("a")!;
+    const back = getByText("رجوع").closest("a")!;
     expect(back.getAttribute("href")).toBe("/products");
     back.click();
     expect(sessionStorage.getItem(RESTORE_FLAG)).toBe("1");
@@ -82,9 +82,9 @@ describe("the way back from an offer page", () => {
     window.history.replaceState(null, "", "/products/shop-stock");
     rememberPlace({ path: "/products", need: "ALL", y: 900, next: "/products/instant-dashboard" });
     const { getByText, container } = render(<StoreNav section="commerce" />);
-    expect(getByText("كل الحلول").closest("a")?.getAttribute("href")).toBe("/products?section=commerce");
+    expect(getByText("رجوع").closest("a")?.getAttribute("href")).toBe("/products?section=commerce");
     expect(container.querySelector(".sl-back small")?.textContent).toBe("التجارة والأرباح");
-    getByText("كل الحلول").closest("a")!.click();
+    getByText("رجوع").closest("a")!.click();
     expect(sessionStorage.getItem(RESTORE_FLAG)).toBeNull();
   });
 
@@ -106,10 +106,12 @@ describe("a phone gets every section behind one button", () => {
 });
 
 describe("the try pages carry the same way back", () => {
-  it("offers «كل الحلول» and «صفحة المنتج» on a sticky bar", () => {
+  it("offers «رجوع» to the product's page and «الرئيسية» on a sticky bar", () => {
     const { container, getByText } = render(<TryBar productId="ZERO_DATA_ENTRY" />);
     expect(container.querySelector(".sl-trybar .sl-back")).toBeTruthy();
-    expect(getByText("صفحة المنتج").closest("a")?.getAttribute("href")).toMatch(/^\/products\//);
+    expect(getByText("رجوع").closest("a")?.getAttribute("href")).toBe("/products/zero-data-entry");
+    expect(container.querySelector(".sl-back small")?.textContent).toBe("صفحة المنتج");
+    expect(getByText("الرئيسية").closest("a")?.getAttribute("href")).toBe("/");
   });
 });
 

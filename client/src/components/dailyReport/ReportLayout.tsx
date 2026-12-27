@@ -17,15 +17,15 @@ export type SectionState = "filled" | "empty" | "other";
 export const sectionNumber = (key: SectionKey): string => (key === "review" ? "✓" : String(SECTION_ORDER.indexOf(key) + 1));
 
 const text = {
-  ar: { autosaved: (time: string) => `حُفظت المسودة تلقائيًا ${time}`, autosaveHint: "تُحفظ المسودة تلقائيًا بعد كل تغيير.", strip: "أقسام التقرير", filled: "مكتمل", empty: "فارغ", other: "لمهندس آخر", next: "التالي", previous: "السابق", step: (n: number, of: number) => `القسم ${n} من ${of}`,
+  ar: { autosaved: (time: string) => `حُفظ تلقائيًا ${time}`, autosaveHint: "يُحفظ ما تكتبه تلقائيًا بعد كل تغيير.", strip: "أقسام التقرير", filled: "مكتمل", empty: "فارغ", other: "لمهندس آخر", next: "التالي", previous: "السابق", step: (n: number, of: number) => `القسم ${n} من ${of}`,
     title: "التقارير اليومية", newReport: "تقرير جديد", newHint: "تقرير جديد ليوم العمل؛ لليوم الواحد أكثر من تقرير (وردية أو منطقة أو مقاول).", mine: "تقاريري", none: "لا تقارير بعد — أنشئ أول تقرير.",
-    draft: "مسودة", waiting: (who: string) => (who ? `بانتظار الاعتماد من ${who}` : "بانتظار الاعتماد"), approved: "معتمد", rejected: (why: string) => (why ? `أُعيد للتعديل: ${why}` : "أُعيد للتعديل"), open: "فتح", editing: "مفتوح الآن", more: "عرض الكل", or: "أو", required: "مطلوب" },
-  en: { autosaved: (time: string) => `Draft saved automatically at ${time}`, autosaveHint: "The draft saves itself after each change.", strip: "Report sections", filled: "Filled", empty: "Empty", other: "Another engineer's", next: "Next", previous: "Previous", step: (n: number, of: number) => `Section ${n} of ${of}`,
+    draft: "مُدخل", sent: "مُرسل", waiting: (who: string) => (who ? `مُرسل، بانتظار الاعتماد من ${who}` : "مُرسل، بانتظار الاعتماد"), approved: "معتمد", rejected: (why: string) => (why ? `أُعيد للتعديل: ${why}` : "أُعيد للتعديل"), open: "فتح", editing: "مفتوح الآن", more: "عرض الكل", or: "أو", required: "مطلوب" },
+  en: { autosaved: (time: string) => `Saved automatically at ${time}`, autosaveHint: "What you write is saved automatically after each change.", strip: "Report sections", filled: "Filled", empty: "Empty", other: "Another engineer's", next: "Next", previous: "Previous", step: (n: number, of: number) => `Section ${n} of ${of}`,
     title: "Daily reports", newReport: "New report", newHint: "A new report for a work day; a day may hold more than one (a shift, an area or a contractor).", mine: "My reports", none: "No reports yet — create the first one.",
-    draft: "Draft", waiting: (who: string) => (who ? `Waiting for approval by ${who}` : "Waiting for approval"), approved: "Approved", rejected: (why: string) => (why ? `Sent back: ${why}` : "Sent back"), open: "Open", editing: "Open now", more: "Show all", or: "or", required: "Required" },
-  ur: { autosaved: (time: string) => `مسودہ خودکار طور پر محفوظ ہوا ${time}`, autosaveHint: "ہر تبدیلی کے بعد مسودہ خود محفوظ ہوتا ہے۔", strip: "رپورٹ کے حصے", filled: "مکمل", empty: "خالی", other: "دوسرے انجینئر کا", next: "اگلا", previous: "پچھلا", step: (n: number, of: number) => `حصہ ${n} از ${of}`,
+    draft: "Entered", sent: "Sent", waiting: (who: string) => (who ? `Sent, waiting for approval by ${who}` : "Sent, waiting for approval"), approved: "Approved", rejected: (why: string) => (why ? `Sent back: ${why}` : "Sent back"), open: "Open", editing: "Open now", more: "Show all", or: "or", required: "Required" },
+  ur: { autosaved: (time: string) => `خودکار طور پر محفوظ ہوا ${time}`, autosaveHint: "ہر تبدیلی کے بعد آپ کا لکھا خود محفوظ ہوتا ہے۔", strip: "رپورٹ کے حصے", filled: "مکمل", empty: "خالی", other: "دوسرے انجینئر کا", next: "اگلا", previous: "پچھلا", step: (n: number, of: number) => `حصہ ${n} از ${of}`,
     title: "یومیہ رپورٹس", newReport: "نئی رپورٹ", newHint: "کام کے دن کی نئی رپورٹ؛ ایک دن کی ایک سے زیادہ رپورٹس ہو سکتی ہیں (شفٹ، علاقہ یا ٹھیکیدار)۔", mine: "میری رپورٹس", none: "ابھی کوئی رپورٹ نہیں — پہلی رپورٹ بنائیں۔",
-    draft: "مسودہ", waiting: (who: string) => (who ? `${who} کی منظوری کی منتظر` : "منظوری کی منتظر"), approved: "منظور شدہ", rejected: (why: string) => (why ? `واپس بھیجی گئی: ${why}` : "واپس بھیجی گئی"), open: "کھولیں", editing: "ابھی کھلی ہے", more: "سب دکھائیں", or: "یا", required: "لازمی" },
+    draft: "درج شدہ", sent: "بھیجی گئی", waiting: (who: string) => (who ? `بھیجی گئی، ${who} کی منظوری کی منتظر` : "بھیجی گئی، منظوری کی منتظر"), approved: "منظور شدہ", rejected: (why: string) => (why ? `واپس بھیجی گئی: ${why}` : "واپس بھیجی گئی"), open: "کھولیں", editing: "ابھی کھلی ہے", more: "سب دکھائیں", or: "یا", required: "لازمی" },
 };
 export const useLayoutText = () => pickLanguage(useLanguage().language, text);
 
@@ -73,23 +73,26 @@ export function StepButtons({ at, onGo, showApproval = true }: { showApproval?: 
   );
 }
 
-export type ListedReport = { id: string; reportDate: string; reportNumber?: string | null; label?: string | null; status: string; reviewNote?: string | null; preparedByUserId?: number | null };
+export type ListedReport = { id: string; reportDate: string; reportNumber?: string | null; label?: string | null; status: string; reviewNote?: string | null; reviewedAt?: Date | string | null; preparedByUserId?: number | null };
 
 /** The top of the page: «new report», then the reports with what each is waiting for. */
-export function ReportsHeader({ scope, reports, me, activeId, showDate, onNew, onOpen, newDisabled }: {
+export function ReportsHeader({ scope, reports, me, activeId, showDate, onNew, onOpen, newDisabled, approvalOn = false }: {
   scope: { tenantId: string; projectId: string }; reports: ListedReport[]; me: number | null; activeId: string | null; showDate: (day: string) => string;
   onNew: () => void; onOpen: (id: string) => void; newDisabled?: boolean;
+  /** the company's rule «daily reports need approval»: off, a report that was sent waits for nobody */
+  approvalOn?: boolean;
 }) {
   const t = useLayoutText();
   const [all, setAll] = React.useState(false);
   // who approves, by name (Q-56 4a: never the person who prepared the report)
-  const approvers = trpc.siteReports.approvers.useQuery(scope, { retry: false, refetchOnWindowFocus: false, enabled: reports.some(report => report.status === "submitted") });
+  const approvers = trpc.siteReports.approvers.useQuery(scope, { retry: false, refetchOnWindowFocus: false, enabled: approvalOn && reports.some(report => report.status === "submitted") });
   const namesFor = (preparedBy: number | null | undefined) => {
     const names = (approvers.data?.people ?? []).filter(person => person.userId !== preparedBy).map(person => person.name ?? "—");
     return names.length > 1 ? `${names.slice(0, -1).join("، ")} ${t.or} ${names[names.length - 1]}` : names[0] ?? "";
   };
-  const state = (report: ListedReport) => report.status === "draft" ? t.draft : report.status === "submitted" ? t.waiting(namesFor(report.preparedByUserId ?? me))
-    : report.status === "approved" ? t.approved : t.rejected(report.reviewNote ?? "");
+  // owner 2026-12-27: no «draft» — entered, then sent. A report made final by its own sending (nobody reviewed it) says «sent», not «approved».
+  const state = (report: ListedReport) => report.status === "draft" ? t.draft : report.status === "submitted" ? (approvalOn ? t.waiting(namesFor(report.preparedByUserId ?? me)) : t.sent)
+    : report.status === "approved" ? (report.reviewedAt ? t.approved : t.sent) : t.rejected(report.reviewNote ?? "");
   const tone = (status: string) => status === "approved" ? "bg-success-soft text-success-soft-foreground" : status === "rejected" ? "bg-warning-soft text-warning-soft-foreground" : status === "submitted" ? "bg-info-soft text-info-soft-foreground" : "bg-muted text-muted-foreground";
   const shown = all ? reports : reports.slice(0, 5);
   return (

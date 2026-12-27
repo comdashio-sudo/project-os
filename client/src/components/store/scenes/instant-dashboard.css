@@ -29,7 +29,9 @@
 .sc-id-flow i{position:relative;flex:none;width:30px;height:30px;border-radius:50%;background:color-mix(in srgb,var(--id-a) 16%,transparent);border:1px solid color-mix(in srgb,var(--id-a) 55%,transparent)}
 .sc-id-flow i::before{content:"";position:absolute;inset-inline-start:50%;top:7px;width:2px;height:12px;margin-inline-start:-1px;background:var(--id-a)}
 .sc-id-flow i::after{content:"";position:absolute;inset-inline-start:50%;top:13px;width:8px;height:8px;margin-inline-start:-5px;border-inline-end:2px solid var(--id-a);border-bottom:2px solid var(--id-a);transform:rotate(45deg)}
-.sc-id-flow b{font-weight:700;font-variant-numeric:tabular-nums}
+.sc-id-flow p{margin:0}
+.sc-id-flow b{display:block;font-weight:700;font-variant-numeric:tabular-nums}
+.sc-id-flow small{display:block;margin-top:2px;font-size:12.5px;line-height:1.6;opacity:.82;font-variant-numeric:tabular-nums}
 
 /* the three figures */
 .sc-id-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0}

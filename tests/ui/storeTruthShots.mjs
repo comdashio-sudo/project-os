@@ -12,6 +12,7 @@ fs.mkdirSync(OUT, { recursive: true });
 
 const VAT = { ar: /شامل الضريبة/, en: /with VAT/i, ur: /ٹیکس سمیت/ }, BEFORE = { ar: /قبل الضريبة|قبلها/, en: /before (VAT|it)/i, ur: /ٹیکس سے پہلے|اس سے پہلے/ };
 const OPEN = { ar: "مفتوح للتجربة", en: "Open to try", ur: "آزمانے کے لیے کھلا" };
+const READY = { ar: "جاهز", en: "Ready", ur: "تیار" };
 let checks = 0, failed = 0;
 const check = (where, ok, what) => { checks += 1; if (!ok) { failed += 1; console.error(`FAIL ${where}: ${what}`); } };
 
@@ -36,14 +37,23 @@ for (const lang of ["ar", "en", "ur"]) for (const width of [360, 1440]) {
 
   await open("/products");
   check(at("store"), (await page.evaluate(() => document.documentElement.lang)) === lang, "wrong language");
-  const cards = (await texts("#services .sv-from")).filter(text => /\d{2}/.test(text));
-  check(at("store"), cards.length >= 8, `${cards.length} priced service cards`);
+  // the front (StoreFront.tsx): six services with their price, then the nine sections that open under their tiles
+  const cards = await texts("#now [data-path=done] .sf-card-price");
+  check(at("store"), cards.length >= 6, `${cards.length} priced service cards`);
   for (const text of cards) check(at("store card"), VAT[lang].test(text) && BEFORE[lang].test(text), text);
-  if (phone) { const link = page.locator("[data-cta=hero-services-phone]"); check(at("opening button"), BEFORE[lang].test(await link.textContent()), "no VAT words"); await shot("opening"); }
-  for (const id of ["PROFIT_LENS", "MENU_PROFIT", "COLLECTIONS"]) check(at(id), (await page.locator(`[data-catalog-item=${id}]`).textContent()).includes(OPEN[lang]), "not said to be open to try");
+  const state = {};
+  for (const tile of await page.locator("[data-category]").all()) {
+    await tile.click();
+    for (const line of await page.locator("[data-open] [data-item]").evaluateAll(all => all.map(el => ({ id: el.dataset.item, state: el.querySelector(".sf-state")?.textContent, price: el.querySelector(".sf-price")?.textContent ?? "" })))) {
+      state[line.id] = line.state;
+      if (line.price) check(at(`line ${line.id}`), VAT[lang].test(line.price) && BEFORE[lang].test(line.price), line.price);
+    }
+    await tile.click();
+  }
+  for (const id of ["PROFIT_LENS", "MENU_PROFIT", "COLLECTIONS"]) check(at(id), [OPEN[lang], READY[lang]].includes(state[id]), `said to be «${state[id]}», not open to try`);
   await fits(at("store"));
-  await shot("services", page.locator("#services"));
-  await shot("catalog", page.locator("#store-catalog"));
+  await shot("services", page.locator("#now"));
+  await shot("catalog", page.locator("#needs"));
   await shot("close", page.locator("section.sl-trial"));
 
   await open("/services/ai");

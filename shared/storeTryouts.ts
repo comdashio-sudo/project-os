@@ -19,6 +19,9 @@ export type Tryout = {
   choices?: true;
   /** its frozen version passed the quality thread's hidden check: open to use, free, with no price and refused by the server for sale (SALE_HELD) */
   open?: true;
+  /** on sale at the price the store's database holds for its own id. Only together with its code in TOOL_CODES (server/productTrials.ts), its line in TOOL_SKU and the
+   *  migration that lets the database name it and gives its price: the store then sells it, and its page asks for the purchase before the finished file (data-sale) */
+  sold?: true;
 };
 
 const w = (ar: string, en: string): Words => ({ ar, en });
@@ -38,10 +41,10 @@ export const TRYOUTS: readonly Tryout[] = [
     outputs: [w("رد مع القاعدة التي بُني عليها", "An answer with the rule behind it"), w("بدء الاسترجاع والاستبدال", "Returns and exchanges started"), w("ملخص لكل سؤال يصل إلى موظف", "A summary of each question a person gets")],
   },
   {
-    id: "FOLLOW_UP_MANAGER", need: "agents", roles: ["sales", "owner"], sectors: ["small_business", "contracting"],
+    id: "FOLLOW_UP_MANAGER", need: "agents", roles: ["sales", "owner"], sectors: ["small_business", "contracting"], open: true,
     name: { ar: "Follow-up Manager — مدير المتابعة", en: "Follow-up Manager" },
-    outcome: w("كل يوم: من تكلّم من عملائك، ولماذا هو بالذات، والرسالة جاهزة", "Every day: which customers to talk to, why each one, and the message ready"),
-    outputs: [w("قائمة اليوم والأهم أولاً", "Today's list, what matters first"), w("رسالة لكل مرحلة", "A message for each stage"), w("تنبيه حين يحين وقت التوقف", "A sign when it is time to stop")],
+    outcome: w("سألوا ولم يشتروا: من تراسل اليوم، ولماذا، ومتى تتوقف", "They asked and did not buy: who to write to today, why, and when to stop"),
+    outputs: [w("قائمة اليوم وسبب كل اسم فيها", "Today's list, with the reason for each name"), w("رسالة جاهزة بكلامك", "A message ready in your own words"), w("شهر يُغلق بلا فرق: سألوا واشتروا وانتهوا وبقوا", "A month that closes: asked, bought, ended, still open")],
   },
   {
     id: "RECRUITMENT_ASSISTANT", need: "agents", roles: ["owner", "operations"], sectors: ["small_business", "retail"],
@@ -62,10 +65,10 @@ export const TRYOUTS: readonly Tryout[] = [
     outputs: [w("مهام مرتبة بالموعد", "Tasks in order of day"), w("القرارات والأسئلة المفتوحة", "Decisions and open questions"), w("تنبيه لما ينقصه صاحب أو موعد", "A flag on what lacks an owner or a day")],
   },
   {
-    id: "CV_STUDIO", need: "careers", roles: [], sectors: [],
+    id: "CV_STUDIO", need: "careers", roles: [], sectors: [], open: true,
     name: { ar: "CV Studio — استوديو السيرة", en: "CV Studio" },
     outcome: w("سيرتك مرتبة للوظيفة التي تريدها، بالعربية والإنجليزية، دون كلمة مخترعة عنك", "Your CV ordered for the job you want, in Arabic and English, with no word invented about you"),
-    outputs: [w("سيرة بثلاثة أشكال ولغتين", "A CV in three looks and two languages"), w("ما تثبته سيرتك وما ينقصها", "What your CV proves and what it lacks"), w("فحص للفجوات والأرقام", "A check for gaps and figures")],
+    outputs: [w("سيرة Word وPDF: ثلاثة أشكال وخمسة ألوان ولغتان", "A CV in Word and PDF: three looks, five colours, two languages"), w("ما تثبته سيرتك وما ينقصها", "What your CV proves and what it lacks"), w("خطاب تقديم من سطورك للوظيفة نفسها", "A cover letter from your own lines, for the same job")],
   },
   {
     id: "INTERVIEW_SIMULATOR", choices: true, need: "careers", roles: [], sectors: [],
@@ -99,13 +102,14 @@ export const TRYOUTS: readonly Tryout[] = [
     outputs: [w("خط سير كل يوم بالساعة", "Each day's route by the hour"), w("خريطة لكل يوم", "A map for each day"), w("تكلفة التذاكر والتنقل", "Tickets and rides added up")],
   },
   {
-    id: "EXAM_BUILDER", need: "education", roles: ["operations"], sectors: ["small_business"],
+    // the whole book, version b: 2026-12-25a passed on accuracy but most of its percentage questions were not in the sixth-grade book (coordinator, 2026-12-25)
+    id: "EXAM_BUILDER", need: "education", roles: [], sectors: [], open: true,
     name: { ar: "Exam Builder — منشئ الاختبارات", en: "Exam Builder" },
-    outcome: w("نماذج مختلفة للاختبار نفسه، بمفتاح إجابة محسوب ودرجات متساوية", "Different versions of one exam, with a worked-out answer key and equal marks"),
-    outputs: [w("ثلاثة نماذج بأرقام مختلفة", "Three versions with different numbers"), w("مفتاح إجابة لكل نموذج", "An answer key for each"), w("الدرجات والوقت المتوقع", "Marks and expected time")],
+    outcome: w("اختبار رياضيات للصف السادس بنماذج مختلفة، ومفتاح إجابة محسوب", "A sixth-grade maths exam in different versions, with a worked-out answer key"),
+    outputs: [w("ورقة Word لكل طالب بأرقام مختلفة", "A Word paper for each pupil, with different numbers"), w("ملف للمعلم فيه المفتاح ومعنى كل خطأ", "A teacher's file with the key and what each mistake means"), w("الدرجات والوقت المتوقع", "Marks and expected time")],
   },
   {
-    id: "TEACHER_KIT", need: "education", roles: ["operations"], sectors: ["small_business"],
+    id: "TEACHER_KIT", need: "education", roles: [], sectors: [],
     name: { ar: "Teacher Kit — حقيبة المعلم", en: "Teacher Kit" },
     outcome: w("من درجات الاختبار إلى حصة الغد: ماذا تعيد شرحه، ولمن، وفي كم دقيقة", "From test marks to tomorrow's lesson: what to teach again, to whom, and for how many minutes"),
     outputs: [w("المهارة الأضعف ومن يحتاجها", "The weakest skill and who needs it"), w("خطة الحصة بالدقيقة", "The lesson by the minute"), w("مجموعات متوازنة", "Balanced groups")],
@@ -117,10 +121,10 @@ export const TRYOUTS: readonly Tryout[] = [
     outputs: [w("العائد السنوي على ما دفعته حتى يوم البيع", "The yearly return on your own money, up to the sale"), w("أقل إيجار لا تدفع معه من جيبك", "The lowest rent that covers itself"), w("مقارنة عقارين تحت الظرف نفسه", "Two homes under the same conditions")],
   },
   {
-    id: "FEASIBILITY_BUILDER", need: "education", roles: ["owner", "finance"], sectors: ["small_business", "restaurants", "retail"],
+    id: "FEASIBILITY_BUILDER", need: "education", roles: ["owner", "finance"], sectors: ["small_business", "restaurants", "retail"], open: true,
     name: { ar: "Feasibility Builder — دراسة جدوى لمشروعك", en: "Feasibility Builder" },
     outcome: w("اعرف قبل أن تفتح مشروعك: كم تحتاج، ومتى تتعادل، ومتى تسترد مالك", "Know before you open: what you need, when you break even and when you get your money back"),
-    outputs: [w("رأس المال ونقطة التعادل وشهر الاسترداد", "Capital, break-even and payback month"), w("تدفق نقدي 36 شهراً وأصعب شهر فيه", "A 36-month cash flow and its hardest month"), w("ماذا لو قلّ السعر أو المبيعات", "What if the price or the sales drop")],
+    outputs: [w("رأس المال ونقطة التعادل وشهر الاسترداد", "Capital, break-even and payback month"), w("تدفق نقدي 36 شهراً وأصعب شهر فيه", "A 36-month cash flow and its hardest month"), w("دراسة PDF وWord، وملف Excel يعيد الحساب", "A study in PDF and Word, and an Excel file that recalculates")],
   },
   {
     id: "VIEWER_3D", need: "education", roles: ["owner", "sales"], sectors: ["real_estate", "consulting"],

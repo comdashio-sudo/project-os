@@ -90,7 +90,7 @@ const BROWSER_TOOLS = () => [...DASHIO_TOOLS, ...DASHIO_TRYOUTS];
  *  buyer's own data opens its ready example instead, where it has one; once it is opened again «try it» goes back to its own screen. */
 export const toolStaticPath = (id: string) => { const item = BROWSER_TOOLS().find(entry => entry.id === id); return item?.staticPath ?? (item?.examplePath && !ownFileOpen(id) ? item.examplePath : null); };
 /** Where a bought tool is used: its page in the browser for a ready solution, its screen for the others (null for an id that is not a DASHIO tool). */
-export const toolWorkPath = (id: string) => { const item = DASHIO_TOOLS.find(entry => entry.id === id); return item?.staticPath ?? item?.screenPath ?? null; };
+export const toolWorkPath = (id: string) => { const item = BROWSER_TOOLS().find(entry => entry.id === id); return item?.staticPath ?? item?.screenPath ?? null; };
 
 const PACKAGE_TASKS: Record<CatalogProductCode, StoreTask[]> = { PROJECT: ["planning", "quality", "reports"], PMO: ["management", "reports"], EXECUTIVE: ["management"] };
 export const DASHIO_PACKAGES: readonly StoreItem[] = PRODUCTS.map(product => ({
@@ -158,10 +158,8 @@ export const OWN_FILE_CLOSED: readonly string[] = [
   // every other tool that computes numbers from what the buyer types or uploads
   // Menu Profit is open to typed figures and pasted sales lists: v7 (2026-12-25l, 953790e7) passed quality and beat the strong AI on the café month
   // (coordinator, 2026-12-25); this page is v7.1 (2026-12-25m), the same figures. It is not sold yet (SALE_HELD): the first product of the payment test
-  // Smart Compare is closed again to the buyer's own quotes (coordinator, 2026-12-26): the critic's messy English quotes on the live store found an unread
-  // price confirmed as zero and recommended, "delivery 5 days, payment after 30 days" read as payment in 5 days, and two lines dropped with no warning. The
-  // ready example stays. It reopens after the fixed copy passes quality's new hidden files in both languages. It is not sold (SALE_HELD)
-  "SMART_COMPARE",
+  // Smart Compare is open to the buyer's own quotes: its fixed version 26e (1fdd961a) passed quality's new hidden files with 0 wrong on 80 comparisons
+  // (coordinator, 2026-12-27), after the 25j copy was closed on 2026-12-26. It is not sold (SALE_HELD)
   "SHOP_STOCK", "REPORT_FACTORY", "CASHFLOW_SIMULATOR", "INVEST", "AUTOPILOT",
   // COLLECTIONS left this list on 2026-12-25: its new reader passed the quality thread's hidden files; it is tried for a week and not sold yet (storeHeldTrial.ts)
   // the newer try-outs: closed from their first day, each opened by its own quality card
@@ -172,7 +170,7 @@ export const ownFileOpen = (toolId: string) => !OWN_FILE_CLOSED.includes(toolId)
  *  works on what the buyer types, free; the product page shows the price as the opening price, with no payment panel and the form to leave a number. */
 // COLLECTIONS: open for its one-week trial on the buyer's own file (#994), not sold until card payment through Moyasar works (coordinator, 2026-12-25)
 // INSTANT_DASHBOARD: 7.9 passed 278 files, open to try, not sold yet (#1012). ZDE_XML: Zero Data Entry's e-invoice month checker (ZATCA XML), open after quality passed freeze 365906ac, not sold yet (coordinator, 2026-12-25)
-export const SALE_HELD: readonly string[] = ["PROFIT_LENS", "COLLECTIONS", "MENU_PROFIT", "INSTANT_DASHBOARD", "ZDE_XML", "SMART_COMPARE", ...TRYOUTS.filter(item => item.open).map(item => item.id)];
+export const SALE_HELD: readonly string[] = ["PROFIT_LENS", "COLLECTIONS", "MENU_PROFIT", "INSTANT_DASHBOARD", "ZDE_XML", "SMART_COMPARE", ...TRYOUTS.filter(item => item.open && !item.sold).map(item => item.id)];
 /** A product page whose try is another gate's than the product's own: Zero Data Entry's page offers its e-invoice checker (ZDE_XML, open), while the
  *  reader of PDF and Word files stays closed under ZERO_DATA_ENTRY until its own quality card passes. */
 /** What Zero Data Entry's page says of its free try: what it takes, what it doesn't check, where the files go (server/zatcaTry.ts) */
@@ -196,18 +194,18 @@ export const pageGate = (toolId: string) => (PAGE_GATE[toolId] && ownFileOpen(PA
 export const saleOpen = (toolId: string) => ownFileOpen(toolId) && !SALE_HELD.includes(toolId);
 /** What the product page of a held tool says above the form (SALE_HELD). */
 export const SALE_HELD_LINE: Readonly<Record<"ar" | "en" | "ur", string>> = {
-  ar: "جرّب الأداة الآن على أرقامك، مجاناً. البيع لم يُفتح بعد، والسعر المعروض هو سعر الافتتاح. اترك رقمك ونخبرك حين يُفتح.",
-  en: "Try the tool now on your own figures, free. Sale has not opened yet, and the price shown is the opening price. Leave your number and we will tell you when it opens.",
-  ur: "ٹول ابھی اپنے اعداد پر مفت آزمائیں۔ فروخت ابھی شروع نہیں ہوئی، اور دکھائی گئی قیمت افتتاحی قیمت ہے۔ اپنا نمبر چھوڑیں، فروخت شروع ہونے پر ہم آپ کو بتائیں گے۔",
+  ar: "جرّب الأداة الآن على أرقامك، مجاناً. البيع لم يُفتح بعد، والسعر المعروض هو سعر الافتتاح. اترك بريدك ونخبرك حين يُفتح.",
+  en: "Try the tool now on your own figures, free. Sale has not opened yet, and the price shown is the opening price. Leave your e-mail and we will tell you when it opens.",
+  ur: "ٹول ابھی اپنے اعداد پر مفت آزمائیں۔ فروخت ابھی شروع نہیں ہوئی، اور دکھائی گئی قیمت افتتاحی قیمت ہے۔ اپنی ای میل چھوڑیں، فروخت شروع ہونے پر ہم آپ کو بتائیں گے۔",
 };
 /** The same line for a try-out that is open to use and has no price yet (Tryout.open): it never speaks of a price that is not on the page. */
 export const TRYOUT_OPEN_LINE: Readonly<Record<"ar" | "en" | "ur", string>> = {
-  ar: "جرّب الأداة الآن مجاناً. البيع لم يُفتح بعد، ونعلن السعر حين يُفتح. اترك رقمك ونخبرك.",
-  en: "Try the tool now, free. Sale has not opened yet, and we announce the price when it does. Leave your number and we will tell you.",
-  ur: "ٹول ابھی مفت آزمائیں۔ فروخت ابھی شروع نہیں ہوئی، اور قیمت اسی وقت بتائیں گے۔ اپنا نمبر چھوڑیں، ہم آپ کو بتا دیں گے۔",
+  ar: "جرّب الأداة الآن مجاناً. البيع لم يُفتح بعد، ونعلن السعر حين يُفتح. اترك بريدك ونخبرك.",
+  en: "Try the tool now, free. Sale has not opened yet, and we announce the price when it does. Leave your e-mail and we will tell you.",
+  ur: "ٹول ابھی مفت آزمائیں۔ فروخت ابھی شروع نہیں ہوئی، اور قیمت اسی وقت بتائیں گے۔ اپنی ای میل چھوڑیں، ہم آپ کو بتا دیں گے۔",
 };
 /** True for a try-out that is open to use, free, with no price and no sale. */
-export const tryoutOpen = (toolId: string) => TRYOUTS.some(item => item.id === toolId && Boolean(item.open));
+export const tryoutOpen = (toolId: string) => TRYOUTS.some(item => item.id === toolId && Boolean(item.open) && !item.sold);
 /** When each tool was closed to buyers' own files on the live site, and opened again (shared/ownFilePause.ts): the days of a try-out or of paid access
  *  running at the closing stand still for that time. A period is added when a release closes a tool and ends (`to`) when a release opens it again; it is
  *  never removed, so a window that spanned it keeps the days it was owed. `from` is the time the release that closed the tool went live. */
@@ -223,7 +221,7 @@ export const OWN_FILE_CLOSED_PERIODS: Readonly<Record<string, readonly ClosedPer
   SHOP_STOCK: [{ from: CLOSED_BY_972 }],
   REPORT_FACTORY: [{ from: CLOSED_BY_972 }],
   // opened by release 184bfa7f (live about 05:22 UTC on 2026-12-26), closed again by the release after it (coordinator, 2026-12-26), both taken so nobody loses an hour
-  SMART_COMPARE: [{ from: CLOSED_BY_972, to: "2026-12-26T06:00:00Z" }, { from: "2026-12-26T09:00:00Z" }],
+  SMART_COMPARE: [{ from: CLOSED_BY_972, to: "2026-12-26T06:00:00Z" }, { from: "2026-12-26T09:00:00Z", to: "2026-12-29T00:00:00Z" }], // the second `to`: the release that opens fix 26e (coordinator, 2026-12-27), taken late so nobody loses an hour
   CASHFLOW_SIMULATOR: [{ from: CLOSED_BY_972 }],
   INVEST: [{ from: CLOSED_BY_972 }],
   COLLECTIONS: [{ from: CLOSED_BY_972, to: "2026-12-25T16:00:00Z" }], // `to`: the release that opens it (#994), taken a little late, so nobody loses an hour
@@ -232,9 +230,9 @@ export const OWN_FILE_CLOSED_PERIODS: Readonly<Record<string, readonly ClosedPer
 /** What every screen and file of a closed tool says when the store owner opens it on his own account by his own code (server/storeAccessCodes.ts ownerPreviewOpen). */
 export const EXPERIMENTAL_WORDS = { ar: "تجريبي، لم يجتز فحص الدقة", en: "EXPERIMENTAL: not yet passed its accuracy check", ur: "تجرباتی، درستگی کی جانچ پاس نہیں ہوئی", sheet: "تجريبي" } as const;
 export const OWN_FILE_CLOSED_LINE: Readonly<Record<"ar" | "en" | "ur", string>> = {
-  ar: "نراجع دقة الأداة على ملفات أكثر، ونفتح التجربة على ملفك قريباً. اترك رقمك ونخبرك.",
-  en: "We are checking the tool's accuracy on more files, and will open the trial on your own file soon. Leave your number and we will tell you.",
-  ur: "ہم ٹول کی درستگی مزید فائلوں پر جانچ رہے ہیں، اور جلد آپ کی اپنی فائل پر ٹرائل کھولیں گے۔ اپنا نمبر چھوڑیں، ہم آپ کو بتائیں گے۔",
+  ar: "نراجع دقة الأداة على ملفات أكثر، ونفتح التجربة على ملفك قريباً. اترك بريدك ونخبرك.",
+  en: "We are checking the tool's accuracy on more files, and will open the trial on your own file soon. Leave your e-mail and we will tell you.",
+  ur: "ہم ٹول کی درستگی مزید فائلوں پر جانچ رہے ہیں، اور جلد آپ کی اپنی فائل پر ٹرائل کھولیں گے۔ اپنی ای میل چھوڑیں، ہم آپ کو بتائیں گے۔",
 };
 /** Owner, 2026-12-24 17:46 («علي بكل المنتجات اللذي رشحها تكون بالمتجر», «وبنفس الكفاءة والمواصفات… اللتي اتفقنا عليها»): the store shows his whole list of
  *  thirty, in its six sections and its order, each with its ready example and its honest state (this replaces «only three» of 2026-12-23 22:05). Showing is not
@@ -250,6 +248,8 @@ export const STORE_LISTED: readonly string[] = [
 ];
 export const storeListed = (id: string) => STORE_LISTED.includes(id);
 /** The same setting by a browser-only tool's folder name (client/public/tools/<slug>), for the build. */
+/** The same for sale: a tool page learns from the build alone (scripts/build-vercel.mjs, `data-sale`) that it is sold and may ask for the purchase. */
+export const saleOpenSlug = (slug: string) => saleOpen(slug.toUpperCase().replace(/-/g, "_"));
 export const ownFileOpenSlug = (slug: string) => ownFileOpen(slug.toUpperCase().replace(/-/g, "_"));
 
 /** The buyer's view of a storefront answer, applied wherever one is drawn: on the server, and on the copy the build takes from the live server

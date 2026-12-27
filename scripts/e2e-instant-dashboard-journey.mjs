@@ -1,7 +1,8 @@
 // Instant Dashboard journey (coordinator, 2026-12-25: nothing in the checks opened this page, so a fault on it stayed unseen). In a real browser against the
 // production build, on a phone (390 px) and on a computer (1440 px), as a visitor who is not signed in:
 //
-//   the product page (a free try, no payment, a form to leave a number) → its button opens the tool → the ready example of the café and its total
+//   the product page (a free try, no payment, a form to leave a number) → its button opens the tool → the ready example of the café, its total,
+//   and the rows of its tidy and messy files counted as the product page counts them
 //   → «see what the second month is like»: six months, and the second month's total → the visitor's own file of the first month, its three costs left out,
 //   and its total → the second month's file and its total → the full version says sale is not open and leads to the form → nothing was sent anywhere.
 //
@@ -60,16 +61,33 @@ const walk = async size => {
   const errors = []; page.on("pageerror", error => errors.push(String(error.message).slice(0, 160)));
   const shot = name => page.screenshot({ path: path.join(OUT_DIR, `${name}-${v}.png`), fullPage: true });
   const fits = async name => check(`${v}: ${name} fits the screen`, await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
+  // the rows of the two example files as the product page counts them (the tool must say the very same lines)
+  let said = null;
   try {
     if (ALONE) await page.goto(`${BASE_URL}/tools/instant-dashboard/?lang=ar`);
     else {
       await page.goto(`${BASE_URL}/products/instant-dashboard`);
       const go = page.locator('[data-cta="try-tool"]').first(); await go.waitFor();
       if (HELD) check(`${v}: the product page offers no payment, and a form to leave a number`, (await page.locator('[data-payment], [data-cta="request-subscription"], [data-cta="subscribe"]').count()) === 0 && (await page.locator('[data-cta="sale-held-lead"]').count()) > 0);
+      said = Object.fromEntries(await Promise.all(["messy", "tidy"].map(async name => [name, await page.locator(`[data-account="${name}"]`).first().textContent()])));
       // the page is drawn before its script starts, so the button is pressed until it answers
       check(`${v}: the product page's button opens the tool`, await waitFor(async () => { if (page.url().includes("/tools/instant-dashboard/")) return true; await go.click({ timeout: 2000 }); await page.waitForURL(/\/tools\/instant-dashboard\//, { timeout: 2000 }); return true; }, 25_000), page.url());
     }
     check(`${v}: the café's example opens with its total`, await totalIs(page, EXAMPLE), await totalOf(page).catch(() => null));
+    const rowsLine = async () => (await page.locator('[data-act="acct"] b').first().textContent()).trim();
+    const tidy = await rowsLine();
+    await page.locator("#tryMessy").click();
+    await waitFor(async () => (await rowsLine()) !== tidy); const messy = await rowsLine();
+    check(`${v}: the messy example has the same total`, await totalIs(page, EXAMPLE), await totalOf(page).catch(() => null));
+    if (said) check(`${v}: the product page counts the rows of both examples as the tool does`, said.messy.includes(messy) && said.tidy.includes(tidy) && messy !== tidy, { said, messy, tidy });
+    await page.locator("#backSample").click(); await waitFor(async () => (await rowsLine()) === tidy);
+
+    // the folded sections of a phone: each heading reads the right way round, apart from its summary, in the three languages
+    if (size.width < 600) for (const lang of ["en", "ur", "ar"]) {
+      await page.goto(`${BASE_URL}/tools/instant-dashboard/?lang=${lang}`); await totalIs(page, EXAMPLE);
+      const heads = await page.locator("button.fb").evaluateAll(list => list.map(el => { const [a, b] = [el.querySelector("span"), el.querySelector("small")].map(x => x && x.getBoundingClientRect()); let mirrored = false; for (let x = el; x; x = x.parentElement) if (/matrix\(-1/.test(getComputedStyle(x).transform)) mirrored = true; return { mirrored, apart: !b || !b.width || a.right <= b.left - 4 || b.right <= a.left - 4, start: getComputedStyle(el).direction === "rtl" ? a.right > innerWidth / 2 : a.left < innerWidth / 2 }; }));
+      check(`${v}: the ${heads.length} section headings read the right way round (${lang})`, heads.length > 4 && heads.every(h => !h.mirrored && h.apart && h.start), heads);
+    }
 
     const files = await page.evaluate(() => window.InstantDashEngine.monthFiles("ar").slice(0, 2));
     check(`${v}: the two months' files hold the sums written here`, Math.abs(sumOf(files[0]) - JUNE) < 0.01 && Math.abs(sumOf(files[1]) - JULY) < 0.01, files.map(sumOf));

@@ -23,7 +23,7 @@ export const DEFAULT_OG_IMAGE = "/store/og/store.png";
 export const OG_IMAGE_SIZE = { width: 1200, height: 630 } as const;
 
 /** The store's own pages. "/" and "/products" are the same page (the store's list); search engines are told "/" is the one to keep. */
-export const STORE_PAGE_SEO: Readonly<Record<"/" | "/policies", SeoEntry>> = {
+export const STORE_PAGE_SEO: Readonly<Record<"/" | "/policies" | "/assistant", SeoEntry>> = {
   "/": {
     title: {
       ar: "متجر DASHIO | أدوات عربية لاستخراج البيانات إلى Excel وحساب الربح",
@@ -46,6 +46,18 @@ export const STORE_PAGE_SEO: Readonly<Record<"/" | "/policies", SeoEntry>> = {
       ar: "شروط البيع في متجر DASHIO: التجربة قبل الدفع، والاسترجاع خلال 7 أيام قبل أول استخدام، وإلغاء التجديد، وكيف نتعامل مع ملفاتك.",
       en: "How DASHIO sells: try before you pay, a refund within 7 days before first use, cancelling a renewal, and how your files are handled.",
       ur: "DASHIO کی فروخت کی شرائط: ادائیگی سے پہلے ٹرائل، پہلے استعمال سے پہلے 7 دن میں رقم کی واپسی، تجدید کی منسوخی، اور آپ کی فائلوں کا معاملہ۔",
+    },
+  },
+  "/assistant": {
+    title: {
+      ar: "المساعد الآلي في متجر DASHIO | قل ما تحتاج واعرف سعره",
+      en: "DASHIO store assistant | say what you need, see its price",
+      ur: "DASHIO اسٹور کا خودکار معاون | ضرورت بتائیں، قیمت دیکھیں",
+    },
+    description: {
+      ar: "أجب عن سؤالين أو ثلاثة، فيريك المساعد الآلي الخدمة المناسبة وسعرها شامل الضريبة ومدتها ونموذجها، ثم تطلبها إن أردت. ولا تدفع شيئاً قبل الاتفاق كتابةً.",
+      en: "Answer two or three questions and the automatic assistant shows the service that fits, its price with VAT and a sample. Nothing to pay before a written agreement.",
+      ur: "دو تین سوالوں کے جواب دیں، خودکار معاون مناسب سروس، ٹیکس سمیت قیمت، مدت اور نمونہ دکھاتا ہے۔ تحریری اتفاق سے پہلے کوئی ادائیگی نہیں۔",
     },
   },
 };
@@ -124,7 +136,7 @@ export const STORE_SEO: Readonly<Record<string, SeoEntry>> = {
   },
   FOLLOW_UP_MANAGER: {
     title: { ar: "متابعة العملاء يومياً: من تكلم ولماذا | DASHIO", en: "Daily customer follow-up list with messages | DASHIO", ur: "گاہکوں کا روزانہ فالو اپ اور پیغامات | DASHIO" },
-    description: { ar: "يرتب عملاءك المفتوحين كل يوم: من تتابع أولاً وسبب ذلك، ورسالة مناسبة لكل مرحلة، ومتى تتوقف عن المتابعة.", en: "Puts your open customers in order each day: who to follow up first and why, a message for each stage, and when to stop.", ur: "ہر روز آپ کے کھلے گاہکوں کو ترتیب دیتا ہے: پہلے کس سے بات کریں اور کیوں، ہر مرحلے کا پیغام، اور کب رکنا ہے۔" },
+    description: { ar: "يخبرك كل صباح بمن سأل ولم يشترِ: من تراسل اليوم ولماذا، والرسالة جاهزة، ومتى تتوقف، وحساب الشهر بالأسماء.", en: "Each morning, the people who asked and did not buy: who to write to today and why, the message ready, when to stop, and the month by name.", ur: "ہر صبح وہ لوگ جنہوں نے پوچھا اور خریدا نہیں: آج کس کو لکھیں اور کیوں، پیغام تیار، کب رکنا ہے، اور مہینے کا حساب ناموں کے ساتھ۔" },
   },
   RECRUITMENT_ASSISTANT: {
     title: { ar: "ترتيب المتقدمين للوظيفة بحسب الشروط | DASHIO", en: "Rank job applicants by your own needs | DASHIO", ur: "امیدواروں کی ترتیب آپ کی شرائط پر | DASHIO" },
@@ -140,7 +152,7 @@ export const STORE_SEO: Readonly<Record<string, SeoEntry>> = {
   },
   CV_STUDIO: {
     title: { ar: "كتابة سيرة ذاتية تناسب الوظيفة بالعربي | DASHIO", en: "CV matched to the job, Arabic and English | DASHIO", ur: "نوکری کے مطابق سی وی، عربی اور انگریزی | DASHIO" },
-    description: { ar: "يقارن سيرتك بمطالب الوظيفة، ويرتب سطورك بحسب ما يهمها، ويخبرك بما ينقص بدل أن يخترعه، في ثلاثة أشكال وبلغتين.", en: "Compares your CV with what the job asks, orders your lines by what matters to it, and tells you what is missing instead of inventing it.", ur: "آپ کی سی وی کا نوکری کی ضرورتوں سے موازنہ کرتا ہے، سطریں ترتیب دیتا ہے، اور جو کم ہو وہ گھڑنے کے بجائے بتاتا ہے۔" },
+    description: { ar: "يقارن سيرتك بمطالب الوظيفة، ويرتب سطورك بحسب ما يهمها، ويخبرك بما ينقص بدل أن يخترعه. ملف Word وPDF وخطاب تقديم.", en: "Compares your CV with what the job asks, orders your lines by what matters to it, and tells you what is missing instead of inventing it. Word, PDF and a cover letter.", ur: "آپ کی سی وی کا نوکری کی ضرورتوں سے موازنہ کرتا ہے، سطریں ترتیب دیتا ہے، اور جو کم ہو وہ بتاتا ہے۔ Word، PDF اور خط۔" },
   },
   INTERVIEW_SIMULATOR: {
     title: { ar: "تدريب على أسئلة المقابلة الشخصية | DASHIO", en: "Practise job interview questions aloud | DASHIO", ur: "نوکری کے انٹرویو کے سوالوں کی مشق | DASHIO" },
@@ -163,8 +175,8 @@ export const STORE_SEO: Readonly<Record<string, SeoEntry>> = {
     description: { ar: "يرتب أماكن رحلتك على الأيام بأقل تنقل، ويراعي ساعات عمل كل مكان ويوم إغلاقه، ويجمع التذاكر والمواصلات.", en: "Puts your places into days with the least travel, keeps each one inside its opening hours and closing day, and adds up tickets and rides.", ur: "آپ کی جگہوں کو کم سے کم سفر کے ساتھ دنوں میں ترتیب دیتا ہے، کھلنے کے اوقات کا خیال رکھتا ہے، اور ٹکٹوں کا خرچ جوڑتا ہے۔" },
   },
   EXAM_BUILDER: {
-    title: { ar: "عمل نماذج اختبار مختلفة مع مفتاح الإجابة | DASHIO", en: "Exam versions with a worked answer key | DASHIO", ur: "امتحان کے مختلف نسخے جوابی کلید کے ساتھ | DASHIO" },
-    description: { ar: "يصنع ثلاثة نماذج رياضيات بأرقام مختلفة ودرجات ووقت متساويين، ومع كل نموذج مفتاح إجابة محسوب خطوة بخطوة.", en: "Makes three maths versions with different numbers but equal marks and time, each with an answer key worked out step by step.", ur: "ریاضی کے تین نسخے بناتا ہے: اعداد مختلف، نمبر اور وقت برابر، اور ہر ایک کے ساتھ حل شدہ جوابی کلید۔" },
+    title: { ar: "اختبار رياضيات سادس بنماذج ومفتاح إجابة | DASHIO", en: "Grade 6 maths exam versions with key | DASHIO", ur: "چھٹی جماعت ریاضی امتحان کے نسخے | DASHIO" },
+    description: { ar: "ورقة Word لكل طالب بأرقام مختلفة ودرجات متساوية، ومفتاح محسوب، لدروس رياضيات الصف السادس في فصولها العشرة.", en: "A Word paper per pupil with different numbers and equal marks, and a worked-out key. Sixth-grade maths, all ten chapters.", ur: "ہر طالب علم کے لیے الگ Word پرچہ، نمبر برابر اور حل شدہ کلید۔ چھٹی جماعت کی ریاضی، تمام دس ابواب۔" },
   },
   TEACHER_KIT: {
     title: { ar: "تحليل درجات الطلاب وخطة علاجية للحصة | DASHIO", en: "Analyse pupils' marks and plan the lesson | DASHIO", ur: "طلبہ کے نمبروں کا تجزیہ اور کل کا سبق | DASHIO" },

@@ -30,7 +30,7 @@ const TEXT = {
       excelDate: (d: string) => `رقم تاريخ من إكسل ← قرأته ${d}`, textAmount: (m: string) => `مبلغ مكتوب نصاً ← قرأته ${m}`,
       emptyAmount: (q: string, p: string, m: string) => `مبلغ فارغ ← حسبته ${LRI}${q} × ${p}${PDI} = ${m}`,
     },
-    flow: (lines: string, sales: string) => `${lines} سطراً في الملف ← ${sales} عملية بيع نظيفة`,
+    flow: (account: string) => `الملف الفوضوي: ${account}`, tidy: (left: string, account: string) => `المتروكة: ${left}. والمثال المرتب في الأداة يحمل المبيعات نفسها: ${account}.`,
     fixes: (f: Fixes) => [`صفوف إجمالي استُبعدت: ${formatNumber(f.totals)}`, `تواريخ بأرقام إكسل: ${formatNumber(f.excelDates)}`, `خانات بأرقام هندية: ${formatNumber(f.indicCells)}`, `مبالغ فارغة حُسبت: ${formatNumber(f.emptyAmounts)}`],
     sales: "المبيعات", salesSub: (range: string, n: string) => `${range} · ${n} فاتورة`,
     growth: "النمو", up: (p: string) => `أعلى بـ${p}`, down: (p: string) => `أقل بـ${p}`, growthSub: (label: string) => label,
@@ -49,7 +49,7 @@ const TEXT = {
       excelDate: (d: string) => `An Excel date number → read as ${d}`, textAmount: (m: string) => `An amount typed as text → read as ${m}`,
       emptyAmount: (q: string, p: string, m: string) => `An empty amount → worked out ${q} × ${p} = ${m}`,
     },
-    flow: (lines: string, sales: string) => `${lines} lines in the file → ${sales} clean sales`,
+    flow: (account: string) => `The messy file: ${account}`, tidy: (left: string, account: string) => `Left out: ${left.toLowerCase()}. The tidy example in the tool holds the same sales: ${account}.`,
     fixes: (f: Fixes) => [`Total rows left out: ${formatNumber(f.totals)}`, `Excel date numbers: ${formatNumber(f.excelDates)}`, `Cells in Arabic-Indic digits: ${formatNumber(f.indicCells)}`, `Empty amounts worked out: ${formatNumber(f.emptyAmounts)}`],
     sales: "Sales", salesSub: (range: string, n: string) => `${range} · ${n} invoices`,
     growth: "Growth", up: (p: string) => `Up ${p}`, down: (p: string) => `Down ${p}`, growthSub: (label: string) => label,
@@ -68,7 +68,7 @@ const TEXT = {
       excelDate: (d: string) => `ایکسل کا تاریخی نمبر ← ${d} پڑھا`, textAmount: (m: string) => `متن میں لکھی رقم ← ${m} پڑھی`,
       emptyAmount: (q: string, p: string, m: string) => `خالی رقم ← حساب ${LRI}${q} × ${p}${PDI} = ${m}`,
     },
-    flow: (lines: string, sales: string) => `فائل میں ${lines} سطریں ← ${sales} صاف فروخت`,
+    flow: (account: string) => `بے ترتیب فائل: ${account}`, tidy: (left: string, account: string) => `چھوڑی گئیں: ${left}۔ ٹول کی مرتب مثال میں وہی فروخت ہے: ${account}۔`,
     fixes: (f: Fixes) => [`نکالی گئی میزان کی قطاریں: ${formatNumber(f.totals)}`, `ایکسل نمبر والی تاریخیں: ${formatNumber(f.excelDates)}`, `عربی ہندسوں والے خانے: ${formatNumber(f.indicCells)}`, `حساب کی گئی خالی رقمیں: ${formatNumber(f.emptyAmounts)}`],
     sales: "فروخت", salesSub: (range: string, n: string) => `${range} · ${n} انوائس`,
     growth: "اضافہ", up: (p: string) => `${p} زیادہ`, down: (p: string) => `${p} کم`,
@@ -87,6 +87,7 @@ export function InstantDashboardScene() {
   const { language } = useLanguage();
   const S = INSTANT_DASHBOARD_SCENE[language === "en" ? "en" : "ar"];
   const t = pickLanguage(language, TEXT);
+  const account = INSTANT_DASHBOARD_SCENE.account[language === "en" || language === "ur" ? language : "ar"];
   const money = (value: number) => formatMoney(value, "SAR", language, 0);
   const percent = (value: number, digits = 0) => `${formatNumber(value, digits)}%`;
   const [view, setView] = useState<View>("month");
@@ -132,7 +133,7 @@ export function InstantDashboardScene() {
       </header>
       <h3 className="sc-title">{t.title}</h3>
 
-      <div className="sc-id-flow"><i aria-hidden="true" /><b>{t.flow(formatNumber(S.file.lines), formatNumber(S.file.sales))}</b></div>
+      <div className="sc-id-flow"><i aria-hidden="true" /><p><b data-account="messy">{t.flow(account.messy)}</b><small data-account="tidy">{t.tidy(account.left, account.tidy)}</small></p></div>
 
       <dl className="sc-id-kpis">
         <div><dt>{t.sales}</dt><dd><b>{money(S.total)}</b><small>{t.salesSub(S.range, formatNumber(S.orders))}</small></dd></div>

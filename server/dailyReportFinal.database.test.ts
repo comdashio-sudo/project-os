@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import pg from "pg";
 import fixtureDb from "./testing/pgCompat";
 import { requireReportApproval } from "./testing/reportApproval";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -123,5 +126,35 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("Q-71 (2): a daily report
     // the other company keeps its own rule (unset: off) whatever this one does
     expect((await callers.ownerB.policy.get({ tenantId: tenantB })).dailyReportApproval).toBe(false);
     await requireReportApproval(tenantB, false);
+  });
+
+  it("migration 0090 (owner 2026-12-27): entered reports of past days become sent in the companies the platform's owner belongs to, none deleted; today's, empty ones and every other company's stay, and no villa's cell moves", async () => {
+    const line = { lineType: "work" as const, description: "Villa 3 walls", pmcUnitId: U3, pmcActivityDefinitionId: WALLS, reportedStatus: "COMPLETE" as const };
+    const entered = await callers.engineer.siteReports.save({ ...scope(), reportDate: daysAgo(6), newReportId: id(61), lines: [line] });
+    const empty = await callers.engineer.siteReports.save({ ...scope(), reportDate: daysAgo(6), newReportId: id(62), lines: [] });
+    const todays = await callers.engineer.siteReports.save({ ...scope(), reportDate: daysAgo(0), newReportId: id(63), summary: "Being filled (synthetic)", lines: [] });
+    const cellBefore = await cellStatus(U3);
+    const statements = readFileSync(path.resolve(import.meta.dirname, "../drizzle/0090_daily_reports_sent.sql"), "utf8").split("--> statement-breakpoint").map(text => text.replace(/^\s*--.*$/gm, "").trim()).filter(text => text && !/^SET LOCAL/i.test(text));
+    expect(statements).toHaveLength(1);
+    const client = new pg.Client({ connectionString: process.env.TEST_DATABASE_URL }); await client.connect();
+    const states = async () => Object.fromEntries((await client.query("SELECT id, status, submitted_at FROM site_daily_reports WHERE tenant_id = $1", [tenantId])).rows.map(row => [row.id, row.status]));
+    const own = async (role: string) => client.query("UPDATE users SET role = $1 WHERE id = $2", [role, userIds.owner]);
+    await client.query("BEGIN"); // the statement reads every company: nothing of it is left for the other test files
+    try {
+      const before = await states();
+      // NEGATIVE: a company the platform's owner is not a member of is another customer's
+      await client.query("UPDATE users SET role = 'user' WHERE role = 'admin'");
+      await client.query(statements[0]); expect(await states()).toEqual(before);
+      await own("admin"); await client.query(statements[0]);
+      const after = await states();
+      expect(Object.keys(after).sort()).toEqual(Object.keys(before).sort());
+      expect([after[entered.id], after[empty.id], after[todays.id]]).toEqual(["submitted", "draft", "draft"]);
+      const audit = (await client.query("SELECT metadata FROM audit_logs WHERE entity_id = $1 AND action = 'site_report.submitted'", [entered.id])).rows;
+      expect(audit).toHaveLength(1); expect(JSON.parse(audit[0].metadata)).toMatchObject({ reportDate: daysAgo(6), cellsNotMoved: 1 });
+      // a second run changes nothing
+      await client.query(statements[0]); expect(await states()).toEqual(after);
+      expect((await client.query("SELECT count(*)::int AS n FROM audit_logs WHERE entity_id = $1 AND action = 'site_report.submitted'", [entered.id])).rows[0].n).toBe(1);
+    } finally { await client.query("ROLLBACK"); await client.end(); }
+    expect(await cellStatus(U3)).toBe(cellBefore);
   });
 });

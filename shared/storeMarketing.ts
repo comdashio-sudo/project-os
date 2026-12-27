@@ -143,7 +143,7 @@ export const STORE_PITCHES: readonly StorePitch[] = [
     priceSkus: [], preview: "money-screens",
     limits: { ar: "قيد الاختبار ولا يُباع بعد. شاشاته هنا ببيانات اصطناعية، وتجربته لم تُفتح للزوار.", en: "Under test, and not on sale yet. Its screens are shown here with synthetic data, and its trial is not open to visitors." },
     faq: [
-      { q: { ar: "هل أستطيع شراءه اليوم؟", en: "Can I buy it today?" }, a: { ar: "ليس بعد. هو قيد الاختبار، ويُفتح للبيع بعد أن يجتازه. اترك رقمك في النموذج ونخبرك.", en: "Not yet. It is under test, and goes on sale once it passes. Leave your number in the form and we will tell you." } },
+      { q: { ar: "هل أستطيع شراءه اليوم؟", en: "Can I buy it today?" }, a: { ar: "ليس بعد. هو قيد الاختبار، ويُفتح للبيع بعد أن يجتازه. اترك بريدك في النموذج ونخبرك.", en: "Not yet. It is under test, and goes on sale once it passes. Leave your e-mail in the form and we will tell you." } },
       { q: { ar: "كم سيكون سعره؟", en: "What will it cost?" }, a: { ar: "99 ريالاً شهرياً لكل مشروع، أو 45 ريالاً لكل مستخلص، قبل الضريبة (113.85 أو 51.75 شامل الضريبة).", en: "SAR 99 a month per project, or SAR 45 per valuation, before VAT (113.85 or 51.75 with VAT)." } },
       { q: { ar: "أين سيعمل؟", en: "Where will it run?" }, a: { ar: "على منصة تسليم، بحساب شركتك هناك.", en: "On the TASLEEM platform, with your company's account there." } },
     ],
@@ -326,7 +326,7 @@ export const STORE_PITCHES: readonly StorePitch[] = [
     priceSkus: [id],
   })),
   // The newer try-outs of the owner's list (shared/storeTryouts.ts): the card's words here; the page's own words are joined on the page (shared/storeTryoutPages.ts)
-  ...TRYOUTS.map((item): StorePitch => ({ id: item.id, needs: [item.need], roles: item.roles, sectors: item.sectors, readiness: "live", outcome: item.outcome, problem: item.outcome, solution: item.outcome, outputs: item.outputs, how: item.outputs, priceSkus: [] })),
+  ...TRYOUTS.map((item): StorePitch => ({ id: item.id, needs: [item.need], roles: item.roles, sectors: item.sectors, readiness: "live", outcome: item.outcome, problem: item.outcome, solution: item.outcome, outputs: item.outputs, how: item.outputs, priceSkus: item.sold ? [item.id] : [] })),
   {
     id: "FOLLOW_UP_WHATSAPP", needs: ["automation"], roles: ["operations", "owner"], sectors: ["contracting"], readiness: "soon",
     outcome: { ar: "متابعة فريق الموقع على واتساب دون مكالمات", en: "Follow the site team up on WhatsApp without phone calls" },

@@ -21,6 +21,14 @@ describe("the Instant Dashboard scene's figures", () => {
     expect(f.sales).toBe(INSTANT_DASHBOARD_SCENE[lang].orders);
   });
 
+  it.each(["ar", "en", "ur"] as const)("in %s, the store says the tool's own count of the file's rows, and it adds up", lang => {
+    const { messy, tidy } = INSTANT_DASHBOARD_SCENE.account[lang];
+    const f = INSTANT_DASHBOARD_SCENE.ar.file;
+    expect(messy.match(/\d+/g)!.map(Number)).toEqual([f.rows, f.sales, f.rows - f.sales]);
+    // the tidy example holds the same sales under one line of headings
+    expect(tidy.match(/\d+/g)!.map(Number)).toEqual([f.sales + 1, f.sales, 1]);
+  });
+
   it.each(["ar", "en"] as const)("in %s, the drawn rows are real rows of the file, read the way the engine reads them, and show no Arabic-Indic digit", lang => {
     const S = INSTANT_DASHBOARD_SCENE[lang];
     const kinds = S.sheet.map(row => row.kind);

@@ -11,6 +11,7 @@ import { installCachedReads } from "@/lib/cachedReads";
 import { installReleaseNotice } from "@/lib/chunkReload";
 import { installWebVitals } from "@/lib/webVitals";
 import { installVisitStats } from "@/lib/visitStats";
+import { keepPostCode, postCodeHeaders } from "@/lib/postCode";
 import { ReleaseNotice } from "@/components/ReleaseNotice";
 import { createAppQueryClient } from "@/lib/queryDefaults";
 import { timedFetch } from "@/lib/requestTimeout";
@@ -30,6 +31,8 @@ installReleaseNotice();
 // Q-73 (6): LCP, INP and CLS of each page view, sent once when the page is hidden (no personal data; the library loads after start-up)
 void installWebVitals();
 installVisitStats();
+// which of our posts this visit came from, so a request or a payment later in the same tab can say it (lib/postCode.ts)
+keepPostCode();
 
 /** Reads that compute over the whole project (every villa × item), each on its own request; and the plan list, which the map waits for. */
 const HEAVY_READS = new Set(["pmc.progressBoard", "pmc.siteMap", "pmc.completionReport", "pmc.activitySummary", "reportPeriods.monthly", "masterPlans.list", "masterPlans.siteDrawing"]);
@@ -44,6 +47,7 @@ const trpcClient = trpc.createClient({
       false: httpBatchLink({
         url: "/api/trpc",
         transformer: superjson,
+        headers: ({ opList }) => postCodeHeaders(opList.map(op => op.path)),
         // Q-73 (7): the session cookie, and a time limit (30 s for a read, 2 min for a change) so no request waits without end
         fetch: timedFetch,
       }),

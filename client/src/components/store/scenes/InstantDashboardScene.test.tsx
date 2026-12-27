@@ -26,7 +26,8 @@ describe("Instant Dashboard at work on its offer page", () => {
     expect(tags).toContain("مبلغ مكتوب نصاً ← قرأته 722 ريال");
     expect(tags).toContain("حسبته 57 × 19 = 1,083 ريال");
     expect(tags).toContain("استبعدته كي لا يُحسب مرتين");
-    expect(plain(container.querySelector(".sc-id-flow")!.textContent)).toBe("627 سطراً في الملف ← 601 عملية بيع نظيفة");
+    expect(plain(container.querySelector("[data-account=messy]")!.textContent)).toBe("الملف الفوضوي: 624 صفاً في الملف = 601 محسوبة + 23 متروكة");
+    expect(plain(container.querySelector("[data-account=tidy]")!.textContent)).toBe("المتروكة: عناوين وإجماليات. والمثال المرتب في الأداة يحمل المبيعات نفسها: 602 صفاً في الملف = 601 محسوبة + 1 متروكة.");
     // the three figures
     const kpis = plain(container.querySelector(".sc-id-kpis")!.textContent);
     expect(kpis).toContain("857,280 ريال");

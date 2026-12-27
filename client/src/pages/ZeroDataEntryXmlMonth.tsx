@@ -6,13 +6,15 @@
 // back, largest first, its cause in plain words and the differences that follow from it under it, with its message for the supplier; the questions one
 // at a time; the files we could not check; the workbook, whose totals cover only the invoices checked and are not a VAT return.
 // Routed at /zero-data-entry/xml; the local pictures come from scripts/zde-xml-screen.
+import { StoreWay } from "@/components/store/StoreWay";
 import { useMemo, useRef, useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { checkMonthHere, type BrowserMonthView, type MonthFile } from "@/lib/zatcaBrowser/checkMonth";
 import { FileDropzone } from "@/components/ds/FileDropzone";
 import { PageIntro } from "@/components/ds/PageIntro";
-import { invoiceRows, money, plain, sar, words, type Finding, type InvoiceRow } from "@/lib/zatcaMonthScreen";
+import { monthGroups, money, plain, sar, words, type Finding, type InvoiceRow } from "@/lib/zatcaMonthScreen";
 import "./zeroDataEntryXml.css";
 
 type View = {
@@ -59,34 +61,48 @@ function Copy({ id, text }: { id: string; text: string }) {
   const [done, setDone] = useState(false);
   return <button type="button" className="zx-copy" data-copy={id} onClick={() => void toClipboard(text).then(setDone)}>{done ? "نُسخت الرسالة" : "انسخ الرسالة للمورد"}</button>;
 }
-function Nums({ says, should, label = "الصحيح" }: { says?: string; should?: string; label?: string }) {
+/** cur: the currency the two figures are in when it is not SAR, written beside each so a dollar figure never reads as riyals */
+function Nums({ says, should, label = "الصحيح", cur }: { says?: string; should?: string; label?: string; cur?: string }) {
   if (says === undefined && should === undefined) return null;
-  return <dl className="zx-nums"><div><dt>في الفاتورة</dt><dd dir="ltr">{says === undefined ? "غير موجود" : money(says)}</dd></div><div><dt>{label}</dt><dd dir="ltr">{should === undefined ? "—" : money(should)}</dd></div></dl>;
+  const unit = cur ? <small className="zx-cur"> {cur}</small> : null;
+  return <dl className="zx-nums"><div><dt>في الفاتورة</dt><dd dir="ltr">{says === undefined ? "غير موجود" : <>{money(says)}{unit}</>}</dd></div><div><dt>{label}</dt><dd dir="ltr">{should === undefined ? "—" : <>{money(should)}{unit}</>}</dd></div></dl>;
 }
-function Row({ r }: { r: InvoiceRow }) {
+/** a finding's figures are money in another currency (a rate or a count carries none) */
+/** the VAT at a category's own rate, beside the rate written: a comparison, never a verdict (some supplies really are zero-rated) */
+function compareAt(at: { rate: string; change: number; currency?: string }) {
+  const unit = at.currency ?? "ريال";
+  return at.change === 0
+    ? `ضريبة الفاتورة تساوي نسبة ${Number(at.rate)}% من المبلغ الخاضع، والنسبة المكتوبة وحدها لا تناسب الفئة.`
+    : `للمقارنة: بنسبة ${Number(at.rate)}% تكون الضريبة والمبلغ المستحق ${at.change > 0 ? "أكثر" : "أقل"} بـ ${sar(Math.abs(at.change))} ${unit}.`;
+}
+const RATE_LEADS = new Set(["CATEGORY_RATE", "S_WITH_REASON", "CATEGORY_CODE"]);
+const curOf = (f: Finding) => (f.currency && f.code !== "CATEGORY_RATE" && f.code !== "PERCENT_FORM" ? f.currency : undefined);
+function Row({ r, asks = [] }: { r: InvoiceRow; asks?: Finding[] }) {
   const lead = r.causes[0];
   return (
     <details className="zx-row" data-invoice={r.invoice ?? r.key}>
       <summary>
         <span className="zx-row-main"><span className="zx-row-top"><b>{r.invoice ?? r.key}</b> · <bdi>{r.seller}</bdi></span><span className="zx-cause">{plain(lead.lead)}{r.causes.length > 1 ? `، و${count(r.causes.length - 1, "سبب آخر", "سببان آخران", "أسباب أخرى", "سبباً آخر")}` : ""}</span></span>
-        {r.amount ? <span className="zx-amount" dir="ltr">{sar(r.amount)}<small>{r.withVat ? "ريال، الفرق شامل الضريبة" : "ريال"}</small></span> : <span className="zx-amount is-right">المبلغ صحيح</span>}
+        {r.amount ? <span className="zx-amount" dir="ltr">{sar(r.amount)}<small>{r.withVat ? "ريال، الفرق شامل الضريبة" : "ريال"}</small></span> : r.foreign ? <span className="zx-amount" dir="ltr" data-amount-currency={r.foreign.currency}>{sar(r.foreign.amount)}<small>{r.foreign.currency}{r.withVat ? "، الفرق شامل الضريبة" : ""}</small></span> : r.rateOpen ? <span className="zx-amount is-open" data-rate-check>النسبة تحتاج تحققاً</span> : r.amountKnown ? <span className="zx-amount is-right">المبلغ صحيح</span> : <span className="zx-amount is-open" data-amount-open>المبلغ غير مؤكد</span>}
       </summary>
       <div className="zx-open">
         <p className="zx-name" dir="ltr">{r.files.join("، ")}</p>
         {r.causes.map((c, i) => { const w = words(c.lead.ar); return (
           <div key={i} className="zx-diff">
             <p>{w.text}</p>
-            <Nums says={c.lead.says} should={c.lead.should} />
+            <Nums says={c.lead.says} should={c.lead.should} cur={curOf(c.lead)} label={RATE_LEADS.has(c.lead.code) ? "نسبة الفئة" : undefined} />
             {w.rule && <p className="zx-rule" dir="ltr">{w.rule}</p>}
             {c.follows.length > 0 && (
               <details className="zx-follows" data-follows={c.follows.length}>
                 <summary>{count(c.follows.length, "يتبعه فرق واحد في الإجماليات", "يتبعه فرقان في الإجماليات", "فروق في الإجماليات تتبعه", "فرقاً في الإجماليات تتبعه")}</summary>
-                {c.follows.map((f, j) => { const fw = words(f.ar); return <div key={j} className="zx-diff zx-sub"><p>{fw.text}</p><Nums says={f.says} should={f.should} />{fw.rule && <p className="zx-rule" dir="ltr">{fw.rule}</p>}</div>; })}
+                {c.follows.map((f, j) => { const fw = words(f.ar); return <div key={j} className="zx-diff zx-sub"><p>{fw.text}</p><Nums says={f.says} should={f.should} cur={curOf(f)} />{fw.rule && <p className="zx-rule" dir="ltr">{fw.rule}</p>}</div>; })}
               </details>
             )}
           </div>
         ); })}
-        <p className="zx-todo"><b>ما العمل:</b> {r.amount ? "اطلب من المورد إشعاراً دائناً أو مديناً يصححها قبل أن تخصم ضريبتها أو تدفعها." : "المبلغ صحيح، لكن الفاتورة لا تطابق المعيار: اطلب نسخة مصححة."}</p>
+        {asks.map((f, i) => { const w = words(f.ar); return <div key={`q${i}`} className="zx-diff zx-sub" data-row-ask><p>سؤال أيضاً: {w.text}</p><Nums says={f.says} should={f.should} label="المحسوب" cur={curOf(f)} /></div>; })}
+        {r.rateCheck && <p className="zx-compare" data-rate-compare>{compareAt(r.rateCheck)}</p>}
+        <p className="zx-todo"><b>ما العمل:</b> {r.rateOpen && !r.amount && !r.foreign ? "بعض التوريدات صفرية أو معفاة فعلاً، فلا نقول إن الفاتورة صحيحة ولا إنها خطأ. تأكد من المورد من نوع التوريد ونسبته قبل أن تدفعها أو تخصم ضريبتها." : r.amount || r.foreign ? "اطلب من المورد إشعاراً دائناً أو مديناً يصححها قبل أن تخصم ضريبتها أو تدفعها." : r.amountKnown ? "المبلغ صحيح، لكن الفاتورة لا تطابق المعيار: اطلب نسخة مصححة." : "لا تدفعها ولا تخصم ضريبتها قبل أن يؤكد المورد المبلغ الصحيح."}</p>
         <blockquote className="zx-msg">{r.message}</blockquote>
         <Copy id={r.invoice ?? r.key} text={r.message} />
       </div>
@@ -116,7 +132,16 @@ async function sampleFiles(): Promise<MonthFile[]> {
   return sample.map(f => ({ name: f.name, bytes: Uint8Array.from(atob(f.base64), c => c.charCodeAt(0)) }));
 }
 
-export default function ZeroDataEntryXmlMonth({ promiseLang = "ar" }: { promiseLang?: PromiseLang }) {
+/** For a visitor who chose English or Urdu (critic 2026-12-26: the page was all Arabic with no word why): the results are in Arabic for now, said in their
+ *  language, with what stays the same. Only what the checker really does. */
+export const ARABIC_ONLY_NOTE = {
+  en: "This checker shows its results in Arabic for now. Figures, invoice numbers and file names read the same, and the check still runs on your device, with no account.",
+  ur: "یہ جانچ فی الحال اپنے نتائج عربی میں دکھاتی ہے۔ رقمیں، انوائس نمبر اور فائلوں کے نام وہی رہتے ہیں، اور جانچ اب بھی بغیر اکاؤنٹ آپ کے آلے پر ہوتی ہے۔",
+} as const;
+
+export default function ZeroDataEntryXmlMonth({ promiseLang: asked }: { promiseLang?: PromiseLang }) {
+  const { language } = useLanguage();
+  const promiseLang: PromiseLang = asked ?? (language === "en" || language === "ur" ? language : "ar");
   // the free check runs here, on the visitor's device, with no account (coordinator 2026-12-26); the month's workbook is the paid part and the server's:
   // only an account whose access allows export can ask for it, and only then are the files sent
   const { user } = useAuth();
@@ -146,17 +171,19 @@ export default function ZeroDataEntryXmlMonth({ promiseLang = "ar" }: { promiseL
     download((done as View).workbook);
   };
   const [q, setQ] = useState(0);
-  const rows = useMemo(() => (view ? invoiceRows(view.faults) : []), [view]);
+  // every invoice in one group by its own state; a supplier's counter jumping takes no invoice out of the clean count (critic 2026-12-26)
+  const groups = useMemo(() => (view ? monthGroups(view) : null), [view]);
+  const rows = groups?.rows ?? [], twins = groups?.twins ?? [], asks = groups?.questions ?? [], fine = groups?.fine ?? 0, rowAsks = groups?.rowAsks ?? new Map<string, Finding[]>();
   const big = rows.filter(r => !r.rounding), small = rows.filter(r => r.rounding);
-  const touched = useMemo(() => new Set(view ? [...view.faults, ...view.questions].flatMap(f => f.files) : []), [view]);
-  const fine = view ? view.counts.exact - touched.size : 0;
   const vat = rows.reduce((n, r) => n + r.vat, 0);
   const missing = view ? [...view.qr.map(f => ({ name: f.name, state: "رمز QR فقط", why: `${f.ask ? `${f.ask}. ` : ""}في الرمز: الإجمالي ${money(f.total)} والضريبة ${money(f.vat)}. قارنهما بالمطبوع على الفاتورة: لم نفحص البنود ولا الحساب.`, message: f.message })), ...view.none.map(f => ({ name: f.name, state: f.picture ? "صورة، لم نقرأ رمزها" : UNCHECKED_XML.has(f.reason) ? "لم نفحص أرقامه" : "لا بيانات", why: f.why, message: f.message, pdfNoXml: f.reason === "NO_DATA" && /\.pdf$/i.test(f.name) }))] : [];
 
   return (
     <main className="zx" dir="rtl" lang="ar">
+      <div className="sl-trybar" data-way-strip><StoreWay back={"/products/zero-data-entry"} /></div>
       <header className="zx-head">
         <PageIntro title="فواتير الشهر الإلكترونية" summary="مجاني الآن على ملفات شهرك، والبيع لم يُفتح بعد." />
+        {promiseLang !== "ar" && <p className="zx-lang-note" data-arabic-only={promiseLang} lang={promiseLang} dir={promiseLang === "en" ? "ltr" : "rtl"}>{ARABIC_ONLY_NOTE[promiseLang]}</p>}
         <p className="zx-promise" data-promise={promiseLang} lang={promiseLang} dir={promiseLang === "en" ? "ltr" : "rtl"}>{XML_PROMISE[promiseLang]}</p>
       </header>
 
@@ -189,8 +216,8 @@ export default function ZeroDataEntryXmlMonth({ promiseLang = "ar" }: { promiseL
           <section className="zx-counts" data-counts>
             <div className="zx-figs" data-figures>
               <div data-fig="fine"><b>{fine}</b><span>لم نجد فيها خطأ</span></div>
-              <div data-fig="back" className="is-back"><b>{big.length}</b><span>تُرد للمورد</span></div>
-              <div data-fig="ask"><b>{view.questions.length}</b><span>{view.questions.length === 1 ? "سؤال لك" : "أسئلة لك"}</span></div>
+              <div data-fig="back" className="is-back"><b>{groups?.back ?? 0}</b><span>تُرد للمورد</span></div>
+              <div data-fig="ask"><b>{groups?.ask ?? 0}</b><span>فيها سؤال لك</span></div>
             </div>
             {small.length > 0 && <p className="zx-small" data-rounding-count>و{count(small.length, "فاتورة واحدة بفرق تقريب", "فاتورتان بفرق تقريب", "فواتير بفرق تقريب", "فاتورة بفرق تقريب")} (هللة أو هللتان)، لا تحتاج ردّاً.</p>}
             <p className="zx-stake" data-stake>ضريبة مختلفة في الفواتير المردودة: <b dir="ltr">{sar(vat)}</b> ريال</p>
@@ -200,30 +227,40 @@ export default function ZeroDataEntryXmlMonth({ promiseLang = "ar" }: { promiseL
 
           <section className="zx-block" data-faults>
             <h2>تُرد للمورد</h2>
-            <div className="zx-list">{big.map(r => <Row key={r.key} r={r} />)}</div>
+            <div className="zx-list">{big.map(r => <Row key={r.key} r={r} asks={rowAsks.get(r.key)} />)}</div>
             {small.length > 0 && (
               <details className="zx-rounding" data-rounding>
                 <summary>فروق تقريب: {count(small.length, "فاتورة واحدة", "فاتورتان", "فواتير", "فاتورة")} بفرق هللة أو هللتين</summary>
                 <p className="zx-small">المعيار يعدّها خطأ، فاطلب تصحيحها إن أردت ملفاً مطابقاً.</p>
-                <div className="zx-list">{small.map(r => <Row key={r.key} r={r} />)}</div>
+                <div className="zx-list">{small.map(r => <Row key={r.key} r={r} asks={rowAsks.get(r.key)} />)}</div>
               </details>
             )}
           </section>
 
-          {view.questions.length > 0 && (
+          {twins.length > 0 && (
+            <section className="zx-block" data-duplicates>
+              <h2>{twins.length === 1 ? "فاتورة رُفعت أكثر من مرة" : `${twins.length} فواتير رُفعت أكثر من مرة`}</h2>
+              <ul className="zx-notes">{twins.map(d => (
+                <li key={d.files.join("|")} data-duplicate={d.invoice ?? d.files[0]}><b>{d.invoice ?? d.files[0]}</b>{d.seller && <> · <bdi>{d.seller}</bdi></>}: الملف نفسه {d.files.length === 2 ? "مرتين" : `${d.files.length} مرات`} (<span dir="ltr">{d.files.join("، ")}</span>). احتفظ بنسخة واحدة ولا تدفعها مرتين، ولا يلزم أن تراسل المورد.</li>
+              ))}</ul>
+            </section>
+          )}
+
+          {asks.length > 0 && (
             <section className="zx-block" data-questions>
-              <h2>{view.questions.length === 1 ? "سؤال لك" : `${view.questions.length} أسئلة لك`}</h2>
-              {(() => { const f = view.questions[q]; const w = words(f.ar); return (
+              <h2>{asks.length === 1 ? "سؤال لك" : `${asks.length} أسئلة لك`}</h2>
+              {(() => { const f = asks[q]; const w = words(f.ar); return (
                 <article className="zx-card zx-q" data-question={q + 1}>
-                  {view.questions.length > 1 && <p className="zx-pos" data-position={`${q + 1}/${view.questions.length}`}>{q + 1} من {view.questions.length}</p>}
+                  {asks.length > 1 && <p className="zx-pos" data-position={`${q + 1}/${asks.length}`}>{q + 1} من {asks.length}</p>}
                   <p className="zx-file"><b>{f.invoice ?? invoiceOfFile(f.files[0]) ?? <span dir="ltr">{f.files.join("، ")}</span>}</b>{f.seller && <> · <bdi>{f.seller}</bdi></>}</p>
                   <p>{w.text}</p>
-                  <Nums says={f.says} should={f.should} label="المحسوب" />
+                  <Nums says={f.says} should={f.should} label="المحسوب" cur={curOf(f)} />
+                  {f.atRate && <p className="zx-compare" data-rate-compare>{compareAt({ rate: f.atRate.rate, change: Math.round(Number(f.atRate.vatChange) * 100), ...(f.currency ? { currency: f.currency } : {}) })}</p>}
                   <p className="zx-todo"><b>ما العمل:</b> تأكد من المورد. إن كان صحيحاً فلا شيء عليك.</p>
-                  {view.questions.length > 1 && (
+                  {asks.length > 1 && (
                     <div className="zx-nav">
                       <button type="button" disabled={q === 0} onClick={() => setQ(q - 1)}>السابق</button>
-                      <button type="button" data-cta="zx-next" disabled={q === view.questions.length - 1} onClick={() => setQ(q + 1)}>السؤال التالي</button>
+                      <button type="button" data-cta="zx-next" disabled={q === asks.length - 1} onClick={() => setQ(q + 1)}>السؤال التالي</button>
                     </div>
                   )}
                 </article>

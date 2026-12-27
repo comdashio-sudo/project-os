@@ -85,6 +85,9 @@ for (const width of [360, 1440]) {
     await page.goto(`http://localhost:${server.address().port}/?promise=${lang}`);
     const p = await page.textContent(`[data-promise=${lang}]`);
     if (!p || !/99/.test(p)) fail("promise without its price", lang, width);
+    // a visitor who chose English or Urdu is told, in their language, that the results are in Arabic for now (critic 2026-12-26)
+    const note = await page.locator("[data-arabic-only]").textContent().catch(() => null);
+    if (lang === "ar" ? note !== null : !note || !(lang === "en" ? /Arabic for now/ : /عربی میں/).test(note)) fail("the Arabic-for-now note", lang, width, note);
     await page.locator(".zx-head").screenshot({ path: path.join(out, `promise-${lang}-${width}.png`) });
   }
   await ctx.close();
@@ -128,6 +131,67 @@ for (const width of [360, 1440]) {
   if (errs.length) fail("page errors without createImageBitmap", errs);
   console.log("no createImageBitmap/OffscreenCanvas:", line);
   await ctx.close();
+}
+// advice the data supports (critic 2026-12-26, scripts/zatca-advice-sample.mts): a file uploaded twice is one copy to keep, with no row to send back and no
+// supplier message; a row whose difference can't be put in riyals says «المبلغ غير مؤكد», never «المبلغ صحيح»
+for (const width of [360, 1440]) {
+  const ctx = await browser.newContext({ viewport: { width, height: width < 600 ? 780 : 900 }, deviceScaleFactor: width < 600 ? 2 : 1, locale: "ar-SA" });
+  const page = await ctx.newPage(); const errs = []; page.on("pageerror", e => errs.push(String(e)));
+  await page.goto(`http://localhost:${server.address().port}/`);
+  const own = JSON.parse(fs.readFileSync(new URL("./advice-files.json", import.meta.url), "utf8")).map(f => ({ name: f.name, mimeType: "application/xml", buffer: Buffer.from(f.base64, "base64") }));
+  await page.setInputFiles('[data-cta="zx-own"] input[type="file"]', own); await page.waitForSelector("[data-counts]", { timeout: 15000 });
+  const got = await page.evaluate(() => {
+    const row = inv => document.querySelector(`[data-faults] [data-invoice="${inv}"]`);
+    const badge = inv => row(inv)?.querySelector(".zx-amount")?.textContent ?? null;
+    return { dup: [...document.querySelectorAll("[data-duplicates] [data-duplicate]")].map(e => e.getAttribute("data-duplicate")), dupText: document.querySelector("[data-duplicates]")?.textContent ?? "",
+      dupRow: Boolean(row("D-501")), dupCopy: document.querySelectorAll("[data-duplicates] .zx-copy").length, n610: badge("N-610"), u720: badge("U-720"), u721: badge("U-721"), u722: badge("U-722"),
+      r730: badge("R-730"), r731: badge("R-731"), p740: badge("P-740"),
+      r730open: (() => { const r = row("R-730"); if (!r) return null; r.open = true; return { compare: r.querySelector("[data-rate-compare]")?.textContent ?? "", todo: r.querySelector(".zx-todo")?.textContent ?? "", msg: r.querySelector(".zx-msg")?.textContent ?? "", label: r.querySelector(".zx-nums div:last-child dt")?.textContent ?? "" }; })(),
+      u722open: (() => { const r = row("U-722"); if (!r) return null; r.open = true; return { nums: [...r.querySelectorAll(".zx-nums dd")].map(d => d.textContent), msg: r.querySelector(".zx-msg")?.textContent ?? "" }; })(),
+      back: document.querySelector('[data-fig="back"] b')?.textContent, fine: document.querySelector('[data-fig="fine"] b')?.textContent,
+      wide: document.documentElement.scrollWidth > innerWidth + 1 };
+  });
+  console.log(width, "advice", JSON.stringify({ ...got, dupText: undefined }));
+  if (got.dup.join() !== "D-501" || !/احتفظ بنسخة واحدة ولا تدفعها مرتين/.test(got.dupText) || got.dupRow || got.dupCopy) fail("the file uploaded twice", width, got);
+  if (got.n610 !== "المبلغ غير مؤكد" || got.u720 !== "المبلغ غير مؤكد") fail("«المبلغ صحيح» where the amount is open", width, got);
+  if (!/ريال/.test(got.u721 ?? "")) fail("the dollar invoice with a rate has its riyals", width, got);
+  // a dollar difference is shown in dollars, in the row, its figures and its supplier message: never beside «ريال» (coordinator 2026-12-26)
+  if (!/USD/.test(got.u722 ?? "") || /ريال/.test(got.u722 ?? "") || !got.u722open?.nums.length || !got.u722open.nums.every(n => /USD/.test(n)) || !/USD/.test(got.u722open.msg) || /ريال/.test(got.u722open.msg)) fail("a dollar difference shown as riyals", width, got.u722, got.u722open);
+  // a rate off its category's with nothing else wrong: «النسبة تحتاج تحققاً» and the VAT at 15% beside it, never «المبلغ صحيح» (quality 2026-12-26)
+  if (got.r730 !== "النسبة تحتاج تحققاً" || got.r731 !== "النسبة تحتاج تحققاً" || got.p740 !== "المبلغ غير مؤكد") fail("«المبلغ صحيح» on a rate in question or a prepayment unchecked", width, got);
+  if (!/بنسبة 15% تكون الضريبة والمبلغ المستحق أكثر بـ 1,439.21 ريال/.test(got.r730open?.compare ?? "") || !/فلا نقول إن الفاتورة صحيحة ولا إنها خطأ/.test(got.r730open?.todo ?? "") || /المبلغ صحيح|والصحيح/.test((got.r730open?.todo ?? "") + (got.r730open?.msg ?? "")) || got.r730open?.label !== "نسبة الفئة") fail("the rate in question's comparison", width, got.r730open);
+  if (width === 360) { await page.locator('[data-invoice="R-730"]').screenshot({ path: path.join(out, "rate-check-ar.png") }); }
+  // N-610 is two invoices with one number, both sent back in one row (each file counts once in its group)
+  if (got.back !== "8" || got.fine !== "1") fail("the figures with a duplicate", width, got);
+  if (got.wide || errs.length) fail("advice screen", width, got.wide, errs);
+  await page.locator("[data-duplicates]").screenshot({ path: path.join(out, `duplicates-ar-${width}.png`) });
+  await page.locator('[data-faults] [data-invoice="N-610"]').click(); await page.locator('[data-faults] [data-invoice="N-610"]').screenshot({ path: path.join(out, `same-number-ar-${width}.png`) });
+  await ctx.close();
+}
+// months whose suppliers' counters jump, as real ones do (scripts/zatca-gap-months.mts): the jump takes no invoice out of the clean count, is no
+// question and no message, and every invoice is in one group: fine + sent back + with a question + extra copies = the invoices checked (critic and
+// coordinator 2026-12-26). In each language the page offers.
+{
+  const months = JSON.parse(fs.readFileSync(new URL("./gap-months.json", import.meta.url), "utf8"));
+  for (const width of [360, 1440]) for (const lang of ["ar", "en", "ur"]) for (const [name, m] of Object.entries(months)) {
+    const ctx = await browser.newContext({ viewport: { width, height: width < 600 ? 780 : 900 }, deviceScaleFactor: 1, locale: lang === "ar" ? "ar-SA" : lang === "en" ? "en-US" : "ur-PK" });
+    const page = await ctx.newPage(); const errs = []; page.on("pageerror", e => errs.push(String(e)));
+    await page.goto(`http://localhost:${server.address().port}/?promise=${lang}`);
+    await page.setInputFiles('[data-cta="zx-own"] input[type="file"]', m.files.map(f => ({ name: f.name, mimeType: "application/xml", buffer: Buffer.from(f.base64, "base64") })));
+    await page.waitForSelector("[data-counts]", { timeout: 15000 });
+    const got = await page.evaluate(() => {
+      const fig = k => Number(document.querySelector(`[data-fig="${k}"] b`)?.textContent);
+      return { fine: fig("fine"), back: fig("back"), ask: fig("ask"), copies: [...document.querySelectorAll("[data-duplicates] [data-duplicate]")].length, rounding: [...document.querySelectorAll("[data-rounding] .zx-row")].length,
+        text: document.querySelector("main")?.textContent ?? "", wide: document.documentElement.scrollWidth > innerWidth + 1 };
+    });
+    const checked = m.files.length;
+    if (got.fine !== m.expect.fine || got.back !== m.expect.back || got.ask !== m.expect.ask) fail("a month with jumping numbers: its figures", name, lang, width, { ...got, text: undefined }, m.expect);
+    if (got.fine + got.back + got.rounding + got.ask + got.copies !== checked) fail("the groups add up to the invoices checked", name, lang, width, { ...got, text: undefined }, checked);
+    if (/عدّاد فواتير المورد يقفز|يقفز/.test(got.text)) fail("a counter jump shown as a question", name, lang, width);
+    if (got.wide || errs.length) fail("jumping-numbers screen", name, lang, width, got.wide, errs);
+    if (width === 360 && lang === "ar" && name === "few") await page.locator("[data-figures]").screenshot({ path: path.join(out, "gap-few-ar.png") });
+    await ctx.close();
+  }
 }
 await browser.close(); server.close();
 console.log(failures ? `${failures} failure(s)` : "all checks passed", out);

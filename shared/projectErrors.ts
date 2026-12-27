@@ -192,6 +192,7 @@ export const projectErrorMessages = {
   PROJECT_OS_SERVICE_PAYMENTS_OFF: { ar: "دفع الخدمات من المتجر غير مفعّل بعد.", en: "Paying for services in the store is not switched on yet.", ur: "اسٹور میں خدمات کی ادائیگی ابھی فعال نہیں۔" },
   PROJECT_OS_SERVICE_SCOPE_REQUIRED: { ar: "اكتب نطاق العمل المتفق عليه (10 أحرف على الأقل).", en: "Write the agreed scope of work (at least 10 characters).", ur: "طے شدہ کام کا دائرہ لکھیں (کم از کم 10 حروف)۔" },
   PROJECT_OS_SERVICE_SPEED_INVALID: { ar: "اختر سرعة التنفيذ: عادي أو مستعجل.", en: "Choose the speed: normal or urgent.", ur: "رفتار منتخب کریں: عام یا فوری۔" },
+  PROJECT_OS_SERVICE_NO_URGENT: { ar: "هذه الخدمة بسعر واحد وسرعة واحدة، فلا تُطلب مستعجلة.", en: "This service has one price and one speed, so it cannot be ordered urgent.", ur: "اس سروس کی ایک ہی قیمت اور ایک ہی رفتار ہے، اس لیے اسے فوری آرڈر نہیں کیا جا سکتا۔" },
   PROJECT_OS_SERVICE_DELIVERY_DATE_INVALID: { ar: "موعد التسليم يجب أن يكون اليوم أو بعده.", en: "The delivery date must be today or later.", ur: "ترسیل کی تاریخ آج یا اس کے بعد ہونی چاہیے۔" },
   PROJECT_OS_SERVICE_NOT_FOUND: { ar: "هذه ليست خدمة في المتجر.", en: "This is not a service in the store.", ur: "یہ اسٹور میں کوئی خدمت نہیں۔" },
   PROJECT_OS_SERVICE_PRICE_FIXED: { ar: "لهذه الخدمة سعر في المتجر، فلا يُكتب لها عرض سعر.", en: "This service has a store price, so no quote is typed for it.", ur: "اس خدمت کی اسٹور میں قیمت ہے، اس لیے کوٹیشن نہیں لکھی جاتی۔" },
@@ -216,6 +217,7 @@ export const projectErrorMessages = {
   PROJECT_OS_STORE_TRANSFER_ALREADY_RECORDED: { ar: "هذا التحويل مسجّل من قبل، ولم يُسجَّل مرة ثانية.", en: "This transfer is already recorded; nothing was recorded twice.", ur: "یہ منتقلی پہلے سے درج ہے؛ دوبارہ درج نہیں ہوئی۔" },
   PROJECT_OS_STORE_LEAD_TOO_MANY: { ar: "أرسلت طلبات كثيرة في وقت قصير. حاول بعد عشر دقائق.", en: "Too many requests in a short time. Try again in ten minutes.", ur: "کم وقت میں بہت زیادہ درخواستیں۔ دس منٹ بعد کوشش کریں۔" },
   PROJECT_OS_STORE_LEAD_BAD_PHONE: { ar: "اكتب رقم جوال صحيحاً، مثل 05xxxxxxxx.", en: "Enter a valid mobile number, such as 05xxxxxxxx.", ur: "درست موبائل نمبر لکھیں، جیسے 05xxxxxxxx۔" },
+  PROJECT_OS_STORE_SAMPLE_CLOSED: { ar: "انتهى عرض العينة المجانية. يمكنك طلب الخدمة بسعرها.", en: "The free sample offer has ended. You can order the service at its price.", ur: "مفت نمونے کی پیشکش ختم ہو گئی۔ آپ سروس اس کی قیمت پر منگوا سکتے ہیں۔" },
   PROJECT_OS_STORE_LEAD_NOT_SENT: { ar: "لم يصل طلبك الآن. راسلنا على TikTok ‎@dashio.sa ونرد عليك.", en: "Your request did not go through just now. Message us on TikTok @dashio.sa and we will reply.", ur: "آپ کی درخواست ابھی نہیں پہنچی۔ TikTok پر ‎@dashio.sa کو پیغام بھیجیں۔" },
   PROJECT_OS_TEST_PAYMENT_DISABLED: { ar: "الدفع التجريبي غير متاح في هذه البيئة.", en: "Test payment is not available in this environment.", ur: "اس ماحول میں ٹیسٹ ادائیگی دستیاب نہیں۔" },
   PROJECT_OS_PROFILE_IMAGE_INVALID: {
@@ -1797,9 +1799,9 @@ export const projectErrorMessages = {
   },
   // owner, 2026-12-23: a tool in OWN_FILE_CLOSED (shared/storeCatalog.ts) reads no buyer's own file or figures until its quality check passes
   PROJECT_OS_OWN_FILE_CLOSED: {
-    ar: "نراجع دقة الأداة على ملفات أكثر، ونفتح التجربة على ملفك قريباً. اترك رقمك ونخبرك.",
-    en: "We are checking the tool's accuracy on more files, and will open the trial on your own file soon. Leave your number and we will tell you.",
-    ur: "ہم ٹول کی درستگی مزید فائلوں پر جانچ رہے ہیں، اور جلد آپ کی اپنی فائل پر ٹرائل کھولیں گے۔ اپنا نمبر چھوڑیں، ہم آپ کو بتائیں گے۔",
+    ar: "نراجع دقة الأداة على ملفات أكثر، ونفتح التجربة على ملفك قريباً. اترك بريدك ونخبرك.",
+    en: "We are checking the tool's accuracy on more files, and will open the trial on your own file soon. Leave your e-mail and we will tell you.",
+    ur: "ہم ٹول کی درستگی مزید فائلوں پر جانچ رہے ہیں، اور جلد آپ کی اپنی فائل پر ٹرائل کھولیں گے۔ اپنی ای میل چھوڑیں، ہم آپ کو بتائیں گے۔",
   },
   // server/zatcaTry.ts: the e-invoice month checker takes at most 25 MB of files at once
   PROJECT_OS_XML_MONTH_TOO_BIG: {
@@ -1815,9 +1817,9 @@ export const projectErrorMessages = {
   },
   // coordinator, 2026-12-25: a tool open to try on the buyer's own data but not on sale yet (shared/storeCatalog.ts SALE_HELD)
   PROJECT_OS_SALE_HELD: {
-    ar: "البيع لم يُفتح بعد لهذه الأداة. جرّبها الآن مجاناً، واترك رقمك ونخبرك حين يُفتح.",
-    en: "Sale has not opened yet for this tool. Try it now, free, and leave your number: we will tell you when it opens.",
-    ur: "اس ٹول کی فروخت ابھی شروع نہیں ہوئی۔ اسے ابھی مفت آزمائیں، اور اپنا نمبر چھوڑیں، فروخت شروع ہونے پر ہم آپ کو بتائیں گے۔",
+    ar: "البيع لم يُفتح بعد لهذه الأداة. جرّبها الآن مجاناً، واترك بريدك ونخبرك حين يُفتح.",
+    en: "Sale has not opened yet for this tool. Try it now, free, and leave your e-mail: we will tell you when it opens.",
+    ur: "اس ٹول کی فروخت ابھی شروع نہیں ہوئی۔ اسے ابھی مفت آزمائیں، اور اپنی ای میل چھوڑیں، فروخت شروع ہونے پر ہم آپ کو بتائیں گے۔",
   },
   // server/experimentalExport.ts: a file kind that cannot carry the notice «تجريبي» is held back
   PROJECT_OS_EXPERIMENTAL_KIND_UNKNOWN: {

@@ -129,8 +129,8 @@ const reportPath = `${BASE_URL}/m/${companyA}/${projectA}/report?lang=ar`;
   const page = await pageFor("site");
   await page.goto(reportPath, { waitUntil: "load" });
   await page.getByLabel("ملخص اليوم").fill("صب سقف البلوك 3 — رحلة Q-12");
-  await page.getByRole("button", { name: "حفظ المسودة" }).click();
-  await page.getByText("حُفظت المسودة").waitFor({ timeout: 15_000 });
+  await page.getByRole("button", { name: "حفظ", exact: true }).click();
+  await page.getByText("حُفظ التقرير", { exact: true }).waitFor({ timeout: 15_000 });
   await page.context().close();
 }
 const [[report]] = await connection.query("SELECT id, summary FROM site_daily_reports WHERE tenantId = ? AND projectId = ?", [companyA, projectA]);

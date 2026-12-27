@@ -1,13 +1,13 @@
 // Owner's order 2026-12-23 ("the store is slow", "the site is dead"): the store's pages are drawn once at build time, so a visitor sees the store itself at
 // the first byte instead of an empty navy screen while the app's scripts arrive (scripts/lib/storePages.mjs puts this markup in products.html and in one
-// page per offer; scripts/build-vercel.mjs builds this file with `vite build --ssr`). The drawing is the same React page in Arabic with no session and no
+// page per offer; scripts/build-vercel.mjs builds this file with `vite build --ssr`). The drawing is the same React page in its own language with no session and no
 // prices yet (they show their placeholder, as on a slow line); the app replaces it with the live page as soon as it has started (components/store/firstPaint.ts).
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { httpBatchLink } from "@trpc/client";
 import { renderToString } from "react-dom/server";
 import superjson from "superjson";
 import { Route, Router, Switch } from "wouter";
-import { LanguageProvider } from "@/contexts/LanguageContext";
+import { LanguageProvider, type Language } from "@/contexts/LanguageContext";
 import { trpc } from "@/lib/trpc";
 import { createTRPCQueryUtils } from "@trpc/react-query";
 import { applyStoreSeed, type StoreSeed } from "@/lib/storeSeed";
@@ -15,11 +15,17 @@ import ProductDetail from "@/pages/ProductDetail";
 import Products from "@/pages/Products";
 import ForCompanies from "@/pages/ForCompanies";
 import ServiceAutomation from "@/pages/ServiceAutomation";
+import ServiceBranchClosing from "@/pages/ServiceBranchClosing";
 import ServiceDashboard from "@/pages/ServiceDashboard";
 import ServiceDocuments from "@/pages/ServiceDocuments";
 import ServiceAppRepair from "@/pages/ServiceAppRepair";
+import ServiceCv from "@/pages/ServiceCv";
+import ServiceProfile from "@/pages/ServiceProfile";
+import ServiceVideoAd from "@/pages/ServiceVideoAd";
 import ServiceSiteTest from "@/pages/ServiceSiteTest";
 import Services from "@/pages/Services";
+import StoreAssistant from "@/pages/StoreAssistant";
+import { ASSISTANT_OPEN } from "@shared/assistantSwitch";
 import StorePolicies from "@/pages/StorePolicies";
 import { PlatformLanding } from "@/pages/Home";
 import { buildOffers, offerPath } from "@/components/store/offers";
@@ -42,7 +48,7 @@ export const sceneFileFor = (path: string): string | null => {
   return offer && hasScene(offer.id) ? SCENE_FILES[offer.id] ?? null : null;
 };
 // the build opens a browser-only tool's page only when the one setting does (shared/storeCatalog.ts OWN_FILE_CLOSED)
-export { ownFileOpenSlug } from "@shared/storeCatalog";
+export { ownFileOpenSlug, saleOpenSlug } from "@shared/storeCatalog";
 
 /** Every offer page of the catalogue (its /products/<slug> path), so each one is drawn, not only those the list shows first (since #951 the list opens on
  *  four best sellers, and the other pages were left as an empty navy screen until the app had started). */
@@ -54,7 +60,7 @@ export const servicePageMoves = (): { from: string; to: string }[] => buildOffer
   return service ? [{ from: offerPath(offer, "ar"), to: servicePath(service) }] : [];
 });
 
-export function renderStorePage(path: string, seed: StoreSeed | null = null): string {
+export function renderStorePage(path: string, seed: StoreSeed | null = null, language: Language = "ar"): string {
   // nothing is fetched while drawing: a query stays pending and its component shows the placeholder it shows while loading
   const queryClient = new QueryClient({ defaultOptions: { queries: { enabled: false, retry: false } } });
   const client = trpc.createClient({ links: [httpBatchLink({ url: "/api/trpc", transformer: superjson, fetch: () => new Promise<Response>(() => undefined) })] });
@@ -63,9 +69,9 @@ export function renderStorePage(path: string, seed: StoreSeed | null = null): st
   return renderToString(
     <trpc.Provider client={client} queryClient={queryClient}>
       <QueryClientProvider client={queryClient}>
-        <LanguageProvider>
+        <LanguageProvider drawnIn={language}>
           <Router ssrPath={path}>
-            <Switch><Route path="/products" component={Products} /><Route path="/products/:code" component={ProductDetail} /><Route path="/for-companies" component={ForCompanies} /><Route path="/dashio" component={PlatformLanding} /><Route path="/policies" component={StorePolicies} /><Route path="/services" component={Services} /><Route path="/services/documents-to-excel" component={ServiceDocuments} /><Route path="/services/sales-dashboard" component={ServiceDashboard} /><Route path="/services/invoice-reminders" component={ServiceAutomation} /><Route path="/services/website-test" component={ServiceSiteTest} /><Route path="/services/app-repair" component={ServiceAppRepair} /><Route path="/services/:group" component={Services} /></Switch>
+            <Switch><Route path="/products" component={Products} /><Route path="/products/:code" component={ProductDetail} /><Route path="/for-companies" component={ForCompanies} /><Route path="/dashio" component={PlatformLanding} /><Route path="/policies" component={StorePolicies} /><Route path="/assistant" component={StoreAssistant} /><Route path="/services" component={Services} /><Route path="/services/documents-to-excel" component={ServiceDocuments} /><Route path="/services/sales-dashboard" component={ServiceDashboard} /><Route path="/services/invoice-reminders" component={ServiceAutomation} /><Route path="/services/branch-closing" component={ServiceBranchClosing} /><Route path="/services/website-test" component={ServiceSiteTest} /><Route path="/services/app-repair" component={ServiceAppRepair} /><Route path="/services/cv" component={ServiceCv} /><Route path="/services/video-ad" component={ServiceVideoAd} /><Route path="/services/company-profile" component={ServiceProfile} /><Route path="/services/:group" component={Services} /></Switch>
           </Router>
         </LanguageProvider>
       </QueryClientProvider>
@@ -76,7 +82,7 @@ export function renderStorePage(path: string, seed: StoreSeed | null = null): st
 // ---- search and link previews (coordinator's order 2026-12-24): what each store page's <head> says, in the three languages (shared/storeSeo.ts) ----
 
 type SeedPrice = { sku: string; amountHalalas: number; vatHalalas: number; unit: string; tools?: readonly string[] };
-export type SeoPage = { path: string; slug: string | null; seo: SeoEntry; kind: "website" | "product"; state: OfferState; prices: SeedPrice[]; image: string | null };
+export type SeoPage = { path: string; slug: string | null; seo: SeoEntry; kind: "website" | "product"; state: OfferState; prices: SeedPrice[]; image: string | null; /** drawn, but left out of the sitemap */ unlisted?: true };
 
 const offerState = (offer: ReturnType<typeof buildOffers>[number]): OfferState => {
   if (offer.kind === "soon" || offer.pitch.readiness === "soon") return "soon";
@@ -96,6 +102,7 @@ export function storeSeoPages(storefront: { items?: readonly SeedPrice[] } | nul
   const pages: SeoPage[] = [
     { path: "/", slug: null, seo: STORE_PAGE_SEO["/"], kind: "website", state: "open", prices: [], image: null },
     { path: "/policies", slug: null, seo: STORE_PAGE_SEO["/policies"], kind: "website", state: "open", prices: [], image: null },
+    { path: "/assistant", slug: null, seo: ASSISTANT_OPEN ? STORE_PAGE_SEO["/assistant"] : SERVICE_PAGE_SEO[SERVICES_PATH], kind: "website", state: "open", prices: [], image: null, ...(ASSISTANT_OPEN ? {} : { unlisted: true as const }) },
     // the done-for-you services (owner, 2026-12-24): the six groups and a page for each
     ...[SERVICES_PATH, ...SERVICE_GROUPS.map(group => serviceGroupPath(group.id)), ...SAMPLE_PAGE_PATHS].map((path): SeoPage => ({ path, slug: null, seo: SERVICE_PAGE_SEO[path], kind: "website", state: "open", prices: [], image: null })),
   ];

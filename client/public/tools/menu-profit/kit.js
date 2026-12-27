@@ -478,6 +478,7 @@
       notAllRead: function (list) { return 'لا أستطيع الحكم بعد: لم أقرأ ' + list.join('، ') + '. أكمل هذه البيانات أولاً.'; },
       rcAskUnit: function (col, kind) { return kind === 'money' ? 'لم يذكر الملف عملة «' + col + '». أهي بالريال أم بالهللة؟' : kind === 'duration' ? 'لم يذكر الملف وحدة «' + col + '». أهي بالأيام أم بالأسابيع أم بالأشهر؟' : 'لم يذكر الملف فترة «' + col + '». أهي مبيعات آخر 30 يوماً أم آخر 90 يوماً أم شهر واحد بعينه؟'; },
       rcUnit: { riyal: 'ريال', halala: 'هللة', day: 'أيام', week: 'أسابيع', month: 'أشهر', '30': 'آخر 30 يوماً', '90': 'آخر 90 يوماً', cal: 'شهر واحد بعينه' },
+      rcAskPct: function (col, raw) { return 'في «' + col + '» رقم مثل «' + raw + '» بلا علامة %. يحفظ Excel نسبة 20% على أنها 0.2: أيهما تقصد؟'; },
       rcAskWait: 'لن أعرض أي نتيجة قبل أن تختار، حتى لا أحسب برقم خاطئ.',
       rcConflict: function (col, a, b) { return 'العمود «' + col + '» يخلط طريقتين للأرقام («' + a + '» و«' + b + '»)، فلا أستطيع قراءته بأمان. صحّحه في ملفك أو استعمل قالبنا الجاهز.'; },
       rcScale: function (col, x) { return 'عنوان «' + col + '» يقول إن المبالغ ' + (x >= 1e6 ? 'بالملايين' : 'بالآلاف') + '، فضربتها في ' + (x >= 1e6 ? 'مليون' : 'ألف') + '.'; },
@@ -500,6 +501,7 @@
       notAllRead: function (list) { return 'I can’t say yet: I couldn’t read ' + list.join(', ') + '. Fill these in first.'; },
       rcAskUnit: function (col, kind) { return kind === 'money' ? 'The file doesn’t say the currency of “' + col + '”. Riyals or halalas?' : kind === 'duration' ? 'The file doesn’t say the unit of “' + col + '”. Days, weeks or months?' : 'The file doesn’t say the period of “' + col + '”. Sales in the last 30 days, the last 90 days, or one named month?'; },
       rcUnit: { riyal: 'Riyals', halala: 'Halalas', day: 'Days', week: 'Weeks', month: 'Months', '30': 'Last 30 days', '90': 'Last 90 days', cal: 'One named month' },
+      rcAskPct: function (col, raw) { return '“' + col + '” has a number like “' + raw + '” with no % sign. Excel keeps 20% as 0.2: which do you mean?'; },
       rcAskWait: 'I won’t show any result until you choose, so nothing is worked out from a wrong number.',
       rcConflict: function (col, a, b) { return 'The column “' + col + '” mixes two number styles (“' + a + '” and “' + b + '”), so I can’t read it safely. Fix it in your file or use our ready template.'; },
       rcScale: function (col, x) { return 'The heading “' + col + '” says the amounts are in ' + (x >= 1e6 ? 'millions' : 'thousands') + ', so I multiplied them by ' + (x >= 1e6 ? '1,000,000' : '1,000') + '.'; },
@@ -522,6 +524,7 @@
       notAllRead: function (list) { return 'ابھی فیصلہ نہیں کیا جا سکتا: ' + list.join('، ') + ' نہیں پڑھے جا سکے۔ پہلے یہ مکمل کریں۔'; },
       rcAskUnit: function (col, kind) { return kind === 'money' ? 'فائل میں «' + col + '» کی کرنسی نہیں لکھی۔ ریال میں ہے یا ہللہ میں؟' : kind === 'duration' ? 'فائل میں «' + col + '» کی اکائی نہیں لکھی۔ دن، ہفتے یا مہینے؟' : 'فائل میں «' + col + '» کی مدت نہیں لکھی۔ پچھلے 30 دن، پچھلے 90 دن، یا کوئی ایک مہینہ؟'; },
       rcUnit: { riyal: 'ریال', halala: 'ہللہ', day: 'دن', week: 'ہفتے', month: 'مہینے', '30': 'پچھلے 30 دن', '90': 'پچھلے 90 دن', cal: 'ایک مخصوص مہینہ' },
+      rcAskPct: function (col, raw) { return '«' + col + '» میں «' + raw + '» جیسا عدد % کے بغیر ہے۔ Excel ‏20% کو 0.2 لکھتا ہے: آپ کا مطلب کیا ہے؟'; },
       rcAskWait: 'آپ کے انتخاب سے پہلے میں کوئی نتیجہ نہیں دکھاؤں گا، تاکہ غلط نمبر سے حساب نہ ہو۔',
       rcConflict: function (col, a, b) { return 'کالم «' + col + '» میں نمبر لکھنے کے دو طریقے ملے ہوئے ہیں («' + a + '» اور «' + b + '»)، اس لیے اسے محفوظ طریقے سے نہیں پڑھا جا سکتا۔ اپنی فائل میں درست کریں یا ہمارا تیار ٹیمپلیٹ استعمال کریں۔'; },
       rcScale: function (col, x) { return 'عنوان «' + col + '» کے مطابق رقمیں ' + (x >= 1e6 ? 'ملین' : 'ہزار') + ' میں ہیں، اس لیے انہیں ' + (x >= 1e6 ? '1,000,000' : '1,000') + ' سے ضرب دیا گیا۔'; },
@@ -767,6 +770,13 @@
       if (a.kind === 'money' || a.kind === 'duration' || a.kind === 'period') {
         var U = t('rcUnit');
         h += '<div class="dk-rc-ask" role="group"><p>' + DK.esc(t('rcAskUnit', a.column, a.kind)) + '</p><div class="row">' + (a.options || []).map(function (op) { var lab = U && U[op === 'month' && a.kind === 'period' ? 'cal' : op] || op; return '<button type="button" class="sm" data-rc-style="' + DK.esc(op) + '" data-rc-key="' + DK.esc(a.key) + '">' + DK.esc(lab) + '</button>'; }).join('') + '</div></div>';
+        return;
+      }
+      if (a.kind === 'pctScale') {
+        var pl = function (v) { return fmt(v, Math.round(v) === v ? 0 : 2) + '%'; };
+        h += '<div class="dk-rc-ask" role="group"><p>' + DK.esc(t('rcAskPct', a.column, a.raw)) + '</p><div class="row">' +
+          '<button type="button" class="sm" data-rc-style="frac" data-rc-key="' + DK.esc(a.key) + '">' + DK.esc(a.raw) + ' = ' + DK.esc(pl(a.frac)) + '</button>' +
+          '<button type="button" class="sm" data-rc-style="pct" data-rc-key="' + DK.esc(a.key) + '">' + DK.esc(a.raw) + ' = ' + DK.esc(pl(a.pct)) + '</button></div></div>';
         return;
       }
       if (a.kind === 'date') {
