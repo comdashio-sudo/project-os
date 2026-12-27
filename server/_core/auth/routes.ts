@@ -13,14 +13,17 @@ import { logError } from "../logger";
 export const GOOGLE_STATE_COOKIE = "__Host-google_oauth";
 
 /** Only a path on this site: anything that could leave it falls back to "/". */
-export function safeNextPath(next: unknown): string {
-  if (typeof next !== "string" || !next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) return "/";
+/** Where a Google sign-in returns when it was given no return path of this site's: the workspace, never the site's root, which is the store (owner, 2026-12-27). */
+const AFTER_SIGN_IN = "/workspace";
+
+export function safeNextPath(next: unknown, fallback = "/"): string {
+  if (typeof next !== "string" || !next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) return fallback;
   try {
     const url = new URL(next, "http://site.invalid");
-    if (url.origin !== "http://site.invalid") return "/";
+    if (url.origin !== "http://site.invalid") return fallback;
     return `${url.pathname}${url.search}${url.hash}`;
   } catch {
-    return "/";
+    return fallback;
   }
 }
 
@@ -158,7 +161,7 @@ export function registerAuthRoutes(app: Express, dependencies: AuthRoutesDepende
 
   app.get("/api/auth/google/start", async (req, res) => {
     const state = newRandom(), nonce = newRandom(), verifier = newRandom(48);
-    const cookie = await new SignJWT({ state, nonce, verifier, next: safeNextPath(req.query.next) })
+    const cookie = await new SignJWT({ state, nonce, verifier, next: safeNextPath(req.query.next, AFTER_SIGN_IN) })
       .setProtectedHeader({ alg: "HS256" })
       .setExpirationTime(Math.floor(now() / 1000) + 600)
       .sign(secretKey);
