@@ -22,6 +22,7 @@ describe("the before/after of documents to Excel", () => {
     expect(container.querySelector(".dm-ledger tfoot")!.textContent).toContain("106,476.50");
     expect(container.querySelector(".dm-set")!.textContent).toContain("الصفحة 8 نسخة ثانية من السند 4046");
     expect(container.textContent).toContain("5 أسئلة");
+    expect(container.textContent).toContain("10 صفوف"); expect(container.textContent).toContain("12 صفاً"); expect(container.textContent).toContain("100 صف"); expect(container.textContent).not.toMatch(/1[12] صفوف|100 صفوف/);
     expect(container.textContent).toContain("مختلق");
   });
   it("stands whole with no script timing, so a drawn page shows every note", () => {

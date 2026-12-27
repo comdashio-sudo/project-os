@@ -19,7 +19,7 @@ export function DocsMatch() {
   const { language } = useLanguage();
   const t = pickLanguage(language, {
     ar: { title: "قبل وبعد: كل سند يطابق مجموعه المطبوع", lead: `قبل: ${DOCS_SAMPLE.pages} صفحة ممسوحة لعشرة سندات، إحداها نسخة مكررة. بعد: ${TOTAL.rows} صف في جدول، ومجموع كل سند يساوي المطبوع أسفله. هذه ورقة «مطابقة السندات» من الملف الذي تفتحه أعلى الصفحة.`,
-      before: "ما وصلنا", after: "ورقة المطابقة في ملفك", page: (n: number) => `الصفحة ${n}`, copy: "نسخة", note: "السند", rows: "الصفوف", rowsIn: (n: number) => `${n} صفوف`, copied: "ما نقلناه", printed: "المطبوع", gap: "الفرق", asked: (n: number) => n === 1 ? "سؤال واحد" : `${n} أسئلة`,
+      before: "ما وصلنا", after: "ورقة المطابقة في ملفك", page: (n: number) => `الصفحة ${n}`, copy: "نسخة", note: "السند", rows: "الصفوف", rowsIn: (n: number) => `${n} ${n % 100 === 0 ? "صف" : n % 100 > 10 ? "صفاً" : "صفوف"}`, copied: "ما نقلناه", printed: "المطبوع", gap: "الفرق", asked: (n: number) => n === 1 ? "سؤال واحد" : `${n} أسئلة`,
       set: (page: number, note: number) => `الصفحة ${page} نسخة ثانية من السند ${note}: لم ندخلها مرتين، وسألناك هل هي نسخة أم استلام ثانٍ.`, all: "المجموع",
       asks: `${TOTAL.questions} أسئلة كتبناها بدل التخمين: كمية ناقصة، وسعر تحت الختم، وإجماليان لا يساويان الكمية × السعر، وسند مكرر.`, caption: "سندات مقهى مختلق، وليست من عمل عميل." },
     en: { title: "Before and after: every note matches its printed total", lead: `Before: ${DOCS_SAMPLE.pages} scanned pages of ten delivery notes, one of them a second copy. After: ${TOTAL.rows} rows in a table, and the sum of every note equals the total printed under it. This is the «Matching» sheet of the file you can open at the top of the page.`,
