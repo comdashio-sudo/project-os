@@ -8,14 +8,18 @@
   var MONTHS = [['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'], ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']];
   var LEVEL = [['مبتدئ', 'Basic'], ['متوسط', 'Intermediate'], ['جيد جداً', 'Very good'], ['بطلاقة', 'Fluent'], ['اللغة الأم', 'Native']];
   var COLOR = { navy: '123A63', green: '1F5C46', wine: '7A2240', ink: '2B2F36' };
-  var LRM = '\u200E', RLM = '\u200F';
+  var ARABIC = /[\u0600-\u06FF]/, GOLD = 'C2A36B', PALE = 'EAD9B5';
   // how roomy the page is: a short CV fills its page, a long one still fits it. sizes in half-points, spaces in twentieths of a point
   var ROOM = [
-    { base: 23, small: 21, name: 54, role: 28, head: 26, before: 340, after: 110, entry: 170, li: 60, line: 288, top: 1020, side: 1130 },
-    { base: 22, small: 20, name: 50, role: 26, head: 25, before: 270, after: 90, entry: 130, li: 40, line: 276, top: 900, side: 1080 },
-    { base: 21, small: 19, name: 46, role: 24, head: 23, before: 200, after: 70, entry: 100, li: 24, line: 264, top: 760, side: 1020 },
-    { base: 20, small: 18, name: 42, role: 23, head: 22, before: 150, after: 50, entry: 70, li: 12, line: 252, top: 620, side: 960 }
+    { base: 23, small: 21, name: 64, role: 28, head: 27, before: 330, after: 130, entry: 190, li: 60, line: 288 },
+    { base: 22, small: 20, name: 60, role: 26, head: 26, before: 270, after: 100, entry: 140, li: 40, line: 276 },
+    { base: 21, small: 19, name: 54, role: 25, head: 24, before: 200, after: 80, entry: 100, li: 24, line: 264 },
+    { base: 20, small: 18, name: 48, role: 23, head: 22, before: 140, after: 60, entry: 70, li: 10, line: 250 }
   ];
+  /** The name's size in half-points: a long name is set smaller, so it stays on one line. */
+  function nameSize(name, lang, S) { var fits = (lang === 'en' ? 25 : 31) * 60 / S.name, n = String(name).length; return n > fits ? Math.max(36, Math.floor(S.name * fits / n)) : S.name; }
+  // the page: the coloured name area stands 20 points in from the paper's edge on three sides (within what a printer prints), its text on the same edge as the lines below it
+  var PAGE = { top: 400, side: 1130, bottom: 620, pad: 31, rim: 5, over: 24, under: 20 };
 
   /** The CV as a list of blocks, in the order of o.order. o = {cv, lang, heads: {summary, work, study, courses, skills, tongues: [ar, en]}, order: [...]} */
   function blocks(o) {
@@ -23,7 +27,7 @@
     var own = function (t) { return String((Array.isArray(t) ? t[k] : t) || '').replace(/\s+/g, ' ').trim(); };
     var month = function (d) { return MONTHS[k][d.m - 1] + ' ' + d.y; };
     out.push({ k: 'name', t: own(cv.name) }); if (own(cv.role)) out.push({ k: 'role', t: own(cv.role) });
-    var con = [own(cv.city), own(cv.phone), own(cv.mail), own(cv.link)].filter(Boolean); if (con.length) out.push({ k: 'contact', parts: con });
+    var con = [own(cv.city), own(cv.phone), own(cv.mail), own(cv.link)].filter(Boolean); if (con.length) { if (con.length > 3 && con.join('').length > 56) { out.push({ k: 'contact', parts: con.slice(0, 3) }); con = con.slice(3); } out.push({ k: 'contact', parts: con }); }
     var learnt = function (list) { return (list || []).filter(function (s) { return own(s.what); }).map(function (s) { return { k: 'row', b: own(s.what), t: [own(s.at), own(s.extra), own(s.year)].filter(Boolean).map(function (x) { return comma + x; }).join('') }; }); };
     var part = {
       summary: function () { return own(cv.summary) ? [{ k: 'p', t: own(cv.summary) }] : []; },
@@ -31,57 +35,52 @@
         var lines = (j.lines || []).map(own).filter(Boolean), time = j.from ? (ar ? 'من ' + month(j.from) + (j.to ? ' إلى ' + month(j.to) : ' حتى الآن') : month(j.from) + (j.to ? ' to ' + month(j.to) : ' to present')) : '';
         all.push({ k: 'entry', t: own(j.title) }); if (own(j.at) || time) all.push({ k: 'sub', parts: [own(j.at), time].filter(Boolean), keep: lines.length > 0 }); lines.forEach(function (t) { all.push({ k: 'li', t: t }); }); }); return all; },
       study: function () { return learnt(cv.studies); }, courses: function () { return learnt(cv.courses); },
-      skills: function () { var s = (cv.skills || []).map(own).filter(Boolean); return s.length ? [{ k: 'dots', parts: s }] : []; },
-      tongues: function () { var s = (cv.tongues || []).filter(function (g) { return own(g.t); }).map(function (g) { return own(g.t) + (LEVEL[g.level] ? ': ' + LEVEL[g.level][k] : ''); }); return s.length ? [{ k: 'dots', parts: s }] : []; }
+      skills: function () { var s = (cv.skills || []).map(own).filter(Boolean); return s.length ? [{ k: 'p', t: s.join(comma) }] : []; },
+      tongues: function () { var s = (cv.tongues || []).filter(function (g) { return own(g.t); }).map(function (g) { return own(g.t) + (LEVEL[g.level] ? ': ' + LEVEL[g.level][k] : ''); }); return s.length ? [{ k: 'p', t: s.join(comma) }] : []; }
     };
     o.order.forEach(function (id) { var inside = part[id](); if (inside.length) out.push({ k: 'head', t: own(o.heads[id]), id: id }), out = out.concat(inside); });
     return out;
   }
 
-  // what stands between two Latin words or two figures of an Arabic line has no direction of its own, so the pair would swap places: these marks hold it (cvdoc.js)
-  var apart = function (p, a, b) { return /[\u0621-\u064A]/.test(p) || !(/[،؛•|]/.test(p) || /^\s+[-–]\s+$/.test(p) && /^[\d.,%\/]+$/.test(a || '') && /^[\d.,%\/]+$/.test(b || '')) ? p : RLM + p + RLM; };
-
-  /** A line cut into the pieces that keep a direction of their own: Latin words, figures, a phone and an email inside an Arabic line, Arabic words inside an English one. */
+  /** A line cut where the direction of reading changes: Latin words and figures inside an Arabic line, Arabic words inside an English one. Nothing is added to what the visitor wrote: a hidden mark beside
+   *  a phone or an email would travel into the job site that reads it. */
   function pieces(s, ar) {
-    var out = []; if (!ar) { String(s).split(/([\u0600-\u06FF][\u0600-\u06FF\s]*)/).filter(Boolean).forEach(function (p) { out.push({ t: p, rtl: /[\u0600-\u06FF]/.test(p) }); }); return out; }
-    String(s).split(/([0-9A-Za-z+][0-9A-Za-z+@._%#\/,:\-]*(?: +[0-9A-Za-z+][0-9A-Za-z+@._%#\/,:\-]*)*)/).filter(Boolean).forEach(function (p, i, all) { var t = p.match(/^([0-9A-Za-z+].*?)([.,:]*)$/); if (t) { var bare = /^(\d+|[A-Za-z]\S*[A-Za-z])$/.test(t[1]); out.push({ t: bare ? t[1] : LRM + t[1] + LRM, rtl: false }); /* an email, a link or a phone stays free of hidden marks: a job site copies it as it is */ if (t[2]) out.push({ t: t[2], rtl: true }); } else out.push({ t: apart(p, all[i - 1], all[i + 1]), rtl: true }); });
+    var out = []; String(s).split(ar ? /([0-9A-Za-z+][0-9A-Za-z+@._%#\/,:\-]*(?: +[0-9A-Za-z+][0-9A-Za-z+@._%#\/,:\-]*)*)/ : /([\u0600-\u06FF][\u0600-\u06FF\s]*)/).filter(Boolean).forEach(function (p) { if (!ar) { out.push({ t: p, rtl: /[\u0600-\u06FF]/.test(p) }); return; } var t = p.match(/^([0-9A-Za-z+].*?)([.,:]*)$/); if (t) { out.push({ t: t[1], rtl: false }); if (t[2]) out.push({ t: t[2], rtl: true }); } else out.push({ t: p, rtl: true }); });
     return out;
   }
 
-  /** What stands between two items of a line. The mark stays with the item before it, so no line opens with a dot. */
-  var gap = function (c, ar) { return (ar ? RLM : '') + '\u00A0\u00A0' + c + '  ' + (ar ? RLM : ''); };
-
-  /** o = blocks' o, and look: 'calm' | 'bold', color, room: 0..3 → the bytes of a .docx */
+  /** o = blocks' o, and color, room: 0..3, air: twentieths of a point added before each section when the CV is short → the bytes of a .docx */
   function word(o) {
-    var ar = o.lang !== 'en', bold = o.look === 'bold', ACC = COLOR[o.color] || COLOR.navy, S = ROOM[o.room] || ROOM[1], bidi = ar ? '<w:bidi/>' : '', list = blocks(o), NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"', XML = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
+    var ar = o.lang !== 'en', ACC = COLOR[o.color] || COLOR.navy, S = ROOM[o.room] || ROOM[1], air = o.air || 0, bidi = ar ? '<w:bidi/>' : '', list = blocks(o), NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"', XML = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
     var font = '<w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>';
     var run = function (t, st, right) { return '<w:r><w:rPr>' + (st.b ? '<w:b/><w:bCs/>' : '') + (st.color ? '<w:color w:val="' + st.color + '"/>' : '') + (right ? '<w:rtl/>' : '') + '</w:rPr><w:t xml:space="preserve">' + esc(t) + '</w:t></w:r>'; };
     var text = function (s, st) { return pieces(s, ar).map(function (p) { return run(p.t, st || {}, p.rtl); }).join(''); };
-    var joined = function (parts, c, st, mark) { return parts.map(function (p, i) { return (i ? run(gap(c, ar), mark || st || {}, ar) : '') + text(p, st); }).join(''); };
-    var para = function (inner, style, keep, first) { return '<w:p><w:pPr><w:pStyle w:val="' + style + '"/>' + (keep ? '<w:keepNext/>' : '') + bidi + (first ? '<w:spacing w:before="0"/>' : '') + '</w:pPr>' + inner + '</w:p>'; };
-    var W = 'FFFFFF', body = list.map(function (b, n) {
+    var para = function (inner, style, keep, first, ltr) { return '<w:p><w:pPr><w:pStyle w:val="' + style + '"/>' + (keep ? '<w:keepNext/>' : '') + (ltr ? '' : bidi) + (first ? '<w:spacing w:before="0"/>' : '') + '</w:pPr>' + inner + '</w:p>'; };
+    var body = list.map(function (b, n) {
       if (b.k === 'name') return para(text(b.t), 'Title');
       if (b.k === 'role') return para(text(b.t), 'Subtitle');
-      if (b.k === 'contact') return para(joined(b.parts, '|', {}, bold ? { color: 'B9CBE0' } : { color: '9AA8B8' }), 'Contact');
+      // a phone and an email read left to right, so in Arabic this one line does too, with the city at its right: no hidden mark is needed to hold them in place
+      if (b.k === 'contact') return para((ar ? b.parts.slice().reverse() : b.parts).map(function (p, i) { return (i ? run('   |   ', { color: GOLD }) : '') + run(p, {}, ARABIC.test(p)); }).join(''), 'Contact', false, false, true) + (list[n + 1] && list[n + 1].k === 'contact' ? '' : para('', 'GoldLine'));
       if (b.k === 'head') return para(text(b.t), 'Heading1');
       if (b.k === 'entry') return para(text(b.t), 'Heading2', false, list[n - 1].k === 'head');
-      if (b.k === 'sub') return para(joined(b.parts, '|', {}, { color: '9AA8B8' }), 'JobFacts', b.keep);
+      if (b.k === 'sub') return para(b.parts.map(function (p, i) { return (i ? run('  |  ', { color: GOLD }, ar) : '') + text(p, b.parts.length > 1 && !i ? { b: true, color: '3A4A5E' } : {}); }).join(''), 'JobFacts', b.keep);
       if (b.k === 'li') return para(text(b.t), 'ListBullet');
-      if (b.k === 'row') return para(text(b.b, { b: true }) + text(b.t), 'Row');
-      if (b.k === 'dots') return para(joined(b.parts, '•', {}, { color: ACC }), 'Normal');
+      if (b.k === 'row') return para(text(b.b, { b: true, color: '111827' }) + text(b.t), 'Row');
       return para(text(b.t), 'Normal');
     }).join('');
     var size = function (n) { return '<w:sz w:val="' + n + '"/><w:szCs w:val="' + n + '"/>'; }, sp = function (b, a, line) { return '<w:spacing w:before="' + b + '" w:after="' + a + '"' + (line ? ' w:line="' + line + '" w:lineRule="auto"' : '') + '/>'; };
     var style = function (id, name, p, r) { return '<w:style w:type="paragraph" ' + (id === 'Normal' ? 'w:default="1" ' : '') + 'w:styleId="' + id + '"><w:name w:val="' + name + '"/>' + (id === 'Normal' ? '' : '<w:basedOn w:val="Normal"/>' + (id === 'ListBullet' ? '' : '<w:next w:val="Normal"/>')) + '<w:qFormat/><w:pPr>' + p + '</w:pPr><w:rPr>' + r + '</w:rPr></w:style>'; };
-    // the bold look's band is three shaded paragraphs, not a table or a picture: the borders in its own colour close the gaps between them
-    var band = function (top, bottom) { return bold ? '<w:pBdr>' + (top ? '<w:top w:val="single" w:sz="4" w:space="12" w:color="' + ACC + '"/>' : '') + '<w:left w:val="single" w:sz="4" w:space="12" w:color="' + ACC + '"/>' + (bottom ? '<w:bottom w:val="single" w:sz="4" w:space="12" w:color="' + ACC + '"/>' : '') + '<w:right w:val="single" w:sz="4" w:space="12" w:color="' + ACC + '"/></w:pBdr><w:shd w:val="clear" w:color="auto" w:fill="' + ACC + '"/>' : ''; }, inset = bold ? '<w:ind w:left="250" w:right="250"/>' : '', top = list.filter(function (b) { return /^(name|role|contact)$/.test(b.k); }).map(function (b) { return b.k; }), last = top[top.length - 1];
+    // the name area is three shaded paragraphs, not a table or a picture. Their borders are the same, so a word processor draws them as one box and shades the space between them
+    var edge = function (side, color, sz, space) { return '<w:' + side + ' w:val="single" w:sz="' + sz + '" w:space="' + space + '" w:color="' + color + '"/>'; }, band = '<w:pBdr>' + edge('top', ACC, 8, PAGE.over) + edge('left', ACC, PAGE.rim * 8, PAGE.pad) + edge('bottom', ACC, 8, PAGE.under) + edge('right', ACC, PAGE.rim * 8, PAGE.pad) + '</w:pBdr><w:shd w:val="clear" w:color="auto" w:fill="' + ACC + '"/>', mid = '<w:jc w:val="center"/>';
     var styles = XML + '<w:styles ' + NS + '><w:docDefaults><w:rPrDefault><w:rPr>' + font + '<w:color w:val="1F2937"/>' + size(S.base) + '<w:lang w:val="en-US" w:bidi="ar-SA"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr>' + sp(0, 60, S.line) + '</w:pPr></w:pPrDefault></w:docDefaults>' + style('Normal', 'Normal', '', '') +
-      style('Title', 'Title', '<w:keepNext/>' + band(true, last === 'name') + sp(bold ? 120 : 0, 60, 240) + inset, '<w:b/><w:bCs/><w:color w:val="' + (bold ? W : ACC) + '"/>' + size(S.name)) +
-      style('Subtitle', 'Subtitle', '<w:keepNext/>' + band(false, last === 'role') + sp(20, 60, 240) + inset, (bold ? '' : '<w:b/><w:bCs/>') + '<w:color w:val="' + (bold ? 'DCE7F3' : '3A4A5E') + '"/>' + size(S.role)) +
-      style('Contact', 'Contact', band(false, true) + sp(20, bold ? 0 : 60, 252) + inset, '<w:color w:val="' + (bold ? W : '526175') + '"/>' + size(S.small)) +
-      style('Heading1', 'heading 1', '<w:keepNext/>' + (bold ? '' : '<w:pBdr><w:bottom w:val="single" w:sz="6" w:space="3" w:color="C9D5E2"/></w:pBdr>') + sp(S.before, S.after, 240) + '<w:outlineLvl w:val="0"/>', '<w:b/><w:bCs/><w:color w:val="' + ACC + '"/>' + size(S.head)) +
+      style('Title', 'Title', '<w:keepNext/>' + band + sp(0, 60, 240) + mid, '<w:b/><w:bCs/><w:color w:val="FFFFFF"/>' + (ar ? '' : '<w:spacing w:val="20"/>') + size(nameSize(list[0].t, o.lang, S))) +
+      style('Subtitle', 'Subtitle', '<w:keepNext/>' + band + sp(0, 120, 240) + mid, '<w:color w:val="' + PALE + '"/>' + size(S.role)) +
+      style('Contact', 'Contact', band + sp(0, 0, 252) + mid, '<w:color w:val="FFFFFF"/>' + size(S.small)) +
+      // the gold line under it is an empty paragraph three points high, so it ends exactly where the coloured area does
+      style('GoldLine', 'Gold line', '<w:pBdr>' + edge('left', GOLD, PAGE.rim * 8, PAGE.pad) + edge('right', GOLD, PAGE.rim * 8, PAGE.pad) + '</w:pBdr><w:shd w:val="clear" w:color="auto" w:fill="' + GOLD + '"/><w:spacing w:before="0" w:after="0" w:line="60" w:lineRule="exact"/>', size(2)) +
+      style('Heading1', 'heading 1', '<w:keepNext/><w:pBdr>' + edge('bottom', GOLD, 8, 4) + '</w:pBdr>' + sp(S.before + air, S.after, 240) + '<w:outlineLvl w:val="0"/>', '<w:b/><w:bCs/><w:color w:val="' + ACC + '"/>' + size(S.head)) +
       style('Heading2', 'heading 2', '<w:keepNext/>' + sp(S.entry, 0, 252) + '<w:outlineLvl w:val="1"/>', '<w:b/><w:bCs/><w:color w:val="111827"/>' + size(S.base + 1)) +
-      style('JobFacts', 'Job facts', sp(0, 50, 252), '<w:color w:val="526175"/>' + size(S.small)) + style('Row', 'Row', sp(0, S.li + 20), '') +
+      style('JobFacts', 'Job facts', sp(10, 50, 252), '<w:color w:val="526175"/>' + size(S.small)) + style('Row', 'Row', sp(0, S.li + 20), '') +
       style('ListBullet', 'List Bullet', '<w:numPr><w:numId w:val="1"/></w:numPr>' + sp(0, S.li), '') + '</w:styles>';
     var C = 'application/vnd.openxmlformats-officedocument.wordprocessingml.', R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/', P = 'http://schemas.openxmlformats.org/package/2006/', name = list[0].t;
     return zip([
@@ -91,8 +90,8 @@
       ['word/_rels/document.xml.rels', XML + '<Relationships xmlns="' + P + 'relationships"><Relationship Id="rStyle" Type="' + R + 'styles" Target="styles.xml"/><Relationship Id="rNum" Type="' + R + 'numbering" Target="numbering.xml"/><Relationship Id="rSet" Type="' + R + 'settings" Target="settings.xml"/></Relationships>'],
       ['word/settings.xml', XML + '<w:settings ' + NS + '><w:zoom w:percent="100"/><w:compat><w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/></w:compat></w:settings>'],
       ['word/styles.xml', styles],
-      ['word/numbering.xml', XML + '<w:numbering ' + NS + '><w:abstractNum w:abstractNumId="0"><w:multiLevelType w:val="hybridMultilevel"/><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="•"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="340" w:hanging="240"/></w:pPr><w:rPr>' + font + '<w:color w:val="' + ACC + '"/></w:rPr></w:lvl></w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num></w:numbering>'],
-      ['word/document.xml', XML + '<w:document ' + NS + '><w:body>' + body + '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="' + S.top + '" w:right="' + S.side + '" w:bottom="' + Math.min(S.top, 760) + '" w:left="' + S.side + '" w:header="400" w:footer="400" w:gutter="0"/>' + bidi + '</w:sectPr></w:body></w:document>']
+      ['word/numbering.xml', XML + '<w:numbering ' + NS + '><w:abstractNum w:abstractNumId="0"><w:multiLevelType w:val="hybridMultilevel"/><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="•"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="340" w:hanging="240"/></w:pPr><w:rPr>' + font + '<w:color w:val="' + GOLD + '"/></w:rPr></w:lvl></w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num></w:numbering>'],
+      ['word/document.xml', XML + '<w:document ' + NS + '><w:body>' + body + '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="' + PAGE.top + '" w:right="' + PAGE.side + '" w:bottom="' + PAGE.bottom + '" w:left="' + PAGE.side + '" w:header="300" w:footer="300" w:gutter="0"/>' + bidi + '</w:sectPr></w:body></w:document>']
     ]);
   }
 
@@ -109,5 +108,5 @@
     var size = dir.reduce(function (a, b) { return a + b.length; }, 0); dir.push([0x50, 0x4B, 5, 6].concat(n16(0), n16(0), n16(files.length), n16(files.length), n32(size), n32(at), n16(0)));
     var all = out.concat(dir), bytes = new Uint8Array(all.reduce(function (a, b) { return a + b.length; }, 0)), p = 0; all.forEach(function (b) { bytes.set(b, p); p += b.length; }); return bytes;
   }
-  root.FreeCvWord = { word: word, blocks: blocks, pieces: pieces, gap: gap, ROOM: ROOM, COLOR: COLOR, MONTHS: MONTHS, LEVEL: LEVEL };
+  root.FreeCvWord = { word: word, blocks: blocks, pieces: pieces, ROOM: ROOM, PAGE: PAGE, nameSize: nameSize, GOLD: GOLD, PALE: PALE, COLOR: COLOR, MONTHS: MONTHS, LEVEL: LEVEL };
 })(typeof window !== 'undefined' ? window : globalThis);

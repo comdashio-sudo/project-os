@@ -54,11 +54,11 @@ describe("the free CV: the Word file", () => {
     expect(order(sales)).not.toContain("courses"); // an empty section leaves no heading
   });
 
-  it("is one column of real text a job site can read: headings and lists, no table, text box or picture, and the email free of hidden marks", () => {
-    for (const lang of ["ar", "en"]) for (const look of ["calm", "bold"]) for (let room = 0; room < D.ROOM.length; room++) {
-      const text = Buffer.from(D.word({ cv, lang, look, color: "navy", room, heads: sales.heads, order: sales.order })).toString("utf8");
+  it("is one column of real text a job site can read: headings and lists, no table, text box or picture, and no hidden mark anywhere", () => {
+    for (const lang of ["ar", "en"]) for (let room = 0; room < D.ROOM.length; room++) {
+      const text = Buffer.from(D.word({ cv, lang, color: "navy", room, air: 80, heads: sales.heads, order: sales.order })).toString("utf8");
       expect(text.slice(0, 2)).toBe("PK"); expect(text).toContain("word/document.xml"); expect(text).not.toMatch(/<w:tbl>|<w:drawing|<w:pict|txbx/);
-      expect(text).toContain('<w:pStyle w:val="Heading1"/>'); expect(text).toContain('<w:pStyle w:val="ListBullet"/>'); expect(text).toContain(">reem@example.com</w:t>"); expect(text).toContain(lang === "ar" ? ">ريم المثالي</w:t>" : ">Reem Almithali</w:t>");
+      expect(text).toContain('<w:pStyle w:val="Heading1"/>'); expect(text).toContain('<w:pStyle w:val="ListBullet"/>'); expect(text).not.toMatch(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069]/); expect(text).toContain(">0500000000</w:t>"); expect(text).toContain(">reem@example.com</w:t>"); expect(text).toContain(lang === "ar" ? ">ريم المثالي</w:t>" : ">Reem Almithali</w:t>");
       expect(text.includes("<w:bidi/>")).toBe(lang === "ar");
     }
   });
@@ -73,8 +73,17 @@ describe("the free CV: the page", () => {
   });
 
   it("says it is free on the title and the download, links to the store, and keeps DASHIO's name out of the visitor's own file (owner, 2026-12-27)", () => {
-    const html = read("index.html"), app = read("app.js"); expect(html).toMatch(/<h1[^>]*>[^<]*مجاناً/); expect(app).toContain("take: 'نزّلها مجاناً (Word)'"); expect(app).toContain("take: 'Download it free (Word)'"); expect(html.match(/href="\/products"[^>]*data-cta="store/g)).toHaveLength(2);
-    expect(Buffer.from(D.word({ cv, lang: "ar", look: "bold", color: "navy", room: 1, heads: sales.heads, order: sales.order })).toString("utf8")).not.toMatch(/dashio|داشيو|tasleem/i);
+    const html = read("index.html"), app = read("app.js"); expect(html).toMatch(/<h1[^>]*>[^<]*مجاناً/); expect(app).toContain("take: 'نزّلها مجاناً (Word أو PDF)'"); expect(app).toContain("take: 'Download it free (Word or PDF)'"); expect(html.match(/href="\/products"[^>]*data-cta="store/g)).toHaveLength(2);
+    expect(Buffer.from(D.word({ cv, lang: "ar", color: "navy", room: 1, heads: sales.heads, order: sales.order })).toString("utf8")).not.toMatch(/dashio|داشيو|tasleem/i);
+  });
+
+  it("draws the name area as three paragraphs with the same borders (or a word processor leaves white gaps in it), and sets a long name smaller", () => {
+    const text = Buffer.from(D.word({ cv, lang: "ar", color: "navy", room: 1, heads: sales.heads, order: sales.order })).toString("utf8"), borders = ["Title", "Subtitle", "Contact"].map(id => text.match(new RegExp(`w:styleId="${id}">.*?(<w:pBdr>.*?</w:pBdr>)`))![1]);
+    expect(new Set(borders).size).toBe(1); const size = (box.FreeCvWord as any).nameSize, room = D.ROOM[0]; expect(size("ريم المثالي", "ar", room)).toBe((room as any).name); expect(size("عبدالرحمن بن محمد بن عبدالعزيز المثالي", "ar", room)).toBeLessThan((room as any).name);
+  });
+
+  it("offers a friend the page's link in WhatsApp with nothing from the CV in it, after the download and never as a condition", () => {
+    const app = read("app.js"); expect(app).toContain("'https://wa.me/?text=' + encodeURIComponent(L.tellMsg + '\\n' + PAGE)"); expect(app).toContain("أرسلها لصديق يبحث عن وظيفة"); expect(app).not.toMatch(/wa\.me\/\d/);
   });
 
   it("names the paid CV service only when the build opens it", () => {

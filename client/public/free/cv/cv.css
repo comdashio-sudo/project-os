@@ -1,3 +1,6 @@
+/* the CV's own Arabic (cv-arabic-*.woff2: IBM Plex Sans Arabic under its open licence, renamed): its joined pairs are taken out and لا is drawn by the lam alone, so a PDF made from it reads back letter for letter */
+@font-face{font-family:CvArabic;src:url(/free/cv/cv-arabic-400.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0600-06FF,U+FB50-FDFF,U+FE70-FEFF}
+@font-face{font-family:CvArabic;src:url(/free/cv/cv-arabic-700.woff2) format("woff2");font-weight:700;font-display:swap;unicode-range:U+0600-06FF,U+FB50-FDFF,U+FE70-FEFF}
 /* The free CV page (client/public/free/cv): the store's navy and turquoise (owner, 2026-12-22), written for a phone first. */
 @font-face{font-family:Alexandria;src:url(/fonts/alexandria-arabic-variable.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+0870-08FF,U+FB50-FDFF,U+FE70-FEFF,U+200C-200E}
 @font-face{font-family:Alexandria;src:url(/fonts/alexandria-latin-variable.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0000-00FF,U+2000-206F}
@@ -51,14 +54,14 @@ details.ask summary i{width:28px;height:28px;border-radius:50%;border:1px solid 
 #view{min-width:0}.viewbar{display:flex;align-items:center;justify-content:space-between;gap:12px}.viewbar h2{font-size:21px}
 .frame{position:relative;overflow:hidden;border-radius:6px;background:#fff;box-shadow:0 18px 50px rgba(0,0,0,.4)}
 .lack{margin:0;padding:0;list-style:none;display:grid;gap:6px}.lack button{border:0;background:none;padding:6px 0;min-height:40px;text-align:start;color:var(--warn);text-decoration:underline;text-underline-offset:4px}
-.lack.good{color:var(--aqua)}.after{border-top:1px solid var(--hair);padding-top:14px;display:grid;gap:12px}.row{display:flex;flex-wrap:wrap;gap:10px}
+.lack.good{color:var(--aqua)}.after{border-top:1px solid var(--hair);padding-top:14px;display:grid;gap:12px}.asbtn{display:grid;place-items:center;min-height:50px;padding:8px 16px;border-radius:10px;border:1px solid var(--aqua);color:var(--aqua);font-weight:700;text-decoration:none;text-align:center}.row:empty{display:none}.row{display:flex;flex-wrap:wrap;gap:10px}
 .bar{position:fixed;inset-inline:0;bottom:0;z-index:30;background:var(--ground);border-top:1px solid var(--hair);padding:10px 16px calc(10px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr 1.4fr;gap:10px}.bar button{min-height:50px}
 footer{max-width:1180px;margin:30px auto 0;padding:18px 16px 26px;color:var(--mut);font-size:15px}footer p{margin:0 0 6px}footer a{display:inline-block;padding:8px 0;margin-inline-end:18px}
 @media(max-width:959px){#view{position:fixed;inset:0;z-index:40;background:var(--ground);overflow:auto;padding:12px 12px 100px;display:none}body[data-see] #view{display:block}body[data-see]{overflow:hidden}body[data-see] .bar{z-index:50}}
 @media(min-width:960px){body{padding-bottom:0}.hero{padding:28px 0 24px}#view{margin-top:20px}.work{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.92fr);gap:28px;align-items:start}#view{position:sticky;top:74px;max-height:calc(100vh - 86px);overflow:auto;padding:4px}.bar,#close{display:none}.step{padding:22px 24px 24px}.jobs{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:379px){.jobs small{display:none}.two.tight{grid-template-columns:minmax(0,1fr)}}
 /* the page of the CV itself: an A4 sheet at its own size, scaled to the space it has; its measures come from word.js ROOM (app.js) */
-.paper{width:794px;min-height:1123px;transform-origin:0 0;background:#fff;color:#1F2937;font-family:Arial,PlexAr,sans-serif;position:absolute;top:0;left:0;-webkit-font-smoothing:antialiased}[dir=rtl] .paper{left:auto;right:0;transform-origin:100% 0}
+.paper{width:794px;min-height:1123px;transform-origin:0 0;background:#fff;color:#1F2937;font-family:CvArabic,Arial,PlexAr,sans-serif;position:absolute;top:0;left:0;-webkit-font-smoothing:antialiased}[dir=rtl] .paper{left:auto;right:0;transform-origin:100% 0}
 .paper p{margin:0;overflow-wrap:anywhere}
 #print{display:none}
-@media print{:root{color-scheme:light}html,body{background:#fff!important;padding:0!important;margin:0!important;overflow:visible!important}body>*{display:none!important}body>#print{display:block!important}#print .paper{position:static;-webkit-print-color-adjust:exact;print-color-adjust:exact;font-kerning:none;font-variant-ligatures:none;font-feature-settings:"liga" 0,"clig" 0,"dlig" 0,"mark" 1}#print p{break-inside:avoid}}
+@media print{:root{color-scheme:light}html,body{background:#fff!important;padding:0!important;margin:0!important;overflow:visible!important}body>*{display:none!important}body>#print{display:block!important}#print .paper{position:static;-webkit-print-color-adjust:exact;print-color-adjust:exact}#print p{break-inside:avoid}}
