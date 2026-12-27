@@ -10,6 +10,7 @@ import { appRouter } from "./routers";
 import { sendServiceOrderPaidNotice, sendStoreReceipt } from "./storeInvoices";
 import { saudiIbanValid } from "./storeServiceOrders";
 import { isTestDatabaseUrl } from "./testing/testDatabase";
+import { STORE_SERVICES } from "@shared/storeServices";
 
 // A done-for-you service paid by card (owner, 2026-12-25 00:18: «اعتمد الدفع الإلكتروني الفوري عبر Moyasar، وليس التحويل البنكي»): the store owner fixes the
 // agreed order on the server, the buyer pays exactly its amount in their own account, and the verified webhook turns it paid, with its tax invoice. Through
@@ -97,6 +98,21 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("a service or
     expect(await code(create("admin", { scope: "short" }))).not.toBe("no error");
     const logged = await one<{ n: number }>(sql`SELECT count(*)::int AS n FROM store_admin_log WHERE entity = 'service_order' AND entity_id = ${normal.orderId} AND action = 'create' AND actor_user_id = ${ids.admin}`);
     expect(Number(logged?.n)).toBe(1);
+  });
+
+  it("drizzle/0090: every service the pages sell has its row, at the approved price, so a transfer order can be fixed for it (owner, 2026-12-27 «تحويل الان»)", async () => {
+    // the services sold first: documents to Excel 199, the Excel dashboard 839, an Apps Script task 419, one video ad 99 with VAT
+    expect((await create("admin", { sku: "DOCS_TO_EXCEL_100" })).totalHalalas).toBe(22885);
+    expect((await create("admin", { sku: "EXCEL_DASHBOARD" })).netHalalas).toBe(83900);
+    expect((await create("admin", { sku: "APPS_SCRIPT_TASK" })).netHalalas).toBe(41900);
+    expect((await create("admin", { sku: "VIDEO_AD_ONE" })).totalHalalas).toBe(9900);
+    expect((await create("admin", { sku: "VIDEO_AD_THREE" })).totalHalalas).toBe(24900);
+    // every approved service of shared/storeServices.ts has a 'service' row whose price is the page's price
+    for (const service of STORE_SERVICES) {
+      const row = await one<{ unit: string; amount: number | null }>(sql`SELECT unit, amount_halalas AS amount FROM store_prices WHERE sku = ${service.id}`);
+      expect([service.id, row?.unit]).toEqual([service.id, "service"]);
+      if (!service.priced) expect([service.id, row?.amount]).toEqual([service.id, service.halalas]);
+    }
   });
 
   it("the buyer sees their own order only, and pays exactly its amount; the webhook turns it paid with its invoice, opens no tool, and a repeated notice records nothing", async () => {
