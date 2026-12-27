@@ -11,6 +11,8 @@ import "./docsMatch.css";
 // picture of another sample (645 cells, invoices of a made-up shop) that disagreed with the figures above it and showed Urdu readers the English picture.
 
 const money = (value: number) => formatNumber(value, 2);
+/** A gap of zero reads «0», the shortest a phone column can be; any other gap keeps its halalas. */
+const gapText = (value: number) => formatNumber(value, value ? 2 : 0);
 const TOTAL = docsMatchTotals();
 
 export function DocsMatch() {
@@ -62,12 +64,12 @@ export function DocsMatch() {
                 <tr style={{ "--i": index } as React.CSSProperties} data-asked={item.questions ? "" : undefined}>
                   <td><bdi>{item.note}</bdi>{item.questions ? <small>{t.asked(item.questions)}</small> : null}</td>
                   <td>{item.rows}</td><td>{money(item.copied)}</td><td>{money(item.printed)}</td>
-                  <td data-gap={item.printed - item.copied}><span aria-hidden="true">✓</span> {money(item.printed - item.copied)}</td>
+                  <td data-gap={item.printed - item.copied}><span aria-hidden="true">✓</span> {gapText(item.printed - item.copied)}</td>
                 </tr>
                 {item.note === DOCS_MATCH_COPY.note ? <tr className="dm-set" style={{ "--i": index } as React.CSSProperties}><td colSpan={5}>{t.set(DOCS_MATCH_COPY.page, DOCS_MATCH_COPY.note)}</td></tr> : null}
               </React.Fragment>
             ))}</tbody>
-            <tfoot><tr style={{ "--i": DOCS_MATCH.length } as React.CSSProperties}><td>{t.all}</td><td>{TOTAL.rows}</td><td>{money(TOTAL.copied)}</td><td>{money(TOTAL.printed)}</td><td data-gap={TOTAL.printed - TOTAL.copied}><span aria-hidden="true">✓</span> {money(TOTAL.printed - TOTAL.copied)}</td></tr></tfoot>
+            <tfoot><tr style={{ "--i": DOCS_MATCH.length } as React.CSSProperties}><td>{t.all}</td><td>{TOTAL.rows}</td><td>{money(TOTAL.copied)}</td><td>{money(TOTAL.printed)}</td><td data-gap={TOTAL.printed - TOTAL.copied}><span aria-hidden="true">✓</span> {gapText(TOTAL.printed - TOTAL.copied)}</td></tr></tfoot>
           </table>
         </div>
         <p className="dm-asks">{t.asks}</p>
