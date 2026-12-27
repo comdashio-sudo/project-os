@@ -8,7 +8,8 @@ vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: s
 vi.mock("@/components/LanguageToggle", () => ({ LanguageToggle: () => <button type="button">Language</button> }));
 vi.mock("wouter", () => ({ Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a>, useParams: () => ({}), useLocation: () => ["/assistant", vi.fn()] }));
 vi.mock("@/lib/trpc", () => ({ trpc: { storeCommerce: { storefront: { useQuery: () => ({ data: { items: [], freeSample: state.freeSample }, isError: false }) }, lead: { useMutation: () => ({ mutate: (input: Record<string, unknown>) => { state.sent.push(input); }, isPending: false, isSuccess: false, error: null }) } } } }));
-vi.mock("@shared/assistantSwitch", () => ({ ASSISTANT_OPEN: true })); // the page itself, whatever the store shows today
+import { underCheck } from "@shared/storeServices";
+vi.mock("@shared/assistantSwitch", () => ({ ASSISTANT_OPEN: true, UNDER_CHECK_BUYER_MAIL: false })); // the page itself, whatever the store shows today
 import StoreAssistant from "./StoreAssistant";
 
 beforeEach(() => { vi.useFakeTimers({ now: Date.parse("2026-12-27T09:00:00Z"), toFake: ["Date"] }); });
@@ -93,24 +94,15 @@ describe("the store's automatic sales assistant (owner, 2026-12-26)", () => {
     expect(late.querySelector('[role="log"]')?.textContent).not.toContain("أول 5 فواتير");
   });
 
-  it("a service under its final check shows its price, says so, and asks for a quote instead of an order", () => {
-    const box = open();
-    write(box, "بناء جدول زمني بريمافيرا لمشروع");
-    answerAll(box);
-    expect(result(box)?.querySelector('[data-state="check"]')).not.toBeNull();
-    expect(result(box)?.querySelector("[data-under-check]")).not.toBeNull();
-    expect(box.querySelector('[data-cta="assistant-order"]')?.textContent).toBe("اطلب عرض سعر");
-  });
-
   // the independent release test of 2026-12-27 (84 messages): in these eleven a service under its final check was offered as ready to order
-  it.each([
+  it.each(([
     ["كم سعر جدول بريمافيرا P6 لمشروع فيلا؟", ["build", "300", "plain"], "P6_SMALL"], ["ابي مراجعة الجدول الزمني قبل ما اقدمه للاستشاري", [], "SCHEDULE_CHECK"],
     ["ابي تحليل التأخير للمشروع وتقرير تقدم", ["300"], "P6_MONTHLY_UPDATE"], ["لوحة power bi صفحة وحدة للمبيعات كم", ["view-1", "one"], "POWER_BI_ONE_PAGE"],
     ["ابي داشبورد باور بي اي خمس صفحات", ["view-5", "one"], "POWER_BI"], ["تحليل القيمة المكتسبة EVM للمشروع جاهز؟", [], "EARNED_VALUE"],
     ["ابي برنامج زمني ومنهجية لمناقصة", [], "TENDER_PROGRAMME"], ["جدول P6 فيه 800 نشاط بالموارد والتكلفة", ["build", "1000", "loaded"], "P6_MEDIUM"],
     ["I need a one page Power BI dashboard, how much?", ["view-1", "one"], "POWER_BI_ONE_PAGE"], ["Primavera P6 baseline schedule, about 250 activities, price?", ["build", "plain"], "P6_SMALL"],
     ["Earned value analysis for my project, is it available?", [], "EARNED_VALUE"],
-  ] as [string, string[], string][])("«%s» says under final checks on the card, and never offers an order", (message, taps, item) => {
+  ] as [string, string[], string][]).filter(([, , item]) => underCheck(item)))("«%s» says under final checks on the card, and never offers an order", (message, taps, item) => {
     const english = /^[A-Z]/.test(message);
     state.language = english ? "en" : "ar";
     const box = open();

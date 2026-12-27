@@ -9,6 +9,7 @@ import { randomInt } from "node:crypto";
 import { createRateLimiter } from "./_core/auth/rateLimiter";
 import { logError, logWarn } from "./_core/logger";
 import type { Mailer, OutgoingMail } from "./_core/auth/mailer";
+import { UNDER_CHECK_BUYER_MAIL } from "../shared/assistantSwitch";
 import { FREE_SAMPLE, isFreeSample } from "../shared/freeSample";
 import { STORE_ITEMS } from "../shared/storeCatalog";
 import { SITE_ORIGIN } from "../shared/storeSeo";
@@ -93,7 +94,7 @@ export function resetConfirmationLimitsForTests() { limiter = limits(); }
  *  only says whether the visitor may be told to look in their inbox. */
 export async function sendLeadConfirmation(lead: Parameters<typeof buildLeadConfirmation>[0] & { email: string }, address: string, mailer: Mailer | null, rows: Rows, env: NodeJS.ProcessEnv): Promise<boolean> {
   const to = lead.email.trim().toLowerCase();
-  if (!to || !mailer) return false;
+  if (!to || !mailer || (!UNDER_CHECK_BUYER_MAIL && underCheck(lead.product))) return false;
   if (!limiter.from.hit(address || "unknown") || !limiter.to.hit(to) || !limiter.overall.hit("all")) { logWarn("store confirmation not sent: over a limit", {}); return false; }
   try { await mailer.send(buildLeadConfirmation(lead, to, rows, replyAddress(env))); return true; } catch (error) { logError("store confirmation e-mail failed", error); return false; }
 }
