@@ -86,9 +86,6 @@ describe("every signed-in page goes through the boundary", () => {
     // still sits behind its gate (ZDE_XML), and only its paid workbook asks the server, which checks the account itself
     expect(app).toMatch(/const ProtectedZeroDataEntryXml = closedOr\("ZDE_XML", "zero-data-entry", ZeroDataEntryXmlMonth\);/);
     publicPages.add("ProtectedZeroDataEntryXml");
-    // StoreRoot (2026-12-27): the store at the site's root (Products) with the member's step on to /workspace beside it, no tenant read of its own
-    expect(app).toContain("const StoreRoot = (props: any) => <><Products {...props} /><MembersToWorkspace /></>;");
-    publicPages.add("StoreRoot");
     const unprotected = routed.filter(name => !publicPages.has(name) && !new RegExp(`const ${name} = (closedOr\\("[A-Z_]+", "[a-z-]+", |closedBySlug\\()?withAuth\\(`).test(app));
     expect(unprotected).toEqual([]);
   });

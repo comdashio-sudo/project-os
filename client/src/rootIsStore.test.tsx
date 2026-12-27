@@ -7,11 +7,8 @@ import { join } from "node:path";
 // the workspace has its own address, /workspace, and the platform's own page is /dashio. The drawn store page stays the root's first paint.
 describe("the site's root (owner, 2026-12-23)", () => {
   const app = readFileSync(join(__dirname, "App.tsx"), "utf8");
-  // Owner, 2026-12-27 («لا اريد للي داخل المنصة ان يروا المتجر ابداً»): the root is still the store, drawn at once for every visitor, signed in or not, with
-  // no switch on the session before it paints; beside it, only a member of a company workspace is sent on to /workspace (components/MembersToWorkspace.tsx).
-  it("routes / to the store for everyone, with the members' step on beside it and no switch on the session before it paints", () => {
-    expect(app).toContain('<Route path="/" component={StoreRoot} />');
-    expect(app).toContain("const StoreRoot = (props: any) => <><Products {...props} /><MembersToWorkspace /></>;");
+  it("routes / to the store for everyone, with no switch on the session", () => {
+    expect(app).toContain('<Route path="/" component={Products} />');
     expect(app).not.toMatch(/function Root\(/);
     expect(app).toContain('<Route path="/dashio" component={PlatformLanding} />');
     const build = readFileSync(join(__dirname, "..", "..", "scripts", "build-vercel.mjs"), "utf8");
