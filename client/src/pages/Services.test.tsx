@@ -213,8 +213,7 @@ describe("a group's page", () => {
     expect(container.querySelectorAll("[data-condition]")).toHaveLength(2);
     expect(container.querySelector('input[type="file"], [data-cta="pay"], [data-payment]')).toBeNull();
     expect(container.textContent).toContain("بتحويل بنكي، بعد أن نتفق كتابةً على النطاق والسعر والموعد ونؤكد طلبك");
-    expect(container.textContent).toContain("الدفع الإلكتروني يأتي لاحقاً.");
-    expect(container.textContent).not.toContain("ميسر");
+    expect(container.textContent).not.toMatch(/ميسر|الدفع الإلكتروني/);
     expect(container.textContent).toContain("ولا يلزمك بشيء");
     expect(container.textContent).not.toMatch(/IBAN|آيبان|linkedin/i);
   });
