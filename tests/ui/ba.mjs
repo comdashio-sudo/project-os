@@ -12,7 +12,7 @@ for (const [w, h, mobile] of [[390, 844, true], [1440, 900, false]]) {
     out[w] = await page.evaluate(() => ({ over: document.documentElement.scrollWidth - innerWidth, days: document.querySelectorAll(".sv-buy em, .sv-top em").length }));
     await page.locator('[data-service-item="SCHEDULE_CHECK"] [data-cta="order-this"]').click(); await page.waitForTimeout(500); await shot("#order", "form");
     await go("/services/branch-closing"); await shot(".bc", "bc");
-    await go("/services"); await shot('article[data-service-group="planning"]', "group");
+    await go("/services"); await shot(`article[data-service-group="planning"]`, "group"); await shot(`article[data-service-group="dashboards"]`, "gdash"); await go("/services/dashboards"); await page.screenshot({ path: path.join(OUT, `u-dash-${w}.png`), fullPage: true });
   } catch (e) { out[`error ${w}`] = String(e).slice(0, 300); }
 }
 writeFileSync(path.join(OUT, "ba.json"), JSON.stringify(out, null, 1)); await browser.close();

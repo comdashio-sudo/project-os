@@ -70,9 +70,10 @@ export function ServiceItem({ service, speed, onSpeed, onOrder, worked = true, s
         <p className="sv-outside"><b>{t.outside}</b> {page.outside[language]}</p>
         {worked && SAMPLE_PATHS[service.id] ? <p className="sv-worked"><Link href={SAMPLE_PATHS[service.id]} data-cta="worked-sample">{t.worked}</Link></p> : null}
       </div>
-      <div className="sv-buy" data-service-price={service.id}>
-        <SpeedChoice name={`speed-${serviceAnchor(service.id)}`} service={service} speed={speed} onSpeed={onSpeed} />
-        <span>{checking ? words.checkQuote : t.withVatDays}</span>
+      {/* under its final check: no price and no days, as in the order form and its mail; we write them in the quote (quality, 2026-12-27) */}
+      <div className="sv-buy" data-service-price={checking ? undefined : service.id}>
+        {checking ? <span>{t.quoteLine}</span> : <><SpeedChoice name={`speed-${serviceAnchor(service.id)}`} service={service} speed={speed} onSpeed={onSpeed} />
+        <span>{t.withVatDays}</span></>}
         <a href="#order" className="sl-btn sl-btn-main" data-cta="order-this" onClick={onOrder}>{checking ? words.checkAsk : t.orderThis}</a>
       </div>
       {scope ? null : <><DeliverySample service={service.id} name={service.name[language]} /><ServiceWays service={service.id} /></>}
@@ -97,7 +98,7 @@ export function AiItem({ service, onOrder, worked = true }: { service: AiService
         {page.outside ? <p className="sv-outside"><b>{t.outside}</b> {page.outside[language]}</p> : null}
         {worked && SAMPLE_PATHS[service.id] ? <p className="sv-worked"><Link href={SAMPLE_PATHS[service.id]} data-cta="worked-sample">{t.worked}</Link></p> : null}
         {page.waits ? <p className="sv-outside" data-waits=""><b>{t.waits}</b> {page.waits[language]}</p> : null}
-        {service.by ? <><p className="sv-through">{t.through}</p><ul className="sv-by">{service.by.map(id => serviceById(id)!).map(item => <li key={item.id}><Link href={servicePath(item)} data-service={item.id}><span className="sv-name">{item.name[language]}</span><span><FromPrice halalas={serviceHalalas(item, rows)} /></span></Link></li>)}</ul></> : null}
+        {service.by ? <><p className="sv-through">{t.through}</p><ul className="sv-by">{service.by.map(id => serviceById(id)!).map(item => <li key={item.id}><Link href={servicePath(item)} data-service={item.id}><span className="sv-name">{item.name[language]}</span><span>{underCheck(item.id) ? serviceWords(language).check : <FromPrice halalas={serviceHalalas(item, rows)} />}</span></Link></li>)}</ul></> : null}
       </div>
       {/* at a price of its own: each choice with its total, its days and its own order button */}
       {flats.length ? <div className="sv-buy" data-service-price={service.id}>

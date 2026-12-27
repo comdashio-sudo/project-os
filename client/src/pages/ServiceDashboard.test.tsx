@@ -14,12 +14,12 @@ afterEach(() => { cleanup(); state.language = "ar"; });
 const tiles = (box: HTMLElement) => Array.from(box.querySelectorAll(".db-tiles dd")).map(node => node.textContent ?? "");
 
 describe("a dashboard from your data, on its own page (owner, 2026-12-25)", () => {
-  it("says its own service's price under the title, and names the cheaper one on the page", () => {
+  it("says its own service's price under the title, and names no price of a service under its final check", () => {
     const { container } = render(<ServiceDashboard />);
     const top = container.querySelector("[data-price-top]") as HTMLElement;
     expect(top.dataset.priceTop).toBe("EXCEL_DASHBOARD");
     expect(top.textContent).toContain("964.85");
-    expect(container.querySelector("[data-order-how]")?.textContent).toMatch(/لوحة Power BI من صفحة واحدة.*642\.85/);
+    expect(container.querySelector("[data-order-how]")?.textContent).not.toMatch(/ريال|Power BI/);
   });
 
   it("opens on the branch whose sales hide a problem, with the figures of the Excel file", () => {
@@ -46,10 +46,11 @@ describe("a dashboard from your data, on its own page (owner, 2026-12-25)", () =
     expect(container.querySelectorAll(".db-raw tbody tr")).toHaveLength(8);
   });
 
-  it("holds the three dashboards at their approved prices, opens the file, says what the sample is and is not", () => {
+  it("holds the Excel dashboard at its approved price and the two under their final check with none, opens the file, says what the sample is and is not", () => {
     const { container } = render(<ServiceDashboard />);
     const boxes = Array.from(container.querySelectorAll(".sv-buy")).map(box => box.textContent ?? "");
-    [["839", "999"], ["559", "669"], ["1,669", "1,999"]].forEach((prices, index) => { for (const price of prices) expect(boxes[index], price).toContain(price); });
+    for (const price of ["839", "999"]) expect(boxes[0], price).toContain(price);
+    for (const box of boxes.slice(1)) { expect(box).toContain("اطلب عرض سعر"); expect(box).not.toMatch(/ريال|\d/); }
     expect(container.querySelector('[data-order="form"] .sv-chosen')?.textContent).toContain("839");
     expect(container.querySelector('[data-cta="open-sample"]')?.getAttribute("href")).toBe("/store/samples/sales-dashboard.xlsx");
     expect(container.querySelector(".dx-honest")?.textContent).toMatch(/ولم نفتحه بعد في برنامج Excel نفسه.*Power BI.*ليست في هذا المثال/);
