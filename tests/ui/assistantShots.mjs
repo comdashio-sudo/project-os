@@ -16,9 +16,9 @@ const report = [];
 let hard = 0;
 const fail = (where, what) => { hard += 1; report.push({ where, fail: what }); console.error(`FAIL ${where}: ${what}`); };
 const SAY = {
-  ar: { own: "أبي أحد يفرغ لي 80 فاتورة pdf في اكسل", none: "أحتاج مصمم شعار لمحلي", soon: "فيديو إعلاني لمطعمي", discount: "فيه خصم؟", branches: "إغلاق الفروع كل ليلة", check: "بناء جدول زمني بريمافيرا" },
-  en: { own: "I have 80 PDF invoices to put in Excel", none: "I need a logo for my shop", soon: "an ad video for my restaurant", discount: "any discount?", branches: "branch closing every night", check: "build a Primavera project schedule" },
-  ur: { own: "80 انوائس PDF کو Excel میں چاہییں", none: "مجھے دکان کا لوگو چاہیے", soon: "AI ads video", discount: "discount?", branches: "branch closing", check: "Primavera P6 schedule" },
+  ar: { own: "أبي أحد يفرغ لي 80 فاتورة pdf في اكسل", none: "أحتاج مصمم شعار لمحلي", soon: "ابي سيرة ذاتية", discount: "فيه خصم؟", branches: "إغلاق الفروع كل ليلة", check: "بناء جدول زمني بريمافيرا" },
+  en: { own: "I have 80 PDF invoices to put in Excel", none: "I need a logo for my shop", soon: "write my cv", discount: "any discount?", branches: "branch closing every night", check: "build a Primavera project schedule" },
+  ur: { own: "80 انوائس PDF کو Excel میں چاہییں", none: "مجھے دکان کا لوگو چاہیے", soon: "cv", discount: "discount?", branches: "branch closing", check: "Primavera P6 schedule" },
 };
 
 const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM || undefined });

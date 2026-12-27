@@ -4,7 +4,7 @@
 import { ownFileOpen, pageGate, saleOpen, STORE_ITEMS, storeListed } from "./storeCatalog";
 import { CLOSING_SCOPE } from "./storeClosingSample";
 import { AI_PAGES, SERVICE_PAGES } from "./storeServicePages";
-import { AI_SERVICES, aiServiceById, aiServicePath, SAMPLE_PATHS, SERVICE_SPEEDS, serviceById, servicePath, speedDays, speedHalalas, STORE_SERVICES, underCheck, type ServiceSpeed, type ServiceWords } from "./storeServices";
+import { AI_SERVICES, aiServiceById, aiServicePath, flatBefore, flatsOf, SAMPLE_PATHS, SERVICE_SPEEDS, serviceById, servicePath, speedDays, speedHalalas, STORE_SERVICES, underCheck, type ServiceSpeed, type ServiceWords } from "./storeServices";
 
 /** order: priced and ordered today. quote: we write a price first. soon: not sold, we only tell them when it opens. try: a tool free on the visitor's own data,
  *  its sale closed. example: a tool shown on its ready example only. sale: a tool that can be bought. */
@@ -34,7 +34,11 @@ export function salesLine(kind: SalesLine["kind"], id: string, rows: Rows = [], 
   }
   if (kind === "ai") {
     const service = aiServiceById(id), page = AI_PAGES[id];
-    if (!service || !page || service.state === "open") return null; // an open one is ordered as the priced services that do it
+    const flats = flatsOf(id);
+    if (!service || !page) return null;
+    // sold at one price with no speed (the video ad): each choice at its own total, the first one first
+    if (flats.length) return { id, kind, state: "order", name: service.name, path: SAMPLE_PATHS[id], sample: SAMPLE_PATHS[id], prices: flats.map((flat): SpeedPrice => ({ speed: "normal", net: flatBefore(flat), vat: flat.totalHalalas - flatBefore(flat), total: flat.totalHalalas, days: flat.days })), gets: page.gets ?? [], needs: page.needs ?? [], outside: page.outside ?? null, condition: null, because: null, checking: false };
+    if (service.state === "open") return null; // an open one with no price of its own is ordered as the priced services that do it
     return { id, kind, state: service.state, name: service.name, path: aiServicePath(service), sample: service.state === "quote" ? SAMPLE_PATHS[id] ?? null : null, prices: [], gets: page.gets ?? [], needs: page.needs ?? [], outside: page.outside ?? null, condition: null, because: (service.state === "quote" ? page.decides : page.waits) ?? null, checking: false };
   }
   const item = STORE_ITEMS.find(one => one.id === id && one.kind === "tool");

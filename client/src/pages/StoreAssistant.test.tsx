@@ -207,10 +207,18 @@ describe("the store's automatic sales assistant (owner, 2026-12-26)", () => {
 
   it("a service that is not open shows no price, says what it waits for, and offers to tell them", () => {
     const box = open();
-    say(box, "أبي فيديو إعلاني لمطعمي");
+    say(box, "ابي سيرة ذاتية");
     expect(result(box)?.dataset.result).toBe("soon");
     expect(result(box)?.textContent).not.toMatch(/ريال|SAR/);
     expect(box.querySelector('[data-cta="assistant-order"]')?.textContent).toBe("أخبرني حين تُفتح");
+  });
+
+  it("the video ad is offered at its two totals, one for 99 first, and is ordered on its own page (owner, 2026-12-27)", () => {
+    const box = open();
+    say(box, "أبي فيديو إعلاني لمطعمي");
+    expect(result(box)?.dataset.result).toBe("order"); expect(result(box)?.textContent).not.toContain("قيد التطوير");
+    expect(Array.from(result(box)!.querySelectorAll("[data-flat] b")).map(price => price.textContent?.replace(/\D/g, ""))).toEqual(["99", "249"]);
+    expect(box.querySelector('[data-cta="assistant-flat"]')?.getAttribute("href")).toBe("/services/video-ad#order");
   });
 
   it("a link from a ready reply opens on its need, and starting again clears everything", () => {

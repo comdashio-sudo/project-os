@@ -8,6 +8,7 @@ import { storeMoney } from "@/components/store/money";
 import { PoliciesLink } from "@/components/store/PoliciesLink";
 import { ServiceOrderForm } from "@/components/store/ServiceOrderForm";
 import { serviceWords } from "@/components/store/serviceWords";
+import { FlatBox } from "@/components/store/ServicePriceTop";
 import { CheckBadge, SpeedFigures, StateBadge, useServiceRows } from "@/components/store/ServicesSection";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
@@ -15,7 +16,7 @@ import { ASSISTANT_PATH, FIRST, INSTEAD, NEEDS, NEW_TALK, aim, describe, freeSam
 import { ASSISTANT_OPEN } from "@shared/assistantSwitch";
 import { FREE_SAMPLE, FREE_SAMPLE_TERMS, isFreeSample } from "@shared/freeSample";
 import { salesLine, type SalesLine } from "@shared/salesCatalog";
-import { SERVICE_SPEEDS, serviceById, type ServiceSpeed } from "@shared/storeServices";
+import { flatsOf, SERVICE_SPEEDS, serviceById, type ServiceSpeed } from "@shared/storeServices";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
 import Services, { Frame } from "./Services";
@@ -239,10 +240,11 @@ function Result({ line, rows, job, sample, ordering, onOrder, onInstead }: { job
   const list = (title: string, points: SalesLine["gets"]) => (points.length ? <div><h3>{title}</h3><ul>{points.map(point => <li key={point.en}>{point[language]}</li>)}</ul></div> : null);
   return (
     <article className="sa-card" data-result={line.state} data-item={line.id}>
-      <p className="sa-fits">{line.state === "order" || line.state === "quote" ? t.yours : null}{line.kind === "ai" ? <StateBadge state={line.state === "quote" ? "quote" : "soon"} /> : null}<CheckBadge id={line.id} /></p>
+      <p className="sa-fits">{line.state === "order" || line.state === "quote" ? t.yours : null}{line.kind === "ai" && line.state !== "order" ? <StateBadge state={line.state === "quote" ? "quote" : "soon"} /> : null}<CheckBadge id={line.id} /></p>
       <h2>{line.name[language]}</h2>
       {/* a service under its final check: its price and days are written to them, as in its mail and after sending */}
       {service && !line.checking ? <><div className="sv-speeds" data-price="">{SERVICE_SPEEDS.map(speed => <span key={speed} data-speed={speed}><SpeedFigures service={service} speed={speed} rows={rows} /></span>)}</div><p className="sl-fine">{t.clock}{job ? ` ${t.under(service.name[language])}` : null}</p></> : null}
+      {line.kind === "ai" && line.state === "order" ? <div className="sv-speeds" data-price="">{flatsOf(line.id).map(flat => <FlatBox key={flat.id} service={flat} label={flat.kind[language]} />)}</div> : null}
       {line.checking ? <p data-under-check="">{checks.checkLine}</p> : null}
       {line.state === "quote" ? <p><b>{t.quote}</b> {line.because?.[language]}</p> : null}
       {line.state === "soon" ? <p>{t.soon} {line.because ? <><b>{t.waits}</b> {line.because[language]}</> : null}</p> : null}
@@ -250,13 +252,14 @@ function Result({ line, rows, job, sample, ordering, onOrder, onInstead }: { job
       {line.condition ? <p className="sv-condition">{line.condition[language]}</p> : null}
       <div className="sl-ctas">
         {line.kind === "tool" ? <Link href={line.path} className="sl-btn sl-btn-main" data-cta="assistant-tool">{line.state === "example" ? t.seeExample : t.openTool}</Link>
+          : line.kind === "ai" && line.state === "order" ? <a href={`${line.path}#order`} className="sl-btn sl-btn-main" data-cta="assistant-flat">{t.order}</a> /* its own page holds its form, with the two choices */
           : ordering ? null : <button type="button" className={`sl-btn ${line.state === "soon" && instead ? "sl-btn-ghost" : "sl-btn-main"}`} data-cta="assistant-order" onClick={onOrder}>{line.state === "soon" ? t.tell : line.checking ? checks.checkAsk : t.order}</button>}
         {line.kind === "tool" || line.state === "soon" ? null : <a href={line.sample ?? line.path} target="_blank" rel="noopener" className="sl-btn sl-btn-ghost" data-cta="assistant-sample">{line.sample ? t.sample : t.page}</a>}
       </div>
       {sample}
       {line.state === "soon" ? null : <div className="sa-scope">{list(t.from, line.gets)}{list(t.needs, line.needs)}</div>}
       {line.outside && line.state !== "soon" ? <p className="sl-fine"><b>{t.outside}</b> {line.outside[language]}</p> : null}
-      {instead ? <div className="sa-instead"><p>{line.kind === "tool" ? t.weDo : t.instead}</p><button type="button" className="sa-chip" data-cta="assistant-instead" onClick={() => onInstead(other)}>{instead.name[language]}</button></div> : null}
+      {instead && line.state !== "order" ? <div className="sa-instead"><p>{line.kind === "tool" ? t.weDo : t.instead}</p><button type="button" className="sa-chip" data-cta="assistant-instead" onClick={() => onInstead(other)}>{instead.name[language]}</button></div> : null}
     </article>
   );
 }
