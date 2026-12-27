@@ -30,12 +30,19 @@
 .estnote{display:flex;gap:10px;align-items:flex-start;background:rgba(255,200,87,.07);border:1px dashed rgba(255,200,87,.45);border-radius:var(--r-m);padding:10px 14px;color:var(--ink2);font-size:14px}
 .estnote b{color:var(--warn);white-space:nowrap;flex:none}
 /* main grid: inputs beside the results on desktop; results first on a phone */
-.fs{display:grid;gap:18px;grid-template-columns:minmax(0,1fr);grid-template-areas:"ver" "ai" "inp" "chart" "costs" "sens"}
-.fs>.a-ver{grid-area:ver}.fs>.a-ai{grid-area:ai}.fs>.a-inp{grid-area:inp}.fs>.a-chart{grid-area:chart}.fs>.a-costs{grid-area:costs}.fs>.a-sens{grid-area:sens}
+.fs{display:grid;gap:18px;grid-template-columns:minmax(0,1fr);grid-template-areas:"ver" "ai" "inp" "lim" "chart" "costs" "sens"}
+.fs>.a-ver{grid-area:ver}.fs>.a-ai{grid-area:ai}.fs>.a-inp{grid-area:inp}.fs>.a-chart{grid-area:chart}.fs>.a-lim{grid-area:lim}.fs>.a-costs{grid-area:costs}.fs>.a-sens{grid-area:sens}
 @media(min-width:1000px){
-  .fs{grid-template-columns:minmax(0,.95fr) minmax(0,1.2fr);grid-template-areas:"inp ver" "inp ai" "inp chart" "inp costs" "inp sens";align-items:start}
+  .fs{grid-template-columns:minmax(0,.95fr) minmax(0,1.2fr);grid-template-areas:"inp ver" "inp ai" "inp lim" "inp chart" "inp costs" "inp sens";align-items:start}
   .fs>.a-inp{position:sticky;top:var(--stick,80px);max-height:calc(100vh - var(--stick,80px) - 16px);overflow:auto;overscroll-behavior:contain}
 }
+/* the owner's own study: the form comes first on a phone, and nothing is judged before the figures no verdict can do without */
+.hero-own{margin-top:16px;gap:8px 14px}.hero-own .hint{margin:0;font-size:13px;flex:1 1 200px}
+@media(max-width:999px){.own .fs{grid-template-areas:"inp" "ver" "ai" "lim" "chart" "costs" "sens"}}
+.nv .fs>.a-lim,.nv .fs>.a-chart,.nv .fs>.a-costs,.nv .fs>.a-sens,.nv .pnl-card,.nv #kpis,.nv #why{display:none}
+.need p{margin:8px 0 8px;color:var(--ink2);font-size:14px}.need button{font-size:14px}
+.nextrow{margin-top:16px}.nextrow button{flex:1 1 auto}
+.estl.none{color:var(--mut)}
 /* verdict */
 .verdict{border-width:1px}
 .verdict.good{border-color:rgba(46,211,198,.55)}.verdict.warn{border-color:rgba(255,200,87,.55)}.verdict.bad{border-color:rgba(255,122,122,.6)}
@@ -101,6 +108,31 @@ details.rule p{margin-top:4px;color:var(--mut);font-size:13px;line-height:1.7}
 .pnl-h{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
 .pnl-h h2{font-size:18px}
 .neg{color:var(--bad)}
+.late{margin:0 0 14px;padding:12px 16px;border:1px solid var(--warn);border-radius:var(--r-m);color:var(--warn);font-weight:600}
+.wait .fs>:not(.a-inp),.wait .pnl-card{opacity:.3;pointer-events:none}
+.field:has([aria-invalid=true]){border-color:var(--bad)}
+.err{display:block;font-size:12px;color:var(--bad);margin-top:4px;line-height:1.45}
+.opts{display:grid;gap:12px;margin-top:14px}
+.opts label,.mixrow label{display:block;font-size:14px;color:var(--mut)}
+.opts select{width:100%;margin-top:4px;min-height:44px}
+.opts .chk{display:flex;gap:10px;align-items:center;min-height:44px;color:var(--ink2);cursor:pointer}
+.opts .chk input{width:20px;height:20px;flex:none;accent-color:var(--tq)}
+.sea{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media(max-width:430px){.sea{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.sea .field{padding-inline:8px}
+#mixSeg{margin-bottom:12px}
+.mixrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 8px;align-items:end;padding:10px;border:1px solid var(--line);border-radius:var(--r-m);background:rgba(11,26,46,.45);margin-bottom:10px}
+.mixrow .top{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px}
+.mixrow .errs{grid-column:1/-1}
+.mixrow .field{padding-inline:8px}
+.mixrow .field input,.sea .field input{padding-inline:2px}
+.mixrow .rm{width:44px;padding:0;min-height:44px}
+.mixrow .rm svg{width:18px;height:18px}
+.lims{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.lims li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;padding:12px 14px;border-radius:var(--r-m);background:var(--deep)}
+.lims b{font-variant-numeric:tabular-nums;font-size:18px;color:var(--tq);text-align:end}
+.lims li.off b{color:var(--mut);font-size:15px}
+.lims small{grid-column:1/-1;color:var(--mut);font-size:13px;line-height:1.5}
 .how{margin-top:22px}
 .honest{margin-top:12px;color:var(--mut);font-size:13px;line-height:1.7}
 /* printable study (full version) */
@@ -109,23 +141,37 @@ details.rule p{margin-top:4px;color:var(--mut);font-size:13px;line-height:1.7}
   @page{size:A4;margin:14mm 12mm}
   html,body{background:#fff!important}
   body>*:not(#printArea){display:none!important}
-  #printArea{display:block;color:#0B1A2E;font-size:11px;line-height:1.55}
-  #printArea .pg{break-after:page}
-  #printArea .cover{min-height:240mm;display:flex;flex-direction:column;justify-content:center;gap:10px;border-inline-start:6px solid #2ED3C6;padding-inline-start:18px}
-  #printArea .cover h1{font-size:30px;line-height:1.2;color:#0B1A2E}
-  #printArea .cover .k{font-size:14px;color:#123A63}
-  #printArea .cover .vd{display:inline-block;margin-top:14px;padding:6px 14px;border-radius:999px;border:2px solid #123A63;font-weight:700;font-size:15px;width:max-content}
-  #printArea h2{font-size:16px;margin:16px 0 8px;color:#123A63;border-bottom:2px solid #2ED3C6;padding-bottom:4px;break-after:avoid}
-  #printArea h3{font-size:13px;margin:10px 0 4px;color:#0B1A2E}
-  #printArea table{width:100%;border-collapse:collapse;margin:4px 0 10px;break-inside:auto}
-  #printArea tr{break-inside:avoid}
-  #printArea th,#printArea td{border-bottom:1px solid #dfe6ee;padding:3px 5px;text-align:start;vertical-align:top}
-  #printArea th{background:#eef3f8;font-weight:700}
+  #printArea,#printArea *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #printArea{display:block;color:#0B1A2E;font-size:11px;line-height:1.6}
+  #printArea .cov{background:#0B1A2E;color:#fff;border-radius:12px;padding:26px 24px 20px;border-bottom:6px solid #2ED3C6;margin-bottom:14px}
+  #printArea .cov p{margin:0;font-size:13px;color:#2ED3C6;font-weight:600}
+  #printArea .cov h1{font-size:30px;line-height:1.3;color:#fff;margin:2px 0 4px}
+  #printArea .cov .note{color:#C9D6E6;font-size:11px;font-weight:400}
+  #printArea .cov .bx{margin:14px 0 8px;display:inline-block;padding:7px 18px;border-radius:999px;font-weight:700;font-size:16px}
+  #printArea .t-good{background:#D5F5F0;color:#0B6B5E;font-weight:700}#printArea .t-warn{background:#FFEFC7;color:#8A5A00;font-weight:700}#printArea .t-bad{background:#FFD9E0;color:#9C0B2E;font-weight:700}
+  #printArea .cov .t-good{color:#0B6B5E}#printArea .cov .t-warn{color:#8A5A00}#printArea .cov .t-bad{color:#9C0B2E}
+  #printArea h2,#printArea h3{break-inside:avoid}
+  #printArea h2{font-size:17px;margin:12px 0 8px;padding-top:6px;color:#123A63;border-bottom:2px solid #2ED3C6;padding-bottom:4px;break-after:avoid}
+  #printArea h3{font-size:13px;margin:12px 0 5px;color:#0B1A2E;break-after:avoid}
+  #printArea p{margin:4px 0}
+  #printArea .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:6px 0 10px}
+  #printArea .tiles div{border:1px solid #D9E1EB;border-top:3px solid #2ED3C6;border-radius:8px;padding:8px 10px;break-inside:avoid}
+  #printArea .tiles span{display:block;font-size:9.5px;color:#4a5d72;line-height:1.4;min-height:27px}
+  #printArea .tiles b{font-size:14.5px;font-variant-numeric:tabular-nums}
+  #printArea .ch{break-inside:avoid;border:1px solid #D9E1EB;border-radius:8px;padding:8px}#printArea .ch svg{display:block;width:100%;height:auto}#printArea .ch text{font-size:10px;fill:#4a5d72;font-family:inherit}
+  #printArea .pb{break-inside:avoid}#printArea .pb div{display:grid;grid-template-columns:150px 1fr 90px;gap:10px;align-items:center;padding:3px 0}
+  #printArea .pb i{display:block;background:#EEF3F8;border-radius:99px;height:9px}#printArea .pb u{display:block;height:9px;border-radius:99px;background:#123A63}#printArea .pb b{text-align:end;font-variant-numeric:tabular-nums}
+  #printArea table{width:100%;border-collapse:collapse;margin:4px 0 10px}
+  #printArea thead{display:table-header-group}#printArea tr{break-inside:avoid}
+  #printArea th,#printArea td{border-bottom:1px solid #dfe6ee;padding:4px 6px;text-align:start;vertical-align:top}
+  #printArea th{background:#123A63;color:#fff;font-weight:600}
+  #printArea .st td{background:#E9F7F5;font-weight:700}
+  #printArea .neg{color:#9C0B2E}
   #printArea td.n,#printArea th.n{text-align:end;white-space:nowrap;font-variant-numeric:tabular-nums}
-  #printArea .wide th,#printArea .wide td{font-size:8.5px;padding:2px 3px}
+  #printArea .wide th,#printArea .wide td{font-size:8.5px;padding:3px 3px}
   #printArea .note{color:#4a5d72;font-size:10px}
   #printArea ul{margin:4px 0 10px;padding-inline-start:18px}
-  #printArea li{margin:3px 0}
+  #printArea li{margin:4px 0;break-inside:avoid}
 }
 </style>
 </head>
@@ -137,19 +183,25 @@ details.rule p{margin-top:4px;color:var(--mut);font-size:13px;line-height:1.7}
     <h1 data-t-html="h1"></h1>
     <p class="lead" data-t="lead"></p>
     <ul class="chips"><li data-t="c1"></li><li data-t="c2"></li><li data-t="c3"></li><li data-t="c4"></li></ul>
+    <div class="row hero-own"><button type="button" id="btnOwn" class="primary lock" data-t="own"></button><span class="hint" data-t="ownHint"></span></div>
   </section>
 
+  <p class="late" id="late" role="status" hidden></p>
   <div class="fs">
     <section class="card verdict a-ver" id="verdict" aria-labelledby="vTitle">
       <div class="vh"><span class="ring" aria-hidden="true"></span><div><small id="vTitle"><span data-t="vTitle"></span> · <span id="vWho"></span></small><div class="vt" id="vText" aria-live="polite"></div></div></div>
+      <div class="need" id="need" hidden><p id="needT"></p><div class="row" id="needL"></div></div>
       <ul class="why" id="why"></ul>
+      <div class="estnote" id="skipNote" style="margin:0 0 14px" hidden><div><p id="skipT"></p><button type="button" class="sm" id="btnZero" data-t="allZero" style="margin-top:8px"></button></div></div>
       <div class="kpis fs-kpis" id="kpis"></div>
       <div class="tools">
-        <button type="button" id="btnExcel" class="primary lock" data-t="excel"></button>
+        <button type="button" id="btnExcel" class="lock" data-t="excel"></button>
+        <button type="button" id="btnWord" class="lock" data-t="word"></button>
         <button type="button" id="btnPrint" class="lock" data-t="print"></button>
         <button type="button" id="btnSave" class="lock" data-t="save"></button>
         <button type="button" id="btnCopy" class="ghost" data-t="copy"></button>
       </div>
+      <p class="hint" id="filesWait" data-t="filesWait" hidden></p>
       <div class="vers" id="vers" hidden>
         <label class="sr" for="verSel" data-t="versions"></label>
         <select class="plain" id="verSel"></select>
@@ -189,11 +241,15 @@ details.rule p{margin-top:4px;color:var(--mut);font-size:13px;line-height:1.7}
       <div role="tabpanel" id="p-fixed" aria-labelledby="tab-fixed" tabindex="0" hidden>
         <p class="panel-sub" data-t="fixedSub"></p>
         <div class="grid2" id="fFixed"></div>
+        <div class="opts" id="oRent"></div>
         <div class="outs" id="oFixed"></div>
       </div>
       <div role="tabpanel" id="p-sales" aria-labelledby="tab-sales" tabindex="0" hidden>
         <p class="panel-sub" data-t="salesSub"></p>
+        <div class="seg" role="group" id="mixSeg" data-t-aria="mixAria"><button type="button" data-mix="0" data-t="mixOne"></button><button type="button" data-mix="1" data-t="mixMany"></button></div>
+        <div id="mixBox"></div>
         <div class="grid2" id="fSales"></div>
+        <div class="opts" id="oSeason"></div>
         <div class="outs" id="oSales"></div>
       </div>
       <div role="tabpanel" id="p-fund" aria-labelledby="tab-fund" tabindex="0" hidden>
@@ -201,6 +257,7 @@ details.rule p{margin-top:4px;color:var(--mut);font-size:13px;line-height:1.7}
         <div class="grid2" id="fFund"></div>
         <div class="outs" id="oFund"></div>
       </div>
+      <div class="row nextrow"><button type="button" id="btnNext"></button></div>
     </section>
 
     <section class="card a-chart" aria-labelledby="chT">
@@ -208,6 +265,12 @@ details.rule p{margin-top:4px;color:var(--mut);font-size:13px;line-height:1.7}
       <p class="sub" data-t="chSub" style="margin:-6px 0 10px"></p>
       <div id="chart"></div>
       <ul class="leg" id="chLeg"></ul>
+    </section>
+
+    <section class="card a-lim" aria-labelledby="limT">
+      <h2 class="card-h"><span id="limT" data-t="limT"></span></h2>
+      <p class="sub" id="limSub" style="margin:-6px 0 10px"></p>
+      <ul class="lims" id="lims"></ul>
     </section>
 
     <section class="card a-costs" aria-labelledby="cosT">
@@ -225,7 +288,7 @@ details.rule p{margin-top:4px;color:var(--mut);font-size:13px;line-height:1.7}
     </section>
   </div>
 
-  <section class="card" style="margin-top:18px" aria-labelledby="pnlT">
+  <section class="card pnl-card" style="margin-top:18px" aria-labelledby="pnlT">
     <div class="pnl-h">
       <h2 id="pnlT" data-t="pnlT"></h2>
       <div class="seg" role="group" id="years" data-t-aria="pnlT">
@@ -244,10 +307,12 @@ details.rule p{margin-top:4px;color:var(--mut);font-size:13px;line-height:1.7}
 </main>
 <footer id="dk-foot"></footer>
 <div id="printArea" aria-hidden="true"></div>
-<script src="../kit/vendor/xlsx.full.min.js"></script>
 <script src="../kit/kit.js"></script>
 <script src="../kit/tryout.js"></script>
 <script src="engine.js"></script>
+<script src="office.js"></script>
+<script src="book.js"></script>
+<script src="study.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -70,6 +70,18 @@ describe("Instant Dashboard in the store", () => {
     };
     expect(missing(file(-1))).toEqual([]);
     expect(missing(file(21))).toEqual(["INV-1021"]);
+    // a small file thinned by cancelled invoices: SO-105 is really absent (critic's file, 26 Dec, 16:35); the same file with it says nothing, and so does a run whose numbers jump
+    const small = (numbers: number[], off: number[]) => [["Invoice", "Date", "Item", "Status", "Amount"], ...numbers.map((v, i) => [`SO-${v}`, `2026-${String(9 + Math.floor(i / 5)).padStart(2, "0")}-${String(2 + 5 * (i % 5)).padStart(2, "0")}`, ["Tea", "Cake"][i % 2], off.includes(v) ? "Cancelled" : "Paid", 50 + i * 7.25])];
+    const all = Array.from({ length: 14 }, (_, i) => 101 + i);
+    expect(missing(small(all.filter(v => v !== 105), [103, 107, 109]))).toEqual(["SO-105"]);
+    expect(missing(small(all, [103, 107, 109]))).toEqual([]);
+    expect(missing(small([101, 102, 104, 105, 107, 108, 110, 111, 113, 114, 116], [105, 110, 113]))).toEqual([]);
+  });
+  it("asks about a number it did not find, and never calls it missing as a fact: numbers may simply jump", () => {
+    const said = /case 'INVOICE_GAP': return (.*)/.exec(read("engine.js"))?.[1] ?? "";
+    expect(said).toContain("list(f.list, 5)");
+    expect(said).not.toMatch(/ناقص|مفقود|missing|غائب/);
+    expect(said.match(/[?؟]'/g)).toHaveLength(3); // a question in each of the three languages
   });
   it("turns the comparison's bars around in Arabic and Urdu, never a heading (critic, 2026-12-26: the phone's headings were mirrored)", () => {
     const css = read("board.css");

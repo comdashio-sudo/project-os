@@ -120,10 +120,10 @@ export const STAGES: Readonly<Record<string, StageSpec>> = {
   },
   FOLLOW_UP_MANAGER: {
     kind: "ledger", look: "alerts", label: w("مثال متحرك: قائمة عملاء تتحول إلى متابعات اليوم", "Moving example: a customer list becomes today's follow-ups"),
-    paper: { title: w("دفتر العملاء", "The customer book"), meta: MADE_UP, lines: [{ label: w("عملاء مفتوحون", "Open customers"), value: "12" }, { label: w("قيمتهم", "What they are worth"), value: "180,400" }, { label: w("من أكلم اليوم؟", "Who do I call today?"), value: "?" }] },
-    title: w("متابعات اليوم", "Today's follow-ups"), status: [w("يحسب دور كل عميل", "Working out who is due"), w("يرتّب الأهم أولاً", "Putting what matters first"), w("القائمة جاهزة", "The list is ready")],
-    rows: [{ label: w("رسائل اليوم", "Messages today"), value: "5", tone: "ok" }, { label: w("متابعات تأخرت", "Follow-ups running late"), value: "4", tone: "bad" }, { label: w("قيمة المتأخر", "Worth of the late ones"), value: "59,400", tone: "warn" }],
-    verdict: { tone: "ok", text: w("ابدأ بمن حدّد لك هذا اليوم، ثم بالأكبر قيمة.", "Start with whoever named today, then the largest amount.") },
+    paper: { title: w("من سألوا ولم يشتروا", "They asked and did not buy"), meta: MADE_UP, lines: [{ label: w("عملاء مفتوحون", "Open customers"), value: "11" }, { label: w("قيمتهم", "What they are worth"), value: "258,600" }, { label: w("من أراسل اليوم؟", "Who do I write to today?"), value: "?" }] },
+    title: w("متابعات اليوم", "Today's follow-ups"), status: [w("يحسب دور كل عميل", "Working out who is due"), w("يقدّم من ينتظر ردك", "Putting first who waits for you"), w("القائمة جاهزة", "The list is ready")],
+    rows: [{ label: w("على قائمة اليوم", "On today's list"), value: "8", tone: "ok" }, { label: w("ينتظرون ردك أنت", "Waiting for your answer"), value: "3", tone: "warn" }, { label: w("بلغ حدّ الرسائل: توقف", "At the message limit: stop"), value: "1", tone: "bad" }],
+    verdict: { tone: "ok", text: w("ابدأ بمن ينتظر ردك، ثم بمن طال انتظاره.", "Start with whoever waits for your answer, then whoever has waited longest.") },
   },
   RECRUITMENT_ASSISTANT: {
     kind: "bars", label: w("مثال متحرك: متقدمون يُرتبون بحسب الشروط", "Moving example: applicants ranked by the needs"),
