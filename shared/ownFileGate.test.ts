@@ -17,6 +17,7 @@ const PASSED_QUALITY = [
   "MENU_PROFIT", // 7.3 26b 77edb395, 53 of 90, not blocked
   "PROFIT_LENS", // 25o b9799c34, 52 of 90, not blocked
   "SHIFT_PLANNER", // 5a539c1, 47 of 85, not blocked
+  "SHOP_STOCK", // v5.2 2026-12-27e 883d231b, the owner's gate of 50 hidden files with no wrong figure (quality, 27 Dec)
   "ZDE_XML", // e-invoice month checker 365906ac, 51 of 80, not blocked
 ];
 
