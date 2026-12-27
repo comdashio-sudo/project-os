@@ -28,7 +28,7 @@ describe("the automatic confirmation of a store request", () => {
     expect(sent.find(mail => mail.to === "owner@example.com")?.text).toContain("البريد: buyer@example.com");
     expect(toBuyer()).toHaveLength(1);
     expect(toBuyer()[0].subject).toContain(answer.ref);
-    expect(toBuyer()[0].text).toContain("1148.85 ريال شامل الضريبة");
+    expect(toBuyer()[0].text).toContain("815.35 ريال شامل الضريبة");
     expect(toBuyer()[0].text).toContain("يوم عمل واحد");
   });
 
