@@ -134,7 +134,7 @@ const provenFirst = <T extends { id: string }>(services: readonly T[]) => [...se
 export function HowAndTerms({ flat }: { flat?: string }) {
   const { language } = useLanguage();
   const page = usePageWords(), own = flat ? flatWords(flat, language) : null;
-  const t = own ? { ...page, steps: page.flatSteps.map((name, index) => [name, own.steps[index]]), rules: page.rules.map(([name, line], index) => [name, index === 1 ? own.rounds ?? line : index === 2 ? page.oneSpeed : index === 3 ? own.clock : line]) } : page;
+  const t = own ? { ...page, steps: page.flatSteps.map((name, index) => [name, own.steps[index]]), rules: page.rules.map(([name, line], index) => [name, index === 1 ? own.rounds ?? line : index === 2 ? own.speeds ?? page.oneSpeed : index === 3 ? own.clock : line]) } : page;
   return (
     <section className="sl-sec" style={{ paddingTop: 0 }} data-section="service-how"><div className="sl-wrap sv-how">
       <div><h2 className="sl-h2">{t.how}</h2><ol className="sl-steps">{t.steps.map(([name, line]) => <li key={name}><div><b>{name}</b><span>{line}</span></div></li>)}</ol></div>
