@@ -69,6 +69,18 @@ export const SERVICE_PAGE_SEO: Readonly<Record<string, SeoEntry>> = {
     { ar: "فيديو إعلاني قصير لمنتجك من صور الجوال | DASHIO", en: "Short video ad from your phone photos | DASHIO", ur: "موبائل کی تصاویر سے مختصر ویڈیو اشتہار | DASHIO" },
     { ar: "ترسل صور منتجك وسعره، وتستلم فيديو من 13 إلى 15 ثانية جاهزاً لـTikTok وInstagram وحالة واتساب، ومعه نص المنشور. شاهد ثلاث عينات قبل وبعد.", en: "Send your product's photos and price and receive a 13 to 15 second video ready for TikTok, Instagram and WhatsApp, with its caption. See three samples.", ur: "پروڈکٹ کی تصاویر اور قیمت بھیجیں، اور TikTok، Instagram اور واٹس ایپ کے لیے 13 سے 15 سیکنڈ کی تیار ویڈیو لیں، پوسٹ کے متن کے ساتھ۔ تین نمونے دیکھیں۔" },
   ),
+  "/services/product-pictures": e(
+    { ar: "صور منتجات للمتجر وInstagram من صورة جوالك | DASHIO", en: "Product pictures from your phone photo | DASHIO", ur: "موبائل کی تصویر سے پروڈکٹ کی تصاویر | DASHIO" },
+    { ar: "ترسل صورة منتجك وسعره، وتستلم صورة بخلفية بيضاء لمتجرك وصورة لمنشور Instagram وصورة عليها السعر، والمنتج كما هو. شاهد ثلاث عينات قبل وبعد.", en: "Send your product's photo and price. You receive one on white, one for Instagram and one with the price, with the product unchanged. See three samples.", ur: "پروڈکٹ کی تصویر اور قیمت بھیجیں، اور سفید پس منظر، Instagram اور قیمت والی تصاویر لیں، پروڈکٹ ویسی ہی رہتی ہے۔ تین نمونے پہلے اور بعد دیکھیں۔" },
+  ),
+  "/services/shop-assistant": e(
+    { ar: "مساعد لمتجرك يجيب زبائنك بأجوبتك المعتمدة | DASHIO", en: "A shop assistant that answers with your own answers | DASHIO", ur: "اسٹور اسسٹنٹ جو آپ کے جوابات دے | DASHIO" },
+    { ar: "يجيب زبائن متجرك عن التوصيل والإرجاع والدفع من أجوبتك وحدها، ويحيل الباقي إلى فريقك. افتح النموذج واسأله قبل أن تطلب.", en: "It answers your shop's customers on delivery, returns and payment from your own answers only, and passes the rest to your team. Try the sample first.", ur: "گاہکوں کو ڈیلیوری، واپسی اور ادائیگی پر صرف آپ کے جوابات دیتا ہے، باقی آپ کی ٹیم کو بھیجتا ہے۔ آرڈر سے پہلے نمونہ آزمائیں۔" },
+  ),
+  "/services/booking-app": e(
+    { ar: "تطبيق حجز مواعيد أو موقع صغير لعملك | DASHIO", en: "A booking app or small website for your business | DASHIO", ur: "آپ کے کاروبار کے لیے بکنگ ایپ یا ویب سائٹ | DASHIO" },
+    { ar: "يحجز زبونك الوقت المتاح بنفسه وترى يومك في شاشة واحدة، حتى 3 شاشات على حساب باسمك خلال 10 أيام عمل. احجز في النموذج قبل أن تطلب.", en: "Your customer books a free time and you see your day on one screen. Up to 3 screens, on your own account, in 10 working days. Try booking in the sample.", ur: "گاہک خالی وقت خود بک کرے اور آپ اپنا دن ایک اسکرین پر دیکھیں۔ 3 اسکرینوں تک، آپ کے اکاؤنٹ پر، 10 کاروباری دنوں میں۔ نمونے میں بکنگ کر کے دیکھیں۔" },
+  ),
   "/services/company-profile": e(
     { ar: "تصميم ملف تعريفي لشركة PowerPoint وPDF | DASHIO", en: "Company profile design, PowerPoint and PDF | DASHIO", ur: "کمپنی پروفائل کا ڈیزائن، PowerPoint اور PDF | DASHIO" },
     { ar: "نراجع أرقامك مع بعضها قبل التصميم ونسألك عمّا لا يتفق، ثم تستلم ملف PowerPoint تعدّله ونسخة PDF لعملائك. شاهد عينتين وافتح ملف العينة.", en: "We check your figures against each other before the design and ask about any that disagree. You get an editable PowerPoint and a PDF. See two samples.", ur: "ڈیزائن سے پہلے ہم آپ کے اعداد آپس میں ملاتے اور فرق پر پوچھتے ہیں، پھر قابلِ ترمیم PowerPoint اور PDF دیتے ہیں۔ دو نمونے دیکھیں۔" },
