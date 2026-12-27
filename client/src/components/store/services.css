@@ -48,6 +48,7 @@
 /* the two speeds of a service, side by side: the urgent one is filled with the group's colour at the edge, so it is not taken for a second product */
 .sv-speeds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .sv-speeds>span{display:flex;flex-direction:column;padding:8px 10px;border-radius:10px;background:var(--sl-deep);border:1px solid var(--sl-line)}
+.sv-ask-price{color:var(--sv);font-size:14.5px;font-weight:700;line-height:1.7}
 .sv-speeds i{font-style:normal;font-size:13px;line-height:1.6;color:var(--sl-soft)}
 .sv-speeds b{color:#fff;font:800 17px/1.5 var(--sl-display)}
 .sv-speeds small{color:var(--sl-mute);font-size:12.5px;line-height:1.6}
