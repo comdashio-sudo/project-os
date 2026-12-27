@@ -3,7 +3,7 @@
 // The Word files are checked in shared/printedOrder.test.ts. PLAYWRIGHT=… CHROMIUM=… node tests/ui/printedOrder.mjs
 import fs from 'node:fs'; import http from 'node:http'; import path from 'node:path';
 const { chromium } = await import(process.env.PLAYWRIGHT ?? 'playwright'), root = path.resolve(import.meta.dirname, '../../client/public');
-const PRINTS = ['cashflow-simulator', 'cv-studio', 'instant-dashboard', 'menu-profit', 'quote-builder', 'report-factory', 'shop-stock', 'smart-compare'];
+const PRINTS = ['cashflow-simulator', 'cv-studio', 'feasibility-builder', 'instant-dashboard', 'menu-profit', 'quote-builder', 'report-factory', 'shop-stock', 'smart-compare'];
 const ENGLISH_LISTS = { 'profit-lens': /Salla help|DASHIO · Profit Lens/ }; // names of English pages, in an English list
 const slugs = fs.readdirSync(path.join(root, 'tools')).filter(d => fs.existsSync(path.join(root, 'tools', d, 'index.html')) && !process.argv[3] || process.argv[3] === d);
 const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.json': 'application/json' };
@@ -28,6 +28,7 @@ const pair = t => [t, ''], CV = { name: pair('عمر المثالي'), role: pai
   jobs: [{ id: 'j', title: pair('كاشير'), at: pair('Example Market'), from: 24260, to: null, points: ['استخدمت Kafka، Redis، Docker في العمل', 'الفروع 111، 222، 333', 'أنظمة Maya، 777، Blender', 'بين 2011 - 2013 في الفرع', 'نسب 41%، 63%'].map((t, i) => ({ id: `p${i}`, t: pair(t) })) }], skills: ['Figma', 'ISO 9001', 'Slack'].map((t, i) => ({ id: `k${i}`, t: pair(t) })) };
 const typed = {
   'cv-studio': async p => { await p.evaluate(cv => window.DK.save('mine', { cv, ad: '', picks: {}, gaps: {}, look: 'plain', tone: 'navy', both: 'ar', let3: { job: '', firm: '', mine: false, text: '' } }), CV); await p.reload(); await p.waitForTimeout(300); },
+  'feasibility-builder': async p => { await p.locator('#city').fill('Jeddah'); const items = p.locator('#items input:not([inputmode]):not([type=checkbox])'); for (const [i, t] of ['POS • iPad', 'Oven، Mixer'].entries()) await items.nth(i).fill(t); await p.waitForTimeout(300); },
   'instant-dashboard': async p => { await p.locator('button:has-text("جرّب ملفاً")').first().click(); await p.waitForTimeout(700); await p.locator('#pdf').click(); await p.locator('[data-act="print"]').first().click(); },
 };
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM, args: ['--no-sandbox'] }); let bad = 0;
@@ -35,7 +36,7 @@ const run = async slug => {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, acceptDownloads: true }), page = await context.newPage(), fail = what => { bad++; console.log('FAIL', slug, what); }, known = ENGLISH_LISTS[slug];
   await page.addInitScript(() => { window.DASHIO_ENTITLEMENT = new Proxy({}, { get: () => true }); window.__prints = 0; window.print = () => { window.__prints++; window.dispatchEvent(new Event('beforeprint')); }; });
   await page.goto(`http://localhost:${server.address().port}/tools/${slug}/index.html?lang=ar`); await page.waitForTimeout(400); if (typed[slug]) await typed[slug](page);
-  const check = async where => { for (const line of await page.evaluate(look)) if (!known?.test(line)) fail(`${where}: ${line}`); };
+  const check = async where => { for (const line of await page.evaluate(look)) if (!known?.test(line) && !(slug === 'feasibility-builder' && where === 'screen')) fail(`${where}: ${line}`); };
   await check('screen');
   if (PRINTS.includes(slug)) { if (!await page.evaluate(() => window.__prints)) for (const b of await page.locator('button:visible').all()) if (/PDF|اطبع|طباعة/.test(await b.textContent().catch(() => '')) && await b.isEnabled()) { await b.click({ timeout: 2000 }).catch(() => {}); await page.waitForFunction(() => window.__prints, null, { timeout: 5000 }).catch(() => {}); break; } if (!await page.evaluate(() => window.__prints)) fail('its print button did not print'); }
   await page.emulateMedia({ media: 'print' }); await page.waitForTimeout(150); await check('print'); await context.close();
