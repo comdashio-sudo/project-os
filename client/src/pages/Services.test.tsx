@@ -64,7 +64,7 @@ describe("the AI group's list (critic's lowest page score, 26 Dec 2026)", () => 
     const parts = Array.from(container.querySelectorAll("[data-stage]"));
     expect(parts.map(part => [part.getAttribute("data-stage"), part.querySelectorAll("[data-service-item]").length])).toEqual([["open", 3], ["quote", 3], ["soon", 7]]);
     expect(container.querySelector(".sv-hero-count")?.textContent).toContain("3 متاحة، 3 بعرض سعر، 7 قيد التطوير");
-    for (const link of Array.from(container.querySelectorAll(".sv-by a"))) expect(link.querySelector("small")?.textContent).toMatch(/شامل الضريبة.*قبلها/);
+    for (const link of Array.from(container.querySelectorAll(".sv-by a"))) expect(link.textContent).toMatch(link.getAttribute("data-service") === "POWER_BI_ONE_PAGE" ? /في الفحص الأخير$/ : /شامل الضريبة.*قبلها/);
   });
   it("the automation group shows the monthly match as a made-up example of one workflow, at its price, and one press orders it (coordinator, 2026-12-26)", () => {
     state.group = "automation";
@@ -193,7 +193,7 @@ describe("a group's page", () => {
       expect(container.querySelector(`[data-sample="${group.id}"]`)?.textContent).toContain("ببيانات مختلقة");
       for (const service of servicesOf(group.id)) {
         const item = container.querySelector(`#${serviceAnchor(service.id)}`) as HTMLElement;
-        for (const part of ["[data-gets] li", "[data-needs] li", ".sv-outside", ".sv-buy [data-speed=normal] b", ".sv-buy [data-speed=urgent] b", '[data-cta="order-this"]']) expect(item.querySelector(part), `${service.id} ${part}`).toBeTruthy();
+        for (const part of ["[data-gets] li", "[data-needs] li", ".sv-outside", ...(underCheck(service.id) ? [] : [".sv-buy [data-speed=normal] b", ".sv-buy [data-speed=urgent] b"]), '[data-cta="order-this"]']) expect(item.querySelector(part), `${service.id} ${part}`).toBeTruthy();
       }
       expect(container.querySelector("[data-service-refund]")?.textContent).toContain("كامل المبلغ قبل بدء التنفيذ");
       // the other six groups, never this one again
