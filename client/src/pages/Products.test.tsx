@@ -30,7 +30,7 @@ describe("the store's front", () => {
     const { container } = render(<Products />);
     expect(container.querySelectorAll("h1")).toHaveLength(1);
     expect(container.querySelector("h1")?.textContent).toBe("أنجز أكثر. في وقت أقل.");
-    expect(container.querySelector(".sf-lead")?.textContent).toMatch(/^لأصحاب المحلات والمحاسبين والمهندسين: /);
+    expect(container.querySelector(".sf-lead")?.textContent).toMatch(/^سيرة ذاتية مجانية، وصور لمنتجاتك، /);
     expect(container.querySelector('label[for="sf-q"]')?.textContent).toBe("ماذا تريد أن تنجز اليوم؟");
     expect(container.querySelector('[data-cta="hero-discover"]')?.getAttribute("href")).toBe("#needs");
     expect(container.querySelector('[data-cta="hero-order"]')?.getAttribute("href")).toBe("#now");
