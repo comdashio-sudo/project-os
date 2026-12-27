@@ -19,15 +19,15 @@ export function DocsMatch() {
   const { language } = useLanguage();
   const t = pickLanguage(language, {
     ar: { title: "قبل وبعد: كل سند يطابق مجموعه المطبوع", lead: `قبل: ${DOCS_SAMPLE.pages} صفحة ممسوحة لعشرة سندات، إحداها نسخة مكررة. بعد: ${TOTAL.rows} صف في جدول، ومجموع كل سند يساوي المطبوع أسفله. هذه ورقة «مطابقة السندات» من الملف الذي تفتحه أعلى الصفحة.`,
-      before: "ما وصلنا", after: "ورقة المطابقة في ملفك", page: (n: number) => `الصفحة ${n}`, copy: "نسخة", note: "السند", rows: "الصفوف", copied: "ما نقلناه", printed: "المطبوع", gap: "الفرق", asked: (n: number) => n === 1 ? "سؤال واحد" : `${n} أسئلة`,
+      before: "ما وصلنا", after: "ورقة المطابقة في ملفك", page: (n: number) => `الصفحة ${n}`, copy: "نسخة", note: "السند", rows: "الصفوف", rowsIn: (n: number) => `${n} صفوف`, copied: "ما نقلناه", printed: "المطبوع", gap: "الفرق", asked: (n: number) => n === 1 ? "سؤال واحد" : `${n} أسئلة`,
       set: (page: number, note: number) => `الصفحة ${page} نسخة ثانية من السند ${note}: لم ندخلها مرتين، وسألناك هل هي نسخة أم استلام ثانٍ.`, all: "المجموع",
       asks: `${TOTAL.questions} أسئلة كتبناها بدل التخمين: كمية ناقصة، وسعر تحت الختم، وإجماليان لا يساويان الكمية × السعر، وسند مكرر.`, caption: "سندات مقهى مختلق، وليست من عمل عميل." },
     en: { title: "Before and after: every note matches its printed total", lead: `Before: ${DOCS_SAMPLE.pages} scanned pages of ten delivery notes, one of them a second copy. After: ${TOTAL.rows} rows in a table, and the sum of every note equals the total printed under it. This is the «Matching» sheet of the file you can open at the top of the page.`,
-      before: "What reached us", after: "The matching sheet in your file", page: (n: number) => `Page ${n}`, copy: "copy", note: "Note", rows: "Rows", copied: "We copied", printed: "Printed", gap: "Gap", asked: (n: number) => n === 1 ? "1 question" : `${n} questions`,
+      before: "What reached us", after: "The matching sheet in your file", page: (n: number) => `Page ${n}`, copy: "copy", note: "Note", rows: "Rows", rowsIn: (n: number) => `${n} rows`, copied: "We copied", printed: "Printed", gap: "Gap", asked: (n: number) => n === 1 ? "1 question" : `${n} questions`,
       set: (page: number, note: number) => `Page ${page} is a second copy of note ${note}: we did not enter it twice, and asked whether it is a copy or a second delivery.`, all: "Total",
       asks: `${TOTAL.questions} questions we wrote instead of guessing: a missing quantity, a price under a stamp, two totals that are not quantity × price, and a repeated note.`, caption: "Notes of a made-up café, not a customer's work." },
     ur: { title: "پہلے اور بعد: ہر رسید اپنے چھپے ہوئے کل سے ملتی ہے", lead: `پہلے: دس رسیدوں کے ${DOCS_SAMPLE.pages} اسکین شدہ صفحے، جن میں ایک دوسری نقل ہے۔ بعد: جدول میں ${TOTAL.rows} قطاریں، اور ہر رسید کا مجموعہ اس کے نیچے چھپے کل کے برابر۔ یہ اسی فائل کی «مطابقت» شیٹ ہے جو آپ صفحے کے اوپر کھول سکتے ہیں۔`,
-      before: "جو ہمیں ملا", after: "آپ کی فائل میں مطابقت شیٹ", page: (n: number) => `صفحہ ${n}`, copy: "نقل", note: "رسید", rows: "قطاریں", copied: "ہم نے لکھا", printed: "چھپا ہوا", gap: "فرق", asked: (n: number) => n === 1 ? "1 سوال" : `${n} سوال`,
+      before: "جو ہمیں ملا", after: "آپ کی فائل میں مطابقت شیٹ", page: (n: number) => `صفحہ ${n}`, copy: "نقل", note: "رسید", rows: "قطاریں", rowsIn: (n: number) => `${n} قطاریں`, copied: "ہم نے لکھا", printed: "چھپا ہوا", gap: "فرق", asked: (n: number) => n === 1 ? "1 سوال" : `${n} سوال`,
       set: (page: number, note: number) => `صفحہ ${page} رسید ${note} کی دوسری نقل ہے: ہم نے اسے دو بار نہیں لکھا، اور پوچھا کہ یہ نقل ہے یا دوسری وصولی۔`, all: "کل",
       asks: `${TOTAL.questions} سوال جو ہم نے اندازے کے بجائے لکھے: ایک غائب مقدار، مہر کے نیچے ایک قیمت، دو کل جو مقدار × قیمت نہیں، اور ایک دہرائی گئی رسید۔`, caption: "ایک فرضی کیفے کی رسیدیں، کسی گاہک کا کام نہیں۔" },
   });
@@ -62,14 +62,14 @@ export function DocsMatch() {
             <tbody>{DOCS_MATCH.map((item, index) => (
               <React.Fragment key={item.note}>
                 <tr style={{ "--i": index } as React.CSSProperties} data-asked={item.questions ? "" : undefined}>
-                  <td><bdi>{item.note}</bdi>{item.questions ? <small>{t.asked(item.questions)}</small> : null}</td>
+                  <td><bdi>{item.note}</bdi><small className="dm-rows-in">{t.rowsIn(item.rows)}</small>{item.questions ? <small>{t.asked(item.questions)}</small> : null}</td>
                   <td>{item.rows}</td><td>{money(item.copied)}</td><td>{money(item.printed)}</td>
                   <td data-gap={item.printed - item.copied}><span aria-hidden="true">✓</span> {gapText(item.printed - item.copied)}</td>
                 </tr>
                 {item.note === DOCS_MATCH_COPY.note ? <tr className="dm-set" style={{ "--i": index } as React.CSSProperties}><td colSpan={5}>{t.set(DOCS_MATCH_COPY.page, DOCS_MATCH_COPY.note)}</td></tr> : null}
               </React.Fragment>
             ))}</tbody>
-            <tfoot><tr style={{ "--i": DOCS_MATCH.length } as React.CSSProperties}><td>{t.all}</td><td>{TOTAL.rows}</td><td>{money(TOTAL.copied)}</td><td>{money(TOTAL.printed)}</td><td data-gap={TOTAL.printed - TOTAL.copied}><span aria-hidden="true">✓</span> {gapText(TOTAL.printed - TOTAL.copied)}</td></tr></tfoot>
+            <tfoot><tr style={{ "--i": DOCS_MATCH.length } as React.CSSProperties}><td>{t.all}<small className="dm-rows-in">{t.rowsIn(TOTAL.rows)}</small></td><td>{TOTAL.rows}</td><td>{money(TOTAL.copied)}</td><td>{money(TOTAL.printed)}</td><td data-gap={TOTAL.printed - TOTAL.copied}><span aria-hidden="true">✓</span> {gapText(TOTAL.printed - TOTAL.copied)}</td></tr></tfoot>
           </table>
         </div>
         <p className="dm-asks">{t.asks}</p>
