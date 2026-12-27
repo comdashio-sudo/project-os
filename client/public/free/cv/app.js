@@ -238,8 +238,10 @@
 
   /* ---------- PDF: the browser's own print window, with nothing on the sheet but the CV (real text, not a picture) ---------- */
   function pdf() { var miss = lacks().must; if (miss.length) { finish(); $('s-take').scrollIntoView({ block: 'center' }); return; } window.print(); }
+  // a shadda or a vowel mark is a shape of its own over its letter, and a machine that reads the PDF puts it in the wrong place or cuts the word there: the PDF leaves them out, as most print does. The Word file keeps what they wrote
+  function bare(t) { return t.replace(/\u064B\u0627/g, '\u0627\u064B').replace(/(\u0627?)\u064B/g, function (m, alef) { return alef ? m : ''; }).replace(/[\u064C-\u0652\u0670]/g, ''); }
   window.addEventListener('beforeprint', function () {
-    var old = $('print'); if (old) old.remove(); if (!started()) return; show(); var sheetOf = $('paper').cloneNode(true), css = h('style', { text: '@page{size:A4;margin:' + (pages > 1 ? '12mm 0' : '0') + '}' }), box = h('div', { id: 'print' }, [css, sheetOf]); sheetOf.id = ''; sheetOf.style.transform = 'none'; sheetOf.style.minHeight = '0'; if (pages > 1) sheetOf.style.paddingTop = sheetOf.style.paddingBottom = '0'; document.body.appendChild(box); document.title = make().name.replace(/\.docx$/, '');
+    var old = $('print'); if (old) old.remove(); if (!started()) return; show(); var sheetOf = $('paper').cloneNode(true), css = h('style', { text: '@page{size:A4;margin:' + (pages > 1 ? '12mm 0' : '0') + '}' }), box = h('div', { id: 'print' }, [css, sheetOf]); sheetOf.id = ''; for (var walk = document.createTreeWalker(sheetOf, NodeFilter.SHOW_TEXT), at; (at = walk.nextNode());) at.nodeValue = bare(at.nodeValue); sheetOf.style.transform = 'none'; sheetOf.style.minHeight = '0'; if (pages > 1) sheetOf.style.paddingTop = sheetOf.style.paddingBottom = '0'; document.body.appendChild(box); document.title = make().name.replace(/\.docx$/, '');
   });
   window.addEventListener('afterprint', function () { document.title = t().h1 + ' | DASHIO'; });
 
