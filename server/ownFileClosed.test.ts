@@ -17,7 +17,9 @@ describe("a tool closed to the buyer's own data refuses it on the server", () =>
   it("the setting holds the tools the quality gate lists; Profit Lens and the collections agent passed it and are open but not sold", () => {
     expect(ownFileOpen("PROFIT_LENS")).toBe(true);
     expect(saleOpen("PROFIT_LENS")).toBe(false);
-    for (const id of ["ZERO_DATA_ENTRY", "QUOTE_BUILDER", "SHOP_STOCK", "REPORT_FACTORY", "CASHFLOW_SIMULATOR", "INVEST"]) expect(OWN_FILE_CLOSED).toContain(id);
+    for (const id of ["ZERO_DATA_ENTRY", "QUOTE_BUILDER", "REPORT_FACTORY", "CASHFLOW_SIMULATOR", "INVEST"]) expect(OWN_FILE_CLOSED).toContain(id);
+    // Shop Stock v5.2 passed the owner's 50 hidden files with no wrong figure (2026-12-27e): open to the buyer's file, not sold
+    expect(OWN_FILE_CLOSED).not.toContain("SHOP_STOCK"); expect(ownFileOpen("SHOP_STOCK")).toBe(true); expect(saleOpen("SHOP_STOCK")).toBe(false);
     // Menu Profit's dish part passed 83 of 83 menus (2026-12-24f): open to typed figures, not sold (coordinator, 2026-12-25)
     expect(ownFileOpen("MENU_PROFIT")).toBe(true); expect(saleOpen("MENU_PROFIT")).toBe(false);
     // Smart Compare closed again (coordinator, 2026-12-26): the live store recommended an unread price as zero; the ready example stays, not sold

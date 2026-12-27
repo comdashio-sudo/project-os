@@ -131,7 +131,8 @@ describe("the store's front", () => {
     const { container } = render(<Products />);
     const tools = container.querySelector('.sf-now-part[data-path="self"]') as HTMLElement;
     const ids = Array.from(tools.querySelectorAll("[data-item]")).map(item => item.getAttribute("data-item"));
-    expect(ids).not.toContain("SHOP_STOCK");
+    expect(ids).toContain("SHOP_STOCK"); // passed its 50 hidden files (2026-12-27e)
+    expect(ids).not.toContain("REPORT_FACTORY"); // still closed
     for (const badge of Array.from(tools.querySelectorAll(".sf-state"))) expect(badge.getAttribute("data-state")).toMatch(/^(open|ready)$/);
     // a tool that takes figures says so; one that needs an account says so
     expect(tools.querySelector('[data-item="PROFIT_LENS"] [data-cta]')?.textContent).toBe("جرّب على أرقامك");
