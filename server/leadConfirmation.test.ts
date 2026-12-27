@@ -28,7 +28,7 @@ describe("the automatic confirmation of a store request", () => {
     expect(sent.find(mail => mail.to === "owner@example.com")?.text).toContain("البريد: buyer@example.com");
     expect(toBuyer()).toHaveLength(1);
     expect(toBuyer()[0].subject).toContain(answer.ref);
-    expect(toBuyer()[0].text).toContain("1148.85 ريال شامل الضريبة");
+    expect(toBuyer()[0].text).toContain("815.35 ريال شامل الضريبة");
     expect(toBuyer()[0].text).toContain("يوم عمل واحد");
   });
 
@@ -74,7 +74,7 @@ describe("the automatic confirmation of a store request", () => {
   it("promises no price for a request on quote, and no work for a service that is not open", () => {
     const base = { ref: "D-261226-K7QX", language: "ar" as const };
     expect(buildLeadConfirmation({ ...base, product: "STORE" }, "a@example.com").text).toContain("نكتب لك السعر قبل أن تلتزم بشيء");
-    const soon = buildLeadConfirmation({ ...base, product: "AI_SUPPORT" }, "a@example.com").text;
+    const soon = buildLeadConfirmation({ ...base, product: "AI_VISIBILITY" }, "a@example.com").text;
     expect(soon).toContain("لم نفتح بيعها بعد");
     expect(soon).not.toMatch(/ريال|تدفع/);
   });

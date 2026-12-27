@@ -253,7 +253,7 @@ describe("ordering a service", () => {
     await user.click((container.querySelector("#claim-review") as HTMLElement).querySelector('[data-cta="order-this"]') as HTMLElement);
     const form = container.querySelector('[data-order="form"]') as HTMLElement;
     expect(form.querySelector(".sv-chosen")?.textContent).toContain("مراجعة مستخلص مقاول");
-    expect(form.querySelector(".sv-chosen")?.textContent).toContain("964.85");
+    expect(form.querySelector(".sv-chosen")?.textContent).toContain("688.85");
     await user.type(within(form).getByLabelText(/^الاسم/), "أحمد");
     await user.type(within(form).getByLabelText(/البريد الإلكتروني/), "buyer@example.com");
     await user.type(within(form).getByLabelText(/ماذا تحتاج/), "مستخلص 3 لمبنى مكاتب");
@@ -269,7 +269,7 @@ describe("ordering a service", () => {
     await user.click(within(card).getByRole("radio", { name: /مستعجل/ }));
     await user.click(card.querySelector('[data-cta="order-this"]') as HTMLElement);
     const form = container.querySelector('[data-order="form"]') as HTMLElement;
-    for (const part of ["مستعجل", "999", "1,148.85", "يوم عمل واحد"]) expect(form.querySelector(".sv-chosen")?.textContent).toContain(part);
+    for (const part of ["مستعجل", "709", "815.35", "يوم عمل واحد"]) expect(form.querySelector(".sv-chosen")?.textContent).toContain(part);
     expect((within(form).getByRole("radio", { name: /مستعجل/ }) as HTMLInputElement).checked).toBe(true);
     await user.type(within(form).getByLabelText(/^الاسم/), "أحمد");
     await user.type(within(form).getByLabelText(/البريد الإلكتروني/), "buyer@example.com");

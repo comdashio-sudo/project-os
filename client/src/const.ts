@@ -1,8 +1,8 @@
 export { COOKIE_NAME, SESSION_MAX_AGE_MS } from "@shared/const";
 
-/** A path on this site only; anything else becomes "/". */
-export const safeNext = (value: string | null | undefined): string => {
-  if (!value || !value.startsWith("/") || value.startsWith("//") || value.startsWith("/\\")) return "/";
+/** A path on this site only; anything else becomes `fallback` ("/" unless given). */
+export const safeNext = (value: string | null | undefined, fallback = "/"): string => {
+  if (!value || !value.startsWith("/") || value.startsWith("//") || value.startsWith("/\\")) return fallback;
   return value;
 };
 

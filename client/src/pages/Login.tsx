@@ -114,7 +114,8 @@ export default function Login() {
   const storeName = store?.item ? store.item.name[language] : null;
   const params = React.useMemo(() => new URLSearchParams(window.location.search), []);
   // with no return path (a bookmarked /login) a person goes to their workspace; the site's root is the store for everyone (2026-12-23)
-  const next = params.get("next") ? safeNext(params.get("next")) : "/workspace";
+  // and a return path that is not one of this site's (a broken or foreign link) goes there too, never to the root, which is the store (owner, 2026-12-27)
+  const next = safeNext(params.get("next"), "/workspace");
   // /login?step=code opens the code step (the mailed button did, until the owner removed it on 2026-10-25 because the sender's domain differs from the platform's; it returns with a domain of its own). The address never travels in a link: it is kept in this browser tab's session storage when the code is requested.
   const resume = React.useMemo(() => (params.get("step") === "code" ? remembered() : ""), [params]);
   const [step, setStep] = React.useState<Step>(resume ? "code" : "email");

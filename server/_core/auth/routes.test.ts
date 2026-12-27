@@ -55,6 +55,10 @@ describe("safeNextPath", () => {
     expect(safeNextPath("/pmo/tenant-a?view=attention#top")).toBe("/pmo/tenant-a?view=attention#top");
     for (const bad of ["https://evil.example/steal", "//evil.example", "/\\evil.example", "javascript:alert(1)", "not a path", "", undefined, 7]) expect(safeNextPath(bad), String(bad)).toBe("/");
   });
+  it("falls back to the place it is given (the workspace, for a Google sign-in), never the store's root, when the path is not one of this site's", () => {
+    for (const bad of ["https://evil.example/steal", "//evil.example", "", undefined]) expect(safeNextPath(bad, "/workspace"), String(bad)).toBe("/workspace");
+    expect(safeNextPath("/profile", "/workspace")).toBe("/profile");
+  });
 });
 
 describe("e-mail code routes", () => {
@@ -245,7 +249,12 @@ describe("Google sign-in routes", () => {
 
   it("never redirects off the site", async () => {
     const { response } = await complete({ next: "//evil.example/steal" });
-    expect(response.headers.get("location")).toBe("/");
+    // owner, 2026-12-27: and not to the site's root either, which is the store: a sign-in with no path of this site's opens the workspace
+    expect(response.headers.get("location")).toBe("/workspace");
+  });
+  it("opens the workspace when it was started with no return path at all", async () => {
+    const { response } = await complete({ next: "" });
+    expect(response.headers.get("location")).toBe("/workspace");
   });
 
   it("refuses every broken variation without creating a session", async () => {

@@ -31,10 +31,19 @@ describe("RouteBoundary (G-100)", () => {
   it("contains a page that fails to render: says so, offers the way out, and tries again on request", () => {
     render(<RouteBoundary><Page /></RouteBoundary>);
     expect(screen.getByRole("alert").textContent).toContain("This page could not be shown");
-    expect(screen.getByText("Back to the workspace").getAttribute("href")).toBe("/");
+    // owner, 2026-12-27: the way out of a platform page is the workspace, never the site's root (the store)
+    expect(screen.getByText("Back to the workspace").getAttribute("href")).toBe("/workspace");
     state.explode = false; // the cause is gone
     fireEvent.click(screen.getByText("Try again"));
     expect(screen.getByText("page ok")).toBeTruthy();
+  });
+  it("sends a platform page's way out to /workspace and keeps a store try-out's way back to the store (owner, 2026-12-27)", () => {
+    for (const [location, home] of [["/projects/t/p/baseline", "/workspace"], ["/my-work/t", "/workspace"], ["/levels/t/company", "/workspace"], ["/try/profit-lens", "/"], ["/pay/intent-1", "/"], ["/zero-data-entry/try", "/"]] as const) {
+      state.location = location;
+      render(<RouteBoundary><Page /></RouteBoundary>);
+      expect(screen.getByText("Back to the workspace").getAttribute("href"), location).toBe(home);
+      cleanup();
+    }
   });
   it("reports only the error name to the console, never its message (a message can carry data)", () => {
     render(<RouteBoundary><Page /></RouteBoundary>);
@@ -72,7 +81,7 @@ describe("every signed-in page goes through the boundary", () => {
     // a tool closed to the buyer's own data (OWN_FILE_CLOSED) sends its page, before any sign-in, to the tool's public page; when open it is the withAuth page
     // the sample pages of two more services (2026-12-25), as ServiceDocuments: made-up data and the public order form only, no tenant read
     // StoreAssistant (2026-12-26): the store's automatic sales assistant, our written services and the same public order form, no tenant read
-    for (const page of ["StoreAssistant", "ServiceDashboard", "ServiceAutomation", "ServiceSiteTest", "ServiceAppRepair", "ServiceBranchClosing", "ServiceCv", "ServiceProfile", "ServiceVideoAd"]) publicPages.add(page);
+    for (const page of ["StoreAssistant", "ServiceDashboard", "ServiceAutomation", "ServiceSiteTest", "ServiceAppRepair", "ServiceBranchClosing", "ServiceCv", "ServiceProfile", "ServiceVideoAd", "ServiceProductPictures", "ServiceShopAssistant", "ServiceBookingApp"]) publicPages.add(page);
     // the e-invoice month check (coordinator 2026-12-26): it runs in the visitor's own browser with no account and reads no tenant, so it is public; it
     // still sits behind its gate (ZDE_XML), and only its paid workbook asks the server, which checks the account itself
     expect(app).toMatch(/const ProtectedZeroDataEntryXml = closedOr\("ZDE_XML", "zero-data-entry", ZeroDataEntryXmlMonth\);/);

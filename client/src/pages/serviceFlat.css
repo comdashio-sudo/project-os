@@ -45,3 +45,17 @@
 .fl-ad-credit bdi{display:block}.fl-ad-credit a{white-space:nowrap}
 .fl-lines[data-checks]>li:only-child{grid-column:1/-1}
 @media (max-width:560px){.dx-tabs.fl-tabs[data-three]{grid-template-columns:repeat(3,minmax(0,1fr))}.dx-tabs.fl-tabs[data-three] button{padding-inline:6px}}
+/* a product's pictures under the photo they were made from */
+.fl-shots{margin-top:20px;max-width:1040px}
+.fl-shots h3{margin:22px 0 10px;color:var(--sv);font-size:16px}
+.fl-shots .fl-ad-sent{display:grid;gap:14px}.fl-shots .fl-ad-sent blockquote{margin:0}
+.fl-shots-done{display:grid;gap:18px}
+.fl-shots-done figure{margin:0}
+.fl-shots-done img{display:block;width:100%;height:auto;border-radius:12px;border:1px solid var(--sl-line)}
+.fl-shots-done figcaption{margin-top:8px;color:var(--sl-soft);font-size:14.5px;line-height:1.75}
+.fl-shots>p{margin:14px 0 0;color:var(--sl-soft);font-size:15px;line-height:1.8}.fl-shots>[data-did]{color:#fff}
+@media (min-width:640px){.fl-shots .fl-ad-sent{grid-template-columns:auto minmax(0,1fr);align-items:center}.fl-shots-done{grid-template-columns:repeat(3,minmax(0,1fr));align-items:start}}
+/* screens of a sample the visitor can open: phone-shaped, never wider than a phone */
+.fl-shots>.sl-ctas{margin:0 0 22px}
+.fl-screens figure{max-width:340px}
+@media (min-width:640px){.fl-screens[data-two]{grid-template-columns:repeat(2,minmax(0,340px));gap:28px}}

@@ -165,7 +165,7 @@ describe.skipIf(!isUrl(process.env.TEST_DATABASE_URL))("e-mail notifications beh
     expect(projectOne.text).toContain("ML-1");
     expect(projectOne.text).not.toContain("ML-2"); // a project-scoped manager sees only their project
     expect(digest.text).not.toMatch(/SAR|salary|amount|راتب/);
-    expect(digest.text).toContain("https://app.example.test/");
+    expect(digest.text).toContain("https://app.example.test/workspace"); // the workspace, never the site's root (the store), owner 2026-12-27
   });
 
   it("another company's manager gets their own company's counts and nothing of ours", async () => {

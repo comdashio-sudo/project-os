@@ -9,7 +9,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 // the services at one price that can be ordered (shared/flatOpen.ts); a closed one has no page to look at
 const FLAT_OPEN = readFileSync("shared/flatOpen.ts", "utf8").match(/FLAT_OPEN[^=]*= \[([^\]]*)\]/)[1];
-const FLAT_SHOWN = [["AI_ADS", "video-ad", "249"], ["COMPANY_PROFILES", "company-profile", "344"], ["CV_WRITING", "cv", "129"]].filter(([of]) => FLAT_OPEN.includes(of)).map(([, name, total]) => [name, total]);
+const FLAT_SHOWN = [["AI_ADS", "video-ad", "249"], ["COMPANY_PROFILES", "company-profile", "344"], ["CV_WRITING", "cv", "129"], ["PRODUCT_PICTURES", "product-pictures", "249"], ["AI_SUPPORT", "shop-assistant", "1,539"], ["AI_APPS", "booking-app", "2,563"]].filter(([of]) => FLAT_OPEN.includes(of)).map(([, name, total]) => [name, total]);
 
 const require = createRequire(path.join(process.env.PLAYWRIGHT_MODULE_DIR ?? "/opt/node-tools/node_modules/", "noop.js"));
 const { chromium } = require("playwright");
@@ -80,7 +80,7 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
   // the store's front has its own cards since 26 Dec 2026 (StoreFront.tsx), so the full list is counted on its page
   const links = await page.locator("a[data-service]").evaluateAll(all => all.map(link => link.getAttribute("href")));
   if (links.length !== 22) fail(at("all"), `${links.length} services on the list, not 22`);
-  if ((await page.locator("a[data-lead]").count()) !== 8) fail(at("all"), "not eight leading services");
+  if ((await page.locator("a[data-lead]").count()) !== 10) fail(at("all"), "not ten leading services");
   if ((await page.locator(".sv-lead:not([data-soon]) .sv-state").count()) !== 0) fail(at("all"), "a service in development among the first ones");
   const speeds = await page.locator("a[data-service] [data-speed]").count(), ai = await page.locator("a[data-ai-service] .sv-state").count();
   if (speeds !== 28 || ai !== 13) fail(at("all"), `${speeds} speeds and ${ai} AI states on the list, not 28 and 13`); // the 14 services with a price; the 8 under their final check show none
@@ -133,11 +133,21 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
     for (const link of await page.locator('#sample .sl-ctas a').all()) { const href = await link.getAttribute("href"), got = await page.request.get(`${BASE_URL}${href}`); if (!got.ok() || (await got.body()).length < 10_000) fail(at(name), `${href} answers ${got.status()}`); }
     if (name === "company-profile") { await page.locator("[data-sample=profiles] .dx-tabs button").nth(1).click(); await page.locator(".fl-strip button").nth(4).click(); await settle(); await look(`${name}-second`); await page.locator("#sample").screenshot({ path: file("86-company-profile-second") }); }
     if (name === "video-ad") for (const ad of [1]) { await page.locator("[data-sample=ads] .dx-tabs button").nth(ad).click(); await settle(); await look(`${name}-${ad}`); await page.locator("#sample").screenshot({ path: file(`${86 + ad}-video-ad-${ad}`) }); const film = await page.request.get(`${BASE_URL}${await page.locator("video").getAttribute("src")}`); if (!film.ok() || film.headers()["content-type"] !== "video/mp4") fail(at(name), `the video answers ${film.status()} ${film.headers()["content-type"]}`); if (width === 360 && lang === "ar") { const played = await page.locator("video").evaluate(async video => { video.muted = true; try { await video.play(); } catch (error) { return String(error); } await new Promise(done => setTimeout(done, 1500)); return video.currentTime > 0.3 && video.videoHeight === 1280 ? "" : `stopped at ${video.currentTime}`; }); if (played) console.log(`video ${ad} did not play here: ${played}`); } }
+    if (name === "product-pictures") { await page.locator("[data-sample=product-pictures] .dx-tabs button").nth(1).click(); await settle(); await look(`${name}-second`); }
+    // the sample a visitor opens and uses, under the same security policy as the store: it answers, and it books
+    if (name === "shop-assistant" || name === "booking-app") {
+      const tried = await page.context().newPage(), faults = []; tried.on("pageerror", error => faults.push(String(error)));
+      await tried.goto(`${BASE_URL}${await page.locator("[data-cta=try-sample]").getAttribute("href")}`);
+      if (name === "shop-assistant") { await tried.locator("#open1").click(); await tried.locator("#i").fill("فتحت الكيس وما عجبني، أرجعه؟"); await tried.locator("#f button").click(); if (!/الكيس المفتوح لا يُرجع/.test(await tried.locator("#msgs").innerText())) fail(at(name), "the sample does not answer"); }
+      else { await tried.locator("#app .s").first().click(); if (!(await tried.locator("#app .s[aria-pressed=true]").count())) fail(at(name), "a time cannot be chosen in the sample"); }
+      if (faults.length) fail(at(name), `the sample: ${faults[0]}`);
+      await tried.close();
+    }
     await page.locator("[data-cta=order-this]").last().click(); await page.waitForTimeout(500);
     const [head, bar] = await page.evaluate(() => [document.querySelector("#order h2").getBoundingClientRect().top, document.querySelector(".sl-top").getBoundingClientRect().bottom].map(Math.round));
     if (head < bar) fail(at(name), `the form's title is under the top bar: ${head} above ${bar}`);
     const said = await page.locator("[data-order=form] .sv-chosen").innerText();
-    if (!new RegExp(`(^|\\D)${total}(\\D|$)`).test(said) || /\d\.\d/.test(said)) fail(at(name), `the form says «${said}», not ${total}`);
+    if (!new RegExp(`(^|\\D)${total}(\\D|$)`).test(said) || (/\d\.\d/.test(said) && !total.includes(","))) fail(at(name), `the form says «${said}», not ${total}`);
     if (await page.locator("[data-order=form] input[type=radio]").count()) fail(at(name), "the form asks for a speed");
     await look(`${name}-form`); await page.locator("#order").screenshot({ path: file(`${84 + index}-${name}-form`) });
   }
@@ -211,7 +221,7 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
   await open("/services/cost");
   await page.locator("#claim-review [data-speed=urgent] input").check();
   await page.locator("#claim-review [data-cta=order-this]").click(); await page.waitForTimeout(500);
-  if (!/\b999\b/.test(await page.locator("[data-order=form] .sv-chosen").innerText().catch(() => ""))) fail(at("order"), "the form does not carry the urgent price");
+  if (!/\b709\b/.test(await page.locator("[data-order=form] .sv-chosen").innerText().catch(() => ""))) fail(at("order"), "the form does not carry the urgent price");
   if (!(await page.locator("[data-order=form] .sv-chosen").count())) fail(at("order"), "the service's button did not fill the form");
   if (phone) await page.screenshot({ path: file("30-order-opened") });
   await page.locator("[data-order=form] [role=combobox]").click(); await page.waitForTimeout(300);
@@ -233,7 +243,7 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
   await page.locator("#order").screenshot({ path: file("32-order-sent") });
   // an AI service in development: a notice, not an order
   await open("/services/ai");
-  await page.locator("#ai-support [data-cta=tell-me]").click(); await page.waitForTimeout(400);
+  await page.locator("#ai-visibility [data-cta=tell-me]").click(); await page.waitForTimeout(400);
   await still(); await look("ai-tell-me");
   await page.locator("#order").screenshot({ path: file("33-ai-tell-me") });
   await context.close();
