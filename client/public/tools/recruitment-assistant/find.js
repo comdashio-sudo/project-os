@@ -62,9 +62,12 @@
       var s = spans(l.t, now); if (!s.length || (!headed && DEGREE.test(n) && !FIRM.test(n))) return; jobs.push({ at: l.i, span: s[0], more: s.length > 1 });
     });
     var alone = function (t) { return FIRM.test(norm(t)) && !/[,،|–—\-\t]/.test(t) && !/ (?:at|في|لدى) /.test(t); }; // an employer's name with no job title in its line
-    jobs.forEach(function (j, k) { // the lines that name the job: the one with its dates, and the plain lines that touch it above (or below, when nothing stands above)
+    var side = null; jobs.forEach(function (j, k) { // the lines that name the job: the one with its dates, and the plain lines that touch it above (or below, when nothing stands above)
       var from = k ? jobs[k - 1].at : -1, to = k + 1 < jobs.length ? jobs[k + 1].at : L.length, ok = function (i) { var l = L[i]; return l && i > from && i < to && !l.head && !l.dot && l.part === L[j.at].part && l.t.length < 90 && !/[.؟!]\s*$/.test(l.t); };
-      var own = rest(L[j.at].t), firm = FIRM.test(own), names = [j.at]; if (!own || firm || own.split(' ').length < 2) { if (ok(j.at - 1)) { names.unshift(j.at - 1); if (!own && alone(L[j.at - 1].t) && ok(j.at - 2) && !/\d/.test(L[j.at - 2].t) && split(L[j.at - 2].t).length <= 5) names.unshift(j.at - 2); } else if (ok(j.at + 1)) { names.push(j.at + 1); if (!own && ok(j.at + 2) && FIRM.test(norm(L[j.at + 1].t) + ' ' + norm(L[j.at + 2].t))) names.push(j.at + 2); } }
+      var own = rest(L[j.at].t), firm = FIRM.test(own), names = [j.at], above = function () {
+        if (!ok(j.at - 1)) return false; names.unshift(j.at - 1); if (!own && alone(L[j.at - 1].t) && ok(j.at - 2) && !/\d/.test(L[j.at - 2].t) && split(L[j.at - 2].t).length <= 5) names.unshift(j.at - 2); return true;
+      }, below = function () { if (!ok(j.at + 1)) return false; names.push(j.at + 1); if (!own && ok(j.at + 2) && FIRM.test(norm(L[j.at + 1].t) + ' ' + norm(L[j.at + 2].t)) && !(FIRM.test(norm(L[j.at + 1].t)) && !alone(L[j.at + 1].t))) names.push(j.at + 2); return true; };
+      if (!own || firm || own.split(' ').length < 2) { if (side === null || side === 'above') { if (above()) side = side || 'above'; else if (below()) side = side || 'below'; } else if (!below()) above(); } // a CV writes all its jobs one way: the first one, under its heading, shows which
       j.names = names;
     });
     jobs.forEach(function (j, k) { var end = L.length; for (var i = j.at + 1; i < L.length; i++) if (L[i].head) { end = i; break; } if (k + 1 < jobs.length) end = Math.min(end, jobs[k + 1].names[0]); j.end = end; });

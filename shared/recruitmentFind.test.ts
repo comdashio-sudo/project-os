@@ -36,6 +36,10 @@ describe("years in a kind of work", () => {
   it("finds a title that stands above its employer", () => {
     const o = F.look(cv("Experience", "Sales Manager", "Sample Foods Company", "2016 - 2021"), sales); expect(o.lines).toEqual([1, 2, 3]); expect(o.months).toEqual([50, 72]); expect(o.state).toBe("found");
   });
+  it("learns from the first job where the titles stand, so a plain duty is never read as one", () => {
+    const c = cv("Work experience", "January 2025 - now", "Math Teacher, Trial Group", "Managed a budget of 250,000", "June 2024 - November 2024", "Senior Sales Executive, Model Hospital"), o = F.look(c, sales);
+    expect(c.jobs.map((j: any) => j.names)).toEqual([[1, 2], [4, 5]]); expect(o).toMatchObject({ state: "less", months: [6, 6], lines: [4, 5] });
+  });
   it("leaves to the person what the dates can't settle", () => {
     expect(F.look(cv("الخبرة", "مدير مبيعات، شركة المثال\t2017 - 2021"), sales)).toMatchObject({ state: "unclear", why: "years", months: [38, 60] });
     expect(F.look(cv("الخبرة", "مدير مبيعات، شركة المثال\t2023 - 2020"), sales)).toMatchObject({ state: "unclear", why: "dates" });
