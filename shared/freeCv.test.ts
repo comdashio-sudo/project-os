@@ -94,6 +94,12 @@ describe("the free CV: the page", () => {
     expect(() => freeCvHtml("<html>", true)).toThrow(); expect(read("app.js")).toContain("getAttribute('data-cv-service') === 'open'");
   });
 
+  it("labels a job's first date «من» and the store's link «من متجر داشيو», one name each (seen live 2026-12-28: one name twice, the second label won)", () => {
+    const app = read("app.js"), start = app.indexOf("var T = ") + 8, labels = new Function(`return ${app.slice(start, app.indexOf("\n  };", start) + 4)}`)() as Record<string, Record<string, string>>;
+    expect([labels.ar.from, labels.ar.fromShop, labels.en.from, labels.en.fromShop]).toEqual(["من", "من متجر داشيو", "From", "From the DASHIO store"]);
+    for (const [, key] of read("index.html").matchAll(/data-t="([^"]+)"/g)) expect(typeof labels.ar[key], key).toBe("string");
+  });
+
   it("has one address and a short one, and is in the site map once", () => {
     expect(FREE_CV).toEqual({ path: "/free/cv", file: "free/cv/index.html", short: "/cv" });
     const xml = sitemapXml(["/"], ["ar", "en"], (path: string, language: string) => `https://x.test${path}${language === "ar" ? "" : `?lang=${language}`}`, [FREE_CV.path]); expect(xml.match(/<loc>https:\/\/x\.test\/free\/cv<\/loc>/g)).toHaveLength(1);
