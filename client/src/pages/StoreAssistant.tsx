@@ -12,12 +12,13 @@ import { CheckBadge, SpeedFigures, StateBadge, useServiceRows } from "@/componen
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
 import { ASSISTANT_PATH, FIRST, INSTEAD, NEEDS, NEW_TALK, aim, describe, freeSampleFits, nextQuestion, noteOf, numberFor, outcome, pick, understand, type AnswerId, type Measure, type NeedId, type Talk, type Target } from "@shared/salesAssistant";
+import { ASSISTANT_OPEN } from "@shared/assistantSwitch";
 import { FREE_SAMPLE, FREE_SAMPLE_TERMS, isFreeSample } from "@shared/freeSample";
 import { salesLine, type SalesLine } from "@shared/salesCatalog";
 import { SERVICE_SPEEDS, serviceById, type ServiceSpeed } from "@shared/storeServices";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
-import { Frame } from "./Services";
+import Services, { Frame } from "./Services";
 import "@/components/store/assistant.css";
 
 // Owner's order 2026-12-26 («DASHIO AI Sales Agent», then «مسؤول عن تحويل الاستفسارات إلى طلبات مدفوعة، وليس مجرد الرد عليها»): the store's sales assistant.
@@ -98,7 +99,12 @@ type Turn = { who: "me" | "you"; text: string };
 /** The questions whose answer is a person's: the visitor leaves an e-mail instead of being asked what they need. */
 const TO_US: readonly AnswerId[] = ["human", "order"];
 
+/** Off (shared/assistantSwitch.ts), its address shows the services page. */
 export default function StoreAssistant() {
+  return ASSISTANT_OPEN ? <Assistant /> : <Services />;
+}
+
+function Assistant() {
   const { language } = useLanguage();
   const t = useWords();
   const rows = useServiceRows();
@@ -142,7 +148,11 @@ export default function StoreAssistant() {
     if (heard.urgent) setSpeed("urgent");
     const answered: Turn[] = heard.answer && (!heard.targets.length || !["price", "time", "hello", "files"].includes(heard.answer)) ? [{ who: "me", text: heard.answer === "free" && freeOpen ? [FREE_SAMPLE.name[language], ...FREE_SAMPLE_TERMS[language]].join("\n") : t.say[heard.answer] }] : [];
     const kept: Talk = heard.answer && !heard.targets.length && !TO_US.includes(heard.answer) ? talk : { ...talk, words: [...talk.words, words] };
-    if (heard.sure) go(aim(kept, heard.targets[0]), [said, ...answered, { who: "me", text: t.got(nameOf(heard.targets[0])) }]);
+    if (heard.sure) {
+      // the size their own words already give («خمس صفحات») is the one named back, never the smaller one
+      const next = aim(kept, heard.targets[0]), sized = heard.targets[0].kind === "service" ? outcome(next) : null;
+      go(next, [said, ...answered, { who: "me", text: t.got(nameOf(sized && !sized.over.length ? sized.target : heard.targets[0])) }]);
+    }
     else if (heard.targets.length) { go(kept, [said, ...answered]); setMaybe(heard.targets); }
     else if (heard.answer && TO_US.includes(heard.answer)) go(describe(kept), [said, ...answered]);
     else if (heard.answer) go(kept, [said, ...answered]);

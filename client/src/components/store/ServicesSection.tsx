@@ -2,6 +2,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
 import { trpc } from "@/lib/trpc";
 import { forBuyers } from "@shared/storeCatalog";
+import { ASSISTANT_OPEN } from "@shared/assistantSwitch";
 import { AI_SERVICES, aiServiceById, aiServicePath, LEAD_SERVICES, SERVICE_GROUPS, SERVICE_SPEEDS, SERVICES_PATH, STORE_SERVICES, serviceById, serviceGroupPath, serviceHalalas, servicePath, servicesOf, speedDays, speedHalalas, underCheck, workingDays, type AiState, type ServiceGroupId, type ServiceSpeed, type StoreService } from "@shared/storeServices";
 import React from "react";
 import { Link } from "wouter";
@@ -135,6 +136,7 @@ export function ServicesLink() {
 /** To the automatic sales assistant (owner, 2026-12-26), for a visitor who does not know which service fits. */
 export function AssistantLink() {
   const { language } = useLanguage();
+  if (!ASSISTANT_OPEN) return null;
   const [ask, go] = pickLanguage(language, {
     ar: ["لا تعرف أي خدمة تناسبك؟", "اسأل المساعد الآلي"], en: ["Not sure which service fits?", "Ask the automatic assistant"], ur: ["معلوم نہیں کون سی سروس مناسب ہے؟", "خودکار معاون سے پوچھیں"],
   });

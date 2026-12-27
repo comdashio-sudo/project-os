@@ -14,9 +14,9 @@ export const CLOSING_DAY = "2026-12-21";
 export const CLOSING_REPORT = "/store/samples/branch-closing-report.xlsx";
 /** What the held branch wrote as its total, against what its own lines add up to. */
 export const HELD = { branch: "jeddah", written: 17680, adds: 17180 } as const;
-/** Run on real Windows machines on 2026-12-26: evenings that matched to the halala, and files tried on the reader, 750 clean and 1,979 changed
+/** Run on real Windows machines on 2026-12-26: past evenings, dropped in at once, that matched to the halala, and files tried on the reader, 750 clean and 1,979 changed
  *  on purpose, none accepted wrong. (The run draws 3,000; in 271 the damage changed nothing, so they are not counted.) */
-export const CLOSING_RUN = { evenings: 13, tried: 2729, wrong: 0 } as const;
+export const CLOSING_RUN = { evenings: 10, tried: 2729, wrong: 0 } as const;
 
 export const CLOSING_BRANCHES: readonly ClosingBranch[] = [
   { id: "olaya", name: w("العليا", "Olaya", "العلیا"), kind: "sheet", file: "إغلاق العليا 2026-12-21.xlsx", lines: [

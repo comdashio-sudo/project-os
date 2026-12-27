@@ -119,14 +119,14 @@ describe("the services on the store's front (owner, 2026-12-24 «جهّز قسم
   });
 });
 
-describe("a service under its final check (owner, 2026-12-26: Primavera P6 and Power BI)", () => {
+describe("a service under its final check (owner, 2026-12-26: planning and Power BI)", () => {
   it("says so on its card and in the form, keeps its approved price, and takes a request for a quote", () => {
-    for (const [group, checked, clear] of [["planning", ["SCHEDULE_CHECK", "P6_MONTHLY_UPDATE", "P6_SMALL", "P6_MEDIUM", "TENDER_PROGRAMME"], "EARNED_VALUE"], ["dashboards", ["POWER_BI", "POWER_BI_ONE_PAGE"], "EXCEL_DASHBOARD"]] as const) {
+    for (const [group, checked, clear] of [["planning", ["SCHEDULE_CHECK", "P6_MONTHLY_UPDATE", "P6_SMALL", "P6_MEDIUM", "TENDER_PROGRAMME", "EARNED_VALUE"], null], ["dashboards", ["POWER_BI", "POWER_BI_ONE_PAGE"], "EXCEL_DASHBOARD"]] as const) {
       state.group = group;
       const { container } = render(<Services />);
       const card = (id: string) => container.querySelector(`[data-service-item="${id}"]`) as HTMLElement;
       for (const id of checked) { expect(card(id).textContent, id).toMatch(/في الفحص الأخير.*ولا تدفع شيئاً قبل ذلك.*ريال.*اطلب عرض سعر/); }
-      expect(card(clear).textContent).not.toContain("الفحص الأخير"); expect(card(clear).textContent).toContain("اطلب هذه الخدمة");
+      if (clear) { expect(card(clear).textContent).not.toContain("الفحص الأخير"); expect(card(clear).textContent).toContain("اطلب هذه الخدمة"); }
       fireEvent.click(card(checked[0]).querySelector('[data-cta="order-this"]')!);
       expect(container.querySelector('[data-order="form"] [data-under-check]')).not.toBeNull();
       cleanup();

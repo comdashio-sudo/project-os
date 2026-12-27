@@ -105,9 +105,9 @@ export const LEAD_SERVICES: readonly LeadService[] = [
 export const serviceById = (id: string | null | undefined) => STORE_SERVICES.find(service => service.id === id) ?? null;
 export const servicesOf = (group: ServiceGroupId) => STORE_SERVICES.filter(service => service.group === group);
 
-/** Services in their final check (owner's priorities, 2026-12-26: Primavera P6 and Power BI «فحص واعتماد عاجل»): their pages say so, and take requests for a quote, until the
+/** Services in their final check (owner's priorities, 2026-12-26: Primavera P6 and Power BI «فحص واعتماد عاجل», cost control «فحص واعتماد»): their pages say so, and take requests for a quote, until the
  *  quality verdict. A service leaves this list only when that verdict is in. The approved prices stay as they are. */
-export const UNDER_CHECK: readonly string[] = ["SCHEDULE_CHECK", "P6_MONTHLY_UPDATE", "P6_SMALL", "P6_MEDIUM", "TENDER_PROGRAMME", "POWER_BI", "POWER_BI_ONE_PAGE"];
+export const UNDER_CHECK: readonly string[] = ["SCHEDULE_CHECK", "P6_MONTHLY_UPDATE", "P6_SMALL", "P6_MEDIUM", "TENDER_PROGRAMME", "EARNED_VALUE", "POWER_BI", "POWER_BI_ONE_PAGE"];
 export const underCheck = (id: string | null | undefined) => Boolean(id) && UNDER_CHECK.includes(id!);
 
 type PriceRow = { sku: string; amountHalalas: number | null; offer?: { netHalalas: number | null } | null };
