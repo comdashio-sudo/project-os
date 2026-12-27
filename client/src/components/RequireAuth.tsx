@@ -8,6 +8,7 @@ import { pickLanguage } from "@/lib/language";
 import { ReleaseMessage } from "@/components/ReleaseNotice";
 import { failureCode } from "@/components/RouteBoundary";
 import { trpc } from "@/lib/trpc";
+import { isStoreRoute } from "@/lib/platformHome";
 import React, { Suspense, lazy, useEffect, useRef, useState } from "react";
 
 // Q-73 (4): the two-step gate is its own chunk, fetched once a session exists (the sign-in screen never needs it).
@@ -48,8 +49,8 @@ function SessionEndedNotice() {
   );
 }
 
-/** The store's own signed-in pages: a tool's try-out (/try/…, /zero-data-entry/try, /zero-data-entry/xml, /collections/try), the free-code page (/redeem) and the card payment page (/pay/…). */
-export const isStoreRoute = (path: string) => /^\/(?:try\/|redeem\/?$|pay\/|zero-data-entry\/(?:try|xml)|collections\/try)/.test(path);
+// the store's own signed-in pages (lib/platformHome.ts), kept importable from here
+export { isStoreRoute };
 
 export default function RequireAuth({ children }: { children: React.ReactNode }) {
   const { loading, user } = useAuth();
