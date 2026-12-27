@@ -205,6 +205,7 @@ describe("the store's front", () => {
     expect(container.querySelector('.sl-mbar [data-cta="bar-order"]')?.getAttribute("href")).toBe("#now");
     expect(container.querySelector(".sl-mbar")?.hasAttribute("data-shown")).toBe(false);
     expect(container.querySelector('[data-section="trial"] [data-cta="hero-free-template"]')?.getAttribute("href")).toBe("/free/vat-invoice-check");
+    expect(container.querySelector('[data-section="trial"] [data-cta="free-cv"]')?.getAttribute("href")).toBe("/free/cv");
     expect(container.querySelector('[data-section="lead"] [data-lead-form="STORE"]')).toBeTruthy();
     // no unmeasured promise in «لماذا داشيو؟»
     expect(container.querySelector('[data-section="why"]')?.textContent).not.toMatch(/أسرع|أوفر من التوظيف/);
