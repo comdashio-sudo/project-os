@@ -32,7 +32,8 @@ function routeOf(request) {
   if (/^\/(?:free\/)?cv(?:\/|$)/.test(url.pathname)) return "network";
   if (url.pathname.startsWith("/api/") || url.pathname === "/healthz") return "network";
   // the ready solutions are pages of their own (client/public/tools/, drizzle/0086), not the app: kept out, so a tool page never becomes the kept shell
-  if (url.pathname.startsWith("/tools/")) return "network";
+  // and so are the samples a visitor opens (a PDF, a page to try)
+  if (url.pathname.startsWith("/tools/") || url.pathname.startsWith("/store/samples/")) return "network";
   if (request.mode === "navigate") return "page";
   if (KEPT_FILES.test(url.pathname)) return "file";
   return "network";

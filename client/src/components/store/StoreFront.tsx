@@ -399,6 +399,9 @@ export function NeedSections({ items, rows, path, setPath }: { items: readonly F
 const NOW_SERVICES: readonly { id: string; picture: (language: Language) => string; size: readonly [number, number]; illustrative?: true }[] = [
   { id: "DOCS_TO_EXCEL_100", picture: () => "/store/samples/thumbs/documents-to-excel.webp", size: [480, 200] },
   { id: "AI_ADS", picture: () => "/store/samples/thumbs/video-ad.webp", size: [480, 200] },
+  { id: "PRODUCT_PICTURES", picture: () => "/store/samples/thumbs/product-pictures.webp", size: [480, 200] },
+  { id: "AI_SUPPORT", picture: () => "/store/samples/thumbs/shop-assistant.webp", size: [480, 200] },
+  { id: "AI_APPS", picture: () => "/store/samples/thumbs/booking-app.webp", size: [480, 200] },
   { id: "EXCEL_DASHBOARD", picture: () => "/store/samples/thumbs/excel-dashboard.webp", size: [480, 200] },
   { id: "SCHEDULE_CHECK", picture: language => `/store/samples/thumbs/schedule-check-${language === "ar" ? "ar" : "en"}.webp`, size: [480, 320] },
   { id: "POWER_BI_ONE_PAGE", picture: language => `/store/samples/thumbs/power-bi-one-page-${language === "ar" ? "ar" : "en"}.webp`, size: [480, 270], illustrative: true },

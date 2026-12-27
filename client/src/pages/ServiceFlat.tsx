@@ -20,18 +20,18 @@ import "./serviceFlat.css";
 // screen, the sample, what is received and needed with each choice's own order button, what we do not do, how it goes, and an order form that holds this service only.
 export type FlatPageWords = { title: string; name: string; lead: string; see: string; price: string; honestTitle: string; honest: readonly string[]; /** Where one choice leads and the other is offered small under it: the words before and after the second one's total. */ more?: readonly [string, string]; back: string; foot: string };
 
-type FlatPageProps = { of: string; words: FlatPageWords; /** Beside the title on a wide screen; a phone goes straight to the price and does not load it. */ picture: { src: string; width: number; height: number }; children: React.ReactNode };
+type FlatPageProps = { /** The form opens with the first choice already in it, though the title shows them all. */ first?: true; of: string; words: FlatPageWords; /** Beside the title on a wide screen; a phone goes straight to the price and does not load it. */ picture: { src: string; width: number; height: number }; children: React.ReactNode };
 
 /** Until the service is opened (shared/flatOpen.ts) its address leads to its line in the list, which says what it waits for. */
 export function FlatPage(props: FlatPageProps) {
   return SAMPLE_PATHS[props.of] ? <OpenPage {...props} /> : <Redirect to={aiServicePath(aiServiceById(props.of)!)} replace />;
 }
 
-function OpenPage({ of, words: t, picture, children }: FlatPageProps) {
+function OpenPage({ of, first, words: t, picture, children }: FlatPageProps) {
   const { language } = useLanguage();
   const page = usePageWords(), words = serviceWords(language), own = flatWords(of, language);
   const path = SAMPLE_PATHS[of], flats = flatsOf(of), same = flats.every(flat => flat.totalHalalas === flats[0].totalHalalas);
-  const [chosen, setChosen] = useState<string | null>(flats.length === 1 || t.more ? flats[0].id : null);
+  const [chosen, setChosen] = useState<string | null>(flats.length === 1 || t.more || first ? flats[0].id : null);
   const [speed, setSpeed] = useState<ServiceSpeed>("normal");
   useDropFirstPaint();
   useAnchor(path);

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React from "react";
 import { cleanup, fireEvent, render, within } from "@testing-library/react";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({ language: "ar" as "ar" | "en" | "ur", mutate: vi.fn(), sent: false }));
@@ -9,11 +9,14 @@ vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: s
 vi.mock("@/components/LanguageToggle", () => ({ LanguageToggle: () => <button type="button">Language</button> }));
 vi.mock("wouter", () => ({ Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a>, useParams: () => ({}), useLocation: () => ["/services/cv", vi.fn()] }));
 vi.mock("@/lib/trpc", () => ({ trpc: { storeCommerce: { storefront: { useQuery: () => ({ data: { items: [] }, isError: false }) }, lead: { useMutation: () => ({ mutate: state.mutate, isPending: false, isSuccess: state.sent, error: null }) } } } }));
-// as the store will be once the owner opens the three (shared/flatOpen.ts); Services.test.tsx holds the store as it is today
-vi.mock("@shared/flatOpen", () => ({ FLAT_OPEN: ["AI_ADS", "COMPANY_PROFILES", "CV_WRITING"] }));
+// as the store will be once the owner opens them all (shared/flatOpen.ts); Services.test.tsx holds the store as it is today
+vi.mock("@shared/flatOpen", () => ({ FLAT_OPEN: ["AI_ADS", "COMPANY_PROFILES", "CV_WRITING", "PRODUCT_PICTURES", "AI_SUPPORT", "AI_APPS"] }));
 import { AI_SERVICES, LEAD_SERVICES, LEAD_SOON, SAMPLE_PAGE_PATHS } from "@shared/storeServices";
+import ServiceBookingApp, { BOOKING_SAMPLE } from "./ServiceBookingApp";
 import ServiceCv from "./ServiceCv";
+import ServiceProductPictures from "./ServiceProductPictures";
 import ServiceProfile from "./ServiceProfile";
+import ServiceShopAssistant, { ASSISTANT_SAMPLE } from "./ServiceShopAssistant";
 import ServiceVideoAd from "./ServiceVideoAd";
 
 afterEach(() => { cleanup(); state.language = "ar"; state.sent = false; state.mutate.mockClear(); });
@@ -108,7 +111,58 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
     expect(form(container).querySelector(".sv-chosen")?.textContent).toMatch(/ملف تعريفي لشركة.*344.*شامل الضريبة.*4 أيام عمل/);
   });
 
-  it("no page of the three promises WhatsApp or a call as the way we answer", () => {
+  it("product pictures: 79 for one product leads, 249 for four stands small under it, and each of the three samples shows its photo, its message and its three pictures", () => {
+    const { container } = render(<ServiceProductPictures />);
+    const figures = (where: string) => Array.from(container.querySelectorAll(`${where} [data-flat] b`)).map(price => price.textContent?.replace(/\D/g, ""));
+    expect(figures(".sv-top")).toEqual(["79"]); expect(figures('[data-service-price="PRODUCT_PICTURES"]')).toEqual(["79", "249"]);
+    expect(container.querySelector(".sv-top [data-more]")?.textContent).toMatch(/أربعة منتجات لمتجر واحد.*249.*شامل الضريبة/);
+    for (const [index, product, price] of [[0, "shoes", "75"], [1, "clutch", "145"], [2, "honey", "160"]] as const) {
+      fireEvent.click(container.querySelectorAll(".dx-tabs button")[index]);
+      const sources = Array.from(container.querySelectorAll('[data-sample="product-pictures"] img')).map(image => image.getAttribute("src"));
+      expect(sources).toEqual(["before", "store", "post", "offer"].map(kind => `/store/samples/product-pictures/${product}-${kind}.webp`));
+      for (const file of sources) expect(existsSync(`client/public${file}`), String(file)).toBe(true);
+      expect(container.querySelector("blockquote")?.textContent).toContain(price);
+    }
+    fireEvent.click(container.querySelectorAll('[data-cta="order-this"]')[1]);
+    expect(form(container).querySelector(".sv-chosen")?.textContent).toMatch(/صور أربعة منتجات.*249.*شامل الضريبة.*3 أيام عمل/);
+    const honest = container.querySelector("[data-honest]")?.textContent ?? "";
+    for (const part of ["لا نضيف إليه شيئاً، ولا نخفي عيباً فيه", "لا نعد بمبيعات", "لمتاجر مختلقة", "لم ننفذ بعد طلباً لمشترٍ حقيقي"]) expect(honest).toContain(part);
+  });
+
+  it("the shop assistant: both speeds at their approved totals, up to 35 answers, the platform checked before any payment, and what was not tried yet said plainly", () => {
+    const { container } = render(<ServiceShopAssistant />);
+    for (const where of [".sv-top", '[data-service-price="AI_SUPPORT"]']) expect(Array.from(container.querySelectorAll(`${where} [data-flat] b`)).map(price => price.textContent?.replace(/[^\d.]/g, ""))).toEqual(["1286.85", "1539.85"]);
+    fireEvent.click(container.querySelectorAll('[data-cta="order-this"]')[1]);
+    expect(form(container).querySelector(".sv-chosen")?.textContent).toMatch(/مستعجل.*1,539\.85.*3 أيام عمل/);
+    expect(container.querySelector(".sv-terms")?.textContent).toContain("مستعجل خلال 3 أيام عمل"); expect(container.textContent).not.toContain("لا يوجد طلب مستعجل");
+    expect(container.querySelector('[data-service-item="AI_SUPPORT"]')?.textContent).toMatch(/حتى 35 جواباً.*الرد داخل واتساب/);
+    const honest = container.querySelector("[data-honest]")?.textContent ?? "";
+    for (const part of ["وإن لم تقبله فلا تدفع شيئاً", "لم نجرّبه بعد على جوال في اليد", "والإحالة إلى واتساب لم نجرّبها بعد", "بالعربية فقط", "لم ننفذ بعد طلباً لمشترٍ حقيقي"]) expect(honest).toContain(part);
+    expect(container.textContent).not.toMatch(/\d+\s*[%٪]|أفضل من/);
+  });
+
+  it("the booking app: 2,563.35 at one speed, 3 screens at most, no online payment, and the sample is said to keep bookings on the visitor's own device", () => {
+    const { container } = render(<ServiceBookingApp />);
+    expect(Array.from(container.querySelectorAll("[data-flat] b")).map(price => price.textContent?.replace(/[^\d.]/g, ""))).toEqual(["2563.35", "2563.35"]);
+    expect(form(container).querySelector(".sv-chosen")?.textContent).toMatch(/حتى 3 شاشات.*10 أيام عمل/);
+    expect(container.textContent).toContain("لا يوجد طلب مستعجل لهذه الخدمة الآن");
+    expect(container.querySelector('[data-service-item="AI_APPS"]')?.textContent).toMatch(/خارج السعر:.*الدفع الإلكتروني.*تقويم العطل/);
+    const honest = container.querySelector("[data-honest]")?.textContent ?? "";
+    for (const part of ["ثلاث شاشات على الأكثر", "لا دفع إلكتروني فيه", "يحفظ الحجز على جهازك فقط", "لم ننفذ بعد طلباً لمشترٍ حقيقي"]) expect(honest).toContain(part);
+  });
+
+  it("the two samples a visitor opens run under the store's own security policy: no script inside the page, nothing fetched from elsewhere, a way back, and said to be made up", () => {
+    for (const [Page, path, back] of [[ServiceShopAssistant, ASSISTANT_SAMPLE, "/services/shop-assistant"], [ServiceBookingApp, BOOKING_SAMPLE, "/services/booking-app"]] as const) {
+      const { container } = render(<Page />);
+      expect(container.querySelector('[data-cta="try-sample"]')?.getAttribute("href")).toBe(path);
+      const html = readFileSync(`client/public${path}`, "utf8"), script = html.match(/<script src="([^"]+)" defer><\/script>/)![1], code = readFileSync(`client/public${script}`, "utf8");
+      expect(html.match(/<script/g)).toHaveLength(1); expect(html).not.toMatch(/ on[a-z]+="/); expect(html).toContain('name="robots" content="noindex"');
+      expect(`${html}${code}`).not.toMatch(/fetch\(|XMLHttpRequest|(?:src|href)="https?:/); expect(`${html}${code}`).toContain(back); expect(`${html}${code}`).toMatch(/مختلق/);
+      cleanup();
+    }
+  });
+
+  it("no page of the first three promises WhatsApp or a call as the way we answer", () => {
     for (const Page of [ServiceCv, ServiceProfile, ServiceVideoAd]) for (const language of LANGUAGES) {
       state.language = language;
       const { container } = render(<Page />), text = `${container.querySelector(".sv-hero")?.textContent} ${container.querySelector(".sv-how")?.textContent} ${form(container).textContent}`;
@@ -119,15 +173,15 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
   });
 
   it("once open, each stands among the services that can be ordered, before those in development, and the other decks stay in development", () => {
-    expect(LEAD_SERVICES.map(lead => lead.id)).toEqual(["documents", "automation", "dashboards", "ad-videos", "branch-closing", "presentations", "cv"]);
-    expect(LEAD_SOON.map(lead => lead.id)).toEqual(["product-pictures"]);
+    expect(LEAD_SERVICES.map(lead => lead.id)).toEqual(["documents", "automation", "dashboards", "ad-videos", "branch-closing", "presentations", "product-pictures", "shop-assistant", "booking-app", "cv"]);
+    expect(LEAD_SOON).toEqual([]);
     expect(LEAD_SERVICES.find(lead => lead.id === "presentations")).toMatchObject({ ai: "COMPANY_PROFILES", path: "/services/company-profile" });
     expect(AI_SERVICES.find(item => item.id === "PRESENTATIONS")?.state).toBe("soon");
-    for (const path of ["/services/video-ad", "/services/company-profile", "/services/cv"]) expect(SAMPLE_PAGE_PATHS).toContain(path);
+    for (const path of ["/services/video-ad", "/services/company-profile", "/services/cv", "/services/product-pictures", "/services/shop-assistant", "/services/booking-app"]) expect(SAMPLE_PAGE_PATHS).toContain(path);
   });
 
-  it("every picture and file on the three pages is there, in the three languages, and no Arabic is left on the English pages", () => {
-    for (const Page of [ServiceCv, ServiceProfile, ServiceVideoAd]) for (const language of LANGUAGES) {
+  it("every picture and file on the pages is there, in the three languages, and no Arabic is left on the English pages", () => {
+    for (const Page of [ServiceCv, ServiceProfile, ServiceVideoAd, ServiceProductPictures, ServiceShopAssistant, ServiceBookingApp]) for (const language of LANGUAGES) {
       state.language = language;
       const { container } = render(<Page />);
       for (const tab of [0, 1]) {
