@@ -138,7 +138,7 @@ describe("a service under its final check (owner, 2026-12-26: planning and Power
       state.group = group;
       const { container } = render(<Services />);
       const card = (id: string) => container.querySelector(`[data-service-item="${id}"]`) as HTMLElement;
-      for (const id of checked) { expect(card(id).textContent, id).toMatch(/في الفحص الأخير.*ولا تدفع شيئاً قبل ذلك.*اطلب عرض سعر/); const buy = card(id).querySelector(".sv-buy")!; expect(buy.textContent, id).not.toMatch(/ريال|\d/); expect(buy.querySelector("input"), id).toBeNull(); }
+      for (const id of checked) { expect(card(id).textContent, id).toMatch(/في الفحص الأخير.*ولا تدفع شيئاً قبل ذلك.*اطلب عرض سعر/); const buy = card(id).querySelector(".sv-buy")!; expect(buy.textContent, id).not.toMatch(/ريال|\d/); expect(buy.querySelector("input"), id).toBeNull(); expect(card(id).textContent, id).not.toContain("السعر الذي في هذه البطاقة"); }
       if (clear) { expect(card(clear).textContent).not.toContain("الفحص الأخير"); expect(card(clear).textContent).toContain("اطلب هذه الخدمة"); }
       fireEvent.click(card(checked[0]).querySelector('[data-cta="order-this"]')!);
       expect(container.querySelector('[data-order="form"] [data-under-check]')).not.toBeNull();
