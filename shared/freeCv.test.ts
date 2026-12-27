@@ -43,6 +43,9 @@ describe("the free CV: questions by profession", () => {
     expect([1, 2, 3, 10, 11, 45, 100, 103, 1200].map(n => W.count(n, "customer", 0))).toEqual(["زبون واحد", "زبونين", "3 زبائن", "10 زبائن", "11 زبوناً", "45 زبوناً", "100 زبون", "103 زبائن", "1,200 زبون"]);
     expect(W.count(45, "customer", 1, true)).toBe("about 45 customers"); expect(W.count(1, "customer", 1)).toBe("1 customer");
     expect(W.number("٤٥")).toBe(45); expect(W.number("1,200")).toBe(1200); expect(W.number("45 تقريباً")).toBeNull(); expect(W.number("")).toBeNull();
+    // two of a thing, where the sentence asks for the subject's form
+    const two = (p: string, ask: string) => W.sentence(W.PROFESSIONS.find((x: any) => x.id === p)!.ask.find((x: any) => x.id === ask)!, { n: "2", x: "س" }, 0);
+    expect([two("sales", "month"), two("sales", "till"), two("nurse", "beds"), two("graduate", "hours")]).toEqual(["بيع ما قيمته ريالان في الشهر.", "العمل على الصندوق ومطابقته آخر الوردية، عمليتا بيع في اليوم.", "العمل في قسم سعته سريران.", "ساعتان من التطوع في س."]);
     const serve = sales.ask.find(a => a.id === "serve")!; expect(W.sentence(serve, { n: "٤٥" }, 0)).toBe("خدمة نحو 45 زبوناً في اليوم."); expect(W.sentence(serve, { n: "45" }, 1, true)).toBe("Served about 45 customers a day."); expect(W.sentence(serve, { n: "45" }, 1, false)).toBe("Serve about 45 customers a day.");
   });
 });

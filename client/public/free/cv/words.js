@@ -13,7 +13,8 @@
   var THING = {
     customer: ['زبون واحد', 'زبونين', 'زبائن', 'زبوناً', 'زبون', 'customer', 'customers'],
     riyal: ['ريال واحد', 'ريالين', 'ريالات', 'ريالاً', 'ريال', 'riyal', 'riyals'],
-    sale: ['عملية بيع واحدة', 'عمليتي بيع', 'عمليات بيع', 'عملية بيع', 'عملية بيع', 'sale', 'sales'],
+    worth: ['ريال واحد', 'ريالان', 'ريالات', 'ريالاً', 'ريال', 'riyal', 'riyals'],
+    sale: ['عملية بيع واحدة', 'عمليتا بيع', 'عمليات بيع', 'عملية بيع', 'عملية بيع', 'sale', 'sales'],
     item: ['صنف واحد', 'صنفين', 'أصناف', 'صنفاً', 'صنف', 'item', 'items'],
     newStaff: ['موظف جديد', 'موظفين جديدين', 'موظفين جدد', 'موظفاً جديداً', 'موظف جديد', 'new employee', 'new employees'],
     staff: ['موظف واحد', 'موظفين اثنين', 'موظفين', 'موظفاً', 'موظف', 'employee', 'employees'],
@@ -21,13 +22,13 @@
     girl: ['طالبة واحدة', 'طالبتين', 'طالبات', 'طالبة', 'طالبة', 'student', 'students'],
     lesson: ['حصة واحدة', 'حصتين', 'حصص', 'حصة', 'حصة', 'lesson', 'lessons'],
     patient: ['مريض واحد', 'مريضين', 'مرضى', 'مريضاً', 'مريض', 'patient', 'patients'],
-    bed: ['سرير واحد', 'سريرين', 'أسرّة', 'سريراً', 'سرير', 'bed', 'beds'],
+    room: ['سرير واحد', 'سريران', 'أسرّة', 'سريراً', 'سرير', 'bed', 'beds'],
     newNurse: ['زميل جديد', 'زميلين جديدين', 'زملاء جدد', 'زميلاً جديداً', 'زميل جديد', 'new nurse', 'new nurses'],
     invoice: ['فاتورة واحدة', 'فاتورتين', 'فواتير', 'فاتورة', 'فاتورة', 'invoice', 'invoices'],
     account: ['حساب بنكي واحد', 'حسابين بنكيين', 'حسابات بنكية', 'حساباً بنكياً', 'حساب بنكي', 'bank account', 'bank accounts'],
     day: ['يوم واحد', 'يومين', 'أيام', 'يوماً', 'يوم', 'day', 'days'],
     year: ['سنة واحدة', 'سنتين', 'سنوات', 'سنة', 'سنة', 'year', 'years'],
-    hour: ['ساعة واحدة', 'ساعتين', 'ساعات', 'ساعة', 'ساعة', 'hour', 'hours'],
+    hour: ['ساعة واحدة', 'ساعتان', 'ساعات', 'ساعة', 'ساعة', 'hour', 'hours'],
     time: ['مرة واحدة', 'مرتين', 'مرات', 'مرة', 'مرة', 'time', 'times'],
     person: ['شخص واحد', 'شخصين', 'أشخاص', 'شخصاً', 'شخص', 'person', 'people']
   };
@@ -50,7 +51,7 @@
       ask: [
         { id: 'serve', q: ['كم زبوناً تخدم في اليوم تقريباً؟', 'Roughly how many customers do you serve a day?'], b: { n: n('العدد في اليوم', 'Number a day') }, need: ['n'], t: ['خدمة {n~customer} في اليوم.', '[Serve|Served] {n~customer} a day.'] },
         { id: 'target', q: ['هل كان لك هدف بيع؟ كم حققت منه؟', 'Did you have a sales target? How much of it did you reach?'], b: { p: pct('النسبة المحققة', 'Share reached'), y: tx('متى؟', 'When?', '2025', '2025') }, need: ['p', 'y'], low: ['p', 90], t: ['تحقيق {p}% من هدف البيع في {y}.', 'Reached {p}% of the sales target in {y}.'] },
-        { id: 'month', q: ['بكم تبيع في الشهر تقريباً؟', 'Roughly how much do you sell a month?'], b: { n: n('المبلغ بالريال', 'Amount in riyals') }, need: ['n'], t: ['بيع ما قيمته {n~riyal} في الشهر.', '[Sell|Sold] {n~sar} worth of goods a month.'] },
+        { id: 'month', q: ['بكم تبيع في الشهر تقريباً؟', 'Roughly how much do you sell a month?'], b: { n: n('المبلغ بالريال', 'Amount in riyals') }, need: ['n'], t: ['بيع ما قيمته {n~worth} في الشهر.', '[Sell|Sold] {n~sar} worth of goods a month.'] },
         { id: 'help', q: ['ماذا تبيع، وتساعد الزبون على الاختيار منه؟', 'What do you sell and help customers choose?'], b: { x: tx('ما تبيعه', 'What you sell', 'الجوالات وملحقاتها', 'phones and accessories') }, need: ['x'], t: ['بيع {x} ومساعدة الزبون على اختيار ما يناسبه.', '[Sell|Sold] {x} and [help|helped] customers choose what suits them.'] },
         { id: 'till', q: ['هل تعمل على الصندوق وتطابقه آخر الوردية؟ كم عملية في اليوم؟', 'Do you run the till and balance it at close? How many sales a day?'], b: { n: n('عدد العمليات في اليوم', 'Sales a day') }, need: ['n'], t: ['العمل على الصندوق ومطابقته آخر الوردية، {n~sale} في اليوم.', '[Run|Ran] the till and [balance|balanced] it at close, with {n~sale} a day.'] },
         { id: 'stock', q: ['هل تشارك في الجرد؟ كم صنفاً؟', 'Do you take part in stock counts? How many items?'], b: { n: n('عدد الأصناف', 'Number of items') }, need: ['n'], t: ['المشاركة في جرد {n~item}.', '[Take|Took] part in stock counts of {n~item}.'] },
@@ -79,7 +80,7 @@
       ask: [
         { id: 'care', q: ['في أي قسم تعمل، وكم مريضاً ترعى في الوردية؟', 'Which department, and how many patients do you care for per shift?'], b: { x: tx('القسم', 'Department', 'الباطنة', 'medical'), n: n('المرضى في الوردية', 'Patients per shift') }, need: ['x', 'n'], t: ['رعاية {n~patient} في الوردية بقسم {x}.', '[Care|Cared] for {n~patient} per shift in the {x} department.'] },
         { id: 'does', q: ['ما الإجراءات التي تنفذها بنفسك؟', 'Which procedures do you carry out yourself?'], b: { x: tx('الإجراءات', 'Procedures', 'سحب الدم وتركيب الكانيولا وتغيير الضمادات', 'blood draws, cannulation and wound dressing') }, need: ['x'], t: ['تنفيذ إجراءات {x}.', '[Carry|Carried] out {x}.'] },
-        { id: 'beds', q: ['كم سريراً في القسم؟', 'How many beds are in the department?'], b: { n: n('عدد الأسرّة', 'Number of beds') }, need: ['n'], t: ['العمل في قسم سعته {n#bed}.', '[Work|Worked] in a department of {n#bed}.'] },
+        { id: 'beds', q: ['كم سريراً في القسم؟', 'How many beds are in the department?'], b: { n: n('عدد الأسرّة', 'Number of beds') }, need: ['n'], t: ['العمل في قسم سعته {n#room}.', '[Work|Worked] in a department of {n#room}.'] },
         { id: 'chart', q: ['أي نظام تسجّل فيه ملاحظات المريض وعلاماته الحيوية؟', 'Which system do you record notes and vital signs in?'], b: { x: tx('اسم النظام', 'Name of the system', 'اكتب اسم النظام في منشأتك', 'the system at your facility') }, need: ['x'], t: ['تسجيل الملاحظات والعلامات الحيوية على نظام {x}.', '[Record|Recorded] notes and vital signs in {x}.'] },
         { id: 'better', q: ['هل شاركت في تحسين شيء في القسم؟ ما النتيجة؟', 'Did you help improve something on the ward? What was the result?'], b: { x: tx('ما الذي شاركت فيه؟', 'What did you take part in?', 'برنامج تقليل سقوط المرضى', 'a programme to reduce patient falls'), r: tx('النتيجة كما قيست', 'The result, as measured', 'انخفاض الحالات من 6 إلى 2 في 2025', 'falls went from 6 to 2 in 2025') }, need: ['x', 'r'], t: ['المشاركة في {x}، والنتيجة: {r}.', 'Took part in {x}; result: {r}.'] },
         { id: 'train', q: ['هل دربت زملاء جدداً في القسم؟ كم؟', 'Have you trained new colleagues on the ward? How many?'], b: { n: n('العدد', 'Number') }, need: ['n'], t: ['تدريب {n#newNurse} في القسم.', 'Trained {n#newNurse} on the ward.'] }],
