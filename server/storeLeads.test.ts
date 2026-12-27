@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { OutgoingMail } from "./_core/auth/mailer";
 import { useMailerForTests } from "./emailNotifications";
-import { buildLeadEmail, noteCompanyIntent, normalizeLeadPhone, resetStoreLeadLimitsForTests, storeLeadInput, submitCompanyQuote, submitRating, submitStoreLead } from "./storeLeads";
+import { buildLeadEmail, noteCompanyIntent, normalizeLeadPhone, resetStoreLeadLimitsForTests, storeLeadInput, submitCompanyQuote, submitCvRating, submitRating, submitStoreLead } from "./storeLeads";
 
 const sent: OutgoingMail[] = [];
 const env = { OWNER_EMAIL: "Owner@Example.com" } as NodeJS.ProcessEnv;
@@ -161,5 +161,28 @@ describe("companies and ratings (owner's orders 2026-12-23)", () => {
     expect(sent[1].subject).toBe("تنبيه: تقييم داشيو 2/5 — ZERO_DATA_ENTRY");
     expect(sent[1].text).toContain("ما لم يعجبه: بطيء، غير دقيق");
     await expect(submitRating({ product: "ZERO_DATA_ENTRY", stars: 6 } as never, "203.0.113.5", env)).rejects.toBeTruthy();
+  });
+
+  it("takes the free CV's yes or no with an optional comment, and nothing from the CV", async () => {
+    const vote = { liked: false, profession: "nurse" as const, cvLanguage: "ar" as const, design: "soft" as const };
+    await submitCvRating({ ...vote, note: "أريد <b>لوناً</b> أخضر، جوالي ٠٥٠٠٠٠٠١٠١ وبريدي a@example.com" }, "203.0.113.6", env);
+    expect(sent[0].subject).toBe("تقييم السيرة المجانية: لم تعجبه");
+    expect(sent[0].text).toContain("المهنة: ممرض");
+    expect(sent[0].text).toContain("[رقم محذوف]");
+    expect(sent[0].text).not.toMatch(/0500000101|a@example/);
+    expect(sent[0].html).not.toContain("<b>لوناً");
+    await expect(submitCvRating({ ...vote, name: "نورة" } as never, "203.0.113.6", env)).rejects.toBeTruthy(); // a field from the CV is refused
+    await submitCvRating({ ...vote, website: "x" }, "203.0.113.6", env); // a bot
+    expect(sent).toHaveLength(1);
+  });
+
+  it("NEGATIVE: a flood of CV ratings never eats the mail the orders need, and a comment that is not kept is not thanked for", async () => {
+    const vote = { liked: true, profession: "other" as const, cvLanguage: "en" as const, design: "band" as const };
+    for (let i = 0; i < 40; i++) await submitCvRating(vote, `203.0.113.${100 + i}`, env);
+    expect(sent).toHaveLength(20);
+    await expect(submitCvRating({ ...vote, note: "x" }, "203.0.113.200", env)).rejects.toBeTruthy();
+    resetStoreLeadLimitsForTests();
+    for (let i = 0; i < 10; i++) await submitCvRating(vote, "203.0.113.7", env);
+    await expect(submitCvRating(vote, "203.0.113.7", env)).rejects.toBeTruthy();
   });
 });
