@@ -27,7 +27,7 @@ describe("store leads (coordinator's order 2026-12-23): name and number go to th
   });
 
   it("sends one e-mail to the owner's address with the name, the number, the product and a WhatsApp link", async () => {
-    await expect(submitStoreLead(lead, "198.51.100.1", env)).resolves.toEqual({ received: true });
+    await expect(submitStoreLead(lead, "198.51.100.1", env)).resolves.toMatchObject({ received: true, mailed: false });
     expect(sent).toHaveLength(1);
     expect(sent[0].to).toBe("owner@example.com");
     expect(sent[0].subject).toContain("ZERO_DATA_ENTRY");
@@ -37,6 +37,21 @@ describe("store leads (coordinator's order 2026-12-23): name and number go to th
     expect(sent[0].text).toContain("+966551234567");
     expect(sent[0].text).toContain("https://wa.me/966551234567");
     expect(sent[0].text).toContain("فواتير الشهر");
+  });
+
+  it("an order for a service is answered by e-mail: the address stands first and is the way to answer, the number only if it was left (2026-12-26)", async () => {
+    const order = { name: "أحمد", email: "buyer@example.com", product: "DATA_CLEANUP", language: "ar" as const, page: "/services/data" };
+    await expect(submitStoreLead(order, "198.51.100.60", env)).resolves.toMatchObject({ received: true, mailed: true });
+    expect(sent[0].text).toContain("البريد: buyer@example.com"); expect(sent[0].text).toContain("الرد: buyer@example.com");
+    expect(sent[0].html).toContain('href="mailto:buyer@example.com"'); expect(`${sent[0].text}${sent[0].html}`).not.toMatch(/wa\.me|الجوال/);
+    await submitStoreLead({ ...order, phone: "0551234567" }, "198.51.100.61", env);
+    expect(sent.map(mail => mail.to)).toEqual(["owner@example.com", "buyer@example.com", "owner@example.com", "buyer@example.com"]); // the owner first, then the buyer's confirmation
+    expect(sent[2].text).toContain("الجوال: +966551234567"); expect(sent[2].text).not.toContain("wa.me");
+    // neither an address nor a number, or a wrong one of either, is refused
+    await expect(submitStoreLead({ ...order, email: "" }, "198.51.100.62", env)).rejects.toMatchObject({ message: "PROJECT_OS_STORE_LEAD_BAD_PHONE" });
+    await expect(submitStoreLead({ ...order, phone: "not a phone" }, "198.51.100.63", env)).rejects.toMatchObject({ message: "PROJECT_OS_STORE_LEAD_BAD_PHONE" });
+    expect(storeLeadInput.safeParse({ ...order, email: "buyer@" }).success).toBe(false);
+    expect(storeLeadInput.safeParse({ ...order, email: "a@example.com\nBcc: x@example.com" }).success).toBe(false);
   });
 
   it("names a done-for-you service (owner, 2026-12-24) with its price and days, not its code alone, and keeps the subject the mail searches look for", () => {
@@ -62,9 +77,10 @@ describe("store leads (coordinator's order 2026-12-23): name and number go to th
 
   it("an AI service on quote states no price, and one in development asks only to be told", () => {
     const order = { name: "أحمد", phone: "966551234567", message: "", language: "ar" };
-    const quote = buildLeadEmail({ ...order, product: "AI_SITE_TEST", speed: "urgent" }, "o@example.com", new Date(0)), soon = buildLeadEmail({ ...order, product: "BRANCH_CLOSING" }, "o@example.com", new Date(0));
+    const quote = buildLeadEmail({ ...order, product: "AI_SITE_TEST", speed: "urgent" }, "o@example.com", new Date(0)), soon = buildLeadEmail({ ...order, product: "AI_SUPPORT" }, "o@example.com", new Date(0));
     expect(quote.subject).toMatch(/^مهتم جديد في متجر داشيو: عرض سعر، مستعجل — خدمة: اختبار موقعك أو تطبيقك/);
-    expect(soon.subject).toMatch(/^مهتم جديد في متجر داشيو: تنبيه عند الفتح — خدمة: إغلاق الفروع/);
+    expect(buildLeadEmail({ ...order, product: "POWER_BI" }, "o@example.com", new Date(0)).text).toContain("في الفحص الأخير");
+    expect(soon.subject).toMatch(/^مهتم جديد في متجر داشيو: تنبيه عند الفتح — خدمة: روبوت خدمة العملاء/);
     for (const mail of [quote, soon]) expect(mail.text).not.toMatch(/ريال/);
   });
 
@@ -81,7 +97,7 @@ describe("store leads (coordinator's order 2026-12-23): name and number go to th
   });
 
   it("tells a bot that fills the hidden field it was received, and sends nothing", async () => {
-    await expect(submitStoreLead({ ...lead, website: "http://spam.example" }, "198.51.100.2", env)).resolves.toEqual({ received: true });
+    await expect(submitStoreLead({ ...lead, website: "http://spam.example" }, "198.51.100.2", env)).resolves.toMatchObject({ received: true });
     expect(sent).toHaveLength(0);
   });
 
@@ -118,6 +134,11 @@ describe("companies and ratings (owner's orders 2026-12-23)", () => {
     expect(sent[0].subject).toMatch(/^عاجل: طلب عرض سعر من شركة — شركة البناء المتقدم \(تسليم\)/);
     expect(sent[0].text).toContain("+966501112222");
     expect(sent[0].text).toContain("عدد المشاريع: 12");
+    expect(sent[0].html).toContain('href="mailto:sara@example.com"'); expect(sent[0].text + sent[0].html).not.toMatch(/wa\.me|واتساب/);
+    // the number is optional, one of the two is not
+    await submitCompanyQuote({ ...quote, phone: undefined }, "203.0.113.4", { OWNER_EMAIL: "owner@example.com" } as NodeJS.ProcessEnv);
+    expect(sent.at(-1)!.text).toContain("البريد: sara@example.com"); expect(sent.at(-1)!.text).not.toMatch(/الجوال|null/);
+    await expect(submitCompanyQuote({ ...quote, phone: "", email: "" }, "203.0.113.5", { OWNER_EMAIL: "owner@example.com" } as NodeJS.ProcessEnv)).rejects.toMatchObject({ message: "PROJECT_OS_STORE_LEAD_BAD_PHONE" });
   });
 
   it("still delivers when one of the addresses fails, and says so only when none could be sent", async () => {

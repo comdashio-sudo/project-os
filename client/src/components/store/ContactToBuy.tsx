@@ -12,11 +12,11 @@ export function ContactToBuy({ compact = false, product = "STORE" }: { compact?:
   const { language } = useLanguage();
   const t = pickLanguage(language, {
     ar: { title: "كيف تشترك الآن", failed: "تعذّر تحميل طريقة الاشتراك الآن. أعد فتح الصفحة بعد قليل.",
-      line: "الدفع الإلكتروني لم يُربط بعد. اترك اسمك ورقمك هنا أو راسلنا، ونتواصل معك لنفعّل لك المنتج. لا خصم تلقائي، ولا يُفتح التصدير قبل تأكيد الدفع." },
+      line: "الدفع الإلكتروني لم يُربط بعد. اترك اسمك وبريدك هنا أو راسلنا، ونتواصل معك لنفعّل لك المنتج. لا خصم تلقائي، ولا يُفتح التصدير قبل تأكيد الدفع." },
     en: { title: "How to subscribe now", failed: "How to subscribe could not be loaded just now. Open the page again in a moment.",
-      line: "Online payment is not linked yet. Leave your name and number here or message us, and we contact you to set the product up for you. Nothing is charged automatically, and export stays locked until a payment is confirmed." },
+      line: "Online payment is not linked yet. Leave your name and e-mail here or message us, and we contact you to set the product up for you. Nothing is charged automatically, and export stays locked until a payment is confirmed." },
     ur: { title: "ابھی سبسکرائب کیسے کریں", failed: "سبسکرائب کرنے کا طریقہ ابھی لوڈ نہیں ہو سکا۔ تھوڑی دیر بعد صفحہ دوبارہ کھولیں۔",
-      line: "آن لائن ادائیگی ابھی منسلک نہیں۔ یہاں اپنا نام اور نمبر چھوڑیں یا ہمیں پیغام بھیجیں، ہم رابطہ کر کے پروڈکٹ فعال کریں گے۔ کوئی خودکار کٹوتی نہیں، اور ادائیگی کی تصدیق سے پہلے ایکسپورٹ نہیں کھلتا۔" },
+      line: "آن لائن ادائیگی ابھی منسلک نہیں۔ یہاں اپنا نام اور ای میل چھوڑیں یا ہمیں پیغام بھیجیں، ہم رابطہ کر کے پروڈکٹ فعال کریں گے۔ کوئی خودکار کٹوتی نہیں، اور ادائیگی کی تصدیق سے پہلے ایکسپورٹ نہیں کھلتا۔" },
   });
   const mode = trpc.storeCommerce.paymentMode.useQuery(undefined, { staleTime: 300_000 });
   // a failed read is said, never shown as an empty block

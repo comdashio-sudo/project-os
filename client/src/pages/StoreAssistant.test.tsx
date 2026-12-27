@@ -1,0 +1,188 @@
+// @vitest-environment jsdom
+import React from "react";
+import { cleanup, fireEvent, render } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const state = vi.hoisted(() => ({ language: "ar" as "ar" | "en" | "ur", sent: [] as Record<string, unknown>[], freeSample: true }));
+vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: state.language, isArabic: state.language === "ar" }) }));
+vi.mock("@/components/LanguageToggle", () => ({ LanguageToggle: () => <button type="button">Language</button> }));
+vi.mock("wouter", () => ({ Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a>, useParams: () => ({}), useLocation: () => ["/assistant", vi.fn()] }));
+vi.mock("@/lib/trpc", () => ({ trpc: { storeCommerce: { storefront: { useQuery: () => ({ data: { items: [], freeSample: state.freeSample }, isError: false }) }, lead: { useMutation: () => ({ mutate: (input: Record<string, unknown>) => { state.sent.push(input); }, isPending: false, isSuccess: false, error: null }) } } } }));
+import { underCheck } from "@shared/storeServices";
+vi.mock("@shared/assistantSwitch", () => ({ ASSISTANT_OPEN: true, UNDER_CHECK_BUYER_MAIL: false })); // the page itself, whatever the store shows today
+import StoreAssistant from "./StoreAssistant";
+
+beforeEach(() => { vi.useFakeTimers({ now: Date.parse("2026-12-27T09:00:00Z"), toFake: ["Date"] }); });
+afterEach(() => { cleanup(); vi.useRealTimers(); state.freeSample = true; state.language = "ar"; state.sent = []; window.history.replaceState(null, "", "/"); });
+const open = (address = "/assistant") => { window.history.replaceState(null, "", address); return render(<StoreAssistant />).container; };
+const tap = (box: HTMLElement, choice: string) => fireEvent.click(box.querySelector(`[data-choice="${choice}"]`)!);
+const write = (box: HTMLElement, words: string) => { const field = box.querySelector<HTMLInputElement>(".sa-box input")!; fireEvent.change(field, { target: { value: words } }); fireEvent.submit(field.form!); };
+const result = (box: HTMLElement) => box.querySelector<HTMLElement>("[data-result]");
+const answerAll = (box: HTMLElement) => { for (let n = 0; n < 5 && !result(box); n++) fireEvent.click(box.querySelector(".sa-chips [data-choice]")!); };
+
+describe("the store's automatic sales assistant (owner, 2026-12-26)", () => {
+  it("says it is automatic and not a person before the first question, and its first answers are links that work before the app starts", () => {
+    const box = open();
+    expect(box.querySelectorAll("h1")).toHaveLength(1);
+    expect(box.querySelector(".sa-about")?.textContent).toMatch(/مساعد آلي.*وليس شخصاً/);
+    expect(Array.from(box.querySelectorAll(".sa-chips a")).every(link => link.getAttribute("href")?.startsWith("/assistant?need="))).toBe(true);
+  });
+
+  it("taps lead to one service with both speeds, then to its own form with the answers already written", () => {
+    const box = open();
+    tap(box, "docs");
+    answerAll(box);
+    expect(result(box)?.dataset.result).toBe("order");
+    expect(box.querySelectorAll("[data-price] [data-speed]")).toHaveLength(2);
+    expect(box.querySelector('[data-section="order"]')).toBeNull();
+    fireEvent.click(box.querySelector('[data-cta="assistant-order"]')!);
+    const need = box.querySelector<HTMLTextAreaElement>('[data-section="order"] textarea')!;
+    expect(need.value.length).toBeGreaterThan(10);
+    expect(state.sent).toEqual([]); // nothing leaves the page before the visitor sends it
+  });
+
+  it("their own words lead to the same place, and stay in the order", () => {
+    const box = open();
+    write(box, "عندي فواتير pdf ابغاها في اكسل");
+    answerAll(box);
+    expect(result(box)?.dataset.item).toMatch(/^DOCS_TO_EXCEL/);
+    fireEvent.click(box.querySelector('[data-cta="assistant-order"]')!);
+    expect(box.querySelector<HTMLTextAreaElement>('[data-section="order"] textarea')!.value).toContain("عندي فواتير pdf ابغاها في اكسل");
+  });
+
+  it("80 invoices from one supplier get the 500-row package; from several, a written price with the reason, and the owner reads both", () => {
+    const box = open();
+    write(box, "عندي 80 فاتورة إلى اكسل");
+    tap(box, "100");
+    tap(box, "printed");
+    expect(result(box)?.dataset.item).toBe("DOCS_TO_EXCEL");
+    cleanup();
+    const other = open();
+    write(other, "عندي 80 فاتورة إلى اكسل");
+    tap(other, "500");
+    tap(other, "shapes");
+    expect(result(other)?.dataset.result).toBe("custom");
+    expect(result(other)?.textContent).toContain("سعرنا المكتوب لا يغطي طلبك (أكثر من شكل للأوراق)");
+    const message = other.querySelector<HTMLTextAreaElement>('[data-lead-form="STORE"] textarea')!.value;
+    expect(message).toContain("عندي 80 فاتورة");
+    expect(message).toContain("خارج حدود السعر المكتوب (أكثر من شكل للأوراق)");
+  });
+
+  it("the free sample opens the same form without a price, and is gone when the server or the date says so, or the papers do not fit", () => {
+    const start = (last = "printed") => { const box = open(); write(box, "عندي 80 فاتورة إلى اكسل"); tap(box, "100"); tap(box, last); return box; };
+    const box = start();
+    fireEvent.click(box.querySelector('[data-cta="assistant-free-sample"]')!);
+    const form = box.querySelector('[data-section="order"]')!;
+    expect(form.querySelector("[data-sample-terms]")).not.toBeNull();
+    expect(form.textContent).not.toMatch(/ريال/);
+    fireEvent.change(form.querySelector("input[autocomplete=name]")!, { target: { value: "أحمد" } });
+    fireEvent.change(form.querySelector("input[type=email]")!, { target: { value: "buyer@example.com" } });
+    fireEvent.submit(form.querySelector("form")!);
+    expect(state.sent[0]).toMatchObject({ product: "DOCS_FREE_SAMPLE", email: "buyer@example.com" });
+    expect(String(state.sent[0].message)).toContain("عندي 80 فاتورة");
+    cleanup();
+    expect(start("hand").querySelector("[data-free-sample]")).toBeNull();
+    cleanup();
+    state.freeSample = false;
+    expect(start().querySelector("[data-free-sample]")).toBeNull();
+    cleanup();
+    state.freeSample = true;
+    vi.setSystemTime(Date.parse("2027-01-04T21:00:01Z"));
+    const late = start();
+    expect(late.querySelector("[data-free-sample]")).toBeNull();
+    write(late, "عندكم عينة مجانية؟");
+    expect(late.querySelector('[role="log"]')?.textContent).not.toContain("أول 5 فواتير");
+  });
+
+  // the independent release test of 2026-12-27 (84 messages): in these eleven a service under its final check was offered as ready to order
+  it.each(([
+    ["كم سعر جدول بريمافيرا P6 لمشروع فيلا؟", ["build", "300", "plain"], "P6_SMALL"], ["ابي مراجعة الجدول الزمني قبل ما اقدمه للاستشاري", [], "SCHEDULE_CHECK"],
+    ["ابي تحليل التأخير للمشروع وتقرير تقدم", ["300"], "P6_MONTHLY_UPDATE"], ["لوحة power bi صفحة وحدة للمبيعات كم", ["view-1", "one"], "POWER_BI_ONE_PAGE"],
+    ["ابي لوحة power bi فيها ٤ صفحات للمشتريات والمخزون", ["one"], "POWER_BI"], ["ابي داشبورد باور بي اي خمس صفحات", ["view-5", "one"], "POWER_BI"], ["تحليل القيمة المكتسبة EVM للمشروع جاهز؟", [], "EARNED_VALUE"],
+    ["ابي برنامج زمني ومنهجية لمناقصة", [], "TENDER_PROGRAMME"], ["جدول P6 فيه 800 نشاط بالموارد والتكلفة", ["build", "1000", "loaded"], "P6_MEDIUM"],
+    ["I need a one page Power BI dashboard, how much?", ["view-1", "one"], "POWER_BI_ONE_PAGE"], ["Primavera P6 baseline schedule, about 250 activities, price?", ["build", "plain"], "P6_SMALL"],
+    ["Earned value analysis for my project, is it available?", [], "EARNED_VALUE"],
+  ] as [string, string[], string][]).filter(([, , item]) => underCheck(item)))("«%s» says under final checks on the card, and never offers an order", (message, taps, item) => {
+    const english = /^[A-Z]/.test(message);
+    state.language = english ? "en" : "ar";
+    const box = open();
+    write(box, message);
+    if (!result(box) && box.querySelector('[data-choice="none"]')) { const chip = box.querySelector(`[data-choice="service-${item}"]`); if (chip) fireEvent.click(chip); }
+    for (const choice of taps) if (box.querySelector(`.sa-step [data-choice="${choice}"]`)) tap(box, choice);
+    expect(result(box)?.dataset.item).toBe(item);
+    expect(result(box)?.querySelector('[data-state="check"]')?.textContent).toBe(english ? "Under final checks" : "في الفحص الأخير");
+    expect(result(box)?.querySelector("[data-under-check]")).not.toBeNull();
+    expect(box.querySelector('[data-cta="assistant-order"]')?.textContent).toBe(english ? "Ask for a quote" : "اطلب عرض سعر");
+    expect(result(box)?.textContent).not.toMatch(/اطلبها الآن|Order it now|وصول الدفع|your payment/);
+  });
+
+  it("names the size their words give, not the smaller one", () => {
+    const box = open();
+    write(box, "ابي داشبورد باور بي اي خمس صفحات");
+    expect(box.querySelector('[role="log"]')?.textContent).not.toContain("من صفحة واحدة");
+  });
+
+  it("branch closing is named, links its own page, and stays named in the order that goes under the wider service", () => {
+    const box = open();
+    write(box, "إغلاق الفروع كل ليلة");
+    tap(box, "branch-4");
+    expect(result(box)?.querySelector("h2")?.textContent).toBe("إغلاق الفروع في تقرير واحد");
+    expect(result(box)?.textContent).toContain("تطلبها باسم «أتمتة سير عمل واحد»");
+    expect(box.querySelector('[data-cta="assistant-sample"]')?.getAttribute("href")).toBe("/services/branch-closing");
+    fireEvent.click(box.querySelector('[data-cta="assistant-order"]')!);
+    expect(box.querySelector<HTMLTextAreaElement>('[data-section="order"] textarea')!.value).toContain("إغلاق الفروع في تقرير واحد");
+  });
+
+  it("promises no discount, asks for no money now, and never calls itself a person", () => {
+    const box = open();
+    write(box, "فيه خصم؟");
+    expect(box.querySelector('[role="log"]')?.textContent).toContain("ولا الوعد بخصم");
+    write(box, "كيف أدفع؟");
+    expect(box.querySelector('[role="log"]')?.textContent).toContain("لا تدفع شيئاً الآن");
+    write(box, "هل أنت روبوت؟");
+    expect(box.querySelector('[role="log"]')?.textContent).toContain("ولست شخصاً");
+  });
+
+  it("what it does not understand is asked again, then goes to us as one message with everything they wrote", () => {
+    const box = open();
+    write(box, "أحتاج مصمم شعار لمحلي");
+    expect(result(box)).toBeNull();
+    tap(box, "as-written");
+    expect(result(box)?.dataset.result).toBe("custom");
+    expect(box.querySelector<HTMLTextAreaElement>('[data-lead-form="STORE"] textarea')!.value).toContain("أحتاج مصمم شعار لمحلي");
+  });
+
+  it("a service that is not open shows no price, says what it waits for, and offers to tell them", () => {
+    const box = open();
+    write(box, "ابي سيرة ذاتية");
+    expect(result(box)?.dataset.result).toBe("soon");
+    expect(result(box)?.textContent).not.toMatch(/ريال|SAR/);
+    expect(box.querySelector('[data-cta="assistant-order"]')?.textContent).toBe("أخبرني حين تُفتح");
+  });
+
+  it("the video ad is offered at its two totals, one for 99 first, and is ordered on its own page (owner, 2026-12-27)", () => {
+    const box = open();
+    write(box, "أبي فيديو إعلاني لمطعمي");
+    expect(result(box)?.dataset.result).toBe("order"); expect(result(box)?.textContent).not.toContain("قيد التطوير");
+    expect(Array.from(result(box)!.querySelectorAll("[data-flat] b")).map(price => price.textContent?.replace(/\D/g, ""))).toEqual(["99", "249"]);
+    expect(box.querySelector('[data-cta="assistant-flat"]')?.getAttribute("href")).toBe("/services/video-ad#order");
+  });
+
+  it("a link from a ready reply opens on its need, and starting again clears everything", () => {
+    const box = open("/assistant?need=docs");
+    expect(box.querySelector(".sa-chips")?.getAttribute("data-question")).toBe("docs-pages");
+    tap(box, "12");
+    fireEvent.click(box.querySelector(`[data-cta="assistant-again"]`)!);
+    expect(box.querySelector(".sa-chips")?.getAttribute("data-question")).toBe("need");
+    cleanup();
+    expect(open("/assistant?need=constructor").querySelector(".sa-chips a")).not.toBeNull();
+  });
+
+  it("no Arabic on the English page, from the first question to the order", () => {
+    state.language = "en";
+    const box = open();
+    write(box, "I have invoices to put in Excel");
+    answerAll(box);
+    expect(box.querySelector("main")?.textContent).not.toMatch(/[\u0600-\u06FF]/);
+  });
+});

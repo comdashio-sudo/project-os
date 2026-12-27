@@ -46,3 +46,11 @@
 /* on a phone the three problems sit side by side at one height whatever font has arrived (live 2026-12-25, 360 px: they wrapped to a second row until
    the store font came, then fitted on one, and the paper below jumped 52 px: 0.080) */
 @media (max-width:560px){.dx-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.dx-tabs button{height:60px;padding:6px 8px;font-size:14px;line-height:1.35}}
+.dx-free{margin:18px 0 22px;padding:18px;border:1px solid var(--sv);border-radius:16px;background:rgba(255,255,255,.045)}
+.dx-free h2{margin:0;font-size:1.35rem;font-weight:800;line-height:1.4;color:var(--sv)}
+.dx-free p{margin:6px 0 14px;line-height:1.8}
+.dx-free h3{margin:16px 0 6px;font-size:.95rem;font-weight:700}
+.dx-free ul{margin:0;padding-inline-start:20px;list-style:disc;color:var(--sl-soft);line-height:1.9}
+.dx-free .dx-free-after{margin:12px 0 0;color:var(--sl-soft)}
+.dx-free-chip{display:inline-flex;align-items:center;min-height:44px;margin:0 0 10px;padding:0 16px;border:1px solid var(--sv);border-radius:999px;color:var(--sv);font-weight:700;text-decoration:none}
+.dx-free{scroll-margin-top:120px}
