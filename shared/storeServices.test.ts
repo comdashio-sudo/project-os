@@ -6,13 +6,13 @@ import { AI_PAGES, GROUP_PAGES, SERVICE_PAGES } from "./storeServicePages";
 import { AI_SERVICES, aiServicePath, FLAT_PAGES, FLAT_PRICES, FLAT_SERVICES, flatBefore, flatById, flatsOf, LEAD_SERVICES, LEAD_SOON, SAMPLE_PAGE_PATHS, SAMPLE_PATHS, SERVICE_GROUPS, serviceAnchor, serviceById, serviceGroupPath, serviceHalalas, servicePath, SERVICES_PATH, servicesOf, speedDays, speedHalalas, STORE_SERVICES, UNDER_CHECK, urgentHalalas, workingDays } from "./storeServices";
 import { FLAT_OPEN } from "./flatOpen";
 
-// the owner's approved table (2026-12-21 «اعتمد الأسعار» and «559 موافق», 2026-12-22 «اعتمدها كلها»): riyals before VAT and working days. A change here is his word.
+// the owner's approved table (2026-12-21 «اعتمد الأسعار» and «559 موافق», 2026-12-22 «اعتمدها كلها»; the claim review 599 on 2026-12-27): riyals before VAT and working days. A change here is his word.
 const APPROVED: Record<string, [number, number]> = {
   SCHEDULE_CHECK: [419, 2], P6_MONTHLY_UPDATE: [419, 3], P6_SMALL: [1119, 5], P6_MEDIUM: [2779, 10], TENDER_PROGRAMME: [1669, 5], EARNED_VALUE: [839, 3],
   POWER_BI: [1669, 5], POWER_BI_ONE_PAGE: [559, 2], EXCEL_DASHBOARD: [839, 3], REPORT_TEMPLATE: [839, 3],
   SMALL_AUTOMATION: [1119, 5], APPS_SCRIPT_TASK: [419, 2], APPSHEET_APP: [2229, 10], DIGITAL_FORMS: [559, 3],
   DOCS_TO_EXCEL_100: [199, 2], DOCS_TO_EXCEL: [559, 3], DATA_CLEANUP: [559, 2], TECHNICAL_TRANSLATION: [559, 3],
-  CLAIM_REVIEW: [839, 3], PROJECT_CASHFLOW: [839, 3], RISK_REGISTER: [699, 3], FEASIBILITY_STUDY: [1389, 5],
+  CLAIM_REVIEW: [599, 3], PROJECT_CASHFLOW: [839, 3], RISK_REGISTER: [699, 3], FEASIBILITY_STUDY: [1389, 5],
 };
 const words = (value: unknown): string[] => (typeof value === "string" ? [value] : value && typeof value === "object" ? Object.values(value).flatMap(words) : []);
 
@@ -24,6 +24,7 @@ describe("the done-for-you services (owner, 2026-12-24)", () => {
   it("urgent: the owner's five approved prices exactly, the four others as listed to him, each ending in 9 and never less than 80 SAR more (2026-12-24 «اعتمدها»)", () => {
     expect([419, 559, 839, 1119, 2779].map(price => urgentHalalas(price * 100) / 100)).toEqual([499, 669, 999, 1339, 3329]);
     expect(urgentHalalas(19900)).toBe(27900); // owner, 2026-12-25 «نعم، بالسعرين»
+    expect(urgentHalalas(59900)).toBe(70900); // the claim review's, by the rule (2026-12-27)
     expect([699, 1389, 1669, 2229].map(price => urgentHalalas(price * 100) / 100)).toEqual([839, 1669, 1999, 2669]);
     for (const service of STORE_SERVICES) {
       const more = speedHalalas(service, "urgent") - speedHalalas(service, "normal");

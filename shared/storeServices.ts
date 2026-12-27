@@ -47,7 +47,8 @@ export const STORE_SERVICES: readonly StoreService[] = [
   { id: "DOCS_TO_EXCEL", group: "data", halalas: 55900, days: 3, name: w("تحويل المستندات إلى Excel حتى 500 صف", "Documents to Excel, up to 500 rows", "دستاویزات سے Excel، 500 قطاروں تک") },
   { id: "DATA_CLEANUP", group: "data", halalas: 55900, days: 2, name: w("تنظيف وتوحيد ملف بيانات", "Data file cleaned and standardised", "ڈیٹا فائل کی صفائی اور یکسانیت") },
   { id: "TECHNICAL_TRANSLATION", group: "data", halalas: 55900, days: 3, name: w("ترجمة مستند فني بين العربية والإنجليزية", "Technical document translated, Arabic and English", "تکنیکی دستاویز کا ترجمہ، عربی اور انگریزی") },
-  { id: "CLAIM_REVIEW", group: "cost", halalas: 83900, days: 3, name: w("مراجعة مستخلص مقاول", "Contractor payment claim review", "ٹھیکیدار کے بل کا جائزہ") },
+  // 599 in place of 839 since 2026-12-27 (owner «موافق»); its urgent price follows by the rule: 709
+  { id: "CLAIM_REVIEW", group: "cost", halalas: 59900, days: 3, name: w("مراجعة مستخلص مقاول", "Contractor payment claim review", "ٹھیکیدار کے بل کا جائزہ") },
   { id: "PROJECT_CASHFLOW", group: "cost", halalas: 83900, days: 3, name: w("نموذج التدفق النقدي للمشروع", "Project cash flow forecast", "پروجیکٹ کے نقد بہاؤ کا ماڈل") },
   { id: "RISK_REGISTER", group: "cost", halalas: 69900, days: 3, name: w("سجل المخاطر وخطة الاستجابة", "Risk register and response plan", "خطرات کا رجسٹر اور جوابی منصوبہ") },
   { id: "FEASIBILITY_STUDY", group: "real-estate", halalas: 138900, days: 5, priced: true, name: w("دراسة جدوى مبدئية لمشروع سكني", "Preliminary feasibility study, residential project", "رہائشی پروجیکٹ کی ابتدائی فزیبلٹی اسٹڈی") },
