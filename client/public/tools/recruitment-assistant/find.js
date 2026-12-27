@@ -1,0 +1,122 @@
+/* Recruitment Assistant, what a CV says about each need of the job. Pure, no document. It finds words and dates; it judges nobody.
+   Every answer carries the lines it came from: {state, value, why, lines: [index], jobs}. state: 'found' | 'less' (years found, fewer than wanted) | 'unclear' (the person decides) | 'none' (not written; never "no").
+   cv = {lines: [{t, page}], jobs, …} from open(); need = {id, kind: 'years' | 'word' | 'tongue' | 'city', want, words: [..], weight, must}. */
+(function (root) {
+  'use strict';
+  /** For comparing only: what is shown is always the line as it stands in the CV. */
+  function norm(s) {
+    return String(s || '').normalize('NFKC').replace(/[\u064b-\u0652\u0670\u0640\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '').replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); }).replace(/[۰-۹]/g, function (d) { return '۰۱۲۳۴۵۶۷۸۹'.indexOf(d); })
+      .replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').toLowerCase().replace(/[’']s\b/g, '').replace(/\s+/g, ' ');
+  }
+  function root1(w) { // «والمبيعات» meets «مبيعات»; nothing shorter than three letters is cut
+    if (/[\u0621-\u064a]/.test(w)) { var m = w.match(/^(?:و|ف)?(?:بال|كال|ال|لل)(.{3,})$/); if (m) w = m[1]; else if (/^و.{4,}$/.test(w)) w = w.slice(1); m = w.match(/^(.{3,}?)(?:ات|ون|ين|يه|ه|ي)$/); return m ? m[1] : w; }
+    return w.length > 3 ? w.replace(/(?:ies)$/, 'y').replace(/([^s])s$/, '$1') : w;
+  }
+  var split = function (s) { return norm(s).split(/[^0-9a-z\u0621-\u064a+#.]+/).map(function (w) { return w.replace(/^\.+|\.+$/g, ''); }).filter(Boolean); }, keys = function (s) { return split(s).map(root1); };
+  /** Does a line hold these words, side by side and in order? */
+  function holds(line, phrase) { var a = keys(line), b = keys(phrase); if (!b.length) return false; for (var i = 0; i + b.length <= a.length; i++) if (b.every(function (w, k) { return a[i + k] === w; })) return true; return false; }
+  var any = function (line, words) { return words.filter(function (w) { return holds(line, w); })[0] || null; };
+
+  /* ---------- dates ---------- */
+  var MON = ['يناير|كانون الثاني|january|jan', 'فبراير|شباط|february|feb', 'مارس|اذار|march|mar', 'ابريل|نيسان|april|apr', 'مايو|ايار|may', 'يونيو|حزيران|june|jun', 'يوليو|تموز|july|jul', 'اغسطس|اب|august|aug', 'سبتمبر|ايلول|september|sept|sep', 'اكتوبر|تشرين الاول|october|oct', 'نوفمبر|تشرين الثاني|november|nov', 'ديسمبر|كانون الاول|december|dec'];
+  var ANY = MON.join('|').split('|').sort(function (a, b) { return b.length - a.length; }).join('|'), monthOf = function (n) { for (var i = 0; i < 12; i++) if (MON[i].split('|').indexOf(n) >= 0) return i; return null; };
+  var DAY = '(?:(?:\\d{1,2}[ /.-])?(' + ANY + ')\\.?[ ,،/-]*((?:19|20)\\d\\d)|(?:\\d{1,2}[/.-])?(\\d{1,2})[/.-]((?:19|20)\\d\\d)|((?:19|20)\\d\\d)[/.-](\\d{1,2})(?![\\d])|((?:19|20)\\d\\d))(?!\\d)(?: ?م(?![\\u0621-\\u064a]))?';
+  var OPEN = '(?:حتي الان|الي الان|لغايه الان|الي الوقت الحالي|حتي تاريخه|علي راس العمل|الان|حاليا|اليوم|to date|till now|until now|present|current|currently|today|now|ongoing)', DASH = ' ?(?:-|–|—|‑|~|to|until|till|حتي|الي) ?';
+  var SPAN = new RegExp('(?:^|[^0-9a-z\\u0621-\\u064a])' + DAY + '(?:' + DASH + '(?:' + DAY + '|' + OPEN + ')|\\s+' + OPEN + ')', 'g'), SINCE = new RegExp('(?:منذ|من|since|from) ' + DAY + '(?! ?(?:-|–|—|to|until|till|حتي|الي))', 'g');
+  function day(m, i) { // → {a: earliest month it can mean, b: latest}
+    var y, k = null; if (m[i + 1]) { y = +m[i + 1]; k = monthOf(m[i]); } else if (m[i + 3]) { y = +m[i + 3]; k = +m[i + 2] - 1; } else if (m[i + 4]) { y = +m[i + 4]; k = +m[i + 5] - 1; } else if (m[i + 6]) y = +m[i + 6]; else return null;
+    if (k !== null && (k < 0 || k > 11)) return null; return k === null ? { a: y * 12, b: y * 12 + 11, loose: true } : { a: y * 12 + k, b: y * 12 + k };
+  }
+  /** The spans of time written in a line. now = year * 12 + month. */
+  function spans(line, now) {
+    var t = norm(line).replace(/ ?([-–—‑]) ?/g, ' $1 ').replace(/(\d) - (?=\d{1,2}(?!\d))(?!\d{4})/g, '$1-').replace(/\s+/g, ' '), out = [], m; SPAN.lastIndex = 0;
+    while ((m = SPAN.exec(t))) { var f = day(m, 1), open = !(m[9] || m[11] || m[12] || m[14]), e = open ? { a: now, b: now } : day(m, 8); if (f && e) out.push({ from: f, to: e, open: open, bad: f.a > e.b || f.a > now || e.a > now + 1 }); }
+    if (!out.length) { SINCE.lastIndex = 0; if ((m = SINCE.exec(t)) && /منذ|since/.test(m[0])) { f = day(m, 1); if (f) out.push({ from: f, to: { a: now, b: now }, open: true, bad: f.a > now }); } }
+    return out;
+  }
+  var rest = function (line) { return norm(line).replace(new RegExp(DAY, 'g'), ' ').replace(new RegExp(OPEN, 'g'), ' ').replace(/[^a-z\u0621-\u064a]+/g, ' ').replace(/(?:^| )(?:من|الي|حتي|منذ|م|to|from|since|until|and|و)(?= |$)/g, ' ').replace(/ +/g, ' ').trim(); };
+
+  /* ---------- the parts of a CV ---------- */
+  var HEADS = [
+    ['work', 'الخبره|الخبرات|الخبره العمليه|الخبرات العمليه|الخبره المهنيه|الخبرات المهنيه|الخبره الوظيفيه|الخبرات الوظيفيه|التاريخ الوظيفي|السجل الوظيفي|خبرات العمل|خبره العمل|الخبره التمريضيه|الخبره التدريسيه|experience|work experience|professional experience|employment|employment history|work history|career history|clinical experience|teaching experience'],
+    ['study', 'المؤهلات|المؤهل|المؤهل العلمي|المؤهلات العلميه|المؤهلات الاكاديميه|التعليم|التعليم والمؤهلات|الدراسه|education|academic background|qualifications|education and qualifications|academic qualifications'],
+    ['course', 'الدورات|الدورات التدريبيه|الدورات والشهادات|الشهادات|الشهادات المهنيه|الشهادات والدورات|التدريب|التصنيف المهني والشهادات|courses|training|certifications|certificates|courses and certificates|certifications and courses|professional development|registration and certificates|licenses and certifications'],
+    ['skill', 'المهارات|المهارات التقنيه|المهارات الشخصيه|مهاراتي|البرامج|الادوات|skills|key skills|technical skills|core skills|tools|competencies|core competencies'], ['tongue', 'اللغات|اللغه|languages|language'],
+    ['about', 'نبذه|نبذه عني|نبذه مختصره|الملخص|الملخص المهني|الهدف|الهدف الوظيفي|عني|profile|summary|professional summary|about|about me|objective|career objective'],
+    ['self', 'البيانات الشخصيه|المعلومات الشخصيه|بيانات شخصيه|معلومات شخصيه|بيانات التواصل|معلومات التواصل|التواصل|personal details|personal information|contact|contact details|contact information'],
+    ['more', 'المراجع|المعرفون|الهوايات|الاهتمامات|الانجازات|المشاريع|العمل التطوعي|الاعمال التطوعيه|التطوع|references|hobbies|interests|achievements|awards|projects|volunteering|volunteer work|publications']
+  ].map(function (h) { var o = {}; h[1].split('|').forEach(function (n) { o[norm(n)] = 1; }); return [h[0], o]; });
+  var MARK = /^\s*[•●▪◦·■\-–*✓✔➢►]\s*/, bullet = function (t) { return MARK.test(t); };
+  function head(t) { var n = norm(t).replace(/[^a-z\u0621-\u064a ]+/g, ' ').replace(/&/g, ' and ').replace(/ +/g, ' ').trim(); if (!n || n.length > 40) return null; for (var i = 0; i < HEADS.length; i++) if (HEADS[i][1][n]) return HEADS[i][0]; return null; }
+  var DEGREE = /بكالوريوس|ماجستير|دكتوراه|دبلوم|ثانويه|جامعه|كليه|معهد|bachelor|master of|master s|\bmba\b|\bbsc\b|\bmsc\b|\bphd\b|diploma|university|college|high school/, FIRM = /شركه|موسسه|مجموعه|مستشفي|مركز|مدرسه|مدارس|مكتب|بنك|مصنع|وزاره|هييه|متجر|\b(?:co|ltd|llc|inc|company|group|hospital|clinic|center|centre|school|bank|factory|est|corporation|corp|trading)\b/;
+  var MINE = /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/g, TEL = /(?:\+|00)?\d[\d ()-]{7,16}\d/g;
+  var PRIVATE = /(?:الجنسيه|تاريخ الميلاد|مكان الميلاد|العمر|الحاله الاجتماعيه|الديانه|الجنس|رقم الهويه|رقم الاقامه|nationality|date of birth|place of birth|birth date|\bage\b|marital status|religion|gender|\bsex\b|national id|iqama)/;
+
+  /** Lines of a CV to its parts: which section each line is in, the jobs with their dates, and the ways to reach the person (only to notice one person twice). */
+  function open(lines, now) {
+    var part = 'top', L = lines.map(function (l, i) { var h = head(l.t); if (h) part = h; return { i: i, t: l.t, page: l.page || 1, part: part, head: !!h, dot: bullet(l.t) }; }), jobs = [], mails = [], tels = [];
+    var headed = L.some(function (l) { return l.head && l.part === 'work'; });
+    L.forEach(function (l) {
+      var n = norm(l.t); (n.match(MINE) || []).forEach(function (m) { mails.push(m); }); if (l.i < 12 || l.part === 'self') (n.match(TEL) || []).forEach(function (m) { var d = m.replace(/\D/g, '').replace(/^00/, ''); if (d.length >= 9) tels.push(d.slice(-9)); });
+      if (l.head || !(headed ? l.part === 'work' : l.part !== 'study' && l.part !== 'course')) return;
+      var s = spans(l.t, now); if (!s.length || (!headed && DEGREE.test(n) && !FIRM.test(n))) return; jobs.push({ at: l.i, span: s[0], more: s.length > 1 });
+    });
+    var alone = function (t) { return FIRM.test(norm(t)) && !/[,،|–—\-\t]/.test(t) && !/ (?:at|في|لدى) /.test(t); }; // an employer's name with no job title in its line
+    jobs.forEach(function (j, k) { // the lines that name the job: the one with its dates, and the plain lines that touch it above (or below, when nothing stands above)
+      var from = k ? jobs[k - 1].at : -1, to = k + 1 < jobs.length ? jobs[k + 1].at : L.length, ok = function (i) { var l = L[i]; return l && i > from && i < to && !l.head && !l.dot && l.part === L[j.at].part && l.t.length < 90 && !/[.؟!]\s*$/.test(l.t); };
+      var own = rest(L[j.at].t), firm = FIRM.test(own), names = [j.at]; if (!own || firm || own.split(' ').length < 2) { if (ok(j.at - 1)) { names.unshift(j.at - 1); if (!own && alone(L[j.at - 1].t) && ok(j.at - 2) && !/\d/.test(L[j.at - 2].t) && split(L[j.at - 2].t).length <= 5) names.unshift(j.at - 2); } else if (ok(j.at + 1)) { names.push(j.at + 1); if (!own && ok(j.at + 2) && FIRM.test(norm(L[j.at + 1].t) + ' ' + norm(L[j.at + 2].t))) names.push(j.at + 2); } }
+      j.names = names;
+    });
+    jobs.forEach(function (j, k) { var end = L.length; for (var i = j.at + 1; i < L.length; i++) if (L[i].head) { end = i; break; } if (k + 1 < jobs.length) end = Math.min(end, jobs[k + 1].names[0]); j.end = end; });
+    return { lines: L, jobs: jobs, mails: mails, tels: tels, who: name(L) };
+  }
+  function name(L) { for (var i = 0; i < Math.min(4, L.length); i++) { var w = split(L[i].t); if (!L[i].head && w.length >= 2 && w.length <= 6 && !/\d|@/.test(L[i].t) && !/سيره ذاتيه|curriculum|resume/.test(norm(L[i].t))) return i; } return -1; }
+
+  /** Months at work in these jobs, a month held in two of them counted once. Two sums, when dates give years only: the least and the most they can mean. */
+  function months(jobs) {
+    var least = {}, most = {}, m; jobs.forEach(function (j) { var s = j.span; if (s.bad) return; for (m = s.from.b; m <= s.to.a; m++) least[m] = 1; for (m = s.from.a; m <= s.to.b; m++) most[m] = 1; }); return [Object.keys(least).length, Object.keys(most).length];
+  }
+  var NOT = /(?:^| )(?:لا اجيد|لا املك|لا يوجد|ليس لدي|بدون|دون|غير|no|not|without|never|lack)(?: |$)/, WEAK = /(?:^| )(?:مبتدي|مبتديه|ضعيف|ضعيفه|اساسيات|مبادي|مقبول|مقبوله|beginner|basic|basics|elementary|poor|fair)(?: |$)/, HOPE = /(?:^| )(?:ارغب|اطمح|اتعلم|ساتعلم|اسعي|ابحث|want to|hope to|looking for|seeking|learning|willing)(?: |$)/;
+  var flat = function (t) { return ' ' + split(t).join(' ') + ' '; };
+  var SAYS = /(?:خبره|خبرتي|experience).{0,24}?(\d{1,2})|(\d{1,2})\+? ?(?:سنه|سنوات|سنين|عاما|اعوام|years?|yrs?)/;
+
+  /** One need against one CV. pick = what the person decided: {jobs: {index: true | false}, say: 'yes' | 'no'}. */
+  function look(cv, need, pick) {
+    pick = pick || {}; var L = cv.lines, W = need.words || [], out;
+    if (need.kind === 'years') {
+      var rows = cv.jobs.map(function (j, k) { var hit = j.names.some(function (i) { return any(L[i].t, W); }), duty = false; if (!hit) for (var i = j.at; i < j.end; i++) if (!L[i].head && any(L[i].t, W)) duty = true; var p = (pick.jobs || {})[k]; return { k: k, job: j, hit: hit, duty: duty, counts: p === undefined ? hit : p, own: p !== undefined }; });
+      var on = rows.filter(function (r) { return r.counts; }), sum = months(on.map(function (r) { return r.job; })), lines = [].concat.apply([], on.map(function (r) { return r.job.names; })), bad = on.some(function (r) { return r.job.span.bad; });
+      out = { value: sum[0] / 12, most: sum[1] / 12, months: sum, rows: rows, lines: lines };
+      if (on.length) { out.state = bad || (sum[0] < need.want * 12 && sum[1] >= need.want * 12) ? 'unclear' : sum[0] >= need.want * 12 ? 'found' : 'less'; if (out.state === 'unclear') out.why = bad ? 'dates' : 'years'; }
+      else {
+        var duty = rows.filter(function (r) { return r.duty && !r.own; }), says = L.filter(function (l) { return !l.head && l.part !== 'study' && any(l.t, W) && SAYS.test(norm(l.t)); }), bare = L.filter(function (l) { return !l.head && (l.part === 'work') && !l.dot && l.t.length < 60 && any(l.t, W) && !cv.jobs.some(function (j) { return l.i >= j.names[0] && l.i < j.end; }); });
+        if (rows.some(function (r) { return r.own; })) out.state = 'none', out.why = 'yours';
+        else if (duty.length) { out.state = 'unclear'; out.why = 'duty'; out.lines = []; duty.slice(0, 2).forEach(function (r) { for (var i = r.job.at; i < r.job.end; i++) if (any(L[i].t, W)) { out.lines.push(i); break; } }); }
+        else if (says.length) { out.state = 'unclear'; out.why = 'says'; out.lines = [says[0].i]; } else if (bare.length) { out.state = 'unclear'; out.why = 'nodate'; out.lines = [bare[0].i]; } else out.state = 'none';
+      }
+    } else {
+      var all = L.filter(function (l) { return !l.head && l.i !== cv.who && any(l.t, W); }), top = function (l) { return l.part === 'top' || l.part === 'self'; }, sound = all.filter(function (l) { var f = flat(l.t); return !NOT.test(f) && !HOPE.test(f) && !(need.kind === 'tongue' && WEAK.test(f)) && !(need.kind === 'city' && !top(l)); });
+      out = { lines: (sound.length ? sound : all).map(function (l) { return l.i; }), value: sound.length ? 1 : null }; if (sound.length) out.state = 'found'; else if (all.length) { var f0 = flat(all[0].t); out.state = 'unclear'; out.why = NOT.test(f0) ? 'not' : HOPE.test(f0) ? 'hope' : need.kind === 'city' ? 'place' : 'weak'; } else out.state = 'none';
+    }
+    if (pick.say) { out.was = out.state; out.state = pick.say === 'yes' ? 'found' : 'no'; out.own = true; out.value = pick.say === 'yes' ? (need.kind === 'years' ? Math.max(out.value || 0, need.want) : 1) : 0; }
+    return out;
+  }
+  /** The value the ranking rule takes: undefined when the CV does not say, so that it is asked about and never counted as a no. */
+  function worth(need, o) { return o.state === 'found' || o.state === 'less' || o.state === 'no' ? (need.kind === 'years' ? Math.floor(o.value * 12 + 0.001) / 12 : !!o.value) : undefined; }
+
+  /* ---------- other ways to say it: ours, short, shown to the person and changed by them ---------- */
+  var SAME = ['مبيعات|sales', 'مدير مبيعات|sales manager', 'مندوب مبيعات|sales representative|sales executive', 'مشرف مبيعات|sales supervisor', 'محاسب|accountant|accounting', 'محاسب عام|general accountant', 'خدمة العملاء|customer service|customer support', 'كاشير|أمين صندوق|cashier', 'باريستا|barista', 'مستودع|أمين مستودع|warehouse|storekeeper', 'سائق|driver', 'سكرتير|سكرتيرة|مساعد إداري|secretary|administrative assistant', 'موارد بشرية|HR|human resources', 'مشتريات|procurement|purchasing', 'تسويق|marketing', 'مهندس مدني|civil engineer', 'مهندس|engineer', 'ممرض|ممرضة|nurse', 'معلم|معلمة|مدرس|teacher', 'مدير مشروع|project manager', 'مصمم|مصممة|designer', 'مبرمج|مطور|developer|programmer', 'طباخ|شيف|chef|cook', 'فني|technician', 'استقبال|موظف استقبال|receptionist|reception',
+    'Excel|إكسل|اكسيل', 'Word|وورد', 'PowerPoint|باوربوينت', 'Power BI|باور بي آي', 'SAP|ساب', 'Odoo|أودو', 'Photoshop|فوتوشوب', 'AutoCAD|أوتوكاد', 'الإنجليزية|إنجليزي|English', 'العربية|عربي|Arabic', 'الفرنسية|French', 'الأوردو|Urdu', 'الهندية|Hindi', 'رخصة قيادة|رخصة سواقة|driving licence|driving license|driver’s license', 'سيارة خاصة|own car', 'بكالوريوس|bachelor|BSc|BA', 'ماجستير|master|MSc|MBA', 'دبلوم|diploma', 'ثانوية|high school', 'SOCPA|زمالة الهيئة السعودية للمراجعين والمحاسبين', 'PMP', 'قيادة فريق|إدارة فريق|قدت فريق|team leader|leading a team|led a team', 'الرياض|Riyadh', 'جدة|Jeddah', 'الدمام|Dammam', 'الخبر|Khobar', 'مكة|Makkah|Mecca', 'المدينة المنورة|Madinah|Medina', 'أبها|Abha', 'تبوك|Tabuk', 'القصيم|بريدة|Qassim|Buraidah'].map(function (s) { return s.split('|'); });
+  function also(word) { var k = keys(word).join(' '), hit = SAME.filter(function (g) { return g.some(function (w) { return keys(w).join(' ') === k; }); })[0]; return hit ? hit.filter(function (w) { return keys(w).join(' ') !== k; }) : []; }
+  var TOWN = /^(?:الرياض|جده|الدمام|الخبر|مكه|المدينه المنوره|ابها|تبوك|القصيم|بريده|الطايف|حايل|جازان|نجران|الجبيل|ينبع|الاحساء|riyadh|jeddah|dammam|khobar|makkah|mecca|madinah|medina|abha|tabuk|buraidah|taif|hail|jazan|najran|jubail|yanbu)$/;
+  /** Words about who a person is, not what they can do: they can't be made a need. */
+  function barred(text) { return /(?:^| )(?:ال)?(?:جنس|جنسيه|جنسيات|عمر|سن|ذكر|ذكور|انثي|اناث|رجل|رجال|نساء|امراه|بنت|بنات|شاب|شباب|اعزب|عزباء|متزوج|متزوجه|ديانه|مسلم|مسلمه|مسيحي|مسيحيه|قبيله|حامل|مظهر|جميله|وسيم|age|aged|young|male|female|man|woman|men|women|gender|single|married|nationality|religion|muslim|christian|pregnant|good looking|race)(?: |$)/.test(' ' + norm(text).replace(/[^a-z\u0621-\u064a]+/g, ' ') + ' '); }
+  /** The same person sent twice: one mail or one mobile in two files. */
+  function twins(list) { var seen = {}, out = []; list.forEach(function (c, i) { var mine = {}; (c.cv ? c.cv.mails.concat(c.cv.tels) : []).forEach(function (k) { if (seen[k] !== undefined && seen[k] !== i && !mine[seen[k]]) { mine[seen[k]] = 1; out.push([seen[k], i]); } else if (seen[k] === undefined) seen[k] = i; }); }); return out; }
+  /** A line as it may be shown before the shortlist: the name, the ways to reach the person and what is private about them are covered. */
+  function cover(cv, i, hid) {
+    var l = cv.lines[i], t = l.t; if (i === cv.who || PRIVATE.test(norm(t))) return hid; return t.replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, hid).replace(/(?:\+|00)?[\d٠-٩][\d٠-٩ ()-]{7,16}[\d٠-٩]/g, function (m) { return m.replace(/\D/g, '').length >= 9 || m.replace(/[^٠-٩]/g, '').length >= 9 ? hid : m; });
+  }
+  var api = { city: function (t) { return TOWN.test(norm(t).trim()); }, norm: norm, holds: holds, spans: spans, open: open, look: look, worth: worth, months: months, also: also, barred: barred, twins: twins, cover: cover, bullet: function (t) { return t.replace(MARK, ''); } };
+  root.HireFind = api; if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);

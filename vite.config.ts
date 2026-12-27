@@ -28,6 +28,10 @@ function copyOcrAssets(): Plugin {
       if (!existsSync(engData)) throw new Error("eng.traineddata.gz is missing from @tesseract.js-data/eng");
       copyFileSync(engData, path.join(out, "lang", "eng.traineddata.gz"));
       copyFileSync(pdfWorker, path.join(out, "pdf.worker.min.mjs"));
+      // the Recruitment Assistant is a page of its own and brings pdf.js in only when someone drops a PDF; the legacy build also runs on older phones
+      const legacy = path.join(path.dirname(require.resolve("pdfjs-dist/package.json")), "legacy", "build"), reader = path.resolve(import.meta.dirname, "client", "public", "tools", "recruitment-assistant", "vendor");
+      mkdirSync(reader, { recursive: true });
+      for (const file of ["pdf.min.mjs", "pdf.worker.min.mjs"]) copyFileSync(path.join(legacy, file), path.join(reader, file));
     },
   };
 }
