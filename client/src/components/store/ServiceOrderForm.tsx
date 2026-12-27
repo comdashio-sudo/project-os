@@ -65,7 +65,8 @@ export function ServiceOrderForm({ sample = false, service, onService, speed, on
       <h2 className="sl-lead-title" role="status">{free ? t.sampleDone : soon ? t.soonDone : t.done}</h2>
       <LeadNumber answer={lead.data} />
       <p className="sv-done-reply">{free ? (lead.data?.mailed ? t.sampleNow : t.sampleReply) : soon ? t.soonReply : t.reply}</p>
-      {summary ? <p className="sv-chosen"><small>{t.yours}</small>{summary}</p> : null}
+      {/* as in their mail: no price and no days for a service under its final check, since we have yet to write them */}
+      {summary ? <p className="sv-chosen"><small>{t.yours}</small>{checking && chosen ? <><b>{chosen.name[language]}</b><span data-under-check="">{words.check}</span></> : summary}</p> : null}
       {soon ? null : <><h3>{t.next}</h3><ol className="sv-next">{(free ? t.sampleSteps : checking ? [words.checkLine] : t.steps).map(step => <li key={step}>{step}</li>)}</ol></>}
       <p className="sl-fine">{free ? t.sampleNote : soon ? t.soonNote : checking ? null : t.nothing}</p>
       <div className="sl-ctas">{tiktok}</div>
