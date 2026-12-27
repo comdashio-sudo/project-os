@@ -10,6 +10,7 @@ import { appRouter } from "./routers";
 import { sendServiceOrderPaidNotice, sendStoreReceipt } from "./storeInvoices";
 import { saudiIbanValid } from "./storeServiceOrders";
 import { isTestDatabaseUrl } from "./testing/testDatabase";
+import { STORE_SERVICES } from "@shared/storeServices";
 
 // A done-for-you service paid by card (owner, 2026-12-25 00:18: «اعتمد الدفع الإلكتروني الفوري عبر Moyasar، وليس التحويل البنكي»): the store owner fixes the
 // agreed order on the server, the buyer pays exactly its amount in their own account, and the verified webhook turns it paid, with its tax invoice. Through
@@ -97,6 +98,37 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("a service or
     expect(await code(create("admin", { scope: "short" }))).not.toBe("no error");
     const logged = await one<{ n: number }>(sql`SELECT count(*)::int AS n FROM store_admin_log WHERE entity = 'service_order' AND entity_id = ${normal.orderId} AND action = 'create' AND actor_user_id = ${ids.admin}`);
     expect(Number(logged?.n)).toBe(1);
+  });
+
+  it("drizzle/0091: every service the pages sell has its row, at the approved price, so a transfer order can be fixed for it (owner, 2026-12-27 «تحويل الان»)", async () => {
+    // the services sold first: documents to Excel 199, the Excel dashboard 839, an Apps Script task 419, one video ad 99 with VAT
+    expect((await create("admin", { sku: "DOCS_TO_EXCEL_100" })).totalHalalas).toBe(22885);
+    expect((await create("admin", { sku: "EXCEL_DASHBOARD" })).netHalalas).toBe(83900);
+    expect((await create("admin", { sku: "APPS_SCRIPT_TASK" })).netHalalas).toBe(41900);
+    expect((await create("admin", { sku: "VIDEO_AD_ONE" })).totalHalalas).toBe(9900);
+    expect((await create("admin", { sku: "VIDEO_AD_THREE" })).totalHalalas).toBe(24900);
+    // every approved service of shared/storeServices.ts has a 'service' row whose price is the page's price
+    for (const service of STORE_SERVICES) {
+      const row = await one<{ unit: string; amount: number | null }>(sql`SELECT unit, amount_halalas AS amount FROM store_prices WHERE sku = ${service.id}`);
+      expect([service.id, row?.unit]).toEqual([service.id, "service"]);
+      if (!service.priced) expect([service.id, row?.amount]).toEqual([service.id, service.halalas]);
+    }
+  });
+
+  it("a one-price service (FLAT_PRICES) has no urgent speed, and its order totals exactly the approved figure: 79 is 68.70 + 10.30, not 79.01", async () => {
+    expect(await code(create("admin", { sku: "VIDEO_AD_ONE", speed: "urgent" }))).toBe("PROJECT_OS_SERVICE_NO_URGENT");
+    expect(await code(create("admin", { sku: "VIDEO_AD_THREE", speed: "urgent" }))).toBe("PROJECT_OS_SERVICE_NO_URGENT");
+    // a service of 79 with VAT has no row in 0091 (its sale is closed); this test gives it one at flatBefore, as a later migration would
+    const db = await getDb();
+    await db!.execute(sql`INSERT INTO store_prices (sku, name_ar, name_en, unit, amount_halalas, tools, sort_order) VALUES ('CV_ONE_LANGUAGE', 'سيرة ذاتية بلغة واحدة', 'CV in one language', 'service', 6870, ARRAY[]::text[], 900) ON CONFLICT (sku) DO NOTHING`);
+    const cv = await create("admin", { sku: "CV_ONE_LANGUAGE" });
+    expect([cv.netHalalas, cv.vatHalalas, cv.totalHalalas]).toEqual([6870, 1030, 7900]);
+    // a price the owner changes in the admin is not the approved figure, and its VAT is rounded from the net as everywhere else
+    await db!.execute(sql`UPDATE store_prices SET amount_halalas = 7000 WHERE sku = 'CV_ONE_LANGUAGE'`);
+    const changed = await create("admin", { sku: "CV_ONE_LANGUAGE" });
+    expect([changed.netHalalas, changed.vatHalalas, changed.totalHalalas]).toEqual([7000, 1050, 8050]);
+    await db!.execute(sql`DELETE FROM store_service_orders WHERE sku = 'CV_ONE_LANGUAGE'`);
+    await db!.execute(sql`DELETE FROM store_prices WHERE sku = 'CV_ONE_LANGUAGE'`);
   });
 
   it("the buyer sees their own order only, and pays exactly its amount; the webhook turns it paid with its invoice, opens no tool, and a repeated notice records nothing", async () => {
