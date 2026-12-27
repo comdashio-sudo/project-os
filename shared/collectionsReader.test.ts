@@ -239,3 +239,23 @@ describe("who the customers are: from every line, paid or not, and from the reco
     expect(list(two([...base, ",Sample Rana,INV-3,2026-11-10,450,Jeddah"], { 3: { whose: { 0: "r2" } } }))[2]).toBe("samplerana#r2#jeddah 450");
   });
 });
+
+// Found on 2026-12-27: two customers whose names differ by a mark alone were read as one, without a question. Made-up names only.
+describe("names that differ by a mark", () => {
+  const read = (names: string[], same: any = {}) => R.read(R.delimited(["Customer,Invoice,Due Date,Balance", ...names.map((n, i) => `${n},INV-${i + 1},2026-11-${10 + i},${100 * (i + 1)}`)].join("\n")), { owe: { col: 3, minus: -1 }, cur: "SAR", same }, "2026-12-27");
+  const keys = (names: string[]) => new Set(names.map(n => R.keyOf(n))).size;
+  it("«1.5» and «15», C and C++ stay two and are asked about; yes joins them, no keeps them apart", () => {
+    for (const [a, b] of [["مؤسسة النور 1.5", "مؤسسة النور 15"], ["C", "C++"], ["مؤسسة النور 3/4", "مؤسسة النور 34"], ["A & B Trading", "A B Trading"], ["Sigma 1 5", "Sigma 15"]]) {
+      const r = read([a, b]), pairs = r.questions.filter((q: any) => q.id === "same").flatMap((q: any) => q.pairs); expect([r.ready, pairs.map((p: any) => [p.a, p.b])], a).toEqual([false, [[a, b]]]);
+      const no = read([a, b], { [pairs[0].id]: false }), yes = read([a, b], { [pairs[0].id]: true }); expect([no.ready, new Set(no.items.map((i: any) => i.key)).size], a).toEqual([true, 2]); expect([yes.ready, new Set(yes.items.map((i: any) => i.key)).size], a).toEqual([true, 1]);
+    }
+  });
+  it("names in another script are never one customer because their key came out empty, and a dash is no name", () => {
+    const r = read(["李明", "王芳", "李明"]); expect(r.ready).toBe(true); expect(r.items.map((i: any) => i.key === r.items[0].key)).toEqual([true, false, true]); expect(r.items.every((i: any) => i.key)).toBe(true);
+    const blank = (l: string[]) => { const x = read(l); return [x.ready, x.questions.map((q: any) => q.id), x.problems.map((p: any) => [p.row, p.code])]; };
+    expect(blank(["-", "؟", "Sample Rana"])).toEqual(blank(["", "", "Sample Rana"])); expect(blank(["-", "؟", "Sample Rana"])).toEqual([false, [], [[1, "noname"], [2, "noname"]]]); expect(blank(["Sample Rana", "-"])).toEqual(blank(["Sample Rana", ""]));
+  });
+  it("ordinary spelling is still one customer: spaces, dots, hyphens, brackets, letter forms, Arabic digits", () => {
+    for (const l of [["مؤسسة النور-1", "مؤسسة النور 1", "مؤسسه النور (١)", "مؤسسة النور #1"], ["شركة الأمل", "شركه الامل", "شركة  الأمل."], ["Al-Noor Est.", "al noor est", "AL NOOR EST"], ["A.B.C. Trading", "ABC Trading"], ["Sigma™ Ltd", "Sigma Ltd"], ["Branch 1–5", "Branch 1-5"]]) { expect(keys(l), l[0]).toBe(1); expect(read(l).ready, l[0]).toBe(true); }
+  });
+});
