@@ -127,6 +127,7 @@ const has = (heard: Heard, word: string) => {
 const bareArticle = (word: string) => word.replace(/^ال(?=[\u0600-\u06FF]{3})/, "");
 const folded = (words: readonly string[] = []) => Array.from(new Set(words.map(fold))).filter(Boolean);
 const PARENTS: readonly (readonly [string, NeedId])[] = [["SMALL_AUTOMATION", "automation"], ["APPS_SCRIPT_TASK", "automation"], ["DIGITAL_FORMS", "docs"], ["DIGITAL_FORMS", "automation"], ["POWER_BI_ONE_PAGE", "dashboard"], ["EXCEL_DASHBOARD", "dashboard"], ["SCHEDULE_CHECK", "schedule"], ["P6_MONTHLY_UPDATE", "schedule"]];
+const NAMED_BUILDS = ["POWER_BI_ONE_PAGE", "EXCEL_DASHBOARD", "APPSHEET_APP"];
 const READY = TOPICS.map(topic => ({ to: topic.to, words: [[3, folded(topic.names)], [2, folded(topic.belongs)], [1, folded(topic.leans)]] as const }));
 const READY_ANSWERS = ANSWERS.map(answer => ({ id: answer.id, words: folded(answer.words) }));
 const READY_URGENT = folded(URGENT);
@@ -143,6 +144,8 @@ export function understand(text: string): Understanding {
   const answer = READY_ANSWERS.find(({ words }) => words.some(word => has(heard, word)))?.id ?? null;
   // a service the words name exactly stands before the need it belongs to («match the till and the bank» is one service, not «automation» in general)
   for (const [exact, wide] of PARENTS) { const child = scored.find(hit => sameTarget(hit.to, service(exact))), parent = scored.findIndex(hit => sameTarget(hit.to, need(wide))); if (child && child.score >= 3 && parent >= 0) scored.splice(parent, 1); }
+  // «a Power BI dashboard for my stock»: the thing to build is named, and the stock is only what it shows, so a tool of the store is not what they asked for
+  if (scored.some(hit => hit.score >= 3 && NAMED_BUILDS.some(id => sameTarget(hit.to, service(id))))) for (let at = scored.length - 1; at >= 0; at--) if (scored[at].to.kind === "tool") scored.splice(at, 1);
   const best = Math.max(0, ...scored.map(hit => hit.score));
   const targets = scored.filter(hit => hit.score >= Math.max(2, best - 1)).slice(0, 3).map(hit => hit.to);
   // the words of a question about us («is this a real person or an automatic reply?») are not an order for a bot

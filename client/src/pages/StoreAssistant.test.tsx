@@ -98,7 +98,7 @@ describe("the store's automatic sales assistant (owner, 2026-12-26)", () => {
   it.each(([
     ["كم سعر جدول بريمافيرا P6 لمشروع فيلا؟", ["build", "300", "plain"], "P6_SMALL"], ["ابي مراجعة الجدول الزمني قبل ما اقدمه للاستشاري", [], "SCHEDULE_CHECK"],
     ["ابي تحليل التأخير للمشروع وتقرير تقدم", ["300"], "P6_MONTHLY_UPDATE"], ["لوحة power bi صفحة وحدة للمبيعات كم", ["view-1", "one"], "POWER_BI_ONE_PAGE"],
-    ["ابي داشبورد باور بي اي خمس صفحات", ["view-5", "one"], "POWER_BI"], ["تحليل القيمة المكتسبة EVM للمشروع جاهز؟", [], "EARNED_VALUE"],
+    ["ابي لوحة power bi فيها ٤ صفحات للمشتريات والمخزون", ["one"], "POWER_BI"], ["ابي داشبورد باور بي اي خمس صفحات", ["view-5", "one"], "POWER_BI"], ["تحليل القيمة المكتسبة EVM للمشروع جاهز؟", [], "EARNED_VALUE"],
     ["ابي برنامج زمني ومنهجية لمناقصة", [], "TENDER_PROGRAMME"], ["جدول P6 فيه 800 نشاط بالموارد والتكلفة", ["build", "1000", "loaded"], "P6_MEDIUM"],
     ["I need a one page Power BI dashboard, how much?", ["view-1", "one"], "POWER_BI_ONE_PAGE"], ["Primavera P6 baseline schedule, about 250 activities, price?", ["build", "plain"], "P6_SMALL"],
     ["Earned value analysis for my project, is it available?", [], "EARNED_VALUE"],

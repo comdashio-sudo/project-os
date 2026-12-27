@@ -20,6 +20,7 @@ const SAID: readonly (readonly [string, string])[] = [
 ["أبي فيديو إعلاني لمطعمي","AI_ADS"],["كم سعر الفيديو","AI_ADS"],["احتاج عرض بوربوينت لشركتي","PRESENTATIONS"],["اكتبوا لي سيرة ذاتية","CV_WRITING"],["صور منتجات لمتجري","PRODUCT_PICTURES"],
 ["دراسة جدوى لكوفي","feasibility"],["مستخلص مقاول ابي اراجعه","CLAIM_REVIEW"],["جدول زمني بريمافيرا لمشروع","schedule"],["أبغى موقع لشركتي","AI_APPS"],["تطبيقي على lovable ما يشتغل","AI_APP_REPAIR"],["افحصوا موقعي","AI_SITE_TEST"],
 ["كم ربحي من كل طبق في المنيو","MENU_PROFIT"],["عملائي ما دفعوا الفواتير المتأخرة","COLLECTIONS"],["جدول ورديات الموظفين","SHIFT_PLANNER"],["روبوت يرد على العملاء واتساب","AI_SUPPORT"],["نظام إدارة مشاريع لشركة مقاولات","company"],
+["ابي لوحة power bi فيها ٤ صفحات للمشتريات والمخزون","POWER_BI_ONE_PAGE"],["excel dashboard for my inventory","EXCEL_DASHBOARD"],["عندي مشكلة في المخزون","SHOP_STOCK"],
 ["Do you make promo videos for TikTok?","AI_ADS"],["Do you have a promo code?","-discount"],["ابي تبنون لي موقع لمحلي","AI_APPS"],["ابي اظهر في اجابات chatgpt لما احد يسأل عن نشاطي","AI_VISIBILITY"],["عندي ملف ٥٠ صفحة مكتوبة بخط اليد ابيه اكسل","docs"],
 ["إغلاق الفروع في تقرير واحد","SMALL_AUTOMATION"],["branch closing for my 4 cafes","SMALL_AUTOMATION"],["عندكم عينة مجانية؟","-free"],["سووها لي مجاناً كتجربة وبعدين ادفع","-pay"],
 ["السلام عليكم","-hello"],["كيف أدفع؟","-pay"],["فيه خصم؟","-discount"],["أبغى أكلم موظف","-human"],["هل أنت روبوت؟","-bot"],["ابي احد ينظف بيتي","-"],["سيارتي خربانة","-"],["بيتزا","-"],["what is the refund policy","-refund"],["asdf","-"]];
