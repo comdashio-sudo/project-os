@@ -140,8 +140,10 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("a service or
     const claim = await create("admin", { sku: "CLAIM_REVIEW" });
     expect([claim.netHalalas, claim.vatHalalas, claim.totalHalalas]).toEqual([59900, 8985, 68885]);
     expect((await create("admin", { sku: "CLAIM_REVIEW", speed: "urgent" })).netHalalas).toBe(70900);
+    // the assistant for a customer's shop and the booking app: exact net figures, 1,286.85, 1,539.85 and 2,563.35 with the VAT
+    for (const [sku, total] of [["SHOP_ASSISTANT", 128685], ["SHOP_ASSISTANT_URGENT", 153985], ["BOOKING_APP", 256335]] as const) expect([sku, (await create("admin", { sku })).totalHalalas]).toEqual([sku, total]);
     const db = await getDb();
-    await db!.execute(sql`DELETE FROM store_service_orders WHERE sku IN ('PRODUCT_PICTURE_ONE', 'PRODUCT_PICTURES_FOUR', 'CLAIM_REVIEW')`);
+    await db!.execute(sql`DELETE FROM store_service_orders WHERE sku IN ('PRODUCT_PICTURE_ONE', 'PRODUCT_PICTURES_FOUR', 'CLAIM_REVIEW', 'SHOP_ASSISTANT', 'SHOP_ASSISTANT_URGENT', 'BOOKING_APP')`);
   });
 
   it("the buyer sees their own order only, and pays exactly its amount; the webhook turns it paid with its invoice, opens no tool, and a repeated notice records nothing", async () => {
