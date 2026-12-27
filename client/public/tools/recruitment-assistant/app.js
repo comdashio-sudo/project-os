@@ -15,7 +15,7 @@ DK.init(P, D);
 if (OPEN) document.documentElement.setAttribute('data-free', '');
 
 const HUE = ['#B9A6FF', '#7FE0D6', '#7CC8FF', '#FFC98A', '#FF9EB8', '#C8E6A0', '#F3B0FF', '#9FD0C0'], NOWM = () => { const d = new Date(); return d.getFullYear() * 12 + d.getMonth(); };
-let shut = true, ex = true, job, files, on = null, openNeed = null, err = '', own = null, busy = null;
+let why = false, shut = true, ex = true, job, files, on = null, openNeed = null, err = '', own = null, busy = null;
 const now = () => ex ? X.now : NOWM(), need = (id) => job.needs.find((n) => n.id === id), who = (f) => L('المتقدم ', 'Applicant ') + f.no;
 const setFiles = (l) => { files = l.map((f, i) => Object.assign({ id: 'f' + String(i + 1).padStart(3, '0'), no: 0, pick: {}, shown: false }, f)); let k = 0; files.forEach((f) => { if (f.lines) { f.no = ++k; f.cv = F.open(f.lines, now()); } }); };
 function useExample() { ex = true; job = X.job(en()); setFiles(X.files(en())); on = null; openNeed = null; err = ''; shut = true; }
@@ -42,6 +42,13 @@ function order() {
   return { rows: E.rank(J, people), all, sturdy: people.length > 1 ? E.sturdy(J, people) : null };
 }
 
+/** How many needs the CV states, then what is short, what waits for the person's eye and what the person decided. */
+function tally(o) {
+  const l = job.needs.map((n) => o[n.id]), c = (k) => l.filter((x) => x.state === k && !x.own).length, all = l.length, w = c('found'), out = [L(w + ' من ' + all + (all > 2 && all < 11 ? ' شروط مكتوبة' : ' مكتوب'), w + ' of ' + all + ' needs written')], mine = l.filter((x) => x.own).length;
+  if (c('less')) out.push(L(plural(c('less'), 'شرط أقل من المطلوب', 'شرطان أقل من المطلوب', 'أقل من المطلوب', 'أقل من المطلوب'), c('less') + ' less than wanted')); if (c('unclear')) out.push(L(plural(c('unclear'), 'شرط يحتاج نظرك', 'شرطان يحتاجان نظرك', 'تحتاج نظرك', 'تحتاج نظرك'), c('unclear') + ' to look at')); if (mine) out.push(L('قرارك في ' + mine, mine + ' decided by you'));
+  return out.join(L('، ', ', '));
+}
+
 /* ---------- drawing ---------- */
 const DOWN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>', lock = OPEN ? '' : ' lock';
 function drawSide() {
@@ -60,7 +67,7 @@ const quote = (f, i, n) => { const l = f.cv.lines[i], t = F.cover(f.cv, i, L('[�
 const lineNo = (f, i) => { const p = f.cv.lines[i].page; return f.cv.lines.filter((l, k) => l.page === p && k <= i).length; };
 function evidence(f, n, o) {
   const say = (f.pick[n.id] || {}).say, fine = !say && (o.state === 'found' || o.state === 'less');
-  let h = '<div data-need="' + n.id + '" class="' + (o.state === 'unclear' ? 'unclear-l' : '') + '"><h3>' + esc(n.name) + '<span class="st ' + o.state + '">' + esc(st(o)) + '</span>' + (fine ? '<button type="button" class="fix" data-do="no">' + esc(L('السطر لا يعني ذلك', 'The line doesn’t mean that')) + '</button>' : '') + '</h3>';
+  let h = '<div data-need="' + n.id + '" class="' + (o.state === 'unclear' ? 'unclear-l' : '') + '"><h3>' + esc(n.name) + '<span class="st ' + o.state + '">' + esc(st(o)) + '</span>' + (fine ? '<button type="button" class="fix" data-do="no">' + esc(L('هذا السطر خطأ؟', 'Is this line wrong?')) + '</button>' : '') + '</h3>';
   if (n.kind === 'years') {
     const used = o.rows.filter((r) => r.counts), free = o.rows.filter((r) => !r.counts), a = o.months[0], b = o.months[1];
     if (used.length) h += '<p><b>' + esc(a === b ? time(a) : L('بين ' + time(a).replace('سنتان', 'سنتين').replace('شهران', 'شهرين') + ' و' + time(b).replace('سنتان', 'سنتين').replace('شهران', 'شهرين'), 'Between ' + time(a) + ' and ' + time(b))) + '</b>' + esc(L(' بحسب تواريخ وظائفه، والمطلوب ' + wantText(n) + '.', ' by the dates of their jobs; ' + wantText(n) + ' wanted.') + (a === b ? '' : L(' السيرة تذكر السنوات بلا أشهر.', ' The CV gives years without months.'))) + '</p>';
@@ -85,11 +92,11 @@ function drawMain() {
     const top = r[0], name = (x) => who(files.find((f) => f.id === x.id)), full = Math.round(top.score * 100), say = z.sturdy; let s = '';
     if (r.length > 1 && !top.stop.length) s = say.holds ? L('الترتيب ثابت: تغيير أهمية أي شرط بدرجة لا يغيّر الأول.', 'The order is steady: moving any weight by one doesn’t change who is first.') : L('الأول متقارب مع غيره، ويتغيّر إن غيّرت أهمية ', 'It is close: the first changes if you change the weight of ') + say.moves.map((x) => need(x.need).name).filter((x, i, a) => a.indexOf(x) === i).join(L('، ', ', ')) + L('. قابل أكثر من واحد.', '. Meet more than one.');
     const same = r.filter((x) => Math.abs(x.score - top.score) < 1e-9 && !x.stop.length).length;
-    h += '<section class="card" style="margin-bottom:12px"><p class="verdict">' + esc(top.stop.length ? L('لا أحد يحقق كل الشروط اللازمة', 'Nobody meets every must') : r.length === 1 ? L('السير المقروءة: واحدة', 'One CV read') : same > 1 ? L(plural(same, '', 'اثنان متساويان', 'متساوون', 'متساوياً') + ' في الأعلى بحسب سيرهم', same + ' are level at the top by what their CVs say') : L('الأقرب بحسب سيرته: ', 'Closest by what the CV says: ') + name(top)) + '<small>' + esc(s) + '</small></p></section>';
+    h += '<section class="card" style="margin-bottom:12px"><p class="verdict">' + esc(top.stop.length ? L('لا أحد يحقق كل الشروط اللازمة', 'Nobody meets every must') : r.length === 1 ? L('السير المقروءة: واحدة', 'One CV read') : same > 1 ? L(plural(same, '', 'اثنان متساويان', 'متساوون', 'متساوياً') + ' في الأعلى بحسب سيرهم', same + ' are level at the top by what their CVs say') : L('الأقرب بحسب سيرته: ', 'Closest by what the CV says: ') + name(top)) + '</p>' + (s ? '<details class="why"' + (why ? ' open' : '') + '><summary>' + esc(L('لماذا هذا الترتيب؟', 'Why this order?')) + '</summary><p>' + esc(L('الشرط الأهم عندك يزن أكثر، فلا يكفي عدد الشروط وحده. ', 'A need that matters more to you weighs more, so the number of needs alone doesn’t decide. ') + s) + '</p></details>' : '') + '</section>';
     h += '<div class="key">' + ['found', 'less', 'unclear', 'none'].map((k) => '<span class="pips"><i class="' + k + '"></i>' + esc(k === 'none' ? L('غير مكتوب', 'Not written') : L(ST[k][0], ST[k][1])) + '</span>').join('') + '</div><div id="list">';
     r.forEach((x, i) => {
-      const f = files.find((y) => y.id === x.id), o = z.all[x.id], open = on === x.id, eye = job.needs.filter((n) => o[n.id].state === 'unclear').length;
-      h += '<article class="ap" data-f="' + x.id + '"' + (open ? ' data-on' : '') + (x.stop.length ? ' data-low' : '') + '><button type="button" data-do="open" aria-expanded="' + open + '"><span class="no">' + (i + 1) + '</span><span class="nm"><b>' + (f.shown && f.cv.who >= 0 ? '<bdi>' + esc(f.cv.lines[f.cv.who].t) + '</bdi>' : esc(who(f))) + '</b><small>' + esc(x.stop.length ? L('دون شرط لازم: ', 'Below a must: ') + x.stop.map((k) => need(k).name).join(L('، ', ', ')) : L('سيرته تغطي ' + DK.pct(x.score) + ' من الأهمية', 'The CV covers ' + DK.pct(x.score) + ' of what matters') + (eye ? L('، ' + plural(eye, 'وشرط يحتاج نظرك', 'وشرطان يحتاجان نظرك', 'شروط تحتاج نظرك', 'شرطاً يحتاج نظرك'), ', ' + eye + ' to look at') : '')) + '</small></span><span class="pips">' + job.needs.map((n) => '<i class="' + o[n.id].state + '" title="' + esc(n.name + ': ' + st(o[n.id])) + '"></i>').join('') + '</span></button>'
+      const f = files.find((y) => y.id === x.id), o = z.all[x.id], open = on === x.id;
+      h += '<article class="ap" data-f="' + x.id + '"' + (open ? ' data-on' : '') + (x.stop.length ? ' data-low' : '') + '><button type="button" data-do="open" aria-expanded="' + open + '"><span class="no">' + (i + 1) + '</span><span class="nm"><b>' + (f.shown && f.cv.who >= 0 ? '<bdi>' + esc(f.cv.lines[f.cv.who].t) + '</bdi>' : esc(who(f))) + '</b><small>' + esc(x.stop.length ? L('دون شرط لازم: ', 'Below a must: ') + x.stop.map((k) => need(k).name).join(L('، ', ', ')) : tally(o)) + '</small></span><span class="pips">' + job.needs.map((n) => '<i class="' + o[n.id].state + '" title="' + esc(n.name + ': ' + st(o[n.id])) + '"></i>').join('') + '</span></button>'
         + (open ? '<div class="ev">' + job.needs.map((n) => evidence(f, n, o[n.id])).join('') + '<div class="row"><button type="button" class="sm" data-do="see" data-k="-1">' + esc(L('اقرأ السيرة كلها', 'Read the whole CV')) + '</button><button type="button" class="ghost sm" data-do="name">' + esc(f.shown ? L('أخفِ الاسم', 'Hide the name') : L('أظهر الاسم والتواصل', 'Show the name and contact')) + '</button></div></div>' : '') + '</article>';
     });
     h += '</div>';
@@ -130,7 +137,7 @@ document.addEventListener('click', (e) => {
 const addWord = (n, w) => { w = w.trim(); if (w && F.barred(w)) err = L('هذه الكلمة عن من يكون الشخص، لا عما يستطيعه.', 'This word is about who a person is, not what they can do.'); else if (w && !n.words.some((x) => F.norm(x) === F.norm(w))) n.words.push(w); };
 document.addEventListener('change', (e) => { const t = e.target; if (t.dataset.must) { need(t.dataset.must).must = t.checked; openNeed = t.dataset.must; draw(); } else if (t.id === 'jobT' && !t.readOnly) job.title = t.value.trim(); });
 document.addEventListener('keydown', (e) => { if (e.key !== 'Enter' || e.target.readOnly) return; if (e.target.id === 'newNeed') { addNeed(e.target.value); draw(); const i = $('#newNeed'); if (i) i.focus(); } else if (e.target.dataset && e.target.dataset.word) { const n = need(e.target.dataset.word); addWord(n, e.target.value); openNeed = n.id; draw(); $('[data-word="' + n.id + '"]').focus(); } });
-document.addEventListener('toggle', (e) => { if (e.target.matches && e.target.matches('details.need')) { if (e.target.open) { openNeed = e.target.dataset.need; document.querySelectorAll('details.need[open]').forEach((x) => { if (x !== e.target) x.open = false; }); } else if (openNeed === e.target.dataset.need) openNeed = null; } }, true);
+document.addEventListener('toggle', (e) => { if (e.target.matches && e.target.matches('details.why')) why = e.target.open; if (e.target.matches && e.target.matches('details.need')) { if (e.target.open) { openNeed = e.target.dataset.need; document.querySelectorAll('details.need[open]').forEach((x) => { if (x !== e.target) x.open = false; }); } else if (openNeed === e.target.dataset.need) openNeed = null; } }, true);
 $('#dlgX').addEventListener('click', () => $('#dlg').close()); $('#dlg').addEventListener('click', (e) => { if (e.target === $('#dlg')) $('#dlg').close(); });
 
 /* ---------- the person's own CVs ---------- */
