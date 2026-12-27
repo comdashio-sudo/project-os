@@ -175,6 +175,8 @@ export const REQUIRED_SCHEMA = [
   { migration: "0089_store_moyasar", kind: "table", table: "store_transfer_account" },
   { migration: "0089_store_moyasar", kind: "column", table: "store_payment_intents", column: "service_order_id" },
   { migration: "0089_store_moyasar", kind: "check-allows", table: "store_admin_log", column: "store_admin_log_entity_check", value: "service_order" },
+  // 0090 changes rows only (past entered daily reports become sent); the code runs the same before and after it, so only its table is asked for
+  { migration: "0090_daily_reports_sent", kind: "table", table: "site_daily_reports" },
   // 0012 takes UPDATE on the immutable columns away from the application role: applied when the role (the one running this query) can no longer update tenant_id
   { migration: "0012_wo20_column_level_update", kind: "immutable-column-locked", table: "projects", column: "tenant_id" },
 ] as const;

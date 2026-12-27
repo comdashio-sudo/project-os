@@ -63,9 +63,9 @@ const text = {
     trade: "المهنة", machine: "المعدة", count: "العدد", hours: "الساعات", unit: "رقم الوحدة", activity: "النشاط", pickActivity: "اختر النشاط", status: "الحالة بعد العمل", notes: "ملاحظات", remove: "حذف",
     unitUnknown: "لا وحدة بهذا الرقم في المشروع", forActivity: "لهذا النشاط (اختياري)", doneQuantity: "الكمية المنفذة (اختياري)", machineHours: "ساعات التشغيل", none: "بلا نشاط",
     inProgress: "قيد التنفيذ", underReview: "قيد المراجعة", complete: "مكتمل", pickStatus: "اختر الحالة (اختياري)", workText: "وصف العمل", workTextHint: "نص العمل كما كُتب، أو اختر فيلا ونشاطها أدناه.", details: "تفاصيل وملاحظات",
-    save: "حفظ المسودة", saving: "جارٍ الحفظ…", saved: "حُفظت المسودة", submit: "إرسال للاعتماد", submitting: "جارٍ الإرسال…", submitted: "أُرسل التقرير للاعتماد", send: "إرسال التقرير", sentFinal: "أُرسل التقرير وأصبح نهائيًا: دخل الأسبوعي والشهري.", sentApplied: "خلايا تقدم حُدِّثت:", sentHeld: "خلايا لم تُحدَّث لأن فحصها لم يُقبل:",
-    photos: "الصور", takePhoto: "التقاط صورة", photoNeedsSave: "احفظ المسودة أولًا ثم أضف الصور.", photoAdded: "أُضيفت الصورة", noPhotos: "لا صور بعد.", uploading: "جارٍ الرفع…",
-    recent: "تقارير حديثة", noReports: "لا تقارير بعد.", open: "فتح", edit: "تعديل", view: "عرض", draft: "مسودة", pending: "بانتظار الاعتماد", approved: "معتمد", rejected: "أُعيد للتعديل",
+    save: "حفظ", saving: "جارٍ الحفظ…", saved: "حُفظ التقرير", submit: "إرسال للاعتماد", submitting: "جارٍ الإرسال…", submitted: "أُرسل التقرير للاعتماد", send: "إرسال التقرير", sentFinal: "أُرسل التقرير وأصبح نهائيًا: دخل الأسبوعي والشهري.", sentApplied: "خلايا تقدم حُدِّثت:", sentHeld: "خلايا لم تُحدَّث لأن فحصها لم يُقبل:",
+    photos: "الصور", takePhoto: "التقاط صورة", photoNeedsSave: "احفظ التقرير أولًا ثم أضف الصور.", photoAdded: "أُضيفت الصورة", noPhotos: "لا صور بعد.", uploading: "جارٍ الرفع…",
+    recent: "تقارير حديثة", noReports: "لا تقارير بعد.", open: "فتح", edit: "تعديل", view: "عرض", draft: "مُدخل", pending: "مُرسل، بانتظار الاعتماد", approved: "معتمد", rejected: "أُعيد للتعديل",
     rejectedNote: "سبب الإعادة", locked: "هذا التقرير مُرسَل أو معتمد ولا يُعدَّل.", newReport: "تقرير جديد",
     review: "اعتماد التقارير", reviewHint: "تقارير بانتظار اعتمادك.", nothingToReview: "لا تقارير بانتظار الاعتماد.", preview: "ماذا سيتحرك؟", approve: "اعتماد", reject: "إعادة للتعديل", reason: "السبب (إلزامي)",
     willMove: "ستتحرك هذه الخلايا", willSkip: "لن تتحرك (الخلية متقدمة أصلًا)", blocked: "تنبيه الجودة: لا فحص مقبول لهذه الخلايا", qcHeld: "لا استلام QC لهذه الفلل والأنشطة، فلا تُكمَّل:", leaveNotAccepted: "اعتماد التقرير دون تحريك هذه الفلل", noMoves: "لا خلايا ستتحرك.", approvedDone: "اعتُمد التقرير وتحرك التقدم", rejectedDone: "أُعيد التقرير لكاتبه",
@@ -81,9 +81,9 @@ const text = {
     trade: "Trade", machine: "Equipment", count: "Count", hours: "Hours", unit: "Unit number", activity: "Activity", pickActivity: "Pick the activity", status: "Status after the work", notes: "Notes", remove: "Remove",
     unitUnknown: "No unit with that number in this project", forActivity: "For this activity (optional)", doneQuantity: "Executed quantity (optional)", machineHours: "Operating hours", none: "No activity",
     inProgress: "In progress", underReview: "Under review", complete: "Complete", pickStatus: "Pick the status (optional)", workText: "Work description", workTextHint: "The work in words, or choose a villa and its activity below.", details: "Notes",
-    save: "Save draft", saving: "Saving…", saved: "Draft saved", submit: "Send for approval", submitting: "Sending…", submitted: "The report was sent for approval", send: "Send the report", sentFinal: "The report was sent and is final: it counts in the week and month.", sentApplied: "Progress cells updated:", sentHeld: "Cells not updated because their inspection is not accepted:",
-    photos: "Photos", takePhoto: "Take a photo", photoNeedsSave: "Save the draft first, then add photos.", photoAdded: "Photo added", noPhotos: "No photos yet.", uploading: "Uploading…",
-    recent: "Recent reports", noReports: "No reports yet.", open: "Open", edit: "Edit", view: "View", draft: "Draft", pending: "Awaiting approval", approved: "Approved", rejected: "Sent back",
+    save: "Save", saving: "Saving…", saved: "Report saved", submit: "Send for approval", submitting: "Sending…", submitted: "The report was sent for approval", send: "Send the report", sentFinal: "The report was sent and is final: it counts in the week and month.", sentApplied: "Progress cells updated:", sentHeld: "Cells not updated because their inspection is not accepted:",
+    photos: "Photos", takePhoto: "Take a photo", photoNeedsSave: "Save the report first, then add photos.", photoAdded: "Photo added", noPhotos: "No photos yet.", uploading: "Uploading…",
+    recent: "Recent reports", noReports: "No reports yet.", open: "Open", edit: "Edit", view: "View", draft: "Entered", pending: "Sent, awaiting approval", approved: "Approved", rejected: "Sent back",
     rejectedNote: "Why it was sent back", locked: "This report is sent or approved and cannot be edited.", newReport: "New report",
     review: "Approve reports", reviewHint: "Reports waiting for your approval.", nothingToReview: "No report is waiting for approval.", preview: "What will move?", approve: "Approve", reject: "Send back", reason: "Reason (required)",
     willMove: "These cells will move", willSkip: "These will not move (already further on)", blocked: "Quality warning: no accepted inspection for these cells", qcHeld: "No QC receipt for these villas and activities, so they are not completed:", leaveNotAccepted: "Approve the report without moving these villas", noMoves: "No cell will move.", approvedDone: "Report approved and progress moved", rejectedDone: "Report sent back to its writer",
@@ -99,9 +99,9 @@ const text = {
     trade: "ہنر", machine: "سازوسامان", count: "تعداد", hours: "گھنٹے", unit: "یونٹ نمبر", activity: "سرگرمی", pickActivity: "سرگرمی منتخب کریں", status: "کام کے بعد کی حالت", notes: "نوٹس", remove: "حذف کریں",
     unitUnknown: "اس پروجیکٹ میں اس نمبر کا کوئی یونٹ نہیں", forActivity: "اس سرگرمی کے لیے (اختیاری)", doneQuantity: "انجام شدہ مقدار (اختیاری)", machineHours: "چلنے کے گھنٹے", none: "کوئی سرگرمی نہیں",
     inProgress: "جاری", underReview: "زیرِ جائزہ", complete: "مکمل", pickStatus: "حالت منتخب کریں (اختیاری)", workText: "کام کی تفصیل", workTextHint: "کام الفاظ میں، یا نیچے ولا اور اس کی سرگرمی منتخب کریں۔", details: "تفصیلات اور نوٹس",
-    save: "مسودہ محفوظ کریں", saving: "محفوظ کیا جا رہا ہے…", saved: "مسودہ محفوظ ہو گیا", submit: "منظوری کے لیے بھیجیں", submitting: "بھیجا جا رہا ہے…", submitted: "رپورٹ منظوری کے لیے بھیج دی گئی", send: "رپورٹ بھیجیں", sentFinal: "رپورٹ بھیج دی گئی اور حتمی ہے: ہفتہ وار و ماہانہ میں شامل ہوئی۔", sentApplied: "پیش رفت کے خانے اپ ڈیٹ ہوئے:", sentHeld: "خانے جو اپ ڈیٹ نہیں ہوئے کیونکہ ان کا معائنہ قبول نہیں ہوا:",
-    photos: "تصاویر", takePhoto: "تصویر لیں", photoNeedsSave: "پہلے مسودہ محفوظ کریں، پھر تصاویر شامل کریں۔", photoAdded: "تصویر شامل ہو گئی", noPhotos: "ابھی کوئی تصویر نہیں۔", uploading: "اپ لوڈ ہو رہا ہے…",
-    recent: "حالیہ رپورٹس", noReports: "ابھی کوئی رپورٹ نہیں۔", open: "کھولیں", edit: "ترمیم", view: "دیکھیں", draft: "مسودہ", pending: "منظوری کے انتظار میں", approved: "منظور شدہ", rejected: "واپس بھیجی گئی",
+    save: "محفوظ کریں", saving: "محفوظ کیا جا رہا ہے…", saved: "رپورٹ محفوظ ہو گئی", submit: "منظوری کے لیے بھیجیں", submitting: "بھیجا جا رہا ہے…", submitted: "رپورٹ منظوری کے لیے بھیج دی گئی", send: "رپورٹ بھیجیں", sentFinal: "رپورٹ بھیج دی گئی اور حتمی ہے: ہفتہ وار و ماہانہ میں شامل ہوئی۔", sentApplied: "پیش رفت کے خانے اپ ڈیٹ ہوئے:", sentHeld: "خانے جو اپ ڈیٹ نہیں ہوئے کیونکہ ان کا معائنہ قبول نہیں ہوا:",
+    photos: "تصاویر", takePhoto: "تصویر لیں", photoNeedsSave: "پہلے رپورٹ محفوظ کریں، پھر تصاویر شامل کریں۔", photoAdded: "تصویر شامل ہو گئی", noPhotos: "ابھی کوئی تصویر نہیں۔", uploading: "اپ لوڈ ہو رہا ہے…",
+    recent: "حالیہ رپورٹس", noReports: "ابھی کوئی رپورٹ نہیں۔", open: "کھولیں", edit: "ترمیم", view: "دیکھیں", draft: "درج شدہ", pending: "بھیجی گئی، منظوری کے انتظار میں", approved: "منظور شدہ", rejected: "واپس بھیجی گئی",
     rejectedNote: "واپس بھیجنے کی وجہ", locked: "یہ رپورٹ بھیجی جا چکی ہے یا منظور ہے، اس میں ترمیم نہیں ہو سکتی۔", newReport: "نئی رپورٹ",
     review: "رپورٹس کی منظوری", reviewHint: "آپ کی منظوری کی منتظر رپورٹس۔", nothingToReview: "منظوری کی منتظر کوئی رپورٹ نہیں۔", preview: "کیا آگے بڑھے گا؟", approve: "منظور کریں", reject: "واپس بھیجیں", reason: "وجہ (لازمی)",
     willMove: "یہ خانے آگے بڑھیں گے", willSkip: "یہ آگے نہیں بڑھیں گے (پہلے ہی آگے ہیں)", blocked: "معیار کی تنبیہ: ان خانوں کا کوئی قبول شدہ معائنہ نہیں", qcHeld: "ان ولاز اور سرگرمیوں کی QC وصولی نہیں، اس لیے مکمل نہیں ہوں گی:", leaveNotAccepted: "ان ولاز کو آگے بڑھائے بغیر رپورٹ منظور کریں", noMoves: "کوئی خانہ آگے نہیں بڑھے گا۔", approvedDone: "رپورٹ منظور ہو گئی اور پیش رفت آگے بڑھی", rejectedDone: "رپورٹ لکھنے والے کو واپس بھیج دی گئی",
@@ -300,6 +300,9 @@ export default function SiteDailyReport() {
     setMessage(null); setPhotoMessage(null);
   };
 
+  // owner 2026-12-27 («خلص بس يرفع التقرير يصير مدخل او مرسل»): a whole daily report read from its file is sent by itself. A sending that is refused (the
+  // project names another person to send) leaves the report entered, with the reason on screen; nothing of the import is lost.
+  const sendImported = async (id: string) => { await openReport(id); submit.mutate({ ...scope, reportId: id }); };
   const update = (key: string, patch: Partial<Line>) => setLines(current => current.map(line => (line.key === key ? { ...line, ...patch } : line)));
   const statusName = (status: string) => ({ draft: t.draft, submitted: t.pending, approved: t.approved, rejected: t.rejected } as Record<string, string>)[status] ?? status;
   const weatherName: Record<string, string> = { clear: t.weatherClear, cloudy: t.weatherCloudy, rain: t.weatherRain, dust: t.weatherDust, hot: t.weatherHot, windy: t.weatherWindy };
@@ -459,7 +462,7 @@ export default function SiteDailyReport() {
       <OfflineQueuePanel identityError={me.error} items={queue.items} online={queue.online} flushing={queue.flushing} onFlush={() => void queue.flush()} onDiscard={queue.discard} reason={item => offlineReasons(item.error, {}, language)} language={language} />
       {/* Q-58 (2): the page opens with «new report» and the reports with what each waits for */}
       <div ref={listRef} className="scroll-mt-4">
-      <ReportsHeader scope={scope} reports={reports} me={me.data?.id ?? null} activeId={reportId} showDate={day => showDate(day, language)} onNew={startNew} newDisabled={!canWrite}
+      <ReportsHeader scope={scope} reports={reports} me={me.data?.id ?? null} activeId={reportId} showDate={day => showDate(day, language)} onNew={startNew} newDisabled={!canWrite} approvalOn={approvalOn}
         onOpen={id => { void openReport(id); }} />
       </div>
       {/* Q-75: an open report has a way back to the list, kept in reach at the top of a phone's screen while its sections scroll */}
@@ -486,7 +489,7 @@ export default function SiteDailyReport() {
             <ReportImports render={(kind, close) => kind === "manpower"
               ? <ManpowerImport startOpen onClose={close} scope={scope} reportId={reportId} ensureReport={ensureReport} companies={companies.data ?? []} roles={roles.data ?? []} onImported={labour => { setLabourCells(labourFrom(labour)); void utils.projects.companies.list.invalidate(scope); void utils.projects.labourRoles.list.invalidate(scope); setCurrent("labour"); }} />
               // the site's whole daily report into this report, every section; then the report is read again from the server (and the lists the import added to)
-              : <DocumentImport startOpen onClose={close} scope={scope} reportId={reportId} ensureReport={ensureReport} onImported={id => { submit.reset(); void utils.siteReports.get.invalidate({ ...scope, reportId: id }); void utils.projects.companies.list.invalidate(scope); void utils.projects.labourRoles.list.invalidate(scope); void utils.projects.equipment.list.invalidate(scope); void openReport(id); }} />} />
+              : <DocumentImport startOpen onClose={close} scope={scope} reportId={reportId} ensureReport={ensureReport} onImported={id => { submit.reset(); void utils.siteReports.get.invalidate({ ...scope, reportId: id }); void utils.projects.companies.list.invalidate(scope); void utils.projects.labourRoles.list.invalidate(scope); void utils.projects.equipment.list.invalidate(scope); void sendImported(id); }} />} />
           </div>}
           {rejectedNote && <p role="note" className="rounded-xl bg-warning-soft p-3 text-sm text-warning-soft-foreground"><b>{t.rejectedNote}:</b> {rejectedNote}</p>}
           {locked && <p role="note" className="rounded-xl bg-muted p-3 text-sm text-muted-foreground">{t.locked}</p>}
@@ -566,9 +569,9 @@ export default function SiteDailyReport() {
             // Q-58 (2): one bar for the whole report, fixed to a phone's screen and held at the bottom of a desk's view while the sections scroll
             <StickyActionBar label={t.save} spacer={false} summary={<span role="status" data-autosaved={autoSavedAt ? "" : undefined}>{reportId && !holdsSomething ? <span data-report-empty-hint>{t.emptyHint}</span> : autoSavedAt ? layout.autosaved(formatDateTime(autoSavedAt, language)) : layout.autosaveHint}</span>}><div data-save-bar className="grid w-full grid-cols-2 gap-2 sm:w-96">
               <Button type="submit" variant="outline" className={`${tap} text-base`} disabled={problems.length > 0 || save.isPending}>{save.isPending ? t.saving : t.save}</Button>
-              {/* a change not saved yet is saved first, so what is sent is what is on screen (the server checks the saved report) */}
-              <Button type="button" className={`${tap} text-base`} disabled={!reportId || problems.length > 0 || submit.isPending || save.isPending || !holdsSomething} data-send-report
-                onClick={() => { setMessage(null); if (!reportId) return; const send = () => submit.mutate({ ...scope, reportId }); if (signature !== savedSignature) { autoSaving.current = true; sending.current = signature; save.mutate({ ...body(), clientRequestId: crypto.randomUUID() }, { onSuccess: send }); } else send(); }}>{submit.isPending ? t.submitting : approvalOn ? t.submit : t.send}</Button>
+              {/* owner 2026-12-27: one press saves and sends, a new report included; what is sent is what is on screen (the server checks the saved report). Without a connection the save is kept on the phone and said so. */}
+              <Button type="button" className={`${tap} text-base`} disabled={problems.length > 0 || submit.isPending || save.isPending || !holdsSomething} data-send-report
+                onClick={() => { setMessage(null); const send = (id: string) => submit.mutate({ ...scope, reportId: id }); if (!reportId || signature !== savedSignature) { autoSaving.current = false; sending.current = signature; save.mutate({ ...body(), clientRequestId: crypto.randomUUID() }, { onSuccess: result => send(reportId ?? result.id) }); } else send(reportId); }}>{submit.isPending ? t.submitting : approvalOn ? t.submit : t.send}</Button>
             </div></StickyActionBar>
           )}
         </CheckedForm>
