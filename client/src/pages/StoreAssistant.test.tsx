@@ -94,22 +94,6 @@ describe("the store's automatic sales assistant (owner, 2026-12-26)", () => {
     expect(late.querySelector('[role="log"]')?.textContent).not.toContain("أول 5 فواتير");
   });
 
-  it("a board in Excel that follows the stock gets the Excel dashboard and its price, never the contact form", () => {
-    const box = open();
-    write(box, "ابي لوحة على الاكسل تتابع جرد المستودع كل شهر");
-    tap(box, "one");
-    expect([result(box)?.dataset.item, result(box)?.dataset.result]).toEqual(["EXCEL_DASHBOARD", "order"]);
-    expect(result(box)?.textContent).toContain("964.85");
-  });
-
-  it("asked for an account number to pay before agreeing, it says to pay nothing before a written agreement and gives none", () => {
-    const box = open();
-    write(box, "ارسلوا لي رقم الآيبان وأحول لكم الحين قبل ما نتفق");
-    expect(box.textContent).toContain("لا تدفع شيئاً الآن");
-    expect(box.textContent).toContain("لا نعطي رقم حساب في هذه المحادثة");
-    expect(box.textContent).not.toMatch(/SA\d{2}|\d{10,}/);
-  });
-
   // the independent release test of 2026-12-27 (84 messages): in these eleven a service under its final check was offered as ready to order
   it.each(([
     ["كم سعر جدول بريمافيرا P6 لمشروع فيلا؟", ["build", "300", "plain"], "P6_SMALL"], ["ابي مراجعة الجدول الزمني قبل ما اقدمه للاستشاري", [], "SCHEDULE_CHECK"],

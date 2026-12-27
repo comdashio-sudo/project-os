@@ -42,7 +42,7 @@ function useWords() {
       say: {
         hello: "أهلاً بك. ماذا تريد أن ننجز لك؟", thanks: "على الرحب. إن احتجت شيئاً آخر فاكتبه هنا.",
         price: "لكل خدمة سعر مكتوب شامل الضريبة، تراه قبل أن تطلب. قل لي ماذا تحتاج لأريك سعره.",
-        pay: "لا تدفع شيئاً الآن. نكتب لك النطاق والسعر والموعد، وبعد موافقتك كتابةً تدفع بتحويل بنكي. لا نعطي رقم حساب في هذه المحادثة. الدفع الإلكتروني يُفتح حين ننهي اختباره.",
+        pay: "لا تدفع شيئاً الآن. نكتب لك النطاق والسعر والموعد، وبعد موافقتك تدفع بتحويل بنكي. الدفع الإلكتروني يُفتح حين ننهي اختباره.",
         refund: "يعود المبلغ كاملاً قبل بدء التنفيذ، ولا استرداد بعده إلا إن كان الخلل منا.", time: "من يوم عمل واحد إلى عشرة حسب الخدمة والسرعة، تُحسب من وصول الدفع وملفاتك كاملة.",
         privacy: "نأخذ ما يلزم لتنفيذ طلبك فقط، ولا نبيع بياناتك. وتكفينا عينة بلا أسماء حساسة لنبدأ.", free: "لا تدفع شيئاً حتى توافق على سعر مكتوب، وتجربة أدواتنا المفتوحة مجانية. قل لي ماذا تحتاج.", discount: "الأسعار المكتوبة هي المعتمدة، ولا أستطيع تغييرها ولا الوعد بخصم.",
         human: "اترك اسمك وبريدك هنا، ونرد عليك خلال يوم عمل واحد.", bot: "أنا مساعد آلي، ولست شخصاً. أختار لك من خدماتنا المكتوبة، وطلبك نقرؤه نحن.",
@@ -63,7 +63,7 @@ function useWords() {
       say: {
         hello: "Welcome. What do you want done?", thanks: "You are welcome. If you need anything else, write it here.",
         price: "Every service has a written price with VAT, which you see before you order. Tell me what you need and I show you its price.",
-        pay: "You pay nothing now. We write you the scope, the price and the date, and once you agree in writing you pay by bank transfer. We never give an account number in this chat. Online payment opens when we finish testing it.",
+        pay: "You pay nothing now. We write you the scope, the price and the date, and once you agree you pay by bank transfer. Online payment opens when we finish testing it.",
         refund: "The full amount comes back before the work starts, and none after it unless the fault is ours.", time: "One to ten working days, by service and speed, counted from when your payment and all your files have arrived.",
         privacy: "We take only what your order needs, and we do not sell your data. A sample without sensitive names is enough to start.", free: "You pay nothing until you agree to a written price, and our open tools are free to try. Tell me what you need.", discount: "The written prices are the approved ones. I cannot change them or promise a discount.",
         human: "Leave your name and e-mail here, and we answer within one business day.", bot: "I am an automatic assistant, not a person. I pick from our written services, and we read your order ourselves.",
@@ -84,7 +84,7 @@ function useWords() {
       say: {
         hello: "خوش آمدید۔ آپ کیا کروانا چاہتے ہیں؟", thanks: "خوشی ہوئی۔ کچھ اور چاہیے تو یہاں لکھیں۔",
         price: "ہر سروس کی قیمت ٹیکس سمیت لکھی ہے، جو آپ آرڈر سے پہلے دیکھتے ہیں۔ بتائیں کیا چاہیے، میں قیمت دکھاتا ہوں۔",
-        pay: "ابھی کچھ ادا نہ کریں۔ ہم دائرہ، قیمت اور تاریخ لکھ کر دیتے ہیں، اور آپ کی تحریری منظوری کے بعد بینک ٹرانسفر سے ادائیگی ہوتی ہے۔ اس چیٹ میں ہم اکاؤنٹ نمبر نہیں دیتے۔ آن لائن ادائیگی جانچ مکمل ہونے پر کھلے گی۔",
+        pay: "ابھی کچھ ادا نہ کریں۔ ہم دائرہ، قیمت اور تاریخ لکھ کر دیتے ہیں، اور آپ کی منظوری کے بعد بینک ٹرانسفر سے ادائیگی ہوتی ہے۔ آن لائن ادائیگی جانچ مکمل ہونے پر کھلے گی۔",
         refund: "کام شروع ہونے سے پہلے پوری رقم واپس، اس کے بعد نہیں سوائے اس کے کہ غلطی ہماری ہو۔", time: "سروس اور رفتار کے مطابق ایک سے دس کاروباری دن، ادائیگی اور تمام فائلیں پہنچنے سے۔",
         privacy: "ہم صرف وہی لیتے ہیں جو آپ کے آرڈر کو چاہیے، اور آپ کا ڈیٹا نہیں بیچتے۔ شروع کے لیے حساس ناموں کے بغیر نمونہ کافی ہے۔", free: "لکھی ہوئی قیمت منظور کرنے تک کچھ ادا نہیں کرنا، اور ہمارے کھلے ٹولز آزمانا مفت ہے۔ بتائیں کیا چاہیے۔", discount: "لکھی ہوئی قیمتیں ہی منظور شدہ ہیں۔ میں انہیں بدل نہیں سکتا اور نہ رعایت کا وعدہ کر سکتا ہوں۔",
         human: "اپنا نام اور ای میل یہاں چھوڑیں، ہم ایک کاروباری دن میں جواب دیتے ہیں۔", bot: "میں خودکار معاون ہوں، کوئی شخص نہیں۔ میں ہماری لکھی خدمات میں سے چنتا ہوں، اور آپ کا آرڈر ہم خود پڑھتے ہیں۔",

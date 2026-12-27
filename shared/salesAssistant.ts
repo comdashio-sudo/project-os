@@ -34,28 +34,24 @@ const CLOSING: Target = { kind: "service", id: "SMALL_AUTOMATION", page: "BRANCH
 
 // ── What the words mean ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 // Each topic: the words that name it (3 points), that belong to it (2) and that only lean towards it (1). A word of two parts is found as it is written.
-// `pairs`: two words that name it only together, wherever each stands in the message («لوحة على الاكسل», «a dashboard, in Excel please»); they count as a name of two parts.
-type Pair = readonly [readonly string[], readonly string[]];
-type Topic = { to: Target; names: readonly string[]; belongs?: readonly string[]; leans?: readonly string[]; pairs?: readonly Pair[] };
-const EXCEL = ["اكسل", "اكسيل", "excel", "ایکسل"], APP = ["تطبيق", "ابلكيشن", "app", "application", "ایپ"];
+type Topic = { to: Target; names: readonly string[]; belongs?: readonly string[]; leans?: readonly string[] };
 const TOPICS: readonly Topic[] = [
   { to: need("docs"), names: ["خط الايد", "خط اليد", "بخط اليد", "بخط الايد", "مكتوبة باليد", "دفتر", "دفاتر", "handwritten", "يكتبها على الكمبيوتر", "يكتبهولي", "تفريغ", "إلى اكسل", "إلى اكسل", "لاكسل", "على اكسل", "في اكسل", "جدول اكسل", "to excel", "into excel", "to a spreadsheet", "data entry", "إدخال بيانات", "إدخال البيانات", "retype", "ocr"],
     belongs: ["فاتورة", "فواتير", "فواتيري", "سندات", "سند", "إيصالات", "مستندات", "مستند", "أوراق", "ورق", "pdf", "بي دي اف", "ممسوحة", "سكان", "سكانر", "كشوف", "كشف حساب", "invoice", "invoices", "receipt", "receipts", "documents", "document", "scanned", "scan", "paper", "bank statement", "statements"],
     leans: ["اكسل", "excel", "تحويل", "نقل", "صور", "convert", "extract", "جدول", "type"] },
-  { to: need("automation"), names: ["من غير ما حد", "بدون ما أحد", "نفس التقرير", "same report", "نفس الشغل", "أتمتة", "اتمتة", "أؤتمت", "نؤتمت", "اوتوميشن", "تلقائياً", "تلقائي", "اوتوماتيك", "أوتوماتيكي", "اربط", "نربط", "ربط بين", "integrate", "integration", "automate", "automation", "automated", "automatically", "workflow", "موظف رقمي", "digital employee"],
+  { to: need("automation"), names: ["من غير ما حد", "بدون ما أحد", "نفس التقرير", "same report", "نفس الشغل", "أتمتة", "اتمتة", "أؤتمت", "نؤتمت", "اوتوميشن", "تلقائياً", "تلقائي", "اوتوماتيك", "أوتوماتيكي", "automate", "automation", "automated", "automatically", "workflow", "موظف رقمي", "digital employee"],
     belongs: ["نقل بيانات", "ينقل البيانات", "تنقل بيانات", "من برنامج لبرنامج", "من نظام لنظام", "copying", "copy paste", "copy and paste", "نسخ ولصق", "بدون تدخل", "يشتغل لحاله", "يعمل وحده", "by itself", "يتكرر", "متكرر", "متكررة", "نكرر", "أكرر", "تذكير", "تذكيرات", "يذكر العملاء", "repetitive", "repeat", "repeated", "reminder", "reminders", "دمج ملفات", "merge files"],
     leans: ["كل يوم", "كل أسبوع", "كل شهر", "يومياً", "أسبوعياً", "شهرياً", "every day", "every week", "every month", "daily", "weekly", "monthly", "يعيد", "نعيد", "طول اليوم", "ساعات", "hours", "يدوي", "يدوياً", "بيدي", "manual", "manually", "by hand", "مطابقة", "نسخ", "copy", "paste", "وقتي", "تقرير", "report"] },
-  { to: service("SMALL_AUTOMATION"), names: ["كشف البنك", "مبيعات الكاشير", "card totals", "against the bank", "match the bank", "مطابقة البنك", "مطابقة الكاشير", "مطابقة بنكية", "الكاشير والبنك", "الكاشير مع البنك", "البنك والكاشير", "تسوية بنكية", "bank reconciliation", "reconcile", "reconciliation", "till and bank"], belongs: ["كاشير", "الشبكة", "شبكة مدى"], leans: ["مطابقة", "البنك", "bank"], pairs: [[["اطابق", "نطابق", "يطابق", "مطابقة", "match", "matching"], ["بنك", "البنك", "bank"]]] },
+  { to: service("SMALL_AUTOMATION"), names: ["كشف البنك", "مبيعات الكاشير", "card totals", "against the bank", "match the bank", "مطابقة البنك", "مطابقة الكاشير", "مطابقة بنكية", "الكاشير والبنك", "الكاشير مع البنك", "البنك والكاشير", "تسوية بنكية", "bank reconciliation", "reconcile", "reconciliation", "till and bank"], belongs: ["كاشير", "الشبكة", "شبكة مدى"], leans: ["مطابقة", "البنك", "bank"] },
   { to: service("APPS_SCRIPT_TASK"), names: ["شيتس", "قوقل شيتس", "جوجل شيتس", "زر داخل", "google sheet", "apps script", "ابس سكربت", "سكربت", "سكريبت", "google sheets", "جوجل شيت", "قوقل شيت", "جداول جوجل", "script", "macro", "ماكرو"], leans: ["شيت", "sheet", "sheets"] },
-  { to: service("APPSHEET_APP"), names: ["appsheet", "اب شيت", "ابشيت"], belongs: ["يسجل من الجوال", "تسجيل ميداني", "فريق الموقع", "field team"], leans: ["من الجوال", "توقيع", "ميداني"], pairs: [[APP, ["يسجل", "يسجلون", "نسجل", "اسجل", "record", "records", "log"]]] },
+  { to: service("APPSHEET_APP"), names: ["appsheet", "اب شيت", "ابشيت"], belongs: ["يسجل من الجوال", "تسجيل ميداني", "فريق الموقع", "field team"], leans: ["من الجوال", "توقيع", "ميداني"] },
   { to: service("DIGITAL_FORMS"), names: ["نماذج الاستلام", "checklist", "checklists", "paper checklist", "عندنا ورق", "يعبيها", "تعبئة النماذج", "بدل الورق", "instead of paper", "استمارة", "استمارات", "نماذج ورقية", "نموذج ورقي", "google forms", "digital form", "digital forms", "paper forms", "نماذج رقمية"], leans: ["نموذج", "نماذج", "form", "forms"] },
-  { to: need("dashboard"), names: ["dashbord", "dashbords", "dashbord", "وضعنا هالشهر", "الأرقام قدامه", "أشوف الأرقام", "رسوم", "رسم بياني", "شارت", "شارتات", "graphs", "graph", "شاشة وحدة", "شاشة واحدة", "صفحة وحدة", "one screen", "one page view", "لوحة", "داشبورد", "داش بورد", "لوحات", "dashboard", "dashboards"], belongs: ["مؤشرات", "مؤشر", "kpi", "kpis", "رسوم بيانية", "charts", "chart", "تحليل المبيعات", "تقرير مبيعات", "تقارير المبيعات", "sales report", "تحليل بيانات", "تحليل البيانات", "احلل", "نحلل", "data analysis"], leans: ["اشوف", "targets", "costs", "الفروع", "الفرع", "مبيعات", "أرقامي", "أرقام", "sales", "تقارير", "figures", "تحليل"] },
-  { to: service("EXCEL_DASHBOARD"), names: ["لوحة اكسل", "لوحة في اكسل", "داشبورد اكسل", "excel dashboard", "dashboard in excel"],
-    pairs: [[["لوحة", "لوحات", "داشبورد", "داش بورد", "dashboard", "dashboards", "ڈیش بورڈ"], EXCEL], [EXCEL, ["يتابع", "تتابع", "اتابع", "نتابع", "متابعة", "يلخص", "تلخص", "ملخص", "track", "tracks", "tracking", "summary"]]] },
+  { to: need("dashboard"), names: ["dashbord", "dashbords", "dashbord", "وضعنا هالشهر", "الأرقام قدامه", "أشوف الأرقام", "رسوم", "رسم بياني", "شارت", "شارتات", "graphs", "graph", "شاشة وحدة", "شاشة واحدة", "صفحة وحدة", "one screen", "one page view", "لوحة", "داشبورد", "داش بورد", "لوحات", "dashboard", "dashboards"], belongs: ["مؤشرات", "مؤشر", "kpi", "kpis", "رسوم بيانية", "charts", "chart", "تحليل المبيعات", "تقرير مبيعات", "تقارير المبيعات", "sales report", "تحليل بيانات", "تحليل البيانات", "data analysis"], leans: ["اشوف", "targets", "costs", "الفروع", "الفرع", "مبيعات", "أرقامي", "أرقام", "sales", "تقارير", "figures", "تحليل"] },
+  { to: service("EXCEL_DASHBOARD"), names: ["لوحة اكسل", "لوحة في اكسل", "داشبورد اكسل", "excel dashboard", "dashboard in excel"] },
   { to: service("POWER_BI_ONE_PAGE"), names: ["power bi", "powerbi", "باور بي", "باور بي اي", "بور بي اي", "pbix"] },
   { to: service("REPORT_TEMPLATE"), names: ["قالب تقرير", "نموذج تقرير", "report template"], belongs: ["قالب"], leans: ["template", "تقرير", "report"] },
   { to: service("DATA_CLEANUP"), names: ["بايظ", "ملخبط", "ملخبطة", "مو مرتبة", "غير مرتبة", "misspelled", "تنظيف", "تنظيف بيانات", "أسماء مكررة", "تكرارات", "duplicates", "duplicate", "clean data", "clean up", "cleanup", "cleaning", "clean", "توحيد الأسماء", "توحيد البيانات", "data cleaning"], belongs: ["خمس طرق", "بأكثر من طريقة", "بأكثر من شكل", "كل واحد بشكل", "نفس الصنف", "نفس الاسم", "different spellings", "typed differently", "الشيت", "مكرر", "مكررة", "مكررين", "توحيد", "messy"], leans: ["قائمة عملاء", "crm", "بيانات", "data"] },
-  { to: service("TECHNICAL_TRANSLATION"), names: ["ترجمة", "ترجم", "ترجموا", "اترجم", "نترجم", "تترجمون", "translate", "translation", "translated"], leans: ["انجليزي", "الإنجليزية", "english"] },
+  { to: service("TECHNICAL_TRANSLATION"), names: ["ترجمة", "اترجم", "تترجمون", "translate", "translation", "translated"], leans: ["انجليزي", "الإنجليزية", "english"] },
   { to: service("CLAIM_REVIEW"), names: ["payment application", "overclaiming", "overclaim", "مستخلصات المقاول", "مستخلص", "مستخلصات", "payment claim", "payment certificate", "contractor claim", "progress claim", "valuation"], leans: ["مقاول", "contractor", "كميات"] },
   { to: service("PROJECT_CASHFLOW"), names: ["تدفق نقدي", "التدفق النقدي", "تدفقات نقدية", "cash flow", "cashflow"], leans: ["سيولة"] },
   { to: service("RISK_REGISTER"), names: ["سجل مخاطر", "سجل المخاطر", "إدارة المخاطر", "risk register", "risk management", "project risks"], leans: ["مخاطر", "risk", "risks"] },
@@ -83,7 +79,7 @@ const TOPICS: readonly Topic[] = [
   { to: tool("EXAM_BUILDER"), names: ["اختبار للطلاب", "اختبارات الطلاب", "أسئلة اختبار", "نماذج اختبار", "امتحان", "exam", "exams", "quiz"], belongs: ["طلابي", "الطلاب", "معلم", "معلمة", "students", "teacher"], leans: ["اختبار", "أسئلة", "درس"] },
   { to: tool("SHIFT_PLANNER"), names: ["يداوم", "مين اجازته", "إجازات الموظفين", "توزيع الدوام", "توزيع عادل", "days off", "ورديات", "الورديات", "جدول الدوام", "شفتات", "جدول الموظفين", "shifts", "shift schedule", "rota", "roster", "staff schedule"], leans: ["دوام", "موظفين", "staff"] },
   { to: tool("BOOKING_AGENT"), names: ["حجوزات", "الحجوزات", "حجز مواعيد", "تنظيم المواعيد", "booking", "bookings", "appointments", "appointment"], belongs: ["مواعيد", "صالون", "salon"], leans: ["عيادة", "clinic", "حجز"] },
-  { to: tool("SMART_COMPARE"), names: ["مقارنة عروض", "مقارنة أسعار", "عروض الموردين", "عروض موردين", "compare quotes", "compare suppliers", "supplier quotes"], leans: ["مقارنة", "موردين", "compare", "suppliers"], pairs: [[["اقارن", "نقارن", "مقارنة", "compare"], ["موردين", "مورد", "عروض", "suppliers", "quotes"]]] },
+  { to: tool("SMART_COMPARE"), names: ["مقارنة عروض", "مقارنة أسعار", "عروض الموردين", "عروض موردين", "compare quotes", "compare suppliers", "supplier quotes"], leans: ["مقارنة", "موردين", "compare", "suppliers"] },
   { to: tool("SHOP_STOCK"), names: ["خالص من", "خلص الصنف", "ran out", "المخزن", "راكد", "راكدة", "ناقص على الرف", "يخلص على", "out of stock", "dead stock", "المخزون", "مخزون", "بضاعة راكدة", "جرد", "inventory", "stock"], leans: ["بضاعة"], belongs: ["بقالة", "الرف", "shelf", "warehouse"] },
   { to: tool("QUOTE_BUILDER"), names: ["عمل عرض سعر", "أعمل عرض سعر", "عروض أسعار لعملائي", "quotation maker", "make quotations", "make quotes", "create quotes"], leans: ["quotation"] },
   { to: tool("FOLLOW_UP_MANAGER"), names: ["متابعة العملاء", "أتابع العملاء", "متابعة عملائي", "follow up with customers", "follow-up", "lead tracking", "follow up customers"], leans: ["متابعة"] },
@@ -92,22 +88,19 @@ const TOPICS: readonly Topic[] = [
   { to: { kind: "company" }, names: ["نظام واحد", "للمقاولات", "نظام للمقاولات", "one system", "نظام إدارة مشاريع", "نظام إدارة مشاريع", "إدارة المشاريع", "إدارة المشاريع", "نظام للشركة", "منصة تسليم", "tasleem", "project management system", "project management software", "construction software", "طلبات الفحص", "عدم المطابقة", "wir", "ncr", "نظام مقاولات"], belongs: ["submittals", "inspections", "site inspections", "contracting company", "شركة مقاولات", "manage projects", "all projects", "كل المشاريع", "مشاريعنا"], leans: ["منصة", "platform", "software", "نظام", "system", "مقاولات", "شركتنا"] },
 ];
 
-const ANSWERS: readonly { id: AnswerId; words: readonly string[]; pairs?: readonly Pair[]; alone?: readonly string[] }[] = [
-  // `alone`: words that ask it only when the message names nothing to do («رقم الحساب» can also be a column of someone's sheet)
-  { id: "refund", words: ["استرداد", "استرجاع", "ارجع فلوسي", "أسترد", "استرد", "refund", "money back", "cancel", "ألغي", "إلغاء", "إلغاء"], pairs: [[["ترجعون", "ترجع", "ترجعوا", "رجعوا", "يرجع"], ["فلوس", "فلوسي", "مبلغ", "المبلغ"]]], alone: ["ترجعون"] },
+const ANSWERS: readonly { id: AnswerId; words: readonly string[] }[] = [
+  { id: "refund", words: ["استرداد", "استرجاع", "ترجعون", "ارجع فلوسي", "أسترد", "استرد", "refund", "money back", "cancel", "ألغي", "إلغاء", "إلغاء"] },
   { id: "discount", words: ["سعر أحسن", "سعر افضل", "better price", "best price", "أكثر من خدمة", "اكتر من خدمة", "خصم", "تخفيض", "كوبون", "كود خصم", "أرخص", "ارخص", "غالي", "discount", "coupon", "cheaper", "promo code", "promotion code", "too expensive", "نزل السعر"] },
-  { id: "pay", words: ["ادفع", "أدفع", "الدفع", "طريقة الدفع", "تحويل بنكي", "مدى", "فيزا", "ابل باي", "تقسيط", "تابي", "تمارا", "pay", "payment", "bank transfer", "visa", "apple pay", "installments"],
-    pairs: [[["ارسل", "ارسلوا", "ارسلي", "عطني", "عطوني", "اعطني", "اعطوني", "ابي", "ابغى", "send", "give", "بھیجیں"], ["ايبان", "iban", "حسابكم", "رقم حسابكم", "your account", "bank details", "آئی بان"]], [["احول", "نحول", "احولكم", "ارسل لكم", "transfer", "wire"], ["فلوس", "مبلغ", "عربون", "دفعة", "ايبان", "حسابكم", "money", "deposit", "iban", "رقم"]]],
-    alone: ["ايبان", "iban", "رقم الحساب", "رقم حساب", "حساب بنكي", "الحساب البنكي", "bank account", "account number", "bank details", "عربون", "دفعة مقدمة", "احول لكم", "احول لك", "وين احول", "كيف احول", "deposit", "advance payment", "upfront"] },
+  { id: "pay", words: ["ادفع", "أدفع", "الدفع", "طريقة الدفع", "تحويل بنكي", "مدى", "فيزا", "ابل باي", "تقسيط", "تابي", "تمارا", "pay", "payment", "bank transfer", "visa", "apple pay", "installments"] },
   { id: "free", words: ["مجاناً", "مجاني", "مجانية", "ببلاش", "بلاش", "for free", "free sample", "free invoices", "5 free", "مفت"] },
   { id: "human", words: ["رقم حد", "بدل الشات", "رقم أتواصل", "أتواصل معه", "اتواصل معاه", "موظف حقيقي", "أكلم شخص", "اكلم شخص", "أكلم موظف", "اكلم موظف", "أحد يكلمني", "احد يكلمني", "اتصلوا", "كلموني", "تواصلوا معي", "رقمكم", "human", "real person", "talk to someone", "speak to someone", "call me", "phone number", "contact you"] },
   { id: "bot", words: ["مع ذكاء", "أتحدث مع ذكاء", "حدا حقيقي", "شخص حقيقي", "رد آلي ولا", "إنسان ولا", "انسان ولا", "بشر", "human or", "bot or", "انت روبوت", "أنت روبوت", "هل انت بوت", "انت بوت", "انت انسان", "أنت إنسان", "انت ذكاء", "are you a bot", "are you human", "are you ai", "are you a robot", "are you real"] },
   { id: "privacy", words: ["تحذفوها", "بيانات عملائي", "مين يشوفها", "من يراها", "من يطلع", "تشاركون", "معلوماتي", "information safe", "share it", "safe with you", "who sees", "تسريب", "خصوصية", "سرية", "سري", "بياناتي", "أمان", "آمنة", "تحذفون", "privacy", "confidential", "secure", "nda", "my data", "is it safe"] },
   { id: "revisions", words: ["تعديلات", "تعديل", "تعديلين", "ما عجبني", "revision", "revisions", "changes", "not happy"] },
-  { id: "samples", words: ["نماذج أعمال", "نموذج من أعمالكم", "أمثلة", "مثال", "أعمال سابقة", "عينة من شغلكم", "عينات", "sample", "samples", "example", "examples", "portfolio"], pairs: [[["اشوف", "نشوف", "شفت", "see"], ["نموذج", "نماذج", "شغلكم", "اعمالكم", "your work"]]] },
-  { id: "files", words: ["كيف أرسل", "كيف ارسل", "ارسل الملف", "أرفع الملف", "ارفع الملف", "وين ارسل", "send the files", "send my files", "send you the file", "upload", "how do i send"], pairs: [[["احول", "ارسل", "نرسل", "ارفع", "send"], ["ملف", "ملفات", "ملفاتي", "file", "files"]]] },
+  { id: "samples", words: ["نماذج أعمال", "نموذج من أعمالكم", "أمثلة", "مثال", "أعمال سابقة", "عينة من شغلكم", "عينات", "sample", "samples", "example", "examples", "portfolio"] },
+  { id: "files", words: ["كيف أرسل", "كيف ارسل", "ارسل الملف", "أرفع الملف", "ارفع الملف", "وين ارسل", "send the files", "send my files", "send you the file", "upload", "how do i send"] },
   { id: "order", words: ["وين طلبي", "أين طلبي", "طلبي السابق", "حالة الطلب", "where is my order", "my order", "order status"] },
-  { id: "time", words: ["استلم امتى", "استلم متى", "امتى استلم", "متى يخلص", "متى تخلصون", "when will", "how fast", "how soon", "كم يوم", "كم ياخذ", "كم يأخذ", "كم المدة", "المدة", "متى تسلمون", "متى يجهز", "متى استلم", "how long", "how many days", "delivery time", "turnaround"], pairs: [[["متى", "امتى", "when"], ["توصل", "توصلني", "يوصل", "يوصلني", "تخلص", "يخلص", "تجهز", "يجهز", "تسلموني", "ready", "receive"]]] },
+  { id: "time", words: ["استلم امتى", "استلم متى", "امتى استلم", "متى يخلص", "متى تخلصون", "when will", "how fast", "how soon", "كم يوم", "كم ياخذ", "كم يأخذ", "كم المدة", "المدة", "متى تسلمون", "متى يجهز", "متى استلم", "how long", "how many days", "delivery time", "turnaround"] },
   { id: "price", words: ["كم السعر", "بكم", "كم سعر", "السعر", "الأسعار", "اسعاركم", "كم يكلف", "التكلفة", "how much", "price", "prices", "cost", "pricing"] },
   { id: "thanks", words: ["شكرا", "شكراً", "مشكور", "يعطيك العافية", "تسلم", "thanks", "thank you"] },
   { id: "hello", words: ["ازيكم", "ازيك", "كيفكم", "كيف الحال", "شلونكم", "السلام", "هاي", "السلام عليكم", "سلام", "مرحبا", "هلا", "أهلا", "صباح الخير", "مساء الخير", "hi", "hello", "hey", "good morning"] },
@@ -134,39 +127,27 @@ const has = (heard: Heard, word: string) => {
 const bareArticle = (word: string) => word.replace(/^ال(?=[\u0600-\u06FF]{3})/, "");
 const folded = (words: readonly string[] = []) => Array.from(new Set(words.map(fold))).filter(Boolean);
 const PARENTS: readonly (readonly [string, NeedId])[] = [["SMALL_AUTOMATION", "automation"], ["APPS_SCRIPT_TASK", "automation"], ["DIGITAL_FORMS", "docs"], ["DIGITAL_FORMS", "automation"], ["POWER_BI_ONE_PAGE", "dashboard"], ["EXCEL_DASHBOARD", "dashboard"], ["SCHEDULE_CHECK", "schedule"], ["P6_MONTHLY_UPDATE", "schedule"]];
-const paired = (pairs: readonly Pair[] = []) => pairs.map(pair => pair.map(folded));
-const together = (heard: Heard, pairs: readonly (readonly string[][])[]) => pairs.some(pair => pair.every(words => words.some(word => has(heard, word))));
-const PAPERS = folded(TOPICS.find(topic => topic.to.kind === "need" && topic.to.id === "docs")?.belongs), READY_APP = folded(APP);
 const NAMED_BUILDS = ["POWER_BI_ONE_PAGE", "EXCEL_DASHBOARD", "APPSHEET_APP"];
-const READY = TOPICS.map(topic => ({ to: topic.to, words: [[3, folded(topic.names)], [2, folded(topic.belongs)], [1, folded(topic.leans)]] as const, pairs: paired(topic.pairs) }));
-const READY_ANSWERS = ANSWERS.map(answer => ({ id: answer.id, words: folded(answer.words), pairs: paired(answer.pairs), alone: folded(answer.alone) }));
+const READY = TOPICS.map(topic => ({ to: topic.to, words: [[3, folded(topic.names)], [2, folded(topic.belongs)], [1, folded(topic.leans)]] as const }));
+const READY_ANSWERS = ANSWERS.map(answer => ({ id: answer.id, words: folded(answer.words) }));
 const READY_URGENT = folded(URGENT);
 
 /** What the visitor's own words ask for: the item (or the few it could be, best first), a question we answer from the store's policies, and whether they are in a hurry.
  *  Words that name nothing we know give no target: the visitor is asked again and never sent to a guess. */
 export function understand(text: string): Understanding {
   const heard = hear(text.slice(0, 500));
-  const scored = READY.map(({ to, words, pairs }) => {
-    let score = together(heard, pairs) ? 4 : 0;
+  const scored = READY.map(({ to, words }) => {
+    let score = 0;
     for (const [points, list] of words) for (const word of list) if (has(heard, word)) score += points + (word.includes(" ") ? 1 : 0);
     return { to, score };
   }).filter(hit => hit.score >= 2).sort((a, b) => b.score - a.score);
+  const answer = READY_ANSWERS.find(({ words }) => words.some(word => has(heard, word)))?.id ?? null;
   // a service the words name exactly stands before the need it belongs to («match the till and the bank» is one service, not «automation» in general)
   for (const [exact, wide] of PARENTS) { const child = scored.find(hit => sameTarget(hit.to, service(exact))), parent = scored.findIndex(hit => sameTarget(hit.to, need(wide))); if (child && child.score >= 3 && parent >= 0) scored.splice(parent, 1); }
   // «a Power BI dashboard for my stock»: the thing to build is named, and the stock is only what it shows, so a tool of the store is not what they asked for
   if (scored.some(hit => hit.score >= 3 && NAMED_BUILDS.some(id => sameTarget(hit.to, service(id))))) for (let at = scored.length - 1; at >= 0; at--) if (scored[at].to.kind === "tool") scored.splice(at, 1);
-  // «a board in Excel» with no paper in the message is a board, not papers to type into Excel; and one in Power BI fed from an Excel file is not an Excel board
-  const drop = (gone: Target) => { const at = scored.findIndex(hit => sameTarget(hit.to, gone)); if (at >= 0) scored.splice(at, 1); };
-  if (scored.some(hit => sameTarget(hit.to, service("EXCEL_DASHBOARD")))) {
-    if (scored.some(hit => sameTarget(hit.to, service("POWER_BI_ONE_PAGE")))) drop(service("EXCEL_DASHBOARD"));
-    else if (!PAPERS.some(word => has(heard, word))) drop(need("docs"));
-  }
-  // «an app for my stock»: the app comes first, and the store's tool second
-  if (scored[0]?.to.kind === "tool" && READY_APP.some(word => has(heard, word))) { drop(ai("AI_APPS")); scored.unshift({ to: ai("AI_APPS"), score: scored[0].score }); }
   const best = Math.max(0, ...scored.map(hit => hit.score));
   const targets = scored.filter(hit => hit.score >= Math.max(2, best - 1)).slice(0, 3).map(hit => hit.to);
-  const asked = READY_ANSWERS.find(({ words, pairs }) => words.some(word => has(heard, word)) || together(heard, pairs)) ?? (targets.length ? undefined : READY_ANSWERS.find(({ alone }) => alone.some(word => has(heard, word))));
-  const answer = asked?.id ?? null;
   // the words of a question about us («is this a real person or an automatic reply?») are not an order for a bot
   return { targets: answer === "bot" ? [] : targets, sure: answer !== "bot" && targets.length === 1 && best >= 3, answer, urgent: READY_URGENT.some(word => has(heard, word)) };
 }
