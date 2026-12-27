@@ -145,6 +145,9 @@ export const DRAWN_PAGES = [
   ...[
     { of: "AI_ADS", path: "/services/video-ad", page: "src/pages/ServiceVideoAd.tsx", file: "store-pages/_services-video-ad.html" },
     { of: "COMPANY_PROFILES", path: "/services/company-profile", page: "src/pages/ServiceProfile.tsx", file: "store-pages/_services-company-profile.html" },
+    { of: "PRODUCT_PICTURES", path: "/services/product-pictures", page: "src/pages/ServiceProductPictures.tsx", file: "store-pages/_services-product-pictures.html" },
+    { of: "AI_SUPPORT", path: "/services/shop-assistant", page: "src/pages/ServiceShopAssistant.tsx", file: "store-pages/_services-shop-assistant.html" },
+    { of: "AI_APPS", path: "/services/booking-app", page: "src/pages/ServiceBookingApp.tsx", file: "store-pages/_services-booking-app.html" },
     { of: "CV_WRITING", path: "/services/cv", page: "src/pages/ServiceCv.tsx", file: "store-pages/_services-cv.html" },
   ].filter(page => FLAT_OPEN.includes(page.of)).map(({ of: _, ...page }) => page),
 ];
