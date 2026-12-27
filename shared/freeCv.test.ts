@@ -104,6 +104,10 @@ describe("the free CV: the page", () => {
     for (const [, key] of read("index.html").matchAll(/data-t="([^"]+)"/g)) expect(typeof labels.ar[key], key).toBe("string");
   });
 
+  it("starts the CV in the language the visitor reads the page in, and never changes it once a profession is chosen", () => {
+    expect(read("app.js")).toContain("if (!S.prof) S.lang = S.ui; S.prof = q.id;");
+  });
+
   it("has one address and a short one, and is in the site map once", () => {
     expect(FREE_CV).toEqual({ path: "/free/cv", file: "free/cv/index.html", short: "/cv" });
     const xml = sitemapXml(["/"], ["ar", "en"], (path: string, language: string) => `https://x.test${path}${language === "ar" ? "" : `?lang=${language}`}`, [FREE_CV.path]); expect(xml.match(/<loc>https:\/\/x\.test\/free\/cv<\/loc>/g)).toHaveLength(1);
