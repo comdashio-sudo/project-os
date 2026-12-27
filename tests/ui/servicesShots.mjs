@@ -112,6 +112,13 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
   if (await page.locator(".rm-mails li").count() !== 3) fail(at("reminders"), "the first morning does not show its three messages");
   await page.locator("[data-sample=reminders] .dx-tabs button").nth(1).click(); await settle(); await look("reminders-quiet");
   await page.locator("[data-sample=reminders]").screenshot({ path: file("62-reminders-quiet") });
+  // the branches' closing: a figure lights its line, the held file joins once corrected
+  await open("/services/branch-closing"); await look("closing"); await priceFirst("closing"); await still();
+  await page.screenshot({ path: file("65-closing-full"), fullPage: true });
+  await page.locator("[data-sample=branch-closing]").screenshot({ path: file("66-closing") });
+  await page.locator(".bc-fix").click(); await settle(); await look("closing-corrected");
+  if (!/48,240/.test(await page.locator(".bc-sum").innerText())) fail(at("closing"), `the corrected evening reads ${await page.locator(".bc-sum").innerText()}`);
+  await page.locator("[data-sample=branch-closing]").screenshot({ path: file("67-closing-corrected") });
   // the two services on quote: what decides their price and the order button on the first screen
   for (const [index, name] of ["website-test", "app-repair"].entries()) { await open(`/services/${name}`); await look(name); await priceFirst(name); await page.screenshot({ path: file(`${70 + index}-${name}`) }); }
   // a service's older page: open, and one press from the form with the service chosen
@@ -135,6 +142,12 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
     if (!got.ok() || (await got.body()).length < 15_000) fail(at("documents"), `${href} answers ${got.status()}`);
   }
   if (!/\b199\b/.test(await page.locator("[data-order=form] .sv-chosen").innerText())) fail(at("documents"), "the form does not hold the service");
+  // «أول 5 فواتير مجاناً» (shared/freeSample.ts, until January 4, 2027): the offer, the form opened on it, and the page after sending
+  if (await page.locator("[data-cta=free-sample]").count()) {
+    await page.locator("[data-section=free-sample]").screenshot({ path: file("43-free-sample") });
+    await page.locator("[data-cta=free-sample]").click(); await settle(); await look("free-sample-form");
+    await page.locator("[data-order=form]").screenshot({ path: file("44-free-sample-form") });
+  } else if (Date.now() < Date.parse("2027-01-04T21:00:00Z")) fail(at("documents"), "the free sample is not offered");
   // sending with fields missing, on the store's three request forms: the first one, its label and the words beside it stand on the screen under the header,
   // with the cursor in it, and nothing is sent
   const missing = async (step, form, field) => {
@@ -146,22 +159,22 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
     await page.screenshot({ path: file(`34-missing-${step}`) });
     return box;
   };
-  const order = "[data-order=form]", name = "input[autocomplete=name]", tel = "input[type=tel]", number = "+966 50 000 0000";
+  const order = "[data-order=form]", name = "input[autocomplete=name]", tel = "input[type=tel]", mail = "input[type=email]";
   await open("/services/documents-to-excel");
-  await missing("order-name", order, "name"); await page.locator(`${order} ${name}`).fill("Ahmed"); await missing("order-phone", order, "tel");
+  await missing("order-name", order, "name"); await page.locator(`${order} ${name}`).fill("Ahmed"); await missing("order-email", order, "email");
   await open("/services"); // the list page, where the service is the one left to choose
-  await page.locator(`${order} ${name}`).fill("Ahmed"); await page.locator(`${order} ${tel}`).fill(number); await missing("order-service", order, "combobox");
+  await page.locator(`${order} ${name}`).fill("Ahmed"); await page.locator(`${order} ${mail}`).fill("ahmed@example.com"); await missing("order-service", order, "combobox");
   for (const [where, path] of [["store", "/products"], ["product", "/products/zero-data-entry"]]) {
     await open(path);
     const box = await missing(`${where}-name`, "[data-lead-form]", "name");
-    if (box) { await box.locator(name).fill("Ahmed"); await missing(`${where}-phone`, "[data-lead-form]", "tel"); }
+    if (box) { await box.locator(name).fill("Ahmed"); await missing(`${where}-email`, "[data-lead-form]", "email"); }
   }
   const quote = "[data-section=quote] .sl-lead-form";
   await open("/for-companies");
-  await page.locator(`${quote} input[type=email]`).fill("not an address"); await missing("company-company", quote, "organization");
+  await page.locator(`${quote} ${tel}`).fill("12"); await missing("company-company", quote, "organization");
   await page.locator(`${quote} input[autocomplete=organization]`).fill("Example"); await missing("company-name", quote, "name");
-  await page.locator(`${quote} ${name}`).fill("Ahmed"); await missing("company-phone", quote, "tel");
-  await page.locator(`${quote} ${tel}`).fill(number); await missing("company-email", quote, "email");
+  await page.locator(`${quote} ${name}`).fill("Ahmed"); await missing("company-email", quote, "email");
+  await page.locator(`${quote} ${mail}`).fill("ahmed@example.com"); await missing("company-phone", quote, "tel");
   if (await page.locator("[data-order=sent], [data-lead=sent], [data-quote=sent]").count()) fail(at("missing"), "an incomplete request was sent");
   // a service's own link lands on it, under the header
   for (const link of links.filter((_, index) => index % 5 === 0)) {
@@ -181,7 +194,7 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
   await page.screenshot({ path: file("30-order-list") });
   await page.keyboard.press("Escape"); await page.waitForTimeout(200);
   await page.locator("[data-order=form] input[autocomplete=name]").fill(names[lang]);
-  await page.locator("[data-order=form] input[type=tel]").fill("+966 50 000 0000");
+  await page.locator("[data-order=form] input[type=email]").fill("ahmed@example.com");
   await page.locator("[data-order=form] textarea").fill(needs[lang]);
   await page.mouse.move(0, 0); /* not under the send button: it would be measured in its hover colour */ await still(); await settle(); await look("order");
   await page.locator("#order").screenshot({ path: file("31-order-form") });
@@ -196,7 +209,7 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
   await page.locator("#order").screenshot({ path: file("32-order-sent") });
   // an AI service in development: a notice, not an order
   await open("/services/ai");
-  await page.locator("#branch-closing [data-cta=tell-me]").click(); await page.waitForTimeout(400);
+  await page.locator("#ai-support [data-cta=tell-me]").click(); await page.waitForTimeout(400);
   await still(); await look("ai-tell-me");
   await page.locator("#order").screenshot({ path: file("33-ai-tell-me") });
   await context.close();

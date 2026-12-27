@@ -23,7 +23,7 @@ export const DEFAULT_OG_IMAGE = "/store/og/store.png";
 export const OG_IMAGE_SIZE = { width: 1200, height: 630 } as const;
 
 /** The store's own pages. "/" and "/products" are the same page (the store's list); search engines are told "/" is the one to keep. */
-export const STORE_PAGE_SEO: Readonly<Record<"/" | "/policies", SeoEntry>> = {
+export const STORE_PAGE_SEO: Readonly<Record<"/" | "/policies" | "/assistant", SeoEntry>> = {
   "/": {
     title: {
       ar: "متجر DASHIO | أدوات عربية لاستخراج البيانات إلى Excel وحساب الربح",
@@ -46,6 +46,18 @@ export const STORE_PAGE_SEO: Readonly<Record<"/" | "/policies", SeoEntry>> = {
       ar: "شروط البيع في متجر DASHIO: التجربة قبل الدفع، والاسترجاع خلال 7 أيام قبل أول استخدام، وإلغاء التجديد، وكيف نتعامل مع ملفاتك.",
       en: "How DASHIO sells: try before you pay, a refund within 7 days before first use, cancelling a renewal, and how your files are handled.",
       ur: "DASHIO کی فروخت کی شرائط: ادائیگی سے پہلے ٹرائل، پہلے استعمال سے پہلے 7 دن میں رقم کی واپسی، تجدید کی منسوخی، اور آپ کی فائلوں کا معاملہ۔",
+    },
+  },
+  "/assistant": {
+    title: {
+      ar: "المساعد الآلي في متجر DASHIO | قل ما تحتاج واعرف سعره",
+      en: "DASHIO store assistant | say what you need, see its price",
+      ur: "DASHIO اسٹور کا خودکار معاون | ضرورت بتائیں، قیمت دیکھیں",
+    },
+    description: {
+      ar: "أجب عن سؤالين أو ثلاثة، فيريك المساعد الآلي الخدمة المناسبة وسعرها شامل الضريبة ومدتها ونموذجها، ثم تطلبها إن أردت. ولا تدفع شيئاً قبل الاتفاق كتابةً.",
+      en: "Answer two or three questions and the automatic assistant shows the service that fits, its price with VAT and a sample. Nothing to pay before a written agreement.",
+      ur: "دو تین سوالوں کے جواب دیں، خودکار معاون مناسب سروس، ٹیکس سمیت قیمت، مدت اور نمونہ دکھاتا ہے۔ تحریری اتفاق سے پہلے کوئی ادائیگی نہیں۔",
     },
   },
 };

@@ -196,15 +196,15 @@ export const pageGate = (toolId: string) => (PAGE_GATE[toolId] && ownFileOpen(PA
 export const saleOpen = (toolId: string) => ownFileOpen(toolId) && !SALE_HELD.includes(toolId);
 /** What the product page of a held tool says above the form (SALE_HELD). */
 export const SALE_HELD_LINE: Readonly<Record<"ar" | "en" | "ur", string>> = {
-  ar: "جرّب الأداة الآن على أرقامك، مجاناً. البيع لم يُفتح بعد، والسعر المعروض هو سعر الافتتاح. اترك رقمك ونخبرك حين يُفتح.",
-  en: "Try the tool now on your own figures, free. Sale has not opened yet, and the price shown is the opening price. Leave your number and we will tell you when it opens.",
-  ur: "ٹول ابھی اپنے اعداد پر مفت آزمائیں۔ فروخت ابھی شروع نہیں ہوئی، اور دکھائی گئی قیمت افتتاحی قیمت ہے۔ اپنا نمبر چھوڑیں، فروخت شروع ہونے پر ہم آپ کو بتائیں گے۔",
+  ar: "جرّب الأداة الآن على أرقامك، مجاناً. البيع لم يُفتح بعد، والسعر المعروض هو سعر الافتتاح. اترك بريدك ونخبرك حين يُفتح.",
+  en: "Try the tool now on your own figures, free. Sale has not opened yet, and the price shown is the opening price. Leave your e-mail and we will tell you when it opens.",
+  ur: "ٹول ابھی اپنے اعداد پر مفت آزمائیں۔ فروخت ابھی شروع نہیں ہوئی، اور دکھائی گئی قیمت افتتاحی قیمت ہے۔ اپنی ای میل چھوڑیں، فروخت شروع ہونے پر ہم آپ کو بتائیں گے۔",
 };
 /** The same line for a try-out that is open to use and has no price yet (Tryout.open): it never speaks of a price that is not on the page. */
 export const TRYOUT_OPEN_LINE: Readonly<Record<"ar" | "en" | "ur", string>> = {
-  ar: "جرّب الأداة الآن مجاناً. البيع لم يُفتح بعد، ونعلن السعر حين يُفتح. اترك رقمك ونخبرك.",
-  en: "Try the tool now, free. Sale has not opened yet, and we announce the price when it does. Leave your number and we will tell you.",
-  ur: "ٹول ابھی مفت آزمائیں۔ فروخت ابھی شروع نہیں ہوئی، اور قیمت اسی وقت بتائیں گے۔ اپنا نمبر چھوڑیں، ہم آپ کو بتا دیں گے۔",
+  ar: "جرّب الأداة الآن مجاناً. البيع لم يُفتح بعد، ونعلن السعر حين يُفتح. اترك بريدك ونخبرك.",
+  en: "Try the tool now, free. Sale has not opened yet, and we announce the price when it does. Leave your e-mail and we will tell you.",
+  ur: "ٹول ابھی مفت آزمائیں۔ فروخت ابھی شروع نہیں ہوئی، اور قیمت اسی وقت بتائیں گے۔ اپنی ای میل چھوڑیں، ہم آپ کو بتا دیں گے۔",
 };
 /** True for a try-out that is open to use, free, with no price and no sale. */
 export const tryoutOpen = (toolId: string) => TRYOUTS.some(item => item.id === toolId && Boolean(item.open) && !item.sold);
@@ -232,9 +232,9 @@ export const OWN_FILE_CLOSED_PERIODS: Readonly<Record<string, readonly ClosedPer
 /** What every screen and file of a closed tool says when the store owner opens it on his own account by his own code (server/storeAccessCodes.ts ownerPreviewOpen). */
 export const EXPERIMENTAL_WORDS = { ar: "تجريبي، لم يجتز فحص الدقة", en: "EXPERIMENTAL: not yet passed its accuracy check", ur: "تجرباتی، درستگی کی جانچ پاس نہیں ہوئی", sheet: "تجريبي" } as const;
 export const OWN_FILE_CLOSED_LINE: Readonly<Record<"ar" | "en" | "ur", string>> = {
-  ar: "نراجع دقة الأداة على ملفات أكثر، ونفتح التجربة على ملفك قريباً. اترك رقمك ونخبرك.",
-  en: "We are checking the tool's accuracy on more files, and will open the trial on your own file soon. Leave your number and we will tell you.",
-  ur: "ہم ٹول کی درستگی مزید فائلوں پر جانچ رہے ہیں، اور جلد آپ کی اپنی فائل پر ٹرائل کھولیں گے۔ اپنا نمبر چھوڑیں، ہم آپ کو بتائیں گے۔",
+  ar: "نراجع دقة الأداة على ملفات أكثر، ونفتح التجربة على ملفك قريباً. اترك بريدك ونخبرك.",
+  en: "We are checking the tool's accuracy on more files, and will open the trial on your own file soon. Leave your e-mail and we will tell you.",
+  ur: "ہم ٹول کی درستگی مزید فائلوں پر جانچ رہے ہیں، اور جلد آپ کی اپنی فائل پر ٹرائل کھولیں گے۔ اپنی ای میل چھوڑیں، ہم آپ کو بتائیں گے۔",
 };
 /** Owner, 2026-12-24 17:46 («علي بكل المنتجات اللذي رشحها تكون بالمتجر», «وبنفس الكفاءة والمواصفات… اللتي اتفقنا عليها»): the store shows his whole list of
  *  thirty, in its six sections and its order, each with its ready example and its honest state (this replaces «only three» of 2026-12-23 22:05). Showing is not

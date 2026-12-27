@@ -40,6 +40,13 @@ describe("Button", () => {
 });
 
 describe("Field", () => {
+  it.each([["ar", "منصبك", "منصبك اختياري"], ["ur", "آپ کا نام", null], ["en", "Your role", "Your role Optional"]] as const)("a real space stands between the name and «optional», so the name's last letter is drawn as a last letter (%s)", (lang, label, whole) => {
+    inApp(<Field label={label} optional>{props => <TextInput {...props} />}</Field>, lang);
+    const text = document.querySelector("label")!.textContent!;
+    expect(text.startsWith(`${label} `)).toBe(true);
+    if (whole) expect(text).toBe(whole);
+  });
+
   it("ties label, hint and error to the control, and puts the error beside it as an alert", () => {
     inApp(<Field label="Project code" hint="Letters and digits." error="Already used." required>{props => <TextInput {...props} />}</Field>);
     const input = screen.getByLabelText(/Project code/);

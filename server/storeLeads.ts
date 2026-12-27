@@ -8,16 +8,21 @@ import { z } from "zod";
 import { createRateLimiter } from "./_core/auth/rateLimiter";
 import { logError, logWarn } from "./_core/logger";
 import { mailerFromEnv } from "./emailNotifications";
+import { newLeadRef, sendLeadConfirmation } from "./leadConfirmation";
 import { latinDigits } from "../shared/latinDigits";
+import { FREE_SAMPLE, freeSampleOpen, isFreeSample } from "../shared/freeSample";
 import { STORE_ITEMS } from "../shared/storeCatalog";
-import { aiServiceById, serviceById, speedDays, speedHalalas, workingDays, type ServiceSpeed } from "../shared/storeServices";
+import { aiServiceById, serviceById, speedDays, speedHalalas, underCheck, workingDays, type ServiceSpeed } from "../shared/storeServices";
 import { validPostCode } from "../shared/postCode";
 
 export const STORE_LEAD_GENERAL = "STORE";
 
 export const storeLeadInput = z.object({
   name: z.string().trim().min(2).max(80),
-  phone: z.string().trim().min(8).max(24),
+  // the store's general request leaves a number; an order for a done-for-you service leaves an e-mail address, where we answer and where the files come from, and a
+  // number only if the buyer wants to. One of the two must be there (submitStoreLead).
+  phone: z.union([z.literal(""), z.string().trim().min(8).max(24)]).optional().default(""),
+  email: z.union([z.literal(""), z.string().trim().email().max(200)]).optional().default(""),
   product: z.string().regex(/^[A-Z0-9_-]{2,40}$/),
   message: z.string().trim().max(500).optional().default(""),
   speed: z.enum(["normal", "urgent"]).optional(), // a done-for-you service's speed; its price is worked out here, never taken from the page
@@ -53,22 +58,27 @@ type PriceRows = Parameters<typeof speedHalalas>[2];
 const riyals = (halalas: number) => `${halalas % 100 ? (halalas / 100).toFixed(2) : halalas / 100} ريال`;
 const SPEED_LABEL: Record<ServiceSpeed, string> = { normal: "عادي", urgent: "مستعجل" };
 
-export function buildLeadEmail(lead: { name: string; phone: string; product: string; message: string; language: string; page?: string; speed?: ServiceSpeed; post?: unknown }, to: string, at: Date, rows: PriceRows = []) {
+export function buildLeadEmail(lead: { name: string; phone?: string | null; email?: string; product: string; message: string; language: string; page?: string; speed?: ServiceSpeed; post?: unknown; ref?: string }, to: string, at: Date, rows: PriceRows = []) {
   // the product's own Arabic name and its code (coordinator's buyer check 2026-12-23: a request from a try-out page arrived as «المتجر عموماً»)
   // a done-for-you service (owner, 2026-12-24, /services) by its Arabic name, the chosen speed first; the price and days of that speed follow, so the answer
   // can be written from the mail. An AI service on quote has no price to state, and one in development only wants to be told when it opens.
   const service = serviceById(lead.product), ai = service ? null : aiServiceById(lead.product), speed = lead.speed ?? "normal";
-  const named = service ?? ai ? `خدمة: ${(service ?? ai)!.name.ar}` : STORE_ITEMS.find(item => item.id === lead.product)?.name.ar;
+  const free = isFreeSample(lead.product);
+  const named = free ? FREE_SAMPLE.name.ar : service ?? ai ? `خدمة: ${(service ?? ai)!.name.ar}` : STORE_ITEMS.find(item => item.id === lead.product)?.name.ar;
   const product = lead.product === STORE_LEAD_GENERAL ? "المتجر عموماً" : named ? `${named} (${lead.product})` : lead.product;
-  const first = service ? `${SPEED_LABEL[speed]} — ` : ai?.state === "soon" ? "تنبيه عند الفتح — " : ai ? `عرض سعر، ${SPEED_LABEL[speed]} — ` : "";
+  const first = free ? "عينة مجانية — " : service ? `${SPEED_LABEL[speed]} — ` : ai?.state === "soon" ? "تنبيه عند الفتح — " : ai ? `عرض سعر، ${SPEED_LABEL[speed]} — ` : "";
   const subject = oneLine(`مهتم جديد في متجر داشيو: ${first}${product} — ${lead.name}`).slice(0, 180);
   const price = service ? speedHalalas(service, speed, rows) : 0;
   const lines = [
+    lead.ref ? `رقم الطلب: ${lead.ref}` : "",
     `الاسم: ${lead.name}`,
-    `الجوال أو واتساب: +${lead.phone}`,
+    lead.email ? `البريد: ${lead.email}` : "",
+    lead.phone ? `الجوال${lead.email ? "" : " أو واتساب"}: +${lead.phone}` : "",
     `المنتج: ${product}`,
+    free ? `عينة مجانية: بلا سعر ولا التزام، حتى ${FREE_SAMPLE.invoices} فواتير بشكل واحد ونص مطبوع، والنتيجة خلال يومي عمل من وصولها. عينة واحدة لكل منشأة: تأكد أنه لم يأخذها قبل ذلك.` : "",
     service ? `السرعة: ${SPEED_LABEL[speed]}` : "",
     service ? `السعر المعتمد: ${riyals(price)} قبل الضريبة، و${riyals(price + Math.round((price * 15) / 100))} شامل الضريبة، والمدة ${workingDays(speedDays(service, speed), "ar")} من الدفع واكتمال الملفات` : "",
+    service && underCheck(service.id) ? "الخدمة في الفحص الأخير: اكتب له هل نبدأ ومتى قبل أي اتفاق، ولا تطلب دفعاً قبل حكم الجودة." : "",
     ai?.state === "soon" ? "الخدمة قيد التطوير: يريد أن نخبره حين تُفتح، ولم يطلب عملاً." : ai ? `السرعة: ${SPEED_LABEL[speed]}. السعر بعرض مكتوب بعد فهم النطاق، ولا سعر معتمد لها.` : "",
     `لغة الصفحة: ${lead.language}`,
     lead.page ? `الصفحة: ${lead.page}` : "",
@@ -76,12 +86,16 @@ export function buildLeadEmail(lead: { name: string; phone: string; product: str
     `الوقت: ${at.toISOString()}`,
     lead.message ? `رسالته: ${lead.message}` : "رسالته: (لم يكتب رسالة)",
   ].filter(Boolean);
-  const text = `${lines.join("\n")}\n\nواتساب: https://wa.me/${lead.phone}`;
-  const html = `<div dir="rtl" style="font-family:Arial,sans-serif;font-size:15px;line-height:1.7">${lines.map(line => `<p style="margin:0 0 6px">${escapeHtml(line)}</p>`).join("")}<p style="margin:12px 0 0"><a href="https://wa.me/${lead.phone}">افتح المحادثة في واتساب</a></p></div>`;
+  // where to answer: the address when there is one (an order for a done-for-you service is answered by e-mail), else the chat with the number
+  const answer = lead.email ? { href: `mailto:${lead.email}`, label: "رد بالبريد" } : { href: `https://wa.me/${lead.phone}`, label: "افتح المحادثة في واتساب" };
+  const text = `${lines.join("\n")}\n\n${lead.email ? `الرد: ${lead.email}` : `واتساب: ${answer.href}`}`;
+  const html = `<div dir="rtl" style="font-family:Arial,sans-serif;font-size:15px;line-height:1.7">${lines.map(line => `<p style="margin:0 0 6px">${escapeHtml(line)}</p>`).join("")}<p style="margin:12px 0 0"><a href="${escapeHtml(answer.href)}">${answer.label}</a></p></div>`;
   return { to, subject, text, html };
 }
 
 export type StoreLeadResult = { received: true };
+/** `ref`: the request's number, on the screen and in both mails; `mailed`: a confirmation went to the e-mail they left. */
+export type LeadAnswer = StoreLeadResult & { ref: string; mailed: boolean };
 
 /** The store's live price of a service that has a price row, so the mail states what the page showed; if it cannot be read, the approved price stands and the
  *  request still goes out. */
@@ -90,17 +104,22 @@ async function priceRowsFor(product: string): Promise<PriceRows> {
   try { return (await (await import("./storeCommerce")).storefront()).items as PriceRows; } catch (error) { logWarn("store lead: live price not read, the approved price is used", { product, reason: error instanceof Error ? error.message.slice(0, 120) : "unknown" }); return []; }
 }
 
-export async function submitStoreLead(raw: StoreLeadInput, address: string, env: NodeJS.ProcessEnv = process.env, now = new Date(), post?: unknown): Promise<StoreLeadResult> {
-  const input = storeLeadInput.parse(raw);
+export async function submitStoreLead(raw: StoreLeadInput, address: string, env: NodeJS.ProcessEnv = process.env, now = new Date(), post?: unknown): Promise<LeadAnswer> {
+  const input = storeLeadInput.parse(raw), ref = newLeadRef(now), email = input.email.toLowerCase();
   // the hidden field: a person never sees it, so whatever fills it is not a person. It is told "received" so it has nothing to learn from.
-  if (input.website) return { received: true };
+  if (input.website) return { received: true, ref, mailed: Boolean(email) };
   const key = address || "unknown";
   if (!limiter.perAddress.hit(key) || !limiter.overall.hit("all")) throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: "PROJECT_OS_STORE_LEAD_TOO_MANY" });
-  const phone = normalizeLeadPhone(input.phone);
-  if (!phone) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_STORE_LEAD_BAD_PHONE" });
+  const phone = input.phone ? normalizeLeadPhone(input.phone) : null;
+  // a number that is not one is refused, and so is a request that leaves neither a number nor an address
+  if (input.phone ? !phone : !input.email) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_STORE_LEAD_BAD_PHONE" });
+  // a page left open past the offer's end, or after it was closed: said plainly, and nothing is promised by mail
+  if (isFreeSample(input.product) && !freeSampleOpen(now, env as { STORE_FREE_SAMPLE?: string })) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_STORE_SAMPLE_CLOSED" });
   const rows = await priceRowsFor(input.product);
-  await sendToOwner(to => buildLeadEmail({ name: input.name, phone, product: input.product, message: input.message, language: input.language, page: input.page, speed: input.speed, post }, to, now, rows), env, "lead");
-  return { received: true };
+  await sendToOwner(to => buildLeadEmail({ name: input.name, phone, email, product: input.product, message: input.message, language: input.language, page: input.page, speed: input.speed, post, ref }, to, now, rows), env, "lead");
+  // only after the request has reached the store: the visitor is never told «we received it» for one that did not arrive
+  const mailed = await sendLeadConfirmation({ ref, product: input.product, speed: input.speed, language: input.language, email }, key, mailerFromEnv(), rows, env);
+  return { received: true, ref, mailed };
 }
 
 /** The owner's inbox (OWNER_EMAIL) and, for what must never be missed, every address in STORE_ALERT_EMAILS (comma-separated, optional): each gets its own
@@ -138,7 +157,8 @@ export const companyQuoteInput = z.object({
   company: z.string().trim().min(2).max(120),
   name: z.string().trim().min(2).max(80),
   role: z.string().trim().max(80).optional().default(""),
-  phone: z.string().trim().min(8).max(24),
+  // one of the two must be there (submitCompanyQuote): the form asks for the e-mail address, where we answer, and the number only if they want to
+  phone: z.union([z.literal(""), z.string().trim().min(8).max(24)]).optional().default(""),
   email: z.union([z.literal(""), z.string().trim().email().max(200)]).optional().default(""),
   teamSize: z.enum(TEAM_SIZES).optional(),
   projects: z.number().int().min(0).max(10_000).optional(),
@@ -151,29 +171,29 @@ export type CompanyQuoteInput = z.input<typeof companyQuoteInput>;
 
 const PLATFORM_LABEL: Record<(typeof COMPANY_PLATFORMS)[number], string> = { DASHIO: "داشيو", TASLEEM: "تسليم", BOTH: "داشيو وتسليم" };
 
-export function buildCompanyQuoteEmail(input: z.output<typeof companyQuoteInput>, phone: string, to: string, at: Date, post?: unknown) {
+export function buildCompanyQuoteEmail(input: z.output<typeof companyQuoteInput>, phone: string | null, to: string, at: Date, post?: unknown) {
   const kind = input.intent === "demo" ? "طلب عرض توضيحي" : "طلب عرض سعر";
   return mail(to, `عاجل: ${kind} من شركة — ${input.company} (${PLATFORM_LABEL[input.platform]})`, [
     `${kind} لمنصة ${PLATFORM_LABEL[input.platform]}`,
     `الشركة: ${input.company}`,
     `الاسم: ${input.name}${input.role ? ` — ${input.role}` : ""}`,
-    `الجوال أو واتساب: +${phone}`,
-    input.email ? `البريد: ${input.email}` : "البريد: (لم يكتبه)",
+    input.email ? `البريد: ${input.email}` : "",
+    phone ? `الجوال${input.email ? "" : " أو واتساب"}: +${phone}` : "",
     `حجم الفريق: ${input.teamSize ?? "(لم يحدده)"}`,
     `عدد المشاريع: ${input.projects ?? "(لم يحدده)"}`,
     input.need ? `ما يحتاجه: ${input.need}` : "ما يحتاجه: (لم يكتب)",
     input.page ? `الصفحة: ${input.page}` : "",
     postLine(post),
     `الوقت: ${at.toISOString()}`,
-  ].filter(Boolean), { href: `https://wa.me/${phone}`, label: "افتح المحادثة في واتساب" });
+  ].filter(Boolean), input.email ? { href: `mailto:${input.email}`, label: "رد بالبريد" } : { href: `https://wa.me/${phone}`, label: "افتح المحادثة في واتساب" });
 }
 
 export async function submitCompanyQuote(raw: CompanyQuoteInput, address: string, env: NodeJS.ProcessEnv = process.env, now = new Date(), post?: unknown): Promise<StoreLeadResult> {
   const input = companyQuoteInput.parse(raw);
   if (input.website) return { received: true };
   if (!limiter.perAddress.hit(`quote:${address || "unknown"}`) || !limiter.overall.hit("all")) throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: "PROJECT_OS_STORE_LEAD_TOO_MANY" });
-  const phone = normalizeLeadPhone(input.phone);
-  if (!phone) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_STORE_LEAD_BAD_PHONE" });
+  const phone = input.phone ? normalizeLeadPhone(input.phone) : null;
+  if (input.phone ? !phone : !input.email) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_STORE_LEAD_BAD_PHONE" });
   await sendToOwner(to => buildCompanyQuoteEmail(input, phone, to, now, post), env, "company quote", true);
   return { received: true };
 }

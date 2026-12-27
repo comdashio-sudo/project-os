@@ -44,7 +44,7 @@ describe("every store page has «رجوع» and «الرئيسية»", () => {
   it("puts them on every store route the app serves", () => {
     const app = read("client/src/App.tsx");
     const routes = Array.from(app.matchAll(/<Route path="([^"]+)" component=\{(\w+)\}/g)).map(match => ({ path: match[1], component: match[2] }));
-    const store = routes.filter(route => /^\/($|products|services|policies|for-companies|free\/|pay\/|redeem|try\/|zero-data-entry|collections\/try|login)/.test(route.path));
+    const store = routes.filter(route => /^\/($|products|assistant|services|policies|for-companies|free\/|pay\/|redeem|try\/|zero-data-entry|collections\/try|login)/.test(route.path));
     expect(store.length).toBeGreaterThan(15);
     // each page's file: follow «const X = …(Y)» until an import("./pages/…")
     const fileOf = (name: string, depth = 0): string | null => {

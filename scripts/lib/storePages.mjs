@@ -125,6 +125,8 @@ export const DRAWN_PAGES = [
   { path: "/dashio", page: "src/pages/Home.tsx", file: "store-pages/_dashio.html" },
   // the store's policies (owner, 2026-12-23 «انشره»): its seller details arrive live; only what he has set shows
   { path: "/policies", page: "src/pages/StorePolicies.tsx", file: "store-pages/_policies.html" },
+  // the automatic sales assistant (owner, 2026-12-26): its first question and answers are links, so it works before the app has started
+  { path: "/assistant", page: "src/pages/StoreAssistant.tsx", file: "store-pages/_assistant.html" },
   // the done-for-you services (owner, 2026-12-24): the seven groups, then a page for each (shared/storeServices.ts SERVICE_GROUPS; a test keeps them equal)
   { path: "/services", page: "src/pages/Services.tsx", file: "store-pages/_services.html" },
   ...["automation", "data", "dashboards", "ai", "planning", "cost", "real-estate"].map(group => ({ path: `/services/${group}`, page: "src/pages/Services.tsx", file: `store-pages/_services-${group}.html` })),
@@ -134,6 +136,7 @@ export const DRAWN_PAGES = [
   { path: "/services/invoice-reminders", page: "src/pages/ServiceAutomation.tsx", file: "store-pages/_services-invoice-reminders.html" },
   { path: "/services/website-test", page: "src/pages/ServiceSiteTest.tsx", file: "store-pages/_services-website-test.html" },
   { path: "/services/app-repair", page: "src/pages/ServiceAppRepair.tsx", file: "store-pages/_services-app-repair.html" },
+  { path: "/services/branch-closing", page: "src/pages/ServiceBranchClosing.tsx", file: "store-pages/_services-branch-closing.html" },
 ];
 
 /** What the browser-only code of the pages reads while they are drawn at build time: an empty storage, no stored language, no motion preference. */
