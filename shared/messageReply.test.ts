@@ -30,8 +30,8 @@ describe("the automatic answer to a private message", () => {
     }
   });
   it("reads its prices from the live rows when the store's price changes", () => {
-    expect(replyToMessage("لوحة اكسل", true, [{ sku: "EXCEL_DASHBOARD", amountHalalas: 100_000 }]).text).toContain("من 1,150 ريال شامل الضريبة");
-    expect(replyToMessage("لوحة اكسل").text).not.toContain("1,150 ريال");
+    expect(replyToMessage("مطابقة الكاشير مع البنك", true, [{ sku: "SMALL_AUTOMATION", amountHalalas: 100_000 }]).text).toContain("من 1,150 ريال شامل الضريبة");
+    expect(replyToMessage("مطابقة الكاشير مع البنك").text).not.toContain("1,150 ريال");
   });
   it("never answers a request for the account number with one, and gives no discount", () => {
     for (const ask of ["ارسل لي الايبان", "send me your iban", "وين احول الفلوس"]) expect(replyToMessage(ask).text, ask).toMatch(/لا نعطي رقم حساب|never give an account number/);
