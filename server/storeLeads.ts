@@ -258,8 +258,8 @@ export async function submitRating(raw: z.input<typeof ratingInput>, address: st
 
 // ── «عجبتك السيرة؟» on the free CV page (owner, 2026-12-27: «يعملوا تقيم ... اذا عجبتهم او لاء ... مع تعليق لو عندهم») ──────────────────────────────────
 // The answer, a short comment and three words about the choice made on the page: nothing from the CV is accepted, and an unknown field is refused (.strict()).
-// It goes by e-mail like the other ratings. The mail account's daily allowance is shared with the orders' own mails, so an instance sends a few a day at most and
-// answers the rest calmly without a mail; a count of every answer needs a table, which waits for the owner's word.
+// Every answer is a row in store_cv_ratings (0093). The mail account's daily allowance is shared with the orders' own mails, so only the comments and the day's first
+// answer are e-mailed; where the table can't be reached an instance e-mails a few a day at most and answers the rest calmly without a mail.
 export const CV_PROFESSIONS = ["sales", "teacher", "nurse", "accountant", "driver", "admin", "support", "food", "tech", "guard", "graduate", "other"] as const;
 export const cvRatingInput = z.object({
   liked: z.boolean(),
