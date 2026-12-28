@@ -145,6 +145,9 @@ export const DRAWN_PAGES = [
   ...[
     { of: "AI_ADS", path: "/services/video-ad", page: "src/pages/ServiceVideoAd.tsx", file: "store-pages/_services-video-ad.html" },
     { of: "COMPANY_PROFILES", path: "/services/company-profile", page: "src/pages/ServiceProfile.tsx", file: "store-pages/_services-company-profile.html" },
+    { of: "PRODUCT_PICTURES", path: "/services/product-pictures", page: "src/pages/ServiceProductPictures.tsx", file: "store-pages/_services-product-pictures.html" },
+    { of: "AI_SUPPORT", path: "/services/shop-assistant", page: "src/pages/ServiceShopAssistant.tsx", file: "store-pages/_services-shop-assistant.html" },
+    { of: "AI_APPS", path: "/services/booking-app", page: "src/pages/ServiceBookingApp.tsx", file: "store-pages/_services-booking-app.html" },
     { of: "CV_WRITING", path: "/services/cv", page: "src/pages/ServiceCv.tsx", file: "store-pages/_services-cv.html" },
   ].filter(page => FLAT_OPEN.includes(page.of)).map(({ of: _, ...page }) => page),
 ];
@@ -243,10 +246,18 @@ export function withSeoHead(html, head) {
   return html.replace(/[ \t]*<title>[^<]*<\/title>/, head.replace(/\$/g, "$$$$"));
 }
 
-/** sitemap.xml: every store page in its three languages, each with its language siblings. */
-export function sitemapXml(paths, languages, pageUrl) {
+/** sitemap.xml: every store page in its three languages, each with its language siblings; `alone` are pages with one address (the free CV). */
+export function sitemapXml(paths, languages, pageUrl, alone = []) {
   const entry = path => languages.map(language => `  <url>\n    <loc>${attr(pageUrl(path, language))}</loc>\n${languages.map(other => `    <xhtml:link rel="alternate" hreflang="${other}" href="${attr(pageUrl(path, other))}" />`).join("\n")}\n    <xhtml:link rel="alternate" hreflang="x-default" href="${attr(pageUrl(path, "ar"))}" />\n  </url>`).join("\n");
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${paths.map(entry).join("\n")}\n</urlset>\n`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${[...paths.map(entry), ...alone.map(path => `  <url>\n    <loc>${attr(pageUrl(path, "ar"))}</loc>\n  </url>`)].join("\n")}\n</urlset>\n`;
+}
+
+/** The free CV page (client/public/free/cv, owner 2026-12-27) is a small page of its own, not the app. It is written with the paid CV service closed; the build names that
+ *  service on it only while its sale is open (shared/flatOpen.ts). */
+export const FREE_CV = { path: "/free/cv", file: "free/cv/index.html", short: "/cv" };
+export function freeCvHtml(html, serviceOpen) {
+  if (!/<html [^>]*data-cv-service="closed"/.test(html)) throw new Error("storePages: free/cv/index.html must be written with data-cv-service=\"closed\"; the build opens it");
+  return serviceOpen ? html.replace('data-cv-service="closed"', 'data-cv-service="open"') : html;
 }
 
 /** robots.txt: the store is open to search engines; the signed-in app and the API are not pages to index. */

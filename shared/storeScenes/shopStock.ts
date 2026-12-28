@@ -13,7 +13,8 @@ export const SHOP_STOCK_SCENE = {
         "sku": "G01",
         "name": {
           "ar": "أرز بسمتي 10 كجم",
-          "en": "Basmati rice 10 kg"
+          "en": "Basmati rice 10 kg",
+          "ur": "باسمتی چاول 10 کلو"
         },
         "short": {
           "ar": "أرز بسمتي",
@@ -47,7 +48,8 @@ export const SHOP_STOCK_SCENE = {
         "sku": "G03",
         "name": {
           "ar": "زيت دوار الشمس 1.5 لتر",
-          "en": "Sunflower oil 1.5 L"
+          "en": "Sunflower oil 1.5 L",
+          "ur": "سورج مکھی کا تیل 1.5 لیٹر"
         },
         "short": {
           "ar": "زيت",
@@ -81,7 +83,8 @@ export const SHOP_STOCK_SCENE = {
         "sku": "G04",
         "name": {
           "ar": "حليب طويل الأجل 1 لتر × 12",
-          "en": "UHT milk 1 L × 12"
+          "en": "UHT milk 1 L × 12",
+          "ur": "لانگ لائف دودھ 1 لیٹر × 12"
         },
         "short": {
           "ar": "حليب",
@@ -115,7 +118,8 @@ export const SHOP_STOCK_SCENE = {
         "sku": "D01",
         "name": {
           "ar": "مياه 330 مل × 40",
-          "en": "Water 330 ml × 40"
+          "en": "Water 330 ml × 40",
+          "ur": "پانی 330 ملی لیٹر × 40"
         },
         "short": {
           "ar": "مياه",
@@ -149,7 +153,8 @@ export const SHOP_STOCK_SCENE = {
         "sku": "D06",
         "name": {
           "ar": "قهوة عربية 500 جم",
-          "en": "Arabic coffee 500 g"
+          "en": "Arabic coffee 500 g",
+          "ur": "عربی قہوہ 500 گرام"
         },
         "short": {
           "ar": "قهوة عربية",
@@ -185,7 +190,8 @@ export const SHOP_STOCK_SCENE = {
         "sku": "D08",
         "name": {
           "ar": "مشروب غازي × 6 علب",
-          "en": "Soft drink × 6 cans"
+          "en": "Soft drink × 6 cans",
+          "ur": "سافٹ ڈرنک × 6 کین"
         },
         "short": {
           "ar": "مشروب غازي",
@@ -219,7 +225,8 @@ export const SHOP_STOCK_SCENE = {
         "sku": "C05",
         "name": {
           "ar": "شامبو سجاد 5 لتر",
-          "en": "Carpet shampoo 5 L"
+          "en": "Carpet shampoo 5 L",
+          "ur": "قالین شیمپو 5 لیٹر"
         },
         "short": {
           "ar": "شامبو سجاد",
@@ -251,7 +258,8 @@ export const SHOP_STOCK_SCENE = {
         "sku": "C07",
         "name": {
           "ar": "معطر جو",
-          "en": "Air freshener"
+          "en": "Air freshener",
+          "ur": "ایئر فریشنر"
         },
         "short": {
           "ar": "معطر جو",
@@ -283,7 +291,8 @@ export const SHOP_STOCK_SCENE = {
         "sku": "P03",
         "name": {
           "ar": "عطر رجالي 100 مل",
-          "en": "Men's perfume 100 ml"
+          "en": "Men's perfume 100 ml",
+          "ur": "مردانہ پرفیوم 100 ملی لیٹر"
         },
         "short": {
           "ar": "عطر رجالي",
@@ -315,7 +324,8 @@ export const SHOP_STOCK_SCENE = {
         "sku": "P06",
         "name": {
           "ar": "كريم مرطب 200 مل",
-          "en": "Moisturising cream 200 ml"
+          "en": "Moisturising cream 200 ml",
+          "ur": "موئسچرائزنگ کریم 200 ملی لیٹر"
         },
         "short": {
           "ar": "كريم مرطب",
@@ -349,7 +359,8 @@ export const SHOP_STOCK_SCENE = {
         "sku": "P07",
         "name": {
           "ar": "شفرات حلاقة × 4",
-          "en": "Razor blades × 4"
+          "en": "Razor blades × 4",
+          "ur": "ریزر بلیڈ × 4"
         },
         "short": {
           "ar": "شفرات حلاقة",
@@ -383,7 +394,8 @@ export const SHOP_STOCK_SCENE = {
         "sku": "A01",
         "name": {
           "ar": "شاحن سريع 20 واط",
-          "en": "20 W fast charger"
+          "en": "20 W fast charger",
+          "ur": "20 واٹ فاسٹ چارجر"
         },
         "short": {
           "ar": "شاحن سريع",
@@ -417,7 +429,8 @@ export const SHOP_STOCK_SCENE = {
         "sku": "A04",
         "name": {
           "ar": "جراب آيفون 11",
-          "en": "iPhone 11 case"
+          "en": "iPhone 11 case",
+          "ur": "آئی فون 11 کور"
         },
         "short": {
           "ar": "جراب آيفون",
@@ -449,7 +462,8 @@ export const SHOP_STOCK_SCENE = {
         "sku": "A06",
         "name": {
           "ar": "باور بانك 10000 مللي أمبير",
-          "en": "10,000 mAh power bank"
+          "en": "10,000 mAh power bank",
+          "ur": "پاور بینک 10,000 mAh"
         },
         "short": {
           "ar": "باور بانك",
@@ -481,7 +495,8 @@ export const SHOP_STOCK_SCENE = {
         "sku": "A07",
         "name": {
           "ar": "حامل جوال للسيارة",
-          "en": "Car phone holder"
+          "en": "Car phone holder",
+          "ur": "گاڑی کا موبائل ہولڈر"
         },
         "short": {
           "ar": "حامل سيارة",

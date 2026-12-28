@@ -77,7 +77,7 @@ function unitOf(item: FrontItem, rows: readonly Row[]): PriceUnit | undefined {
 const words = (language: Language) => pickLanguage(language, {
   ar: {
     title: "أنجز أكثر. في وقت أقل.", line: "لأصحاب المحلات والمحاسبين والمهندسين: فواتير تُفحص، وملفات تتحول إلى Excel، وتقارير وجداول تُنجز لك، بسعر واضح.",
-    ask: "ماذا تريد أن تنجز اليوم؟", askHint: "مثلاً: فواتير، راتب، ملف PDF…", discover: "اكتشف الحلول", order: "اطلب خدمة",
+    ask: "ماذا تريد أن تنجز اليوم؟", askHint: "مثلاً: فواتير، راتب، ملف PDF…", freeCv: "سيرتك الذاتية مجاناً، حسب مهنتك", freeCvGo: "ابدأ", discover: "اكتشف الحلول", order: "اطلب خدمة",
     results: (n: number) => (n === 1 ? "حل واحد يطابق بحثك" : n === 2 ? "حلان يطابقان بحثك" : `${n} ${n <= 10 ? "حلول تطابق" : "حلاً يطابق"} بحثك`), none: "لم نجد حلاً بهذا الاسم بعد.", noneAsk: "اطلب أداتك", all: "كل النتائج",
     needsTitle: "تسوق حسب احتياجك", needsLine: "اختر القسم الذي يخص عملك. العدد هو ما فيه اليوم فعلاً.", count: (n: number) => (n === 1 ? "حل واحد" : n === 2 ? "حلان" : `${n} ${n <= 10 ? "حلول" : "حلاً"}`), held: (open: number, all: number) => (open === 0 ? `${all} على مثال` : (open === 1 ? "واحد مفتوح الآن" : `${open} مفتوحة الآن`)), more: (n: number) => `و${n} غيرها`,
     every: "كل الطرق", close: "إغلاق القسم",
@@ -89,7 +89,7 @@ const words = (language: Language) => pickLanguage(language, {
   },
   en: {
     title: "Get more done. In less time.", line: "For shop owners, accountants and engineers: invoices checked, files turned into Excel, reports and schedules done for you, at a clear price.",
-    ask: "What do you want to get done today?", askHint: "e.g. invoices, salary, a PDF file…", discover: "Explore solutions", order: "Order a service",
+    ask: "What do you want to get done today?", askHint: "e.g. invoices, salary, a PDF file…", freeCv: "Your CV, free, for your profession", freeCvGo: "Start", discover: "Explore solutions", order: "Order a service",
     results: (n: number) => `${n} ${n === 1 ? "solution matches" : "solutions match"} your search`, none: "No solution by that name yet.", noneAsk: "Ask for your tool", all: "All results",
     needsTitle: "Shop by what you need", needsLine: "Pick the section for your work. The count is what it really holds today.", count: (n: number) => `${n} ${n === 1 ? "solution" : "solutions"}`, held: (open: number, all: number) => (open === 0 ? `${all} on examples` : `${open} open now`), more: (n: number) => `and ${n} more`,
     every: "Every way", close: "Close section",
@@ -101,7 +101,7 @@ const words = (language: Language) => pickLanguage(language, {
   },
   ur: {
     title: "زیادہ کام، کم وقت میں۔", line: "دکان داروں، اکاؤنٹنٹس اور انجینئرز کے لیے: انوائسز کی جانچ، فائلیں Excel میں، رپورٹس اور شیڈول تیار، واضح قیمت پر۔",
-    ask: "آج آپ کیا مکمل کرنا چاہتے ہیں؟", askHint: "مثلاً: انوائسز، تنخواہ، PDF فائل…", discover: "حل دیکھیں", order: "سروس منگوائیں",
+    ask: "آج آپ کیا مکمل کرنا چاہتے ہیں؟", askHint: "مثلاً: انوائسز، تنخواہ، PDF فائل…", freeCv: "اپنے پیشے کے مطابق CV، مفت", freeCvGo: "شروع کریں", discover: "حل دیکھیں", order: "سروس منگوائیں",
     results: (n: number) => `${n} حل آپ کی تلاش سے ملتے ہیں`, none: "اس نام سے ابھی کوئی حل نہیں۔", noneAsk: "اپنا ٹول منگوائیں", all: "تمام نتائج",
     needsTitle: "اپنی ضرورت کے مطابق خریدیں", needsLine: "اپنے کام کا حصہ چنیں۔ تعداد وہ ہے جو آج واقعی اس میں ہے۔", count: (n: number) => `${n} حل`, held: (open: number, all: number) => (open === 0 ? `${all} مثال پر` : `${open} ابھی کھلے`), more: (n: number) => `اور ${n} مزید`,
     every: "تمام طریقے", close: "حصہ بند کریں",
@@ -307,6 +307,8 @@ export function FrontHero({ items, rows, children }: { items: readonly FrontItem
   return (
     <section className="sl-hero sf-hero" data-section="hero"><div className="sl-wrap">
       <div className="sf-hero-text">
+        {/* owner 2026-12-27: whoever comes from TikTok or Instagram with only the store's address sees the free CV first (client/public/free/cv: a page of its own, so a plain link) */}
+        <a className="sf-free" href={language === "ar" ? "/free/cv" : "/free/cv?lang=en"} data-cta="free-cv"><b>{t.freeCv}</b><span>{t.freeCvGo}</span></a>
         <p className="sf-brandline" dir="ltr">{BRAND}</p>
         <h1 className="sl-h1 sf-h1">{t.title}</h1>
         <p className="sl-lead sf-lead">{t.line}</p>
@@ -397,6 +399,9 @@ export function NeedSections({ items, rows, path, setPath }: { items: readonly F
 const NOW_SERVICES: readonly { id: string; picture: (language: Language) => string; size: readonly [number, number]; illustrative?: true }[] = [
   { id: "DOCS_TO_EXCEL_100", picture: () => "/store/samples/thumbs/documents-to-excel.webp", size: [480, 200] },
   { id: "AI_ADS", picture: () => "/store/samples/thumbs/video-ad.webp", size: [480, 200] },
+  { id: "PRODUCT_PICTURES", picture: () => "/store/samples/thumbs/product-pictures.webp", size: [480, 200] },
+  { id: "AI_SUPPORT", picture: () => "/store/samples/thumbs/shop-assistant.webp", size: [480, 200] },
+  { id: "AI_APPS", picture: () => "/store/samples/thumbs/booking-app.webp", size: [480, 200] },
   { id: "EXCEL_DASHBOARD", picture: () => "/store/samples/thumbs/excel-dashboard.webp", size: [480, 200] },
   { id: "SCHEDULE_CHECK", picture: language => `/store/samples/thumbs/schedule-check-${language === "ar" ? "ar" : "en"}.webp`, size: [480, 320] },
   { id: "POWER_BI_ONE_PAGE", picture: language => `/store/samples/thumbs/power-bi-one-page-${language === "ar" ? "ar" : "en"}.webp`, size: [480, 270], illustrative: true },

@@ -169,3 +169,17 @@ it("no line without a code is ever placed silently while its name has two owners
   }
   expect(met).toBeGreaterThan(300); expect(asked).toBeGreaterThan(200); expect(byRecord).toBeGreaterThan(20); expect(asked + byRecord).toBe(met);
 });
+
+describe("a record kept before the marks of a name counted", () => {
+  it("parts the names it had joined, each with its own payments and promises, and the next file finds every line where it was", () => {
+    const names = ["C", "C++", "مؤسسة النور 1.5", "مؤسسة النور 15", "شركة الأمل", "李明"], sheet = ["Customer,Invoice,Due Date,Balance", ...names.map((n, i) => `${n},INV-${i < 2 ? 1 : i},2026-11-${10 + i},${100 * (i + 1)}`)].join("\n");
+    const items = P.identify(names.map((who, i) => ({ who, key: R.loose(who), num: `INV-${i < 2 ? 1 : i}`, v: 100 * (i + 1), cur: "SAR", due: `2026-11-${10 + i}`, credit: false, tags: {}, row: i + 1 })));
+    const old: any = { items, events: [{ type: "paid", id: items[1].id, amount: 50, date: "2026-12-01" }, { type: "reminded", group: `${items[3].key}|SAR`, stage: "polite", date: "2026-12-02" }], imports: [] }; old.people = P.people(old);
+    expect(new Set(items.map((i: any) => i.key)).size).toBe(4); // as it was: six customers under four keys
+    const led = P.rekey(old, R); expect(led.items.map((i: any) => i.key)).toEqual(names.map(n => R.keyOf(n))); expect(new Set(led.items.map((i: any) => i.id)).size).toBe(6);
+    expect(led.items.find((i: any) => i.id === led.events[0].id).who).toBe("C++"); expect(P.rekey(led, R)).toBe(led);
+    const ask = R.read(R.delimited(sheet), { owe: { col: 3, minus: -1 }, cur: "SAR", same: {} }, "2026-12-27").questions[0], same = Object.fromEntries(ask.pairs.map((p: any) => [p.id, false]));
+    const r = R.read(R.delimited(sheet), { owe: { col: 3, minus: -1 }, cur: "SAR", same }, "2026-12-27"), x = P.place(led, P.identify(r.items), r.settled, R.close, { alias: {}, no: {} }, r.split, r.flat), d = P.compare(led, x.items, "2026-12-27", x.settled);
+    expect([r.ready, x.asks.length, d.gone.length]).toEqual([true, 0, 0]); expect(x.items.map((i: any) => i.id).sort()).toEqual(led.items.map((i: any) => i.id).sort());
+  });
+});

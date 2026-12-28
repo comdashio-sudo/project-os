@@ -12,8 +12,16 @@
   var AR = '٠١٢٣٤٥٦٧٨٩', FA = '۰۱۲۳۴۵۶۷۸۹';
   function west(s) { return String(s === null || s === undefined ? '' : s).replace(/[٠-٩]/g, function (c) { return AR.indexOf(c); }).replace(/[۰-۹]/g, function (c) { return FA.indexOf(c); }).replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, '').replace(/[\u00a0\u202f\u2007]/g, ' '); }
   function fold(s) { return west(s).toLowerCase().replace(/[ًٌٍَُِّْـٰ]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/[^a-z0-9\u0621-\u064a\u0660-\u06ff]+/g, ' ').trim(); }
-  /** One customer written with other spaces, marks or letter forms is one customer; anything further apart is asked. */
-  function keyOf(name) { return fold(name).replace(/ /g, ''); }
+  function loose(name) { return fold(name).replace(/ /g, ''); }
+  /** One customer written with other spaces, punctuation or letter forms is one customer; anything further apart is asked. What can tell two names apart stays in
+      the key: a mark between two digits («1.5», «15»), a sign («C», «C++») and the letters of any other script. Two names that differ only there are asked about. */
+  function keyOf(name) {
+    var tag = function (c) { return 'zq' + c.codePointAt(0).toString(36) + 'q'; }, t = west(name).normalize('NFC').toLowerCase().replace(/[\u2010-\u2015\u2212]/g, '-').trim(); if (!t) return '';
+    t = t.replace(/(\d)\s+(?=\d)/g, '$1zqsq').replace(/(\d)\s*([^\da-z\u0600-\u06ff\s]|[،٫٬])\s*(?=\d)/g, function (_, d, c) { return d + tag(c); }).replace(/#(?=\s*\d)/g, ' ').replace(/[+#%&@*=<>~^$!?\u061f]/g, tag);
+    t = t.replace(/[^\u0000-\u007f\u0600-\u06ff]/gu, function (c) { return /[\p{L}\p{N}\p{S}]/u.test(c) && !/[©®™]/.test(c) ? tag(c) : ' '; });
+    return loose(t) || 'zq' + t.replace(/\s+/g, '').split('').map(tag).join('');
+  }
+  function nameless(s) { return !/[\p{L}\p{N}]/u.test(s); } // «-» or «؟» in the place of a name is no name
   var cents = function (n) { return Math.round(n * 1000); }, back = function (c) { return c / 1000; };
 
   // ── money ──
@@ -178,7 +186,7 @@
     for (var r = head + 1; r < grid.length; r++) {
       if (!grid[r] || !grid[r].some(full)) continue; if (fixOf(r).skip) { aside.push({ row: r, why: 'you' }); continue; }
       var texts = grid[r].filter(function (c) { return full(c) && c.k === 's'; }).map(function (c) { return fold(c.v); }), any = moneyCols.some(function (i) { return at(r, i); });
-      var x = { r: r, who: show(at(r, who)), total: texts.some(function (t) { return TOTAL.test(t); }), totalish: texts.some(function (t) { return TOTALISH.test(t); }) };
+      var x = { r: r, who: nameless(show(at(r, who))) ? '' : show(at(r, who)), total: texts.some(function (t) { return TOTAL.test(t); }), totalish: texts.some(function (t) { return TOTALISH.test(t); }) };
       if (okd(r, 'totalish')) x.total = x.totalish = false; else if (at(r, num) && at(r, D.col)) { if (x.total) x.total = false; else x.totalish = false; } // a line with its own invoice number and date is an invoice, whatever its customer is called; one called just «Total» is asked about
       if (head >= 0 && grid[r].filter(function (c, i) { return full(c) && full(grid[head][i]) && fold(c.v) === fold(grid[head][i].v); }).length >= 2) { aside.push({ row: r, why: 'heading' }); continue; }
       if (!any && !x.total && !at(r, D.col)) { if (x.who || texts.length) aside.push({ row: r, why: 'nomoney', text: texts[0] }); if (x.who && !at(r, num)) heads.push({ r: r, who: x.who }); continue; }
@@ -259,7 +267,7 @@
     var neg = group('neg', under.map(function (x) { return x.r; }), { sum: back(under.reduce(function (a, x) { return a + cents(x.v); }, 0)) });
     // one name can be two customers. Any column that tells the lines of one name apart (a code, a branch, a mobile, a tax number, a city, whatever its heading) is shown
     // with that name's own values: asked by itself (the question «apart») when the column behaves like a customer's detail, and otherwise inside the question «rest»
-    var mean = [who, num, status, type, curCol, D.col, termsCol].concat(moneyCols, C.due, C.issued, C.terms, C.late, C.paidon, C.paid, C.less, C.ages), idOf = function (r, i) { var t = show(at(r, i)); return (C.phone.indexOf(i) >= 0 && phoneOf(t)) || keyOf(t); }, apart = ans.apart || {}, splits = {}, forks = {};
+    var mean = [who, num, status, type, curCol, D.col, termsCol].concat(moneyCols, C.due, C.issued, C.terms, C.late, C.paidon, C.paid, C.less, C.ages), idOf = function (r, i) { var t = show(at(r, i)); return (C.phone.indexOf(i) >= 0 && phoneOf(t)) || loose(t); }, apart = ans.apart || {}, splits = {}, forks = {};
     // who the customers are is settled once, from every line that names one, paid or not, and from the record (ans.record), before anything is left out by its balance
     var people = rows.filter(function (x) { return !x.sum && x.who && !fixOf(x.r).skip; }), record = (ans.record || []).map(function (p) { return { key: keyOf(p.who), who: p.who, tags: p.tags || {} }; }), traits = C.list.filter(function (c) { return mean.indexOf(c.i) < 0 && !(c.bill && ans.num !== -1) && c.role !== 'money' && !(C.anyDate.indexOf(c.i) >= 0); }).map(function (c) {
       var by = {}, owner = {}, shared = false, rowsOf = 0, n = {}; people.forEach(function (x) { var v = idOf(x.r, c.i), k = keyOf(x.who); if (!v) return; rowsOf++; n[v] = 1; (by[k] = by[k] || { who: x.who, n: 0, v: {} }).n++; (by[k].v[v] = by[k].v[v] || { key: v, text: show(at(x.r, c.i)), rows: [] }).rows.push(x.r); if (owner[v] === undefined) owner[v] = k; else if (owner[v] !== k) shared = true; });
@@ -292,7 +300,7 @@
     // a code typed where a name is asked for picks the customer who has it; it never makes a customer called by the code
     var typedAs = {}, typed = function (r) {
       var f = fixOf(r); if (!f.who) return f; if (typedAs[r]) return typedAs[r]; var k = keyOf(f.who), own = keyOf(((rows.filter(function (x) { return x.r === r; })[0]) || {}).who || ''), hits = [], hit = function (who, i, v) { if (!hits.some(function (h) { return h.i === i && keyOf(h.who) === keyOf(who); })) hits.push({ who: who, i: i, v: v }); };
-      if (!people.some(function (x) { return keyOf(x.who) === k; }) && !record.some(function (p) { return p.key === k; })) telltale.forEach(function (c) { var v = (C.phone.indexOf(c.i) >= 0 && phoneOf(f.who)) || k; people.forEach(function (x) { if (idOf(x.r, c.i) === v) hit(x.who, c.i, v); }); record.forEach(function (p) { if ((p.tags[fold(c.name)] || {})[v]) hit(p.who, c.i, v); }); });
+      if (!people.some(function (x) { return keyOf(x.who) === k; }) && !record.some(function (p) { return p.key === k; })) telltale.forEach(function (c) { var v = (C.phone.indexOf(c.i) >= 0 && phoneOf(f.who)) || loose(f.who); people.forEach(function (x) { if (idOf(x.r, c.i) === v) hit(x.who, c.i, v); }); record.forEach(function (p) { if ((p.tags[fold(c.name)] || {})[v]) hit(p.who, c.i, v); }); });
       var h = hits.filter(function (h) { return keyOf(h.who) === own; })[0] || hits[0], o = {}; if (h && keyOf(h.who) !== own && hits.some(function (x) { return keyOf(x.who) !== keyOf(h.who); })) return typedAs[r] = Object.assign({}, f, { who: undefined }); /* a code that two names carry settles nothing */ if (h) o[h.i] = h.v; return typedAs[r] = h ? Object.assign({}, f, { who: h.who, whose: Object.assign({}, f.whose, o) }) : f;
     };
     var keyFor = function (x) { var k = keyOf(x.who); return cutBy(k).reduce(function (t, i) { return t + '#' + valOf(x.r, i); }, k); };
@@ -374,7 +382,7 @@
     var held = function (c, v) { return Object.keys(holders[c][v]).length; }, telling = {}; marks.forEach(function (c) { var vs = Object.keys(holders[c] || {}); telling[c] = vs.length > 1 && ks.every(function (k) { return !names[k].ids[c] || Object.keys(names[k].ids[c]).length === 1; }) && vs.length >= ks.filter(function (k) { return names[k].ids[c]; }).length - 1 && vs.every(function (v) { return /\d/.test(v); }); }); // a code of the customer's, by how it behaves
     var alike = function (a, b) {
       if (a.key.split('#')[0] === b.key.split('#')[0]) { var A = a.key.split('#'), B = b.key.split('#'); return !cutBy(A[0]).some(function (i, n) { return apart[i] === 'split' && A[n + 1] && B[n + 1] && A[n + 1] !== B[n + 1]; }); } // a detail left empty settles nothing: asked
-      return close(a.who, b.who) || marks.some(function (c) { return (C.code.indexOf(c) >= 0 || C.phone.indexOf(c) >= 0 || C.email.indexOf(c) >= 0 || telling[c]) && a.ids[c] && b.ids[c] && Object.keys(a.ids[c]).some(function (v) { return b.ids[c][v] && held(c, v) === 2 && ks.length > 2 || (b.ids[c][v] && C.code.indexOf(c) >= 0 && !(ks.length > 2 && held(c, v) === ks.length)); }); });
+      return (loose(a.who) && loose(a.who) === loose(b.who)) || close(a.who, b.who) || marks.some(function (c) { return (C.code.indexOf(c) >= 0 || C.phone.indexOf(c) >= 0 || C.email.indexOf(c) >= 0 || telling[c]) && a.ids[c] && b.ids[c] && Object.keys(a.ids[c]).some(function (v) { return b.ids[c][v] && held(c, v) === 2 && ks.length > 2 || (b.ids[c][v] && C.code.indexOf(c) >= 0 && !(ks.length > 2 && held(c, v) === ks.length)); }); });
     };
     var tell = function (a, b) { // the detail in which the two differ is said beside each name
       var c = marks.filter(function (c) { return a.ids[c] && b.ids[c] && (C.code.indexOf(c) >= 0 || (forks[a.key.split('#')[0]] || []).indexOf(c) >= 0 || telling[c]) && !Object.keys(a.ids[c]).some(function (v) { return b.ids[c][v]; }); })[0], text = function (n) { return c === undefined ? n.who : n.who + ' (' + Object.keys(n.ids[c]).slice(0, 3).map(function (v) { return n.ids[c][v]; }).join('، ') + ')'; }; return { a: text(a), b: text(b) };
@@ -428,6 +436,6 @@
       row.push(o); } grid.push(row); }
     return grid;
   }
-  var api = { read: read, headOf: headOf, columns: columns, money: money, dates: dates, delimited: delimited, sheet: sheet, keyOf: keyOf, fold: fold, west: west, close: close, addDays: addDays, currencyOf: currencyOf, phoneOf: phoneOf, emailOf: emailOf, cents: cents, back: back };
+  var api = { read: read, headOf: headOf, columns: columns, money: money, dates: dates, delimited: delimited, sheet: sheet, keyOf: keyOf, loose: loose, fold: fold, west: west, close: close, addDays: addDays, currencyOf: currencyOf, phoneOf: phoneOf, emailOf: emailOf, cents: cents, back: back };
   root.CollectReader = api; if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

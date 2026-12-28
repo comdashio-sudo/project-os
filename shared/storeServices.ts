@@ -61,7 +61,7 @@ const flatState = (id: string): AiState => (FLAT_OPEN.includes(id) ? "open" : "s
 export const AI_SERVICES: readonly AiService[] = [
   { id: "AI_EMPLOYEE", state: "open", by: ["APPS_SCRIPT_TASK", "SMALL_AUTOMATION"], name: w("موظف رقمي ينجز مهمة متكررة", "A digital employee for one repeated job", "دہرائے جانے والے کام کے لیے ڈیجیٹل ملازم") },
   { id: "AI_DOCUMENTS", state: "open", by: ["DOCS_TO_EXCEL_100", "DOCS_TO_EXCEL", "DATA_CLEANUP", "POWER_BI_ONE_PAGE", "EXCEL_DASHBOARD"], name: w("تحليل البيانات وتحويل المستندات", "Data analysis and documents turned into tables", "ڈیٹا کا تجزیہ اور دستاویزات کی تبدیلی") },
-  { id: "AI_APPS", state: "quote", name: w("إنشاء تطبيق أو موقع ذكي", "A smart app or website, built for you", "سمارٹ ایپ یا ویب سائٹ کی تیاری") },
+  { id: "AI_APPS", state: FLAT_OPEN.includes("AI_APPS") ? "open" : "quote", name: w("تطبيق حجز أو موقع صغير لعملك", "A booking app or small website for your business", "آپ کے کاروبار کے لیے بکنگ ایپ یا چھوٹی ویب سائٹ") },
   { id: "AI_APP_REPAIR", state: "quote", name: w("إصلاح تطبيق بُني بالذكاء ونشره", "An AI-built app repaired and published", "AI سے بنی ایپ کی مرمت اور اشاعت") },
   { id: "AI_SITE_TEST", state: "quote", name: w("اختبار موقعك أو تطبيقك", "Your website or app tested", "آپ کی ویب سائٹ یا ایپ کی جانچ") },
   { id: "BRANCH_CLOSING", state: "open", by: ["SMALL_AUTOMATION"], name: w("إغلاق الفروع في تقرير واحد", "Every branch's closing in one report", "تمام شاخوں کی کلوزنگ ایک رپورٹ میں") },
@@ -70,9 +70,9 @@ export const AI_SERVICES: readonly AiService[] = [
   // comparison with the general tools and has an approved price. The company profile stands alone (344, approved the same day); every other deck stays in development
   { id: "COMPANY_PROFILES", state: flatState("COMPANY_PROFILES"), name: w("ملف تعريفي لشركتك في PowerPoint", "Your company profile in PowerPoint", "آپ کی کمپنی کا پروفائل، PowerPoint میں") },
   { id: "PRESENTATIONS", state: "soon", name: w("عروض PowerPoint من ملفاتك", "PowerPoint decks from your files", "آپ کی فائلوں سے PowerPoint پریزنٹیشن") },
-  { id: "PRODUCT_PICTURES", state: "soon", name: w("صور منتجاتك للمتجر والإعلان", "Product pictures for your store and ads", "اسٹور اور اشتہار کے لیے پروڈکٹ کی تصاویر") },
+  { id: "PRODUCT_PICTURES", state: flatState("PRODUCT_PICTURES"), name: w("صور منتجاتك للمتجر والإعلان", "Product pictures for your store and ads", "اسٹور اور اشتہار کے لیے پروڈکٹ کی تصاویر") },
   { id: "CV_WRITING", state: flatState("CV_WRITING"), name: w("سيرة ذاتية جاهزة للتقديم", "A CV ready to send", "بھیجنے کے لیے تیار سی وی") },
-  { id: "AI_SUPPORT", state: "soon", name: w("روبوت خدمة العملاء والمساعد الذكي", "Customer service bot and assistant", "کسٹمر سروس بوٹ اور اسسٹنٹ") },
+  { id: "AI_SUPPORT", state: flatState("AI_SUPPORT"), name: w("مساعد يجيب عملاء متجرك بأجوبتك", "An assistant that answers your shop's customers with your answers", "اسسٹنٹ جو آپ کے گاہکوں کو آپ کے جوابات دے") },
   { id: "AI_VISIBILITY", state: "soon", name: w("الظهور في إجابات الذكاء (GEO)", "Being found in AI answers (GEO)", "AI کے جوابات میں ظاہر ہونا (GEO)") },
 ];
 /** The services sold at one price that already holds the VAT, at one speed (owner, 2026-12-26: «موافق على الجميع» to a CV at 79 for one language and 129 for two,
@@ -88,10 +88,14 @@ export const FLAT_PRICES: readonly FlatService[] = [
   // owner, 2026-12-27 «اكمل وطور موافق» to the services thread's prices: 79 for one product's three pictures, 249 for four products' twelve (drizzle/0092)
   { id: "PRODUCT_PICTURE_ONE", of: "PRODUCT_PICTURES", totalHalalas: 7900, days: 2, name: w("صور منتج واحد للمتجر والإعلان", "Pictures of one product for your store and ads", "اسٹور اور اشتہار کے لیے ایک پروڈکٹ کی تصاویر"), kind: w("منتج واحد، 3 صور", "One product, 3 pictures", "ایک پروڈکٹ، 3 تصاویر") },
   { id: "PRODUCT_PICTURES_FOUR", of: "PRODUCT_PICTURES", totalHalalas: 24900, days: 3, name: w("صور أربعة منتجات للمتجر والإعلان", "Pictures of four products for your store and ads", "اسٹور اور اشتہار کے لیے چار پروڈکٹس کی تصاویر"), kind: w("أربعة منتجات، 12 صورة", "Four products, 12 pictures", "چار پروڈکٹس، 12 تصاویر") },
+  // owner, 2026-12-27 21:36 («موافق» to the four prices put to him): the assistant at 1,119 before VAT, 1,339 urgent; the booking app at 2,229, with no urgent order. Each speed is a row of its own
+  { id: "SHOP_ASSISTANT", of: "AI_SUPPORT", totalHalalas: 128685, days: 5, name: w("مساعد يجيب عملاء متجرك", "Assistant that answers your shop's customers", "آپ کے اسٹور کے گاہکوں کو جواب دینے والا اسسٹنٹ"), kind: w("عادي", "Standard", "عام رفتار") },
+  { id: "SHOP_ASSISTANT_URGENT", of: "AI_SUPPORT", totalHalalas: 153985, days: 3, name: w("مساعد يجيب عملاء متجرك، مستعجل", "Assistant that answers your shop's customers, urgent", "آپ کے اسٹور کے گاہکوں کو جواب دینے والا اسسٹنٹ، فوری"), kind: w("مستعجل", "Urgent", "فوری رفتار") },
+  { id: "BOOKING_APP", of: "AI_APPS", totalHalalas: 256335, days: 10, name: w("تطبيق حجز أو موقع صغير، حتى 3 شاشات", "Booking app or small website, up to 3 screens", "بکنگ ایپ یا چھوٹی ویب سائٹ، 3 اسکرینوں تک"), kind: w("تطبيق أو موقع واحد", "One app or website", "ایک ایپ یا ویب سائٹ") },
 ];
 /** Those a buyer can order today (flatOpen.ts); every list, price and form reads this one, so a closed service's price shows nowhere. */
 export const FLAT_SERVICES: readonly FlatService[] = FLAT_PRICES.filter(service => FLAT_OPEN.includes(service.of));
-export const FLAT_PAGES = [{ of: "AI_ADS", path: "/services/video-ad" }, { of: "COMPANY_PROFILES", path: "/services/company-profile" }, { of: "CV_WRITING", path: "/services/cv" }] as const;
+export const FLAT_PAGES = [{ of: "AI_ADS", path: "/services/video-ad" }, { of: "COMPANY_PROFILES", path: "/services/company-profile" }, { of: "PRODUCT_PICTURES", path: "/services/product-pictures" }, { of: "AI_SUPPORT", path: "/services/shop-assistant" }, { of: "AI_APPS", path: "/services/booking-app" }, { of: "CV_WRITING", path: "/services/cv" }] as const;
 export const flatById = (id: string | null | undefined) => FLAT_SERVICES.find(service => service.id === id) ?? null;
 export const flatsOf = (ai: string | null | undefined) => FLAT_SERVICES.filter(service => service.of === ai);
 /** The part of such a price that stands before the VAT, to the halala: the store says both beside every price (the approved /policies). */
@@ -128,6 +132,8 @@ const LEADS: readonly LeadService[] = [
     ? lead("presentations", "COMPANY_PROFILES", w("نراجع أرقامك مع بعضها، ثم نصمم ملفاً تعدّله بنفسك.", "We check your figures against each other, then design a profile you can edit.", "ہم آپ کے اعداد آپس میں ملاتے ہیں، پھر ایسا پروفائل بناتے ہیں جسے آپ بدل سکیں۔"))
     : lead("presentations", "PRESENTATIONS", w("عرض مرتب من ملفك، لاجتماع أو دورة أو درس.", "An ordered deck from your file, for a meeting, a course or a lesson.", "آپ کی فائل سے مرتب پریزنٹیشن، میٹنگ، کورس یا سبق کے لیے۔")),
   lead("product-pictures", "PRODUCT_PICTURES", w("صورة منتجك كما هو، بخلفية تصلح للمتجر والإعلان.", "Your product as it is, on a background fit for a store or an ad.", "آپ کی پروڈکٹ جیسی ہے، اسٹور یا اشتہار کے لائق پس منظر پر۔")),
+  ...(FLAT_OPEN.includes("AI_SUPPORT") ? [lead("shop-assistant", "AI_SUPPORT", w("يجيب زبائنك عن التوصيل والإرجاع بأجوبتك، ويحيل الباقي إليك.", "Answers your customers on delivery and returns with your answers, and passes the rest to you.", "گاہکوں کو ڈیلیوری اور واپسی پر آپ کے جوابات دے، اور باقی آپ تک پہنچائے۔"))] : []),
+  ...(FLAT_OPEN.includes("AI_APPS") ? [lead("booking-app", "AI_APPS", w("يحجز زبونك الوقت المتاح بنفسه، وترى يومك في شاشة واحدة.", "Your customer books a free time, and you see your day on one screen.", "گاہک خالی وقت خود بک کرے، اور آپ اپنا دن ایک اسکرین پر دیکھیں۔"))] : []),
   lead("cv", "CV_WRITING", w("خبرتك مرتبة في صفحة أو صفحتين، بالعربية أو الإنجليزية.", "Your experience in order on one or two pages, in Arabic or English.", "آپ کا تجربہ ایک یا دو صفحوں پر مرتب، عربی یا انگریزی میں۔")),
 ];
 const today = (service: LeadService) => Boolean(service.from || flatsOf(service.ai).length);
