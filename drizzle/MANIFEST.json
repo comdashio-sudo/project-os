@@ -92,6 +92,7 @@
     "0089_store_moyasar.sql": "a713e252ea02304e08363d7c19b6b6df4962d7d8881f76a923b5e0f2ebbbe3ba",
     "0090_daily_reports_sent.sql": "f4383c9bd291ca837785573d8aca928f07d5501e5c88467b3659f1bc5a5e9562",
     "0091_store_service_rows.sql": "5337c28402d3672c9014fec861da3505a8f508855499a2ba5ffcd800892b1573",
-    "0092_store_pictures_claim_review.sql": "fb42e4283bd98044d6078784a2aace9f88bb7f6b2fef84940b4a8520b74996d0"
+    "0092_store_pictures_claim_review.sql": "fb42e4283bd98044d6078784a2aace9f88bb7f6b2fef84940b4a8520b74996d0",
+    "0093_store_cv_ratings.sql": "e2f94f89bc30e6c1197b4db4c489cf992f2c25d4fe42b7d9856695273e25a576"
   }
 }
