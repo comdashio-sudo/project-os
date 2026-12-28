@@ -38,7 +38,7 @@
     var part = {
       summary: function () { return own(cv.summary) ? [{ k: 'p', t: own(cv.summary) }] : []; },
       work: function () { var all = []; (cv.jobs || []).filter(function (j) { return own(j.title); }).forEach(function (j) {
-        var lines = (j.lines || []).map(own).filter(Boolean), time = j.from ? (ar ? 'من ' + month(j.from) + (j.to ? ' إلى ' + month(j.to) : ' حتى الآن') : month(j.from) + (j.to ? ' to ' + month(j.to) : ' to present')) : '';
+        var lines = (j.lines || []).map(own).filter(Boolean), time = j.from && j.to && j.from.y === j.to.y && j.from.m === j.to.m ? month(j.from) : j.from ? (ar ? 'من ' + month(j.from) + (j.to ? ' إلى ' + month(j.to) : ' حتى الآن') : month(j.from) + (j.to ? ' to ' + month(j.to) : ' to present')) : '';
         all.push({ k: 'entry', t: own(j.title) }); if (own(j.at) || time) all.push({ k: 'sub', parts: [own(j.at), time].filter(Boolean), keep: lines.length > 0 }); lines.forEach(function (t) { all.push({ k: 'li', t: t }); }); }); return all; },
       study: function () { return learnt(cv.studies); }, courses: function () { return learnt(cv.courses); },
       skills: function () { var s = (cv.skills || []).map(own).filter(Boolean); return s.length ? [{ k: 'p', t: s.join(comma) }] : []; },

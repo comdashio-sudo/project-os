@@ -108,6 +108,11 @@ describe("the free CV: the page", () => {
     expect(read("app.js")).toContain("if (!S.prof) S.lang = S.ui; S.prof = q.id;");
   });
 
+  it("names a job that began and ended in one month by that month alone, not «من أكتوبر إلى أكتوبر»", () => {
+    const month = { y: 2022, m: 10 }, text = (to: unknown, lang: string) => D.blocks({ cv: { ...cv, jobs: [{ ...cv.jobs[0], from: month, to }] }, lang, heads: sales.heads, order: sales.order }).map(b => [b.t, ...((b as { parts?: string[] }).parts ?? [])].join(" ")).join("\n");
+    expect(text(month, "ar")).toContain("أكتوبر 2022"); expect(text(month, "ar")).not.toContain("إلى أكتوبر"); expect(text(month, "en")).not.toContain("October 2022 to"); expect(text({ y: 2022, m: 12 }, "en")).toContain("October 2022 to December 2022");
+  });
+
   it("has one address and a short one, and is in the site map once", () => {
     expect(FREE_CV).toEqual({ path: "/free/cv", file: "free/cv/index.html", short: "/cv" });
     const xml = sitemapXml(["/"], ["ar", "en"], (path: string, language: string) => `https://x.test${path}${language === "ar" ? "" : `?lang=${language}`}`, [FREE_CV.path]); expect(xml.match(/<loc>https:\/\/x\.test\/free\/cv<\/loc>/g)).toHaveLength(1);
