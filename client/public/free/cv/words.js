@@ -180,7 +180,7 @@
         { id: 'care', q: ['كم جهازاً تصونه صيانة دورية؟', 'How many units do you maintain on a schedule?'], b: { n: n('عدد الأجهزة', 'Number of units') }, need: ['n'], t: ['تنفيذ الصيانة الدورية على {n~device}.', '[Carry|Carried] out planned maintenance on {n~device}.'] },
         { id: 'first', q: ['كم من الأعطال تصلحه من أول زيارة؟', 'How many faults do you fix on the first visit?'], b: { p: pct('النسبة', 'Share'), y: tx('متى؟', 'When?', '2026', '2026') }, need: ['p', 'y'], t: ['إصلاح {p}% من الأعطال من أول زيارة في {y}.', 'Fixed {p}% of faults on the first visit in {y}.'] },
         { id: 'tools', q: ['ما أدوات الفحص التي تعمل بها؟', 'Which testing tools do you work with?'], b: { x: tx('الأدوات', 'Tools', 'مقياس الضغط وجهاز القياس الكهربائي', 'pressure gauges and a multimeter') }, need: ['x'], t: ['استخدام {x} في كشف الأعطال.', '[Use|Used] {x} to find faults.'] },
-        { id: 'safety', q: ['في أي عمل تتبع إجراءات السلامة؟', 'For what work do you follow safety rules?'], b: { x: tx('العمل', 'The work', 'العمل على المرتفعات', 'working at height') }, need: ['x'], t: ['اتباع إجراءات السلامة في {x}.', '[Follow|Followed] safety rules when {x}.'] }],
+        { id: 'safety', q: ['في أي عمل تتبع إجراءات السلامة؟', 'For what work do you follow safety rules?'], b: { x: tx('العمل', 'The work', 'العمل على المرتفعات', 'work at height') }, need: ['x'], t: ['اتباع إجراءات السلامة في {x}.', '[Follow|Followed] safety rules for {x}.'] }],
       skills: [['كشف الأعطال', 'Fault finding'], ['قراءة المخططات', 'Reading drawings'], ['الصيانة الوقائية', 'Preventive maintenance'], ['التمديدات الكهربائية', 'Electrical wiring'], ['اللحام', 'Welding'], ['التعامل مع العميل', 'Dealing with customers'], ['رخصة قيادة سارية', 'Valid driving licence']],
       courses: [['شهادة مهنية في التخصص', 'Trade certificate'], ['دورة السلامة المهنية', 'Occupational safety course'], ['دبلوم تبريد وتكييف', 'Refrigeration and air conditioning diploma']] },
 
@@ -236,6 +236,7 @@
   function count(v, thing, k, about) {
     if (k === 1 && thing === 'sar') return (about && v >= 10 ? 'about ' : '') + 'SAR ' + group(v);
     var f = THING[thing], near = about && v >= 10 ? (k ? 'about ' : 'نحو ') : ''; if (!f) return near + group(v);
+    if (k && thing === 'time' && v < 3) return v === 1 ? 'once' : 'twice';
     if (k) return near + group(v) + ' ' + (v === 1 ? f[5] : f[6]);
     var r = v % 100; return v === 1 ? f[0] : v === 2 ? f[1] : near + group(v) + ' ' + (r >= 3 && r <= 10 ? f[2] : r >= 11 ? f[3] : f[4]);
   }
