@@ -6,4 +6,6 @@
 // 2026-12-27, the evening: product pictures, after three blind assessments out of three and the owner's yes to 79 for one product and 249 for four, VAT included.
 // The same evening: the assistant for a customer's shop (AI_SUPPORT) and the booking app or small website (AI_APPS; closed it goes back to a written quote), each after an independent
 // check passed and the owner's yes to its price.
-export const FLAT_OPEN: readonly string[] = ["AI_ADS", "PRODUCT_PICTURES", "AI_SUPPORT", "AI_APPS"];
+// 2026-12-28: the company profile, after it won two hidden comparisons (two judges of three in each), quality passed the last file, and the owner's yes («اوافق على بيع الملف التعريفي
+// بالسعر المقترح»: 344, VAT included). Its price row (drizzle/0094) goes into the live database before this list is released with it.
+export const FLAT_OPEN: readonly string[] = ["AI_ADS", "COMPANY_PROFILES", "PRODUCT_PICTURES", "AI_SUPPORT", "AI_APPS"];
