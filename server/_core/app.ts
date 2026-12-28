@@ -20,6 +20,7 @@ import { apiRateLimit, apiRateLimitFromEnvironment } from "./apiRateLimit";
 import { registerDefaultAuthRoutes } from "./auth";
 import { pendingMigrations, schemaReadiness } from "./schemaReady";
 import { createContext } from "./context";
+import { instagramVerifyHandler, instagramWebhookHandler } from "../instagramMessages";
 import { asSystem } from "./requestContext";
 import { errorPageHtml, errorPageStatus, type ErrorPageKind } from "./errorPages";
 import { logError, safePath } from "./logger";
@@ -90,6 +91,9 @@ export function createApp(options: AppOptions) {
   });
   app.use("/api", (_req, res, next) => { res.setHeader("Cache-Control", "no-store"); next(); });
   app.use(apiRateLimit({ perMinute: options.apiRequestsPerMinute ?? apiRateLimitFromEnvironment(), now: options.now }));
+  // Instagram's private messages (server/instagramMessages.ts), off until the owner turns it on. Before the JSON parser: Meta signs the exact bytes of the body.
+  app.get("/api/instagram/webhook", instagramVerifyHandler);
+  app.post("/api/instagram/webhook", express.raw({ type: () => true, limit: "256kb" }), asSystem("instagram messages"), instagramWebhookHandler);
   // Configure body parser with larger size limit for file uploads
   app.use(express.json({ limit: "50mb" }));
   app.use(express.urlencoded({ limit: "50mb", extended: true }));

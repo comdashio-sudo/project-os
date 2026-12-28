@@ -13,6 +13,7 @@ import { CheckBadge, SpeedFigures, StateBadge, useServiceRows } from "@/componen
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
 import { ASSISTANT_PATH, FIRST, INSTEAD, NEEDS, NEW_TALK, aim, describe, freeSampleFits, nextQuestion, noteOf, numberFor, outcome, pick, understand, type AnswerId, type Measure, type NeedId, type Talk, type Target } from "@shared/salesAssistant";
+import { ASSISTANT_ANSWERS } from "@shared/assistantAnswers";
 import { ASSISTANT_OPEN } from "@shared/assistantSwitch";
 import { FREE_SAMPLE, FREE_SAMPLE_TERMS, isFreeSample } from "@shared/freeSample";
 import { salesLine, type SalesLine } from "@shared/salesCatalog";
@@ -43,16 +44,7 @@ function useWords() {
       beyond: (why: string) => `سعرنا المكتوب لا يغطي طلبك (${why}). نكتب لك سعره قبل أن تلتزم بشيء.`, near: (name: string, price: string) => `للمقارنة: «${name}» بـ${price} شامل الضريبة.`, beyondNote: (why: string) => `خارج حدود السعر المكتوب (${why}): يريد عرض سعر`, cannot: "لا نقدم هذا.",
       why: { pages: "عدد الصفحات", rows: "عدد الصفوف", columns: "عدد الأعمدة", layouts: "أكثر من شكل للأوراق", handwritten: "فيها خط يد", recurring: "عمل يتكرر", activities: "عدد الأنشطة", loaded: "الموارد والتكلفة", extension: "مطالبة بتمديد المدة", views: "عدد صفحات اللوحة", files: "أكثر من ملف", systems: "الربط بنظام", forms: "عدد الاستمارات", jobs: "أكثر من عمل", stamped: "ترجمة معتمدة بختم", pictures: "صور أو أوراق ممسوحة" } as Record<Measure, string>, wants: (name: string) => `الخدمة: ${name}`,
       custom: "نقرأ طلبك ونرد عليك خلال يوم عمل واحد: هل ننجزه، وبكم، ومتى.", company: "منصة لإدارة مشاريع شركتك", companyLine: "لدينا منصتان للشركات: داشيو وتسليم. سعرهما بعرض مكتوب حسب حجم فريقك ومشاريعك.", companyGo: "اطلب عرضاً لشركتك", foot: "داشيو. كل النماذج ببيانات مختلقة.", comma: "، ",
-      say: {
-        hello: "أهلاً بك. ماذا تريد أن ننجز لك؟", thanks: "على الرحب. إن احتجت شيئاً آخر فاكتبه هنا.",
-        price: "لكل خدمة سعر مكتوب شامل الضريبة، تراه قبل أن تطلب. قل لي ماذا تحتاج لأريك سعره.",
-        pay: "لا تدفع شيئاً الآن. نكتب لك النطاق والسعر والموعد، وبعد أن توافق كتابةً ونؤكد طلبك تدفع بتحويل بنكي. لا نعطي رقم حساب في هذه المحادثة.",
-        refund: "يعود المبلغ كاملاً قبل بدء التنفيذ، ولا استرداد بعده إلا إن كان الخلل منا.", time: "من يوم عمل واحد إلى عشرة حسب الخدمة والسرعة، تُحسب من وصول الدفع وملفاتك كاملة.",
-        privacy: "نأخذ ما يلزم لتنفيذ طلبك فقط، ولا نبيع بياناتك. وتكفينا عينة بلا أسماء حساسة لنبدأ.", free: "لا تدفع شيئاً حتى توافق على سعر مكتوب، وتجربة أدواتنا المفتوحة مجانية. قل لي ماذا تحتاج.", discount: "الأسعار المكتوبة هي المعتمدة، ولا أستطيع تغييرها ولا الوعد بخصم.",
-        human: "اترك اسمك وبريدك هنا، ونرد عليك خلال يوم عمل واحد.", bot: "أنا مساعد آلي، ولست شخصاً. أختار لك من خدماتنا المكتوبة، وطلبك نقرؤه نحن.",
-        samples: "لكل خدمة نموذج ببيانات مختلقة. قل لي ماذا تحتاج لأفتح لك نموذجه.", revisions: "مع كل خدمة جولتا تعديل ضمن النطاق المكتوب.", files: "لا ترفع شيئاً الآن. ترسل ملفاتك رداً على رسالتنا بعد أن نتفق على النطاق.",
-        order: "لا أرى الطلبات من هنا. اترك بريدك واكتب متى أرسلت طلبك، ونرد عليك خلال يوم عمل واحد.",
-      } as Record<AnswerId, string>,
+      say: ASSISTANT_ANSWERS.ar,
     },
     en: {
       title: "Tell us what you need", lead: "We show you the service that fits, its price and a sample. Then you order it if you like.", badge: "Automatic assistant", about: "It answers from our written services and prices, and is not a person. Nothing you write reaches us until you send your order. Pay nothing here; we never give an account number on this page.",
@@ -65,16 +57,7 @@ function useWords() {
       beyond: (why: string) => `Our written price does not cover your request (${why}). We write you its price before you commit to anything.`, near: (name: string, price: string) => `For comparison: “${name}” is ${price} with VAT.`, beyondNote: (why: string) => `Outside the written price (${why}): wants a quote`, cannot: "We do not offer this.",
       why: { pages: "number of pages", rows: "number of rows", columns: "number of columns", layouts: "several layouts", handwritten: "handwriting", recurring: "repeated work", activities: "number of activities", loaded: "resources and cost", extension: "a claim for more time", views: "number of dashboard pages", files: "several files", systems: "a link to a system", forms: "number of forms", jobs: "more than one job", stamped: "a certified, stamped translation", pictures: "pictures or scanned papers" } as Record<Measure, string>, wants: (name: string) => `Service: ${name}`,
       custom: "We read your request and answer within one business day: whether we can do it, for how much and by when.", company: "A platform to run your company's projects", companyLine: "We have two platforms for companies, DASHIO and TASLEEM, on a written quote by the size of your team and projects.", companyGo: "Ask for a quote for your company", foot: "DASHIO. Every sample is made-up data.", comma: ", ",
-      say: {
-        hello: "Welcome. What do you want done?", thanks: "You are welcome. If you need anything else, write it here.",
-        price: "Every service has a written price with VAT, which you see before you order. Tell me what you need and I show you its price.",
-        pay: "You pay nothing now. We write you the scope, the price and the date, and once you agree in writing and we confirm your order you pay by bank transfer. We never give an account number in this chat.",
-        refund: "The full amount comes back before the work starts, and none after it unless the fault is ours.", time: "One to ten working days, by service and speed, counted from when your payment and all your files have arrived.",
-        privacy: "We take only what your order needs, and we do not sell your data. A sample without sensitive names is enough to start.", free: "You pay nothing until you agree to a written price, and our open tools are free to try. Tell me what you need.", discount: "The written prices are the approved ones. I cannot change them or promise a discount.",
-        human: "Leave your name and e-mail here, and we answer within one business day.", bot: "I am an automatic assistant, not a person. I pick from our written services, and we read your order ourselves.",
-        samples: "Every service has a sample on made-up data. Tell me what you need and I open its sample.", revisions: "Every service comes with two revision rounds within the written scope.", files: "Nothing to upload now. You send your files as a reply to our e-mail once we agree on the scope.",
-        order: "I cannot see orders from here. Leave your e-mail and write when you sent your order, and we answer within one business day.",
-      } as Record<AnswerId, string>,
+      say: ASSISTANT_ANSWERS.en,
     },
     ur: {
       title: "بتائیں آپ کو کیا چاہیے", lead: "ہم مناسب سروس، اس کی قیمت اور نمونہ دکھاتے ہیں، پھر چاہیں تو منگوا لیں۔", badge: "خودکار معاون", about: "یہ ہماری لکھی ہوئی خدمات اور قیمتوں سے جواب دیتا ہے، کوئی شخص نہیں۔ آرڈر بھیجنے تک آپ کی لکھی بات ہم تک نہیں پہنچتی۔ یہاں کچھ ادا نہ کریں، ہم اس صفحے پر اکاؤنٹ نمبر نہیں دیتے۔",
@@ -87,16 +70,7 @@ function useWords() {
       beyond: (why: string) => `ہماری لکھی ہوئی قیمت آپ کے کام پر پوری نہیں آتی (${why})۔ کسی پابندی سے پہلے ہم قیمت لکھ کر دیتے ہیں۔`, near: (name: string, price: string) => `موازنے کے لیے: «${name}» ${price} ٹیکس سمیت۔`, beyondNote: (why: string) => `لکھی ہوئی قیمت کی حد سے باہر (${why}): قیمت چاہیے`, cannot: "ہم یہ کام نہیں کرتے۔",
       why: { pages: "صفحات کی تعداد", rows: "قطاروں کی تعداد", columns: "کالموں کی تعداد", layouts: "کئی شکلیں", handwritten: "ہاتھ کی لکھائی", recurring: "بار بار کا کام", activities: "سرگرمیوں کی تعداد", loaded: "وسائل اور لاگت", extension: "مدت بڑھانے کا دعویٰ", views: "ڈیش بورڈ کے صفحات", files: "کئی فائلیں", systems: "سسٹم سے ربط", forms: "فارموں کی تعداد", jobs: "ایک سے زیادہ کام", stamped: "مہر والی مصدقہ ترجمہ", pictures: "تصاویر یا اسکین شدہ کاغذ" } as Record<Measure, string>, wants: (name: string) => `سروس: ${name}`,
       custom: "ہم آپ کی درخواست پڑھ کر ایک کاروباری دن میں جواب دیتے ہیں: کر سکتے ہیں یا نہیں، کتنے میں، اور کب تک۔", company: "آپ کی کمپنی کے منصوبوں کا پلیٹ فارم", companyLine: "کمپنیوں کے لیے ہمارے دو پلیٹ فارم ہیں، DASHIO اور TASLEEM۔ قیمت ٹیم اور منصوبوں کے حجم کے مطابق لکھ کر دی جاتی ہے۔", companyGo: "اپنی کمپنی کے لیے قیمت منگوائیں", foot: "داشیو۔ تمام نمونے فرضی ڈیٹا ہیں۔", comma: "، ",
-      say: {
-        hello: "خوش آمدید۔ آپ کیا کروانا چاہتے ہیں؟", thanks: "خوشی ہوئی۔ کچھ اور چاہیے تو یہاں لکھیں۔",
-        price: "ہر سروس کی قیمت ٹیکس سمیت لکھی ہے، جو آپ آرڈر سے پہلے دیکھتے ہیں۔ بتائیں کیا چاہیے، میں قیمت دکھاتا ہوں۔",
-        pay: "ابھی کچھ ادا نہ کریں۔ ہم دائرہ، قیمت اور تاریخ لکھ کر دیتے ہیں، اور آپ کی تحریری منظوری اور ہماری آرڈر کی تصدیق کے بعد بینک ٹرانسفر سے ادائیگی ہوتی ہے۔ اس چیٹ میں ہم اکاؤنٹ نمبر نہیں دیتے۔",
-        refund: "کام شروع ہونے سے پہلے پوری رقم واپس، اس کے بعد نہیں سوائے اس کے کہ غلطی ہماری ہو۔", time: "سروس اور رفتار کے مطابق ایک سے دس کاروباری دن، ادائیگی اور تمام فائلیں پہنچنے سے۔",
-        privacy: "ہم صرف وہی لیتے ہیں جو آپ کے آرڈر کو چاہیے، اور آپ کا ڈیٹا نہیں بیچتے۔ شروع کے لیے حساس ناموں کے بغیر نمونہ کافی ہے۔", free: "لکھی ہوئی قیمت منظور کرنے تک کچھ ادا نہیں کرنا، اور ہمارے کھلے ٹولز آزمانا مفت ہے۔ بتائیں کیا چاہیے۔", discount: "لکھی ہوئی قیمتیں ہی منظور شدہ ہیں۔ میں انہیں بدل نہیں سکتا اور نہ رعایت کا وعدہ کر سکتا ہوں۔",
-        human: "اپنا نام اور ای میل یہاں چھوڑیں، ہم ایک کاروباری دن میں جواب دیتے ہیں۔", bot: "میں خودکار معاون ہوں، کوئی شخص نہیں۔ میں ہماری لکھی خدمات میں سے چنتا ہوں، اور آپ کا آرڈر ہم خود پڑھتے ہیں۔",
-        samples: "ہر سروس کا فرضی ڈیٹا پر نمونہ ہے۔ بتائیں کیا چاہیے، میں اس کا نمونہ کھولتا ہوں۔", revisions: "ہر سروس کے ساتھ لکھے ہوئے دائرے میں دو بار ترمیم ہے۔", files: "ابھی کچھ اپ لوڈ نہ کریں۔ دائرہ طے ہونے کے بعد فائلیں ہماری ای میل کے جواب میں بھیجتے ہیں۔",
-        order: "میں یہاں سے آرڈر نہیں دیکھ سکتا۔ اپنی ای میل چھوڑیں اور لکھیں آرڈر کب بھیجا تھا، ہم ایک کاروباری دن میں جواب دیتے ہیں۔",
-      } as Record<AnswerId, string>,
+      say: ASSISTANT_ANSWERS.ur,
     },
   });
 }
