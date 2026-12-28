@@ -5,10 +5,13 @@ import { runInNewContext } from "node:vm";
 import { describe, expect, it } from "vitest";
 
 type Item = { name: string; qty: number; unit: string; price: number; total: number };
-type Proof = { lines: { raw: string; proof?: string }[]; unread: number[]; priceless: number[]; asks: number[] };
+type Read = { name: string; qty: number; price: number; total: number };
+type Proof = { lines: { raw: string; proof?: string; settled?: boolean; read?: Read }[]; unread: number[]; priceless: number[]; asks: number[] };
 type Engine = {
   parseQuote: (text: string) => { meta: { deliveryDays?: number; paymentDays?: number; warrantyMonths?: number; vatIncluded?: boolean } };
-  parseLine: (line: string) => Item | null; labelLine: (line: string) => Item | null; figures: (line: string) => { n: number; inBrackets: boolean }[]; printedTotal: (line: string, q: number, p: number) => number | null; proveQuote: (text: string, opts?: object) => Proof; sample: (key: string, lang: string) => { text: string }[];
+  parseLine: (line: string) => Item | null; labelLine: (line: string) => Item | null; figures: (line: string) => { n: number; inBrackets: boolean }[]; printedTotal: (line: string, q: number, p: number) => number | null; proveQuote: (text: string, opts?: object) => Proof; sample: (key: string, lang: string) => { name: string; text: string }[];
+  SAMPLES: Record<string, { overhead: number }>; align: (sups: { items: Read[] }[]) => object[];
+  compare: (sups: { items: Read[] }[], groups: object[], o: { overhead: number }) => { single: { s: number; totalInc: number } | null; practical: { totalInc: number } | null };
 };
 const load = (): Engine => {
   const context: Record<string, unknown> = {};
@@ -68,6 +71,21 @@ describe("smart compare: nothing drops out of a quote unseen", () => {
   });
   it.each(["build", "food"])("the ready example %s has no line left unread, in every language", (key) => {
     for (const lang of ["ar", "en", "ur"]) for (const sp of E.sample(key, lang)) expect(E.proveQuote(sp.text).unread).toEqual([]);
+  });
+  // live store 2026-12-28: a sample supplier with no line totals left the ready example with no result at all, and nothing here noticed
+  it.each([["build", [15, 15, 14], 1, 48861.8, 44991.35], ["food", [12, 12, 9], 1, 10249.4, 9832.85]] as const)("the ready example %s is read whole by its own figures and ends in a recommendation, in every language", (key, counts, best, single, split) => {
+    for (const lang of ["ar", "en", "ur"]) {
+      const sups = E.sample(key, lang).map(sp => {
+        const pv = E.proveQuote(sp.text, { style: "dot" }), own = new Set(E.parseQuote(sp.text).items.map(it => it.name)); // what the page reads by itself, and the items it lists
+        expect(pv.asks.filter(i => own.has(E.parseLine(pv.lines[i].raw)?.name ?? "")).map(i => pv.lines[i].raw), `${key} ${lang}`).toEqual([]);
+        return { ...sp, items: pv.lines.filter(l => l.settled).map(l => l.read!) };
+      });
+      expect(sups.map(s => s.items.length)).toEqual(counts);
+      const groups = E.align(sups.map(s => ({ items: s.items }))).map(g => ({ ...g, ok: true })), r = E.compare(sups, groups, { overhead: E.SAMPLES[key].overhead });
+      expect(r.single?.s, `${key} ${lang}`).toBe(best);
+      // the two figures the page shows, worked out by hand from the quotes: one supplier for everything, and the split over two
+      expect(Math.round(r.single!.totalInc * 100) / 100).toBeCloseTo(single, 1); expect(Math.round(r.practical!.totalInc * 100) / 100).toBeCloseTo(split, 1);
+    }
   });
 });
 
