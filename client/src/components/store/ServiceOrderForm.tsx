@@ -7,7 +7,7 @@ import { FREE_SAMPLE, FREE_SAMPLE_TERMS, isFreeSample } from "@shared/freeSample
 import { AI_SERVICES, aiServiceById, FLAT_SERVICES, flatById, flatsOf, SERVICE_GROUPS, serviceById, serviceHalalas, speedDays, speedHalalas, STORE_SERVICES, underCheck, workingDays, type ServiceSpeed } from "@shared/storeServices";
 import React, { useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
-import { STORE_CONTACT } from "./contact";
+import { STORE_CONTACT, STORE_MAIL } from "./contact";
 import { flatWords } from "./flatWords";
 import { storeMoney, withVat } from "./money";
 import { LeadNumber } from "./LeadEmail";
@@ -101,6 +101,7 @@ export function ServiceOrderForm({ sample = false, service, onService, speed, on
         <div aria-hidden="true" className="sl-lead-trap"><input tabIndex={-1} autoComplete="off" name="website" value={website} onChange={event => setWebsite(event.target.value)} /></div>
         {failure ? <p role="alert" className="sl-lead-error" data-order="failed">{failure}</p> : null}
         <div className="sl-ctas"><button type="submit" className="sl-btn sl-btn-main" data-cta="order-submit" disabled={lead.isPending}>{lead.isPending ? t.sending : free ? t.sampleSend : soon ? t.soonSend : t.send}</button>{failure ? tiktok : null}</div>
+        <p className="sl-fine" data-contact="mail">{{ ar: "أو راسلنا بالبريد: ", en: "Or e-mail us: ", ur: "یا ہمیں ای میل کریں: " }[language]}<a href={`mailto:${STORE_MAIL}`} data-cta="contact-mail" dir="ltr"><bdi>{STORE_MAIL}</bdi></a></p>
         <FormPrivacyNote about="order" />
       </form>
     </div>
