@@ -89,4 +89,9 @@ describe("the example and Word files", () => {
     const p = (t: string, r = "") => `<w:p><w:r><w:rPr>${r}</w:rPr><w:t>${t}</w:t></w:r></w:p>`;
     expect(T.paragraphs(`<w:body>${p("أحمد")}<w:tbl><w:tr><w:tc>${p("محاسب &amp; مدقق")}</w:tc><w:tc>${p("2019 - 2021")}</w:tc></w:tr></w:tbl>${p("مخفي", "<w:vanish/>")}<w:del w:id="1">${p("محذوف")}</w:del>${p("SAP")}</w:body>`)).toEqual(["أحمد", "محاسب & مدقق\t2019 - 2021", "SAP"]);
   });
+  it("loses nothing beside or inside a Word text box, and knows when something was lost", () => {
+    const p = (t: string) => `<w:p>${t}</w:p>`, r = (t: string) => `<w:r><w:t>${t}</w:t></w:r>`, inside = `<w:txbxContent>${["المهارات", "Excel"].map(t => p(r(t))).join("")}</w:txbxContent>`;
+    const xml = `<w:body>${p(r("محاسب عام") + `<w:r><mc:AlternateContent><mc:Choice>${inside}</mc:Choice><mc:Fallback>${inside}</mc:Fallback></mc:AlternateContent></w:r>` + r(" في الرياض"))}${p(r("SAP"))}</w:body>`;
+    expect(T.paragraphs(xml)).toEqual(["محاسب عام في الرياض", "المهارات", "Excel", "SAP"]); expect(T.whole(xml, T.paragraphs(xml))).toBe(true); expect(T.whole(xml, ["SAP"])).toBe(false);
+  });
 });
