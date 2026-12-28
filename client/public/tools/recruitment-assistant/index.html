@@ -41,7 +41,10 @@
 .jobs{margin-top:10px;display:grid;gap:6px}.jobs .j{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;font-size:14px;color:var(--ink2);border:1px dashed var(--line2);border-radius:var(--r-s);padding:8px 12px;line-height:1.6;overflow-wrap:anywhere}.jobs .j small{display:block;color:var(--mut)}
 .ev .row{margin-top:10px;gap:8px}.ev .row .sm[aria-pressed=true]{background:var(--deep);border-color:var(--tq)}
 .away{border:1px dashed rgba(255,200,87,.55);background:rgba(255,200,87,.07);border-radius:var(--r-m);padding:12px 14px;color:var(--ink2);font-size:15px;line-height:1.7;margin-top:12px}.away b{color:var(--ink)}.away ul{margin:6px 0 0;padding-inline-start:20px}
-.link{border:0;background:none;color:var(--tq);padding:0;min-height:44px;font-size:14px;text-decoration:underline;text-underline-offset:4px}
+.row.acts{border-top:1px solid var(--line);padding-top:12px}.okd{color:var(--tq);font-size:14px;font-weight:600;min-height:44px;display:inline-flex;align-items:center}.ap .nm small em{font-style:normal;color:var(--tq);font-weight:600;margin-inline-end:8px}
+#short{margin-top:14px;scroll-margin-top:84px}.ap{scroll-margin-top:84px}#short h2{margin-bottom:8px}#short .cnt{color:var(--tq)}#short .sub{color:var(--ink2);font-size:14.5px;line-height:1.7;margin:0}#short .row{margin-top:12px;gap:8px}
+.sl{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:8px}.sl li{display:grid;grid-template-columns:minmax(0,1fr) auto 44px;gap:8px;align-items:center}.sl .field{margin:0}.sl .ok{color:var(--tq);border-color:var(--tq)}.sl .wait{color:var(--warn);border-color:var(--warn)}
+.away .link{font-size:14px}.link{border:0;background:none;color:var(--tq);padding:0;min-height:44px;font-size:14px;text-decoration:underline;text-underline-offset:4px}
 .drop{min-height:120px;position:relative;margin-bottom:12px}
 dialog{border:1px solid var(--line2);border-radius:var(--r-l);background:var(--card);color:var(--ink);padding:0;width:min(760px,calc(100vw - 24px));max-height:84vh;overflow:hidden}dialog[open]{display:flex;flex-direction:column}dialog::backdrop{background:rgba(4,12,24,.7)}
 .dt{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line)}.dt b{flex:1;font-size:17px}#dlgB{overflow:auto;padding:12px 16px 18px;overscroll-behavior:contain;line-height:1.8;font-size:15px}
@@ -66,6 +69,7 @@ dialog{border:1px solid var(--line2);border-radius:var(--r-l);background:var(--c
 <script src="find.js"></script>
 <script src="pdf.js"></script>
 <script src="take.js"></script>
+<script src="store.js"></script>
 <script src="example.js"></script>
 <script src="app.js"></script>
 </body>

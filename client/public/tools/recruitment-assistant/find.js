@@ -122,6 +122,13 @@
   function cover(cv, i, hid) {
     var l = cv.lines[i], t = l.t; if (i === cv.who || PRIVATE.test(norm(t))) return hid; return t.replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, hid).replace(/(?:\+|00)?[\d٠-٩][\d٠-٩ ()-]{7,16}[\d٠-٩]/g, function (m) { return m.replace(/\D/g, '').length >= 9 || m.replace(/[^٠-٩]/g, '').length >= 9 ? hid : m; });
   }
-  var api = { city: function (t) { return TOWN.test(norm(t).trim()); }, norm: norm, holds: holds, spans: spans, open: open, look: look, worth: worth, months: months, also: also, barred: barred, twins: twins, cover: cover, bullet: function (t) { return t.replace(MARK, ''); } };
+  /** How to reach the person, as the CV writes it: the first mail and the first mobile near the top or among the personal details. */
+  function reach(cv) {
+    var mail = '', tel = ''; cv.lines.forEach(function (l) {
+      var m = l.t.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/); if (m && !mail) mail = m[0]; if (tel || (l.i >= 12 && l.part !== 'self')) return;
+      (l.t.match(/(?:\+|00)?[\d٠-٩][\d٠-٩ ()-]{7,16}[\d٠-٩]/g) || []).forEach(function (x) { if (!tel && norm(x).replace(/\D/g, '').length >= 9 && !spans(x, 1e6).length && !PRIVATE.test(norm(l.t))) tel = x.trim(); });
+    }); return { mail: mail, tel: tel };
+  }
+  var api = { reach: reach, city: function (t) { return TOWN.test(norm(t).trim()); }, norm: norm, holds: holds, spans: spans, open: open, look: look, worth: worth, months: months, also: also, barred: barred, twins: twins, cover: cover, bullet: function (t) { return t.replace(MARK, ''); } };
   root.HireFind = api; if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
