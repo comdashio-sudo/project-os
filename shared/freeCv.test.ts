@@ -100,6 +100,32 @@ describe("the free CV: the page", () => {
     for (const [, key] of read("index.html").matchAll(/data-t="([^"]+)"/g)) expect(typeof labels.ar[key], key).toBe("string");
   });
 
+  // count.js run as the browser runs it, on a made-up page: what goes into Vercel's queue is all that can leave
+  const visit = (href: string) => {
+    const at = new URL(href), presses: ((event: unknown) => void)[] = [], added: { src?: string }[] = [];
+    const page: any = { URL, URLSearchParams, location: { hostname: at.hostname, href }, document: { createElement: () => ({}), head: { appendChild: (x: { src?: string }) => added.push(x) }, addEventListener: (_: string, on: (event: unknown) => void) => presses.push(on) } };
+    page.window = page; createContext(page); runInContext(read("count.js"), page);
+    const press = (attributes: Record<string, string>) => presses.forEach(on => on({ target: { closest: () => ({ hasAttribute: (x: string) => x in attributes, getAttribute: (x: string) => attributes[x] ?? null }) } }));
+    return { page, added, press, queue: () => JSON.parse(JSON.stringify(page.vaq ?? [])) as unknown[][] };
+  };
+
+  it("is counted on the live address only, and before the page's own files touch the address", () => {
+    const live = visit("https://dashio.tasleemsa.com/free/cv"); expect(live.added.map(x => x.src)).toEqual(["/_vercel/insights/script.js"]); expect(live.page.vaq[0][0]).toBe("beforeSend"); expect(live.page.vaq[0][1]).toBe(live.page.FreeCvCount.before);
+    for (const href of ["http://127.0.0.1:3000/free/cv", "http://localhost/free/cv", "https://dashio.tasleemsa.com.evil.example/free/cv"]) { const other = visit(href); expect(other.added, href).toHaveLength(0); expect(other.page.va, href).toBe(undefined); }
+    const html = read("index.html"); expect(html.indexOf("/free/cv/count.js")).toBeGreaterThanOrEqual(0); expect(html.indexOf("/free/cv/count.js") < html.indexOf("/free/cv/app.js")).toBe(true);
+  });
+
+  it("never lets a CV carried in the address, a name or anything typed leave with the count", () => {
+    const secret = Buffer.from(JSON.stringify({ name: "Reem Almithali", phone: "0500000000" })).toString("base64url"), href = `https://dashio.tasleemsa.com/free/cv?lang=en&utm_source=tiktok&utm_campaign=cv-1&name=Reem&utm_term=0500%20000#cv=${secret}`;
+    const { page, press, queue } = visit(href), sent = page.FreeCvCount.before({ type: "pageview", url: href });
+    expect(JSON.parse(JSON.stringify(sent))).toEqual({ type: "pageview", url: "https://dashio.tasleemsa.com/free/cv?utm_source=tiktok&utm_campaign=cv-1" });
+    expect(page.FreeCvCount.before({ url: "not an address" })).toBe(null);
+    press({ download: "CV-Reem-Almithali.docx", href: "blob:x" }); press({ "data-cta": "store-top" }); press({ "data-cta": "Reem 0500" });
+    expect(queue().slice(1)).toEqual([["event", { name: "cta", data: { cta: "free-cv-word", path: "/free/cv" } }], ["event", { name: "cta", data: { cta: "store-top", path: "/free/cv" } }]]);
+    expect(JSON.stringify(queue())).not.toMatch(/Reem|0500|cv=/);
+    const code = read("count.js"); for (const word of ["localStorage", "sessionStorage", "document.cookie", ".value", "innerText", "textContent", "fetch(", "sendBeacon"]) expect(code.includes(word), word).toBe(false);
+  });
+
   it("has one address and a short one, and is in the site map once", () => {
     expect(FREE_CV).toEqual({ path: "/free/cv", file: "free/cv/index.html", short: "/cv" });
     const xml = sitemapXml(["/"], ["ar", "en"], (path: string, language: string) => `https://x.test${path}${language === "ar" ? "" : `?lang=${language}`}`, [FREE_CV.path]); expect(xml.match(/<loc>https:\/\/x\.test\/free\/cv<\/loc>/g)).toHaveLength(1);
