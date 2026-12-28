@@ -158,10 +158,8 @@ export const OWN_FILE_CLOSED: readonly string[] = [
   // every other tool that computes numbers from what the buyer types or uploads
   // Menu Profit is open to typed figures and pasted sales lists: v7 (2026-12-25l, 953790e7) passed quality and beat the strong AI on the café month
   // (coordinator, 2026-12-25); this page is v7.1 (2026-12-25m), the same figures. It is not sold yet (SALE_HELD): the first product of the payment test
-  // Smart Compare is closed again to the buyer's own quotes (coordinator, 2026-12-26): the critic's messy English quotes on the live store found an unread
-  // price confirmed as zero and recommended, "delivery 5 days, payment after 30 days" read as payment in 5 days, and two lines dropped with no warning. The
-  // ready example stays. It reopens after the fixed copy passes quality's new hidden files in both languages. It is not sold (SALE_HELD)
-  "SMART_COMPARE",
+  // Smart Compare is open to the buyer's own quotes: its fixed version 26e (1fdd961a) passed quality's new hidden files with 0 wrong on 80 comparisons
+  // (coordinator, 2026-12-27), after the 25j copy was closed on 2026-12-26. It is not sold (SALE_HELD)
   "SHOP_STOCK", "REPORT_FACTORY", "CASHFLOW_SIMULATOR", "INVEST", "AUTOPILOT",
   // COLLECTIONS left this list on 2026-12-25: its new reader passed the quality thread's hidden files; it is tried for a week and not sold yet (storeHeldTrial.ts)
   // the newer try-outs: closed from their first day, each opened by its own quality card
@@ -223,7 +221,7 @@ export const OWN_FILE_CLOSED_PERIODS: Readonly<Record<string, readonly ClosedPer
   SHOP_STOCK: [{ from: CLOSED_BY_972 }],
   REPORT_FACTORY: [{ from: CLOSED_BY_972 }],
   // opened by release 184bfa7f (live about 05:22 UTC on 2026-12-26), closed again by the release after it (coordinator, 2026-12-26), both taken so nobody loses an hour
-  SMART_COMPARE: [{ from: CLOSED_BY_972, to: "2026-12-26T06:00:00Z" }, { from: "2026-12-26T09:00:00Z" }],
+  SMART_COMPARE: [{ from: CLOSED_BY_972, to: "2026-12-26T06:00:00Z" }, { from: "2026-12-26T09:00:00Z", to: "2026-12-29T00:00:00Z" }], // the second `to`: the release that opens fix 26e (coordinator, 2026-12-27), taken late so nobody loses an hour
   CASHFLOW_SIMULATOR: [{ from: CLOSED_BY_972 }],
   INVEST: [{ from: CLOSED_BY_972 }],
   COLLECTIONS: [{ from: CLOSED_BY_972, to: "2026-12-25T16:00:00Z" }], // `to`: the release that opens it (#994), taken a little late, so nobody loses an hour
