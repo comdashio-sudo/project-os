@@ -47,7 +47,7 @@ function wholeParts(values, total) {
 export function shopStockScene(root = ".") {
   const context = {};
   context.window = context;
-  for (const file of ["client/public/tools/kit/kit.js", "client/public/tools/shop-stock/engine.js"]) runInNewContext(readFileSync(`${root}/${file}`, "utf8"), context, { filename: file });
+  for (const file of ["client/public/tools/shop-stock/kit.js", "client/public/tools/shop-stock/engine.js"]) runInNewContext(readFileSync(`${root}/${file}`, "utf8"), context, { filename: file });
   const E = context.ShopStockEngine;
   const today = runInNewContext(`new Date(${JSON.stringify(TODAY)})`, context); // a Date of the engine's own realm, as in the browser
   const list = E.sample(today);
