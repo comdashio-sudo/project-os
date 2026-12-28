@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" class="dk-boot" data-own="closed">
+<html lang="ar" dir="rtl" data-langs="ar en ur" class="dk-boot" data-own="closed">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,7 +7,7 @@
 <meta name="description" content="أداة من DASHIO تقرأ جرد محلك وتخبرك بالأصناف الراكدة، وماذا تطلب هذا الأسبوع وبكم، وأين يربح مالك.">
 <link rel="preload" href="../kit/fonts/plex-ar-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../kit/fonts/plex-ar-700.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../kit/kit.css">
+<link rel="stylesheet" href="kit.css">
 <style>
 /* hero: the headline beside a live result card */
 .top-hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:22px;align-items:center;padding:26px 0 18px}
@@ -52,7 +52,50 @@ legend{font-size:14px;color:var(--mut);padding:0}
 .items-tools{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(3,minmax(0,1fr));gap:10px 12px;margin-bottom:12px}
 @media(max-width:820px){.items-tools{grid-template-columns:repeat(2,minmax(0,1fr))}.items-tools .search{grid-column:1/-1}}
 .items-act{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
-#itemsTbl{min-width:1100px}
+/* the figures rule (2026-12-24): no figure is cut or needs a sideways scroll. A table that doesn't fit its box becomes one card
+   per row (fitTables), each value under its column's name; on a wide box it stays a table */
+.rtw{min-width:0}
+.tbl.cards,.tbl.cards tbody,.tbl.cards tfoot{display:block;width:100%}
+.tbl.cards thead{display:none}
+/* a card: the item on its own line, then each value with its column's name; a value never breaks inside, a line wraps whole values */
+.tbl.cards tr{display:flex;flex-wrap:wrap;gap:8px 16px;padding:12px;border:1px solid var(--line);border-radius:var(--r-m);margin-bottom:10px;background:rgba(11,26,46,.35)}
+.tbl.cards td{display:block;border:0;padding:0;text-align:start;white-space:normal;min-width:0;background:none;flex:1 1 auto}
+.tbl.cards td.n{white-space:nowrap;min-width:4.2em}
+.tbl.cards td.nm,.tbl.cards td.wide{flex-basis:100%}
+.tbl.cards td[data-l]:not(.nm)::before{content:attr(data-l);display:block;font-size:11.5px;color:var(--mut);margin-bottom:2px;font-weight:400}
+.tbl.cards td:empty{display:none}
+.tbl.cards tr.bad{background:rgba(255,122,122,.08);border-color:rgba(255,122,122,.35)}
+.tbl.cards tr.bad td,.tbl.cards tr.hl td{background:none}
+.tbl.cards tfoot tr{background:var(--deep);border-color:rgba(46,211,198,.35)}
+.tbl.cards tfoot td{border:0}
+.tbl.cards td.n b{font-size:15px}
+#itemsTbl.cards td{padding:0}
+#itemsTbl.cards input.cell{width:100%;min-width:0}
+#itemsTbl.cards td.nm input{min-width:0;font-weight:600}
+/* an item card: name and status on top, then code · category · supplier · last sale, then the six numbers */
+#itemsTbl.cards tr{position:relative;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px 10px}
+#itemsTbl.cards input.cell{border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:rgba(11,26,46,.55);min-height:38px}
+#itemsTbl.cards input.cell.bad{border-color:#FF7A7A}
+#itemsTbl.cards td{grid-column:span 2}
+#itemsTbl.cards td.c-name{order:1;grid-column:1/-1;padding-inline-end:44px}
+#itemsTbl.cards td[data-c=status]{order:2;min-width:0;white-space:normal;grid-column:1/-1}
+#itemsTbl.cards td.c-sku{order:3}#itemsTbl.cards td.c-cat{order:4;grid-column:span 4}
+#itemsTbl.cards td.c-supplier{order:5;grid-column:span 3}#itemsTbl.cards td.c-lastSale{order:6;grid-column:span 3}
+#itemsTbl.cards td.c-cost{order:7}#itemsTbl.cards td.c-price{order:8}#itemsTbl.cards td.c-qty{order:9}
+#itemsTbl.cards td.c-sold30{order:10}#itemsTbl.cards td.c-sold90{order:11}#itemsTbl.cards td.c-lead{order:12}
+#itemsTbl.cards td.src{order:13;grid-column:1/-1}
+#itemsTbl.cards td.src::before{display:inline!important;margin-inline-end:6px}
+#itemsTbl.cards td.del-c{position:absolute;top:8px;inset-inline-end:8px}
+#itemsTbl.cards td[data-c=status] .sub2{display:inline;margin-inline-start:8px}
+#itemsTbl.cards td.c-name::before{display:none}
+@media(min-width:700px){#itemsTbl.cards tr{grid-template-columns:repeat(12,minmax(0,1fr))}#itemsTbl.cards td.c-name,#itemsTbl.cards td[data-c=status]{grid-column:span 6}#itemsTbl.cards td[data-c=status]{padding-inline-end:44px}#itemsTbl.cards td.c-name{padding-inline-end:0}
+  #itemsTbl.cards td.c-sku{grid-column:span 2}#itemsTbl.cards td.c-cat{grid-column:span 4}#itemsTbl.cards td.c-supplier,#itemsTbl.cards td.c-lastSale{grid-column:span 3}}
+.tbl-wrap.has-cards{border:0;max-height:min(78vh,980px);overflow-x:hidden;overflow-y:auto;padding-inline-end:2px}
+/* plan tabs: they wrap, counts always in view */
+#plan{container-type:inline-size}
+#planTabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible;gap:2px 4px}
+#planTabs button{white-space:normal;text-align:center;padding:6px 8px;min-height:46px}
+@container (min-width:720px){#planTabs{grid-template-columns:repeat(4,minmax(0,1fr))}}
 #itemsTbl td.calc .sub2{display:block;font-size:12px;color:var(--mut);margin-top:2px;white-space:nowrap}
 #itemsTbl .abcb{display:inline-block;min-width:22px;text-align:center;font-size:12px;font-weight:700;border-radius:6px;padding:1px 5px;margin-inline-start:6px;background:var(--deep);color:var(--ink2)}
 #itemsTbl th{position:sticky;top:0;background:var(--card);z-index:1;white-space:normal;line-height:1.3;vertical-align:bottom}
@@ -86,7 +129,26 @@ h3.mini{font-size:15px;margin:18px 0 10px;color:var(--ink2)}
 .src[hidden]{display:none}
 [data-sample][hidden]{display:none}
 .how{margin-top:26px}
+/* the read check: every data problem with its rows */
+.probs{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}
+.probs li{display:grid;grid-template-columns:12px minmax(0,1fr);gap:8px;align-items:start;font-size:14px;line-height:1.6;color:var(--ink2)}
+.probs .dot{width:9px;height:9px;border-radius:50%;margin-top:7px;background:var(--mut)}
+.probs .bad .dot{background:#FF7A7A}.probs .warn .dot{background:#FFC857}.probs .info .dot{background:#7FB2FF}
+.probs li span[dir]{overflow-wrap:anywhere}
+#readCard .dk-rc{margin-bottom:8px}
+.src{font-size:12px;white-space:nowrap}
+input.cell.bad{border-color:#FF7A7A;background:rgba(255,99,99,.10)}
+.drop.off{opacity:.45;cursor:not-allowed}
+.own-off{margin-top:10px}
+.sup-list{list-style:none;margin:12px 0;padding:0;display:grid;gap:8px}
+.sup-list li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.sup-list li .muted{grid-column:1;font-size:13px;color:var(--mut)}
+.sup-list li label{grid-row:1/span 2;grid-column:2;display:flex;align-items:center;gap:6px}
+.sup-list li input{width:64px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#itemsTbl td.src{padding:3px 8px}
 .how>h2{font-size:22px;margin-bottom:12px}
+.blk-box{margin:10px 0}.blk-list{display:grid;gap:6px;margin:8px 0}.blk-row{display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border:1px solid var(--line);border-radius:12px}.blk-row input{margin-top:4px}.per-box{margin-top:12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px}.per-row p{margin:6px 0}.per-pick{flex-wrap:wrap;gap:6px}.per-date input{max-width:170px}.mini-list{margin:4px 0 10px;padding-inline-start:18px}.left-box{margin:8px 0}
 </style>
 </head>
 <body>
@@ -100,17 +162,19 @@ h3.mini{font-size:15px;margin:18px 0 10px;color:var(--ink2)}
     </section>
     <section class="pulse" aria-labelledby="pulseH">
       <div class="ph"><span id="pulseH" data-t="pulseH"></span><span class="grow"></span><span data-sample></span><span class="src" id="srcPill" hidden></span></div>
-      <div class="big num" id="pulseBig">—</div>
+      <div class="big num" id="pulseBig" data-fig="stuck-cash">—</div>
       <p class="bigsub" id="pulseSub"></p>
       <div class="stackbar" id="pulseBar" role="img"></div>
       <ul class="legend" id="pulseLegend"></ul>
       <div class="duo">
-        <div><span data-t="duo1"></span><b class="num" id="duo1">—</b><i id="duo1s"></i></div>
-        <div><span data-t="duo2"></span><b class="num" id="duo2">—</b><i id="duo2s"></i></div>
+        <div><span data-t="duo1"></span><b class="num" id="duo1" data-fig="order-cost">—</b><i id="duo1s"></i></div>
+        <div><span data-t="duo2"></span><b class="num" id="duo2" data-fig="cash-back">—</b><i id="duo2s"></i></div>
       </div>
       <div class="row go"><a class="btn primary" href="#plan" data-t="goPlan"></a><a class="btn" href="#upload" data-t="goUpload"></a></div>
     </section>
   </div>
+
+  <section class="card" id="readCard" hidden aria-labelledby="readH" style="margin-bottom:18px"><h2 class="card-h" id="readH" data-t="readH"></h2><div id="readRc"></div><div id="readProbs"></div></section>
 
   <section class="kpis" id="kpis" aria-label="KPIs"></section>
 
@@ -135,10 +199,12 @@ h3.mini{font-size:15px;margin:18px 0 10px;color:var(--ink2)}
     <div class="stack">
       <section class="card" id="plan">
         <h2 class="card-h"><span data-t="planH"></span><span class="grow count" id="planAsOf"></span></h2>
+        <div id="planNote"></div>
         <div class="tabs" role="tablist" id="planTabs">
-          <button type="button" role="tab" id="tab-reorder" aria-controls="pane" aria-selected="true" data-tab="reorder"></button>
-          <button type="button" role="tab" id="tab-clear" aria-controls="pane" aria-selected="false" data-tab="clear"></button>
-          <button type="button" role="tab" id="tab-price" aria-controls="pane" aria-selected="false" data-tab="price"></button>
+          <button type="button" role="tab" data-fig="tab-reorder" id="tab-reorder" aria-controls="pane" aria-selected="true" data-tab="reorder"></button>
+          <button type="button" role="tab" data-fig="tab-clear" id="tab-clear" aria-controls="pane" aria-selected="false" data-tab="clear"></button>
+          <button type="button" role="tab" data-fig="tab-price" id="tab-price" aria-controls="pane" aria-selected="false" data-tab="price"></button>
+          <button type="button" role="tab" data-fig="tab-po" id="tab-po" aria-controls="pane" aria-selected="false" data-tab="po"></button>
         </div>
         <div id="pane" role="tabpanel"></div>
         <div class="plan-foot">
@@ -160,14 +226,27 @@ h3.mini{font-size:15px;margin:18px 0 10px;color:var(--ink2)}
   <section class="card" id="upload" style="margin-top:18px">
     <h2 class="card-h"><span data-t="upH"></span></h2>
     <p class="sub" data-t="upSub"></p>
-    <div class="drop" tabindex="0" role="button" id="drop" style="margin-top:12px" data-t-aria="drop"><b data-t="drop"></b><span class="sub" data-t="dropSub"></span><input type="file" accept=".xlsx,.xls,.csv" aria-hidden="true" tabindex="-1"></div>
+    <div class="drop" tabindex="0" role="button" id="drop" style="margin-top:12px" data-t-aria="drop"><b data-t="drop"></b><span class="sub" data-t="dropSub"></span><input type="file" accept=".xlsx,.xls,.csv" multiple aria-hidden="true" tabindex="-1"></div>
+    <p class="note own-off" id="ownOff" data-t="ownOff" hidden></p>
     <div class="mapbox" id="mapBox" hidden>
       <h3 data-t="mapH"></h3>
       <p class="sub" id="mapInfo"></p>
-      <div class="map-grid" id="mapGrid"></div>
       <p class="note" id="mapWarn"></p>
-      <div class="row" style="margin-top:12px"><button type="button" class="primary" id="mapApply" data-t="mapApply"></button><button type="button" id="mapCancel" data-t="mapCancel"></button></div>
+      <div id="blkBox" class="blk-box" hidden></div>
+      <div id="rcProbs"></div>
+      <div id="rcMo" class="dk-rc" hidden aria-live="polite" style="margin-top:12px"></div>
+      <div id="rcPer" class="per-box" hidden></div>
+      <div id="rc" hidden aria-live="polite" style="margin-top:12px"></div>
+      <div id="mapGrid"></div>
+      <div class="row" style="margin-top:12px"><button type="button" id="mapCancel" data-t="mapCancel"></button></div>
     </div>
+  </section>
+
+  <section class="card" id="sup" style="margin-top:18px">
+    <h2 class="card-h" data-t="supH"></h2>
+    <p class="sub" data-t="supSub"></p>
+    <ul class="sup-list" id="supList"></ul>
+    <button type="button" class="sm" id="supForget" data-t="supForget"></button>
   </section>
 
   <section class="card" id="items" style="margin-top:18px">
@@ -184,6 +263,7 @@ h3.mini{font-size:15px;margin:18px 0 10px;color:var(--ink2)}
       <button type="button" class="lock" id="saveBtn" data-t="save"></button>
     </div>
     <div class="tbl-wrap scroll"><table class="tbl" id="itemsTbl"><thead></thead><tbody></tbody></table></div>
+    <button type="button" class="sm" id="moreRows" hidden style="margin-top:10px"></button>
     <p class="note" data-t="itemsNote"></p>
   </section>
 
@@ -193,7 +273,7 @@ h3.mini{font-size:15px;margin:18px 0 10px;color:var(--ink2)}
   </section>
 </main>
 <footer id="dk-foot"></footer>
-<script src="../kit/kit.js"></script>
+<script src="kit.js"></script>
 <script src="engine.js"></script>
 <script src="app.js"></script>
 </body>

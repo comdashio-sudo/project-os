@@ -9,7 +9,7 @@ import { SHOP_STOCK_SCENE } from "./shopStock";
 const engine = () => {
   const context: Record<string, unknown> = {};
   context.window = context;
-  for (const file of ["client/public/tools/kit/kit.js", "client/public/tools/shop-stock/engine.js"]) runInNewContext(readFileSync(file, "utf8"), context, { filename: file });
+  for (const file of ["client/public/tools/shop-stock/kit.js", "client/public/tools/shop-stock/engine.js"]) runInNewContext(readFileSync(file, "utf8"), context, { filename: file });
   const E = context.ShopStockEngine as any;
   const today = runInNewContext(`new Date(${JSON.stringify(TODAY)})`, context);
   return { E, today, list: E.sample(today) };

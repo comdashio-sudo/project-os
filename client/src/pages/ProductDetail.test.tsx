@@ -262,12 +262,12 @@ describe("product page (V4.0 §02)", () => {
   it("a ready solution that opens in the browser opens on its example: no 30-minute clock, no trial on the buyer's file while it is closed, and the form to leave a number", () => {
     for (const language of ["ar", "en", "ur"] as const) {
       state.language = language;
-      state.code = "shop-stock"; // still closed (Menu Profit's dish part opened on 2026-12-25: the test below)
+      state.code = "report-factory"; // still closed (Menu Profit's dish part opened on 2026-12-25: the test below; Shop Stock opened on 2026-12-27)
       const { container } = render(<ProductDetail />);
       const text = container.textContent ?? "";
       expect(text, language).not.toMatch(/30 دقيقة|30 minutes|30-minute|30 منٹ/);
       expect(container.querySelector('[data-section="trial"]')?.textContent, language).toMatch(language === "ar" ? /نراجع دقة الأداة/ : language === "en" ? /checking the tool's accuracy/ : /درستگی مزید فائلوں/);
-      expect(container.querySelector('[data-section="trial"] [data-lead-form="SHOP_STOCK"]'), language).toBeTruthy();
+      expect(container.querySelector('[data-section="trial"] [data-lead-form="REPORT_FACTORY"]'), language).toBeTruthy();
       expect(container.querySelector('[data-section="hero-facts"]')?.textContent, language).not.toMatch(/على ملفك 30|30 دقيقة على/);
       expect(container.querySelector('[data-cta="try-tool"]')?.textContent, language).toBe({ ar: "جرّبه الآن على مثال جاهز", en: "Try it now on a ready example", ur: "ابھی تیار مثال پر آزمائیں" }[language]);
       cleanup();
