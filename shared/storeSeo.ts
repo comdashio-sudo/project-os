@@ -140,7 +140,7 @@ export const STORE_SEO: Readonly<Record<string, SeoEntry>> = {
   },
   RECRUITMENT_ASSISTANT: {
     title: { ar: "ترتيب المتقدمين للوظيفة بحسب الشروط | DASHIO", en: "Rank job applicants by your own needs | DASHIO", ur: "امیدواروں کی ترتیب آپ کی شرائط پر | DASHIO" },
-    description: { ar: "يقارن المتقدمين بشروطك ووزن كل شرط، ويكتب سبب كل ترتيب ومن ينقصه شرط لازم، ويجهز أسئلة المقابلة. القرار لك.", en: "Compares applicants with your needs and their weights, writes the reason for each place and who lacks a must, and prepares interview questions. You decide.", ur: "امیدواروں کا آپ کی شرائط اور ان کے وزن سے موازنہ کرتا ہے، ہر ترتیب کی وجہ لکھتا ہے اور انٹرویو کے سوال تیار کرتا ہے۔ فیصلہ آپ کا۔" },
+    description: { ar: "يقرأ السير داخل متصفحك، ويضع بجانب كل شرط سطره من السيرة، ويجمع سنوات الخبرة من التواريخ، ويجهز أوراق المقابلة. القرار لك.", en: "Reads the CVs in your browser, puts the CV’s own line beside each need, adds up the years from the dates, and prepares interview sheets. You decide.", ur: "سی وی آپ کے براؤزر میں پڑھتا ہے، ہر شرط کے ساتھ سی وی کی اپنی سطر رکھتا ہے، تاریخوں سے سال جوڑتا ہے اور انٹرویو شیٹس تیار کرتا ہے۔ فیصلہ آپ کا۔" },
   },
   SUPPORT_AGENT: {
     title: { ar: "الرد على أسئلة عملاء المتجر من سياستك | DASHIO", en: "Answer store customers from your own rules | DASHIO", ur: "اسٹور کے گاہکوں کو آپ کے اصولوں سے جواب | DASHIO" },

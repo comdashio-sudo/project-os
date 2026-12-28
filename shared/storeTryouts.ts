@@ -49,8 +49,8 @@ export const TRYOUTS: readonly Tryout[] = [
   {
     id: "RECRUITMENT_ASSISTANT", need: "agents", roles: ["owner", "operations"], sectors: ["small_business", "retail"],
     name: { ar: "Recruitment Assistant — مساعد التوظيف", en: "Recruitment Assistant" },
-    outcome: w("المتقدمون مرتبون بحسب شروطك أنت، ومع كل ترتيب سببه وأسئلة مقابلته", "Applicants ranked by your own needs, each with the reason and the questions to ask"),
-    outputs: [w("ترتيب بسبب مكتوب", "A ranking with a written reason"), w("من ينقصه شرط لازم", "Who lacks a must"), w("أسئلة مقابلة لكل متقدم", "Interview questions for each one")],
+    outcome: w("تضع السير وشروط الوظيفة، فترى من تقابل أولاً، ومع كل شرط سطره من السيرة نفسها", "You bring the CVs and the job's needs; you see who to meet first, each need beside its own line of the CV"),
+    outputs: [w("ترتيب، ومع كل شرط سطره من السيرة", "An order, with the CV's own line beside each need"), w("سنوات الخبرة محسوبة من تواريخ الوظائف", "Years of experience added up from the jobs' dates"), w("ورقة مقابلة Word لمن تختاره، وجدول Excel للجميع", "A Word interview sheet for each one you choose, and an Excel table of everyone")],
   },
   {
     id: "SHIFT_PLANNER", need: "agents", roles: ["owner", "operations"], sectors: ["restaurants", "retail", "small_business"], open: true,

@@ -126,11 +126,11 @@ export const STAGES: Readonly<Record<string, StageSpec>> = {
     verdict: { tone: "ok", text: w("ابدأ بمن ينتظر ردك، ثم بمن طال انتظاره.", "Start with whoever waits for your answer, then whoever has waited longest.") },
   },
   RECRUITMENT_ASSISTANT: {
-    kind: "bars", label: w("مثال متحرك: متقدمون يُرتبون بحسب الشروط", "Moving example: applicants ranked by the needs"),
-    paper: { title: w("ثمانية طلبات توظيف", "Eight applications"), meta: MADE_UP, lines: [{ label: w("خبرة المبيعات", "Sales experience"), value: "5" }, { label: w("قيادة فريق", "Leading a team"), value: "3" }, { label: w("من أقابل أولاً؟", "Who do I meet first?"), value: "?" }] },
-    title: w("ترتيب المتقدمين", "The applicants, ranked"), status: [w("يقيس كل شرط", "Measuring each need"), w("يستبعد من ينقصه شرط لازم", "Setting aside who lacks a must"), w("الترتيب وسببه", "The order and why")],
-    bars: [{ label: w("متقدم 4", "Applicant 4"), value: 95 }, { label: w("متقدم 1", "Applicant 1"), value: 84 }, { label: w("متقدم 2", "Applicant 2"), value: 70, tone: "warn" }],
-    verdict: { tone: "ok", text: w("ابدأ بمتقدم 4، واسأله عن الإنجليزية: هي أضعف ما عنده.", "Start with applicant 4 and ask about English: it is their weakest need.") },
+    kind: "bars", label: w("مثال متحرك: سير تُقرأ وتُرتب بحسب الشروط", "Moving example: CVs read and ordered by the needs"),
+    paper: { title: w("ست سير لوظيفة مشرف مبيعات", "Six CVs for a sales supervisor"), meta: MADE_UP, lines: [{ label: w("سنوات المبيعات المطلوبة", "Years of sales wanted"), value: "4" }, { label: w("شروط الوظيفة", "Needs of the job"), value: "5" }, { label: w("من أقابل أولاً؟", "Who do I meet first?"), value: "?" }] },
+    title: w("ترتيب المتقدمين", "The applicants, ranked"), status: [w("يبحث عن كل شرط في السيرة", "Looking for each need in the CV"), w("يجمع السنوات من التواريخ", "Adding up the years from the dates"), w("الترتيب وسببه", "The order and why")],
+    bars: [{ label: w("متقدم 1", "Applicant 1"), value: 100 }, { label: w("متقدم 4", "Applicant 4"), value: 93 }, { label: w("متقدم 2", "Applicant 2"), value: 87 }],
+    verdict: { tone: "ok", text: w("ابدأ بمتقدم 1. ومتقدم 4 لم يذكر رخصة القيادة، فاسأله عنها.", "Start with applicant 1. Applicant 4 did not mention a driving licence, so ask about it.") },
   },
   CV_STUDIO: {
     kind: "ledger", look: "figures", label: w("مثال متحرك: سيرة تُقارن بوظيفة", "Moving example: a CV compared with a job"),

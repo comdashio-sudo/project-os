@@ -269,7 +269,6 @@ describe("recruitment assistant", () => {
   const E = engine<Hire>("recruitment-assistant", "HireEngine"), { job, people } = E.sample();
   it("scores by hand arithmetic: 5 of 5, 3 of 3, two thirds of 2, 3 of 3 and 1 of 1 make 13.33 of 14", () => {
     expect(E.judge(job, people.find(person => person.id === "p4")!).score).toBeCloseTo((5 + 3 + 4 / 3 + 3 + 1) / 14, 6);
-    expect(STAGES.RECRUITMENT_ASSISTANT.bars!.map(bar => bar.value)).toEqual(E.rank(job, people).slice(0, 3).map(item => Math.round(item.score * 100)));
     expect(E.ask(job, people.find(person => person.id === "p4")!)[0]).toEqual({ need: "english", why: "weak" });
   });
   it("a missing answer is asked about and never read as a no; a must that fails puts the person after everyone who passes", () => {

@@ -5,6 +5,8 @@ import "../client/public/tools/recruitment-assistant/engine.js";
 import "../client/public/tools/recruitment-assistant/find.js";
 import "../client/public/tools/recruitment-assistant/store.js";
 import "../client/public/tools/recruitment-assistant/out.js";
+import "../client/public/tools/recruitment-assistant/example.js";
+import { STAGES } from "./storeStages";
 
 // What leaves the page: an interview sheet for each person on the shortlist, and a book of everyone whose totals are formulas. Made-up people only.
 const G = globalThis as any, W = G.HireOut, F = G.HireFind, S = G.HireStore, text = (b: Uint8Array) => new TextDecoder().decode(b);
@@ -46,4 +48,15 @@ describe("around them", () => {
     expect(F.reach(F.open([{ t: "رقم الهوية: 1000000008", page: 1 }, { t: "01/2019 - 05/2021", page: 1 }], 24323))).toEqual({ mail: "", tel: "" }); expect(F.reach(F.open([], 24323))).toEqual({ mail: "", tel: "" });
   });
   it("throws away work left for thirty days", () => { const d = 864e5; expect(S.fresh({ v: 1, at: 0 }, 29 * d)).toBe(true); expect(S.fresh({ v: 1, at: 0 }, 30 * d)).toBe(false); expect(S.fresh(null, 0)).toBe(false); expect(S.fresh({ at: 0 }, 0)).toBe(false); });
+});
+
+describe("the store's picture", () => {
+  it("shows the three first places of the page's own example, in both languages", () => {
+    const X = G.HireExample, E = G.HireEngine;
+    for (const en of [false, true]) {
+      const needs = X.job(en).needs, people = X.files(en).filter((f: any) => f.lines).map((f: any, i: number) => { const cv = F.open(f.lines, X.now), has: any = {}; for (const n of needs) { const v = F.worth(n, F.look(cv, n)); if (v !== undefined) has[n.id] = v; } return { id: String(i + 1), pay: 0, start: 0, has }; });
+      const top = E.rank({ needs: needs.map((n: any) => ({ ...n, kind: n.kind === "years" ? "years" : "yes" })) }, people).slice(0, 3), bars = STAGES.RECRUITMENT_ASSISTANT.bars!;
+      expect(bars.map(b => [b.label.en, b.value])).toEqual(top.map((x: any) => [`Applicant ${x.id}`, Math.round(x.score * 100)])); expect(top[1].ask).toEqual(["n5"]);
+    }
+  });
 });
