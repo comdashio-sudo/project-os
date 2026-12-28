@@ -131,7 +131,8 @@ describe("the store's front", () => {
     const { container } = render(<Products />);
     const tools = container.querySelector('.sf-now-part[data-path="self"]') as HTMLElement;
     const ids = Array.from(tools.querySelectorAll("[data-item]")).map(item => item.getAttribute("data-item"));
-    expect(ids).not.toContain("SHOP_STOCK");
+    expect(ids).toContain("SHOP_STOCK"); // passed its 50 hidden files (2026-12-27e)
+    expect(ids).not.toContain("REPORT_FACTORY"); // still closed
     for (const badge of Array.from(tools.querySelectorAll(".sf-state"))) expect(badge.getAttribute("data-state")).toMatch(/^(open|ready)$/);
     // a tool that takes figures says so; one that needs an account says so
     expect(tools.querySelector('[data-item="PROFIT_LENS"] [data-cta]')?.textContent).toBe("جرّب على أرقامك");
@@ -198,6 +199,11 @@ describe("the store's front", () => {
     const allowed = new Set<string>([...STORE_LISTED, ...STORE_SERVICES.map(service => service.id), ...AI_SERVICES.map(service => service.id)]);
     for (const item of Array.from(container.querySelectorAll("[data-item]"))) expect(allowed.has(item.getAttribute("data-item")!), item.getAttribute("data-item")!).toBe(true);
     for (const count of Array.from(container.querySelectorAll(".sp-path-count"))) expect(count.textContent).toMatch(/مفتوح|أداة|خدمة|موظف/);
+  });
+
+  it("the free CV is the first link of the first screen, a plain link to a page of its own (owner, 2026-12-27)", () => {
+    const { container } = render(<Products />);
+    const first = container.querySelector('[data-section="hero"] a'); expect(first?.getAttribute("href")).toBe("/free/cv"); expect(first?.textContent).toContain("مجاناً");
   });
 
   it("the bottom bar orders a service, and the free template and the lead form stay", () => {
