@@ -6,7 +6,7 @@ import { FlatPage, type FlatPageWords } from "./ServiceFlat";
 // Product pictures on a page of their own (owner, 2026-12-27: 79 for one product, first; 249 for four of one store, small under it, VAT included). Three samples for
 // made-up stores (services-ai/product-pictures; the service passed three blind assessments of three), each beside the photo and the line it was made from. The
 // photos are free-licence ones from Pexels and the page says so; one is a real phone photo in a dim room.
-const PRODUCTS = { shoes: { width: 540, height: 720 }, clutch: { width: 720, height: 480 }, honey: { width: 720, height: 480 } } as const;
+const PRODUCTS = { clutch: { width: 720, height: 480 }, honey: { width: 720, height: 480 }, shoes: { width: 540, height: 720 } } as const;
 type Product = keyof typeof PRODUCTS;
 const IDS = Object.keys(PRODUCTS) as Product[];
 const PICTURES = [["store", 640, 640], ["post", 640, 800], ["offer", 640, 800]] as const;
@@ -34,7 +34,7 @@ export default function ServiceProductPictures() {
       did: { shoes: "کم روشنی والے کمرے میں موبائل سے لی گئی تصویر۔ ہم نے کپڑوں کے درمیان سے صرف جوتے لیے، اور ان کا رنگ نہیں بدلا۔", clutch: "اندھیری تصویر۔ ہم نے روشنی بڑھائی، اور کلچ کو سیدھا کیا تاکہ ہموار کھڑا ہو۔", honey: "ہر بوتل کے نیچے اس کا سائز اور قیمت ہے، جیسے بیچنے والے نے لکھے۔" },
       pictures: { store: "آپ کے اسٹور کے لیے، سفید پس منظر پر۔ آپ کو 2000×2000 سائز میں ملتی ہے۔", post: "Instagram پوسٹ کے لیے۔ آپ کو 1080×1350 سائز میں ملتی ہے۔", offer: "قیمت اور آرڈر کا طریقہ۔ آپ کو 1080×1350 سائز میں ملتی ہے۔" }, extra: "ساتھ میں پروڈکٹ بغیر پس منظر کے PNG فائل میں، کسی بھی ڈیزائن پر لگانے کے لیے۔ یہاں تصاویر اس صفحے کے لیے چھوٹی کی گئی ہیں۔" },
   }) as FlatPageWords & { sample: string; made: string; pick: string; sent: string; done: string; photo: string; products: Record<Product, string>; message: Record<Product, string>; did: Record<Product, string>; pictures: Record<Picture, string>; extra: string };
-  const [product, setProduct] = useState<Product>("shoes");
+  const [product, setProduct] = useState<Product>("clutch");
   const from = "/store/samples/product-pictures", { width, height } = PRODUCTS[product];
   return (
     <FlatPage of="PRODUCT_PICTURES" words={t} picture={{ src: `${from}/clutch-offer.webp`, width: 640, height: 800 }}>

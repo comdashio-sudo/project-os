@@ -7,6 +7,12 @@
 
 > لا تعني نتيجة بناء أخضر أو ظهور واجهة قبولًا نهائيًا. لا توجد حالة `COMPLETE` أو `GO` في هذا الملف؛ يلزم قبل أي حكم قبول نهائي جولات أدوار يدوية كاملة بحسابات حقيقية، بلا SQL مباشر أو لوحة تحكم قاعدة بيانات.
 
+## Store: samples fixed as a stranger saw them, the CV first, and free tools that lead to paid work (2026-12-30; services thread) — `WRITTEN`
+
+- Home opens on the CV 49 (written for the job's advert), then the month 799, the ad video, the deck and the menu; «موظفك الرقمي» stands below with five services already on sale. Prices unchanged.
+- The menu sample shows two sides, the company profile all its slides, the product pictures a handbag first. The CV form takes the advert's text or link (message up to 3,500 characters).
+- The free CV, the menu profit figures and the free VAT check each end on one paid service; an order that follows carries the post code `fr-…` (shared/postCode.ts). No database change, no package, no policy text.
+
 ## Store: three AI services open for orders (2026-12-30; services thread) — `WRITTEN`
 
 - /services/ai-agent (SHOP_REPLY_AGENT, 199 for the first 10 paid orders, then 349), /services/presentations (DECK_FROM_FILES, 344) and /services/ai-reading (AI_READABLE_SITE, 199 for the first 10, then 349); all with VAT, 3 working days. Owner, 2026-12-30: «نعم، أضف الثلاثة». Rows: 0096.

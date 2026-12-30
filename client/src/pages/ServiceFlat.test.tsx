@@ -132,7 +132,8 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
     state.at = "/services/menu";
     const { container } = render(<ServiceMenu />);
     expect(Array.from(container.querySelectorAll(".sv-top [data-flat] b")).map(price => price.textContent?.replace(/\D/g, ""))).toEqual(["99"]);
-    expect(Array.from(container.querySelectorAll(".fl-peek img")).map(image => image.getAttribute("src"))).toEqual(["/store/samples/made/menu-photo.webp", "/store/samples/made/menu-cafe.webp"]);
+    expect(Array.from(container.querySelectorAll(".fl-peek img")).map(image => image.getAttribute("src"))).toEqual(["/store/samples/made/menu-cafe.webp", "/store/samples/made/menu-cafe-2.webp"]);
+    expect(container.querySelectorAll('[data-sample="menu"] .fl-menus img')).toHaveLength(2);
     expect(container.querySelector('[data-sample="menu"] a')?.getAttribute("href")).toBe("/store/samples/made/menu-cafe.webp");
     expect((container.querySelector("[data-menu-price]")?.textContent ?? "").match(/\d{2,}/g)).toEqual(["99", "30"]); expect(container.querySelectorAll("[data-menu-asks] li")).toHaveLength(6);
     expect(container.textContent).toContain("وطلبك وجهان بمقاس A4"); expect(container.querySelector("[data-honest]")?.textContent).toMatch(/ولم نطبع نموذجاً بعد/);
@@ -276,7 +277,8 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
     expect(Array.from(container.querySelectorAll("[data-flat] b")).map(price => price.textContent?.replace(/\D/g, ""))).toEqual(["344", "344"]);
     expect(container.querySelector("main")?.textContent).not.toMatch(/مدرب|معلم|درس |ملاحظات للمتحدث/);
     expect(container.querySelector("[data-checks]")?.textContent).toMatch(/سارية للمصنع.*الشريحة 9/);
-    fireEvent.click(container.querySelectorAll(".dx-tabs button")[1]); fireEvent.click(container.querySelectorAll(".fl-strip button")[4]);
+    expect(container.querySelectorAll(".fl-strip button")).toHaveLength(10); // every slide of the file
+    fireEvent.click(container.querySelectorAll(".dx-tabs button")[1]); expect(container.querySelectorAll(".fl-strip button")).toHaveLength(9); fireEvent.click(container.querySelectorAll(".fl-strip button")[5]);
     expect(container.querySelector(".fl-deck figure img")?.getAttribute("src")).toBe("/store/samples/profiles/rental-06.webp");
     expect(container.querySelector(".fl-deck figcaption")?.textContent).toBe("شريحة 6: مثال بالأرقام");
     expect(container.querySelector("[data-checks]")?.textContent).toContain("الشريحة 7");
@@ -292,7 +294,7 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
     const figures = (where: string) => Array.from(container.querySelectorAll(`${where} [data-flat] b`)).map(price => price.textContent?.replace(/\D/g, ""));
     expect(figures(".sv-top")).toEqual(["79"]); expect(figures('[data-service-price="PRODUCT_PICTURES"]')).toEqual(["79", "249"]);
     expect(container.querySelector(".sv-top [data-more]")?.textContent).toMatch(/أربعة منتجات لمتجر واحد.*249.*شامل الضريبة/);
-    for (const [index, product, price] of [[0, "shoes", "75"], [1, "clutch", "145"], [2, "honey", "160"]] as const) {
+    for (const [index, product, price] of [[0, "clutch", "145"], [1, "honey", "160"], [2, "shoes", "75"]] as const) {
       fireEvent.click(container.querySelectorAll(".dx-tabs button")[index]);
       const sources = Array.from(container.querySelectorAll('[data-sample="product-pictures"] img')).map(image => image.getAttribute("src"));
       expect(sources).toEqual(["before", "store", "post", "offer"].map(kind => `/store/samples/product-pictures/${product}-${kind}.webp`));
@@ -349,7 +351,7 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
   });
 
   it("once open, each stands among the services that can be ordered, before those in development, and the company profile keeps its own place", () => {
-    expect(LEAD_SERVICES.map(lead => lead.id)).toEqual(["month-content", "ad-videos", "made-for-you", "menu", "deck-from-files", "ai-agent", "ai-reading", "product-pictures", "small-table", "sales-answer", "small-claim", "documents", "automation", "dashboards", "branch-closing", "presentations", "shop-assistant", "booking-app", "cv"]);
+    expect(LEAD_SERVICES.map(lead => lead.id)).toEqual(["cv", "month-content", "ad-videos", "made-for-you", "menu", "deck-from-files", "ai-agent", "ai-reading", "product-pictures", "small-table", "documents", "sales-answer", "branch-closing", "automation", "small-claim", "dashboards", "presentations", "shop-assistant", "booking-app"]);
     expect(LEAD_SOON).toEqual([]);
     expect(LEAD_SERVICES.find(lead => lead.id === "presentations")).toMatchObject({ ai: "COMPANY_PROFILES", path: "/services/company-profile" });
     expect(LEAD_SERVICES.find(lead => lead.id === "deck-from-files")).toMatchObject({ ai: "PRESENTATIONS", path: "/services/presentations" });

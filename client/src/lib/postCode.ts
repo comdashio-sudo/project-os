@@ -4,9 +4,10 @@ import { POST_CODE_HEADER, postCodeOf, validPostCode } from "@shared/postCode";
 // and full page loads before the request or the payment. It leaves the browser only with what the visitor sends himself: a request form or a card payment.
 const KEY = "dashio-post";
 
-/** Notes the code of the address the visitor arrived on; a later post replaces it, and an address without one leaves it as it is. */
+/** Notes the code of the address the visitor arrived on; a later post replaces it, and an address without one leaves it as it is.
+ * Our own free pages (fr-) never replace the post that brought him. */
 export function keepPostCode(search: string = window.location.search): void {
-  try { const code = postCodeOf(search); if (code) sessionStorage.setItem(KEY, code); } catch { /* a browser that keeps nothing: the request goes without a code */ }
+  try { const code = postCodeOf(search); if (code && !(code.startsWith("fr-") && keptPostCode())) sessionStorage.setItem(KEY, code); } catch { /* a browser that keeps nothing: the request goes without a code */ }
 }
 export function keptPostCode(): string | null {
   try { return validPostCode(sessionStorage.getItem(KEY)); } catch { return null; }

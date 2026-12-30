@@ -28,19 +28,19 @@ const found = (results: HTMLElement) => Array.from(results.querySelectorAll("[da
 
 // Owner's review 2026-12-25 («خطة رفع متجر DASHIO إلى 10/10»), approved 2026-12-26: the front is for shopping, the product's page for trying
 describe("the store's front", () => {
-  it("opens on what we sell to a shop and to one person, the three lead offers with their totals, then the search and the two ways in", () => {
+  it("opens on what we sell to a shop and to one person, the lead offers with their totals, the CV first, then the search and the two ways in", () => {
     const { container } = render(<Products />);
     expect(container.querySelectorAll("h1")).toHaveLength(1);
-    expect(container.querySelector("h1")?.textContent).toBe("فيديوهات وتصاميم لمحلك، وسيرة ذاتية لك");
+    expect(container.querySelector("h1")?.textContent).toBe("سيرة ذاتية لك، وفيديوهات وتصاميم لمحلك");
     expect(container.querySelector(".sf-lead")?.textContent).toContain("السعر مكتوب ويشمل الضريبة");
     expect(container.querySelector('label[for="sf-q"]')?.textContent).toBe("ماذا تريد أن تنجز اليوم؟");
     expect(container.querySelector('[data-cta="hero-discover"]')?.getAttribute("href")).toBe("#needs");
     expect(container.querySelector('[data-cta="hero-order"]')?.getAttribute("href")).toBe("#now");
     const plain = (text?: string | null) => (text ?? "").replace(/[\u2066-\u2069]/g, ""), leads = Array.from(container.querySelectorAll(".sf-lead-card"));
-    expect(leads.map(card => card.getAttribute("href"))).toEqual(["/services/month-content", "/services/video-ad", "/services/cv"]);
+    expect(leads.map(card => card.getAttribute("href"))).toEqual(["/services/cv", "/services/month-content", "/services/video-ad", "/services/made-for-you", "/services/menu"]);
     // each total is today's own, with the VAT in it: the ad at its launch price and the price after it (shared/launchOffers.ts)
-    expect(leads.map(card => plain(card.querySelector("strong")?.textContent).replace(/\D/g, ""))).toEqual(["799", "79", "49"]);
-    expect(plain(leads[0].textContent)).toContain("319"); expect(plain(leads[1].textContent)).toMatch(/لأول 10 .*ثم 99/); for (const card of leads) expect(card.textContent).toContain("شامل الضريبة");
+    expect(leads.map(card => plain(card.querySelector("strong")?.textContent).replace(/\D/g, ""))).toEqual(["49", "799", "79", "49", "99"]);
+    expect(plain(leads[0].textContent)).not.toMatch(/ثم|لأول/); expect(plain(leads[1].textContent)).toContain("319"); expect(plain(leads[2].textContent)).toMatch(/لأول 10 .*ثم 99/); expect(plain(leads[3].textContent)).toMatch(/لأول 10 .*ثم 79/); for (const card of leads) expect(card.textContent).toContain("شامل الضريبة");
     for (const image of leads.map(card => card.querySelector("img")!)) { expect(existsSync(`client/public${image.getAttribute("src")}`)).toBe(true); expect(image.getAttribute("alt")).toContain("بيانات مختلقة"); expect(image.getAttribute("loading")).toBeNull(); }
     // the first screen's picture is its largest paint on a phone: asked for first (storePages.mjs preloads it), never lazily
     expect(leads[0].querySelector("img")?.getAttribute("fetchpriority")).toBe("high");
@@ -49,6 +49,16 @@ describe("the store's front", () => {
     expect(container.querySelector('footer [data-cta="foot-mail"]')?.getAttribute("href")).toBe("mailto:orders@mail.tasleemsa.com");
     // no live demo on the front: those are on each product's page
     expect(container.querySelector("[data-scene], [data-section=window]")).toBeNull();
+  });
+
+  it("«موظفك الرقمي»: five things already sold to a business, each at its own total, the daily task last and said not to have run inside a real Google account", () => {
+    const { container } = render(<Products />), plain = (text?: string | null) => (text ?? "").replace(/[\u2066-\u2069]/g, "");
+    const rows = Array.from(container.querySelectorAll("[data-staff]"));
+    expect(rows.map(row => row.getAttribute("data-staff"))).toEqual(["small-table", "documents", "sales-answer", "branch-closing", "automation"]);
+    expect(rows.map(row => /[\d,]+(\.\d+)?/.exec(plain(row.querySelector("strong")?.textContent))?.[0])).toEqual(["49", "228.85", "199", "1,286.85", "481.85"]);
+    for (const row of rows) expect(row.textContent).toContain("شامل الضريبة");
+    expect(plain(rows[0].textContent)).toMatch(/لأول 50 .*ثم 99/); expect(rows[4].textContent).toContain("لم تعمل بعد داخل حساب Google حقيقي");
+    expect(container.querySelector('[data-section="hero"]')!.compareDocumentPosition(container.querySelector('[data-section="digital-worker"]')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("understands the problem, not only the name, in Arabic, English and Urdu, with nothing asked of a server", () => {

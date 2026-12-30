@@ -81,6 +81,8 @@ for (const { label: v, viewport } of SIZES) {
   const listed = (await (await fetch(`${BASE_URL}/api/trpc/storeCommerce.storefront`)).json())?.result?.data?.json?.items?.find(item => item.sku === "MENU_PROFIT");
   const riyals = h => (h % 100 === 0 ? String(h / 100) : (h / 100).toFixed(2));
   check(`${v}: under the figures, the full version's price from the store's list, with VAT first, and that the sale is not open yet`, Boolean(listed) && await waitFor(async () => { const t = await page.locator("#mpPrice").innerText(); const net = t.indexOf(riyals(listed.amountHalalas) + " ر.س قبل"), gross = t.indexOf(riyals(listed.amountHalalas + listed.vatHalalas)); return net > 0 && gross >= 0 && gross < net && /لم يُفتح/.test(t); }), listed);
+  // the free figures end on the paid work: the page about his sales first, then the menu's design, each with its price from the store's list and its page (2026-12-30)
+  check(`${v}: under the figures, the sales page then the menu design, each with a price and a link to its page`, await waitFor(async () => { const said = await page.locator("#free-to-sales, #free-to-menu").allInnerTexts(), to = await page.locator("[data-cta^='free-to-']").evaluateAll(all => all.map(a => a.getAttribute("href").split("?")[0])); return to.join() === "/services/sales-analysis,/services/menu" && said.every(t => /شامل الضريبة/.test(t) && /\d/.test(t)); }), await page.locator("#free-to-sales, #free-to-menu").allInnerTexts().catch(() => ""));
   await page.locator("#tab-recipe").click().catch(() => {});
 
   // 3. a pasted sales list saved as 22 to 31 December
