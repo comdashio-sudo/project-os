@@ -26,14 +26,14 @@ export const OG_IMAGE_SIZE = { width: 1200, height: 630 } as const;
 export const STORE_PAGE_SEO: Readonly<Record<"/" | "/policies" | "/assistant", SeoEntry>> = {
   "/": {
     title: {
-      ar: "متجر DASHIO | أدوات عربية لاستخراج البيانات إلى Excel وحساب الربح",
-      en: "DASHIO store | Arabic tools for data to Excel and true profit",
-      ur: "DASHIO اسٹور | ڈیٹا کو Excel میں لانے اور اصل منافع کے ٹولز",
+      ar: "متجر DASHIO | موقع وإعلان ومنيو لمحلك، ووكيل ذكاء لردودك",
+      en: "DASHIO store | A website, ad, menu and AI replies for your shop",
+      ur: "DASHIO اسٹور | آپ کی دکان کی ویب سائٹ، اشتہار، مینو اور AI جواب",
     },
     description: {
-      ar: "متجر أدوات عربية للأعمال: فواتير وتقارير إلى جدول مراجَع، وداشبورد مبيعات من ملفك، وربح كل طلب بعد العمولات والضريبة. جرّب كل أداة على مثال قبل أن تقرر.",
-      en: "Arabic business tools: invoices and reports into a checked table, a sales dashboard from your file, and each order's profit after fees and VAT. Try each on a sample.",
-      ur: "کاروبار کے لیے عربی ٹولز: انوائسز اور رپورٹس جانچی گئی جدول میں، آپ کی فائل سے سیلز ڈیش بورڈ، اور فیس اور VAT کے بعد ہر آرڈر کا منافع۔ پہلے نمونے پر آزمائیں۔",
+      ar: "نصنع لمحلك موقعاً من صفحة واحدة، وفيديو إعلانياً، ومنيو، ووكيل ذكاء يكتب ردودك بأسعارك، وجداول Excel من فواتيرك. السعر مكتوب وشامل الضريبة، وترى العينة قبل أن تطلب.",
+      en: "We make your shop a one-page website, a video ad, a menu, an AI agent that writes replies with your prices, and Excel tables from invoices. Prices hold the VAT.",
+      ur: "آپ کی دکان کے لیے ایک صفحے کی ویب سائٹ، ویڈیو اشتہار، مینو، آپ کی قیمتوں سے جواب لکھنے والا AI ایجنٹ، اور انوائسز سے Excel جدول۔ قیمت لکھی ہوئی، ٹیکس سمیت۔",
     },
   },
   "/policies": {
