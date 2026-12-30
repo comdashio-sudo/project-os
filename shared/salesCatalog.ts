@@ -3,8 +3,9 @@
 // twice, so a reply can never quote a price, a time or a state that the store's page does not show.
 import { ownFileOpen, pageGate, saleOpen, STORE_ITEMS, storeListed } from "./storeCatalog";
 import { CLOSING_SCOPE } from "./storeClosingSample";
-import { AI_PAGES, SERVICE_PAGES } from "./storeServicePages";
-import { AI_SERVICES, aiServiceById, aiServicePath, flatBefore, flatsOf, SAMPLE_PATHS, SERVICE_SPEEDS, serviceById, servicePath, speedDays, speedHalalas, STORE_SERVICES, underCheck, type ServiceSpeed, type ServiceWords } from "./storeServices";
+import { totalNow } from "./launchOffers";
+import { AI_PAGES, OFFER_PAGES, SERVICE_PAGES } from "./storeServicePages";
+import { AI_SERVICES, aiServiceById, aiServicePath, flatBefore, flatsNow, OFFER_SERVICES, SAMPLE_PATHS, SERVICE_SPEEDS, serviceById, servicePath, speedDays, speedHalalas, STORE_SERVICES, underCheck, type ServiceSpeed, type ServiceWords } from "./storeServices";
 
 /** order: priced and ordered today. quote: we write a price first. soon: not sold, we only tell them when it opens. try: a tool free on the visitor's own data,
  *  its sale closed. example: a tool shown on its ready example only. sale: a tool that can be bought. */
@@ -33,8 +34,8 @@ export function salesLine(kind: SalesLine["kind"], id: string, rows: Rows = [], 
     return { id, kind, state: "order", name: job ? aiServiceById(job)!.name : service.name, path: job ? SAMPLE_PATHS[job] : servicePath(service), sample: SAMPLE_PATHS[job ?? id] ?? null, prices, gets: page.gets, needs: page.needs, outside: page.outside, condition: page.condition ?? null, because: null, checking: underCheck(id) };
   }
   if (kind === "ai") {
-    const service = aiServiceById(id), page = AI_PAGES[id];
-    const flats = flatsOf(id);
+    const service = aiServiceById(id), page = AI_PAGES[id] ?? OFFER_PAGES[id];
+    const flats = flatsNow(id, rows).map(flat => ({ ...flat, totalHalalas: totalNow(flat, rows) })); // the price that stands now (launchOffers.ts)
     if (!service || !page) return null;
     // sold at one price with no speed (the video ad): each choice at its own total, the first one first
     if (flats.length) return { id, kind, state: "order", name: service.name, path: SAMPLE_PATHS[id], sample: SAMPLE_PATHS[id], prices: flats.map((flat): SpeedPrice => ({ speed: "normal", net: flatBefore(flat), vat: flat.totalHalalas - flatBefore(flat), total: flat.totalHalalas, days: flat.days })), gets: page.gets ?? [], needs: page.needs ?? [], outside: page.outside ?? null, condition: null, because: null, checking: false };
@@ -49,6 +50,6 @@ export function salesLine(kind: SalesLine["kind"], id: string, rows: Rows = [], 
 
 /** Everything, in the store's own order: services, the AI services not sold through them, then the tools the store lists. */
 export const salesCatalog = (rows: Rows = []): SalesLine[] => [
-  ...STORE_SERVICES.map(item => salesLine("service", item.id, rows)), ...AI_SERVICES.map(item => salesLine("ai", item.id, rows)),
+  ...STORE_SERVICES.map(item => salesLine("service", item.id, rows)), ...AI_SERVICES.map(item => salesLine("ai", item.id, rows)), ...OFFER_SERVICES.filter(item => item.state === "open").map(item => salesLine("ai", item.id, rows)),
   ...STORE_ITEMS.filter(item => item.kind === "tool").map(item => salesLine("tool", item.id, rows)),
 ].filter((line): line is SalesLine => line !== null);

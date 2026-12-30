@@ -102,6 +102,13 @@ function apGasEnv_(cfg) {
       var rows = apBoardRows_(this.readTab("inbox"), this.stamp(nowDate, "yyyy-MM-dd HH:mm"), this.stamp(nowDate, "yyyy-MM-dd"));
       apTab_(ss, "summary").getRange(2, 1, rows.length, 2).setValues(rows);
     },
+    /** Rewrites «ملخص الشهر» from the registers (values, so the figures are the ones the tests check); rows left over from a longer table are blanked. */
+    writeMonth: function () {
+      var rows = apMonthRows_(this.readTab("regInvoices"), this.readTab("regClaims")), sh = apTab_(ss, "month"), w = AP_TABS.month.headers.length;
+      var keep = Math.max(rows.length, sh.getLastRow() - 1), out = rows.slice();
+      while (out.length < keep) { var blank = []; for (var i = 0; i < w; i++) blank.push(""); out.push(blank); }
+      if (out.length) sh.getRange(2, 1, out.length, w).setValues(out);
+    },
     readTab: function (key) { var sh = apTab_(ss, key), n = sh.getLastRow(); return n < 2 ? [] : sh.getRange(2, 1, n - 1, AP_TABS[key].headers.length).getValues(); },
     appendRows: function (key, rows) {
       var sh = apTab_(ss, key), w = AP_TABS[key].headers.length;
@@ -250,7 +257,7 @@ function apSetup() {
   var ss = SpreadsheetApp.openById(cfg.sheetId);
   // a tab made by an earlier version gets the identity too (setup only; a run never re-styles)
   for (var key in AP_TABS) apBrandTab_(apTab_(ss, key), key);
-  apGasEnv_(cfg).writeBoard(new Date());
+  var env0 = apGasEnv_(cfg); env0.writeBoard(new Date()); env0.writeMonth();
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === "apTrigger_") ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger("apTrigger_").timeBased().everyMinutes(AP_DEFAULTS.everyMinutes).create();
   apMorningSchedule_(cfg.morningHour);
@@ -273,6 +280,7 @@ function apRunNow(how) {
       p.setProperty("AP_LAST_RUN_LOGGED", String(now.getTime()));
     }
     try { env.writeBoard(now); } catch (e) { summary.errors.push("board: " + (e && e.message || e)); }
+    try { env.writeMonth(); } catch (e) { summary.errors.push("month: " + (e && e.message || e)); }
     Logger.log(JSON.stringify(summary));
     // a scheduled check that stopped tells the person the same day, once (the morning summary repeats it); a manual run answers on screen
     if (how === "trigger" && summary.errors.length && p.getProperty("AP_LAST_FAIL_ALERT") !== env.stamp(now, "yyyy-MM-dd")) {

@@ -6,7 +6,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { SERVICE_WAYS, wayTool } from "@shared/storeServiceWays";
 import { DELIVERIES } from "@shared/storeDeliveries";
 // the services at one price before any opens (shared/flatOpen.ts); ServiceFlat.test.tsx holds them open, so opening one changes no test
-vi.mock("@shared/flatOpen", () => ({ FLAT_OPEN: [] }));
+vi.mock("@shared/flatOpen", () => ({ FLAT_OPEN: [], FLAT_HELD: ["AD_TEMPLATE"] }));
 import { AI_SERVICES, aiServicePath, LEAD_SERVICES, LEAD_SOON, SERVICE_GROUPS, STORE_SERVICES, serviceAnchor, servicePath, servicesOf, UNDER_CHECK, underCheck } from "@shared/storeServices";
 
 const state = vi.hoisted(() => ({ language: "ar" as "ar" | "en" | "ur", group: undefined as string | undefined, items: [] as unknown[], mutate: vi.fn(), isSuccess: false, error: null as null | { message: string } }));
@@ -63,8 +63,8 @@ describe("the AI group's list (critic's lowest page score, 26 Dec 2026)", () => 
     state.group = "ai";
     const { container } = render(<Services />);
     const parts = Array.from(container.querySelectorAll("[data-stage]"));
-    expect(parts.map(part => [part.getAttribute("data-stage"), part.querySelectorAll("[data-service-item]").length])).toEqual([["open", 3], ["quote", 3], ["soon", 7]]);
-    expect(container.querySelector(".sv-hero-count")?.textContent).toContain("3 متاحة، 3 بعرض سعر، 7 قيد التطوير");
+    expect(parts.map(part => [part.getAttribute("data-stage"), part.querySelectorAll("[data-service-item]").length])).toEqual([["open", 3], ["quote", 3], ["soon", 9]]);
+    expect(container.querySelector(".sv-hero-count")?.textContent).toContain("3 متاحة، 3 بعرض سعر، 9 قيد التطوير");
     for (const link of Array.from(container.querySelectorAll(".sv-by a"))) expect(link.textContent).toMatch(link.getAttribute("data-service") === "POWER_BI_ONE_PAGE" ? /في الفحص الأخير$/ : /شامل الضريبة.*قبلها/);
   });
   it("the automation group shows the monthly match as a made-up example of one workflow, at its price, and one press orders it (coordinator, 2026-12-26)", () => {
@@ -73,7 +73,7 @@ describe("the AI group's list (critic's lowest page score, 26 Dec 2026)", () => 
     expect(Array.from(container.querySelectorAll("main [data-section]")).map(node => node.getAttribute("data-section")).slice(0, 3)).toEqual(["service-hero", "month-match", "service-list"]);
     const box = container.querySelector("#month-match")!;
     expect(box.querySelector("img")?.getAttribute("src")).toBe("/store/samples/before-after/month-match-ar.webp");
-    for (const words of ["مختلق", "ولم نجرّبها بعد على ملفات نشاط حقيقي", "أتمتة سير عمل واحد", "1,119"]) expect(box.textContent, words).toContain(words);
+    for (const words of ["مختلق", "ولم نجرّبها بعد على ملفات نشاط حقيقي", "عمل متكرر من أوله إلى آخره، يمشي وحده", "1,119"]) expect(box.textContent, words).toContain(words);
     expect(box.textContent).not.toMatch(/ساع|دقيق|أفضل من/); // no time saved and no comparison is promised
     expect(box.querySelector('[data-cta="other-example"]')?.getAttribute("href")).toBe("/services/invoice-reminders");
     fireEvent.click(box.querySelector('[data-cta="order-match"]')!);
@@ -94,7 +94,7 @@ describe("the services on the store's front (owner, 2026-12-24 «جهّز قسم
     const rows = Array.from(container.querySelectorAll("a[data-service]"));
     expect(rows.map(row => row.getAttribute("href"))).toEqual(SERVICE_GROUPS.flatMap(group => servicesOf(group.id).map(servicePath)));
     const check = container.querySelector('a[data-service="APPS_SCRIPT_TASK"]')?.textContent ?? "";
-    expect(check).toContain("419"); expect(check).toContain("481.85"); expect(check).toContain("يومان (2) من أيام العمل");
+    expect(check).toContain("419"); expect(check).toContain("481.85"); expect(check).toContain("يوما عمل");
     const urgent = container.querySelector('a[data-service="APPS_SCRIPT_TASK"] [data-speed="urgent"]')?.textContent ?? "";
     for (const part of ["مستعجل", "499", "573.85", "يوم عمل واحد"]) expect(urgent).toContain(part);
     for (const id of UNDER_CHECK) { const row = container.querySelector(`a[data-service="${id}"]`)?.textContent ?? ""; expect(row, id).toMatch(/في الفحص الأخير.*اطلب عرض سعر/); expect(row, id).not.toMatch(/ريال|عمل/); } // no price and no days
@@ -109,7 +109,7 @@ describe("the services on the store's front (owner, 2026-12-24 «جهّز قسم
     for (const page of [<ServicesSection key="front" />, <Services key="page" />]) {
       const { container } = render(page);
       const five = Array.from(container.querySelectorAll("a[data-lead]"));
-      expect(five.map(link => link.getAttribute("data-lead"))).toEqual(["documents", "automation", "dashboards", "branch-closing", "ad-videos", "presentations", "product-pictures", "cv"]);
+      expect(five.map(link => link.getAttribute("data-lead"))).toEqual(["documents", "automation", "dashboards", "branch-closing", "ad-videos", "product-pictures", "presentations", "cv"]);
       expect(five.map(link => link.getAttribute("href"))).toEqual([...LEAD_SERVICES, ...LEAD_SOON].map(lead => lead.path));
       ["199", "419", "839", "1,119"].forEach((price, index) => expect(five[index].textContent, String(index)).toContain(price));
       // each price beside its total with VAT, on the cards and on every group (live check, 2026-12-25: they said «before VAT» and no total)
@@ -252,7 +252,7 @@ describe("ordering a service", () => {
     const { container } = render(<Services />);
     await user.click((container.querySelector("#claim-review") as HTMLElement).querySelector('[data-cta="order-this"]') as HTMLElement);
     const form = container.querySelector('[data-order="form"]') as HTMLElement;
-    expect(form.querySelector(".sv-chosen")?.textContent).toContain("مراجعة مستخلص مقاول");
+    expect(form.querySelector(".sv-chosen")?.textContent).toContain("اكتشف أخطاء المستخلصات");
     expect(form.querySelector(".sv-chosen")?.textContent).toContain("688.85");
     await user.type(within(form).getByLabelText(/^الاسم/), "أحمد");
     await user.type(within(form).getByLabelText(/البريد الإلكتروني/), "buyer@example.com");
@@ -337,7 +337,7 @@ describe("ordering a service", () => {
   it("a group of one service has it chosen already", () => {
     state.group = "real-estate";
     const { container } = render(<Services />);
-    expect(container.querySelector('[data-order="form"] .sv-chosen')?.textContent).toContain("دراسة جدوى");
+    expect(container.querySelector('[data-order="form"] .sv-chosen')?.textContent).toContain("احسب ربح مشروعك السكني");
   });
 
   it("a link that names a service opens the form with it chosen", () => {

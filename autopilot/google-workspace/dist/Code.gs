@@ -105,6 +105,13 @@ function apGasEnv_(cfg) {
       var rows = apBoardRows_(this.readTab("inbox"), this.stamp(nowDate, "yyyy-MM-dd HH:mm"), this.stamp(nowDate, "yyyy-MM-dd"));
       apTab_(ss, "summary").getRange(2, 1, rows.length, 2).setValues(rows);
     },
+    /** Rewrites «ملخص الشهر» from the registers (values, so the figures are the ones the tests check); rows left over from a longer table are blanked. */
+    writeMonth: function () {
+      var rows = apMonthRows_(this.readTab("regInvoices"), this.readTab("regClaims")), sh = apTab_(ss, "month"), w = AP_TABS.month.headers.length;
+      var keep = Math.max(rows.length, sh.getLastRow() - 1), out = rows.slice();
+      while (out.length < keep) { var blank = []; for (var i = 0; i < w; i++) blank.push(""); out.push(blank); }
+      if (out.length) sh.getRange(2, 1, out.length, w).setValues(out);
+    },
     readTab: function (key) { var sh = apTab_(ss, key), n = sh.getLastRow(); return n < 2 ? [] : sh.getRange(2, 1, n - 1, AP_TABS[key].headers.length).getValues(); },
     appendRows: function (key, rows) {
       var sh = apTab_(ss, key), w = AP_TABS[key].headers.length;
@@ -253,7 +260,7 @@ function apSetup() {
   var ss = SpreadsheetApp.openById(cfg.sheetId);
   // a tab made by an earlier version gets the identity too (setup only; a run never re-styles)
   for (var key in AP_TABS) apBrandTab_(apTab_(ss, key), key);
-  apGasEnv_(cfg).writeBoard(new Date());
+  var env0 = apGasEnv_(cfg); env0.writeBoard(new Date()); env0.writeMonth();
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === "apTrigger_") ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger("apTrigger_").timeBased().everyMinutes(AP_DEFAULTS.everyMinutes).create();
   apMorningSchedule_(cfg.morningHour);
@@ -276,6 +283,7 @@ function apRunNow(how) {
       p.setProperty("AP_LAST_RUN_LOGGED", String(now.getTime()));
     }
     try { env.writeBoard(now); } catch (e) { summary.errors.push("board: " + (e && e.message || e)); }
+    try { env.writeMonth(); } catch (e) { summary.errors.push("month: " + (e && e.message || e)); }
     Logger.log(JSON.stringify(summary));
     // a scheduled check that stopped tells the person the same day, once (the morning summary repeats it); a manual run answers on screen
     if (how === "trigger" && summary.errors.length && p.getProperty("AP_LAST_FAIL_ALERT") !== env.stamp(now, "yyyy-MM-dd")) {
@@ -383,7 +391,7 @@ function apSendSelfTest() {
 // Everything here is synchronous and talks to the outside only through `env` (see gas-adapter.js for Google Apps Script, and the
 // fake in test/fake-gas.mjs). The same file runs inside the customer's own Google account and in the tests.
 
-var AP_VERSION = "0.6.5";
+var AP_VERSION = "0.6.6";
 
 // Owner, 2026-12-21: every product in Arabic AND English. The customer picks the language once (AP_LANG, «ar» or «en», set by apSetLanguage or at
 // build time); the tab names, the headings, the statuses, the alerts, the reply draft and every message a person reads follow it.
@@ -401,6 +409,8 @@ var AP_COLS = {
   // step 3: the registers the document engine fills (field keys as in docs/DOCUMENT_ENGINE.md)
   regInvoices: ["invoiceNo", "date", "seller", "vatNumber", "subtotal", "vat", "total", "needsReview", "alerts", "driveLink", "messageId", "engine"],
   regWir: ["requestNo", "date", "project", "contractor", "location", "activity", "inspectionDate", "result", "needsReview", "alerts", "driveLink", "messageId", "engine"],
+  // owner's yes 2026-12-30: one line a month from the registers, so the month's totals need no formula of the customer's own
+  month: ["month", "invoices", "subtotal", "vat", "total", "duplicatesOut", "claims", "claimsThisPeriod", "openProblems"],
   regClaims: ["claimNo", "period", "contractValue", "toDate", "previous", "thisPeriod", "retentionPct", "retention", "net", "needsReview", "alerts", "driveLink", "messageId", "engine"],
 };
 /** Which register each engine kind fills, and the field keys of that register (the first columns, in order). */
@@ -420,6 +430,7 @@ var AP_I18N = {
       runs: { name: "التشغيلات", headers: ["وقت التشغيل", "طريقة التشغيل", "رسائل عولجت", "ملفات جديدة", "سبق معالجتها (لم تُكرر)", "مسودات", "تنبيهات", "أخطاء التشغيل", "إصدار Autopilot"] },
       regInvoices: { name: "سجل الفواتير", headers: ["رقم الفاتورة", "التاريخ", "البائع", "الرقم الضريبي", "قبل الضريبة", "الضريبة", "الإجمالي", "حقول للمراجعة", "التنبيهات", "الملف في Drive", "معرّف الرسالة", "إصدار المحرك"] },
       regWir: { name: "سجل طلبات الفحص", headers: ["رقم الطلب", "التاريخ", "المشروع", "المقاول", "الموقع", "النشاط", "تاريخ الفحص", "النتيجة", "حقول للمراجعة", "التنبيهات", "الملف في Drive", "معرّف الرسالة", "إصدار المحرك"] },
+      month: { name: "ملخص الشهر", headers: ["الشهر", "عدد الفواتير", "قبل الضريبة", "الضريبة", "الإجمالي", "مكررة لم تُحسب", "عدد المستخلصات", "مستخلصات هذه الفترة", "صفوف فيها تنبيه"] },
       regClaims: { name: "سجل المستخلصات", headers: ["رقم المستخلص", "الفترة", "قيمة العقد", "حتى تاريخه", "السابق", "هذه الفترة", "نسبة المحتجزات", "المحتجزات", "الصافي", "حقول للمراجعة", "التنبيهات", "الملف في Drive", "معرّف الرسالة", "إصدار المحرك"] },
     },
     section: { header: "رأس التقرير", manpower: "القوى العاملة", equipment: "المعدات", work: "الإنجاز اليومي", lines: "بنود الفواتير", file: "الملف", message: "الرسالة" },
@@ -482,6 +493,7 @@ var AP_I18N = {
       runs: { name: "Runs", headers: ["Run at", "How it ran", "Messages processed", "New files", "Already processed (not repeated)", "Drafts", "Alerts", "Run errors", "Autopilot version"] },
       regInvoices: { name: "Invoice register", headers: ["Invoice no.", "Date", "Seller", "VAT number", "Subtotal", "VAT", "Total", "Fields to review", "Alerts", "File in Drive", "Message ID", "Engine version"] },
       regWir: { name: "Inspection requests", headers: ["Request no.", "Date", "Project", "Contractor", "Location", "Activity", "Inspection date", "Result", "Fields to review", "Alerts", "File in Drive", "Message ID", "Engine version"] },
+      month: { name: "Month summary", headers: ["Month", "Invoices", "Subtotal", "VAT", "Total", "Duplicates left out", "Claims", "Claims this period", "Rows with an alert"] },
       regClaims: { name: "Payment claims", headers: ["Claim no.", "Period", "Contract value", "To date", "Previous", "This period", "Retention %", "Retention", "Net", "Fields to review", "Alerts", "File in Drive", "Message ID", "Engine version"] },
     },
     section: { header: "Report header", manpower: "Manpower", equipment: "Equipment", work: "Daily progress", lines: "Invoice lines", file: "File", message: "Message" },
@@ -659,6 +671,37 @@ var AP_MAX_BYTES = 10 * 1024 * 1024;
 
 function apText_(v) { return v == null ? "" : String(v); }
 /** A value Sheets must keep as text (leading zeros, ids, hashes): written with a leading apostrophe. */
+/** The month of a register date («01/12/2026», «2026-12-01», a Date) as «2026-12»; «—» when there is none. */
+function apMonthOf_(v) {
+  if (v instanceof Date) return v.getFullYear() + "-" + ("0" + (v.getMonth() + 1)).slice(-2);
+  var s = apLatinDigits_(String(v || "").replace(/^'/, "")), m;
+  if ((m = /^(\d{4})-(\d{1,2})-\d{1,2}/.exec(s))) return m[1] + "-" + ("0" + m[2]).slice(-2);
+  if ((m = /^\d{1,2}[\/.-](\d{1,2})[\/.-](\d{4})/.exec(s))) return m[2] + "-" + ("0" + m[1]).slice(-2);
+  return "—";
+}
+/**
+ * «ملخص الشهر»: one row a month, newest first, from the invoice and claim registers. A duplicate (its amounts moved into its alert) is counted apart,
+ * not in the totals. «Rows with an alert» counts register rows whose alerts hold more than the printed-number note. Files that could not be read are
+ * not in a register: they stay in «التنبيهات».
+ */
+function apMonthRows_(invRows, claimRows) {
+  var cols = AP_COLS.regInvoices, cc = AP_COLS.regClaims, by = {}, note = AP_T.printedAs("");
+  var real = function (alerts) { return String(alerts || "").split(" | ").filter(function (a) { return a && a.indexOf(note) !== 0; }).length > 0; };
+  var row = function (m) { return by[m] || (by[m] = { invoices: 0, subtotal: 0, vat: 0, total: 0, dup: 0, claims: 0, claimsThis: 0, open: 0 }); };
+  var n = function (v) { return typeof v === "number" ? v : 0; };
+  (invRows || []).forEach(function (r) {
+    var x = row(apMonthOf_(r[cols.indexOf("date")])), total = r[cols.indexOf("total")];
+    if (typeof total === "number") { x.invoices++; x.subtotal += n(r[cols.indexOf("subtotal")]); x.vat += n(r[cols.indexOf("vat")]); x.total += total; } else x.dup++;
+    if (real(r[cols.indexOf("alerts")]) || n(r[cols.indexOf("needsReview")]) > 0) x.open++;
+  });
+  (claimRows || []).forEach(function (r) {
+    var x = row(apMonthOf_(r[cc.indexOf("period")]));
+    x.claims++; x.claimsThis += n(r[cc.indexOf("thisPeriod")]);
+    if (real(r[cc.indexOf("alerts")]) || n(r[cc.indexOf("needsReview")]) > 0) x.open++;
+  });
+  var r2 = function (v) { return Math.round(v * 100) / 100; };
+  return Object.keys(by).sort().reverse().map(function (m) { var x = by[m]; return [m, x.invoices, r2(x.subtotal), r2(x.vat), r2(x.total), x.dup, x.claims, r2(x.claimsThis), x.open]; });
+}
 function apKeep_(v) { return v == null || v === "" ? "" : "'" + String(v); }
 /** Arabic-Indic and Persian digits to Latin, and ٬ ٫ between digits to , . — so the sheet's own search, filter and sort find «١٠٠٣» as 1003. */
 function apLatinDigits_(v) {

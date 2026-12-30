@@ -30,7 +30,7 @@ describe("an AI-built app repaired, on its own page (owner, 2026-12-25)", () => 
     const list = container.querySelector('[data-section="service-list"]')!;
     expect(list.querySelector('[data-service-item="AI_APP_REPAIR"]')?.getAttribute("data-state")).toBe("quote");
     expect(list.textContent).not.toMatch(/ريال/);
-    expect(container.querySelector('[data-order="form"] .sv-chosen')?.textContent).toContain("إصلاح تطبيق بُني بالذكاء");
+    expect(container.querySelector('[data-order="form"] .sv-chosen')?.textContent).toContain("تطبيق بنيته بالذكاء الاصطناعي");
   });
 
   it("says the shops are not real, what was not tried, and never claims to beat an AI assistant", () => {

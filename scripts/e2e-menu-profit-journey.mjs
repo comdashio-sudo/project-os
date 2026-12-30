@@ -154,7 +154,11 @@ for (const { label: v, viewport } of SIZES) {
   await page.goto(`${BASE_URL}/tools/smart-compare/`);
   check("Smart Compare 390: the page is open to the visitor's own quotes", await waitFor(async () => (await page.locator("html[data-own=closed]").count()) === 0 && await page.locator("#quote").isVisible() && !(await page.locator("#quote").evaluate(el => el.readOnly))));
   check("Smart Compare 390: the ways in for the visitor's own quotes are there (start button, add supplier)", await waitFor(async () => await page.locator("#startOwn").isVisible() && await page.locator("#addSup").isVisible()));
-  check("Smart Compare 390: the ready example is still worked out in the comparison table", await waitFor(async () => (await page.locator("#matrix").innerText()).replace(/\s+/g, " ").length > 40), (await page.locator("#matrix").innerText().catch(() => "")).slice(0, 120));
+  // 28 December: a sample supplier the reader could not read left the example with no result, and «some text is there» did not notice
+  for (const preset of ["build", "food"]) {
+    await page.locator(`[data-preset=${preset}]`).click();
+    check(`Smart Compare 390: the ready example «${preset}» names the best supplier and its total`, await waitFor(async () => (await page.locator(".kpi").count()) >= 3 && /\d{1,3},\d{3}/.test(await page.locator(".kpi").first().innerText())), (await page.locator(".kpi").allInnerTexts().catch(() => [])).join(" | ").slice(0, 160));
+  }
   check("Smart Compare 390: the Excel library is not loaded with the page", !(await page.evaluate(() => Boolean(window.XLSX))));
   check("Smart Compare 390: no page error", errors.length === 0, errors);
   await page.screenshot({ path: path.join(OUT_DIR, "6-smart-compare.png"), fullPage: false });

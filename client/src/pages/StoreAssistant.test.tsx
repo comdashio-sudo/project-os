@@ -192,11 +192,11 @@ describe("the store's automatic sales assistant (owner, 2026-12-26)", () => {
     const box = open();
     say(box, "إغلاق الفروع كل ليلة");
     tap(box, "branch-4");
-    expect(result(box)?.querySelector("h2")?.textContent).toBe("إغلاق الفروع في تقرير واحد");
-    expect(result(box)?.textContent).toContain("تطلبها باسم «أتمتة سير عمل واحد»");
+    expect(result(box)?.querySelector("h2")?.textContent).toBe("مبيعات كل فروعك في تقرير واحد كل ليلة");
+    expect(result(box)?.textContent).toContain("تطلبها باسم «عمل متكرر من أوله إلى آخره، يمشي وحده»");
     expect(box.querySelector('[data-cta="assistant-sample"]')?.getAttribute("href")).toBe("/services/branch-closing");
     fireEvent.click(box.querySelector('[data-cta="assistant-order"]')!);
-    expect(box.querySelector<HTMLTextAreaElement>('[data-section="order"] textarea')!.value).toContain("إغلاق الفروع في تقرير واحد");
+    expect(box.querySelector<HTMLTextAreaElement>('[data-section="order"] textarea')!.value).toContain("مبيعات كل فروعك في تقرير واحد كل ليلة");
   });
 
   it("promises no discount, asks for no money now, and never calls itself a person", () => {
@@ -223,17 +223,17 @@ describe("the store's automatic sales assistant (owner, 2026-12-26)", () => {
 
   it("a service that is not open shows no price, says what it waits for, and offers to tell them", () => {
     const box = open();
-    say(box, "ابي سيرة ذاتية");
+    say(box, "ابي اظهر في اجابات chatgpt لما احد يسأل عن نشاطي");
     expect(result(box)?.dataset.result).toBe("soon");
     expect(result(box)?.textContent).not.toMatch(/ريال|SAR/);
     expect(box.querySelector('[data-cta="assistant-order"]')?.textContent).toBe("أخبرني حين تُفتح");
   });
 
-  it("the video ad is offered at its two totals, one for 99 first, and is ordered on its own page (owner, 2026-12-27)", () => {
+  it("the video ad is offered at its launch total, 79 for one, and is ordered on its own page (owner, 2026-12-27)", () => {
     const box = open();
     say(box, "أبي فيديو إعلاني لمطعمي");
     expect(result(box)?.dataset.result).toBe("order"); expect(result(box)?.textContent).not.toContain("قيد التطوير");
-    expect(Array.from(result(box)!.querySelectorAll("[data-flat] b")).map(price => price.textContent?.replace(/\D/g, ""))).toEqual(["99", "249"]);
+    expect(Array.from(result(box)!.querySelectorAll("[data-flat] b")).map(price => price.textContent?.replace(/\D/g, ""))).toEqual(["79"]);
     expect(box.querySelector('[data-cta="assistant-flat"]')?.getAttribute("href")).toBe("/services/video-ad?from=assistant#order"); // its order then says it came through the assistant (ServiceOrderForm)
   });
 
