@@ -160,7 +160,7 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
     const { container } = render(<ServiceProfile />);
     expect(Array.from(container.querySelectorAll("[data-flat] b")).map(price => price.textContent?.replace(/\D/g, ""))).toEqual(["344", "344"]);
     expect(container.querySelector("main")?.textContent).not.toMatch(/مدرب|معلم|درس |ملاحظات للمتحدث/);
-    expect(container.querySelector("[data-checks]")?.textContent).toMatch(/3 فروع، وطلبه يقول 4.*الشريحة 9/);
+    expect(container.querySelector("[data-checks]")?.textContent).toMatch(/سارية للمصنع.*الشريحة 9/);
     fireEvent.click(container.querySelectorAll(".dx-tabs button")[1]); fireEvent.click(container.querySelectorAll(".fl-strip button")[4]);
     expect(container.querySelector(".fl-deck figure img")?.getAttribute("src")).toBe("/store/samples/profiles/rental-06.webp");
     expect(container.querySelector(".fl-deck figcaption")?.textContent).toBe("شريحة 6: مثال بالأرقام");
