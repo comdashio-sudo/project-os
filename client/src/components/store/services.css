@@ -127,3 +127,6 @@
 .sv-example{display:grid;gap:8px;margin:14px 0 0;padding:14px 16px;border-radius:12px;background:var(--sl-night);border-inline-start:3px solid var(--sv)}
 .sv-example div{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px}.sv-example dt{color:var(--sv);font-weight:700}.sv-example dd{margin:0;color:var(--sl-soft);line-height:1.8}
 .sv-formal{margin:2px 0 0;color:var(--sl-mute);font-size:14px}
+/* the days stand beside the price of a service at one price */
+.sv-speeds .sv-fig{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 12px}
+.sv-speeds .sv-fig em{margin:0;padding:0;color:#fff;font-size:15px;font-weight:700}

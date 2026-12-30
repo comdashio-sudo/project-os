@@ -66,8 +66,8 @@ export async function createServiceOrder(adminId: number, input: ServiceOrderInp
   if (!/^\d{4}-\d{2}-\d{2}$/.test(input.deliverBy) || Number.isNaN(Date.parse(`${input.deliverBy}T00:00:00Z`)) || input.deliverBy < riyadhDay(clock())) {
     throw refuse("BAD_REQUEST", "PROJECT_OS_SERVICE_DELIVERY_DATE_INVALID");
   }
-  const [price] = rowsOf<{ sku: string; unit: string; amount_halalas: number | null; launch_total_halalas: number | null; launch_seats: number | null }>(await db.execute(
-    sql`SELECT sku, unit, amount_halalas, launch_total_halalas, launch_seats FROM store_prices WHERE sku = ${input.sku}`));
+  const [price] = rowsOf<{ sku: string; unit: string; amount_halalas: number | null; launch_total_halalas: number | null; launch_seats: number | null; launch_only: boolean }>(await db.execute(
+    sql`SELECT sku, unit, amount_halalas, launch_total_halalas, launch_seats, launch_only FROM store_prices WHERE sku = ${input.sku}`));
   if (!price || price.unit !== "service") throw refuse("BAD_REQUEST", "PROJECT_OS_SERVICE_NOT_FOUND");
   // a one-price service (shared/storeServices.ts FLAT_PRICES: the approved figure is the total the buyer pays) has one speed and no urgent price
   const flat = FLAT_PRICES.find(service => service.id === price.sku) ?? null;
@@ -102,6 +102,8 @@ export async function createServiceOrder(adminId: number, input: ServiceOrderInp
         vat = price.launch_total_halalas - net;
       }
     }
+    // a service sold only at its launch price (drizzle/0095 launch_only): once its seats are paid for it is closed, and it is never urgent
+    if (price.launch_only && !launch) throw refuse("BAD_REQUEST", input.speed === "urgent" ? "PROJECT_OS_SERVICE_NO_URGENT" : "PROJECT_OS_SERVICE_LAUNCH_ENDED");
     await tx.execute(sql`INSERT INTO store_service_orders (id, user_id, sku, speed, scope, deliver_by, net_halalas, vat_halalas, total_halalas, created_by_user_id, launch)
       VALUES (${id}, ${buyer.id}, ${price.sku}, ${input.speed}, ${scope}, ${input.deliverBy}::date, ${net}, ${vat}, ${net + vat}, ${adminId}, ${launch})`);
     await log(tx, adminId, id, "create", { sku: price.sku, speed: input.speed, deliverBy: input.deliverBy, netHalalas: net, quoted: price.amount_halalas === null, launch });

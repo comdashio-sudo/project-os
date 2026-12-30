@@ -187,6 +187,9 @@ export const REQUIRED_SCHEMA = [
   { migration: "0094_store_launch_offers", kind: "price-row", table: "store_prices", column: "COMPANY_PROFILE" },
   { migration: "0094_store_launch_offers", kind: "price-row", table: "store_prices", column: "CV_ONE_LANGUAGE" },
   { migration: "0094_store_launch_offers", kind: "price-row", table: "store_prices", column: "MONTHLY_VIDEOS_PRO" },
+  // 0095 adds launch_only and six service rows: ready when the column and the last row are there
+  { migration: "0095_store_six_more_rows", kind: "column", table: "store_prices", column: "launch_only" },
+  { migration: "0095_store_six_more_rows", kind: "price-row", table: "store_prices", column: "VIDEO_LUXURY" },
   { migration: "0094_store_launch_offers", kind: "column", table: "store_service_orders", column: "launch" },
   // 0012 takes UPDATE on the immutable columns away from the application role: applied when the role (the one running this query) can no longer update tenant_id
   { migration: "0012_wo20_column_level_update", kind: "immutable-column-locked", table: "projects", column: "tenant_id" },

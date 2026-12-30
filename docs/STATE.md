@@ -7,6 +7,19 @@
 
 > لا تعني نتيجة بناء أخضر أو ظهور واجهة قبولًا نهائيًا. لا توجد حالة `COMPLETE` أو `GO` في هذا الملف؛ يلزم قبل أي حكم قبول نهائي جولات أدوار يدوية كاملة بحسابات حقيقية، بلا SQL مباشر أو لوحة تحكم قاعدة بيانات.
 
+## Store: selling fixes and the menu page (2026-12-30; services thread) — `WRITTEN`
+
+- Home page opens on three offers with picture and price: a month of content 799 (319 under it), the ad video 79 then 99, the CV 49. The free CV link moves below them.
+- The order form asks for a name, one contact (e-mail or mobile) and one line, with TikTok and Instagram buttons; each service page keeps its limits, terms and refund line in one section under the price, with the days beside it; the orders address is in the home footer.
+- /services/menu sells MENU_TWO_SIDES at 99 (row live since 0095), linked from made-for-you; «البريد أسرع رداً» under the contact box. No database change, no package, no policy text.
+- tests/ui/storeColdVisit.mjs looks for `.sf-lead-card` in place of `.sf-hero-offer`.
+
+## Store: menu at 99 on «اطلب ما تحتاجه», new ad samples, search titles (2026-12-30; pages thread) — `WRITTEN`
+
+- /services/video-ad drops the chair, barber and air-conditioner samples the owner rejected, and shows café, perfume and flowers.
+- /services/made-for-you also offers MENU_TWO_SIDES at 99; its price row is live since 0095 (#1108).
+- Seven service pages get new search titles and descriptions; `client/public/dashio-store-search-notice-2026.txt` is the search notice file.
+
 ## بيع الملف التعريفي للشركات (344 شاملة الضريبة) — `WRITTEN`
 - **وافق المالك 2026-12-28:** «اوافق على بيع الملف التعريفي بالسعر المقترح». `shared/flatOpen.ts` يفتح الخدمة وحدها، وصفحتها `/services/company-profile` كانت مبنية ومغلقة. بيع السيرة يبقى مغلقاً.
 - **الترتيب:** يدخل سطر السعر `COMPANY_PROFILE` (الترحيلة 0094، في طلب دمج منفصل) قاعدة المتجر أولاً، ثم تُنشر هذه الصفحة، لأن التحويل البنكي لا يُسجَّل على طلب بلا سطر سعر.

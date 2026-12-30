@@ -22,6 +22,7 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("a service or
   const QUOTED = `${base}Q`;
   const TOOL = `${base}T`;
   const LAUNCHED = `${base}L`;
+  const ONLY = `${base}O`;
   const SECRET = `whsec-${stamp}-${"y".repeat(24)}`;
   const names = ["buyer", "other", "admin"] as const;
   type Name = (typeof names)[number];
@@ -69,6 +70,9 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("a service or
     // a launch price like drizzle/0094's: 49 with the VAT for the first 2 paid orders, then the row's own 86.09 before the VAT
     await db.execute(sql`INSERT INTO store_prices (sku, name_ar, name_en, unit, amount_halalas, tools, sort_order, launch_total_halalas, launch_seats) VALUES
       (${LAUNCHED}, 'خدمة بسعر إطلاق', 'Launch-priced service', 'service', 8609, ARRAY[]::text[], 9303, 4900, 2)`);
+    // sold only at its launch price, like drizzle/0095's luxury video: 9 with the VAT for the first paid order, then closed
+    await db.execute(sql`INSERT INTO store_prices (sku, name_ar, name_en, unit, amount_halalas, tools, sort_order, launch_total_halalas, launch_seats, launch_only) VALUES
+      (${ONLY}, 'خدمة بسعر إطلاق فقط', 'Launch-only service', 'service', 783, ARRAY[]::text[], 9304, 900, 1, true)`);
   });
 
   afterAll(async () => {
@@ -156,7 +160,7 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("a service or
 
   it("drizzle/0094: the five launch offers he approved, the company profile, the CV and the monthly packages are on their rows (the other four are held apart), VAT included, and no service's own price changed; a launch half set is refused", async () => {
     const rows = (((await (await getDb())!.execute(sql`SELECT sku, amount_halalas, launch_total_halalas, launch_seats FROM store_prices WHERE launch_total_halalas IS NOT NULL
-      AND sort_order < 9000 ORDER BY sku`)) as unknown as { rows: { sku: string; amount_halalas: number; launch_total_halalas: number; launch_seats: number }[] }).rows);
+      AND sort_order < 9000 AND sku NOT IN ('VIDEO_MINUTE', 'DECK_SMALL', 'VIDEO_LUXURY') ORDER BY sku`)) as unknown as { rows: { sku: string; amount_halalas: number; launch_total_halalas: number; launch_seats: number }[] }).rows);
     expect(rows.map(row => [row.sku, row.amount_halalas, row.launch_total_halalas, row.launch_seats])).toEqual([
       ["CLAIM_REVIEW_SMALL", 26000, 14900, 10], ["INVOICES_TO_EXCEL_30", 8609, 4900, 50], ["PRODUCT_PICTURE_ONE", 6870, 3900, 50], ["SALES_FILE_ANALYSIS", 41900, 19900, 10],
       ["VIDEO_AD_ONE", 8609, 7900, 10]]);
@@ -219,6 +223,38 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("a service or
     expect([(await order(first.orderId))?.total_halalas, (await order(full.orderId))?.total_halalas, (await order(second.orderId))?.status]).toEqual([4900, 9900, "refunded"]);
     // the row's own price never moved
     expect((await one<{ amount_halalas: number }>(sql`SELECT amount_halalas FROM store_prices WHERE sku = ${LAUNCHED}`))?.amount_halalas).toBe(8609);
+  });
+
+  it("drizzle/0095: the six new services he approved, at their figures with the VAT, and nothing existing changed", async () => {
+    for (const [sku, total, launch] of [["VIDEO_MINUTE", 9900, true], ["DECK_SMALL", 4900, true], ["MENU_TWO_SIDES", 9900, false], ["BROCHURE_THREE_FOLD", 14900, false],
+      ["POSTS_THREE", 7900, false], ["VIDEO_LUXURY", 900, true]] as const) {
+      const fixed = await create("admin", { sku });
+      expect([sku, fixed.totalHalalas, fixed.launch]).toEqual([sku, total, launch]);
+    }
+    // the price after the launch: 199 and 79
+    const rows = (((await (await getDb())!.execute(sql`SELECT sku, amount_halalas, launch_total_halalas, launch_seats, launch_only FROM store_prices
+      WHERE sku IN ('VIDEO_MINUTE', 'DECK_SMALL', 'VIDEO_LUXURY') ORDER BY sku`)) as unknown as { rows: Record<string, unknown>[] }).rows);
+    expect(rows).toEqual([{ sku: "DECK_SMALL", amount_halalas: 6870, launch_total_halalas: 4900, launch_seats: 10, launch_only: false },
+      { sku: "VIDEO_LUXURY", amount_halalas: 783, launch_total_halalas: 900, launch_seats: 20, launch_only: true },
+      { sku: "VIDEO_MINUTE", amount_halalas: 17304, launch_total_halalas: 9900, launch_seats: 10, launch_only: false }]);
+    expect(await code((await getDb())!.execute(sql`UPDATE store_prices SET launch_total_halalas = NULL, launch_seats = NULL WHERE sku = 'VIDEO_LUXURY'`))).not.toBe("no error");
+    await (await getDb())!.execute(sql`DELETE FROM store_service_orders WHERE sku IN ('VIDEO_MINUTE', 'DECK_SMALL', 'MENU_TWO_SIDES', 'BROCHURE_THREE_FOLD', 'POSTS_THREE', 'VIDEO_LUXURY')`);
+  });
+
+  it("a service sold only at its launch price is closed once its seats are paid for, never urgent, and opens again if a paid order is refunded", async () => {
+    const itemOf = async () => (await caller("buyer").storeCommerce.storefront()).items.find(item => item.sku === ONLY);
+    expect(await itemOf()).toMatchObject({ launch: { totalHalalas: 900, seats: 1, seatsLeft: 1 }, launchOnly: true });
+    expect(await code(create("admin", { sku: ONLY, speed: "urgent" }))).toBe("PROJECT_OS_SERVICE_NO_URGENT");
+    const first = await create("admin", { sku: ONLY });
+    expect([first.launch, first.netHalalas, first.vatHalalas, first.totalHalalas]).toEqual([true, 783, 117, 900]);
+    const pay = await caller("buyer").storeCommerce.serviceOrderPay({ id: first.orderId, consent: false });
+    expect(await hook(notice("payment_paid", pay.intentId, `pay_${stamp}_o`, 900))).toMatchObject({ outcome: "paid" });
+    expect(await itemOf()).toMatchObject({ launch: null, launchOnly: true });
+    expect(await code(create("admin", { sku: ONLY }))).toBe("PROJECT_OS_SERVICE_LAUNCH_ENDED");
+    expect(await hook(notice("payment_refunded", pay.intentId, `pay_${stamp}_o`, 900, { refunded: 900 }))).toMatchObject({ outcome: "refunded" });
+    expect((await create("admin", { sku: ONLY })).totalHalalas).toBe(900);
+    // an ordinary row says launchOnly: false
+    expect((await caller("buyer").storeCommerce.storefront()).items.find(item => item.sku === LAUNCHED)?.launchOnly).toBe(false);
   });
 
   it("the buyer sees their own order only, and pays exactly its amount; the webhook turns it paid with its invoice, opens no tool, and a repeated notice records nothing", async () => {
