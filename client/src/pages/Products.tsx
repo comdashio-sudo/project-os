@@ -14,6 +14,7 @@ import "./Products.store.css";
 import "@/components/store/liveShift.css";
 import { useDropFirstPaint } from "@/components/store/firstPaint";
 import { usePageSeo } from "@/components/store/pageSeo";
+import { STORE_MAIL } from "@/components/store/contact";
 import { PoliciesLink } from "@/components/store/PoliciesLink";
 import { RESTORE_FLAG, readPlace, rememberPlace } from "@/components/store/storeNav";
 
@@ -111,7 +112,7 @@ export default function Products() {
           </div>
         </div></section>
         <div className="sl-wrap"><section id="store-lead" className="sl-sec" data-section="lead"><LeadForm product="STORE" forTool /></section></div>
-        <footer className="sl-foot"><div className="sl-wrap">{t.foot} <Link href="/dashio" data-cta="platform-page">{t.platform}</Link> · <PoliciesLink /></div></footer>
+        <footer className="sl-foot"><div className="sl-wrap">{t.foot} <Link href="/dashio" data-cta="platform-page">{t.platform}</Link> · <PoliciesLink /> · {{ ar: "الطلبات:", en: "Orders:", ur: "آرڈرز:" }[language]} <a href={`mailto:${STORE_MAIL}`} data-cta="foot-mail" dir="ltr"><bdi>{STORE_MAIL}</bdi></a></div></footer>
         <div className="sl-mbar" data-shown={barShown ? "" : undefined}><a href="#now" className="sl-btn sl-btn-main" data-cta="bar-order">{t.orderService}</a></div>
       </main>
     </DirectionProvider>
