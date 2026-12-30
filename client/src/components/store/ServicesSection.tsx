@@ -114,7 +114,6 @@ export function ServiceGroups({ except }: { except?: ServiceGroupId }) {
 // one still line drawing per leading service, in its group's colour
 const LEAD_ART: Record<string, string> = {
   "made-for-you": "M4 4h18v13H4zM9 22h8M13 17v5M11 8l5 2.6-5 2.6z",
-  linkedin: "M4 4h18v18H4zM8.5 11v7M8.5 8v.1M12.5 18v-7M12.5 14c0-4 5.5-4 5.5 0v4",
   automation: "M5 8h6M5 14h4M20 5v5h-5M20 10a8 8 0 1 0 1 6",
   documents: "M4 3h8l4 4v5M4 3v18h6M7 9h5M7 13h3M13 14h9v7h-9zM13 17.5h9M17.5 14v7",
   dashboards: "M3 4h20v15H3zM8 15v-4M13 15V8M18 15v-5M9 22h8",

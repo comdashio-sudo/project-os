@@ -19,7 +19,6 @@ export const ITEM_WORDS: Readonly<Record<string, readonly string[]>> = {
   LIFE_BUDGET: ["راتب", "رواتب", "مصاريف", "ميزانية", "ادخار", "salary", "budget", "expenses", "تنخواہ", "بجٹ"],
   CV_STUDIO: ["سيرة ذاتية", "سي في", "cv", "resume", "سی وی"],
   CV_WRITING: ["سيرة ذاتية", "سي في", "ats", "cv", "resume", "سی وی"],
-  LINKEDIN_PACK: ["لينكدان", "لينكد ان", "لنكد", "linkedin", "لنکڈ ان"],
   MADE_FOR_YOU: ["فيديو مدرسة", "فيديو تخرج", "فيديو مناسبة", "برزنتيشن", "بوربوينت", "عرض تقديمي", "شرائح", "presentation", "slides", "school video", "پریزنٹیشن"],
   EXAM_BUILDER: ["اختبار", "امتحان", "أسئلة", "exam", "quiz", "امتحان"],
   TEACHER_KIT: ["معلم", "معلمة", "درس", "تحضير", "teacher", "lesson", "استاد"],

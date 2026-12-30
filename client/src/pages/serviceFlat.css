@@ -75,6 +75,8 @@
 .fl-uses div{padding:14px;border-radius:12px;border:1px solid var(--sl-line)}
 .fl-uses dt{color:var(--sv);font-weight:700;font-size:16px;line-height:1.6}
 .fl-uses dd{margin:2px 0 0;color:var(--sl-soft);font-size:14.5px;line-height:1.7}
+.fl-film{margin:22px 0 44px;text-align:center}.fl-film p{max-width:560px;margin-inline:auto}
+.fl-pictures figure img+img{margin-top:10px}
 .fl-message{margin:0 0 12px;line-height:1.85}
 .fl-pictures [data-wide]{grid-column:1/-1}
 @media (min-width:760px){.fl-uses{grid-template-columns:repeat(3,minmax(0,1fr))}.fl-strip[data-seven]{grid-template-columns:repeat(7,minmax(0,1fr))}}

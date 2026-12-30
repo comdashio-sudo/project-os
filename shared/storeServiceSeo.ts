@@ -65,13 +65,9 @@ export const SERVICE_PAGE_SEO: Readonly<Record<string, SeoEntry>> = {
     { ar: "فيديو حتى دقيقة أو عرض تقديمي حسب الطلب | DASHIO", en: "A video up to a minute or a presentation to order | DASHIO", ur: "فرمائش پر ایک منٹ کی ویڈیو یا پریزنٹیشن | DASHIO" },
     { ar: "لمدرسة أو جامعة أو عمل أو محل أو مناسبة: تكتب لمن هو وماذا يقول ومتى تحتاجه، وتستلم فيديو حتى دقيقة أو عرضاً من 5 إلى 7 شرائح تعدّله بنفسك.", en: "For a school, university, work, a shop or an occasion: tell us who it is for, what it says and when, and get a video up to a minute or 5 to 7 slides.", ur: "اسکول، یونیورسٹی، کام، دکان یا تقریب کے لیے: بتائیں کس کے لیے، کیا کہنا ہے اور کب، اور ایک منٹ تک کی ویڈیو یا 5 سے 7 سلائیڈز لیں۔" },
   ),
-  "/services/linkedin-profile": e(
-    { ar: "كتابة حساب LinkedIn بالعربية والإنجليزية | DASHIO", en: "LinkedIn profile written in Arabic and English | DASHIO", ur: "LinkedIn پروفائل، عربی اور انگریزی میں | DASHIO" },
-    { ar: "عنوان مهني ونبذة وخبرات ومهارات من عملك أنت، وصورة خلفية، ودليل لصق بالخطوات. تلصق أنت، ولا نطلب كلمة مرور حسابك ولا ندخله.", en: "A headline, summary, experience and skills from your own work, a background picture and a pasting guide. You paste; we never ask for your password.", ur: "آپ کے اپنے کام سے عنوان، تعارف، تجربہ اور مہارتیں، پس منظر تصویر اور پیسٹ کی رہنمائی۔ پیسٹ آپ کرتے ہیں، ہم پاس ورڈ نہیں مانگتے۔" },
-  ),
   "/services/cv": e(
     { ar: "كتابة سيرة ذاتية بالعربية والإنجليزية | DASHIO", en: "CV writing in Arabic and English | DASHIO", ur: "عربی اور انگریزی میں سی وی لکھوائیں | DASHIO" },
-    { ar: "نسألك عن عملك ونكتب خبرتك بأرقامك أنت، بلا خبرة لم تذكرها. شاهد سيرة موظف وسيرة معلمة قبل وبعد، واستلم ملف Word تعدّله ونسخة PDF.", en: "We ask about your work and write your experience with your own figures, and add nothing you did not say. See two CVs before and after. Word and PDF files.", ur: "ہم آپ کے کام کے بارے میں پوچھ کر تجربہ آپ کے اپنے اعداد سے لکھتے ہیں، اپنی طرف سے کچھ نہیں جوڑتے۔ دو سی وی پہلے اور بعد دیکھیں۔ Word اور PDF فائل۔" },
+    { ar: "نسألك عن عملك ونكتب خبرتك بأرقامك أنت، بلا خبرة لم تذكرها. تستلم نسخة ATS بعمود واحد لمواقع التوظيف وسيرة مصممة، بملفات Word وPDF.", en: "We ask about your work and write your experience with your own figures, and add nothing you did not say. A one-column ATS copy for job sites and a designed CV.", ur: "ہم آپ کے کام کے بارے میں پوچھ کر تجربہ آپ کے اپنے اعداد سے لکھتے ہیں، اپنی طرف سے کچھ نہیں جوڑتے۔ دو سی وی پہلے اور بعد دیکھیں۔ Word اور PDF فائل۔" },
   ),
   "/services/video-ad": e(
     { ar: "فيديو إعلاني قصير لمنتجك من صور الجوال | DASHIO", en: "Short video ad from your phone photos | DASHIO", ur: "موبائل کی تصاویر سے مختصر ویڈیو اشتہار | DASHIO" },
