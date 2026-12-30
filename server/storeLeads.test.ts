@@ -78,7 +78,7 @@ describe("store leads (coordinator's order 2026-12-23): name and number go to th
   it("an AI service on quote states no price, and one in development asks only to be told", () => {
     const order = { name: "أحمد", phone: "966551234567", message: "", language: "ar" };
     const quote = buildLeadEmail({ ...order, product: "AI_SITE_TEST", speed: "urgent" }, "o@example.com", new Date(0)), soon = buildLeadEmail({ ...order, product: "AI_VISIBILITY" }, "o@example.com", new Date(0));
-    expect(quote.subject).toMatch(/^مهتم جديد في متجر داشيو: عرض سعر، مستعجل — خدمة: اختبار موقعك أو تطبيقك/);
+    expect(quote.subject).toMatch(/^مهتم جديد في متجر داشيو: عرض سعر، مستعجل — خدمة: نجرّب موقعك كأننا زبون/);
     expect(buildLeadEmail({ ...order, product: "POWER_BI" }, "o@example.com", new Date(0)).text).toContain("في الفحص الأخير");
     expect(soon.subject).toMatch(/^مهتم جديد في متجر داشيو: تنبيه عند الفتح — خدمة: الظهور في إجابات الذكاء/);
     for (const mail of [quote, soon]) expect(mail.text).not.toMatch(/ريال/);

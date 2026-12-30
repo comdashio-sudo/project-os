@@ -60,6 +60,7 @@
 .fl-screens figure{max-width:340px}
 @media (min-width:640px){.fl-screens[data-two]{grid-template-columns:repeat(2,minmax(0,340px));gap:28px}}
 /* a launch service: what was sent beside what came back (ServiceOffer.tsx) */
+.fl-pair td[data-nowrap]{white-space:nowrap}
 .fl-pair{max-width:1040px}
 .fl-pair .fl-ad-sent p,.fl-pair-done p{margin:0 0 14px;color:#fff;line-height:1.85;font-size:16px}
 .fl-pair table{width:100%;border-collapse:collapse;background:#fff;color:#1C2432;border-radius:10px;overflow:hidden;font-size:14px}

@@ -57,7 +57,7 @@ export function FlatBox({ service, label }: { service: FlatService; label: strin
   const { language } = useLanguage();
   const rows = useServiceRows();
   const launch = launchOf(service.id, rows), totalHalalas = totalNow(service, rows);
-  return <span data-flat={service.id}>{label ? <i>{label}</i> : null}<b>{storeMoney(totalHalalas, language)}</b><small>{withVatAndBefore(flatBefore({ totalHalalas }), language)}</small><em>{workingDays(service.days, language)}</em>{launch ? <small className="sv-launch" data-launch={launch.first}>{launchLine(launch.first, storeMoney(service.totalHalalas, language), language)}</small> : null}</span>;
+  return <span data-flat={service.id}>{label ? <i>{label}</i> : null}<b>{storeMoney(totalHalalas, language)}</b><small>{withVatAndBefore(flatBefore({ totalHalalas }), language)}</small><em>{workingDays(service.days, language)}</em>{service.terms ? <small data-terms="">{service.terms[language]}</small> : null}{launch ? <small className="sv-launch" data-launch={launch.first}>{launchLine(launch.first, storeMoney(service.totalHalalas, language), language)}</small> : null}</span>;
 }
 /** «سعر البداية لأول 50 طلباً مدفوعاً، ثم 49 ريالاً» */
 export const launchLine = (first: number, after: string, language: Language) => pickLanguage(language, {

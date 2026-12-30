@@ -79,7 +79,7 @@ export const SERVICE_PAGE_SEO: Readonly<Record<string, SeoEntry>> = {
   ),
   "/services/contractor-bill": e(
     { ar: "تدقيق فاتورة أو مستخلص مقاول قبل الدفع | DASHIO", en: "Check a contractor's bill before you pay | DASHIO", ur: "ادائیگی سے پہلے ٹھیکیدار کے بل کی جانچ | DASHIO" },
-    { ar: "ترسل فاتورة المقاول وجدول أسعار العقد وما يثبت الإنجاز، وتستلم قائمة بكل بند فيه زيادة وقيمتها بالريال وماذا تطلب منه. حتى 30 بنداً.", en: "Send the contractor's bill, the contract's rates and the proof of progress, and get every overcharged item, its value in riyals and what to ask for. Up to 30 items.", ur: "ٹھیکیدار کا بل، معاہدے کے نرخ اور پیش رفت کا ثبوت بھیجیں، اور ہر زائد مد، ریال میں رقم اور کیا مانگنا ہے جانیں۔ 30 مدوں تک۔" },
+    { ar: "ترسل فاتورة المقاول وجدول أسعار العقد وما يثبت الإنجاز، وتستلم قائمة بكل بند فيه زيادة وقيمتها وماذا تطلب منه. حتى 30 بنداً.", en: "Send the contractor's bill, the contract's rates and the proof of progress, and get every overcharged item, its value in riyals and what to ask for. Up to 30 items.", ur: "ٹھیکیدار کا بل، معاہدے کے نرخ اور پیش رفت کا ثبوت بھیجیں، اور ہر زائد مد، ریال میں رقم اور کیا مانگنا ہے جانیں۔ 30 مدوں تک۔" },
   ),
   "/services/product-pictures": e(
     { ar: "صور منتجات للمتجر وInstagram من صورة جوالك | DASHIO", en: "Product pictures from your phone photo | DASHIO", ur: "موبائل کی تصویر سے پروڈکٹ کی تصاویر | DASHIO" },

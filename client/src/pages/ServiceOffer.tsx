@@ -1,4 +1,5 @@
 import { useLanguage } from "@/contexts/LanguageContext";
+import { formatNumber } from "@/components/ds/format";
 import { pickLanguage } from "@/lib/language";
 import { FLAT_PAGES } from "@shared/storeServices";
 import React from "react";
@@ -11,8 +12,10 @@ import { FlatPage, type FlatPageWords } from "./ServiceFlat";
 const LTR = ({ children }: { children: React.ReactNode }) => <bdi dir="ltr">{children}</bdi>;
 type Words = FlatPageWords & { sample: string; made: string; sent: string; done: string; before: string; after: string; alt: string; open: string; rest?: string };
 
-const SALES_ROWS = [["2026-01-01", "عطر 50 مل", 2, 380], ["2026-01-01", "علبة هدايا", 1, 126], ["2026-01-01", "عطر 50 مل", 1, 190], ["2026-01-01", "معطر سيارة", 1, 35]] as const;
-const CLAIM_ROWS = [["3.3", "خرسانة الأعمدة", "64 × 465", 29760], ["4.3", "مباني بلوك 10 سم", "150 × 48", 7200], ["3.5", "حديد التسليح", "52 × 3,480", 180960], ["4.1", "عزل القواعد", "612 × 28", 17136]] as const;
+// the rows' names in the page's own language; the sample files themselves are in Arabic
+const PERFUME = { ar: "عطر 50 مل", en: "Perfume, 50 ml", ur: "عطر 50 ملی لیٹر" };
+const SALES_ROWS = [["2026-01-01", PERFUME, 2, 380], ["2026-01-01", { ar: "علبة هدايا", en: "Gift box", ur: "تحفہ باکس" }, 1, 126], ["2026-01-01", PERFUME, 1, 190], ["2026-01-01", { ar: "معطر سيارة", en: "Car freshener", ur: "کار فریشنر" }, 1, 35]] as const;
+const CLAIM_ROWS = [["3.3", { ar: "خرسانة الأعمدة", en: "Column concrete", ur: "ستونوں کا کنکریٹ" }, "64 × 465", 29760], ["4.3", { ar: "مباني بلوك 10 سم", en: "Block walls, 10 cm", ur: "10 سینٹی میٹر بلاک دیوار" }, "150 × 48", 7200], ["3.5", { ar: "حديد التسليح", en: "Reinforcing steel", ur: "سریا" }, "52 × 3,480", 180960], ["4.1", { ar: "عزل القواعد", en: "Footing waterproofing", ur: "بنیادوں کی واٹر پروفنگ" }, "612 × 28", 17136]] as const;
 
 export default function ServiceOffer() {
   const { language } = useLanguage();
@@ -59,7 +62,7 @@ export default function ServiceOffer() {
     SALES_ANSWER: { src: "/store/samples/sales-answer.webp", width: 720, height: 1501, href: "/store/samples/sales-answer.webp" },
     SMALL_CLAIM: { src: `/store/samples/delivery/claim-review-${tongue}.webp`, width: 1200, height: 800, href: `/store/samples/delivery/claim-review-${tongue}.pdf` },
   }[id];
-  const money = (value: number) => <LTR>{value.toLocaleString("en-US")}</LTR>;
+  const money = (value: number) => <LTR>{formatNumber(value)}</LTR>;
   return (
     <FlatPage of={of} words={t} picture={picture}>
       <h2 className="sl-h2">{t.sample}</h2>
@@ -68,7 +71,7 @@ export default function ServiceOffer() {
         <div className="fl-ad-pair">
           <div><h3>{t.sent}</h3><div className="fl-ad-sent"><p>{t.before}</p>
             {id === "SMALL_TABLE" ? <div className="fl-pair-papers">{[1, 8].map(n => <img key={n} src={`/store/samples/documents-scan-${n}.webp`} alt="" width={900} height={994} loading="lazy" decoding="async" />)}</div>
-              : <table lang="ar" dir="rtl"><tbody>{id === "SALES_ANSWER" ? SALES_ROWS.map((row, index) => <tr key={index}><td><LTR>{row[0]}</LTR></td><td>{row[1]}</td><td>{row[2]}</td><td>{money(row[3])}</td></tr>) : CLAIM_ROWS.map(row => <tr key={row[0]}><td>{row[0]}</td><td>{row[1]}</td><td><LTR>{row[2]}</LTR></td><td>{money(row[3])}</td></tr>)}</tbody></table>}
+              : <table><tbody>{id === "SALES_ANSWER" ? SALES_ROWS.map((row, index) => <tr key={index}><td><LTR>{row[0]}</LTR></td><td>{row[1][language]}</td><td>{row[2]}</td><td>{money(row[3])}</td></tr>) : CLAIM_ROWS.map(row => <tr key={row[0]}><td>{row[0]}</td><td>{row[1][language]}</td><td data-nowrap=""><LTR>{row[2]}</LTR></td><td>{money(row[3])}</td></tr>)}</tbody></table>}
             {t.rest ? <small>{t.rest}</small> : null}
           </div></div>
           <div className="fl-pair-done"><h3>{t.done}</h3><p>{t.after}</p>

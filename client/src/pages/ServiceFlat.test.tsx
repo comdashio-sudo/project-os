@@ -81,7 +81,7 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
     expect(container.querySelector(".sv-top [data-more]")?.textContent).toMatch(/ثلاثة فيديوهات لمتجر واحد.*249.*شامل الضريبة/);
     expect(form(container).querySelector(".sv-chosen")?.textContent).toMatch(/فيديو إعلاني واحد.*99.*شامل الضريبة/);
     expect(form(container).textContent).toContain("صورة قبل وصورة بعد من شغلك");
-    expect(container.querySelector(".sv-terms")?.textContent).toMatch(/جولة واحدة للفيديو الواحد، وجولتان للثلاثة معاً/);
+    expect(container.querySelector(".sv-terms")?.textContent).toMatch(/جولة تعديل واحدة خلال 7 أيام/); expect(container.querySelector('[data-flat="VIDEO_AD_THREE"]')?.textContent).toContain("وجولتا تعديل للثلاثة معاً");
     expect(container.textContent).not.toMatch(/48 ساعة|جولتا تعديل ضمن/);
     fireEvent.click(container.querySelectorAll('[data-cta="order-this"]')[1]);
     expect(form(container).querySelector(".sv-chosen")?.textContent).toMatch(/ثلاثة فيديوهات إعلانية لمتجر واحد.*249.*شامل الضريبة.*3 أيام عمل/);
