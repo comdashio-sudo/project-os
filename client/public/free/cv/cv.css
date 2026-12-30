@@ -25,6 +25,7 @@ button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--
 main{max-width:1180px;margin:0 auto;padding:0 16px}
 .hero{padding:12px 0 20px;max-width:720px}.from{display:inline-flex;align-items:center;min-height:44px;color:var(--aqua);text-underline-offset:6px;font-weight:700}.shop{border:1px solid var(--hair);border-radius:16px;padding:18px 16px 20px;margin-top:16px}.shop h2{font-size:21px}.shop p{margin:6px 0 14px;color:var(--soft)}.shop a{display:inline-grid;place-items:center;min-height:48px;padding:8px 22px;border:1px solid var(--aqua);border-radius:10px;color:var(--aqua);font-weight:700;text-decoration:none}.hero h1{font-size:clamp(28px,7.4vw,44px);line-height:1.5;font-weight:800;text-wrap:balance}.col{min-width:0}
 .hero p{margin:10px 0 0;color:var(--soft);font-size:18px;text-wrap:pretty}
+.hero .paid{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-top:16px;color:var(--ink);font-size:17px}.hero .paid .asbtn{min-height:46px}html:not([data-cv-service=open]) .paid{display:none}
 .facts{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:4px 18px;color:var(--aqua);font-weight:700;font-size:16px}
 .inapp{background:#3B2F12;color:var(--warn);border-radius:12px;padding:14px 16px;margin:14px 0 0;line-height:1.7}.inapp b{display:block}.inapp button{margin-top:10px;border-color:var(--warn)}
 form{display:grid;gap:16px;min-width:0}

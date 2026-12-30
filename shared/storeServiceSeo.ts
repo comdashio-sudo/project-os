@@ -67,9 +67,13 @@ export const SERVICE_PAGE_SEO: Readonly<Record<string, SeoEntry>> = {
     { ar: "باقة محتوى سوشيال ميديا لمحلك: شهر من 319 ريالاً | DASHIO", en: "Social media content for your shop from 319 SAR a month | DASHIO", ur: "دکان کے لیے سوشل میڈیا مواد، مہینہ 319 ریال سے | DASHIO" },
     { ar: "فيديوهات وتصاميم جاهزة للنشر لمقهى أو عطور أو عبايات. ترسل صورك من جوالك وأسعارك ونجهّز لك الشهر. تدفع لكل شهر وحده، بلا تجديد تلقائي.", en: "Videos and designs ready to post, for a café, perfumes or abayas. Send your phone photos and prices and we prepare the month. Paid month by month, no renewal.", ur: "کیفے، عطر یا عبایا کے لیے پوسٹ کے لیے تیار ویڈیوز اور ڈیزائن۔ موبائل کی تصاویر اور قیمتیں بھیجیں، ہم مہینہ تیار کرتے ہیں۔ ہر مہینے کی الگ ادائیگی، خودکار تجدید نہیں۔" },
   ),
+  "/services/motion-video": e(
+    { ar: "تصميم فيديو موشن جرافيك يشرح خدمتك | DASHIO", en: "Motion graphics video that explains your service | DASHIO", ur: "آپ کی سروس سمجھانے والی موشن ویڈیو | DASHIO" },
+    { ar: "فيديو حتى دقيقة، رسوم وكلام يتحركان بألوانك، بموسيقى وبلا تعليق صوتي. 99 ريالاً لأول 10 طلبات مدفوعة، ثم 199. شاهد ثلاثة نماذج.", en: "Up to a minute of moving drawings and words in your colours, with music and no voice-over. 99 SAR for the first 10 paid orders, then 199.", ur: "ایک منٹ تک حرکت کرتی ڈرائنگ اور الفاظ، آپ کے رنگوں میں، موسیقی کے ساتھ۔ پہلے 10 ادا شدہ آرڈرز کے لیے 99 ریال، پھر 199۔" },
+  ),
   "/services/made-for-you": e(
-    { ar: "تصميم عرض بوربوينت أو فيديو حسب طلبك | DASHIO", en: "PowerPoint slides or a video, made to order | DASHIO", ur: "فرمائش پر پریزنٹیشن یا ویڈیو | DASHIO" },
-    { ar: "عرض من 5 إلى 7 شرائح تعدّله بنفسك: 49 ريالاً لأول 10 طلبات مدفوعة ثم 79. فيديو من 30 إلى 60 ثانية من صورك وكلامك: 99 ثم 199.", en: "5 to 7 slides you can edit: 49 SAR for the first 10 paid orders, then 79. A 30 to 60 second video from your photos: 99, then 199.", ur: "5 سے 7 قابلِ ترمیم سلائیڈز: پہلے 10 ادا شدہ آرڈرز کے لیے 49 ریال، پھر 79۔ آپ کی تصاویر سے 30 سے 60 سیکنڈ کی ویڈیو: 99، پھر 199۔" },
+    { ar: "تصميم عرض بوربوينت من 5 إلى 7 شرائح | DASHIO", en: "PowerPoint presentation design, 5 to 7 slides | DASHIO", ur: "PowerPoint پریزنٹیشن ڈیزائن، 5 سے 7 سلائیڈز | DASHIO" },
+    { ar: "ترسل محتواك أو نقاطك، وتستلم ملف PowerPoint تعدّله بنفسك ونسخة PDF. 49 ريالاً لأول 10 طلبات مدفوعة، ثم 79. شاهد ثلاثة نماذج.", en: "Send your content or your points, and get a PowerPoint file you can edit, and a PDF. 49 SAR for the first 10 paid orders, then 79. See three samples.", ur: "اپنا مواد یا نکات بھیجیں، اور قابلِ ترمیم PowerPoint فائل اور PDF لیں۔ پہلے 10 ادا شدہ آرڈرز کے لیے 49 ریال، پھر 79۔" },
   ),
   "/services/menu": e(
     { ar: "تصميم منيو مطعم أو كافيه بـ99 ريالاً، جاهز للطباعة | DASHIO", en: "Restaurant or café menu design for 99 SAR | DASHIO", ur: "ریستوران یا کیفے کا مینو ڈیزائن 99 ریال میں | DASHIO" },
