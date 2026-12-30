@@ -448,9 +448,55 @@ test("step 3: a PDF invoice goes to DASHIO's engine and fills «سجل الفو�
   assert.equal(calls[1].body.history.length, 1);
   assert.equal(calls[1].body.history[0].fields.invoiceNo, "INV-0417");
   assert.ok(body(g, "التنبيهات").some(r => r[3] === "خطأ" && /فاتورة بالرقم والبائع نفسيهما موجودة في السجل/.test(r[6])));
+  // the duplicate keeps its row, but its amounts move into the alert: the register's money columns count INV-0417 once
+  const reg2 = body(g, "سجل الفواتير");
+  assert.equal(reg2.length, 2);
+  assert.deepEqual(reg2[1].slice(0, 7), ["'INV-0417", "'2026-12-20", "'Supplier A", "'300000000000003", "", "", ""]);
+  assert.match(reg2[1][8], /مكررة: لم تُحسب مبالغها في مجموع السجل\. في الملف: قبل الضريبة 10000، الضريبة 1500، الإجمالي 11600/);
+  assert.equal(reg2.reduce((n, r) => n + (typeof r[6] === "number" ? r[6] : 0), 0), 11600, "the register's total counts the invoice once");
+  // «ملخص الشهر»: one line for December, the duplicate counted apart, both rows carrying an alert
+  assert.deepEqual(body(g, "ملخص الشهر"), [["2026-12", 1, 10000, 1500, 11600, 1, 0, 0, 2]]);
   // the secret never reaches the log, the notes or the sheet
   const everything = JSON.stringify([g.state.log, g.state.toasts, Object.values(g.state.sheets).map(x => x._tabs.map(t => t._rows))]);
   assert.doesNotMatch(everything, /test-engine-secret-123/);
+});
+
+test("step 3: the same invoice twice in ONE email (a PDF and a re-saved copy): the second is flagged, though the email's rows are written together after it", () => {
+  const calls = []; const g = makeGas({ engine: fakeEngine(calls) }); const ctx = g.load(code); ctx.apSetup();
+  ctx.apSetEngine("https://dashio.example/api/engine/documents/read", "test-engine-secret-123");
+  g.deliver({ from: "ap@example.test", subject: "invoice 0500", attachments: [["inv-0500.pdf", new Uint8Array([37, 80, 68, 70]), PDF], ["inv-0500.docx", new Uint8Array([80, 75, 3, 4, 9]), PDF]], labelName: "DASHIO Autopilot" });
+  ctx.apRunNow();
+  assert.equal(calls.length, 2, "both files read");
+  assert.equal(calls[0].body.history.length, 0);
+  assert.deepEqual(calls[1].body.history.map(h => [h.fields.invoiceNo, h.ref]), [["INV-0500", "سجل الفواتير 2"]], "the first copy is in the second file's history, with the row it will take");
+  const dup = body(g, "التنبيهات").filter(r => /فاتورة بالرقم والبائع نفسيهما موجودة في السجل/.test(r[6]));
+  assert.equal(dup.length, 1); assert.equal(dup[0][3], "خطأ"); assert.match(dup[0][7], /سجل الفواتير 2/);
+});
+
+test("step 3: an invoice printed in Arabic-Indic digits is saved in Latin digits (so the sheet's search finds it), with the printed number kept in the row's alerts", () => {
+  const engine = () => ({ status: 200, body: { code: "PROJECT_OS_ENGINE_READ", engine: "1.0.0", kind: "invoice", read: true,
+    fields: { invoiceNo: "١٠٠٣", date: "٠١/١٢/٢٠٢٦", seller: "مؤسسة الضوء، للكهرباء", vatNumber: "٣٢٠٠٠٠٠٠٠٠٠٠٠٢٣", subtotal: 40000, vat: 6000, total: 46000 },
+    document: { fields: [], checks: [], needsReview: 0 }, preview: null, history: [] } });
+  const g = makeGas({ engine }); const ctx = g.load(code); ctx.apSetup();
+  ctx.apSetEngine("https://dashio.example/api/engine/documents/read", "test-engine-secret-123");
+  g.deliver({ from: "ap@example.test", subject: "invoice", attachments: [["inv-ar.pdf", new Uint8Array([37, 80, 68, 70]), PDF]], labelName: "DASHIO Autopilot" });
+  ctx.apRunNow();
+  const row = body(g, "سجل الفواتير")[0];
+  assert.deepEqual(row.slice(0, 7), ["'1003", "'01/12/2026", "'مؤسسة الضوء، للكهرباء", "'320000000000023", 40000, 6000, 46000], "digits are Latin; the Arabic comma in a name stays");
+  assert.match(row[8], /الرقم كما كُتب في الملف: ١٠٠٣/);
+});
+
+test("step 3: an exact copy of an invoice the engine read shows in «الوارد» as a tax invoice too, not as what the local reader alone would guess", () => {
+  const calls = []; const g = makeGas({ engine: fakeEngine(calls) }); const ctx = g.load(code); ctx.apSetup();
+  ctx.apSetEngine("https://dashio.example/api/engine/documents/read", "test-engine-secret-123");
+  const bytes = new Uint8Array([37, 80, 68, 70, 7]);
+  g.deliver({ from: "ap@example.test", subject: "invoice", attachments: [["inv-0600.pdf", bytes, PDF]], labelName: "DASHIO Autopilot" });
+  g.deliver({ from: "ap@example.test", subject: "invoice again", attachments: [["inv-0600-copy.pdf", bytes, PDF]], labelName: "DASHIO Autopilot" });
+  ctx.apRunNow();
+  g.deliver({ from: "ap@example.test", subject: "invoice, a third time", attachments: [["inv-0600-again.pdf", bytes, PDF]], labelName: "DASHIO Autopilot" });
+  ctx.apRunNow();
+  assert.equal(calls.length, 1, "the copies are not read again");
+  assert.deepEqual(body(g, "الوارد").map(r => [r[7], r[8]]), [["فاتورة ضريبية", "مقروء — فيه أخطاء"], ["فاتورة ضريبية", "مكرر — لم تُكتب بياناته"], ["فاتورة ضريبية", "مكرر — لم تُكتب بياناته"]]);
 });
 
 test("step 3: when the engine does not answer, the file is still filed and logged with a warning, and nothing goes to a register; without the engine nothing is sent anywhere", () => {

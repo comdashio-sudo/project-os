@@ -9,13 +9,14 @@ import { pathOf, PATH_WORDS, STORE_PATHS, type StorePath } from "@shared/storePa
 import { searchStore } from "@shared/storeSearch";
 import { urduWord } from "@shared/storeUrdu";
 import { WayBack, WayHome } from "./StoreWay";
-import { AI_SERVICES, aiServicePath, flatBefore, flatsOf, SAMPLE_PATHS, servicePath, STORE_SERVICES, underCheck, workingDays, type AiState } from "@shared/storeServices";
+import { totalNow, type LaunchRow } from "@shared/launchOffers";
+import { AI_SERVICES, aiServicePath, flatBefore, flatsNow, OFFER_SERVICES, SAMPLE_PATHS, servicePath, STORE_SERVICES, underCheck, workingDays, type AiState } from "@shared/storeServices";
 import { serviceWords } from "./serviceWords";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
 import { LeadForm } from "./LeadForm";
 import { storeMoney, storeVat } from "./money";
-import { SALES_ORDER, buildOffers, offerPath, shownInStore, stateOf, type OfferState } from "./offers";
+import { salesPlace, buildOffers, offerPath, shownInStore, stateOf, type OfferState } from "./offers";
 import "./storeFront.css";
 
 // Owner's review 2026-12-25 («خطة رفع متجر DASHIO إلى 10/10», with the three ways of section 2 of his MASTER EXECUTION ORDER): the front is for shopping and
@@ -38,14 +39,14 @@ const shortName = (text: W, language: Language) => {
 };
 
 /** Every item the front can show, built once from the same lists the store's pages use. */
-export function frontItems(): FrontItem[] {
+export function frontItems(rows: readonly LaunchRow[] = []): FrontItem[] {
   const offers = buildOffers().filter(shownInStore).map((offer): FrontItem => ({
     id: offer.id, kind: offer.kind === "package" || offer.kind === "product" ? "platform" : pathOf(offer) === "auto" ? "agent" : "tool", path: pathOf(offer),
     name: offer.name ?? offer.pitch.outcome, line: offer.pitch.outcome, href: language => offerPath(offer, language), state: stateOf(offer), skus: offer.pitch.priceSkus,
   }));
   const services = STORE_SERVICES.map((service): FrontItem => ({ id: service.id, kind: "service", path: "done", name: service.name, line: null, href: () => servicePath(service), ...(underCheck(service.id) ? { state: "check" as const } : { state: "request" as const, halalas: service.halalas, days: service.days }) })); // under its final check: its state only, no price and no days
-  const ai = AI_SERVICES.map((service): FrontItem => {
-    const flat = [...flatsOf(service.id)].sort((a, b) => a.totalHalalas - b.totalHalalas)[0];
+  const ai = [...AI_SERVICES, ...OFFER_SERVICES.filter(service => service.state === "open")].map((service): FrontItem => {
+    const flat = flatsNow(service.id, rows).map(item => ({ ...item, totalHalalas: totalNow(item, rows) })).sort((a, b) => a.totalHalalas - b.totalHalalas)[0];
     return { id: service.id, kind: "ai", path: "done", name: service.name, line: null, href: () => (flat ? SAMPLE_PATHS[service.id] : undefined) ?? aiServicePath(service), state: service.state, ...(flat ? { halalas: flatBefore(flat), total: flat.totalHalalas, days: flat.days } : {}) };
   });
   return [...offers, ...services, ...ai];
@@ -55,7 +56,7 @@ const notYet = (item: FrontItem) => item.state === "soon";
  *  only (trial, choices) or still being tested is counted in the total, never as available (coordinator's review, 2026-12-25). */
 export const availableNow = (item: FrontItem) => item.state === "ready" || item.state === "open" || item.state === "request";
 
-type Row = { sku: string; amountHalalas: number | null; unit?: string; offer?: { netHalalas?: number } | null };
+type Row = LaunchRow & { amountHalalas: number | null; unit?: string; offer?: { netHalalas?: number } | null };
 type PriceUnit = "month" | "once";
 function usePriceRows(): Row[] {
   const prices = trpc.storeCommerce.storefront.useQuery(undefined, { staleTime: 60_000 });
@@ -77,7 +78,7 @@ function unitOf(item: FrontItem, rows: readonly Row[]): PriceUnit | undefined {
 const words = (language: Language) => pickLanguage(language, {
   ar: {
     title: "أنجز أكثر. في وقت أقل.", line: "لأصحاب المحلات والمحاسبين والمهندسين: فواتير تُفحص، وملفات تتحول إلى Excel، وتقارير وجداول تُنجز لك، بسعر واضح.",
-    ask: "ماذا تريد أن تنجز اليوم؟", askHint: "مثلاً: فواتير، راتب، ملف PDF…", discover: "اكتشف الحلول", order: "اطلب خدمة",
+    ask: "ماذا تريد أن تنجز اليوم؟", askHint: "مثلاً: فواتير، راتب، ملف PDF…", freeCv: "سيرتك الذاتية مجاناً، حسب مهنتك", freeCvGo: "ابدأ", discover: "اكتشف الحلول", order: "اطلب خدمة",
     results: (n: number) => (n === 1 ? "حل واحد يطابق بحثك" : n === 2 ? "حلان يطابقان بحثك" : `${n} ${n <= 10 ? "حلول تطابق" : "حلاً يطابق"} بحثك`), none: "لم نجد حلاً بهذا الاسم بعد.", noneAsk: "اطلب أداتك", all: "كل النتائج",
     needsTitle: "تسوق حسب احتياجك", needsLine: "اختر القسم الذي يخص عملك. العدد هو ما فيه اليوم فعلاً.", count: (n: number) => (n === 1 ? "حل واحد" : n === 2 ? "حلان" : `${n} ${n <= 10 ? "حلول" : "حلاً"}`), held: (open: number, all: number) => (open === 0 ? `${all} على مثال` : (open === 1 ? "واحد مفتوح الآن" : `${open} مفتوحة الآن`)), more: (n: number) => `و${n} غيرها`,
     every: "كل الطرق", close: "إغلاق القسم",
@@ -89,7 +90,7 @@ const words = (language: Language) => pickLanguage(language, {
   },
   en: {
     title: "Get more done. In less time.", line: "For shop owners, accountants and engineers: invoices checked, files turned into Excel, reports and schedules done for you, at a clear price.",
-    ask: "What do you want to get done today?", askHint: "e.g. invoices, salary, a PDF file…", discover: "Explore solutions", order: "Order a service",
+    ask: "What do you want to get done today?", askHint: "e.g. invoices, salary, a PDF file…", freeCv: "Your CV, free, for your profession", freeCvGo: "Start", discover: "Explore solutions", order: "Order a service",
     results: (n: number) => `${n} ${n === 1 ? "solution matches" : "solutions match"} your search`, none: "No solution by that name yet.", noneAsk: "Ask for your tool", all: "All results",
     needsTitle: "Shop by what you need", needsLine: "Pick the section for your work. The count is what it really holds today.", count: (n: number) => `${n} ${n === 1 ? "solution" : "solutions"}`, held: (open: number, all: number) => (open === 0 ? `${all} on examples` : `${open} open now`), more: (n: number) => `and ${n} more`,
     every: "Every way", close: "Close section",
@@ -101,7 +102,7 @@ const words = (language: Language) => pickLanguage(language, {
   },
   ur: {
     title: "زیادہ کام، کم وقت میں۔", line: "دکان داروں، اکاؤنٹنٹس اور انجینئرز کے لیے: انوائسز کی جانچ، فائلیں Excel میں، رپورٹس اور شیڈول تیار، واضح قیمت پر۔",
-    ask: "آج آپ کیا مکمل کرنا چاہتے ہیں؟", askHint: "مثلاً: انوائسز، تنخواہ، PDF فائل…", discover: "حل دیکھیں", order: "سروس منگوائیں",
+    ask: "آج آپ کیا مکمل کرنا چاہتے ہیں؟", askHint: "مثلاً: انوائسز، تنخواہ، PDF فائل…", freeCv: "اپنے پیشے کے مطابق CV، مفت", freeCvGo: "شروع کریں", discover: "حل دیکھیں", order: "سروس منگوائیں",
     results: (n: number) => `${n} حل آپ کی تلاش سے ملتے ہیں`, none: "اس نام سے ابھی کوئی حل نہیں۔", noneAsk: "اپنا ٹول منگوائیں", all: "تمام نتائج",
     needsTitle: "اپنی ضرورت کے مطابق خریدیں", needsLine: "اپنے کام کا حصہ چنیں۔ تعداد وہ ہے جو آج واقعی اس میں ہے۔", count: (n: number) => `${n} حل`, held: (open: number, all: number) => (open === 0 ? `${all} مثال پر` : `${open} ابھی کھلے`), more: (n: number) => `اور ${n} مزید`,
     every: "تمام طریقے", close: "حصہ بند کریں",
@@ -281,7 +282,7 @@ export function FrontMenu({ account, home }: { account: React.ReactNode; home: s
 }
 
 /** One offer that can be ordered today, with its price, on the phone's first screen (coordinator, 2026-12-25: «الصورة لا تبيع شيئاً قبل النزول»). */
-const HERO_OFFER = "DOCS_TO_EXCEL_100";
+const HERO_OFFER = "SMALL_TABLE";
 function HeroOffer({ items }: { items: readonly FrontItem[] }) {
   const { language } = useLanguage();
   const t = words(language);
@@ -293,7 +294,7 @@ function HeroOffer({ items }: { items: readonly FrontItem[] }) {
       <div className="sf-hero-offer-text">
         <span className="sf-item-kind">{t.orderToday}{item.days ? ` · ${workingDays(item.days, language)}` : ""}</span>
         <b>{word(item.name, language)}</b>
-        <Price halalas={item.halalas} language={language} />
+        <Price halalas={item.halalas} total={item.total} language={language} />
       </div>
       <Link href={item.href(language)} className="sf-go" data-cta="hero-offer">{t.request}</Link>
     </div>
@@ -307,6 +308,8 @@ export function FrontHero({ items, rows, children }: { items: readonly FrontItem
   return (
     <section className="sl-hero sf-hero" data-section="hero"><div className="sl-wrap">
       <div className="sf-hero-text">
+        {/* owner 2026-12-27: whoever comes from TikTok or Instagram with only the store's address sees the free CV first (client/public/free/cv: a page of its own, so a plain link) */}
+        <a className="sf-free" href={language === "ar" ? "/free/cv" : "/free/cv?lang=en"} data-cta="free-cv"><b>{t.freeCv}</b><span>{t.freeCvGo}</span></a>
         <p className="sf-brandline" dir="ltr">{BRAND}</p>
         <h1 className="sl-h1 sf-h1">{t.title}</h1>
         <p className="sl-lead sf-lead">{t.line}</p>
@@ -354,7 +357,7 @@ export function NeedSections({ items, rows, path, setPath }: { items: readonly F
   const inPath = items.filter(item => path === "all" || item.path === path);
   const sections = STORE_CATEGORIES.map(category => {
     const held = inPath.filter(item => category.items.includes(item.id));
-    const order = (item: FrontItem) => (notYet(item) ? 1000 : 0) + (SALES_ORDER.includes(item.id) ? SALES_ORDER.indexOf(item.id) : 50);
+    const order = (item: FrontItem) => (notYet(item) ? 1000 : 0) + salesPlace(item.id);
     return { category, held: held.sort((a, b) => order(a) - order(b)), count: held.filter(item => !notYet(item)).length, open: held.filter(availableNow).length };
   }).filter(section => section.count > 0);
   const opened = sections.find(section => section.category.id === open) ?? null;
@@ -395,8 +398,11 @@ export function NeedSections({ items, rows, path, setPath }: { items: readonly F
 /** A service under its final check is left out and comes back by itself once it passes (UNDER_CHECK).
  *  Each service here shows a small picture of its own real sample (the files of /services' «عينة التسليم»), loaded only as it nears the screen. */
 const NOW_SERVICES: readonly { id: string; picture: (language: Language) => string; size: readonly [number, number]; illustrative?: true }[] = [
-  { id: "DOCS_TO_EXCEL_100", picture: () => "/store/samples/thumbs/documents-to-excel.webp", size: [480, 200] },
   { id: "AI_ADS", picture: () => "/store/samples/thumbs/video-ad.webp", size: [480, 200] },
+  { id: "SMALL_TABLE", picture: () => "/store/samples/thumbs/documents-to-excel.webp", size: [480, 200] },
+  { id: "PRODUCT_PICTURES", picture: () => "/store/samples/thumbs/product-pictures.webp", size: [480, 200] },
+  { id: "AI_SUPPORT", picture: () => "/store/samples/thumbs/shop-assistant.webp", size: [480, 200] },
+  { id: "AI_APPS", picture: () => "/store/samples/thumbs/booking-app.webp", size: [480, 200] },
   { id: "EXCEL_DASHBOARD", picture: () => "/store/samples/thumbs/excel-dashboard.webp", size: [480, 200] },
   { id: "SCHEDULE_CHECK", picture: language => `/store/samples/thumbs/schedule-check-${language === "ar" ? "ar" : "en"}.webp`, size: [480, 320] },
   { id: "POWER_BI_ONE_PAGE", picture: language => `/store/samples/thumbs/power-bi-one-page-${language === "ar" ? "ar" : "en"}.webp`, size: [480, 270], illustrative: true },
@@ -410,7 +416,7 @@ export function NowStrip({ items, rows }: { items: readonly FrontItem[]; rows: r
   const services = NOW_SERVICES.flatMap(entry => { const item = items.find(candidate => candidate.id === entry.id); return item?.state === "request" || item?.state === "open" ? [{ item, entry }] : []; });
   // only what passed its accuracy check and opens on the visitor's own data (coordinator, 2026-12-25): never a tool on its example only
   const tools = items.filter(item => item.kind !== "service" && item.kind !== "ai" && (item.state === "open" || item.state === "ready"))
-    .sort((a, b) => (SALES_ORDER.includes(a.id) ? SALES_ORDER.indexOf(a.id) : 50) - (SALES_ORDER.includes(b.id) ? SALES_ORDER.indexOf(b.id) : 50)).slice(0, 6);
+    .sort((a, b) => salesPlace(a.id) - salesPlace(b.id)).slice(0, 6);
   return (
     <section id="now" className="sl-sec sf-now" data-section="now" aria-labelledby="now-title"><div className="sl-wrap">
       <h2 id="now-title" className="sl-h2">{t.nowTitle}</h2>

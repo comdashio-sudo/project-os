@@ -15,7 +15,7 @@ export const UR: Record<string, string> = {
   // the privacy answer is built from the one sentence in zeroDataEntryPrivacy.ts, so its Urdu is built from the same sentence
   [`No. ${ZDE_PRIVACY.en} Your own copy stays with you.`]: `نہیں۔ ${ZDE_PRIVACY.ur} آپ کی اپنی کاپی آپ کے پاس رہتی ہے۔`,
   // ── Zero Data Entry's e-invoice month checker (coordinator, 2026-12-25)
-  "A month of e-invoices checked against ZATCA's rules, invoice by invoice": "مہینے کی ای انوائسز ZATCA کے اصولوں کے مطابق جانچی گئیں، ایک ایک کر کے",
+  "Check your suppliers' e-invoices before you pay them": "ادائیگی سے پہلے اپنے سپلائرز کی ای انوائسز جانچیں",
   "Many e-invoices arrive each month, and some carry a wrong VAT or total, or a field the standard requires is missing, and nobody sees it until the VAT is claimed or the invoice is paid.": "ہر مہینے بہت سی ای انوائسز آتی ہیں، اور کچھ میں VAT یا کل غلط ہوتا ہے یا معیار کا ضروری خانہ غائب ہوتا ہے، اور کوئی اسے تب تک نہیں دیکھتا جب تک VAT کلیم نہ ہو جائے یا انوائس ادا نہ ہو جائے۔",
   "Upload the month's XML invoices all at once (or PDF/A-3 with the XML inside). Each invoice is worked out again from its lines with ZATCA's standard, so you see how many have no error we found, which ones go back to the supplier and by how many riyals, with a message ready for the supplier.": "مہینے کی XML انوائسز ایک ساتھ اپ لوڈ کریں (یا PDF/A-3 جس کے اندر XML ہو)۔ ہر انوائس اس کی سطروں سے ZATCA کے معیار پر دوبارہ حساب کی جاتی ہے، تو آپ دیکھتے ہیں کتنی میں ہمیں کوئی غلطی نہیں ملی، کون سی سپلائر کو واپس جاتی ہیں اور کتنے ریال کی، اور سپلائر کے لیے تیار پیغام۔",
   "How many invoices have no error we found, how many go back, and the questions for you": "کتنی انوائسز میں ہمیں غلطی نہیں ملی، کتنی واپس جاتی ہیں، اور آپ کے لیے سوالات",
@@ -360,6 +360,11 @@ export const UR: Record<string, string> = {
   "Data file cleaned and standardised": "ڈیٹا فائل کی صفائی اور یکسانیت",
   "Technical document translated, Arabic and English": "تکنیکی دستاویز کا ترجمہ، عربی اور انگریزی",
   "Contractor payment claim review": "ٹھیکیدار کے بل کا جائزہ",
+  "Pictures of one product for your store and ads": "اسٹور اور اشتہار کے لیے ایک پروڈکٹ کی تصاویر",
+  "Pictures of four products for your store and ads": "اسٹور اور اشتہار کے لیے چار پروڈکٹس کی تصاویر",
+  "Assistant that answers your shop's customers": "آپ کے اسٹور کے گاہکوں کو جواب دینے والا اسسٹنٹ",
+  "Assistant that answers your shop's customers, urgent": "آپ کے اسٹور کے گاہکوں کو جواب دینے والا اسسٹنٹ، فوری",
+  "Booking app or small website, up to 3 screens": "بکنگ ایپ یا چھوٹی ویب سائٹ، 3 اسکرینز تک",
   "Project cash flow forecast": "پروجیکٹ کے نقد بہاؤ کا ماڈل",
   "Risk register and response plan": "خطرات کا رجسٹر اور جوابی منصوبہ",
   "One video ad": "ایک ویڈیو اشتہار",

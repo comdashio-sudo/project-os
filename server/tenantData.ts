@@ -46,6 +46,7 @@ export const NOT_COMPANY_DATA = [
   "store_invoices", // a person's store tax invoices and credit notes (append-only), not a company's (0089)
   "store_transfer_account", // the one bank account services are paid to until card payment is live: the store owner's, not a company's (0089)
   "store_service_orders", // one service the store owner agreed with a person, paid once by card (0089)
+  "store_cv_ratings", // a yes or no on the free CV page with an optional comment: no person in it, and not a company's (0093)
   "store_payment_intents", // a person's card-payment attempt in the store (the server's frozen quote and Moyasar's payment id), not a company's (0089)
   "companies", // kept as a tombstone
 ] as const;

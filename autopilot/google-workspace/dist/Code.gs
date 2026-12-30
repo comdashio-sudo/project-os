@@ -105,6 +105,13 @@ function apGasEnv_(cfg) {
       var rows = apBoardRows_(this.readTab("inbox"), this.stamp(nowDate, "yyyy-MM-dd HH:mm"), this.stamp(nowDate, "yyyy-MM-dd"));
       apTab_(ss, "summary").getRange(2, 1, rows.length, 2).setValues(rows);
     },
+    /** Rewrites «ملخص الشهر» from the registers (values, so the figures are the ones the tests check); rows left over from a longer table are blanked. */
+    writeMonth: function () {
+      var rows = apMonthRows_(this.readTab("regInvoices"), this.readTab("regClaims")), sh = apTab_(ss, "month"), w = AP_TABS.month.headers.length;
+      var keep = Math.max(rows.length, sh.getLastRow() - 1), out = rows.slice();
+      while (out.length < keep) { var blank = []; for (var i = 0; i < w; i++) blank.push(""); out.push(blank); }
+      if (out.length) sh.getRange(2, 1, out.length, w).setValues(out);
+    },
     readTab: function (key) { var sh = apTab_(ss, key), n = sh.getLastRow(); return n < 2 ? [] : sh.getRange(2, 1, n - 1, AP_TABS[key].headers.length).getValues(); },
     appendRows: function (key, rows) {
       var sh = apTab_(ss, key), w = AP_TABS[key].headers.length;
@@ -253,7 +260,7 @@ function apSetup() {
   var ss = SpreadsheetApp.openById(cfg.sheetId);
   // a tab made by an earlier version gets the identity too (setup only; a run never re-styles)
   for (var key in AP_TABS) apBrandTab_(apTab_(ss, key), key);
-  apGasEnv_(cfg).writeBoard(new Date());
+  var env0 = apGasEnv_(cfg); env0.writeBoard(new Date()); env0.writeMonth();
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === "apTrigger_") ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger("apTrigger_").timeBased().everyMinutes(AP_DEFAULTS.everyMinutes).create();
   apMorningSchedule_(cfg.morningHour);
@@ -276,6 +283,7 @@ function apRunNow(how) {
       p.setProperty("AP_LAST_RUN_LOGGED", String(now.getTime()));
     }
     try { env.writeBoard(now); } catch (e) { summary.errors.push("board: " + (e && e.message || e)); }
+    try { env.writeMonth(); } catch (e) { summary.errors.push("month: " + (e && e.message || e)); }
     Logger.log(JSON.stringify(summary));
     // a scheduled check that stopped tells the person the same day, once (the morning summary repeats it); a manual run answers on screen
     if (how === "trigger" && summary.errors.length && p.getProperty("AP_LAST_FAIL_ALERT") !== env.stamp(now, "yyyy-MM-dd")) {
@@ -383,7 +391,7 @@ function apSendSelfTest() {
 // Everything here is synchronous and talks to the outside only through `env` (see gas-adapter.js for Google Apps Script, and the
 // fake in test/fake-gas.mjs). The same file runs inside the customer's own Google account and in the tests.
 
-var AP_VERSION = "0.6.4";
+var AP_VERSION = "0.6.6";
 
 // Owner, 2026-12-21: every product in Arabic AND English. The customer picks the language once (AP_LANG, «ar» or «en», set by apSetLanguage or at
 // build time); the tab names, the headings, the statuses, the alerts, the reply draft and every message a person reads follow it.
@@ -401,6 +409,8 @@ var AP_COLS = {
   // step 3: the registers the document engine fills (field keys as in docs/DOCUMENT_ENGINE.md)
   regInvoices: ["invoiceNo", "date", "seller", "vatNumber", "subtotal", "vat", "total", "needsReview", "alerts", "driveLink", "messageId", "engine"],
   regWir: ["requestNo", "date", "project", "contractor", "location", "activity", "inspectionDate", "result", "needsReview", "alerts", "driveLink", "messageId", "engine"],
+  // owner's yes 2026-12-30: one line a month from the registers, so the month's totals need no formula of the customer's own
+  month: ["month", "invoices", "subtotal", "vat", "total", "duplicatesOut", "claims", "claimsThisPeriod", "openProblems"],
   regClaims: ["claimNo", "period", "contractValue", "toDate", "previous", "thisPeriod", "retentionPct", "retention", "net", "needsReview", "alerts", "driveLink", "messageId", "engine"],
 };
 /** Which register each engine kind fills, and the field keys of that register (the first columns, in order). */
@@ -420,6 +430,7 @@ var AP_I18N = {
       runs: { name: "التشغيلات", headers: ["وقت التشغيل", "طريقة التشغيل", "رسائل عولجت", "ملفات جديدة", "سبق معالجتها (لم تُكرر)", "مسودات", "تنبيهات", "أخطاء التشغيل", "إصدار Autopilot"] },
       regInvoices: { name: "سجل الفواتير", headers: ["رقم الفاتورة", "التاريخ", "البائع", "الرقم الضريبي", "قبل الضريبة", "الضريبة", "الإجمالي", "حقول للمراجعة", "التنبيهات", "الملف في Drive", "معرّف الرسالة", "إصدار المحرك"] },
       regWir: { name: "سجل طلبات الفحص", headers: ["رقم الطلب", "التاريخ", "المشروع", "المقاول", "الموقع", "النشاط", "تاريخ الفحص", "النتيجة", "حقول للمراجعة", "التنبيهات", "الملف في Drive", "معرّف الرسالة", "إصدار المحرك"] },
+      month: { name: "ملخص الشهر", headers: ["الشهر", "عدد الفواتير", "قبل الضريبة", "الضريبة", "الإجمالي", "مكررة لم تُحسب", "عدد المستخلصات", "مستخلصات هذه الفترة", "صفوف فيها تنبيه"] },
       regClaims: { name: "سجل المستخلصات", headers: ["رقم المستخلص", "الفترة", "قيمة العقد", "حتى تاريخه", "السابق", "هذه الفترة", "نسبة المحتجزات", "المحتجزات", "الصافي", "حقول للمراجعة", "التنبيهات", "الملف في Drive", "معرّف الرسالة", "إصدار المحرك"] },
     },
     section: { header: "رأس التقرير", manpower: "القوى العاملة", equipment: "المعدات", work: "الإنجاز اليومي", lines: "بنود الفواتير", file: "الملف", message: "الرسالة" },
@@ -449,6 +460,8 @@ var AP_I18N = {
       hello: "السلام عليكم،", introReport: function (refs) { return "استلمنا " + refs + "، وقبل اعتماده نرجو مراجعة الملاحظات التالية:"; },
       introGeneric: "استلمنا رسالتكم، وقبل اعتماد البيانات نرجو مراجعة الملاحظات التالية:", closing: "نرجو إرسال النسخة المصححة أو تأكيد الأرقام، وشكراً لكم.",
       folderWir: "طلبات فحص", folderClaims: "مستخلصات", tplInvoice: "فاتورة ضريبية", tplWir: "طلب فحص", tplClaim: "مستخلص",
+      printedAs: function (x) { return "الرقم كما كُتب في الملف: " + x; },
+      dupNotCounted: function (a, b, c) { return "مكررة: لم تُحسب مبالغها في مجموع السجل. في الملف: قبل الضريبة " + a + "، الضريبة " + b + "، الإجمالي " + c; },
       folderDaily: "تقارير يومية", folderInvoices: "فواتير", folderOther: "ملفات أخرى", folderNoProject: "عام",
       board: ["آخر تحديث", "ملفات وصلت اليوم", "منها مقروءة سليمة", "منها فيها أخطاء أو تحذيرات", "منها نسخ مكررة (لم تُكتب بياناتها)", "مسودات رد جاهزة اليوم (لم تُرسل)", "كل الملفات منذ البدء", "ما يحتاجك الآن"],
       needsYou: function (n) { return n ? n + " ملف فيه أخطاء: راجع «التنبيهات» والمسودات في Gmail" : "لا شيء: كل ملفات اليوم سليمة"; },
@@ -480,6 +493,7 @@ var AP_I18N = {
       runs: { name: "Runs", headers: ["Run at", "How it ran", "Messages processed", "New files", "Already processed (not repeated)", "Drafts", "Alerts", "Run errors", "Autopilot version"] },
       regInvoices: { name: "Invoice register", headers: ["Invoice no.", "Date", "Seller", "VAT number", "Subtotal", "VAT", "Total", "Fields to review", "Alerts", "File in Drive", "Message ID", "Engine version"] },
       regWir: { name: "Inspection requests", headers: ["Request no.", "Date", "Project", "Contractor", "Location", "Activity", "Inspection date", "Result", "Fields to review", "Alerts", "File in Drive", "Message ID", "Engine version"] },
+      month: { name: "Month summary", headers: ["Month", "Invoices", "Subtotal", "VAT", "Total", "Duplicates left out", "Claims", "Claims this period", "Rows with an alert"] },
       regClaims: { name: "Payment claims", headers: ["Claim no.", "Period", "Contract value", "To date", "Previous", "This period", "Retention %", "Retention", "Net", "Fields to review", "Alerts", "File in Drive", "Message ID", "Engine version"] },
     },
     section: { header: "Report header", manpower: "Manpower", equipment: "Equipment", work: "Daily progress", lines: "Invoice lines", file: "File", message: "Message" },
@@ -509,6 +523,8 @@ var AP_I18N = {
       hello: "Hello,", introReport: function (refs) { return "We received " + refs + ". Before we approve it, please review the following:"; },
       introGeneric: "We received your message. Before we approve the data, please review the following:", closing: "Please send a corrected copy or confirm the figures. Thank you.",
       folderWir: "Inspection requests", folderClaims: "Payment claims", tplInvoice: "Tax invoice", tplWir: "Inspection request", tplClaim: "Payment claim",
+      printedAs: function (x) { return "Number as printed in the file: " + x; },
+      dupNotCounted: function (a, b, c) { return "Duplicate: its amounts are left out of the register total. In the file: subtotal " + a + ", VAT " + b + ", total " + c; },
       folderDaily: "Daily reports", folderInvoices: "Invoices", folderOther: "Other files", folderNoProject: "General",
       board: ["Last updated", "Files received today", "Read clean", "With errors or warnings", "Copies of earlier files (data not written)", "Reply drafts ready today (not sent)", "All files since the start", "What needs you now"],
       needsYou: function (n) { return n ? n + " file(s) with errors: check \"Alerts\" and the drafts in Gmail" : "Nothing: all of today's files are clean"; },
@@ -655,20 +671,58 @@ var AP_MAX_BYTES = 10 * 1024 * 1024;
 
 function apText_(v) { return v == null ? "" : String(v); }
 /** A value Sheets must keep as text (leading zeros, ids, hashes): written with a leading apostrophe. */
+/** The month of a register date («01/12/2026», «2026-12-01», a Date) as «2026-12»; «—» when there is none. */
+function apMonthOf_(v) {
+  if (v instanceof Date) return v.getFullYear() + "-" + ("0" + (v.getMonth() + 1)).slice(-2);
+  var s = apLatinDigits_(String(v || "").replace(/^'/, "")), m;
+  if ((m = /^(\d{4})-(\d{1,2})-\d{1,2}/.exec(s))) return m[1] + "-" + ("0" + m[2]).slice(-2);
+  if ((m = /^\d{1,2}[\/.-](\d{1,2})[\/.-](\d{4})/.exec(s))) return m[2] + "-" + ("0" + m[1]).slice(-2);
+  return "—";
+}
+/**
+ * «ملخص الشهر»: one row a month, newest first, from the invoice and claim registers. A duplicate (its amounts moved into its alert) is counted apart,
+ * not in the totals. «Rows with an alert» counts register rows whose alerts hold more than the printed-number note. Files that could not be read are
+ * not in a register: they stay in «التنبيهات».
+ */
+function apMonthRows_(invRows, claimRows) {
+  var cols = AP_COLS.regInvoices, cc = AP_COLS.regClaims, by = {}, note = AP_T.printedAs("");
+  var real = function (alerts) { return String(alerts || "").split(" | ").filter(function (a) { return a && a.indexOf(note) !== 0; }).length > 0; };
+  var row = function (m) { return by[m] || (by[m] = { invoices: 0, subtotal: 0, vat: 0, total: 0, dup: 0, claims: 0, claimsThis: 0, open: 0 }); };
+  var n = function (v) { return typeof v === "number" ? v : 0; };
+  (invRows || []).forEach(function (r) {
+    var x = row(apMonthOf_(r[cols.indexOf("date")])), total = r[cols.indexOf("total")];
+    if (typeof total === "number") { x.invoices++; x.subtotal += n(r[cols.indexOf("subtotal")]); x.vat += n(r[cols.indexOf("vat")]); x.total += total; } else x.dup++;
+    if (real(r[cols.indexOf("alerts")]) || n(r[cols.indexOf("needsReview")]) > 0) x.open++;
+  });
+  (claimRows || []).forEach(function (r) {
+    var x = row(apMonthOf_(r[cc.indexOf("period")]));
+    x.claims++; x.claimsThis += n(r[cc.indexOf("thisPeriod")]);
+    if (real(r[cc.indexOf("alerts")]) || n(r[cc.indexOf("needsReview")]) > 0) x.open++;
+  });
+  var r2 = function (v) { return Math.round(v * 100) / 100; };
+  return Object.keys(by).sort().reverse().map(function (m) { var x = by[m]; return [m, x.invoices, r2(x.subtotal), r2(x.vat), r2(x.total), x.dup, x.claims, r2(x.claimsThis), x.open]; });
+}
 function apKeep_(v) { return v == null || v === "" ? "" : "'" + String(v); }
+/** Arabic-Indic and Persian digits to Latin, and ٬ ٫ between digits to , . — so the sheet's own search, filter and sort find «١٠٠٣» as 1003. */
+function apLatinDigits_(v) {
+  return String(v).replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); }).replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06f0); })
+    .replace(/(\d)٬(?=\d)/g, "$1,").replace(/(\d)٫(?=\d)/g, "$1.");
+}
 function apNum_(v) { var n = ZDE.num(v); return n == null ? apText_(v) : n; }
 
 /** The keys already in the ledger: "messageId|sha256" (this file in this message) and "sha256" (this file in any message). */
 function apLedger_(inboxRows) {
-  var byMessage = {}, byFile = {};
+  var byMessage = {}, byFile = {}, tplByFile = {};
   for (var i = 0; i < inboxRows.length; i++) {
     var r = inboxRows[i], id = String(r[1] || "").replace(/^'/, ""), sha = String(r[6] || "").replace(/^'/, "");
     if (!id) continue;
     byMessage[id + "|" + sha] = true;
     // the first copy's Drive link, so a repeat points to it instead of filing a second copy
     if (sha && sha !== "-" && !byFile[sha]) byFile[sha] = String(r[11] || "") || true;
+    // and its kind as first read, so the repeat's row names it the same (the local reader alone took an invoice copy for a daily report)
+    if (sha && sha !== "-" && !tplByFile[sha] && r[7]) tplByFile[sha] = String(r[7]);
   }
-  return { byMessage: byMessage, byFile: byFile };
+  return { byMessage: byMessage, byFile: byFile, tplByFile: tplByFile };
 }
 
 /** Reads and checks one attachment. Never throws: unreadable or unsupported files come back as an issue. */
@@ -762,7 +816,8 @@ function apRun(env, cfg) {
       // step 3: a Word file the local reader does not know, or a PDF, goes to the one DASHIO engine (when it is set up); its kinds fill the registers
       var engine = null, engineKind = null;
       if (!sameFile && env.engineRead && apUsesEngine_(a.name, analyzed)) {
-        var tried = env.engineRead(a.name, bytes, function () { var h = []; for (var kind in AP_REGISTERS) h = h.concat(apHistory_(kind, env.readTab(AP_REGISTERS[kind]))); return h.slice(-500); });
+        // the history holds this message's own rows too: the same invoice twice in one email (a PDF and a Word copy, written together after the message) is a duplicate
+        var tried = env.engineRead(a.name, bytes, function () { var h = []; for (var kind in AP_REGISTERS) h = h.concat(apHistory_(kind, env.readTab(AP_REGISTERS[kind]).concat(data[AP_REGISTERS[kind]] || []))); return h.slice(-500); });
         if (tried && tried.answer && tried.answer.read && AP_REGISTERS[tried.answer.kind]) { engine = tried.answer; engineKind = engine.kind; }
         else if (tried && tried.error) analyzed.issues = analyzed.issues.concat([{ severity: "warn", code: "ENGINE_UNAVAILABLE", section: "file", line: null, detail: tried.error }]);
       }
@@ -775,6 +830,8 @@ function apRun(env, cfg) {
       var warnCount = an.issues.length - errCount;
       var status = an.status === "READ" || an.status === "ENGINE" ? (errCount ? AP_T.readErrors : warnCount ? AP_T.readWarnings : AP_T.readClean) : an.status === "SAME_FILE" ? AP_T.duplicate : apIssueText_(an.issues[0]);
       var tplName = { dailyReport: AP_T.tplDaily, invoices: AP_T.tplInvoices, invoice: AP_T.tplInvoice, inspectionRequest: AP_T.tplWir, paymentClaim: AP_T.tplClaim }[an.template] || "";
+      if (sameFile && ledger.tplByFile[sha] !== undefined) tplName = ledger.tplByFile[sha];
+      else if (!sameFile && sha && !(sha in ledger.tplByFile)) ledger.tplByFile[sha] = tplName;
       inbox.push([now, apKeep_(m.id), m.from, m.subject, when, a.name, apKeep_(sha), tplName, status, errCount, warnCount, saved.url, m.link || "", ""]);
       for (var ii = 0; ii < an.issues.length; ii++) {
         var is = an.issues[ii];
@@ -785,8 +842,19 @@ function apRun(env, cfg) {
       if (engine) {
         var regTab = AP_REGISTERS[engineKind];
         if (!data[regTab]) data[regTab] = [];
-        var regRow = apRegisterFields_(regTab).map(function (k) { var v = engine.fields ? engine.fields[k] : null; return v == null ? "" : typeof v === "number" ? v : apKeep_(v); });
-        data[regTab].push(regRow.concat([(engine.document && engine.document.needsReview) || 0, an.issues.map(apIssueText_).join(" | "), saved.url, apKeep_(m.id), engine.engine || ""]));
+        var printed = {};
+        var regRow = apRegisterFields_(regTab).map(function (k) { var v = engine.fields ? engine.fields[k] : null; if (v == null) return ""; if (typeof v === "number") return v; var l = apLatinDigits_(v); if (l !== String(v)) printed[k] = String(v); return apKeep_(l); });
+        var regAlerts = an.issues.map(apIssueText_);
+        // the number as printed stays readable next to it, in the row's alerts
+        var firstKey = apRegisterFields_(regTab)[0];
+        if (printed[firstKey]) regAlerts.push(AP_T.printedAs(printed[firstKey]));
+        // an invoice the register already holds (same number and seller) keeps its row and its alert, but its amounts move into the alert, so a
+        // total of the register's money columns counts that invoice once (owner's yes, 2026-12-26: 459,000 had been summed for 344,000)
+        if (engineKind === "invoice" && (engine.history || []).some(function (h) { return h.code === "DUPLICATE_INVOICE"; })) {
+          var keys = apRegisterFields_(regTab), money = ["subtotal", "vat", "total"].map(function (k) { var i = keys.indexOf(k), v = regRow[i]; regRow[i] = ""; return v === "" ? "—" : String(v).replace(/^'/, ""); });
+          regAlerts.push(AP_T.dupNotCounted(money[0], money[1], money[2]));
+        }
+        data[regTab].push(regRow.concat([(engine.document && engine.document.needsReview) || 0, regAlerts.join(" | "), saved.url, apKeep_(m.id), engine.engine || ""]));
         ledger.byFile[sha] = saved.url || true;
       }
       if (an.status === "READ") {
