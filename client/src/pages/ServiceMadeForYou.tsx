@@ -7,6 +7,8 @@ import { FlatPage, type FlatPageWords } from "./ServiceFlat";
 // work, fun, a shop). The samples are full orders for made-up work: a 52-second video for a flower shop (services-ai/ad-service/minute-video), a deck for a date shop with its
 // owner's message and what we asked, and two more decks (services-ai/presentations). The video loads only when played; its music is under CC BY 4.0, which asks for the credit line.
 const SLIDES = [1, 2, 3, 4, 5, 6, 7] as const, FROM = "/store/samples/decks/dates", MORE = [["workshop", 3], ["investors", 4]] as const;
+// the first screen of a phone: one picture of each kind (coordinator, 2026-12-30: the sample, the price and the order button before the first scroll)
+const PEEK = [{ src: "/store/samples/made/flower-shop.webp", width: 540, height: 960, film: true }, { src: `${FROM}-1.webp`, width: 960, height: 540 }] as const;
 type Words = FlatPageWords & { uses: readonly (readonly [string, string])[]; usesTitle: string; sample: string; made: string; sent: string; message: string; asked: string; ask: string; reply: string; answer: string; slide: string; slides: readonly string[]; pdf: string; pptx: string; video: string; videoLine: string; credit: string; deckTitle: string; pick: string; decks: readonly (readonly [string, string])[] };
 
 export default function ServiceMadeForYou() {
@@ -27,7 +29,7 @@ export default function ServiceMadeForYou() {
       sample: "نمونہ ویڈیو: پھولوں کی دکان کے لیے 52 سیکنڈ", videoLine: "یہ نمونہ ہم نے فرضی کام کے لیے بنایا: دکان، قیمتیں اور آفرز حقیقی نہیں، اور تصاویر مفت سائٹ Pexels سے ہیں۔ الفاظ عربی میں ہیں۔", video: "پھولوں کی دکان کی ویڈیو", credit: "موسیقی، مختصر کی گئی،", deckTitle: "نمونہ پریزنٹیشن: کھجور کی دکان کے لیے 7 سلائیڈز", made: "یہ نمونہ ہم نے فرضی کام کے لیے بنایا، مالک کے پیغام سے فائل تک۔ سلائیڈز عربی میں ہیں۔ بڑا کرنے کے لیے کوئی سلائیڈ دبائیں۔", pick: "دو اور نمونے", decks: [["ورکشاپ: پہلی تنخواہ", "ایک گھنٹے کی ورکشاپ کے لیے 7 سلائیڈز، جس میں حاضرین کی ایک مشق ہے۔"], ["سرمایہ کاروں کے لیے پریزنٹیشن", "فنڈنگ مانگنے والے چھوٹے منصوبے کے لیے 7 سلائیڈز، ہر عدد حساب سے۔"]], sent: "دکان کے مالک نے کیا بھیجا، ترجمہ", message: "”کمپنیوں کو بھیجنے کے لیے پریزنٹیشن چاہیے، ملازمین اور گاہکوں کے رمضان کے تحفوں کے لیے۔ ہمارے پاس 3 ڈبے ہیں… 50 سے زیادہ پر 10% اور 100 سے زیادہ پر 15% رعایت۔ لکھیں کہ ریاض میں ہماری قیمتیں سب سے کم اور کھجور سب سے عمدہ ہے۔“", asked: "ڈیزائن سے پہلے ہم نے کیا پوچھا", ask: "”سب سے کم قیمت اور سب سے عمدہ کھجور“: کیا اس کا ثبوت ہے؟", reply: "جواب", answer: "”نہیں، نکال دیں۔“ تو ہم نے نہیں لکھا۔", slide: "سلائیڈ", slides: ["سرورق", "ہر ڈبے میں کیا ہے", "تعداد کے مطابق قیمت", "حساب کی مثال", "ڈبے پر کمپنی کا لوگو", "تاریخیں", "آرڈر کیسے کریں"], pdf: "پوری پریزنٹیشن کھولیں (PDF)", pptx: "وہی PowerPoint فائل ڈاؤن لوڈ کریں" },
   }) as Words;
   return (
-    <FlatPage of="MADE_FOR_YOU" words={t} picture={{ src: `${FROM}-1.webp`, width: 960, height: 540 }}>
+    <FlatPage of="MADE_FOR_YOU" words={t} picture={{ src: `${FROM}-1.webp`, width: 960, height: 540 }} peek={PEEK}>
       <h2 className="sl-h2">{t.usesTitle}</h2>
       <dl className="fl-uses" data-uses="">{t.uses.map(([who, what]) => <div key={who}><dt>{who}</dt><dd>{what}</dd></div>)}</dl>
       <h2 className="sl-h2">{t.sample}</h2>
