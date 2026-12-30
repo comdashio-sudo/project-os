@@ -10,6 +10,7 @@
 // ready files (SALES_FILE, REPORT_FILE) open here once they have opened in real Excel.
 // 2026-12-30: MADE_FOR_YOU, a video of up to a minute and a presentation of 5 to 7 slides to the buyer's own request (owner: «نزل وانشر اعلان ليصلنا عمل»).
 // The same day: the CV in one language at 49 for everyone, after its last hidden check passed (owner: «خليها ٤٩ ... اجعلها بهذا سعر فقط»). Its price row goes live with this list.
-export const FLAT_OPEN: readonly string[] = ["AI_ADS", "COMPANY_PROFILES", "PRODUCT_PICTURES", "AI_SUPPORT", "AI_APPS", "SMALL_TABLE", "SALES_ANSWER", "SMALL_CLAIM", "MADE_FOR_YOU", "CV_WRITING"];
+// The same day: a month of content for one shop at 319, 799 and 1,179 (owner: «نعم، أضف الباقات»), after its still designs passed quality. Its three rows go live with this list.
+export const FLAT_OPEN: readonly string[] = ["AI_ADS", "COMPANY_PROFILES", "PRODUCT_PICTURES", "AI_SUPPORT", "AI_APPS", "SMALL_TABLE", "SALES_ANSWER", "SMALL_CLAIM", "MADE_FOR_YOU", "CV_WRITING", "MONTHLY_CONTENT"];
 /** Priced but held back inside an open service: the ad on a ready design, until one design can be refilled from a single photo and has been timed; the CV in two languages, until its price is written again (2026-12-30). */
 export const FLAT_HELD: readonly string[] = ["AD_TEMPLATE", "CV_TWO_LANGUAGES"];

@@ -10,11 +10,12 @@ vi.mock("@/components/LanguageToggle", () => ({ LanguageToggle: () => <button ty
 vi.mock("wouter", () => ({ Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a>, useParams: () => ({}), useLocation: () => [state.at, vi.fn()] }));
 vi.mock("@/lib/trpc", () => ({ trpc: { storeCommerce: { storefront: { useQuery: () => ({ data: { items: state.items }, isError: false }) }, lead: { useMutation: () => ({ mutate: state.mutate, isPending: false, isSuccess: state.sent, error: null }) } } } }));
 // as the store will be once the owner opens them all (shared/flatOpen.ts); Services.test.tsx holds the store as it is today
-vi.mock("@shared/flatOpen", () => ({ FLAT_OPEN: ["AI_ADS", "COMPANY_PROFILES", "CV_WRITING", "PRODUCT_PICTURES", "AI_SUPPORT", "AI_APPS", "SMALL_TABLE", "SALES_ANSWER", "SMALL_CLAIM", "MADE_FOR_YOU"], FLAT_HELD: ["AD_TEMPLATE", "CV_TWO_LANGUAGES"] }));
+vi.mock("@shared/flatOpen", () => ({ FLAT_OPEN: ["AI_ADS", "COMPANY_PROFILES", "CV_WRITING", "PRODUCT_PICTURES", "AI_SUPPORT", "AI_APPS", "SMALL_TABLE", "SALES_ANSWER", "SMALL_CLAIM", "MADE_FOR_YOU", "MONTHLY_CONTENT"], FLAT_HELD: ["AD_TEMPLATE", "CV_TWO_LANGUAGES"] }));
 import { AI_SERVICES, LEAD_SERVICES, LEAD_SOON, SAMPLE_PAGE_PATHS } from "@shared/storeServices";
 import ServiceBookingApp, { BOOKING_SAMPLE } from "./ServiceBookingApp";
 import ServiceCv from "./ServiceCv";
 import ServiceMadeForYou from "./ServiceMadeForYou";
+import ServiceMonth from "./ServiceMonth";
 import ServiceOffer from "./ServiceOffer";
 import ServiceProductPictures from "./ServiceProductPictures";
 import ServiceProfile from "./ServiceProfile";
@@ -128,6 +129,22 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
     expect(most).toBeLessThanOrEqual(500);
   });
 
+  it("a month of content: 799 leads with what each week brings, the other two small under it; each is ordered at its own total, once, with the first batch's date and no renewal", () => {
+    state.at = "/services/month-content";
+    const { container } = render(<ServiceMonth />), plain = (text?: string | null) => (text ?? "").replace(/[\u2066-\u2069]/g, "");
+    expect(Array.from(container.querySelectorAll(".sv-top [data-flat] b")).map(price => price.textContent?.replace(/\D/g, ""))).toEqual(["799"]);
+    const top = plain(container.querySelector(".sv-top")?.textContent);
+    for (const part of ["كل أسبوع: فيديوهان وتصميمان", "الدفعة الأولى خلال 3 أيام عمل", "319", "1,179"]) expect(top).toContain(part);
+    expect(form(container).querySelector(".sv-chosen")?.textContent).toContain("8 فيديوهات و8 تصاميم");
+    fireEvent.click(container.querySelectorAll('[data-cta="order-this"]')[2]);
+    const chosen = plain(form(container).querySelector(".sv-chosen")?.textContent);
+    for (const part of ["12 فيديو و12 تصميماً وخطة الشهر", "1,179", "شامل الضريبة", "الدفعة الأولى خلال 3 أيام عمل"]) expect(chosen).toContain(part);
+    expect(container.querySelector("[data-honest]")?.textContent).toContain("ولا تجديد تلقائي"); expect(container.querySelector("[data-honest]")?.textContent).toContain("لم ننفذ بعد طلباً لمشترٍ حقيقي");
+    expect(container.querySelector("#sample")?.textContent).toContain("لثلاثة محلات مختلقة"); expect(container.querySelector("video")?.getAttribute("preload")).toBe("none"); expect(container.querySelectorAll(".fl-stills img")).toHaveLength(4);
+    cleanup(); state.at = "/services/video-ad"; const ad = render(<ServiceVideoAd />).container.querySelector('[data-cta="month-content"]');
+    expect(ad?.getAttribute("href")).toBe("/services/month-content"); expect(plain(ad?.textContent)).toContain("799");
+  });
+
   it("the launch price: the same figure at the top, beside the order button and in the form, how many first orders it is for and the price after; no number of places left, and no set of several", () => {
     for (const [Page, at, of, now, first, then] of [[ServiceVideoAd, "/services/video-ad", "AI_ADS", "79", "10", "99"], [ServiceProductPictures, "/services/product-pictures", "PRODUCT_PICTURES", "39", "50", "79"], [ServiceOffer, "/services/invoices-to-table", "SMALL_TABLE", "49", "50", "99"], [ServiceOffer, "/services/sales-analysis", "SALES_ANSWER", "199", "10", "481.85"], [ServiceOffer, "/services/contractor-bill", "SMALL_CLAIM", "149", "10", "299"]] as const) {
       state.at = at; state.items = [];
@@ -234,7 +251,7 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
   });
 
   it("once open, each stands among the services that can be ordered, before those in development, and the other decks stay in development", () => {
-    expect(LEAD_SERVICES.map(lead => lead.id)).toEqual(["ad-videos", "made-for-you", "product-pictures", "small-table", "sales-answer", "small-claim", "documents", "automation", "dashboards", "branch-closing", "presentations", "shop-assistant", "booking-app", "cv"]);
+    expect(LEAD_SERVICES.map(lead => lead.id)).toEqual(["month-content", "ad-videos", "made-for-you", "product-pictures", "small-table", "sales-answer", "small-claim", "documents", "automation", "dashboards", "branch-closing", "presentations", "shop-assistant", "booking-app", "cv"]);
     expect(LEAD_SOON).toEqual([]);
     expect(LEAD_SERVICES.find(lead => lead.id === "presentations")).toMatchObject({ ai: "COMPANY_PROFILES", path: "/services/company-profile" });
     expect(AI_SERVICES.find(item => item.id === "PRESENTATIONS")?.state).toBe("soon");
@@ -242,7 +259,7 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
   });
 
   it("every picture and file on the pages is there, in the three languages, and no Arabic is left on the English pages", () => {
-    for (const [Page, at] of [[ServiceCv, ""], [ServiceProfile, ""], [ServiceVideoAd, ""], [ServiceProductPictures, ""], [ServiceShopAssistant, ""], [ServiceBookingApp, ""], [ServiceOffer, "/services/invoices-to-table"], [ServiceOffer, "/services/sales-analysis"], [ServiceOffer, "/services/contractor-bill"], [ServiceMadeForYou, "/services/made-for-you"]] as const) for (const language of LANGUAGES) {
+    for (const [Page, at] of [[ServiceCv, ""], [ServiceProfile, ""], [ServiceVideoAd, ""], [ServiceProductPictures, ""], [ServiceShopAssistant, ""], [ServiceBookingApp, ""], [ServiceOffer, "/services/invoices-to-table"], [ServiceOffer, "/services/sales-analysis"], [ServiceOffer, "/services/contractor-bill"], [ServiceMadeForYou, "/services/made-for-you"], [ServiceMonth, "/services/month-content"]] as const) for (const language of LANGUAGES) {
       state.language = language; state.at = at;
       const { container } = render(<Page />);
       for (const tab of [0, 1]) {

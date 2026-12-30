@@ -5,7 +5,7 @@ const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_C
 for (const [w, h, mobile] of [[360, 780, true], [1440, 900, false]]) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, isMobile: mobile, hasTouch: mobile, deviceScaleFactor: mobile ? 1.5 : 1, locale: "ar-SA", reducedMotion: "reduce" });
   const page = await ctx.newPage();
-  for (const [n, p] of [["home", "/products"], ["made", "/services/made-for-you"], ["cv", "/services/cv"], ["services", "/services"], ["ai", "/services/ai"], ["front", "/"]]) try {
+  for (const [n, p] of [["home", "/products"], ["made", "/services/made-for-you"], ["month", "/services/month-content"], ["cv", "/services/cv"], ["services", "/services"], ["ai", "/services/ai"], ["front", "/"]]) try {
     await page.goto(`${process.env.BASE_URL}${p}`, { waitUntil: "domcontentloaded" }); await page.waitForLoadState("networkidle").catch(() => {}); await page.waitForTimeout(600);
     await page.screenshot({ path: path.join(OUT, `u-${n}-top-${w}.png`) });
     await page.addStyleTag({ content: ".sl-top,.sl-mbar{position:static!important}" }); await page.locator("img").evaluateAll(all => all.forEach(i => { i.loading = "eager"; })); await page.waitForTimeout(700);

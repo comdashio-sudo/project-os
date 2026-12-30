@@ -86,5 +86,9 @@
 .fl-peek span[data-wide]{flex-grow:3}
 .fl-peek img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 40%}
 .fl-peek [data-film]::after{content:"";position:absolute;inset:0;margin:auto;width:34px;height:34px;border-radius:50%;background:rgb(6 16 30 / .72) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 34'%3E%3Cpath d='M14 11l10 6-10 6z' fill='%23fff'/%3E%3C/svg%3E") center/100% no-repeat}
-@media (max-width:999px){.fl-hero[data-peek] .sv-crumbs{display:none}.fl-hero[data-peek] .sv-top{margin-top:12px}.fl-hero[data-peek=MADE_FOR_YOU] .sv-top-name{display:none}}
+@media (max-width:999px){.fl-hero[data-peek] .sv-crumbs{display:none}.fl-hero[data-peek] .sv-top{margin-top:12px}.fl-hero:is([data-peek=MADE_FOR_YOU],[data-peek=MONTHLY_CONTENT]) .sv-top-name{display:none}}
 @media (min-width:1000px){.fl-peek{display:none}}
+/* the month's still designs, two beside each other on a phone (ServiceMonth.tsx) */
+.fl-stills{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media (min-width:760px){.fl-stills{grid-template-columns:repeat(4,minmax(0,1fr))}.fl-uses[data-goes]{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.fl-film .fl-tabs{margin-bottom:16px}

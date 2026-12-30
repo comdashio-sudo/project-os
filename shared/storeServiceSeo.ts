@@ -61,6 +61,10 @@ export const SERVICE_PAGE_SEO: Readonly<Record<string, SeoEntry>> = {
     { ar: "تطبيقك توقف بعد النشر أو مع أول موظف؟ شاهد أربع شكاوى قبل الإصلاح وبعده. نصلحه، وننشره على استضافتك، وننقل بياناتك ونطابقها.", en: "Your app stopped once published, or with the first employee? See four complaints before and after. We fix it, publish it on your hosting and move your data.", ur: "ایپ شائع ہوتے ہی یا پہلے ملازم کے ساتھ رک گئی؟ چار شکایات مرمت سے پہلے اور بعد دیکھیں۔ ہم ٹھیک کرتے، آپ کی ہوسٹنگ پر شائع کرتے اور ڈیٹا منتقل کرتے ہیں۔" },
   ),
   // the pages of the services at one price, ready before they open (flatOpen.ts); a closed one is not drawn, so its words are not read
+  "/services/month-content": e(
+    { ar: "محتوى شهر كامل لمحلك: فيديوهات وتصاميم | DASHIO", en: "A month of videos and designs for your shop | DASHIO", ur: "دکان کے لیے مہینے بھر کی ویڈیوز اور ڈیزائن | DASHIO" },
+    { ar: "ترسل صور منتجاتك من جوالك وأسعارها، وتستلم كل أسبوع فيديوهات وتصاميم جاهزة للنشر بشكل واحد لمحلك. تدفع لكل شهر وحده، بلا تجديد تلقائي.", en: "Send phone photos of your products and their prices, and get videos and designs ready to post every week, in one look. Paid month by month, no renewal.", ur: "پروڈکٹس کی موبائل تصاویر اور قیمتیں بھیجیں، اور ہر ہفتے ایک ہی انداز میں پوسٹ کے لیے تیار ویڈیوز اور ڈیزائن لیں۔ ہر مہینے کی الگ ادائیگی، خودکار تجدید نہیں۔" },
+  ),
   "/services/made-for-you": e(
     { ar: "فيديو حتى دقيقة أو عرض تقديمي حسب الطلب | DASHIO", en: "A video up to a minute or a presentation to order | DASHIO", ur: "فرمائش پر ایک منٹ کی ویڈیو یا پریزنٹیشن | DASHIO" },
     { ar: "لمدرسة أو جامعة أو عمل أو محل أو مناسبة: تكتب لمن هو وماذا يقول ومتى تحتاجه، وتستلم فيديو حتى دقيقة أو عرضاً من 5 إلى 7 شرائح تعدّله بنفسك.", en: "For a school, university, work, a shop or an occasion: tell us who it is for, what it says and when, and get a video up to a minute or 5 to 7 slides.", ur: "اسکول، یونیورسٹی، کام، دکان یا تقریب کے لیے: بتائیں کس کے لیے، کیا کہنا ہے اور کب، اور ایک منٹ تک کی ویڈیو یا 5 سے 7 سلائیڈز لیں۔" },
