@@ -322,7 +322,7 @@ export function StaffBlock({ rows }: { rows: readonly Row[] }) {
       <h2 id="sf-staff-title" className="sl-h2">{t.staff[0]}</h2>
       <p className="sl-h2-line">{t.staff[1]}</p>
       <ul>{STAFF_LEADS.map(lead => {
-        const flat = flatsNow(lead.ai, rows)[0], launch = flat ? launchOf(flat.id, rows) : null, prices = (lead.from ?? []).map(id => { const halalas = serviceHalalas(serviceById(id)!, rows); return halalas + storeVat(halalas); });
+        const flat = flatsNow(lead.ai, rows)[0], launch = flat ? launchOf(flat.id, rows) : null, prices = (lead.from ?? []).map(id => { const halalas = serviceHalalas(serviceById(id)!, rows as Parameters<typeof serviceHalalas>[1]); return halalas + storeVat(halalas); });
         const total = storeMoney(flat ? totalNow(flat, rows) : Math.min(...prices), language), many = prices.length > 1;
         return <li key={lead.id}><Link href={lead.path} data-staff={lead.id} data-cta={`staff-${lead.id}`}>
           <b>{lead.name[language]}</b><span>{lead.line[language]}{lead.id === "automation" ? ` ${t.staff[2]}` : ""}</span>

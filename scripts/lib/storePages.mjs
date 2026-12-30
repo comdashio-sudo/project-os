@@ -255,10 +255,12 @@ export function withSeoHead(html, head) {
   return html.replace(/[ \t]*<title>[^<]*<\/title>/, head.replace(/\$/g, "$$$$"));
 }
 
-/** sitemap.xml: every store page in its three languages, each with its language siblings; `alone` are pages with one address (the free CV). */
-export function sitemapXml(paths, languages, pageUrl, alone = []) {
-  const entry = path => languages.map(language => `  <url>\n    <loc>${attr(pageUrl(path, language))}</loc>\n${languages.map(other => `    <xhtml:link rel="alternate" hreflang="${other}" href="${attr(pageUrl(path, other))}" />`).join("\n")}\n    <xhtml:link rel="alternate" hreflang="x-default" href="${attr(pageUrl(path, "ar"))}" />\n  </url>`).join("\n");
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${[...paths.map(entry), ...alone.map(path => `  <url>\n    <loc>${attr(pageUrl(path, "ar"))}</loc>\n  </url>`)].join("\n")}\n</urlset>\n`;
+/** sitemap.xml: every store page in its three languages, each with its language siblings; `alone` are pages with one address (the free CV). `changed` holds the day a page's
+ *  own words or pictures last really changed (shared/storeSeo.ts); a page without one says no date. */
+export function sitemapXml(paths, languages, pageUrl, alone = [], changed = {}) {
+  const day = path => (changed[path] ? `\n    <lastmod>${changed[path]}</lastmod>` : "");
+  const entry = path => languages.map(language => `  <url>\n    <loc>${attr(pageUrl(path, language))}</loc>${day(path)}\n${languages.map(other => `    <xhtml:link rel="alternate" hreflang="${other}" href="${attr(pageUrl(path, other))}" />`).join("\n")}\n    <xhtml:link rel="alternate" hreflang="x-default" href="${attr(pageUrl(path, "ar"))}" />\n  </url>`).join("\n");
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${[...paths.map(entry), ...alone.map(path => `  <url>\n    <loc>${attr(pageUrl(path, "ar"))}</loc>${day(path)}\n  </url>`)].join("\n")}\n</urlset>\n`;
 }
 
 /** The free CV page (client/public/free/cv, owner 2026-12-27) is a small page of its own, not the app. It is written with the paid CV service closed; the build names that
