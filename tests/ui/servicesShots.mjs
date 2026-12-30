@@ -146,7 +146,7 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
       if (faults.length) fail(at(name), `the sample: ${faults[0]}`);
       await tried.close();
     }
-    const orders = page.locator("[data-cta=order-this]"); await (name === "video-ad" ? orders.first() : orders.last()).click(); // three videos stand under the one await page.waitForTimeout(500);
+    const orders = page.locator("[data-cta=order-this]"); await (name === "video-ad" ? orders.first() : orders.last()).click(); await page.waitForTimeout(500);
     const [head, bar] = await page.evaluate(() => [document.querySelector("#order h2").getBoundingClientRect().top, document.querySelector(".sl-top").getBoundingClientRect().bottom].map(Math.round));
     if (head < bar) fail(at(name), `the form's title is under the top bar: ${head} above ${bar}`);
     const said = await page.locator("[data-order=form] .sv-chosen").innerText();
