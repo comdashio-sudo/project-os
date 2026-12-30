@@ -8,6 +8,8 @@
 // check passed and the owner's yes to its price.
 // 2026-12-28 («أوافق على اعتماد الأسعار التسعة»): the small services of the launch (OFFER_SERVICES): the 30-row table, the sales analysis and the 30-item claim check. The two
 // ready files (SALES_FILE, REPORT_FILE) open here once they have opened in real Excel.
-export const FLAT_OPEN: readonly string[] = ["AI_ADS", "PRODUCT_PICTURES", "AI_SUPPORT", "AI_APPS", "SMALL_TABLE", "SALES_ANSWER", "SMALL_CLAIM"];
+// 2026-12-28: the company profile, after it won two hidden comparisons (two judges of three in each), quality passed the last file, and the owner's yes («اوافق على بيع الملف التعريفي
+// بالسعر المقترح»: 344, VAT included). Its price row (drizzle/0094) goes into the live database before this list is released with it.
+export const FLAT_OPEN: readonly string[] = ["AI_ADS", "COMPANY_PROFILES", "PRODUCT_PICTURES", "AI_SUPPORT", "AI_APPS", "SMALL_TABLE", "SALES_ANSWER", "SMALL_CLAIM"];
 /** Priced but held back inside an open service: the ad on a ready design, until one design can be refilled from a single photo and has been timed (2026-12-30). */
 export const FLAT_HELD: readonly string[] = ["AD_TEMPLATE"];
