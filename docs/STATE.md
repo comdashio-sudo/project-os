@@ -23,7 +23,7 @@
 
 - /services/ai-agent (SHOP_REPLY_AGENT, 199 for the first 10 paid orders, then 349), /services/presentations (DECK_FROM_FILES, 344) and /services/ai-reading (AI_READABLE_SITE, 199 for the first 10, then 349); all with VAT, 3 working days. Owner, 2026-12-30: «نعم، أضف الثلاثة». Rows: 0096.
 - `shared/flatOpen.ts` opens them; taking an id out of that list closes its page to orders again.
-- The agent runs in the buyer's own Gemini or Claude account, and its page says so. The website page promises no rank and no mention by an AI.
+- The agent is prepared for the buyer's own Gemini or Claude account. It has not been tried inside one yet: the page, the team page and the search text say so, and that we check it with the buyer at delivery (2026-12-31). The website page promises no rank and no mention by an AI.
 
 ## Store: selling fixes and the menu page (2026-12-30; services thread) — `WRITTEN`
 
