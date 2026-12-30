@@ -192,6 +192,7 @@ export const projectErrorMessages = {
   PROJECT_OS_SERVICE_PAYMENTS_OFF: { ar: "دفع الخدمات من المتجر غير مفعّل بعد.", en: "Paying for services in the store is not switched on yet.", ur: "اسٹور میں خدمات کی ادائیگی ابھی فعال نہیں۔" },
   PROJECT_OS_SERVICE_SCOPE_REQUIRED: { ar: "اكتب نطاق العمل المتفق عليه (10 أحرف على الأقل).", en: "Write the agreed scope of work (at least 10 characters).", ur: "طے شدہ کام کا دائرہ لکھیں (کم از کم 10 حروف)۔" },
   PROJECT_OS_SERVICE_SPEED_INVALID: { ar: "اختر سرعة التنفيذ: عادي أو مستعجل.", en: "Choose the speed: normal or urgent.", ur: "رفتار منتخب کریں: عام یا فوری۔" },
+  PROJECT_OS_SERVICE_LAUNCH_ENDED: { ar: "انتهت أماكن هذا العرض، فلم يعد يُطلب.", en: "This offer's places are taken, so it can no longer be ordered.", ur: "اس پیشکش کی جگہیں پوری ہو چکی ہیں، اس لیے اب اسے آرڈر نہیں کیا جا سکتا۔" },
   PROJECT_OS_SERVICE_NO_URGENT: { ar: "هذه الخدمة بسعر واحد وسرعة واحدة، فلا تُطلب مستعجلة.", en: "This service has one price and one speed, so it cannot be ordered urgent.", ur: "اس سروس کی ایک ہی قیمت اور ایک ہی رفتار ہے، اس لیے اسے فوری آرڈر نہیں کیا جا سکتا۔" },
   PROJECT_OS_SERVICE_DELIVERY_DATE_INVALID: { ar: "موعد التسليم يجب أن يكون اليوم أو بعده.", en: "The delivery date must be today or later.", ur: "ترسیل کی تاریخ آج یا اس کے بعد ہونی چاہیے۔" },
   PROJECT_OS_SERVICE_NOT_FOUND: { ar: "هذه ليست خدمة في المتجر.", en: "This is not a service in the store.", ur: "یہ اسٹور میں کوئی خدمت نہیں۔" },
