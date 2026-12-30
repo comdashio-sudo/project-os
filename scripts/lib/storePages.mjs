@@ -153,6 +153,7 @@ export const DRAWN_PAGES = [
     { of: "AI_APPS", path: "/services/booking-app", page: "src/pages/ServiceBookingApp.tsx", file: "store-pages/_services-booking-app.html" },
     { of: "CV_WRITING", path: "/services/cv", page: "src/pages/ServiceCv.tsx", file: "store-pages/_services-cv.html" },
     { of: "MONTHLY_CONTENT", path: "/services/month-content", page: "src/pages/ServiceMonth.tsx", file: "store-pages/_services-month-content.html" },
+    { of: "MOTION_VIDEO", path: "/services/motion-video", page: "src/pages/ServiceMotion.tsx", file: "store-pages/_services-motion-video.html" },
     { of: "MADE_FOR_YOU", path: "/services/made-for-you", page: "src/pages/ServiceMadeForYou.tsx", file: "store-pages/_services-made-for-you.html" },
     { of: "MENU_DESIGN", path: "/services/menu", page: "src/pages/ServiceMenu.tsx", file: "store-pages/_services-menu.html" },
     { of: "SMALL_TABLE", path: "/services/invoices-to-table", page: "src/pages/ServiceOffer.tsx", file: "store-pages/_services-invoices-to-table.html" },

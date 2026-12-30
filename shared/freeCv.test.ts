@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { createContext, runInContext } from "node:vm";
 import { describe, expect, it } from "vitest";
 import { FREE_CV, freeCvHtml, sitemapXml } from "../scripts/lib/storePages.mjs";
+import { FLAT_PRICES } from "./storeServices";
 
 const dir = "client/public/free/cv", read = (file: string) => readFileSync(`${dir}/${file}`, "utf8");
 type Pair = [string, string];
@@ -92,6 +93,10 @@ describe("the free CV: the page", () => {
   it("names the paid CV service only when the build opens it", () => {
     const html = read("index.html"); expect(html).toContain('data-cv-service="closed"'); expect(freeCvHtml(html, false)).toBe(html); expect(freeCvHtml(html, true)).toContain('data-cv-service="open"');
     expect(() => freeCvHtml("<html>", true)).toThrow(); expect(read("app.js")).toContain("getAttribute('data-cv-service') === 'open'"); expect(read("app.js")).toContain("utm_source=free-tool&utm_campaign=cv");
+    // once under the title and once after the download, at the price the CV page asks (coordinator, 2026-12-31)
+    const price = String(FLAT_PRICES.find(item => item.id === "CV_ONE_LANGUAGE")!.totalHalalas / 100), said = [...read("app.js").matchAll(/paidQ: '([^']+)'/g)].map(match => match[1]);
+    expect(said).toHaveLength(2); for (const line of [...said, /data-t="paidQ">([^<]+)</.exec(html)![1]]) expect(line.match(/\d+/g)).toEqual([price]);
+    expect(html).toContain('id="paid-top"'); expect(read("cv.css")).toContain("html:not([data-cv-service=open]) .paid{display:none}"); expect(read("app.js").match(/paidTo\(\)/g)!.length).toBe(3);
   });
 
   it("labels a job's first date «من» and the store's link «من متجر داشيو», one name each (seen live 2026-12-28: one name twice, the second label won)", () => {
