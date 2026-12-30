@@ -49,7 +49,7 @@ describe("the done-for-you services (owner, 2026-12-24)", () => {
     // the three at one price open by shared/flatOpen.ts alone, each by itself, after the owner's final yes
     const flat = (id: string) => (FLAT_OPEN.includes(id) ? "open" : "soon"), flats = FLAT_PAGES.map(page => page.of as string);
     expect(FLAT_OPEN.filter(id => !flats.includes(id))).toEqual([]);
-    expect(Object.fromEntries(AI_SERVICES.map(item => [item.id, item.state]))).toEqual({ AI_EMPLOYEE: "open", AI_DOCUMENTS: "open", AI_APPS: FLAT_OPEN.includes("AI_APPS") ? "open" : "quote", AI_APP_REPAIR: "quote", AI_SITE_TEST: "quote", BRANCH_CLOSING: "open", AI_ADS: flat("AI_ADS"), COMPANY_PROFILES: flat("COMPANY_PROFILES"), PRESENTATIONS: "soon", PRODUCT_PICTURES: flat("PRODUCT_PICTURES"), MADE_FOR_YOU: flat("MADE_FOR_YOU"), MENU_DESIGN: flat("MENU_DESIGN"), MONTHLY_CONTENT: flat("MONTHLY_CONTENT"), CV_WRITING: flat("CV_WRITING"), AI_SUPPORT: flat("AI_SUPPORT"), AI_VISIBILITY: "soon" });
+    expect(Object.fromEntries(AI_SERVICES.map(item => [item.id, item.state]))).toEqual({ AI_EMPLOYEE: "open", AI_DOCUMENTS: "open", AI_APPS: FLAT_OPEN.includes("AI_APPS") ? "open" : "quote", AI_APP_REPAIR: "quote", AI_SITE_TEST: "quote", BRANCH_CLOSING: "open", AI_ADS: flat("AI_ADS"), COMPANY_PROFILES: flat("COMPANY_PROFILES"), PRESENTATIONS: flat("PRESENTATIONS"), PRODUCT_PICTURES: flat("PRODUCT_PICTURES"), MADE_FOR_YOU: flat("MADE_FOR_YOU"), MENU_DESIGN: flat("MENU_DESIGN"), MONTHLY_CONTENT: flat("MONTHLY_CONTENT"), CV_WRITING: flat("CV_WRITING"), AI_SUPPORT: flat("AI_SUPPORT"), AI_REPLIES: flat("AI_REPLIES"), AI_VISIBILITY: flat("AI_VISIBILITY") });
     expect(Object.keys(AI_PAGES).sort()).toEqual(AI_SERVICES.map(item => item.id).sort());
     for (const item of AI_SERVICES) {
       const page = AI_PAGES[item.id];
@@ -66,9 +66,9 @@ describe("the done-for-you services (owner, 2026-12-24)", () => {
   });
 
   it("the video ad, the company profile and the CV cost what the owner approved with the VAT in it, and nothing adds to it (2026-12-26: 99, 249, 344, 79 and 129)", () => {
-    expect(FLAT_PRICES.map(item => [item.id, item.of, item.totalHalalas, item.days])).toEqual([["AD_TEMPLATE", "AI_ADS", 4900, 1], ["VIDEO_AD_ONE", "AI_ADS", 9900, 2], ["VIDEO_AD_THREE", "AI_ADS", 24900, 3], ["COMPANY_PROFILE", "COMPANY_PROFILES", 34400, 4], ["CV_ONE_LANGUAGE", "CV_WRITING", 4900, 2], ["CV_TWO_LANGUAGES", "CV_WRITING", 12900, 2], ["PRODUCT_PICTURE_ONE", "PRODUCT_PICTURES", 7900, 2], ["PRODUCT_PICTURES_FOUR", "PRODUCT_PICTURES", 24900, 3], ["SHOP_ASSISTANT", "AI_SUPPORT", 128685, 5], ["SHOP_ASSISTANT_URGENT", "AI_SUPPORT", 153985, 3], ["BOOKING_APP", "AI_APPS", 256335, 10], ["VIDEO_MINUTE", "MADE_FOR_YOU", 19900, 2], ["DECK_SMALL", "MADE_FOR_YOU", 7900, 2], ["MENU_TWO_SIDES", "MENU_DESIGN", 9900, 2], ["BROCHURE_THREE_FOLD", "MADE_FOR_YOU", 14900, 2], ["POSTS_THREE", "MADE_FOR_YOU", 7900, 2], ["VIDEO_LUXURY", "MADE_FOR_YOU", 900, 2], ["MONTHLY_VIDEOS_GROWTH", "MONTHLY_CONTENT", 79900, 3], ["MONTHLY_VIDEOS_START", "MONTHLY_CONTENT", 31900, 3], ["MONTHLY_VIDEOS_PRO", "MONTHLY_CONTENT", 117900, 3], ["INVOICES_TO_EXCEL_30", "SMALL_TABLE", 9900, 2], ["SALES_FILE_ANALYSIS", "SALES_ANSWER", 48185, 3], ["CLAIM_REVIEW_SMALL", "SMALL_CLAIM", 29900, 3], ["READY_SALES_DASHBOARD", "SALES_FILE", 9900, 1], ["READY_REPORT_TEMPLATE", "REPORT_FILE", 7900, 1]]);
+    expect(FLAT_PRICES.map(item => [item.id, item.of, item.totalHalalas, item.days])).toEqual([["AD_TEMPLATE", "AI_ADS", 4900, 1], ["VIDEO_AD_ONE", "AI_ADS", 9900, 2], ["VIDEO_AD_THREE", "AI_ADS", 24900, 3], ["COMPANY_PROFILE", "COMPANY_PROFILES", 34400, 4], ["DECK_FROM_FILES", "PRESENTATIONS", 34400, 3], ["CV_ONE_LANGUAGE", "CV_WRITING", 4900, 2], ["CV_TWO_LANGUAGES", "CV_WRITING", 12900, 2], ["PRODUCT_PICTURE_ONE", "PRODUCT_PICTURES", 7900, 2], ["PRODUCT_PICTURES_FOUR", "PRODUCT_PICTURES", 24900, 3], ["SHOP_ASSISTANT", "AI_SUPPORT", 128685, 5], ["SHOP_ASSISTANT_URGENT", "AI_SUPPORT", 153985, 3], ["SHOP_REPLY_AGENT", "AI_REPLIES", 34900, 3], ["AI_READABLE_SITE", "AI_VISIBILITY", 34900, 3], ["BOOKING_APP", "AI_APPS", 256335, 10], ["VIDEO_MINUTE", "MADE_FOR_YOU", 19900, 2], ["DECK_SMALL", "MADE_FOR_YOU", 7900, 2], ["MENU_TWO_SIDES", "MENU_DESIGN", 9900, 2], ["BROCHURE_THREE_FOLD", "MADE_FOR_YOU", 14900, 2], ["POSTS_THREE", "MADE_FOR_YOU", 7900, 2], ["VIDEO_LUXURY", "MADE_FOR_YOU", 900, 2], ["MONTHLY_VIDEOS_GROWTH", "MONTHLY_CONTENT", 79900, 3], ["MONTHLY_VIDEOS_START", "MONTHLY_CONTENT", 31900, 3], ["MONTHLY_VIDEOS_PRO", "MONTHLY_CONTENT", 117900, 3], ["INVOICES_TO_EXCEL_30", "SMALL_TABLE", 9900, 2], ["SALES_FILE_ANALYSIS", "SALES_ANSWER", 48185, 3], ["CLAIM_REVIEW_SMALL", "SMALL_CLAIM", 29900, 3], ["READY_SALES_DASHBOARD", "SALES_FILE", 9900, 1], ["READY_REPORT_TEMPLATE", "REPORT_FILE", 7900, 1]]);
     // the part before the VAT and the VAT on it make the total to the halala
-    expect(FLAT_PRICES.map(flatBefore)).toEqual([4261, 8609, 21652, 29913, 4261, 11217, 6870, 21652, 111900, 133900, 222900, 17304, 6870, 8609, 12957, 6870, 783, 69478, 27739, 102522, 8609, 41900, 26000, 8609, 6870]);
+    expect(FLAT_PRICES.map(flatBefore)).toEqual([4261, 8609, 21652, 29913, 29913, 4261, 11217, 6870, 21652, 111900, 133900, 30348, 30348, 222900, 17304, 6870, 8609, 12957, 6870, 783, 69478, 27739, 102522, 8609, 41900, 26000, 8609, 6870]);
     for (const item of FLAT_PRICES) {
       expect(Math.abs(item.totalHalalas - flatBefore(item) * 1.15)).toBeLessThan(1);
       expect(serviceById(item.id)).toBeNull();
@@ -79,11 +79,11 @@ describe("the done-for-you services (owner, 2026-12-24)", () => {
   // owner, 2026-12-28 20:54 «أوافق على اعتماد الأسعار التسعة»: a change here is his word
   it("the launch offers: each at its approved launch total for its first paid orders, then its own price", () => {
     expect(LAUNCH_OFFERS.map(offer => [offer.id, offer.launchHalalas / 100, offer.first])).toEqual([["AD_TEMPLATE", 29, 50], ["VIDEO_AD_ONE", 79, 10], ["PRODUCT_PICTURE_ONE", 39, 50], ["INVOICES_TO_EXCEL_30", 49, 50], ["READY_SALES_DASHBOARD", 49, 200], ["READY_REPORT_TEMPLATE", 39, 200], ["SALES_FILE_ANALYSIS", 199, 10], ["APPS_SCRIPT_TASK", 199, 10], ["CLAIM_REVIEW_SMALL", 149, 10],
-      ["VIDEO_MINUTE", 99, 10], ["DECK_SMALL", 49, 10]]); // the last two: 2026-12-30
+      ["VIDEO_MINUTE", 99, 10], ["DECK_SMALL", 49, 10], ["SHOP_REPLY_AGENT", 199, 10], ["AI_READABLE_SITE", 199, 10]]); // the last four: 2026-12-30
     // the one-task automation is a service of the table above, not one at one price: 419 before VAT after its launch
     for (const offer of LAUNCH_OFFERS) expect(offer.launchHalalas, offer.id).toBeLessThan(FLAT_PRICES.find(item => item.id === offer.id)?.totalHalalas ?? 48185);
     // open is only what a buyer can order today: the ready ad, the two ready files and the one-task automation wait
-    expect(LAUNCH_OPEN.filter(id => flatById(id)).sort()).toEqual(["CLAIM_REVIEW_SMALL", "DECK_SMALL", "INVOICES_TO_EXCEL_30", "PRODUCT_PICTURE_ONE", "SALES_FILE_ANALYSIS", "VIDEO_AD_ONE", "VIDEO_MINUTE"]);
+    expect(LAUNCH_OPEN.filter(id => flatById(id)).sort()).toEqual([...(FLAT_OPEN.includes("AI_VISIBILITY") ? ["AI_READABLE_SITE"] : []), "CLAIM_REVIEW_SMALL", "DECK_SMALL", "INVOICES_TO_EXCEL_30", "PRODUCT_PICTURE_ONE", "SALES_FILE_ANALYSIS", ...(FLAT_OPEN.includes("AI_REPLIES") ? ["SHOP_REPLY_AGENT"] : []), "VIDEO_AD_ONE", "VIDEO_MINUTE"]);
     for (const id of ["AD_TEMPLATE", "READY_SALES_DASHBOARD", "READY_REPORT_TEMPLATE", "APPS_SCRIPT_TASK"]) expect(LAUNCH_OPEN, id).not.toContain(id);
     // the CV in two languages has no price now (flatOpen.ts)
     for (const id of ["CV_TWO_LANGUAGES"]) expect(flatById(id), id).toBeNull();
@@ -153,7 +153,7 @@ describe("the done-for-you services (owner, 2026-12-24)", () => {
     }
     // the first group holds only what can be ordered now, none of it under its final check; the other holds only what is in development
     for (const lead of LEAD_SERVICES) { expect(lead.from?.length || flatsOf(lead.ai).length, lead.id).toBeTruthy(); for (const id of lead.from ?? []) expect(UNDER_CHECK, id).not.toContain(id); }
-    expect(LEAD_SERVICES.map(lead => lead.id)).toEqual(["month-content", "ad-videos", "made-for-you", "menu", "product-pictures", "small-table", "sales-answer", "small-claim", "documents", "automation", "dashboards", "branch-closing", "presentations", "shop-assistant", "booking-app", "cv"]); // what can be ordered now (owner, 2026-12-27), the 99 SAR video ad first as the lead offer until Jan 4 (Cash-In First, 2026-12-26; critic, 2026-12-28)
+    expect(LEAD_SERVICES.map(lead => lead.id)).toEqual(["cv", "month-content", "ad-videos", "made-for-you", "menu", ...(FLAT_OPEN.includes("PRESENTATIONS") ? ["deck-from-files"] : []), ...(FLAT_OPEN.includes("AI_REPLIES") ? ["ai-agent"] : []), ...(FLAT_OPEN.includes("AI_VISIBILITY") ? ["ai-reading"] : []), "product-pictures", "small-table", "documents", "sales-answer", "branch-closing", "automation", "small-claim", "dashboards", "presentations", "shop-assistant", "booking-app"]); // what can be ordered now (owner, 2026-12-27), the 99 SAR video ad first as the lead offer until Jan 4 (Cash-In First, 2026-12-26; critic, 2026-12-28)
     for (const lead of LEAD_SOON) { expect(lead.from, lead.id).toBeUndefined(); expect(AI_SERVICES.find(item => item.id === lead.ai)?.state, lead.id).toBe("soon"); }
     expect(SERVICE_GROUPS.map(item => item.id)).toEqual(["automation", "data", "dashboards", "ai", "planning", "cost", "real-estate"]);
   });
@@ -185,20 +185,20 @@ describe("the done-for-you services (owner, 2026-12-24)", () => {
     }
     expect(words(SERVICE_PAGE_SEO).join(" ")).not.toMatch(/ضمان|guarantee|best|الأفضل/i);
     // a service at one price says it (sales thread's search texts, 2026-12-30): every figure over 20 is a total of the list, or a launch price with its limit (0091 and 0094)
-    const listed: Record<string, readonly string[]> = { "/services": ["CV_ONE_LANGUAGE", "MONTHLY_VIDEOS_START", "COMPANY_PROFILE"], "/services/cv": ["CV_ONE_LANGUAGE"], "/services/made-for-you": ["VIDEO_MINUTE", "DECK_SMALL"], "/services/menu": ["MENU_TWO_SIDES"], "/services/month-content": ["MONTHLY_VIDEOS_START"], "/services/video-ad": ["VIDEO_AD_ONE"], "/services/product-pictures": ["PRODUCT_PICTURE_ONE"], "/services/company-profile": ["COMPANY_PROFILE"] };
-    const launch: Record<string, readonly string[]> = { "/services/made-for-you": ["99", "49", "10", "30", "60"], "/services/menu": ["30"], "/services/video-ad": ["79", "10", "13", "15"], "/services/product-pictures": ["39", "50"] };
+    const listed: Record<string, readonly string[]> = { "/services": ["CV_ONE_LANGUAGE", "MONTHLY_VIDEOS_START", "COMPANY_PROFILE"], "/services/cv": ["CV_ONE_LANGUAGE"], "/services/made-for-you": ["VIDEO_MINUTE", "DECK_SMALL"], "/services/menu": ["MENU_TWO_SIDES"], "/services/ai-agent": ["SHOP_REPLY_AGENT"], "/services/ai-reading": ["AI_READABLE_SITE"], "/services/presentations": ["DECK_FROM_FILES"], "/services/month-content": ["MONTHLY_VIDEOS_START"], "/services/video-ad": ["VIDEO_AD_ONE"], "/services/product-pictures": ["PRODUCT_PICTURE_ONE"], "/services/company-profile": ["COMPANY_PROFILE"] };
+    const launch: Record<string, readonly string[]> = { "/services/made-for-you": ["99", "49", "10", "30", "60"], "/services/menu": ["30"], "/services/presentations": ["15"], "/services/ai-agent": ["199", "10"], "/services/ai-reading": ["199", "10"], "/services/video-ad": ["79", "10", "13", "15"], "/services/product-pictures": ["39", "50"] };
     for (const [path, entry] of Object.entries(SERVICE_PAGE_SEO)) for (const language of SEO_LANGUAGES) {
-      const text = `${entry.title[language]} ${entry.description[language]}`, totals = (listed[path] ?? []).map(id => String(flatById(id)!.totalHalalas / 100));
+      const text = `${entry.title[language]} ${entry.description[language]}`, totals = (listed[path] ?? []).map(id => String(FLAT_PRICES.find(price => price.id === id)!.totalHalalas / 100));
       if (!listed[path]) { expect(text, path).not.toMatch(/\d ?(ريال|ریال|SAR)/); continue; }
       for (const total of totals) expect(text.split(/\D+/), `${path} ${language}`).toContain(total);
       for (const figure of text.match(/\d{2,}/g) ?? []) expect([...totals, ...(launch[path] ?? [])], `${path} ${language}: ${figure}`).toContain(figure);
-      if (launch[path] && path !== "/services/menu") expect(entry.title[language], "a launch price does not stand in a title").not.toMatch(/\d/);
+      if (launch[path] && !["/services/menu", "/services/presentations"].includes(path)) expect(entry.title[language], "a launch price does not stand in a title").not.toMatch(/\d/);
     }
   });
 
   it("writes the days as each language does", () => {
     expect(flatDays({ days: 3, batches: true }, "ar")).toBe("الدفعة الأولى خلال 3 أيام عمل"); expect(flatDays({ days: 3 }, "ar")).toBe("3 أيام عمل");
-    expect([2, 3, 10].map(days => workingDays(days, "ar"))).toEqual(["يوما عمل", "3 أيام عمل", "10 أيام عمل"]);
+    expect([2, 3, 10].map(days => workingDays(days, "ar"))).toEqual(["يوما عمل (2)", "3 أيام عمل", "10 أيام عمل"]);
     expect([1, 5].map(days => workingDays(days, "en"))).toEqual(["1 working day", "5 working days"]);
     expect(workingDays(5, "ur")).toBe("5 کاروباری دن");
   });

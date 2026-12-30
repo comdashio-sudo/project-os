@@ -1,0 +1,16 @@
+﻿code,name,name_en,name_ur,price,urgent
+thobe,ثوب غسيل وكوي,Thobe wash and iron,ثوب دھلائی اور استری,8,yes
+thobe-iron,ثوب كوي فقط,Thobe ironing only,ثوب صرف استری,5,yes
+shemagh,شماغ أو غترة غسيل وكوي,Shemagh or ghutra wash and iron,شماغ یا غترہ دھلائی اور استری,6,yes
+shemagh-iron,شماغ أو غترة كوي فقط,Shemagh or ghutra ironing only,شماغ یا غترہ صرف استری,4,yes
+shirt,قميص غسيل وكوي,Shirt wash and iron,قمیض دھلائی اور استری,7,yes
+shirt-iron,قميص كوي فقط,Shirt ironing only,قمیض صرف استری,4,yes
+trousers,بنطلون غسيل وكوي,Trousers wash and iron,پتلون دھلائی اور استری,7,yes
+trousers-iron,بنطلون كوي فقط,Trousers ironing only,پتلون صرف استری,4,yes
+kids,قطعة ملابس أطفال,Children's garment,بچوں کا کپڑا,7,yes
+abaya,عباية غسيل وكوي,Abaya wash and iron,عبایا دھلائی اور استری,12,yes
+abaya-iron,عباية كوي فقط,Abaya ironing only,عبایا صرف استری,7,yes
+dress,فستان عادي,Plain dress,سادہ لباس (فراک),20,yes
+dress-beaded,فستان مطرز أو بخرز,Embroidered or beaded dress,کڑھائی یا موتیوں والا لباس,35,yes
+blanket-single,بطانية مفردة غسيل,Single blanket wash,سنگل کمبل دھلائی,25,no
+blanket-double,بطانية مزدوجة غسيل,Double blanket wash,ڈبل کمبل دھلائی,35,no

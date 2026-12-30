@@ -95,7 +95,7 @@ describe("the free CV: the page", () => {
 
   it("names the paid CV service only when the build opens it", () => {
     const html = read("index.html"); expect(html).toContain('data-cv-service="closed"'); expect(freeCvHtml(html, false)).toBe(html); expect(freeCvHtml(html, true)).toContain('data-cv-service="open"');
-    expect(() => freeCvHtml("<html>", true)).toThrow(); expect(read("app.js")).toContain("getAttribute('data-cv-service') === 'open'");
+    expect(() => freeCvHtml("<html>", true)).toThrow(); expect(read("app.js")).toContain("getAttribute('data-cv-service') === 'open'"); expect(read("app.js")).toContain("utm_source=free-tool&utm_campaign=cv");
   });
 
   it("labels a job's first date «من» and the store's link «من متجر داشيو», one name each (seen live 2026-12-28: one name twice, the second label won)", () => {

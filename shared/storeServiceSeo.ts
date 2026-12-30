@@ -75,6 +75,18 @@ export const SERVICE_PAGE_SEO: Readonly<Record<string, SeoEntry>> = {
     { ar: "تصميم منيو مطعم أو كافيه بـ99 ريالاً، جاهز للطباعة | DASHIO", en: "Restaurant or café menu design for 99 SAR | DASHIO", ur: "ریستوران یا کیفے کا مینو ڈیزائن 99 ریال میں | DASHIO" },
     { ar: "منيو من وجهين حتى 30 صنفاً، بصورك وأسعارك وشعارك، للطباعة ولواتساب، مع جولتي تعديل. خلال يومي عمل من وصول دفعك وموادك. شاهد النموذج.", en: "A two-sided menu of up to 30 dishes, with your photos, prices and logo, to print and to send on WhatsApp. Two revision rounds. See the sample first.", ur: "30 کھانوں تک کا دو طرفہ مینو، آپ کی تصاویر، قیمتوں اور لوگو کے ساتھ، پرنٹ اور واٹس ایپ کے لیے، دو بار ترمیم کے ساتھ۔ پہلے نمونہ دیکھیں۔" },
   ),
+  "/services/ai-agent": e(
+    { ar: "وكيل ذكاء اصطناعي يكتب ردودك على الزبائن بأسعارك | DASHIO", en: "AI agent that writes your shop's replies and prices | DASHIO", ur: "AI ایجنٹ جو آپ کی قیمتوں سے گاہکوں کے جواب لکھے | DASHIO" },
+    { ar: "تلصق رسالة الزبون، فيكتب الرد والسعر من قائمتك، وترسله أنت. يعمل في حسابك على Gemini أو Claude. 199 ريالاً لأول 10 طلبات مدفوعة، ثم 349.", en: "Paste a customer's message; it writes the reply and price, and you send it. Runs in your Gemini or Claude account. 199 SAR for the first 10 paid orders, then 349.", ur: "گاہک کا پیغام پیسٹ کریں، یہ جواب اور قیمت لکھے، بھیجیں آپ۔ آپ کے Gemini یا Claude اکاؤنٹ میں۔ پہلے 10 ادا شدہ آرڈرز 199 ریال، پھر 349۔" },
+  ),
+  "/services/presentations": e(
+    { ar: "عرض بوربوينت من ملف إكسل وملاحظاتك، 344 ريالاً | DASHIO", en: "PowerPoint deck from your Excel and notes, 344 SAR | DASHIO", ur: "Excel اور نوٹس سے PowerPoint پریزنٹیشن، 344 ریال | DASHIO" },
+    { ar: "عرض لشركاء أو مستثمر أو إدارة، حتى 15 شريحة تعدّلها بنفسك، بأرقام نراجعها معك وكلام مكتوب تحت كل شريحة. شاهد المثال كاملاً.", en: "A deck for partners, an investor or management: up to 15 slides you can edit, with figures we check with you and words under each slide.", ur: "شراکت داروں، سرمایہ کار یا انتظامیہ کے لیے 15 تک قابلِ ترمیم سلائیڈز، آپ کے ساتھ جانچے اعداد اور ہر سلائیڈ کے نیچے کہنے کی بات۔" },
+  ),
+  "/services/ai-reading": e(
+    { ar: "تهيئة موقعك ليقرأه الذكاء الاصطناعي صحيحاً (GEO) | DASHIO", en: "Make your website clear to AI assistants (GEO) | DASHIO", ur: "ویب سائٹ کو AI کے لیے واضح بنائیں (GEO) | DASHIO" },
+    { ar: "نصلح السعر والدوام المتعارضين في موقعك، حتى 10 صفحات، ونريك قبل وبعد. لا نعد بظهور ولا ترتيب. 199 ريالاً لأول 10 طلبات مدفوعة، ثم 349.", en: "We fix prices and hours that disagree on your site, up to 10 pages. No promise of rank or mention. 199 SAR for the first 10 paid orders, then 349.", ur: "آپ کی سائٹ کے 10 صفحات تک متضاد قیمتیں اور اوقات ٹھیک کرتے ہیں۔ ظاہر ہونے کا وعدہ نہیں۔ پہلے 10 ادا شدہ آرڈرز 199 ریال، پھر 349۔" },
+  ),
   "/services/cv": e(
     { ar: "كتابة سيرة ذاتية ATS بـ49 ريالاً، بالعربية أو الإنجليزية | DASHIO", en: "ATS CV writing for 49 SAR, Arabic or English | DASHIO", ur: "ATS سی وی 49 ریال میں، عربی یا انگریزی | DASHIO" },
     { ar: "نسخة بعمود واحد لمواقع التوظيف ونسخة مصممة، بملفات Word وPDF خلال يومي عمل من وصول دفعك ومعلوماتك. نكتب خبرتك أنت، ولا نضيف ما لم تذكره.", en: "A one-column copy for job sites and a designed one, in Word and PDF, 2 working days after your payment and details arrive. Your own experience, nothing added.", ur: "نوکری کی سائٹس کے لیے ایک کالم والی کاپی اور ایک ڈیزائن شدہ، Word اور PDF میں، ادائیگی اور معلومات ملنے کے 2 کاروباری دن میں۔ صرف آپ کا اپنا تجربہ۔" },

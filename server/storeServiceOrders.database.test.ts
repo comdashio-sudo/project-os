@@ -160,7 +160,7 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("a service or
 
   it("drizzle/0094: the five launch offers he approved, the company profile, the CV and the monthly packages are on their rows (the other four are held apart), VAT included, and no service's own price changed; a launch half set is refused", async () => {
     const rows = (((await (await getDb())!.execute(sql`SELECT sku, amount_halalas, launch_total_halalas, launch_seats FROM store_prices WHERE launch_total_halalas IS NOT NULL
-      AND sort_order < 9000 AND sku NOT IN ('VIDEO_MINUTE', 'DECK_SMALL', 'VIDEO_LUXURY') ORDER BY sku`)) as unknown as { rows: { sku: string; amount_halalas: number; launch_total_halalas: number; launch_seats: number }[] }).rows);
+      AND sort_order < 9000 AND sku NOT IN ('VIDEO_MINUTE', 'DECK_SMALL', 'VIDEO_LUXURY', 'SHOP_REPLY_AGENT', 'AI_READABLE_SITE') ORDER BY sku`)) as unknown as { rows: { sku: string; amount_halalas: number; launch_total_halalas: number; launch_seats: number }[] }).rows);
     expect(rows.map(row => [row.sku, row.amount_halalas, row.launch_total_halalas, row.launch_seats])).toEqual([
       ["CLAIM_REVIEW_SMALL", 26000, 14900, 10], ["INVOICES_TO_EXCEL_30", 8609, 4900, 50], ["PRODUCT_PICTURE_ONE", 6870, 3900, 50], ["SALES_FILE_ANALYSIS", 41900, 19900, 10],
       ["VIDEO_AD_ONE", 8609, 7900, 10]]);
@@ -239,6 +239,17 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("a service or
       { sku: "VIDEO_MINUTE", amount_halalas: 17304, launch_total_halalas: 9900, launch_seats: 10, launch_only: false }]);
     expect(await code((await getDb())!.execute(sql`UPDATE store_prices SET launch_total_halalas = NULL, launch_seats = NULL WHERE sku = 'VIDEO_LUXURY'`))).not.toBe("no error");
     await (await getDb())!.execute(sql`DELETE FROM store_service_orders WHERE sku IN ('VIDEO_MINUTE', 'DECK_SMALL', 'MENU_TWO_SIDES', 'BROCHURE_THREE_FOLD', 'POSTS_THREE', 'VIDEO_LUXURY')`);
+  });
+
+  it("drizzle/0096: the three AI services he approved, at their figures with the VAT, and nothing existing changed", async () => {
+    for (const [sku, total, launch, after] of [["SHOP_REPLY_AGENT", 19900, true, 30348], ["DECK_FROM_FILES", 34400, false, 29913], ["AI_READABLE_SITE", 19900, true, 30348]] as const) {
+      const fixed = await create("admin", { sku });
+      expect([sku, fixed.totalHalalas, fixed.launch]).toEqual([sku, total, launch]);
+      const row = await one<{ amount_halalas: number; launch_seats: number | null }>(sql`SELECT amount_halalas, launch_seats FROM store_prices WHERE sku = ${sku}`);
+      // the price after the launch: 349 = 303.48 + 45.52; the deck 344 = 299.13 + 44.87
+      expect([sku, row?.amount_halalas, row?.amount_halalas! + Math.round(row!.amount_halalas * 0.15), row?.launch_seats]).toEqual([sku, after, after === 30348 ? 34900 : 34400, launch ? 10 : null]);
+    }
+    await (await getDb())!.execute(sql`DELETE FROM store_service_orders WHERE sku IN ('SHOP_REPLY_AGENT', 'DECK_FROM_FILES', 'AI_READABLE_SITE')`);
   });
 
   it("a service sold only at its launch price is closed once its seats are paid for, never urgent, and opens again if a paid order is refunded", async () => {

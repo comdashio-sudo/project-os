@@ -8,7 +8,7 @@ export const STORE_CATEGORIES: readonly { id: StoreCategory; title: W; items: re
   {
     id: "ai", title: { ar: "الذكاء والأتمتة", en: "AI and automation", ur: "مصنوعی ذہانت اور آٹومیشن" },
     items: ["BOOKING_AGENT", "FOLLOW_UP_MANAGER", "RECRUITMENT_ASSISTANT", "SHIFT_PLANNER", "SUPPORT_AGENT", "MEETING_TO_ACTION", "COLLECTIONS", "AUTOPILOT",
-      "SMALL_AUTOMATION", "APPS_SCRIPT_TASK", "DIGITAL_FORMS", "AI_EMPLOYEE", "AI_SUPPORT", "AI_VISIBILITY"],
+      "SMALL_AUTOMATION", "APPS_SCRIPT_TASK", "DIGITAL_FORMS", "AI_EMPLOYEE", "AI_REPLIES", "AI_SUPPORT", "AI_VISIBILITY"],
     words: ["ذكاء", "ذكاء اصطناعي", "اتمتة", "أتمتة", "موظف رقمي", "بوت", "روبوت", "وكيل", "تلقائي", "مهام متكررة", "ai", "automation", "agent", "bot", "chatbot", "employee", "اے آئی", "آٹومیشن", "بوٹ", "خودکار"],
   },
   {

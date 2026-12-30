@@ -74,7 +74,7 @@ describe("the automatic confirmation of a store request", () => {
   it("promises no price for a request on quote, and no work for a service that is not open", () => {
     const base = { ref: "D-261226-K7QX", language: "ar" as const };
     expect(buildLeadConfirmation({ ...base, product: "STORE" }, "a@example.com").text).toContain("نكتب لك السعر قبل أن تلتزم بشيء");
-    const soon = buildLeadConfirmation({ ...base, product: "AI_VISIBILITY" }, "a@example.com").text;
+    const soon = buildLeadConfirmation({ ...base, product: "SALES_FILE" }, "a@example.com").text;
     expect(soon).toContain("لم نفتح بيعها بعد");
     expect(soon).not.toMatch(/ريال|تدفع/);
   });
@@ -111,7 +111,7 @@ describe("the automatic confirmation of a store request", () => {
     await submitStoreLead({ ...lead, product: "DOCS_FREE_SAMPLE" }, "198.51.100.40", env, day);
     const owner = sent.find(mail => mail.to === "owner@example.com")!;
     expect(owner.subject).toContain("عينة مجانية"); expect(owner.text).toContain("عينة واحدة لكل منشأة"); expect(owner.text).not.toContain("السعر المعتمد");
-    for (const part of ["عينة مجانية: أول 5 فواتير", "مجاناً", "يوما عمل من وصول فواتيرك", "رد على هذه الرسالة وأرفق"]) expect(toBuyer()[0].text, part).toContain(part);
+    for (const part of ["عينة مجانية: أول 5 فواتير", "مجاناً", "يوما عمل (2) من وصول فواتيرك", "رد على هذه الرسالة وأرفق"]) expect(toBuyer()[0].text, part).toContain(part);
     for (const part of [toBuyer()[0].text, toBuyer()[0].html]) expect(part).not.toMatch(/قبل الضريبة|تدفع|لا تدفع شيئاً قبل/);
     for (const language of ["ar", "en", "ur"] as const) expect(buildLeadConfirmation({ ref: "D-261227-K7QX", product: "DOCS_FREE_SAMPLE", language }, "b@example.com").text, language).not.toMatch(/15 ميجابايت|15 MB/); // replies not read: we write first
   });

@@ -28,7 +28,7 @@ export const storeLeadInput = z.object({
   phone: z.union([z.literal(""), z.string().trim().min(8).max(24)]).optional().default(""),
   email: z.union([z.literal(""), z.string().trim().email().max(200)]).optional().default(""),
   product: z.string().regex(/^[A-Z0-9_-]{2,40}$/),
-  message: z.string().trim().max(500).optional().default(""),
+  message: z.string().trim().max(3500).optional().default(""), // a job advert pasted with a CV order (2026-12-30); the forms ask for 500 elsewhere
   speed: z.enum(["normal", "urgent"]).optional(), // a done-for-you service's speed; its price is worked out here, never taken from the page
   language: z.enum(["ar", "en", "ur"]).default("ar"),
   page: z.string().max(200).regex(/^\/[A-Za-z0-9/_-]*$/).optional(),
