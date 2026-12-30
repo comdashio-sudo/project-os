@@ -10,6 +10,7 @@ const WORDS: Record<string, { ar: string; en: string; ur: string }> = {
   MENU_DESIGN: { ar: "منيو", en: "menu", ur: "مینو" },
   PRODUCT_PICTURES: { ar: "صور", en: "pictures", ur: "تصاویر" },
   COMPANY_PROFILES: { ar: "شركة", en: "company", ur: "کمپنی" },
+  AI_REPLIES: { ar: "وكيل", en: "agent", ur: "ایجنٹ" },
   AI_SUPPORT: { ar: "مساعد", en: "assistant", ur: "اسسٹنٹ" },
   AI_APPS: { ar: "حجز", en: "booking", ur: "بکنگ" },
   SMALL_TABLE: { ar: "جدول", en: "table", ur: "جدول" },
