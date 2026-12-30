@@ -10,10 +10,14 @@
 --     file says (199 ×10, then 419 + VAT = 481.85), a contractor's invoice up to 30 items (149 ×10, then 299); and launch figures on two existing rows: one
 --     video ad (79 ×10, then 99 as now) and three pictures of one product (39 ×50, then 79 as now).
 --   Not here, held until tried and his further word: the ad on a ready design, the two ready Excel files, the one-task automation.
--- Impact: expand-only. Two nullable columns and one CHECK on store_prices, one column with a default and one partial index on store_service_orders, 3 rows
+--   · and the company profile's row (owner, 2026-12-28 22:26 Riyadh: «اوافق على بيع الملف التعريفي بالسعر المقترح حدث الجدول», answering a question that
+--     named the live price list): PowerPoint, up to 15 slides, 344 with the VAT = flatBefore(344) 299.13 + 44.87 (FLAT_PRICES COMPANY_PROFILE). No launch price.
+--     Its page opens through FLAT_OPEN, not here. The CV rows (79, 129) are not added.
+-- Impact: expand-only. Two nullable columns and one CHECK on store_prices, one column with a default and one partial index on store_service_orders, 4 rows
 -- added, 2 rows given a launch price. No amount changes, no row is deleted.
 -- Rollback (only while no service order names a new row): dashio/payments/0094-undo.sql in the project folder: UPDATE store_prices SET launch_total_halalas = NULL,
---   launch_seats = NULL; DELETE FROM store_prices WHERE sku IN ('INVOICES_TO_EXCEL_30', 'SALES_FILE_ANALYSIS', 'CLAIM_REVIEW_SMALL'); drop the index, the CHECK
+--   launch_seats = NULL; DELETE FROM store_prices WHERE sku IN ('INVOICES_TO_EXCEL_30', 'SALES_FILE_ANALYSIS', 'CLAIM_REVIEW_SMALL',
+--   'COMPANY_PROFILE'); drop the index, the CHECK
 --   and the three columns.
 SET LOCAL lock_timeout = '5s';
 --> statement-breakpoint
@@ -34,6 +38,10 @@ INSERT INTO "store_prices" ("sku", "name_ar", "name_en", "unit", "amount_halalas
   ('INVOICES_TO_EXCEL_30', 'فواتيرك في جدول واحد مرتب، حتى 30 سطراً', 'Your invoices in one tidy table, up to 30 lines', 'service', 8609, ARRAY[]::text[], 380, 4900, 50),
   ('SALES_FILE_ANALYSIS', 'ماذا تقول مبيعاتك؟ الجواب في صفحة', 'What your sales say, in one page', 'service', 41900, ARRAY[]::text[], 410, 19900, 10),
   ('CLAIM_REVIEW_SMALL', 'تدقيق فاتورة المقاول قبل الدفع: حتى 30 بنداً', 'A contractor''s invoice checked before you pay, up to 30 items', 'service', 26000, ARRAY[]::text[], 420, 14900, 10)
+ON CONFLICT ("sku") DO NOTHING;
+--> statement-breakpoint
+INSERT INTO "store_prices" ("sku", "name_ar", "name_en", "unit", "amount_halalas", "tools", "sort_order") VALUES
+  ('COMPANY_PROFILE', 'ملف تعريفي لشركة، حتى 15 شريحة', 'Company profile, up to 15 slides', 'service', 29913, ARRAY[]::text[], 360)
 ON CONFLICT ("sku") DO NOTHING;
 --> statement-breakpoint
 UPDATE "store_prices" SET "launch_total_halalas" = 7900, "launch_seats" = 10, "updated_at" = now() WHERE "sku" = 'VIDEO_AD_ONE' AND "launch_total_halalas" IS NULL;
