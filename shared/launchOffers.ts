@@ -13,9 +13,16 @@ export const LAUNCH_OFFERS: readonly LaunchOffer[] = [
   { id: "SALES_FILE_ANALYSIS", launchHalalas: 19900, first: 10 },
   { id: "APPS_SCRIPT_TASK", launchHalalas: 19900, first: 10 },
   { id: "CLAIM_REVIEW_SMALL", launchHalalas: 14900, first: 10 },
+  // 2026-12-30: work made to a buyer's own request (owner, 13:38 and 13:40 UTC), the CV and the LinkedIn profile; the last two stay closed in flatOpen.ts
+  { id: "VIDEO_MINUTE", launchHalalas: 9900, first: 10 },
+  { id: "DECK_SMALL", launchHalalas: 4900, first: 10 },
+  { id: "CV_ONE_LANGUAGE", launchHalalas: 4900, first: 10 },
+  { id: "LINKEDIN_PROFILE", launchHalalas: 3900, first: 10 },
+  { id: "LINKEDIN_WITH_LETTER", launchHalalas: 5900, first: 10 },
 ];
-/** The offers a buyer can take. Held back: the ready-design ad until one design refills from a single photo, the two ready files until they have opened in real Excel, and the one-task automation until it has run once inside Google. */
-export const LAUNCH_OPEN: readonly string[] = ["VIDEO_AD_ONE", "PRODUCT_PICTURE_ONE", "INVOICES_TO_EXCEL_30", "SALES_FILE_ANALYSIS", "CLAIM_REVIEW_SMALL"];
+/** The offers whose launch price a page may show, once the service itself is open (flatOpen.ts). Held back: the ready-design ad until one design refills from a single photo, the two ready files until they have opened in real Excel, and the one-task automation until it has run once inside Google. */
+const LAUNCH_HELD: readonly string[] = ["AD_TEMPLATE", "READY_SALES_DASHBOARD", "READY_REPORT_TEMPLATE", "APPS_SCRIPT_TASK"];
+export const LAUNCH_OPEN: readonly string[] = LAUNCH_OFFERS.map(offer => offer.id).filter(id => !LAUNCH_HELD.includes(id));
 
 /** What the store's price list says of an item's launch: null once its places are gone (server). Missing while the page still loads, when the offer stands. */
 export type LaunchRow = { sku: string; launch?: { totalHalalas: number; seats: number; seatsLeft: number } | null };
