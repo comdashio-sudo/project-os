@@ -226,14 +226,14 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
   it("a website for a shop: 399 then 599, the opening screen before paying for the first five, two whole samples that open, and three fields to order", () => {
     state.at = "/services/shop-website";
     const { container } = render(<ServiceSite />), plain = (text?: string | null) => (text ?? "").replace(/[\u2066-\u2069]/g, "");
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("اكتب اسم محلك وشوف موقعك قبل ما تدفع"); expect(container.querySelector(".sv-top-name")?.textContent).toContain("لأول خمسة محلات");
+    expect(container.querySelector("h1")?.textContent).toBe("اكتب اسم محلك وشوف موقعك قبل ما تدفع"); expect(container.querySelector(".sv-top-name")?.textContent).toContain("لأول خمسة محلات"); expect(container.querySelector('[data-contact="direct"]')?.textContent).toContain("واكتب «موقعي»");
     expect(Array.from(container.querySelectorAll(".sv-top [data-flat] b")).map(price => price.textContent?.replace(/\D/g, ""))).toEqual(["399"]);
     expect(plain(container.querySelector(".sv-top .sv-launch")?.textContent)).toMatch(/لأول 10 .*ثم 599/);
     for (const id of ["restaurant", "clinic"]) {
       const from = `/store/samples/site/${id}`; expect(container.querySelector(`[data-cta="open-${id}"]`)?.getAttribute("href")).toBe(`${from}/index.html`);
       const page = readFileSync(`client/public${from}/index.html`, "utf8"); for (const part of ["noindex", "نموذج من داشيو", 'src="site.js"']) expect(page, id).toContain(part);
       expect(page.replace(/<script src="site.js"><\/script>/, ""), "the store's policy runs no script written into a page").not.toMatch(/<script/); expect(readFileSync(`client/public${from}/site.js`, "utf8")).toContain('SAMPLE=true,PHONE=""');
-      for (const [, file] of page.matchAll(/(?:src|href)="((?:img|fonts)\/[^"]+)"/g)) expect(existsSync(`client/public${from}/${file}`), file).toBe(true);
+      for (const [, file] of Array.from(page.matchAll(/(?:src|href)="((?:img|fonts)\/[^"]+)"/g))) expect(existsSync(`client/public${from}/${file}`), file).toBe(true);
       for (const shown of ["ar", "en"]) expect(existsSync(`client/public${from}-${shown}.webp`)).toBe(true);
     }
     for (const part of ["ولا نسلّم الموقع قبل الدفع", "حساب استضافة تفتحه أنت باسمك", "ولا دفع إلكتروني فيه", "لا نكتب وعداً بنتيجة", "كامل المبلغ قبل بدء التنفيذ"]) expect(container.querySelector("[data-honest]")?.textContent).toContain(part);
@@ -413,7 +413,7 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
   });
 
   it("once open, each stands among the services that can be ordered, before those in development, and the company profile keeps its own place", () => {
-    expect(LEAD_SERVICES.map(lead => lead.id)).toEqual(["cv", "shop-website", "month-content", "ad-videos", "motion-video", "made-for-you", "menu", "deck-from-files", "ai-agent", "ai-reading", "product-pictures", "small-table", "documents", "sales-answer", "branch-closing", "automation", "small-claim", "dashboards", "presentations", "shop-assistant", "booking-app"]);
+    expect(LEAD_SERVICES.map(lead => lead.id)).toEqual(["shop-website", "month-content", "ad-videos", "motion-video", "made-for-you", "menu", "cv", "deck-from-files", "ai-agent", "ai-reading", "product-pictures", "small-table", "documents", "sales-answer", "branch-closing", "automation", "small-claim", "dashboards", "presentations", "shop-assistant", "booking-app"]);
     expect(LEAD_SOON).toEqual([]);
     expect(LEAD_SERVICES.find(lead => lead.id === "presentations")).toMatchObject({ ai: "COMPANY_PROFILES", path: "/services/company-profile" });
     expect(LEAD_SERVICES.find(lead => lead.id === "deck-from-files")).toMatchObject({ ai: "PRESENTATIONS", path: "/services/presentations" });

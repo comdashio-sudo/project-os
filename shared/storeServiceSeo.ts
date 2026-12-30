@@ -7,8 +7,8 @@ import type { SeoEntry } from "./storeSeo";
 const e = (title: SeoEntry["title"], description: SeoEntry["description"]): SeoEntry => ({ title, description });
 export const SERVICE_PAGE_SEO: Readonly<Record<string, SeoEntry>> = {
   "/services": e(
-    { ar: "سيرة ذاتية وعرض بوربوينت وفيديو إعلاني بسعر مكتوب | DASHIO", en: "CV, PowerPoint and video ads at a written price | DASHIO", ur: "سی وی، پریزنٹیشن اور ویڈیو اشتہار، لکھی ہوئی قیمت پر | DASHIO" },
-    { ar: "سيرة ذاتية بـ49 ريالاً، و4 فيديوهات في الشهر لمحلك بـ319، وملف تعريفي لشركتك بـ344، ومستندات إلى Excel ولوحات بيانات. السعر والمدة مكتوبان قبل الطلب.", en: "A CV for 49 SAR, 4 videos a month for your shop for 319, a company profile for 344, documents to Excel and dashboards. Price and time are written first.", ur: "سی وی 49 ریال، دکان کے لیے مہینے کی 4 ویڈیوز 319، کمپنی پروفائل 344، دستاویزات سے Excel اور ڈیش بورڈ۔ قیمت اور مدت آرڈر سے پہلے لکھی ہے۔" },
+    { ar: "موقع وفيديو إعلاني ومنيو وعرض بوربوينت بسعر مكتوب | DASHIO", en: "Websites, video ads, menus and PowerPoint, priced | DASHIO", ur: "ویب سائٹ، ویڈیو اشتہار، مینو اور پریزنٹیشن، لکھی قیمت پر | DASHIO" },
+    { ar: "موقع من صفحة واحدة لمحلك، و4 فيديوهات في الشهر بـ319 ريالاً، وملف تعريفي لشركتك بـ344، وسيرة ذاتية بـ49، ومستندات إلى Excel. السعر والمدة مكتوبان قبل الطلب.", en: "A one-page website for your shop, a CV for 49 SAR, 4 videos a month for 319, a company profile for 344, documents to Excel and dashboards. Price and time are written first.", ur: "دکان کی ایک صفحے کی ویب سائٹ، مہینے کی 4 ویڈیوز 319 ریال، سی وی 49، کمپنی پروفائل 344، دستاویزات سے Excel اور ڈیش بورڈ۔ قیمت اور مدت آرڈر سے پہلے لکھی ہے۔" },
   ),
   "/services/planning": e(
     { ar: "جدول زمني Primavera P6 ومراجعته قبل التقديم | DASHIO", en: "Primavera P6 schedule, built or checked | DASHIO", ur: "Primavera P6 شیڈول بنوائیں یا جانچیں | DASHIO" },
