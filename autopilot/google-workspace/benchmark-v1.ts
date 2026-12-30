@@ -78,7 +78,7 @@ try {
   const ss = Object.values(g.state.sheets)[0] as any;
   const tab = (n: string) => ss.getSheetByName(n)?._rows ?? [];
   const out: Record<string, unknown> = {};
-  for (const n of ["الوارد", "سجل الفواتير", "سجل طلبات الفحص", "سجل المستخلصات", "التقارير اليومية", "التنبيهات"]) out[n] = tab(n).map((r: unknown[]) => r.map(x => (x instanceof Date ? x.toISOString().slice(0, 10) : x)));
+  for (const n of ["الوارد", "سجل الفواتير", "سجل طلبات الفحص", "سجل المستخلصات", "التقارير اليومية", "التنبيهات", "ملخص الشهر"]) out[n] = tab(n).map((r: unknown[]) => r.map(x => (x instanceof Date ? x.toISOString().slice(0, 10) : x)));
   writeFileSync(process.env.OUT ?? join(dir, "out.json"), JSON.stringify(out, null, 1));
   console.log("written", process.env.OUT);
 } finally { rmSync(dir, { recursive: true, force: true }); }
