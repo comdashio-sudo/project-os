@@ -6,7 +6,7 @@
 // that already have a row in store_prices (`priced`) take the server's price wherever it has arrived, so a change he makes in the store's admin shows
 // here; the others have no row yet and are held to the approved table by shared/storeServices.test.ts. Nothing here takes a payment.
 import { FLAT_HELD, FLAT_OPEN } from "./flatOpen";
-import { launchOf, type LaunchRow } from "./launchOffers";
+import { launchOf, oneLaunchEach, type LaunchRow } from "./launchOffers";
 import type { CatalogLanguage } from "./productCatalog";
 
 export type ServiceWords = Record<CatalogLanguage, string>;
@@ -136,8 +136,8 @@ export const FLAT_SERVICES: readonly FlatService[] = FLAT_PRICES.filter(service 
 export const FLAT_PAGES = [{ of: "AI_ADS", path: "/services/video-ad" }, { of: "COMPANY_PROFILES", path: "/services/company-profile" }, { of: "PRESENTATIONS", path: "/services/presentations" }, { of: "PRODUCT_PICTURES", path: "/services/product-pictures" }, { of: "AI_SUPPORT", path: "/services/shop-assistant" }, { of: "AI_REPLIES", path: "/services/ai-agent" }, { of: "AI_VISIBILITY", path: "/services/ai-reading" }, { of: "AI_APPS", path: "/services/booking-app" }, { of: "CV_WRITING", path: "/services/cv" }, { of: "MONTHLY_CONTENT", path: "/services/month-content" }, { of: "MADE_FOR_YOU", path: "/services/made-for-you" }, { of: "MENU_DESIGN", path: "/services/menu" }, { of: "SMALL_TABLE", path: "/services/invoices-to-table" }, { of: "SALES_ANSWER", path: "/services/sales-analysis" }, { of: "SMALL_CLAIM", path: "/services/contractor-bill" }] as const;
 export const flatById = (id: string | null | undefined) => FLAT_SERVICES.find(service => service.id === id) ?? null;
 export const flatsOf = (ai: string | null | undefined) => FLAT_SERVICES.filter(service => service.of === ai);
-/** Those of a service that make sense to buy today: a set of several waits while one alone costs less at its launch price. The first is the one its page leads with. */
-export const flatsNow = (ai: string | null | undefined, rows: readonly LaunchRow[] = []) => flatsOf(ai).filter(service => !service.several || !launchOf(service.several, rows));
+/** Those of a service that make sense to buy today: a set of several waits while one alone costs less at its launch price; where that price is for a buyer's first one only, the set costs less than the same number one by one and stands beside it. The first is the one its page leads with. */
+export const flatsNow = (ai: string | null | undefined, rows: readonly LaunchRow[] = []) => flatsOf(ai).filter(service => !service.several || oneLaunchEach(service.several) || !launchOf(service.several, rows));
 /** The part of such a price that stands before the VAT, to the halala: the store says both beside every price (the approved /policies). */
 export const flatBefore = (service: Pick<FlatService, "totalHalalas">) => Math.round((service.totalHalalas * 100) / 115);
 export const offerById = (id: string | null | undefined) => OFFER_SERVICES.find(service => service.id === id) ?? null;

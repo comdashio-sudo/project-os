@@ -94,8 +94,8 @@ describe("the done-for-you services (owner, 2026-12-24)", () => {
     expect(totalNow(one)).toBe(7900); expect(totalNow(one, row({ totalHalalas: 7900, seats: 10, seatsLeft: 1 }))).toBe(7900);
     expect(totalNow(one, row({ totalHalalas: 7900, seats: 10, seatsLeft: 0 }))).toBe(9900); expect(totalNow(one, row(null))).toBe(9900);
     expect(launchOf("AD_TEMPLATE")).toBeNull(); expect(launchOf("APPS_SCRIPT_TASK")).toBeNull();
-    // three videos cost more each than one at its launch price, so the set waits until that price ends
-    expect(flatsNow("AI_ADS").map(item => item.id)).toEqual(["VIDEO_AD_ONE"]); expect(flatsNow("AI_ADS", row(null)).map(item => item.id)).toEqual(["VIDEO_AD_ONE", "VIDEO_AD_THREE"]);
+    // the ad's 79 is for a shop's first video, so three at 249 cost less than 79 + 99 + 99 and stand beside it; four products at 249 cost more than four at 39, so that set waits
+    expect(flatsNow("AI_ADS").map(item => item.id)).toEqual(["VIDEO_AD_ONE", "VIDEO_AD_THREE"]); expect(flatsNow("PRODUCT_PICTURES").map(item => item.id)).toEqual(["PRODUCT_PICTURE_ONE"]); expect(flatsNow("AI_ADS", row(null)).map(item => item.id)).toEqual(["VIDEO_AD_ONE", "VIDEO_AD_THREE"]);
   });
 
   it("the small services say what the buyer receives, what we need and what is outside, in the three languages, and only the ready files are closed", () => {

@@ -258,12 +258,12 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
     expect(ad?.getAttribute("href")).toBe("/services/month-content"); expect(plain(ad?.textContent)).toContain("799");
   });
 
-  it("the launch price: the same figure at the top, beside the order button and in the form, how many first orders it is for and the price after; no number of places left, and no set of several", () => {
+  it("the launch price: the same figure at the top, beside the order button and in the form, how many first orders it is for and the price after; no number of places left, and a set of several only where it costs less than one by one", () => {
     for (const [Page, at, of, now, first, then] of [[ServiceVideoAd, "/services/video-ad", "AI_ADS", "79", "10", "99"], [ServiceProductPictures, "/services/product-pictures", "PRODUCT_PICTURES", "39", "50", "79"], [ServiceOffer, "/services/invoices-to-table", "SMALL_TABLE", "49", "50", "99"], [ServiceOffer, "/services/sales-analysis", "SALES_ANSWER", "199", "10", "481.85"], [ServiceOffer, "/services/contractor-bill", "SMALL_CLAIM", "149", "10", "299"]] as const) {
       state.at = at; state.items = [];
       const page = render(<Page />).container, figures = (where: string) => Array.from(page.querySelectorAll(`${where} [data-flat] b`)).map(price => price.textContent?.replace(/[^\d.]/g, ""));
       expect(page.querySelectorAll("h1"), at).toHaveLength(1);
-      expect(figures(".sv-top"), at).toEqual([now]); expect(figures(`[data-service-price="${of}"]`), at).toEqual([now]);
+      expect(figures(".sv-top"), at).toEqual([now]); expect(figures(`[data-service-price="${of}"]`), at).toEqual(of === "AI_ADS" ? [now, "249"] : [now]);
       expect(form(page).querySelector(".sv-chosen")?.textContent, at).toMatch(new RegExp(`(^|\\D)${now}(\\D|$)`));
       const line = (page.querySelector(".sv-top .sv-launch")?.textContent ?? "").replace(/[\u2066-\u2069]/g, "");
       expect(line, at).toContain(`لأول ${first}`); expect(line, at).toContain(then);
