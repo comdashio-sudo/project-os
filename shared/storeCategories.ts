@@ -36,7 +36,7 @@ export const STORE_CATEGORIES: readonly { id: StoreCategory; title: W; items: re
   },
   {
     id: "design", title: { ar: "التصميم والمحتوى", en: "Design and content", ur: "ڈیزائن اور مواد" },
-    items: ["AI_ADS", "MADE_FOR_YOU", "PRESENTATIONS", "PRODUCT_PICTURES", "VIEWER_3D"],
+    items: ["AI_ADS", "PRESENTATIONS", "PRODUCT_PICTURES", "VIEWER_3D"],
     words: ["تصميم", "بوربوينت", "باوربوينت", "powerpoint", "شرائح", "صور منتجات", "پاورپوائنٹ", "محتوى", "فيديو", "إعلان", "اعلان", "ثلاثي الأبعاد", "3d", "design", "content", "video", "ad", "ads", "ڈیزائن", "ویڈیو", "اشتہار"],
   },
   {

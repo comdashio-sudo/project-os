@@ -28,7 +28,6 @@ export const ASSISTANT_PATH = "/assistant";
 export const INSTEAD: Readonly<Record<string, Target>> = {
   COLLECTIONS: { kind: "service", id: "APPS_SCRIPT_TASK" }, FOLLOW_UP_MANAGER: { kind: "service", id: "APPS_SCRIPT_TASK" }, ZERO_DATA_ENTRY: { kind: "service", id: "DOCS_TO_EXCEL_100" },
   INSTANT_DASHBOARD: { kind: "service", id: "EXCEL_DASHBOARD" }, SHOP_STOCK: { kind: "service", id: "EXCEL_DASHBOARD" }, CV_WRITING: { kind: "tool", id: "CV_STUDIO" },
-  PRESENTATIONS: { kind: "ai", id: "MADE_FOR_YOU" },
 };
 export const sameTarget = (a: Target, b: Target) => a.kind === b.kind && ("id" in a ? a.id : "") === ("id" in b ? b.id : "") && ("page" in a ? a.page : undefined) === ("page" in b ? b.page : undefined);
 const service = (id: string): Target => ({ kind: "service", id }), ai = (id: string): Target => ({ kind: "ai", id }), tool = (id: string): Target => ({ kind: "tool", id }), need = (id: NeedId): Target => ({ kind: "need", id });
@@ -71,7 +70,6 @@ const TOPICS: readonly Topic[] = [
   { to: ai("AI_APP_REPAIR"), names: ["ما تفتح", "المبرمج اختفى", "white page", "blank page", "صفحة بيضاء", "can u fix", "please fix", "ايرور", "يعطي خطأ", "يطلع خطأ", "يعلق", "يهنق", "كراش", "error", "errors", "crash", "crashes", "crashing", "not working", "stopped working", "ما يفتح", "مش شغال", "ما يشتغل", "مو شغال", "إصلاح تطبيق", "اصلاح تطبيق", "تصليح تطبيق", "lovable", "bolt", "replit", "cursor", "fix my app", "app repair", "broken app", "التطبيق ما يشتغل", "التطبيق لا يعمل", "إصلاح موقع", "fix my website"], belongs: ["bug", "bugs"], leans: ["خربان", "معطل", "تطبيقي", "إصلاح", "اصلاح", "fix", "app", "تطبيق"] },
   { to: ai("AI_APPS"), names: ["تبنونه", "تبنون موقع", "تبنون لي موقع", "تسوون موقع", "تسوون لي موقع", "تصممون موقع", "موقع لمحلي", "موقع لمتجري", "فكرة تطبيق", "تبنون تطبيق", "app for my", "booking app", "a simple app", "ما عندي موقع", "لينك نحجز منه", "موقع لشركتي", "موقع للمحل", "موقع لمطعمي", "إنشاء موقع", "إنشاء موقع", "تصميم موقع", "بناء موقع", "عمل موقع", "أبي موقع", "أريد موقع", "ابغى موقع", "تطوير تطبيق", "بناء تطبيق", "إنشاء تطبيق", "إنشاء تطبيق", "برمجة تطبيق", "أبغى تطبيق", "ابغى تطبيق", "أريد تطبيق", "build a website", "build me a website", "build an app", "build me an app", "create a website", "create an app", "make a website", "need a website", "need an app", "landing page", "صفحة هبوط", "متجر الكتروني", "web app", "website design"], leans: ["موقع", "تطبيق", "website", "app"] },
   { to: ai("AI_ADS"), names: ["مقاطع", "مقطع ترويجي", "ترويجية", "ترويجي", "promo video", "promo videos", "promotional", "clips", "clip", "ينزل لي محتوى", "منشورات", "بوستات", "posts", "يتفاعل", "متابعين", "followers", "فيديو", "فيديوهات", "إعلان", "اعلان", "إعلانات", "اعلانات", "ريلز", "مونتاج", "موشن", "video", "videos", "reel", "reels", "advert", "ads", "ad video", "محتوى تيك توك", "محتوى انستقرام", "سوشيال ميديا", "إدارة حسابات", "social media", "content creation"], leans: ["promo", "محتوى", "تسويق", "marketing", "تيك توك", "انستقرام", "content"] },
-  { to: ai("MADE_FOR_YOU"), names: ["فيديو مدرسة", "فيديو للمدرسة", "فيديو جامعة", "فيديو للجامعة", "فيديو تخرج", "فيديو مناسبة", "فيديو حسب الطلب", "school video", "graduation video"] },
   { to: ai("PRESENTATIONS"), names: ["بوربوينت", "باوربوينت", "بور بوينت", "باور بوينت", "عرض تقديمي", "عروض تقديمية", "powerpoint", "presentation", "slides", "pitch deck", "deck", "بروفايل شركة", "ملف تعريفي", "بروفايل", "company profile", "برزنتيشن", "شرائح"], leans: ["عرض"] },
   { to: ai("PRODUCT_PICTURES"), names: ["صور للشمع", "صور لمنتجي", "صور لبضاعتي", "صور تنفع", "التصوير", "صور المنتج", "photo of my product", "photos of my products", "background removal", "صور منتجات", "صور المنتجات", "صور منتجاتي", "صور منتجي", "تصوير منتجات", "تصوير المنتجات", "product photos", "product photo", "product pictures", "product images", "product photography"], leans: ["تصوير", "صور", "photos", "منتجات", "خلفية"] },
   { to: ai("CV_WRITING"), names: ["وظايف", "وظائف", "بقدم على", "أقدم على وظيفة", "خبراتي", "applying for jobs", "job applications", "سيرة ذاتية", "السيرة الذاتية", "سيرتي", "سي في", "cv", "resume"], leans: ["وظيفة", "job"] },
@@ -240,7 +238,7 @@ export const NEEDS: Readonly<Record<NeedId, Question>> = {
   ] },
   more: { id: "more-what", ask: w("اختر الأقرب، أو اكتب ما تحتاجه بكلماتك.", "Pick the closest, or write what you need in your own words.", "قریب ترین چنیں، یا اپنے الفاظ میں لکھیں۔"), choices: [
     named("DATA_CLEANUP"), named("TECHNICAL_TRANSLATION"),
-    named("AI_ADS"), named("MADE_FOR_YOU"), named("PRESENTATIONS"), named("PRODUCT_PICTURES"), named("CV_WRITING"),
+    named("AI_ADS"), named("PRESENTATIONS"), named("PRODUCT_PICTURES"), named("CV_WRITING"),
   ] },
 };
 

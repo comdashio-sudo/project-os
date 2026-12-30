@@ -7,8 +7,6 @@ import { FlatPage, type FlatPageWords } from "./ServiceFlat";
 // sellers (services-ai/ad-service/small-seller, passed by the last quality look on 2026-12-27), each beside the photo and the message it was made from, and
 // labelled as made for display. Before them, the store's own chair ad, made from one photo (owner, 2026-12-28), without the price that stood in it. A video loads only when it is played. The music is under CC BY 4.0, which asks for its credit line beside it.
 const ADS = { chair: { width: 427, height: 640, music: "Moody And Sad" }, barber: { width: 427, height: 640, music: "Start Menu Screen" }, "ac-cleaning": { width: 640, height: 427, music: "Cat's-Eye Waltz" } } as const;
-// the first screen of a phone: the photo that was sent, the ad it became, and another ad (coordinator, 2026-12-30)
-const PEEK = [{ src: "/store/samples/ads/chair-before.webp", width: 427, height: 640 }, { src: "/store/samples/ads/chair.webp", width: 540, height: 960, film: true }, { src: "/store/samples/ads/barber.webp", width: 540, height: 960, film: true }] as const;
 type Ad = keyof typeof ADS;
 const IDS: readonly Ad[] = ["chair", "barber", "ac-cleaning"];
 
@@ -34,7 +32,7 @@ export default function ServiceVideoAd() {
   const [ad, setAd] = useState<Ad>("chair");
   const from = "/store/samples/ads", { width, height, music } = ADS[ad];
   return (
-    <FlatPage of="AI_ADS" words={t} picture={{ src: `${from}/chair.webp`, width: 540, height: 960 }} peek={PEEK}>
+    <FlatPage of="AI_ADS" words={t} picture={{ src: `${from}/chair.webp`, width: 540, height: 960 }}>
       <h2 className="sl-h2">{t.sample}</h2>
       <p className="sl-h2-line">{t.made}</p>
       <div className="fl-ad" data-sample="ads" data-ad={ad}>

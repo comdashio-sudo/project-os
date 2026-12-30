@@ -80,7 +80,7 @@ describe("the automatic confirmation of a store request", () => {
   });
 
   it("the video ad: the choice by its name at its own total with VAT and its days, no speed, and the transfer only after the written agreement", () => {
-    for (const [product, name, total, before, days] of [["VIDEO_AD_ONE", "فيديو إعلاني واحد", "99", "86.09", "يوما عمل"], ["VIDEO_AD_THREE", "ثلاثة فيديوهات إعلانية لمتجر واحد", "249", "216.52", "3 أيام عمل"]]) {
+    for (const [product, name, total, before, days] of [["VIDEO_AD_ONE", "فيديو إعلاني واحد", "99", "86.09", "يومان"], ["VIDEO_AD_THREE", "ثلاثة فيديوهات إعلانية لمتجر واحد", "249", "216.52", "3 أيام عمل"]]) {
       const text = buildLeadConfirmation({ ref: "D-261227-K7QX", product, language: "ar" }, "a@example.com", [], "orders@example.com").text;
       for (const part of [`طلبك: ${name}`, `${total} ريال شامل الضريبة (${before} ريال قبلها)`, days, "لا تدفع شيئاً قبل أن يصلك الاتفاق مكتوباً"]) expect(text, product).toContain(part);
       expect(text).not.toMatch(/السرعة|نكتب لك السعر قبل|لم نفتح بيعها/);
@@ -108,7 +108,7 @@ describe("the automatic confirmation of a store request", () => {
     await submitStoreLead({ ...lead, product: "DOCS_FREE_SAMPLE" }, "198.51.100.40", env, day);
     const owner = sent.find(mail => mail.to === "owner@example.com")!;
     expect(owner.subject).toContain("عينة مجانية"); expect(owner.text).toContain("عينة واحدة لكل منشأة"); expect(owner.text).not.toContain("السعر المعتمد");
-    for (const part of ["عينة مجانية: أول 5 فواتير", "مجاناً", "يوما عمل من وصول فواتيرك", "رد على هذه الرسالة وأرفق"]) expect(toBuyer()[0].text, part).toContain(part);
+    for (const part of ["عينة مجانية: أول 5 فواتير", "مجاناً", "يومان (2) من أيام العمل من وصول فواتيرك", "رد على هذه الرسالة وأرفق"]) expect(toBuyer()[0].text, part).toContain(part);
     for (const part of [toBuyer()[0].text, toBuyer()[0].html]) expect(part).not.toMatch(/قبل الضريبة|تدفع|لا تدفع شيئاً قبل/);
     for (const language of ["ar", "en", "ur"] as const) expect(buildLeadConfirmation({ ref: "D-261227-K7QX", product: "DOCS_FREE_SAMPLE", language }, "b@example.com").text, language).not.toMatch(/15 ميجابايت|15 MB/); // replies not read: we write first
   });
