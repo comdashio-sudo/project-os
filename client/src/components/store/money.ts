@@ -24,3 +24,9 @@ export const withVatAndBefore = (halalas: number, language: Language) => pickLan
   en: (money: string) => `with VAT, ${money} before it`,
   ur: (money: string) => `ٹیکس سمیت، ${money} اس سے پہلے`,
 })(storeMoney(halalas, language));
+/** While a launch price stands: for how many paid orders, and what the price is after them. No count of places left is shown. */
+export const launchLine = (first: number, after: string, language: Language) => pickLanguage(language, {
+  ar: `سعر البداية لأول ${first} ${first <= 10 ? "طلبات مدفوعة" : first % 100 === 0 ? "طلب مدفوع" : "طلباً مدفوعاً"}، ثم ${after}.`,
+  en: `Launch price for the first ${first} paid orders, then ${after}.`,
+  ur: `پہلے ${first} ادا شدہ آرڈرز کے لیے ابتدائی قیمت، پھر ${after}۔`,
+});

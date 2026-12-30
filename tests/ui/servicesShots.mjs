@@ -82,10 +82,10 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
   // the store's front has its own cards since 26 Dec 2026 (StoreFront.tsx), so the full list is counted on its page
   const links = await page.locator("a[data-service]").evaluateAll(all => all.map(link => link.getAttribute("href")));
   if (links.length !== 22) fail(at("all"), `${links.length} services on the list, not 22`);
-  if ((await page.locator("a[data-lead]").count()) !== 15) fail(at("all"), "not fifteen leading services");
+  if ((await page.locator("a[data-lead]").count()) !== 16) fail(at("all"), "not sixteen leading services");
   if ((await page.locator(".sv-lead:not([data-soon]) .sv-state").count()) !== 0) fail(at("all"), "a service in development among the first ones");
   const speeds = await page.locator("a[data-service] [data-speed]").count(), ai = await page.locator("a[data-ai-service] .sv-state").count();
-  if (speeds !== 28 || ai !== 15) fail(at("all"), `${speeds} speeds and ${ai} AI states on the list, not 28 and 15`); // the 14 services with a price; the 8 under their final check show none
+  if (speeds !== 28 || ai !== 16) fail(at("all"), `${speeds} speeds and ${ai} AI states on the list, not 28 and 16`); // the 14 services with a price; the 8 under their final check show none
   for (const [index, group] of GROUPS.entries()) {
     await open(`/services/${group}`); await look(group); await priceFirst(group);
     await page.screenshot({ path: file(`${10 + index}-${group}`) });
@@ -195,7 +195,7 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
     await page.screenshot({ path: file(`34-missing-${step}`) });
     return box;
   };
-  const order = "[data-order=form]", name = "input[autocomplete=name]", tel = "input[type=tel]", mail = "input[type=email]";
+  const order = "[data-order=form]", name = "input[autocomplete=name]", tel = "input[type=tel]", mail = "input[type=email], [data-order=form] input[autocomplete=email]";
   await open("/services/documents-to-excel");
   await missing("order-name", order, "name"); await page.locator(`${order} ${name}`).fill("Ahmed"); await missing("order-email", order, "email");
   await open("/services"); // the list page, where the service is the one left to choose
@@ -230,7 +230,7 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
   await page.screenshot({ path: file("30-order-list") });
   await page.keyboard.press("Escape"); await page.waitForTimeout(200);
   await page.locator("[data-order=form] input[autocomplete=name]").fill(names[lang]);
-  await page.locator("[data-order=form] input[type=email]").fill("ahmed@example.com");
+  await page.locator("[data-order=form] input[autocomplete=email]").fill("ahmed@example.com");
   await page.locator("[data-order=form] textarea").fill(needs[lang]);
   await page.mouse.move(0, 0); /* not under the send button: it would be measured in its hover colour */ await still(); await settle(); await look("order");
   await page.locator("#order").screenshot({ path: file("31-order-form") });
