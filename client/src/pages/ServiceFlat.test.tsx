@@ -87,6 +87,8 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
     const { container } = render(<ServiceCv />);
     const honest = container.querySelector("[data-honest]")?.textContent ?? "";
     for (const part of ["من سيرتك القديمة أو من إجاباتك", "لا نضيف خبرة لم تذكرها", "لا تظهر إلا إن أردت", "لا نعد بوظيفة", "ولم يفحصها برنامج فرز"]) expect(honest).toContain(part);
+    // the free guide goes with the finished CV and is no promise of a job (2026-12-31)
+    const gift = container.querySelector(".sv-hero [data-gift]")?.textContent ?? ""; for (const part of ["100 جهة في الرياض", "ولا يعدك بوظيفة", "مع سيرتك الجاهزة"]) expect(gift).toContain(part);
     expect(container.querySelector("#sample")?.textContent).toContain("شخصيتين مختلقتين");
     expect(container.querySelectorAll('[data-sample="cv"] > li')).toHaveLength(3);
     expect(container.textContent).toContain("لا يوجد طلب مستعجل لهذه الخدمة الآن");

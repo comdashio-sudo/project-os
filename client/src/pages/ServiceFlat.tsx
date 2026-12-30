@@ -18,7 +18,7 @@ import "./serviceFlat.css";
 
 // The page of a service sold at one price with the VAT in it (shared/storeServices.ts FLAT_SERVICES; owner, 2026-12-26): the total and the days on the first
 // screen, the sample, what is received and needed with each choice's own order button, what we do not do, how it goes, and an order form that holds this service only.
-export type FlatPageWords = { title: string; name: string; lead: string; /** What this gives over the free tool of the same name in the store. */ versus?: string; see: string; price: string; /** What this service does and does not do, under its price with the terms (FlatLimits). */ honest: readonly string[]; /** Where one choice leads and the other is offered small under it: the words before and after the second one's total. */ more?: readonly [string, string]; back: string; foot: string };
+export type FlatPageWords = { title: string; name: string; lead: string; /** What this gives over the free tool of the same name in the store. */ versus?: string; /** What comes free with an order, sent with the finished work. */ gift?: string; see: string; price: string; /** What this service does and does not do, under its price with the terms (FlatLimits). */ honest: readonly string[]; /** Where one choice leads and the other is offered small under it: the words before and after the second one's total. */ more?: readonly [string, string]; back: string; foot: string };
 
 type FlatPageProps = { /** The first choice alone (or the first `top` of them) leads the title; this line under it names the others and their totals. */ others?: React.ReactNode; top?: number; /** The form opens with the first choice already in it, though the title shows them all. */ first?: true; of: string; words: FlatPageWords; /** Beside the title on a wide screen; a phone goes straight to the price and does not load it. */ picture?: { src: string; width: number; height: number }; /** A conversation in place of pictures: the short one a phone shows before the price, and the whole one beside the title on a wide screen. */ talk?: readonly [React.ReactNode, React.ReactNode]; /** The samples a phone shows before the price, small, and the order button right after it; the lead comes below. */ peek?: readonly { src: string; width: number; height: number; film?: boolean }[]; children: React.ReactNode };
 
@@ -57,6 +57,7 @@ function OpenPage({ others, top = 1, of, first, words: t, picture, peek, talk, c
             {early ? null : <p className="sv-top-note">{own.clock}</p>}
           </div>
           {early ? null : <p className="sl-lead">{t.lead}</p>}
+          {t.gift ? <p className="sv-top-note" data-gift="">{t.gift}</p> : null}
           <div className="sl-ctas"><a href="#order" className="sl-btn sl-btn-main" data-cta="order-service">{page.orderThis}</a><a href="#sample" className="sl-btn sl-btn-ghost" data-cta="see-sample">{t.see}</a></div>
           {t.versus ? <p className="sl-lead" data-versus="">{t.versus}</p> : null}
           {early ? <><p className="sl-lead">{t.lead}</p><p className="sv-top-note">{own.clock}</p></> : null}
