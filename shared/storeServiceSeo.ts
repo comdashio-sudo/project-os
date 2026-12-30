@@ -75,7 +75,7 @@ export const SERVICE_PAGE_SEO: Readonly<Record<string, SeoEntry>> = {
   ),
   "/services/sales-analysis": e(
     { ar: "تحليل مبيعات من ملف Excel في صفحة واحدة | DASHIO", en: "Sales analysis of your Excel file, on one page | DASHIO", ur: "آپ کی Excel فائل سے فروخت کا تجزیہ، ایک صفحے پر | DASHIO" },
-    { ar: "ترسل ملف مبيعاتك، وتستلم صفحة تقول ما الأكثر مبيعاً وأين تخسر وماذا تفعل الآن، ومعها جدول الأرقام. شاهد مثالاً لمتجر مختلق قبل وبعد.", en: "Send your sales file and get one page that says what sells best, where you lose and what to do now, with the table of figures. See a made-up shop's example.", ur: "فروخت کی فائل بھیجیں اور ایک صفحہ لیں: کیا زیادہ بکتا ہے، کہاں نقصان ہے اور اب کیا کریں، اعداد کے جدول کے ساتھ۔ فرضی اسٹور کی مثال دیکھیں۔" },
+    { ar: "ترسل ملف مبيعاتك، وتستلم صفحة تقول ما الأكثر مبيعاً وأين تخسر وماذا تفعل الآن، ومعها جدول الأرقام. شاهد مثالاً لمتجر مختلق قبل وبعد.", en: "Send your sales file and get one page that says what sells most, where you lose and what to do now, with the table of figures. See a made-up shop's example.", ur: "فروخت کی فائل بھیجیں اور ایک صفحہ لیں: کیا زیادہ بکتا ہے، کہاں نقصان ہے اور اب کیا کریں، اعداد کے جدول کے ساتھ۔ فرضی اسٹور کی مثال دیکھیں۔" },
   ),
   "/services/contractor-bill": e(
     { ar: "تدقيق فاتورة أو مستخلص مقاول قبل الدفع | DASHIO", en: "Check a contractor's bill before you pay | DASHIO", ur: "ادائیگی سے پہلے ٹھیکیدار کے بل کی جانچ | DASHIO" },
