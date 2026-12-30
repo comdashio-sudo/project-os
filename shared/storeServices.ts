@@ -73,7 +73,7 @@ export const AI_SERVICES: readonly AiService[] = [
   { id: "PRESENTATIONS", state: "soon", name: w("عروض PowerPoint من ملفاتك", "PowerPoint decks from your files", "آپ کی فائلوں سے PowerPoint پریزنٹیشن") },
   { id: "PRODUCT_PICTURES", state: flatState("PRODUCT_PICTURES"), name: w("ثلاث صور احترافية من صورة جوالك", "Three professional pictures from your phone photo", "موبائل کی ایک تصویر سے تین پیشہ ورانہ تصاویر") },
   { id: "MONTHLY_CONTENT", state: flatState("MONTHLY_CONTENT"), name: w("محتوى شهر كامل لمحلك", "A month of content for your shop", "آپ کی دکان کے لیے پورے مہینے کا مواد") },
-  { id: "MADE_FOR_YOU", state: flatState("MADE_FOR_YOU"), name: w("فيديو أو عرض تقديمي حسب طلبك", "A video or presentation made to your request", "آپ کی فرمائش پر ویڈیو یا پریزنٹیشن") },
+  { id: "MADE_FOR_YOU", state: flatState("MADE_FOR_YOU"), name: w("فيديو أو عرض تقديمي أو منيو حسب طلبك", "A video, presentation or menu made to your request", "آپ کی فرمائش پر ویڈیو، پریزنٹیشن یا مینو") },
   { id: "CV_WRITING", state: flatState("CV_WRITING"), name: w("سيرتك الذاتية، مكتوبة من خبرتك", "Your CV, written from your own experience", "آپ کی سی وی، آپ کے تجربے سے لکھی ہوئی") },
   { id: "AI_SUPPORT", state: flatState("AI_SUPPORT"), name: w("مساعد يرد على أسئلة زبائن متجرك", "An assistant that answers your shop's customers", "آپ کے اسٹور کے گاہکوں کو جواب دینے والا اسسٹنٹ") },
   { id: "AI_VISIBILITY", state: "soon", name: w("الظهور في إجابات الذكاء (GEO)", "Being found in AI answers (GEO)", "AI کے جوابات میں ظاہر ہونا (GEO)") },
@@ -100,7 +100,7 @@ export const FLAT_PRICES: readonly FlatService[] = [
   // owner, 2026-12-30 13:38 («اي فيديو مدة دقيقة مثلاً بسعر كذا، اي برزنتيشن من ٥-٧ صفحات بسعر كذا»), at the prices his coordinator set on his word that day
   { id: "VIDEO_MINUTE", of: "MADE_FOR_YOU", totalHalalas: 19900, days: 2, name: w("فيديو حسب طلبك حتى دقيقة", "A video to your request, up to a minute", "آپ کی فرمائش پر ایک منٹ تک کی ویڈیو"), kind: w("فيديو من 30 إلى 60 ثانية", "A video of 30 to 60 seconds", "30 سے 60 سیکنڈ کی ویڈیو") },
   { id: "DECK_SMALL", of: "MADE_FOR_YOU", totalHalalas: 7900, days: 2, name: w("عرض تقديمي من 5 إلى 7 شرائح", "A presentation of 5 to 7 slides", "5 سے 7 سلائیڈز کی پریزنٹیشن"), kind: w("عرض من 5 إلى 7 شرائح", "A deck of 5 to 7 slides", "5 سے 7 سلائیڈز") },
-  // owner, 2026-12-30 16:44 UTC («نعم، أضف الستة»): three print and post designs, closed until their samples pass quality, and the short video for one thing at home, sold to its first 20 paid orders only (drizzle/0095)
+  // owner, 2026-12-30 16:44 UTC («نعم، أضف الستة»): three print and post designs, each closed until its samples pass quality (the menu passed that evening), and the short video for one thing at home, sold to its first 20 paid orders only (drizzle/0095)
   { id: "MENU_TWO_SIDES", of: "MADE_FOR_YOU", totalHalalas: 9900, days: 2, name: w("تصميم منيو من وجهين، حتى 30 صنفاً", "A two-sided menu design, up to 30 dishes", "دو طرفہ مینو ڈیزائن، 30 کھانوں تک"), kind: w("منيو من وجهين", "A two-sided menu", "دو طرفہ مینو") },
   { id: "BROCHURE_THREE_FOLD", of: "MADE_FOR_YOU", totalHalalas: 14900, days: 2, name: w("تصميم بروشور ثلاث طيات", "A three-fold brochure design", "تین تہوں والا بروشر ڈیزائن"), kind: w("بروشور بستة وجوه", "A brochure with six panels", "چھ حصوں والا بروشر") },
   { id: "POSTS_THREE", of: "MADE_FOR_YOU", totalHalalas: 7900, days: 2, name: w("ثلاثة منشورات بشكل واحد", "Three posts in one look", "ایک انداز میں تین پوسٹس"), kind: w("3 منشورات", "3 posts", "3 پوسٹس") },

@@ -176,14 +176,24 @@ describe("the done-for-you services (owner, 2026-12-24)", () => {
     expect(DRAWN_PAGES.map((page: { path: string }) => page.path).filter((path: string) => path.startsWith(SERVICES_PATH))).toEqual([SERVICES_PATH, ...SERVICE_GROUPS.map(item => serviceGroupPath(item.id)), ...SAMPLE_PAGE_PATHS]);
   });
 
-  it("each of the eight pages has search words of a length a result shows, with no price in them (prices may change)", () => {
+  it("each of the eight pages has search words of a length a result shows, and a price only where the list has it", () => {
     expect(Object.keys(SERVICE_PAGE_SEO).sort()).toEqual([SERVICES_PATH, ...SERVICE_GROUPS.map(item => serviceGroupPath(item.id)), ...new Set([...SAMPLE_PAGE_PATHS, ...FLAT_PAGES.map(page => page.path)])].sort());
     for (const entry of Object.values(SERVICE_PAGE_SEO)) for (const language of SEO_LANGUAGES) {
       expect(entry.title[language].length, entry.title[language]).toBeLessThanOrEqual(70);
       expect(entry.description[language].length, entry.description[language]).toBeGreaterThan(50);
       expect(entry.description[language].length, entry.description[language]).toBeLessThanOrEqual(170);
     }
-    expect(words(SERVICE_PAGE_SEO).join(" ")).not.toMatch(/ريال|SAR|ضمان|guarantee|best|الأفضل/i);
+    expect(words(SERVICE_PAGE_SEO).join(" ")).not.toMatch(/ضمان|guarantee|best|الأفضل/i);
+    // a service at one price says it (sales thread's search texts, 2026-12-30): every figure over 20 is a total of the list, or a launch price with its limit (0091 and 0094)
+    const listed: Record<string, readonly string[]> = { "/services": ["CV_ONE_LANGUAGE", "MONTHLY_VIDEOS_START", "COMPANY_PROFILE"], "/services/cv": ["CV_ONE_LANGUAGE"], "/services/made-for-you": ["VIDEO_MINUTE", "DECK_SMALL", "MENU_TWO_SIDES"], "/services/month-content": ["MONTHLY_VIDEOS_START"], "/services/video-ad": ["VIDEO_AD_ONE"], "/services/product-pictures": ["PRODUCT_PICTURE_ONE"], "/services/company-profile": ["COMPANY_PROFILE"] };
+    const launch: Record<string, readonly string[]> = { "/services/made-for-you": ["99", "49", "10", "30", "60"], "/services/video-ad": ["79", "10", "13", "15"], "/services/product-pictures": ["39", "50"] };
+    for (const [path, entry] of Object.entries(SERVICE_PAGE_SEO)) for (const language of SEO_LANGUAGES) {
+      const text = `${entry.title[language]} ${entry.description[language]}`, totals = (listed[path] ?? []).map(id => String(flatById(id)!.totalHalalas / 100));
+      if (!listed[path]) { expect(text, path).not.toMatch(/\d ?(ريال|ریال|SAR)/); continue; }
+      for (const total of totals) expect(text.split(/\D+/), `${path} ${language}`).toContain(total);
+      for (const figure of text.match(/\d{2,}/g) ?? []) expect([...totals, ...(launch[path] ?? [])], `${path} ${language}: ${figure}`).toContain(figure);
+      if (launch[path]) expect(entry.title[language], "a launch price does not stand in a title").not.toMatch(/\d/);
+    }
   });
 
   it("writes the days as each language does", () => {

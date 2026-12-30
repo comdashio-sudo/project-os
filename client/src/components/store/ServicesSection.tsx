@@ -128,7 +128,7 @@ const LEAD_ART: Record<string, string> = {
   cv: "M6 2h14v22H6zM10 8a3 3 0 1 0 6 0 3 3 0 1 0-6 0M10 15h6M10 19h6",
 };
 /** The leading services that show a picture of their own sample. */
-const LEAD_PICTURES: Record<string, string> = { "ad-videos": "/store/samples/ads/chair-card.webp", "made-for-you": "/store/samples/decks/card.webp", "month-content": "/store/samples/month/card.webp", documents: "/store/services/documents-before-after.webp" };
+const LEAD_PICTURES: Record<string, string> = { "ad-videos": "/store/samples/ads/card.webp", "made-for-you": "/store/samples/decks/card.webp", "month-content": "/store/samples/month/card.webp", documents: "/store/services/documents-before-after.webp" };
 /** The services the store leads with: what comes out of each, and its lowest price with and before VAT. `soon`: those in development, lower on the page, with
  *  their state and no price. */
 export function LeadServices({ soon = false }: { soon?: boolean }) {

@@ -1,12 +1,14 @@
 // What search engines and link previews read for the done-for-you services' pages (owner, 2026-12-24), beside shared/storeSeo.ts and under its rules:
-// build time only, a title of about 60 characters, a description of about 155, nothing promised that the page does not do. No price here: it may change.
+// build time only, a title of about 60 characters, a description of about 155, nothing promised that the page does not do.
+// Since 2026-12-30 (sales thread's search texts, coordinator's order) the services at one price say it, because buyers search by price: a fixed price may stand in the title;
+// a launch price stands only in the description, with its limit and what follows it, so it stays true after the first paid orders. storeServices.test.ts holds every figure to the price list.
 import type { SeoEntry } from "./storeSeo";
 
 const e = (title: SeoEntry["title"], description: SeoEntry["description"]): SeoEntry => ({ title, description });
 export const SERVICE_PAGE_SEO: Readonly<Record<string, SeoEntry>> = {
   "/services": e(
-    { ar: "خدمات أتمتة وبيانات ولوحات بسعر ثابت | DASHIO", en: "Automation, data and dashboard services | DASHIO", ur: "آٹومیشن، ڈیٹا اور ڈیش بورڈ کی خدمات | DASHIO" },
-    { ar: "ترسل ملفك ونسلّمك العمل جاهزاً: أتمتة، ومستندات إلى Excel، ولوحات Power BI، واختبار مواقع، وجداول P6. سعر ومدة مكتوبان لكل خدمة.", en: "Send your file and get the work finished: automation, documents to Excel, Power BI dashboards, website tests and P6 schedules, each with a written price and time.", ur: "فائل بھیجیں اور تیار کام لیں: آٹومیشن، دستاویزات سے Excel، Power BI ڈیش بورڈ، ویب سائٹ کی جانچ اور P6 شیڈول۔ ہر سروس کی قیمت اور مدت لکھی ہے۔" },
+    { ar: "سيرة ذاتية وعرض بوربوينت وفيديو إعلاني بسعر مكتوب | DASHIO", en: "CV, PowerPoint and video ads at a written price | DASHIO", ur: "سی وی، پریزنٹیشن اور ویڈیو اشتہار، لکھی ہوئی قیمت پر | DASHIO" },
+    { ar: "سيرة ذاتية بـ49 ريالاً، ومحتوى شهر لمحلك من 319، وملف تعريفي لشركتك بـ344، ومستندات إلى Excel ولوحات بيانات. السعر والمدة مكتوبان قبل الطلب.", en: "A CV for 49 SAR, a month of content for your shop from 319, a company profile for 344, documents to Excel and dashboards. Price and time are written first.", ur: "سی وی 49 ریال، دکان کے لیے مہینے کا مواد 319 سے، کمپنی پروفائل 344، دستاویزات سے Excel اور ڈیش بورڈ۔ قیمت اور مدت آرڈر سے پہلے لکھی ہے۔" },
   ),
   "/services/planning": e(
     { ar: "جدول زمني Primavera P6 ومراجعته قبل التقديم | DASHIO", en: "Primavera P6 schedule, built or checked | DASHIO", ur: "Primavera P6 شیڈول بنوائیں یا جانچیں | DASHIO" },
@@ -62,20 +64,20 @@ export const SERVICE_PAGE_SEO: Readonly<Record<string, SeoEntry>> = {
   ),
   // the pages of the services at one price, ready before they open (flatOpen.ts); a closed one is not drawn, so its words are not read
   "/services/month-content": e(
-    { ar: "محتوى شهر كامل لمحلك: فيديوهات وتصاميم | DASHIO", en: "A month of videos and designs for your shop | DASHIO", ur: "دکان کے لیے مہینے بھر کی ویڈیوز اور ڈیزائن | DASHIO" },
-    { ar: "ترسل صور منتجاتك من جوالك وأسعارها، وتستلم كل أسبوع فيديوهات وتصاميم جاهزة للنشر بشكل واحد لمحلك. تدفع لكل شهر وحده، بلا تجديد تلقائي.", en: "Send phone photos of your products and their prices, and get videos and designs ready to post every week, in one look. Paid month by month, no renewal.", ur: "پروڈکٹس کی موبائل تصاویر اور قیمتیں بھیجیں، اور ہر ہفتے ایک ہی انداز میں پوسٹ کے لیے تیار ویڈیوز اور ڈیزائن لیں۔ ہر مہینے کی الگ ادائیگی، خودکار تجدید نہیں۔" },
+    { ar: "باقة محتوى سوشيال ميديا لمحلك: شهر من 319 ريالاً | DASHIO", en: "Social media content for your shop from 319 SAR a month | DASHIO", ur: "دکان کے لیے سوشل میڈیا مواد، مہینہ 319 ریال سے | DASHIO" },
+    { ar: "فيديوهات وتصاميم جاهزة للنشر لمقهى أو عطور أو عبايات. ترسل صورك من جوالك وأسعارك ونجهّز لك الشهر. تدفع لكل شهر وحده، بلا تجديد تلقائي.", en: "Videos and designs ready to post, for a café, perfumes or abayas. Send your phone photos and prices and we prepare the month. Paid month by month, no renewal.", ur: "کیفے، عطر یا عبایا کے لیے پوسٹ کے لیے تیار ویڈیوز اور ڈیزائن۔ موبائل کی تصاویر اور قیمتیں بھیجیں، ہم مہینہ تیار کرتے ہیں۔ ہر مہینے کی الگ ادائیگی، خودکار تجدید نہیں۔" },
   ),
   "/services/made-for-you": e(
-    { ar: "فيديو حتى دقيقة أو عرض تقديمي حسب الطلب | DASHIO", en: "A video up to a minute or a presentation to order | DASHIO", ur: "فرمائش پر ایک منٹ کی ویڈیو یا پریزنٹیشن | DASHIO" },
-    { ar: "لمدرسة أو جامعة أو عمل أو محل أو مناسبة: تكتب لمن هو وماذا يقول ومتى تحتاجه، وتستلم فيديو حتى دقيقة أو عرضاً من 5 إلى 7 شرائح تعدّله بنفسك.", en: "For a school, university, work, a shop or an occasion: tell us who it is for, what it says and when, and get a video up to a minute or 5 to 7 slides.", ur: "اسکول، یونیورسٹی، کام، دکان یا تقریب کے لیے: بتائیں کس کے لیے، کیا کہنا ہے اور کب، اور ایک منٹ تک کی ویڈیو یا 5 سے 7 سلائیڈز لیں۔" },
+    { ar: "تصميم عرض بوربوينت أو فيديو أو منيو حسب طلبك | DASHIO", en: "PowerPoint, video or menu design to order | DASHIO", ur: "فرمائش پر پریزنٹیشن، ویڈیو یا مینو ڈیزائن | DASHIO" },
+    { ar: "عرض من 5 إلى 7 شرائح تعدّله بنفسك: 49 ريالاً لأول 10 طلبات مدفوعة ثم 79. فيديو من 30 إلى 60 ثانية من صورك: 99 ثم 199. ومنيو من وجهين بـ99.", en: "5 to 7 slides you can edit: 49 SAR for the first 10 paid orders, then 79. A 30 to 60 second video from your photos: 99, then 199. A two-sided menu: 99.", ur: "5 سے 7 قابلِ ترمیم سلائیڈز: پہلے 10 ادا شدہ آرڈرز کے لیے 49 ریال، پھر 79۔ آپ کی تصاویر سے 30 سے 60 سیکنڈ کی ویڈیو: 99، پھر 199۔ دو طرفہ مینو: 99۔" },
   ),
   "/services/cv": e(
-    { ar: "كتابة سيرة ذاتية بالعربية والإنجليزية | DASHIO", en: "CV writing in Arabic and English | DASHIO", ur: "عربی اور انگریزی میں سی وی لکھوائیں | DASHIO" },
-    { ar: "نسألك عن عملك ونكتب خبرتك بأرقامك أنت، بلا خبرة لم تذكرها. تستلم نسخة ATS بعمود واحد لمواقع التوظيف وسيرة مصممة، بملفات Word وPDF.", en: "We ask about your work and write your experience with your own figures, and add nothing you did not say. A one-column ATS copy for job sites and a designed CV.", ur: "ہم آپ کے کام کے بارے میں پوچھ کر تجربہ آپ کے اپنے اعداد سے لکھتے ہیں، اپنی طرف سے کچھ نہیں جوڑتے۔ دو سی وی پہلے اور بعد دیکھیں۔ Word اور PDF فائل۔" },
+    { ar: "كتابة سيرة ذاتية ATS بـ49 ريالاً، بالعربية أو الإنجليزية | DASHIO", en: "ATS CV writing for 49 SAR, Arabic or English | DASHIO", ur: "ATS سی وی 49 ریال میں، عربی یا انگریزی | DASHIO" },
+    { ar: "نسخة بعمود واحد لمواقع التوظيف ونسخة مصممة، بملفات Word وPDF خلال يومي عمل من وصول دفعك ومعلوماتك. نكتب خبرتك أنت، ولا نضيف ما لم تذكره.", en: "A one-column copy for job sites and a designed one, in Word and PDF, 2 working days after your payment and details arrive. Your own experience, nothing added.", ur: "نوکری کی سائٹس کے لیے ایک کالم والی کاپی اور ایک ڈیزائن شدہ، Word اور PDF میں، ادائیگی اور معلومات ملنے کے 2 کاروباری دن میں۔ صرف آپ کا اپنا تجربہ۔" },
   ),
   "/services/video-ad": e(
-    { ar: "فيديو إعلاني قصير لمنتجك من صور الجوال | DASHIO", en: "Short video ad from your phone photos | DASHIO", ur: "موبائل کی تصاویر سے مختصر ویڈیو اشتہار | DASHIO" },
-    { ar: "ترسل صور منتجك وسعره، وتستلم فيديو من 13 إلى 15 ثانية جاهزاً لـTikTok وInstagram وحالة واتساب، ومعه نص المنشور. شاهد ثلاث عينات، قبل وبعد.", en: "Send your product's photos and price and receive a 13 to 15 second video ready for TikTok, Instagram and WhatsApp, with its caption. See three samples.", ur: "پروڈکٹ کی تصاویر اور قیمت بھیجیں، اور TikTok، Instagram اور واٹس ایپ کے لیے 13 سے 15 سیکنڈ کی تیار ویڈیو لیں، پوسٹ کے متن کے ساتھ۔ تین نمونے دیکھیں۔" },
+    { ar: "فيديو إعلاني لمنتجك من صور جوالك | DASHIO", en: "A video ad for your product from phone photos | DASHIO", ur: "موبائل کی تصاویر سے پروڈکٹ کا ویڈیو اشتہار | DASHIO" },
+    { ar: "فيديو من 13 إلى 15 ثانية بسعرك وعرضك وموسيقى، جاهز لإنستغرام وتيك توك وواتساب. 79 ريالاً لأول 10 طلبات مدفوعة، ثم 99. شاهد ثلاث عينات.", en: "A 13 to 15 second video with your price, your offer and music, ready for Instagram, TikTok and WhatsApp. 79 SAR for the first 10 paid orders, then 99.", ur: "13 سے 15 سیکنڈ کی ویڈیو، آپ کی قیمت، آفر اور موسیقی کے ساتھ، انسٹاگرام، TikTok اور واٹس ایپ کے لیے تیار۔ پہلے 10 ادا شدہ آرڈرز کے لیے 79 ریال، پھر 99۔" },
   ),
   "/services/invoices-to-table": e(
     { ar: "تحويل فواتير إلى Excel حتى 30 سطراً | DASHIO", en: "Invoices to Excel, up to 30 rows | DASHIO", ur: "انوائس سے Excel، 30 سطروں تک | DASHIO" },
@@ -90,8 +92,8 @@ export const SERVICE_PAGE_SEO: Readonly<Record<string, SeoEntry>> = {
     { ar: "ترسل فاتورة المقاول وجدول أسعار العقد وما يثبت الإنجاز، وتستلم قائمة بكل بند فيه زيادة وقيمتها وماذا تطلب منه. حتى 30 بنداً.", en: "Send the contractor's bill, the contract's rates and the proof of progress, and get every overcharged item, its value in riyals and what to ask for. Up to 30 items.", ur: "ٹھیکیدار کا بل، معاہدے کے نرخ اور پیش رفت کا ثبوت بھیجیں، اور ہر زائد مد، ریال میں رقم اور کیا مانگنا ہے جانیں۔ 30 مدوں تک۔" },
   ),
   "/services/product-pictures": e(
-    { ar: "صور منتجات للمتجر وInstagram من صورة جوالك | DASHIO", en: "Product pictures from your phone photo | DASHIO", ur: "موبائل کی تصویر سے پروڈکٹ کی تصاویر | DASHIO" },
-    { ar: "ترسل صورة منتجك وسعره، وتستلم صورة بخلفية بيضاء لمتجرك وصورة لمنشور Instagram وصورة عليها السعر، والمنتج كما هو. شاهد ثلاث عينات قبل وبعد.", en: "Send your product's photo and price. You receive one on white, one for Instagram and one with the price, with the product unchanged. See three samples.", ur: "پروڈکٹ کی تصویر اور قیمت بھیجیں، اور سفید پس منظر، Instagram اور قیمت والی تصاویر لیں، پروڈکٹ ویسی ہی رہتی ہے۔ تین نمونے پہلے اور بعد دیکھیں۔" },
+    { ar: "تصوير منتجات بلا استوديو: ثلاث صور من جوالك | DASHIO", en: "Product pictures without a studio, from your phone | DASHIO", ur: "بغیر اسٹوڈیو پروڈکٹ کی تین تصاویر، موبائل سے | DASHIO" },
+    { ar: "صورة بخلفية بيضاء للمتجر، وصورة لإنستغرام، وصورة عليها السعر، ومنتجك يبقى كما هو. 39 ريالاً لأول 50 طلباً مدفوعاً، ثم 79.", en: "One picture on white for your store, one for Instagram and one with the price, with your product unchanged. 39 SAR for the first 50 paid orders, then 79.", ur: "اسٹور کے لیے سفید پس منظر والی تصویر، ایک انسٹاگرام کے لیے اور ایک قیمت کے ساتھ، پروڈکٹ ویسی ہی۔ پہلے 50 ادا شدہ آرڈرز کے لیے 39 ریال، پھر 79۔" },
   ),
   "/services/shop-assistant": e(
     { ar: "مساعد لمتجرك يجيب زبائنك بأجوبتك المعتمدة | DASHIO", en: "A shop assistant that answers with your own answers | DASHIO", ur: "اسٹور اسسٹنٹ جو آپ کے جوابات دے | DASHIO" },
@@ -102,7 +104,7 @@ export const SERVICE_PAGE_SEO: Readonly<Record<string, SeoEntry>> = {
     { ar: "يحجز زبونك الوقت المتاح بنفسه وترى يومك في شاشة واحدة، حتى 3 شاشات على حساب باسمك خلال 10 أيام عمل. احجز في النموذج قبل أن تطلب.", en: "Your customer books a free time and you see your day on one screen. Up to 3 screens, on your own account, in 10 working days. Try booking in the sample.", ur: "گاہک خالی وقت خود بک کرے اور آپ اپنا دن ایک اسکرین پر دیکھیں۔ 3 اسکرینوں تک، آپ کے اکاؤنٹ پر، 10 کاروباری دنوں میں۔ نمونے میں بکنگ کر کے دیکھیں۔" },
   ),
   "/services/company-profile": e(
-    { ar: "تصميم ملف تعريفي لشركة PowerPoint وPDF | DASHIO", en: "Company profile design, PowerPoint and PDF | DASHIO", ur: "کمپنی پروفائل کا ڈیزائن، PowerPoint اور PDF | DASHIO" },
-    { ar: "نراجع أرقامك مع بعضها قبل التصميم ونسألك عمّا لا يتفق، ثم تستلم ملف PowerPoint تعدّله ونسخة PDF لعملائك. شاهد عينتين وافتح ملف العينة.", en: "We check your figures against each other before the design and ask about any that disagree. You get an editable PowerPoint and a PDF. See two samples.", ur: "ڈیزائن سے پہلے ہم آپ کے اعداد آپس میں ملاتے اور فرق پر پوچھتے ہیں، پھر قابلِ ترمیم PowerPoint اور PDF دیتے ہیں۔ دو نمونے دیکھیں۔" },
+    { ar: "تصميم بروفايل شركة PowerPoint بـ344 ريالاً | DASHIO", en: "Company profile in PowerPoint for 344 SAR | DASHIO", ur: "کمپنی پروفائل PowerPoint میں، 344 ریال | DASHIO" },
+    { ar: "ملف تعريفي لشركتك من معلوماتك أنت: نراجع أرقامك مع بعضها ونسألك عمّا لا يتفق، ثم تستلم ملف PowerPoint تعدّله بنفسك ونسخة PDF. شاهد عينتين.", en: "A profile from your own information: we check your figures against each other, ask about any that disagree, and give you an editable PowerPoint and a PDF.", ur: "آپ کی اپنی معلومات سے کمپنی پروفائل: ہم اعداد آپس میں ملاتے، فرق پر پوچھتے، اور قابلِ ترمیم PowerPoint اور PDF دیتے ہیں۔ دو نمونے دیکھیں۔" },
   ),
 };
