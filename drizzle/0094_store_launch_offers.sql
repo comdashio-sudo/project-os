@@ -1,0 +1,41 @@
+-- Owner, 2026-12-30 16:29 Riyadh: «نعم اضف العروض», answering «اكتب «نعم، أضف العروض»، فتُضاف أسعار العروض الخمسة الجاهزة إلى قاعدة بيانات المتجر بعد نجاح
+-- اختباراتها». Five launch offers of his Dec 28 nine (dashio/strategy/launch-offers-2026-12-28.md), each a price with the VAT for the first paid orders, then
+-- the service's own price again, by itself. His conditions (Dec 28): the earlier price is kept and can be restored; the counter counts orders really paid, and
+-- a refunded one frees its place; an order already fixed keeps its own amounts; price, order and invoice agree.
+--   · store_prices.launch_total_halalas / launch_seats: the launch total WITH the VAT (the figure he approved) and how many paid orders it is for. The row's own
+--     amount_halalas is not touched, so the price after the launch is the one already there, and ending a launch is setting the two columns back to NULL.
+--   · store_service_orders.launch: true on an order the owner fixed at a launch price. Seats left = launch_seats − orders of that service with launch and
+--     status 'paid' (a refunded one no longer counts; a cancelled one was never paid). server/storeServiceOrders.ts prices a new order from this.
+--   · three new service rows at their price after the launch, with their launch figures: invoices to Excel up to 30 lines (49 ×50, then 99), what a sales
+--     file says (199 ×10, then 419 + VAT = 481.85), a contractor's invoice up to 30 items (149 ×10, then 299); and launch figures on two existing rows: one
+--     video ad (79 ×10, then 99 as now) and three pictures of one product (39 ×50, then 79 as now).
+--   Not here, held until tried and his further word: the ad on a ready design, the two ready Excel files, the one-task automation.
+-- Impact: expand-only. Two nullable columns and one CHECK on store_prices, one column with a default and one partial index on store_service_orders, 3 rows
+-- added, 2 rows given a launch price. No amount changes, no row is deleted.
+-- Rollback (only while no service order names a new row): dashio/payments/0094-undo.sql in the project folder: UPDATE store_prices SET launch_total_halalas = NULL,
+--   launch_seats = NULL; DELETE FROM store_prices WHERE sku IN ('INVOICES_TO_EXCEL_30', 'SALES_FILE_ANALYSIS', 'CLAIM_REVIEW_SMALL'); drop the index, the CHECK
+--   and the three columns.
+SET LOCAL lock_timeout = '5s';
+--> statement-breakpoint
+ALTER TABLE "store_prices" ADD COLUMN IF NOT EXISTS "launch_total_halalas" integer;
+--> statement-breakpoint
+ALTER TABLE "store_prices" ADD COLUMN IF NOT EXISTS "launch_seats" integer;
+--> statement-breakpoint
+DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'store_prices_launch_check') THEN
+  ALTER TABLE "store_prices" ADD CONSTRAINT "store_prices_launch_check" CHECK (("launch_total_halalas" IS NULL) = ("launch_seats" IS NULL)
+    AND ("launch_total_halalas" IS NULL OR ("launch_total_halalas" >= 115 AND "launch_total_halalas" <= 100000000 AND "launch_seats" BETWEEN 1 AND 100000)));
+END IF; END $$;
+--> statement-breakpoint
+ALTER TABLE "store_service_orders" ADD COLUMN IF NOT EXISTS "launch" boolean DEFAULT false NOT NULL;
+--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "store_service_orders_launch_paid_idx" ON "store_service_orders" ("sku") WHERE "launch" AND "status" = 'paid';
+--> statement-breakpoint
+INSERT INTO "store_prices" ("sku", "name_ar", "name_en", "unit", "amount_halalas", "tools", "sort_order", "launch_total_halalas", "launch_seats") VALUES
+  ('INVOICES_TO_EXCEL_30', 'فواتيرك في جدول واحد مرتب، حتى 30 سطراً', 'Your invoices in one tidy table, up to 30 lines', 'service', 8609, ARRAY[]::text[], 380, 4900, 50),
+  ('SALES_FILE_ANALYSIS', 'ماذا تقول مبيعاتك؟ الجواب في صفحة', 'What your sales say, in one page', 'service', 41900, ARRAY[]::text[], 410, 19900, 10),
+  ('CLAIM_REVIEW_SMALL', 'تدقيق فاتورة المقاول قبل الدفع: حتى 30 بنداً', 'A contractor''s invoice checked before you pay, up to 30 items', 'service', 26000, ARRAY[]::text[], 420, 14900, 10)
+ON CONFLICT ("sku") DO NOTHING;
+--> statement-breakpoint
+UPDATE "store_prices" SET "launch_total_halalas" = 7900, "launch_seats" = 10, "updated_at" = now() WHERE "sku" = 'VIDEO_AD_ONE' AND "launch_total_halalas" IS NULL;
+--> statement-breakpoint
+UPDATE "store_prices" SET "launch_total_halalas" = 3900, "launch_seats" = 50, "updated_at" = now() WHERE "sku" = 'PRODUCT_PICTURE_ONE' AND "launch_total_halalas" IS NULL;
