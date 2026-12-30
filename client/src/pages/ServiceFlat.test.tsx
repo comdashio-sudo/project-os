@@ -160,11 +160,13 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
     const { container } = render(<ServiceProfile />);
     expect(Array.from(container.querySelectorAll("[data-flat] b")).map(price => price.textContent?.replace(/\D/g, ""))).toEqual(["344", "344"]);
     expect(container.querySelector("main")?.textContent).not.toMatch(/مدرب|معلم|درس |ملاحظات للمتحدث/);
-    expect(container.querySelector("[data-checks]")?.textContent).toMatch(/12 بعقد شهري و18 حسب الطلب، ومجموعهما 30.*23 منها/);
+    expect(container.querySelector("[data-checks]")?.textContent).toMatch(/3 فروع، وطلبه يقول 4.*الشريحة 9/);
     fireEvent.click(container.querySelectorAll(".dx-tabs button")[1]); fireEvent.click(container.querySelectorAll(".fl-strip button")[4]);
-    expect(container.querySelector(".fl-deck figure img")?.getAttribute("src")).toBe("/store/samples/profiles/maintenance-06.webp");
-    expect(container.querySelector(".fl-deck figcaption")?.textContent).toBe("شريحة 6: الفريق");
-    expect(container.querySelector("[data-checks]")?.textContent).toContain("ومجموعهم 54");
+    expect(container.querySelector(".fl-deck figure img")?.getAttribute("src")).toBe("/store/samples/profiles/rental-06.webp");
+    expect(container.querySelector(".fl-deck figcaption")?.textContent).toBe("شريحة 6: مثال بالأرقام");
+    expect(container.querySelector("[data-checks]")?.textContent).toContain("الشريحة 7");
+    for (const src of Array.from(container.querySelectorAll(".fl-strip img, .fl-deck .sl-ctas a")).map(at => at.getAttribute("src") ?? at.getAttribute("href"))) expect(existsSync(`client/public${src}`), String(src)).toBe(true);
+    expect(container.querySelector("[data-honest]")?.textContent).toContain("لم ننفذ بعد طلباً لمشترٍ حقيقي");
     fireEvent.click(container.querySelector('[data-cta="order-this"]')!);
     expect(form(container).querySelector(".sv-chosen")?.textContent).toMatch(/ملف تعريفي لشركة.*344.*شامل الضريبة.*4 أيام عمل/);
   });
