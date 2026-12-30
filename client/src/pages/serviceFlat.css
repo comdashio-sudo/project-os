@@ -95,3 +95,4 @@
 .fl-film .fl-tabs{margin-bottom:16px}
 .fl-lines>li>p{margin:0;color:var(--sl-soft);line-height:1.8;font-size:15.5px}
 .fl-menu{display:block;max-width:430px;border-radius:16px;overflow:hidden;border:1px solid rgba(255,255,255,.14)}.fl-menu img{display:block;width:100%;height:auto}
+#menu-price{margin-top:clamp(36px,4vw,56px)}
