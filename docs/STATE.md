@@ -10,6 +10,7 @@
 ## Store: a shorter order for six small fixed services (2026-12-31; services thread) — `WRITTEN`
 
 - `shared/quickOrder.ts`: the CV 49, deck 49, invoices 49, product pictures 39, ad video 79 and menu 99 show in the form what the buyer gets, when and how he pays; sending is his agreement, and the confirmation mail repeats the scope, price and time in writing with the next step. Larger and made-to-measure services keep the written agreement first. No account number on a page or in that mail; no policy text changed.
+- Every CV order (49) also gets, free, the Arabic guide to the careers pages of 100 Riyadh employers, sent with the finished CV (`gift` in ServiceCv.tsx, `gets` in quickOrder.ts). The file is not in the repo. It promises no job. Three ads at 249 are on offer beside the 79, because 79 is one per shop.
 - The ad's 79 is for a buyer's first video: `oneEach` in `shared/launchOffers.ts`, checked in `createServiceOrder` inside the price row's lock. No database change.
 - An order cannot be fixed on /store-admin in production until `STORE_SERVICE_PAYMENTS=1` is set there (payment thread, 2026-12-30).
 
