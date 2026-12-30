@@ -94,6 +94,7 @@
     "0091_store_service_rows.sql": "5337c28402d3672c9014fec861da3505a8f508855499a2ba5ffcd800892b1573",
     "0092_store_pictures_claim_review.sql": "fb42e4283bd98044d6078784a2aace9f88bb7f6b2fef84940b4a8520b74996d0",
     "0093_store_cv_ratings.sql": "e2f94f89bc30e6c1197b4db4c489cf992f2c25d4fe42b7d9856695273e25a576",
-    "0094_store_launch_offers.sql": "8dabc649e7122324a58711cbe3d08bf089178eef205476aaf870fec2b7d5bf97"
+    "0094_store_launch_offers.sql": "8dabc649e7122324a58711cbe3d08bf089178eef205476aaf870fec2b7d5bf97",
+    "0095_store_six_more_rows.sql": "cfd63f84eef5df7980eee7f72ab1f3df65cf2c7fc4472d778c75519a3ff9f56c"
   }
 }

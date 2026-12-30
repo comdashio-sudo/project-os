@@ -66,8 +66,8 @@ export const SERVICE_PAGE_SEO: Readonly<Record<string, SeoEntry>> = {
     { ar: "ترسل صور منتجاتك من جوالك وأسعارها، وتستلم كل أسبوع فيديوهات وتصاميم جاهزة للنشر بشكل واحد لمحلك. تدفع لكل شهر وحده، بلا تجديد تلقائي.", en: "Send phone photos of your products and their prices, and get videos and designs ready to post every week, in one look. Paid month by month, no renewal.", ur: "پروڈکٹس کی موبائل تصاویر اور قیمتیں بھیجیں، اور ہر ہفتے ایک ہی انداز میں پوسٹ کے لیے تیار ویڈیوز اور ڈیزائن لیں۔ ہر مہینے کی الگ ادائیگی، خودکار تجدید نہیں۔" },
   ),
   "/services/made-for-you": e(
-    { ar: "فيديو حتى دقيقة أو عرض تقديمي حسب الطلب | DASHIO", en: "A video up to a minute or a presentation to order | DASHIO", ur: "فرمائش پر ایک منٹ کی ویڈیو یا پریزنٹیشن | DASHIO" },
-    { ar: "لمدرسة أو جامعة أو عمل أو محل أو مناسبة: تكتب لمن هو وماذا يقول ومتى تحتاجه، وتستلم فيديو حتى دقيقة أو عرضاً من 5 إلى 7 شرائح تعدّله بنفسك.", en: "For a school, university, work, a shop or an occasion: tell us who it is for, what it says and when, and get a video up to a minute or 5 to 7 slides.", ur: "اسکول، یونیورسٹی، کام، دکان یا تقریب کے لیے: بتائیں کس کے لیے، کیا کہنا ہے اور کب، اور ایک منٹ تک کی ویڈیو یا 5 سے 7 سلائیڈز لیں۔" },
+    { ar: "فيديو أو عرض تقديمي أو تصميم منيو | DASHIO", en: "A video, presentation or menu design to order | DASHIO", ur: "فرمائش پر ویڈیو، پریزنٹیشن یا مینو ڈیزائن | DASHIO" },
+    { ar: "لمدرسة أو عمل أو محل أو مناسبة: تكتب ما تريد ومتى تحتاجه، وتستلم فيديو حتى دقيقة، أو عرضاً من 5 إلى 7 شرائح، أو منيو جاهزاً للطباعة.", en: "For a school, work, a shop or an occasion: tell us what you need and when, and get a video up to a minute, 5 to 7 slides, or a menu ready to print.", ur: "اسکول، یونیورسٹی، کام، دکان یا تقریب کے لیے: بتائیں کس کے لیے، کیا کہنا ہے اور کب، اور ایک منٹ تک کی ویڈیو، 5 سے 7 سلائیڈز یا پرنٹ کے لیے تیار مینو لیں۔" },
   ),
   "/services/cv": e(
     { ar: "كتابة سيرة ذاتية بالعربية والإنجليزية | DASHIO", en: "CV writing in Arabic and English | DASHIO", ur: "عربی اور انگریزی میں سی وی لکھوائیں | DASHIO" },

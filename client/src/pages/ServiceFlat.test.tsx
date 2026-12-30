@@ -10,7 +10,7 @@ vi.mock("@/components/LanguageToggle", () => ({ LanguageToggle: () => <button ty
 vi.mock("wouter", () => ({ Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a>, useParams: () => ({}), useLocation: () => [state.at, vi.fn()] }));
 vi.mock("@/lib/trpc", () => ({ trpc: { storeCommerce: { storefront: { useQuery: () => ({ data: { items: state.items }, isError: false }) }, lead: { useMutation: () => ({ mutate: state.mutate, isPending: false, isSuccess: state.sent, error: null }) } } } }));
 // as the store will be once the owner opens them all (shared/flatOpen.ts); Services.test.tsx holds the store as it is today
-vi.mock("@shared/flatOpen", () => ({ FLAT_OPEN: ["AI_ADS", "COMPANY_PROFILES", "CV_WRITING", "PRODUCT_PICTURES", "AI_SUPPORT", "AI_APPS", "SMALL_TABLE", "SALES_ANSWER", "SMALL_CLAIM", "MADE_FOR_YOU", "MONTHLY_CONTENT"], FLAT_HELD: ["AD_TEMPLATE", "CV_TWO_LANGUAGES", "MENU_TWO_SIDES", "BROCHURE_THREE_FOLD", "POSTS_THREE", "VIDEO_LUXURY"] }));
+vi.mock("@shared/flatOpen", () => ({ FLAT_OPEN: ["AI_ADS", "COMPANY_PROFILES", "CV_WRITING", "PRODUCT_PICTURES", "AI_SUPPORT", "AI_APPS", "SMALL_TABLE", "SALES_ANSWER", "SMALL_CLAIM", "MADE_FOR_YOU", "MONTHLY_CONTENT"], FLAT_HELD: ["AD_TEMPLATE", "CV_TWO_LANGUAGES", "BROCHURE_THREE_FOLD", "POSTS_THREE", "VIDEO_LUXURY"] }));
 import { AI_SERVICES, LEAD_SERVICES, LEAD_SOON, SAMPLE_PAGE_PATHS } from "@shared/storeServices";
 import ServiceBookingApp, { BOOKING_SAMPLE } from "./ServiceBookingApp";
 import ServiceCv from "./ServiceCv";
@@ -92,12 +92,13 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
 
   it("the video ad's samples: each beside what its seller sent, loaded only on play, with the music's credit, and the page says they are made up and promises no views", () => {
     const { container } = render(<ServiceVideoAd />);
-    for (const [index, ad, music] of [[0, "chair", "Moody And Sad"], [1, "barber", "Start Menu Screen"], [2, "ac-cleaning", "Cat's-Eye Waltz"]] as const) {
+    for (const [index, ad, music] of [[0, "month/cafe-latte", "The Sky Clears"], [1, "month/perfume", "Moody And Sad"], [2, "ads/flowers", "Cat's-Eye Waltz"]] as const) {
       fireEvent.click(container.querySelectorAll(".dx-tabs button")[index]);
       const video = container.querySelector("video")!;
-      expect(video.getAttribute("src")).toBe(`/store/samples/ads/${ad}.mp4`); expect(video.getAttribute("preload")).toBe("none"); expect(video.hasAttribute("controls")).toBe(true);
+      expect(video.getAttribute("src")).toBe(`/store/samples/${ad}.mp4`); expect(video.getAttribute("preload")).toBe("none"); expect(video.hasAttribute("controls")).toBe(true);
       for (const file of [video.getAttribute("src"), video.getAttribute("poster")]) expect(existsSync(`client/public${file}`), String(file)).toBe(true);
-      expect(container.querySelector("[data-example]")?.textContent).toMatch({ chair: /من هذه الصورة.*Pexels/, barber: /صورة توضيحية/, "ac-cleaning": /مصنوع للعرض/ }[ad]); // what is ours in it, and the page says so
+      expect(container.querySelector("[data-example]")?.textContent).toMatch(/في طلبك نستعمل صورك أنت/);
+      expect(container.textContent).toMatch(/المحلات ورسائلها وأسعارها مختلقة/); expect(container.innerHTML).not.toMatch(/كرسي|chair|barber|حلاق/); // the owner rejected those (2026-12-30)
       const credit = container.querySelector(".fl-ad-credit")?.textContent ?? "";
       for (const part of [music, "0xabad1dea", "CC BY 4.0", "مختصرة"]) expect(credit).toContain(part);
     }

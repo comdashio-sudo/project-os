@@ -76,14 +76,16 @@ async function offers(runner: Runner, forUpdateId?: string) {
 }
 /** The launch prices still open (drizzle/0094): seats are counted from the service orders really paid at the launch price, never from orders not yet paid. */
 async function launchSeats(runner: Runner) {
-  const rows = rowsOf<{ sku: string; launch_total_halalas: number; launch_seats: number; paid: number }>(await runner.execute(sql`SELECT p.sku, p.launch_total_halalas, p.launch_seats,
+  const rows = rowsOf<{ sku: string; launch_total_halalas: number; launch_seats: number; launch_only: boolean; paid: number }>(await runner.execute(sql`SELECT p.sku, p.launch_total_halalas, p.launch_seats, p.launch_only,
     (SELECT count(*)::int FROM store_service_orders o WHERE o.sku = p.sku AND o.launch AND o.status = 'paid') AS paid FROM store_prices p WHERE p.launch_total_halalas IS NOT NULL`));
   const open = new Map<string, { totalHalalas: number; seats: number; seatsLeft: number }>();
+  const only = new Set<string>();
   for (const row of rows) {
+    if (row.launch_only) only.add(row.sku);
     const left = Number(row.launch_seats) - Number(row.paid);
     if (left > 0) open.set(row.sku, { totalHalalas: Number(row.launch_total_halalas), seats: Number(row.launch_seats), seatsLeft: left });
   }
-  return open;
+  return { open, only };
 }
 const live = (offer: OfferRow, now: Date) => offer.active && offer.starts_at.getTime() <= now.getTime() && now.getTime() < offer.ends_at.getTime()
   && (offer.max_people === null || offer.used < offer.max_people);
@@ -114,7 +116,9 @@ export async function storefront(clock: Clock = serverClock) {
         offer: best ? { id: best.offer.id, title: { ar: best.offer.title_ar, en: best.offer.title_en }, kind: best.offer.kind, value: best.offer.value, endsAt: best.offer.ends_at.toISOString(),
           netHalalas: net, netVatHalalas: vatOf(net as number), seatsLeft: best.offer.show_seats_left ? seatsLeft(best.offer) : null } : null,
         // a launch price (drizzle/0094): its total with the VAT, for real paid orders only; gone by itself once those seats are paid for
-        launch: launches.get(row.sku) ?? null };
+        launch: launches.open.get(row.sku) ?? null,
+        // sold only at its launch price (drizzle/0095): closed once launch is null
+        launchOnly: launches.only.has(row.sku) };
     }),
   };
 }
