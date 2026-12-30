@@ -20,6 +20,7 @@ export const ITEM_WORDS: Readonly<Record<string, readonly string[]>> = {
   CV_STUDIO: ["سيرة ذاتية", "سي في", "cv", "resume", "سی وی"],
   CV_WRITING: ["سيرة ذاتية", "سي في", "ats", "cv", "resume", "سی وی"],
   MONTHLY_CONTENT: ["محتوى شهري", "باقة شهرية", "إدارة حسابات", "سوشيال ميديا", "منشورات", "محتوى", "social media", "monthly content", "ماہانہ مواد"],
+  SHOP_SITE: ["موقع مطعم", "موقع عيادة", "موقع إلكتروني", "تصميم موقع", "صفحة هبوط", "منيو إلكتروني", "website", "landing page", "restaurant website", "ویب سائٹ"],
   MOTION_VIDEO: ["موشن", "موشن جرافيك", "فيديو شرح", "فيديو تعريفي", "رسوم متحركة", "فيديو مدرسة", "فيديو تخرج", "فيديو مناسبة", "motion graphics", "explainer", "animated video", "school video", "موشن ویڈیو"],
   MADE_FOR_YOU: ["برزنتيشن", "بوربوينت", "عرض تقديمي", "شرائح", "presentation", "slides", "پریزنٹیشن"],
   AI_VISIBILITY: ["geo", "الظهور في chatgpt", "الظهور في إجابات الذكاء", "سعر خاطئ في الموقع", "llms", "ai search", "AI میں ظاہر"],
