@@ -55,7 +55,7 @@ describe("the store's front", () => {
     expect(found(search(container, "فواتير"))).toEqual(expect.arrayContaining(["ZERO_DATA_ENTRY", "DOCS_TO_EXCEL_100", "DOCS_TO_EXCEL"]));
     expect(found(search(container, "راتب"))).toEqual(["LIFE_BUDGET"]);
     expect(found(search(container, "ملف PDF"))).toContain("DOCS_TO_EXCEL_100");
-    expect(found(search(container, "مطعم"))).toEqual(["MENU_PROFIT"]);
+    expect(found(search(container, "مطعم")).sort()).toEqual(["MENU_DESIGN", "MENU_PROFIT"]);
     expect(found(search(container, "تطبيق معطل"))[0]).toBe("AI_APP_REPAIR");
     expect(found(search(container, "invoices"))).toContain("ZERO_DATA_ENTRY");
     expect(found(search(container, "تنخواہ"))).toEqual(["LIFE_BUDGET"]);
@@ -190,7 +190,7 @@ describe("the store's front", () => {
     window.history.replaceState(null, "", "/products?need=engineering");
     const { container } = render(<Products />);
     const today = Array.from(container.querySelectorAll('.sf-now-part[data-path="done"] .sf-card')).map(card => card.getAttribute("data-item")!);
-    expect(today).toHaveLength(12);
+    expect(today).toHaveLength(13);
     expect(today.filter(id => UNDER_CHECK.includes(id))).toEqual([]);
     const row = container.querySelector('[data-open] [data-item="SCHEDULE_CHECK"]') as HTMLElement;
     expect(row.textContent).toMatch(/في الفحص الأخير.*اطلب عرض سعر/);

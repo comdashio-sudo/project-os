@@ -7,6 +7,7 @@ const WORDS: Record<string, { ar: string; en: string; ur: string }> = {
   AI_ADS: { ar: "إعلان", en: "ad", ur: "اشتہار" },
   CV_WRITING: { ar: "سيرة", en: "CV", ur: "سی وی" },
   MADE_FOR_YOU: { ar: "طلب", en: "request", ur: "فرمائش" },
+  MENU_DESIGN: { ar: "منيو", en: "menu", ur: "مینو" },
   PRODUCT_PICTURES: { ar: "صور", en: "pictures", ur: "تصاویر" },
   COMPANY_PROFILES: { ar: "شركة", en: "company", ur: "کمپنی" },
   AI_SUPPORT: { ar: "مساعد", en: "assistant", ur: "اسسٹنٹ" },
