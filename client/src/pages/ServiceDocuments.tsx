@@ -19,6 +19,10 @@ import { Link } from "wouter";
 import { Frame, HowAndTerms, ServiceItem, useAnchor, usePageWords } from "./Services";
 import "@/components/store/docsSample.css";
 
+/** One line to the tool that checks suppliers' XML invoices: another job than this service, which reads paper (owner, 2026-12-28 17:54). */
+const XML_CHECK = { ar: "عندك ملفات XML من مورديك؟ هذه لا تحتاج تفريغاً:", en: "Have XML files from your suppliers? Those need no copying out:", ur: "سپلائرز سے XML فائلیں ہیں؟ انہیں نقل کرنے کی ضرورت نہیں:" };
+const XML_LINK = { ar: "افحصها قبل أن تدفع", en: "check them before you pay", ur: "ادائیگی سے پہلے انہیں جانچیں" };
+
 // «تحويل المستندات إلى Excel» on a page of its own (owner, 2026-12-25: «جهّز لكل خدمة ومنتج نموذجاً حقيقياً، وتجربة واضحة، وصفحة احترافية»): the visitor tries a real run,
 // opens the scans and the file it became, then orders. Two sizes at the approved prices: 100 rows (199 SAR, «نعم، بالسعرين») and 500.
 
@@ -75,6 +79,7 @@ export default function ServiceDocuments() {
       <HowAndTerms />
       <div className="sl-wrap"><section id="order" className="sv-order" data-section="order"><ServiceOrderForm sample={sample} service={chosen} onService={setChosen} speed={speed} onSpeed={setSpeed} /></section></div>
       <section className="sl-sec" data-section="other-services"><div className="sl-wrap"><h2 className="sl-h2" style={{ marginBottom: 22 }}>{words.all}</h2><ServiceGroups except="data" /></div></section>
+      <div className="sl-wrap"><p className="sl-lead" data-section="xml-check">{pickLanguage(language, XML_CHECK)} <Link href="/products/zero-data-entry">{pickLanguage(language, XML_LINK)}</Link></p></div>
       <footer className="sl-foot"><div className="sl-wrap">{page.foot} <PoliciesLink /></div></footer>
     </Frame>
   );

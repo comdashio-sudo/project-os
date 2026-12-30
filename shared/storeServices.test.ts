@@ -3,8 +3,10 @@ import { DRAWN_PAGES } from "../scripts/lib/storePages.mjs";
 import { SEO_LANGUAGES } from "./storeSeo";
 import { SERVICE_PAGE_SEO } from "./storeServiceSeo";
 import { AI_PAGES, GROUP_PAGES, SERVICE_PAGES } from "./storeServicePages";
-import { AI_SERVICES, aiServicePath, FLAT_PAGES, FLAT_PRICES, FLAT_SERVICES, flatBefore, flatById, flatsOf, LEAD_SERVICES, LEAD_SOON, SAMPLE_PAGE_PATHS, SAMPLE_PATHS, SERVICE_GROUPS, serviceAnchor, serviceById, serviceGroupPath, serviceHalalas, servicePath, SERVICES_PATH, servicesOf, speedDays, speedHalalas, STORE_SERVICES, UNDER_CHECK, urgentHalalas, workingDays } from "./storeServices";
-import { FLAT_OPEN } from "./flatOpen";
+import { AI_SERVICES, aiServicePath, FLAT_PAGES, FLAT_PRICES, FLAT_SERVICES, flatBefore, flatById, flatsNow, flatsOf, LEAD_SERVICES, LEAD_SOON, OFFER_SERVICES, SAMPLE_PAGE_PATHS, SAMPLE_PATHS, SERVICE_GROUPS, serviceAnchor, serviceById, serviceGroupPath, serviceHalalas, servicePath, SERVICES_PATH, servicesOf, speedDays, speedHalalas, STORE_SERVICES, UNDER_CHECK, urgentHalalas, workingDays } from "./storeServices";
+import { FLAT_HELD, FLAT_OPEN } from "./flatOpen";
+import { LAUNCH_OFFERS, LAUNCH_OPEN, launchOf, totalNow } from "./launchOffers";
+import { OFFER_PAGES } from "./storeServicePages";
 
 // the owner's approved table (2026-12-21 «اعتمد الأسعار» and «559 موافق», 2026-12-22 «اعتمدها كلها»): riyals before VAT and working days. A change here is his word.
 const APPROVED: Record<string, [number, number]> = {
@@ -64,9 +66,9 @@ describe("the done-for-you services (owner, 2026-12-24)", () => {
   });
 
   it("the video ad, the company profile and the CV cost what the owner approved with the VAT in it, and nothing adds to it (2026-12-26: 99, 249, 344, 79 and 129)", () => {
-    expect(FLAT_PRICES.map(item => [item.id, item.of, item.totalHalalas, item.days])).toEqual([["VIDEO_AD_ONE", "AI_ADS", 9900, 2], ["VIDEO_AD_THREE", "AI_ADS", 24900, 3], ["COMPANY_PROFILE", "COMPANY_PROFILES", 34400, 4], ["CV_ONE_LANGUAGE", "CV_WRITING", 7900, 2], ["CV_TWO_LANGUAGES", "CV_WRITING", 12900, 2], ["PRODUCT_PICTURE_ONE", "PRODUCT_PICTURES", 7900, 2], ["PRODUCT_PICTURES_FOUR", "PRODUCT_PICTURES", 24900, 3], ["SHOP_ASSISTANT", "AI_SUPPORT", 128685, 5], ["SHOP_ASSISTANT_URGENT", "AI_SUPPORT", 153985, 3], ["BOOKING_APP", "AI_APPS", 256335, 10]]);
+    expect(FLAT_PRICES.map(item => [item.id, item.of, item.totalHalalas, item.days])).toEqual([["AD_TEMPLATE", "AI_ADS", 4900, 1], ["VIDEO_AD_ONE", "AI_ADS", 9900, 2], ["VIDEO_AD_THREE", "AI_ADS", 24900, 3], ["COMPANY_PROFILE", "COMPANY_PROFILES", 34400, 4], ["CV_ONE_LANGUAGE", "CV_WRITING", 7900, 2], ["CV_TWO_LANGUAGES", "CV_WRITING", 12900, 2], ["PRODUCT_PICTURE_ONE", "PRODUCT_PICTURES", 7900, 2], ["PRODUCT_PICTURES_FOUR", "PRODUCT_PICTURES", 24900, 3], ["SHOP_ASSISTANT", "AI_SUPPORT", 128685, 5], ["SHOP_ASSISTANT_URGENT", "AI_SUPPORT", 153985, 3], ["BOOKING_APP", "AI_APPS", 256335, 10], ["INVOICES_TO_EXCEL_30", "SMALL_TABLE", 9900, 2], ["SALES_FILE_ANALYSIS", "SALES_ANSWER", 48185, 3], ["CLAIM_REVIEW_SMALL", "SMALL_CLAIM", 29900, 3], ["READY_SALES_DASHBOARD", "SALES_FILE", 9900, 1], ["READY_REPORT_TEMPLATE", "REPORT_FILE", 7900, 1]]);
     // the part before the VAT and the VAT on it make the total to the halala
-    expect(FLAT_PRICES.map(flatBefore)).toEqual([8609, 21652, 29913, 6870, 11217, 6870, 21652, 111900, 133900, 222900]);
+    expect(FLAT_PRICES.map(flatBefore)).toEqual([4261, 8609, 21652, 29913, 6870, 11217, 6870, 21652, 111900, 133900, 222900, 8609, 41900, 26000, 8609, 6870]);
     for (const item of FLAT_PRICES) {
       expect(Math.abs(item.totalHalalas - flatBefore(item) * 1.15)).toBeLessThan(1);
       expect(serviceById(item.id)).toBeNull();
@@ -74,13 +76,40 @@ describe("the done-for-you services (owner, 2026-12-24)", () => {
     }
   });
 
+  // owner, 2026-12-28 20:54 «أوافق على اعتماد الأسعار التسعة»: a change here is his word
+  it("the nine launch offers: each at its approved launch total for its first paid orders, then its own price", () => {
+    expect(LAUNCH_OFFERS.map(offer => [offer.id, offer.launchHalalas / 100, offer.first])).toEqual([["AD_TEMPLATE", 29, 50], ["VIDEO_AD_ONE", 79, 10], ["PRODUCT_PICTURE_ONE", 39, 50], ["INVOICES_TO_EXCEL_30", 49, 50], ["READY_SALES_DASHBOARD", 49, 200], ["READY_REPORT_TEMPLATE", 39, 200], ["SALES_FILE_ANALYSIS", 199, 10], ["APPS_SCRIPT_TASK", 199, 10], ["CLAIM_REVIEW_SMALL", 149, 10]]);
+    // the one-task automation is a service of the table above, not one at one price: 419 before VAT after its launch
+    for (const offer of LAUNCH_OFFERS) expect(offer.launchHalalas, offer.id).toBeLessThan(FLAT_PRICES.find(item => item.id === offer.id)?.totalHalalas ?? 48185);
+    // open is only what a buyer can order today: the ready ad, the two ready files and the one-task automation wait
+    expect([...LAUNCH_OPEN].sort()).toEqual(["CLAIM_REVIEW_SMALL", "INVOICES_TO_EXCEL_30", "PRODUCT_PICTURE_ONE", "SALES_FILE_ANALYSIS", "VIDEO_AD_ONE"]);
+    for (const id of LAUNCH_OPEN) expect(flatById(id), id).not.toBeNull();
+  });
+
+  it("the launch price stands while the page still loads and while a place is left, and the service's own price comes back when the places are gone", () => {
+    const one = flatById("VIDEO_AD_ONE")!, row = (launch: unknown) => [{ sku: "VIDEO_AD_ONE", launch }] as never;
+    expect(totalNow(one)).toBe(7900); expect(totalNow(one, row({ totalHalalas: 7900, seats: 10, seatsLeft: 1 }))).toBe(7900);
+    expect(totalNow(one, row({ totalHalalas: 7900, seats: 10, seatsLeft: 0 }))).toBe(9900); expect(totalNow(one, row(null))).toBe(9900);
+    expect(launchOf("AD_TEMPLATE")).toBeNull(); expect(launchOf("APPS_SCRIPT_TASK")).toBeNull();
+    // three videos cost more each than one at its launch price, so the set waits until that price ends
+    expect(flatsNow("AI_ADS").map(item => item.id)).toEqual(["VIDEO_AD_ONE"]); expect(flatsNow("AI_ADS", row(null)).map(item => item.id)).toEqual(["VIDEO_AD_ONE", "VIDEO_AD_THREE"]);
+  });
+
+  it("the small services say what the buyer receives, what we need and what is outside, in the three languages, and only the ready files are closed", () => {
+    expect(OFFER_SERVICES.map(item => [item.id, item.state])).toEqual([["SMALL_TABLE", "open"], ["SALES_ANSWER", "open"], ["SMALL_CLAIM", "open"], ["SALES_FILE", "soon"], ["REPORT_FILE", "soon"]]);
+    for (const item of OFFER_SERVICES.filter(service => service.state === "open")) {
+      const page = OFFER_PAGES[item.id]; expect(Boolean(page?.gets && page.needs && page.outside), item.id).toBe(true);
+      for (const text of [item.name, page.purpose, page.outside!, ...page.gets!, ...page.needs!]) for (const lang of ["ar", "en", "ur"] as const) expect(text[lang].trim().length, item.id).toBeGreaterThan(3);
+    }
+  });
+
   it("a closed one shows no price, cannot be chosen by its code, and has no drawn page, no worked-sample link and no line in the site map", () => {
-    expect(FLAT_SERVICES).toEqual(FLAT_PRICES.filter(item => FLAT_OPEN.includes(item.of)));
+    expect(FLAT_SERVICES).toEqual(FLAT_PRICES.filter(item => FLAT_OPEN.includes(item.of) && !FLAT_HELD.includes(item.id)));
     for (const { of, path } of FLAT_PAGES) {
       const open = FLAT_OPEN.includes(of);
       expect(SAMPLE_PAGE_PATHS.includes(path), of).toBe(open); expect(SAMPLE_PATHS[of], of).toBe(open ? path : undefined);
       expect(flatsOf(of).length > 0, of).toBe(open);
-      for (const item of FLAT_PRICES.filter(price => price.of === of)) expect(flatById(item.id), item.id).toBe(open ? item : null);
+      for (const item of FLAT_PRICES.filter(price => price.of === of)) expect(flatById(item.id), item.id).toBe(open && !FLAT_HELD.includes(item.id) ? item : null);
     }
   });
 
@@ -117,11 +146,11 @@ describe("the done-for-you services (owner, 2026-12-24)", () => {
       expect(places, lead.id).toContain(lead.path);
       expect(lead.path.startsWith(serviceGroupPath(lead.group)) || SAMPLE_PAGE_PATHS.includes(lead.path), lead.id).toBe(true);
       for (const id of lead.from ?? []) expect(serviceById(id)?.group, id).toBe(lead.group);
-      if (!lead.from) expect(AI_SERVICES.find(item => item.id === lead.ai)?.state, lead.id).toBeTruthy();
+      if (!lead.from) expect([...AI_SERVICES, ...OFFER_SERVICES].find(item => item.id === lead.ai)?.state, lead.id).toBeTruthy();
     }
     // the first group holds only what can be ordered now, none of it under its final check; the other holds only what is in development
     for (const lead of LEAD_SERVICES) { expect(lead.from?.length || flatsOf(lead.ai).length, lead.id).toBeTruthy(); for (const id of lead.from ?? []) expect(UNDER_CHECK, id).not.toContain(id); }
-    expect(LEAD_SERVICES.map(lead => lead.id)).toEqual(["ad-videos", "documents", "automation", "dashboards", "branch-closing", "product-pictures", "shop-assistant", "booking-app"]); // what can be ordered now (owner, 2026-12-27), the 99 SAR video ad first as the lead offer until Jan 4 (Cash-In First, 2026-12-26; critic, 2026-12-28)
+    expect(LEAD_SERVICES.map(lead => lead.id)).toEqual(["ad-videos", "product-pictures", "small-table", "sales-answer", "small-claim", "documents", "automation", "dashboards", "branch-closing", "shop-assistant", "booking-app"]); // what can be ordered now (owner, 2026-12-27), the 99 SAR video ad first as the lead offer until Jan 4 (Cash-In First, 2026-12-26; critic, 2026-12-28)
     for (const lead of LEAD_SOON) { expect(lead.from, lead.id).toBeUndefined(); expect(AI_SERVICES.find(item => item.id === lead.ai)?.state, lead.id).toBe("soon"); }
     expect(SERVICE_GROUPS.map(item => item.id)).toEqual(["automation", "data", "dashboards", "ai", "planning", "cost", "real-estate"]);
   });

@@ -5,7 +5,8 @@
 // Prices: the owner's approved table (2026-12-21 «اعتمد الأسعار», «559 موافق», and 2026-12-22 «اعتمدها كلها»), in halalas before the 15% VAT. The services
 // that already have a row in store_prices (`priced`) take the server's price wherever it has arrived, so a change he makes in the store's admin shows
 // here; the others have no row yet and are held to the approved table by shared/storeServices.test.ts. Nothing here takes a payment.
-import { FLAT_OPEN } from "./flatOpen";
+import { FLAT_HELD, FLAT_OPEN } from "./flatOpen";
+import { launchOf, type LaunchRow } from "./launchOffers";
 import type { CatalogLanguage } from "./productCatalog";
 
 export type ServiceWords = Record<CatalogLanguage, string>;
@@ -36,21 +37,21 @@ export const STORE_SERVICES: readonly StoreService[] = [
   { id: "EARNED_VALUE", group: "planning", halalas: 83900, days: 3, name: w("تحليل القيمة المكتسبة (EVM)", "Earned value analysis (EVM)", "حاصل شدہ قدر کا تجزیہ (EVM)") },
   { id: "POWER_BI", group: "dashboards", halalas: 166900, days: 5, priced: true, name: w("لوحة Power BI حتى 5 صفحات", "Power BI dashboard, up to 5 pages", "Power BI ڈیش بورڈ، 5 صفحات تک") },
   { id: "POWER_BI_ONE_PAGE", group: "dashboards", halalas: 55900, days: 2, name: w("لوحة Power BI من صفحة واحدة", "One-page Power BI dashboard", "ایک صفحے کا Power BI ڈیش بورڈ") },
-  { id: "EXCEL_DASHBOARD", group: "dashboards", halalas: 83900, days: 3, name: w("لوحة تفاعلية في Excel", "Interactive Excel dashboard", "Excel میں انٹرایکٹو ڈیش بورڈ") },
-  { id: "REPORT_TEMPLATE", group: "dashboards", halalas: 83900, days: 3, name: w("قالب تقرير المشروع الأسبوعي أو الشهري", "Weekly or monthly project report template", "ہفتہ وار یا ماہانہ پروجیکٹ رپورٹ کا سانچہ") },
-  { id: "SMALL_AUTOMATION", group: "automation", halalas: 111900, days: 5, priced: true, name: w("أتمتة سير عمل واحد", "One workflow automated", "ایک ورک فلو کی آٹومیشن") },
-  { id: "APPS_SCRIPT_TASK", group: "automation", halalas: 41900, days: 2, name: w("سكربت Apps Script لمهمة واحدة", "Apps Script for one task", "ایک کام کے لیے Apps Script") },
-  { id: "APPSHEET_APP", group: "automation", halalas: 222900, days: 10, name: w("تطبيق AppSheet صغير", "Small AppSheet app", "چھوٹی AppSheet ایپ") },
-  { id: "DIGITAL_FORMS", group: "automation", halalas: 55900, days: 3, name: w("تحويل الاستمارات الورقية إلى نماذج رقمية", "Paper forms turned into digital forms", "کاغذی فارم کو ڈیجیٹل فارم میں بدلنا") },
+  { id: "EXCEL_DASHBOARD", group: "dashboards", halalas: 83900, days: 3, name: w("اعرف مبيعاتك ومصاريفك من صفحة واحدة", "See your sales and costs on one page", "اپنی فروخت اور اخراجات ایک صفحے پر دیکھیں") },
+  { id: "REPORT_TEMPLATE", group: "dashboards", halalas: 83900, days: 3, name: w("تقريرك الأسبوعي يكتب نفسه من جدول تملؤه", "Your weekly report writes itself from a table you fill", "ہفتہ وار رپورٹ آپ کے بھرے ہوئے جدول سے خود بنتی ہے") },
+  { id: "SMALL_AUTOMATION", group: "automation", halalas: 111900, days: 5, priced: true, name: w("عمل متكرر من أوله إلى آخره، يمشي وحده", "A repeated job, start to finish, that runs by itself", "دہرایا جانے والا کام، شروع سے آخر تک خود چلے") },
+  { id: "APPS_SCRIPT_TASK", group: "automation", halalas: 41900, days: 2, name: w("مهمة تعيدها كل يوم، تنجز نفسها", "A task you repeat every day, done by itself", "روز دہرایا جانے والا ایک کام، جو خود ہو جائے") },
+  { id: "APPSHEET_APP", group: "automation", halalas: 222900, days: 10, name: w("تطبيق لإدارة عملك من الجوال", "An app to run your work from the phone", "موبائل سے اپنا کام چلانے کی ایپ") },
+  { id: "DIGITAL_FORMS", group: "automation", halalas: 55900, days: 3, name: w("أوراقك تُعبّأ من الجوال وتصل مرتبة", "Your paper forms, filled on the phone and kept in order", "آپ کے کاغذی فارم موبائل پر بھریں، ترتیب سے پہنچیں") },
   // the entry size (owner, 2026-12-25 «نعم، بالسعرين»: 199, and 279 urgent), after its cost was shown on a timed run
-  { id: "DOCS_TO_EXCEL_100", group: "data", halalas: 19900, days: 2, name: w("تحويل المستندات إلى Excel حتى 100 صف", "Documents to Excel, up to 100 rows", "دستاویزات سے Excel، 100 قطاروں تک") },
-  { id: "DOCS_TO_EXCEL", group: "data", halalas: 55900, days: 3, name: w("تحويل المستندات إلى Excel حتى 500 صف", "Documents to Excel, up to 500 rows", "دستاویزات سے Excel، 500 قطاروں تک") },
-  { id: "DATA_CLEANUP", group: "data", halalas: 55900, days: 2, name: w("تنظيف وتوحيد ملف بيانات", "Data file cleaned and standardised", "ڈیٹا فائل کی صفائی اور یکسانیت") },
-  { id: "TECHNICAL_TRANSLATION", group: "data", halalas: 55900, days: 3, name: w("ترجمة مستند فني بين العربية والإنجليزية", "Technical document translated, Arabic and English", "تکنیکی دستاویز کا ترجمہ، عربی اور انگریزی") },
-  { id: "CLAIM_REVIEW", group: "cost", halalas: 59900, days: 3, name: w("مراجعة مستخلص مقاول", "Contractor payment claim review", "ٹھیکیدار کے بل کا جائزہ") },
-  { id: "PROJECT_CASHFLOW", group: "cost", halalas: 83900, days: 3, name: w("نموذج التدفق النقدي للمشروع", "Project cash flow forecast", "پروجیکٹ کے نقد بہاؤ کا ماڈل") },
-  { id: "RISK_REGISTER", group: "cost", halalas: 69900, days: 3, name: w("سجل المخاطر وخطة الاستجابة", "Risk register and response plan", "خطرات کا رجسٹر اور جوابی منصوبہ") },
-  { id: "FEASIBILITY_STUDY", group: "real-estate", halalas: 138900, days: 5, priced: true, name: w("دراسة جدوى مبدئية لمشروع سكني", "Preliminary feasibility study, residential project", "رہائشی پروجیکٹ کی ابتدائی فزیبلٹی اسٹڈی") },
+  { id: "DOCS_TO_EXCEL_100", group: "data", halalas: 19900, days: 2, name: w("فواتيرك وأوراقك في جدول واحد مرتب، حتى 100 سطر", "Your invoices and papers in one tidy table, up to 100 rows", "آپ کی انوائس اور کاغذات ایک مرتب جدول میں، 100 سطروں تک") },
+  { id: "DOCS_TO_EXCEL", group: "data", halalas: 55900, days: 3, name: w("فواتيرك وأوراقك في جدول واحد مرتب، حتى 500 سطر", "Your invoices and papers in one tidy table, up to 500 rows", "آپ کی انوائس اور کاغذات ایک مرتب جدول میں، 500 سطروں تک") },
+  { id: "DATA_CLEANUP", group: "data", halalas: 55900, days: 2, name: w("نظّف ملف عملائك من المكرر والأخطاء", "Your customer file, cleared of repeats and mistakes", "آپ کی کسٹمر فائل، دہرائے ہوئے ناموں اور غلطیوں سے پاک") },
+  { id: "TECHNICAL_TRANSLATION", group: "data", halalas: 55900, days: 3, name: w("ملفاتك الفنية بالعربية والإنجليزية", "Your technical files in Arabic and English", "آپ کی تکنیکی فائلیں عربی اور انگریزی میں") },
+  { id: "CLAIM_REVIEW", group: "cost", halalas: 59900, days: 3, name: w("اكتشف أخطاء المستخلصات والكميات قبل اعتماد الدفعة", "Find the errors in a contractor's claim before you approve the payment", "ادائیگی منظور کرنے سے پہلے ٹھیکیدار کے بل کی غلطیاں جانیں") },
+  { id: "PROJECT_CASHFLOW", group: "cost", halalas: 83900, days: 3, name: w("هل تكفيك السيولة حتى نهاية المشروع؟", "Will your cash last to the end of the project?", "کیا نقد رقم پروجیکٹ کے آخر تک کافی رہے گی؟") },
+  { id: "RISK_REGISTER", group: "cost", halalas: 69900, days: 3, name: w("ما الذي قد يؤخر مشروعك أو يخسّرك؟", "What could delay your project or cost you money?", "کیا چیز پروجیکٹ میں تاخیر یا نقصان کر سکتی ہے؟") },
+  { id: "FEASIBILITY_STUDY", group: "real-estate", halalas: 138900, days: 5, priced: true, name: w("احسب ربح مشروعك السكني قبل أن تشتري الأرض", "Work out your housing project's profit before you buy the land", "زمین خریدنے سے پہلے رہائشی پروجیکٹ کا منافع جانیں") },
 ];
 
 /** Where an AI service stands: `open` is ordered today, through priced services we already sell (`by`) or at a price of its own (FLAT_SERVICES below); `quote` is work we take on, its scope and price written
@@ -59,48 +60,68 @@ export type AiState = "open" | "quote" | "soon";
 export type AiService = { id: string; state: AiState; name: ServiceWords; by?: readonly string[] };
 const flatState = (id: string): AiState => (FLAT_OPEN.includes(id) ? "open" : "soon");
 export const AI_SERVICES: readonly AiService[] = [
-  { id: "AI_EMPLOYEE", state: "open", by: ["APPS_SCRIPT_TASK", "SMALL_AUTOMATION"], name: w("موظف رقمي ينجز مهمة متكررة", "A digital employee for one repeated job", "دہرائے جانے والے کام کے لیے ڈیجیٹل ملازم") },
-  { id: "AI_DOCUMENTS", state: "open", by: ["DOCS_TO_EXCEL_100", "DOCS_TO_EXCEL", "DATA_CLEANUP", "POWER_BI_ONE_PAGE", "EXCEL_DASHBOARD"], name: w("تحليل البيانات وتحويل المستندات", "Data analysis and documents turned into tables", "ڈیٹا کا تجزیہ اور دستاویزات کی تبدیلی") },
-  { id: "AI_APPS", state: FLAT_OPEN.includes("AI_APPS") ? "open" : "quote", name: w("تطبيق حجز أو موقع صغير لعملك", "A booking app or small website for your business", "آپ کے کاروبار کے لیے بکنگ ایپ یا چھوٹی ویب سائٹ") },
-  { id: "AI_APP_REPAIR", state: "quote", name: w("إصلاح تطبيق بُني بالذكاء ونشره", "An AI-built app repaired and published", "AI سے بنی ایپ کی مرمت اور اشاعت") },
-  { id: "AI_SITE_TEST", state: "quote", name: w("اختبار موقعك أو تطبيقك", "Your website or app tested", "آپ کی ویب سائٹ یا ایپ کی جانچ") },
-  { id: "BRANCH_CLOSING", state: "open", by: ["SMALL_AUTOMATION"], name: w("إغلاق الفروع في تقرير واحد", "Every branch's closing in one report", "تمام شاخوں کی کلوزنگ ایک رپورٹ میں") },
-  { id: "AI_ADS", state: flatState("AI_ADS"), name: w("فيديو إعلاني قصير لمنتجك أو خدمتك", "A short video ad for your product or service", "آپ کی پروڈکٹ یا سروس کا مختصر ویڈیو اشتہار") },
+  { id: "AI_EMPLOYEE", state: "open", by: ["APPS_SCRIPT_TASK", "SMALL_AUTOMATION"], name: w("مهمة تعيدها كل يوم، تنجز نفسها", "A task you repeat every day, done by itself", "روز دہرایا جانے والا ایک کام، جو خود ہو جائے") },
+  { id: "AI_DOCUMENTS", state: "open", by: ["DOCS_TO_EXCEL_100", "DOCS_TO_EXCEL", "DATA_CLEANUP", "POWER_BI_ONE_PAGE", "EXCEL_DASHBOARD"], name: w("فواتيرك وأوراقك في جدول واحد مرتب", "Your invoices and papers in one tidy table", "آپ کی انوائس اور کاغذات ایک مرتب جدول میں") },
+  { id: "AI_APPS", state: FLAT_OPEN.includes("AI_APPS") ? "open" : "quote", name: w("زبونك يحجز موعده بنفسه من الجوال", "Your customers book their own appointments by phone", "آپ کا گاہک موبائل سے خود وقت بک کرے") },
+  { id: "AI_APP_REPAIR", state: "quote", name: w("تطبيق بنيته بالذكاء الاصطناعي ولا يعمل لعملائك؟ نصلحه وننشره", "Built an app with AI and it fails your customers? We repair and publish it", "AI سے بنی ایپ گاہکوں کے لیے نہیں چلتی؟ ہم ٹھیک کر کے شائع کرتے ہیں") },
+  { id: "AI_SITE_TEST", state: "quote", name: w("نجرّب موقعك كأننا زبون، ونعطيك أعطاله بالصور", "We try your website as a customer and show you its faults in pictures", "ہم گاہک بن کر آپ کی ویب سائٹ آزماتے ہیں اور خرابیاں تصاویر میں دیتے ہیں") },
+  { id: "BRANCH_CLOSING", state: "open", by: ["SMALL_AUTOMATION"], name: w("مبيعات كل فروعك في تقرير واحد كل ليلة", "All your branches' sales in one report every night", "آپ کی تمام شاخوں کی فروخت ہر رات ایک رپورٹ میں") },
+  { id: "AI_ADS", state: flatState("AI_ADS"), name: w("فيديو إعلاني من صور جوالك", "A video ad from your phone photos", "موبائل کی تصاویر سے ویڈیو اشتہار") },
   // the owner's order of 2026-12-26 («Cash-In First»): ad videos, PowerPoint and product pictures are among its six lead services; each opens once it wins its
   // comparison with the general tools and has an approved price. The company profile stands alone (344, approved the same day); every other deck stays in development
   { id: "COMPANY_PROFILES", state: flatState("COMPANY_PROFILES"), name: w("ملف تعريفي لشركتك في PowerPoint", "Your company profile in PowerPoint", "آپ کی کمپنی کا پروفائل، PowerPoint میں") },
   { id: "PRESENTATIONS", state: "soon", name: w("عروض PowerPoint من ملفاتك", "PowerPoint decks from your files", "آپ کی فائلوں سے PowerPoint پریزنٹیشن") },
-  { id: "PRODUCT_PICTURES", state: flatState("PRODUCT_PICTURES"), name: w("صور منتجاتك للمتجر والإعلان", "Product pictures for your store and ads", "اسٹور اور اشتہار کے لیے پروڈکٹ کی تصاویر") },
+  { id: "PRODUCT_PICTURES", state: flatState("PRODUCT_PICTURES"), name: w("ثلاث صور احترافية من صورة جوالك", "Three professional pictures from your phone photo", "موبائل کی ایک تصویر سے تین پیشہ ورانہ تصاویر") },
   { id: "CV_WRITING", state: flatState("CV_WRITING"), name: w("سيرة ذاتية جاهزة للتقديم", "A CV ready to send", "بھیجنے کے لیے تیار سی وی") },
-  { id: "AI_SUPPORT", state: flatState("AI_SUPPORT"), name: w("مساعد يجيب عملاء متجرك بأجوبتك", "An assistant that answers your shop's customers with your answers", "اسسٹنٹ جو آپ کے گاہکوں کو آپ کے جوابات دے") },
+  { id: "AI_SUPPORT", state: flatState("AI_SUPPORT"), name: w("مساعد يرد على أسئلة زبائن متجرك", "An assistant that answers your shop's customers", "آپ کے اسٹور کے گاہکوں کو جواب دینے والا اسسٹنٹ") },
   { id: "AI_VISIBILITY", state: "soon", name: w("الظهور في إجابات الذكاء (GEO)", "Being found in AI answers (GEO)", "AI کے جوابات میں ظاہر ہونا (GEO)") },
 ];
 /** The services sold at one price that already holds the VAT, at one speed (owner, 2026-12-26: «موافق على الجميع» to a CV at 79 for one language and 129 for two,
  *  and a video ad at 99, three at 249 and a company profile at 344 in the order he passed on that evening): the figure he approved is the total the buyer pays,
  *  so it is written here as it stands and nothing adds to it. Each belongs to an AI service (`of`), whose page sells it. */
-export type FlatService = { id: string; of: string; totalHalalas: number; days: number; name: ServiceWords; kind: ServiceWords };
+export type FlatService = { id: string; of: string; totalHalalas: number; days: number; name: ServiceWords; kind: ServiceWords; /** Several of another one: while that one's launch price stands, buying it singly costs less, so this waits. */ several?: string };
 export const FLAT_PRICES: readonly FlatService[] = [
-  { id: "VIDEO_AD_ONE", of: "AI_ADS", totalHalalas: 9900, days: 2, name: w("فيديو إعلاني واحد", "One video ad", "ایک ویڈیو اشتہار"), kind: w("فيديو واحد", "One video", "ایک ویڈیو") },
-  { id: "VIDEO_AD_THREE", of: "AI_ADS", totalHalalas: 24900, days: 3, name: w("ثلاثة فيديوهات إعلانية لمتجر واحد", "Three video ads for one store", "ایک اسٹور کے لیے تین ویڈیو اشتہار"), kind: w("ثلاثة فيديوهات لمتجر واحد", "Three videos, one store", "تین ویڈیوز، ایک اسٹور") },
+  // owner, 2026-12-28 20:54 («أوافق على اعتماد الأسعار التسعة»): the launch offers. Each one's launch total and its number of places are in shared/launchOffers.ts; here is its price after them
+  { id: "AD_TEMPLATE", of: "AI_ADS", totalHalalas: 4900, days: 1, name: w("إعلان جاهز باسم متجرك", "A ready-made ad in your shop's name", "آپ کے اسٹور کے نام سے تیار اشتہار"), kind: w("إعلان على تصميم جاهز", "An ad on a ready design", "تیار ڈیزائن پر اشتہار") },
+  { id: "VIDEO_AD_ONE", of: "AI_ADS", totalHalalas: 9900, days: 2, name: w("فيديو إعلاني واحد", "One video ad", "ایک ویڈیو اشتہار"), kind: w("فيديو واحد مصمم لمنتجك", "One video designed for your product", "آپ کی پروڈکٹ کے لیے بنی ایک ویڈیو") },
+  { id: "VIDEO_AD_THREE", of: "AI_ADS", totalHalalas: 24900, days: 3, name: w("ثلاثة فيديوهات إعلانية لمتجر واحد", "Three video ads for one store", "ایک اسٹور کے لیے تین ویڈیو اشتہار"), kind: w("ثلاثة فيديوهات لمتجر واحد", "Three videos, one store", "تین ویڈیوز، ایک اسٹور"), several: "VIDEO_AD_ONE" },
   { id: "COMPANY_PROFILE", of: "COMPANY_PROFILES", totalHalalas: 34400, days: 4, name: w("ملف تعريفي لشركة، حتى 15 شريحة", "Company profile, up to 15 slides", "کمپنی پروفائل، 15 سلائیڈز تک"), kind: w("ملف تعريفي حتى 15 شريحة", "Company profile, up to 15 slides", "کمپنی پروفائل، 15 سلائیڈز تک") },
   { id: "CV_ONE_LANGUAGE", of: "CV_WRITING", totalHalalas: 7900, days: 2, name: w("سيرة ذاتية بلغة واحدة", "CV in one language", "ایک زبان میں سی وی"), kind: w("بلغة واحدة", "One language", "ایک زبان") },
   { id: "CV_TWO_LANGUAGES", of: "CV_WRITING", totalHalalas: 12900, days: 2, name: w("سيرة ذاتية بالعربية والإنجليزية", "CV in Arabic and English", "عربی اور انگریزی میں سی وی"), kind: w("بالعربية والإنجليزية", "Arabic and English", "عربی اور انگریزی") },
   // owner, 2026-12-27 «اكمل وطور موافق» to the services thread's prices: 79 for one product's three pictures, 249 for four products' twelve (drizzle/0092)
   { id: "PRODUCT_PICTURE_ONE", of: "PRODUCT_PICTURES", totalHalalas: 7900, days: 2, name: w("صور منتج واحد للمتجر والإعلان", "Pictures of one product for your store and ads", "اسٹور اور اشتہار کے لیے ایک پروڈکٹ کی تصاویر"), kind: w("منتج واحد، 3 صور", "One product, 3 pictures", "ایک پروڈکٹ، 3 تصاویر") },
-  { id: "PRODUCT_PICTURES_FOUR", of: "PRODUCT_PICTURES", totalHalalas: 24900, days: 3, name: w("صور أربعة منتجات للمتجر والإعلان", "Pictures of four products for your store and ads", "اسٹور اور اشتہار کے لیے چار پروڈکٹس کی تصاویر"), kind: w("أربعة منتجات، 12 صورة", "Four products, 12 pictures", "چار پروڈکٹس، 12 تصاویر") },
+  { id: "PRODUCT_PICTURES_FOUR", of: "PRODUCT_PICTURES", totalHalalas: 24900, days: 3, name: w("صور أربعة منتجات للمتجر والإعلان", "Pictures of four products for your store and ads", "اسٹور اور اشتہار کے لیے چار پروڈکٹس کی تصاویر"), kind: w("أربعة منتجات، 12 صورة", "Four products, 12 pictures", "چار پروڈکٹس، 12 تصاویر"), several: "PRODUCT_PICTURE_ONE" },
   // owner, 2026-12-27 21:36 («موافق» to the four prices put to him): the assistant at 1,119 before VAT, 1,339 urgent; the booking app at 2,229, with no urgent order. Each speed is a row of its own
   { id: "SHOP_ASSISTANT", of: "AI_SUPPORT", totalHalalas: 128685, days: 5, name: w("مساعد يجيب عملاء متجرك", "Assistant that answers your shop's customers", "آپ کے اسٹور کے گاہکوں کو جواب دینے والا اسسٹنٹ"), kind: w("عادي", "Standard", "عام رفتار") },
   { id: "SHOP_ASSISTANT_URGENT", of: "AI_SUPPORT", totalHalalas: 153985, days: 3, name: w("مساعد يجيب عملاء متجرك، مستعجل", "Assistant that answers your shop's customers, urgent", "آپ کے اسٹور کے گاہکوں کو جواب دینے والا اسسٹنٹ، فوری"), kind: w("مستعجل", "Urgent", "فوری رفتار") },
   { id: "BOOKING_APP", of: "AI_APPS", totalHalalas: 256335, days: 10, name: w("تطبيق حجز أو موقع صغير، حتى 3 شاشات", "Booking app or small website, up to 3 screens", "بکنگ ایپ یا چھوٹی ویب سائٹ، 3 اسکرینوں تک"), kind: w("تطبيق أو موقع واحد", "One app or website", "ایک ایپ یا ویب سائٹ") },
+  { id: "INVOICES_TO_EXCEL_30", of: "SMALL_TABLE", totalHalalas: 9900, days: 2, name: w("فواتيرك في جدول واحد مرتب، حتى 30 سطراً", "Your invoices in one tidy table, up to 30 rows", "آپ کی انوائس ایک مرتب جدول میں، 30 سطروں تک"), kind: w("حتى 30 سطراً", "Up to 30 rows", "30 سطروں تک") },
+  { id: "SALES_FILE_ANALYSIS", of: "SALES_ANSWER", totalHalalas: 48185, days: 3, name: w("ماذا تقول مبيعاتك؟ الجواب في صفحة", "What do your sales say? The answer on one page", "آپ کی فروخت کیا کہتی ہے؟ جواب ایک صفحے پر"), kind: w("ملف مبيعات واحد", "One sales file", "فروخت کی ایک فائل") },
+  { id: "CLAIM_REVIEW_SMALL", of: "SMALL_CLAIM", totalHalalas: 29900, days: 3, name: w("تدقيق فاتورة المقاول قبل الدفع، حتى 30 بنداً", "A contractor's bill checked before you pay, up to 30 items", "ادائیگی سے پہلے ٹھیکیدار کے بل کی جانچ، 30 مدوں تک"), kind: w("حتى 30 بنداً", "Up to 30 items", "30 مدوں تک") },
+  { id: "READY_SALES_DASHBOARD", of: "SALES_FILE", totalHalalas: 9900, days: 1, name: w("لوحة مبيعاتك الجاهزة: املأها بنفسك", "A ready sales dashboard you fill in yourself", "فروخت کا تیار ڈیش بورڈ، خود بھریں"), kind: w("ملف جاهز", "A ready file", "تیار فائل") },
+  { id: "READY_REPORT_TEMPLATE", of: "REPORT_FILE", totalHalalas: 7900, days: 1, name: w("قالب تقريرك الأسبوعي: املأه بنفسك", "A weekly report template you fill in yourself", "ہفتہ وار رپورٹ کا سانچہ، خود بھریں"), kind: w("ملف جاهز", "A ready file", "تیار فائل") },
 ];
+/** The small services of the launch, each on a page of its own in its group (not in the AI list). The two ready files wait closed until they have opened in real Excel. */
+export type OfferService = AiService & { group: ServiceGroupId };
+export const OFFER_SERVICES: readonly OfferService[] = [
+  { id: "SMALL_TABLE", group: "data", state: flatState("SMALL_TABLE"), name: w("فواتيرك في جدول واحد مرتب", "Your invoices in one tidy table", "آپ کی انوائس ایک مرتب جدول میں") },
+  { id: "SALES_ANSWER", group: "dashboards", state: flatState("SALES_ANSWER"), name: w("ماذا تقول مبيعاتك؟ الجواب في صفحة", "What do your sales say? The answer on one page", "آپ کی فروخت کیا کہتی ہے؟ جواب ایک صفحے پر") },
+  { id: "SMALL_CLAIM", group: "cost", state: flatState("SMALL_CLAIM"), name: w("تدقيق فاتورة المقاول قبل الدفع", "A contractor's bill checked before you pay", "ادائیگی سے پہلے ٹھیکیدار کے بل کی جانچ") },
+  { id: "SALES_FILE", group: "dashboards", state: flatState("SALES_FILE"), name: w("لوحة مبيعاتك الجاهزة: املأها بنفسك", "A ready sales dashboard you fill in yourself", "فروخت کا تیار ڈیش بورڈ، خود بھریں") },
+  { id: "REPORT_FILE", group: "dashboards", state: flatState("REPORT_FILE"), name: w("قالب تقريرك الأسبوعي: املأه بنفسك", "A weekly report template you fill in yourself", "ہفتہ وار رپورٹ کا سانچہ، خود بھریں") },
+];
+export const offersOf = (group: ServiceGroupId) => OFFER_SERVICES.filter(service => service.group === group && service.state === "open");
 /** Those a buyer can order today (flatOpen.ts); every list, price and form reads this one, so a closed service's price shows nowhere. */
-export const FLAT_SERVICES: readonly FlatService[] = FLAT_PRICES.filter(service => FLAT_OPEN.includes(service.of));
-export const FLAT_PAGES = [{ of: "AI_ADS", path: "/services/video-ad" }, { of: "COMPANY_PROFILES", path: "/services/company-profile" }, { of: "PRODUCT_PICTURES", path: "/services/product-pictures" }, { of: "AI_SUPPORT", path: "/services/shop-assistant" }, { of: "AI_APPS", path: "/services/booking-app" }, { of: "CV_WRITING", path: "/services/cv" }] as const;
+export const FLAT_SERVICES: readonly FlatService[] = FLAT_PRICES.filter(service => FLAT_OPEN.includes(service.of) && !FLAT_HELD.includes(service.id));
+export const FLAT_PAGES = [{ of: "AI_ADS", path: "/services/video-ad" }, { of: "COMPANY_PROFILES", path: "/services/company-profile" }, { of: "PRODUCT_PICTURES", path: "/services/product-pictures" }, { of: "AI_SUPPORT", path: "/services/shop-assistant" }, { of: "AI_APPS", path: "/services/booking-app" }, { of: "CV_WRITING", path: "/services/cv" }, { of: "SMALL_TABLE", path: "/services/invoices-to-table" }, { of: "SALES_ANSWER", path: "/services/sales-analysis" }, { of: "SMALL_CLAIM", path: "/services/contractor-bill" }] as const;
 export const flatById = (id: string | null | undefined) => FLAT_SERVICES.find(service => service.id === id) ?? null;
 export const flatsOf = (ai: string | null | undefined) => FLAT_SERVICES.filter(service => service.of === ai);
+/** Those of a service that make sense to buy today: a set of several waits while one alone costs less at its launch price. The first is the one its page leads with. */
+export const flatsNow = (ai: string | null | undefined, rows: readonly LaunchRow[] = []) => flatsOf(ai).filter(service => !service.several || !launchOf(service.several, rows));
 /** The part of such a price that stands before the VAT, to the halala: the store says both beside every price (the approved /policies). */
 export const flatBefore = (service: Pick<FlatService, "totalHalalas">) => Math.round((service.totalHalalas * 100) / 115);
-export const aiServiceById = (id: string | null | undefined) => AI_SERVICES.find(service => service.id === id) ?? null;
+export const offerById = (id: string | null | undefined) => OFFER_SERVICES.find(service => service.id === id) ?? null;
+export const aiServiceById = (id: string | null | undefined): AiService | null => AI_SERVICES.find(service => service.id === id) ?? offerById(id);
 
 export const SERVICES_PATH = "/services";
 export const serviceGroupPath = (group: ServiceGroupId) => `${SERVICES_PATH}/${group}`;
@@ -110,7 +131,7 @@ export const servicePath = (service: Pick<StoreService, "id" | "group">) => `${s
 /** The order form with this service already chosen in it; on the services page the same words come back as the service (orderedBy). */
 export const serviceOrderPath = (service: Pick<StoreService, "id" | "group">) => `${serviceGroupPath(service.group)}#order-${serviceAnchor(service.id)}`;
 export const orderedBy = (hash: string) => STORE_SERVICES.find(service => hash === `#order-${serviceAnchor(service.id)}`) ?? null;
-export const aiServicePath = (service: Pick<AiService, "id">) => `${serviceGroupPath("ai")}#${serviceAnchor(service.id)}`;
+export const aiServicePath = (service: Pick<AiService, "id">) => { const offer = offerById(service.id); return offer ? serviceGroupPath(offer.group) : `${serviceGroupPath("ai")}#${serviceAnchor(service.id)}`; };
 /** The services with a page of their own: a worked sample the buyer can try and open (input beside output). */
 export const SAMPLE_PATHS: Readonly<Record<string, string>> = { DOCS_TO_EXCEL_100: "/services/documents-to-excel", DOCS_TO_EXCEL: "/services/documents-to-excel", EXCEL_DASHBOARD: "/services/sales-dashboard", APPS_SCRIPT_TASK: "/services/invoice-reminders", AI_EMPLOYEE: "/services/invoice-reminders", AI_DOCUMENTS: "/services/documents-to-excel", AI_SITE_TEST: "/services/website-test", AI_APP_REPAIR: "/services/app-repair", BRANCH_CLOSING: "/services/branch-closing", ...Object.fromEntries(FLAT_PAGES.filter(page => FLAT_OPEN.includes(page.of)).map(page => [page.of, page.path])) };
 /** The monthly match of till, bank and delivery app: an example of SMALL_AUTOMATION on its group's page. */
@@ -121,17 +142,20 @@ export const SAMPLE_PAGE_PATHS: readonly string[] = Array.from(new Set(Object.va
  *  the CV) stands lower on the same page, with no price, and moves up by itself when it opens (flatOpen.ts). A Power BI dashboard joins once its final check is over (UNDER_CHECK).
  *  A priced one names the services its lowest price is read from; an AI one takes its price from FLAT_SERVICES, or its state from AI_SERVICES (`ai`). */
 export type LeadService = { id: string; group: ServiceGroupId; from?: readonly string[]; ai?: string; path: string; name: ServiceWords; line: ServiceWords };
-const lead = (id: string, ai: string, line: ServiceWords): LeadService => { const service = aiServiceById(ai)!; return { id, group: "ai", ai, path: SAMPLE_PATHS[ai] ?? aiServicePath(service), name: service.name, line }; };
+const lead = (id: string, ai: string, line: ServiceWords): LeadService => { const service = aiServiceById(ai)!; return { id, group: offerById(ai)?.group ?? "ai", ai, path: SAMPLE_PATHS[ai] ?? aiServicePath(service), name: service.name, line }; };
 const LEADS: readonly LeadService[] = [
   lead("ad-videos", "AI_ADS", w("ترسل صور منتجك وسعره، وتستلم فيديو جاهزاً للنشر بثلاثة مقاسات.", "Send your product's photos and price, and get a video ready to post in three sizes.", "پروڈکٹ کی تصاویر اور قیمت بھیجیں، تین سائز میں پوسٹ کے لیے تیار ویڈیو لیں۔")),
-  { id: "documents", group: "data", from: ["DOCS_TO_EXCEL_100", "DOCS_TO_EXCEL"], path: SAMPLE_PATHS.DOCS_TO_EXCEL, name: w("تحويل المستندات إلى Excel", "Documents to Excel", "دستاویزات سے Excel"), line: w("فواتير وسندات ممسوحة تصير جدولاً مطابقاً لمصدره.", "Scanned invoices and notes become a table matched to its source.", "اسکین شدہ انوائس اور رسیدیں ماخذ سے ملا ہوا جدول بنتی ہیں۔") },
-  { id: "automation", group: "automation", from: ["APPS_SCRIPT_TASK", "SMALL_AUTOMATION"], path: "/services/automation", name: w("أتمتة مهمة متكررة", "A repeated job, automated", "دہرائے جانے والے کام کی آٹومیشن"), line: w("فواتير مورديك كل أسبوع، ومطابقة الكاشير والبنك كل شهر.", "Your suppliers' invoices each week, and till and bank matched each month.", "سپلائرز کی انوائس ہر ہفتے، اور کاؤنٹر اور بینک کا ملاپ ہر ماہ۔") },
-  { id: "dashboards", group: "dashboards", from: ["EXCEL_DASHBOARD"], path: SAMPLE_PATHS.EXCEL_DASHBOARD, name: w("لوحة تفاعلية في Excel", "An interactive Excel dashboard", "Excel میں انٹرایکٹو ڈیش بورڈ"), line: w("أرقامك في صفحة واحدة تُقرأ في دقيقة.", "Your figures on one page you read in a minute.", "آپ کے اعداد ایک صفحے پر، ایک منٹ میں پڑھے جائیں۔") },
+  lead("product-pictures", "PRODUCT_PICTURES", w("صورة منتجك كما هو، بخلفية تصلح للمتجر والإعلان.", "Your product as it is, on a background fit for a store or an ad.", "آپ کی پروڈکٹ جیسی ہے، اسٹور یا اشتہار کے لائق پس منظر پر۔")),
+  ...(FLAT_OPEN.includes("SMALL_TABLE") ? [lead("small-table", "SMALL_TABLE", w("ترسل حتى 5 صفحات مطبوعة، وتستلم جدول Excel حتى 30 سطراً.", "Send up to 5 printed pages, and get an Excel table of up to 30 rows.", "5 چھپے صفحات تک بھیجیں، اور 30 سطروں تک کا Excel جدول لیں۔"))] : []),
+  ...(FLAT_OPEN.includes("SALES_ANSWER") ? [lead("sales-answer", "SALES_ANSWER", w("ترسل ملف مبيعاتك، وتستلم صفحة تقول ما يربح وما يخسر وماذا تفعل.", "Send your sales file, and get a page that says what earns, what loses and what to do.", "فروخت کی فائل بھیجیں، اور ایک صفحہ لیں کہ کیا کما رہا ہے، کیا نقصان دے رہا ہے اور کیا کریں۔"))] : []),
+  ...(FLAT_OPEN.includes("SMALL_CLAIM") ? [lead("small-claim", "SMALL_CLAIM", w("ترسل فاتورة المقاول وجدول أسعار العقد، وتستلم كل بند فيه زيادة وكم ريالاً.", "Send the contractor's bill and the contract's rates, and get every overcharged item and by how much.", "ٹھیکیدار کا بل اور معاہدے کے نرخ بھیجیں، اور ہر زائد مد اور رقم جانیں۔"))] : []),
+  { id: "documents", group: "data", from: ["DOCS_TO_EXCEL_100", "DOCS_TO_EXCEL"], path: SAMPLE_PATHS.DOCS_TO_EXCEL, name: w("فواتيرك وأوراقك في جدول واحد مرتب", "Your invoices and papers in one tidy table", "آپ کی انوائس اور کاغذات ایک مرتب جدول میں"), line: w("ترسل صوراً أو مسحاً لأوراق مطبوعة، وتستلم جدول Excel كل صنف فيه بسطر.", "Send photos or scans of printed papers, and get an Excel table with a row for every item.", "چھپے کاغذات کی تصاویر یا اسکین بھیجیں، اور ایسا Excel جدول لیں جس میں ہر چیز کی الگ سطر ہو۔") },
+  { id: "automation", group: "automation", from: ["APPS_SCRIPT_TASK", "SMALL_AUTOMATION"], path: "/services/automation", name: w("مهمة تعيدها كل يوم، تنجز نفسها", "A task you repeat every day, done by itself", "روز دہرایا جانے والا ایک کام، جو خود ہو جائے"), line: w("فواتير الموردين، والكاشير والبنك، وتذكير من تأخر في الدفع.", "Suppliers' invoices, till and bank, and reminders to those who pay late.", "سپلائرز کی انوائس، کاؤنٹر اور بینک، اور دیر سے ادائیگی کرنے والوں کو یاد دہانی۔") },
+  { id: "dashboards", group: "dashboards", from: ["EXCEL_DASHBOARD"], path: SAMPLE_PATHS.EXCEL_DASHBOARD, name: w("اعرف مبيعاتك ومصاريفك من صفحة واحدة", "See your sales and costs on one page", "اپنی فروخت اور اخراجات ایک صفحے پر دیکھیں"), line: w("ترسل ملفك كما هو، وتستلم صفحة تختار فيها الفرع والشهر فتتغير الأرقام.", "Send your file as it is, and get a page where you pick the branch and month and the figures follow.", "اپنی فائل جیسی ہے بھیجیں، اور ایسا صفحہ لیں جہاں شاخ اور مہینہ چننے سے اعداد بدل جائیں۔") },
   { id: "branch-closing", group: "automation", from: ["SMALL_AUTOMATION"], path: SAMPLE_PATHS.BRANCH_CLOSING, name: aiServiceById("BRANCH_CLOSING")!.name, line: w("إقفالات فروعك كل ليلة في تقرير واحد.", "Your branches' closings each night, in one report.", "آپ کی شاخوں کی ہر رات کی کلوزنگ، ایک رپورٹ میں۔") },
   FLAT_OPEN.includes("COMPANY_PROFILES")
     ? lead("presentations", "COMPANY_PROFILES", w("نراجع أرقامك مع بعضها، ثم نصمم ملفاً تعدّله بنفسك.", "We check your figures against each other, then design a profile you can edit.", "ہم آپ کے اعداد آپس میں ملاتے ہیں، پھر ایسا پروفائل بناتے ہیں جسے آپ بدل سکیں۔"))
     : lead("presentations", "PRESENTATIONS", w("عرض مرتب من ملفك، لاجتماع أو دورة أو درس.", "An ordered deck from your file, for a meeting, a course or a lesson.", "آپ کی فائل سے مرتب پریزنٹیشن، میٹنگ، کورس یا سبق کے لیے۔")),
-  lead("product-pictures", "PRODUCT_PICTURES", w("صورة منتجك كما هو، بخلفية تصلح للمتجر والإعلان.", "Your product as it is, on a background fit for a store or an ad.", "آپ کی پروڈکٹ جیسی ہے، اسٹور یا اشتہار کے لائق پس منظر پر۔")),
   ...(FLAT_OPEN.includes("AI_SUPPORT") ? [lead("shop-assistant", "AI_SUPPORT", w("يجيب زبائنك عن التوصيل والإرجاع بأجوبتك، ويحيل الباقي إليك.", "Answers your customers on delivery and returns with your answers, and passes the rest to you.", "گاہکوں کو ڈیلیوری اور واپسی پر آپ کے جوابات دے، اور باقی آپ تک پہنچائے۔"))] : []),
   ...(FLAT_OPEN.includes("AI_APPS") ? [lead("booking-app", "AI_APPS", w("يحجز زبونك الوقت المتاح بنفسه، وترى يومك في شاشة واحدة.", "Your customer books a free time, and you see your day on one screen.", "گاہک خالی وقت خود بک کرے، اور آپ اپنا دن ایک اسکرین پر دیکھیں۔"))] : []),
   lead("cv", "CV_WRITING", w("خبرتك مرتبة في صفحة أو صفحتين، بالعربية أو الإنجليزية.", "Your experience in order on one or two pages, in Arabic or English.", "آپ کا تجربہ ایک یا دو صفحوں پر مرتب، عربی یا انگریزی میں۔")),
@@ -147,7 +171,7 @@ export const servicesOf = (group: ServiceGroupId) => STORE_SERVICES.filter(servi
 export const UNDER_CHECK: readonly string[] = ["SCHEDULE_CHECK", "P6_MONTHLY_UPDATE", "P6_SMALL", "P6_MEDIUM", "TENDER_PROGRAMME", "EARNED_VALUE", "POWER_BI", "POWER_BI_ONE_PAGE"];
 export const underCheck = (id: string | null | undefined) => Boolean(id) && UNDER_CHECK.includes(id!);
 
-type PriceRow = { sku: string; amountHalalas: number | null; offer?: { netHalalas: number | null } | null };
+type PriceRow = LaunchRow & { amountHalalas: number | null; offer?: { netHalalas: number | null } | null };
 /** What a service costs today, before VAT: the server's price (after an open offer) where it sells the service by a price row, else the approved price. */
 export function serviceHalalas(service: StoreService, rows: readonly PriceRow[] = []): number {
   const row = service.priced ? rows.find(candidate => candidate.sku === service.id) : undefined;

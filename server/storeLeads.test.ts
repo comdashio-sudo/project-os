@@ -56,7 +56,7 @@ describe("store leads (coordinator's order 2026-12-23): name and number go to th
 
   it("names a done-for-you service (owner, 2026-12-24) with its price and days, not its code alone, and keeps the subject the mail searches look for", () => {
     const mail = buildLeadEmail({ name: "أحمد", phone: "966551234567", product: "CLAIM_REVIEW", message: "", language: "ar", page: "/services/cost" }, "o@example.com", new Date(0));
-    expect(mail.subject).toMatch(/^مهتم جديد في متجر داشيو: عادي — خدمة: مراجعة مستخلص مقاول \(CLAIM_REVIEW\)/);
+    expect(mail.subject).toMatch(/^مهتم جديد في متجر داشيو: عادي — خدمة: اكتشف أخطاء المستخلصات والكميات قبل اعتماد الدفعة \(CLAIM_REVIEW\)/);
     expect(mail.text).toContain("السعر المعتمد: 599 ريال قبل الضريبة، و688.85 ريال شامل الضريبة، والمدة 3 أيام عمل");
     expect(mail.text).toContain("الصفحة: /services/cost");
     // a tool's request has no such line
@@ -66,7 +66,7 @@ describe("store leads (coordinator's order 2026-12-23): name and number go to th
   it("puts the chosen speed first, with the price and the days of that speed worked out on the server (owner, 2026-12-24 «اعتمدها»)", () => {
     const order = { name: "أحمد", phone: "966551234567", message: "", language: "ar", speed: "urgent" as const };
     const mail = buildLeadEmail({ ...order, product: "CLAIM_REVIEW" }, "o@example.com", new Date(0));
-    expect(mail.subject).toMatch(/^مهتم جديد في متجر داشيو: مستعجل — خدمة: مراجعة مستخلص مقاول/);
+    expect(mail.subject).toMatch(/^مهتم جديد في متجر داشيو: مستعجل — خدمة: اكتشف أخطاء المستخلصات والكميات قبل اعتماد الدفعة/);
     expect(mail.text).toContain("السرعة: مستعجل");
     expect(mail.text).toContain("السعر المعتمد: 709 ريال قبل الضريبة، و815.35 ريال شامل الضريبة، والمدة يوم عمل واحد");
     // the store's live price of a service that has one, not the table's

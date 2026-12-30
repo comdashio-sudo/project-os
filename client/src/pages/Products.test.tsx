@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import Products from "./Products";
 import { SALE_HELD, STORE_LISTED, ownFileOpen, pageGate } from "@shared/storeCatalog";
-import { STORE_SERVICES, AI_SERVICES, UNDER_CHECK } from "@shared/storeServices";
+import { STORE_SERVICES, AI_SERVICES, OFFER_SERVICES, UNDER_CHECK } from "@shared/storeServices";
 import { frontItems } from "@/components/store/StoreFront";
 
 const state = vi.hoisted(() => ({ pricesPending: false, authenticated: false, language: "ar" as "ar" | "en" | "ur", startLogin: vi.fn() }));
@@ -35,10 +35,10 @@ describe("the store's front", () => {
     expect(container.querySelector('[data-cta="hero-discover"]')?.getAttribute("href")).toBe("#needs");
     expect(container.querySelector('[data-cta="hero-order"]')?.getAttribute("href")).toBe("#now");
     const offer = container.querySelector(".sf-hero-offer") as HTMLElement;
-    expect(offer.getAttribute("data-item")).toBe("DOCS_TO_EXCEL_100");
+    expect(offer.getAttribute("data-item")).toBe("SMALL_TABLE");
     // the total with VAT leads, the price before VAT under it; the real «paper, then Excel» sample beside it
-    expect(offer.querySelector(".sf-price b")?.textContent).toContain("228.85");
-    expect(offer.querySelector(".sf-price small")?.textContent).toContain("199");
+    expect(offer.querySelector(".sf-price b")?.textContent).toMatch(/(^|\D)49\D/); // its launch price (shared/launchOffers.ts)
+    expect(offer.querySelector(".sf-price small")?.textContent).toContain("42.61");
     expect(offer.querySelector("img")?.getAttribute("src")).toBe("/store/samples/thumbs/documents-to-excel.webp");
     // the first screen's picture is its largest paint on a phone: asked for first (storePages.mjs preloads it), never lazily
     expect(offer.querySelector("img")?.getAttribute("fetchpriority")).toBe("high");
@@ -159,7 +159,7 @@ describe("the store's front", () => {
     const urdu = render(<Products />).container;
     const line = urdu.querySelector('#now .sf-card[data-item="ZERO_DATA_ENTRY"] .sf-item-line')?.textContent ?? "";
     // the store's Urdu for the line (storeMarketingUr.ts), as say() gives it on every other store page: never the Arabic line, never English beside Urdu
-    expect(line).toBe("مہینے کی ای انوائسز ZATCA کے اصولوں کے مطابق جانچی گئیں، ایک ایک کر کے");
+    expect(line).toBe("ادائیگی سے پہلے اپنے سپلائرز کی ای انوائسز جانچیں");
     for (const one of Array.from(urdu.querySelectorAll<HTMLElement>("#now .sf-card .sf-item-line"))) expect(one.textContent, one.closest("[data-item]")?.getAttribute("data-item") ?? "").not.toMatch(/^[A-Za-z]/);
     expect(urdu.querySelector('#now .sf-card[data-item="PROFIT_LENS"] [data-unit="month"]')?.textContent).toContain("ماہانہ");
   });
@@ -176,8 +176,8 @@ describe("the store's front", () => {
       expect(card.querySelector(".sf-days")?.textContent).toMatch(/عمل/);
     }
     // the video ad's price is the total itself: 99 with VAT, never VAT added on it
-    expect(services.querySelector('[data-item="AI_ADS"] .sf-price b')?.textContent).toMatch(/99\D*ريال/);
-    expect(services.querySelector('[data-item="AI_ADS"] .sf-price small:last-child')?.textContent).toContain("86.09");
+    expect(services.querySelector('[data-item="AI_ADS"] .sf-price b')?.textContent).toMatch(/79\D*ريال/);
+    expect(services.querySelector('[data-item="AI_ADS"] .sf-price small:last-child')?.textContent).toContain("68.70");
   });
 
   it("a service under its final check is not among «services to order today», and shows no price and no days on any list (release's live look, 2026-12-27)", () => {
@@ -196,7 +196,7 @@ describe("the store's front", () => {
 
   it("names nothing outside the store's list, and counts each way with what is open now", () => {
     const { container } = render(<Products />);
-    const allowed = new Set<string>([...STORE_LISTED, ...STORE_SERVICES.map(service => service.id), ...AI_SERVICES.map(service => service.id)]);
+    const allowed = new Set<string>([...STORE_LISTED, ...STORE_SERVICES.map(service => service.id), ...[...AI_SERVICES, ...OFFER_SERVICES].map(service => service.id)]);
     for (const item of Array.from(container.querySelectorAll("[data-item]"))) expect(allowed.has(item.getAttribute("data-item")!), item.getAttribute("data-item")!).toBe(true);
     for (const count of Array.from(container.querySelectorAll(".sp-path-count"))) expect(count.textContent).toMatch(/مفتوح|أداة|خدمة|موظف/);
   });
