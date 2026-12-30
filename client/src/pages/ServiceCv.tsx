@@ -46,7 +46,7 @@ export default function ServiceCv() {
           <div data-new=""><dt>{t.now}</dt><dd>{after}</dd></div>
         </dl></li>
       ))}</ol>
-      <h2 className="sl-h2" id="for-a-job">{t.job}</h2>
+      <h2 className="sl-h2" id="for-a-job" style={{ marginTop: 48 }}>{t.job}</h2>
       <p className="sl-h2-line">{t.jobLine}</p>
       <ol className="fl-lines fl-job" data-sample="cv-job">{t.asks.map(([name, ask, has], index) => <li key={ask} data-state={ASK_STATE[index]}><b>{ask}</b><i>{name}</i><p>{has}</p></li>)}</ol>
       <div className="sl-ctas"><a href="/store/samples/cv/for-job-list.webp" target="_blank" rel="noopener" className="sl-btn sl-btn-ghost" data-cta="open-job-list">{t.jobOpen}</a></div>

@@ -114,7 +114,7 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
 
   it("the video ad's samples: each beside what its seller sent, loaded only on play, with the music's credit, and the page says they are made up and promises no views", () => {
     const { container } = render(<ServiceVideoAd />);
-    for (const [index, ad, music] of [[0, "ads/cafe", "The Sky Clears"], [1, "month/perfume", "Moody And Sad"], [2, "ads/flowers", "Cat's-Eye Waltz"]] as const) {
+    for (const [index, ad, music] of [[0, "ads/cafe", "The Sky Clears"], [1, "ads/perfume", "Moody And Sad"], [2, "ads/flowers", "Cat's-Eye Waltz"]] as const) {
       fireEvent.click(container.querySelectorAll(".dx-tabs button")[index]);
       const video = container.querySelector("video")!;
       expect(video.getAttribute("src")).toBe(`/store/samples/${ad}.mp4`); expect(video.getAttribute("preload")).toBe("none"); expect(video.hasAttribute("controls")).toBe(true);
@@ -234,6 +234,8 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
     expect(Array.from(container.querySelectorAll(".sv-top [data-flat] b")).map(price => price.textContent?.replace(/\D/g, ""))).toEqual(["799"]);
     const top = plain(container.querySelector(".sv-top")?.textContent);
     for (const part of ["كل أسبوع: فيديوهان وتصميمان", "الدفعة الأولى خلال 3 أيام عمل", "319", "1,179"]) expect(top).toContain(part);
+    // four single videos: 79 once and 99 three times, more than the package of four
+    expect(top).toMatch(/أربعة فيديوهات منفردة 376 ريال، والباقة 319 ريال/);
     expect(form(container).querySelector(".sv-chosen")?.textContent).toContain("8 فيديوهات و8 تصاميم");
     fireEvent.click(container.querySelectorAll('[data-cta="order-this"]')[2]);
     const chosen = plain(form(container).querySelector(".sv-chosen")?.textContent);
