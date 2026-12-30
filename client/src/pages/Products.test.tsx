@@ -40,7 +40,7 @@ describe("the store's front", () => {
     expect(leads.map(card => card.getAttribute("href"))).toEqual(["/services/cv", "/services/month-content", "/services/video-ad", "/services/made-for-you", "/services/menu"]);
     // each total is today's own, with the VAT in it: the ad at its launch price and the price after it (shared/launchOffers.ts)
     expect(leads.map(card => plain(card.querySelector("strong")?.textContent).replace(/\D/g, ""))).toEqual(["49", "799", "79", "49", "99"]);
-    expect(plain(leads[0].textContent)).not.toMatch(/ثم|لأول/); expect(plain(leads[1].textContent)).toContain("319"); expect(plain(leads[2].textContent)).toMatch(/لأول 10 .*ثم 99/); expect(plain(leads[3].textContent)).toMatch(/لأول 10 .*ثم 79/); for (const card of leads) expect(card.textContent).toContain("شامل الضريبة");
+    expect(plain(leads[0].textContent)).not.toMatch(/ثم|لأول/); expect(plain(leads[1].textContent)).toContain("319"); expect(plain(leads[2].textContent)).toMatch(/لأول 10 .*فيديو واحد لكل محل، ثم 99/); expect(plain(leads[3].textContent)).toMatch(/لأول 10 .*ثم 79/); for (const card of leads) expect(card.textContent).toContain("شامل الضريبة");
     for (const image of leads.map(card => card.querySelector("img")!)) { expect(existsSync(`client/public${image.getAttribute("src")}`)).toBe(true); expect(image.getAttribute("alt")).toContain("بيانات مختلقة"); expect(image.getAttribute("loading")).toBeNull(); }
     // the first screen's picture is its largest paint on a phone: asked for first (storePages.mjs preloads it), never lazily
     expect(leads[0].querySelector("img")?.getAttribute("fetchpriority")).toBe("high");

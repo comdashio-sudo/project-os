@@ -57,7 +57,7 @@ export function FlatBox({ service, label }: { service: FlatService; label: strin
   const { language } = useLanguage();
   const rows = useServiceRows();
   const launch = launchOf(service.id, rows), totalHalalas = totalNow(service, rows);
-  return <span data-flat={service.id}>{label ? <i>{label}</i> : null}<span className="sv-fig"><b>{storeMoney(totalHalalas, language)}</b><em>{flatDays(service, language)}</em></span><small>{withVatAndBefore(flatBefore({ totalHalalas }), language)}</small>{service.terms ? <small data-terms="">{service.terms[language]}</small> : null}{launch ? <small className="sv-launch" data-launch={launch.first}>{launchLine(launch.first, storeMoney(service.totalHalalas, language), language)}</small> : null}</span>;
+  return <span data-flat={service.id}>{label ? <i>{label}</i> : null}<span className="sv-fig"><b>{storeMoney(totalHalalas, language)}</b><em>{flatDays(service, language)}</em></span><small>{withVatAndBefore(flatBefore({ totalHalalas }), language)}</small>{service.terms ? <small data-terms="">{service.terms[language]}</small> : null}{launch ? <small className="sv-launch" data-launch={launch.first}>{launchLine(launch.first, storeMoney(service.totalHalalas, language), language, service.id)}</small> : null}</span>;
 }
 
 /** Under the title of a service on quote: that it is, and what decides its price. */

@@ -9,7 +9,7 @@ import { FlatPage, type FlatPageWords } from "./ServiceFlat";
 // The short video ad on a page of its own (owner, 2026-12-26 and 27: 99 for one, first; 249 for three, small under it, VAT included). Three samples for made-up
 // shops, each beside its first photo and its shop's message: each made for this page out of the seller's own photos and words alone
 // (services-ai/ad-service/page-79-samples; quality 8 and over, 2026-12-30). They replaced the plastic chair and the barber on 2026-12-30: the owner rejected them. A video loads only when it is played. The music is under CC BY 4.0, which asks for its credit line beside it.
-const ADS = { cafe: { film: "/store/samples/ads/cafe", music: "The Sky Clears" }, perfume: { film: "/store/samples/month/perfume", music: "Moody And Sad" }, flowers: { film: "/store/samples/ads/flowers", music: "Cat's-Eye Waltz" } } as const;
+const ADS = { cafe: { film: "/store/samples/ads/cafe", music: "The Sky Clears" }, perfume: { film: "/store/samples/ads/perfume", music: "Moody And Sad" }, flowers: { film: "/store/samples/ads/flowers", music: "Cat's-Eye Waltz" } } as const;
 // the first screen of a phone: the photo that was sent, the ad it became, and another ad (coordinator, 2026-12-30)
 const PEEK = [{ src: "/store/samples/ads/cafe-before.webp", width: 427, height: 640 }, { src: "/store/samples/ads/cafe.webp", width: 540, height: 960, film: true }, { src: "/store/samples/ads/flowers.webp", width: 540, height: 960, film: true }] as const;
 type Ad = keyof typeof ADS;

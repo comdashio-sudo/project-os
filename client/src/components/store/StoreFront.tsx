@@ -304,7 +304,7 @@ function HeroLeads({ rows }: { rows: readonly LaunchRow[] }) {
           <span className="sf-lead-text">
             <b>{t.leads[index]}</b>
             <span className="sf-lead-price"><strong>{storeMoney(totalNow(flat, rows), language)}</strong> <small>{t.withVat}</small></span>
-            <small>{launch ? launchLine(launch.first, storeMoney(flat.totalHalalas, language), language) : small ? t.smaller(storeMoney(totalNow(small, rows), language)) : flatDays(flat, language)}</small>
+            <small>{launch ? launchLine(launch.first, storeMoney(flat.totalHalalas, language), language, flat.id) : small ? t.smaller(storeMoney(totalNow(small, rows), language)) : flatDays(flat, language)}</small>
           </span>
           <span className="sf-lead-go" aria-hidden="true">{t.seeIt}</span>
         </Link></li>
@@ -326,7 +326,7 @@ export function StaffBlock({ rows }: { rows: readonly Row[] }) {
         const total = storeMoney(flat ? totalNow(flat, rows) : Math.min(...prices), language), many = prices.length > 1;
         return <li key={lead.id}><Link href={lead.path} data-staff={lead.id} data-cta={`staff-${lead.id}`}>
           <b>{lead.name[language]}</b><span>{lead.line[language]}{lead.id === "automation" ? ` ${t.staff[2]}` : ""}</span>
-          <strong>{many ? (language === "ur" ? `${total} ${from}` : `${from} ${total}`) : total} <small>{t.withVat}{launch ? `. ${launchLine(launch.first, storeMoney(flat.totalHalalas, language), language)}` : ""}</small></strong>
+          <strong>{many ? (language === "ur" ? `${total} ${from}` : `${from} ${total}`) : total} <small>{t.withVat}{launch ? `. ${launchLine(launch.first, storeMoney(flat.totalHalalas, language), language, flat.id)}` : ""}</small></strong>
         </Link></li>;
       })}</ul>
     </div></section>
