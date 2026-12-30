@@ -187,7 +187,7 @@ describe("the store's front", () => {
     window.history.replaceState(null, "", "/products?need=engineering");
     const { container } = render(<Products />);
     const today = Array.from(container.querySelectorAll('.sf-now-part[data-path="done"] .sf-card')).map(card => card.getAttribute("data-item")!);
-    expect(today).toHaveLength(10);
+    expect(today).toHaveLength(11);
     expect(today.filter(id => UNDER_CHECK.includes(id))).toEqual([]);
     const row = container.querySelector('[data-open] [data-item="SCHEDULE_CHECK"]') as HTMLElement;
     expect(row.textContent).toMatch(/في الفحص الأخير.*اطلب عرض سعر/);
