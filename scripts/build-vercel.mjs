@@ -14,7 +14,7 @@ import { toolWayStrip } from "./lib/toolWay.mjs";
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { DRAWN_PAGES, FREE_CV, STORE_PAGES, freeCvHtml, manifestKey, withAssets, fetchStoreSeed, installDrawingGlobals, languagePageFile, offerPageFile, offerSlugs, pageAssets, inLanguage, languageFonts, robotsTxt, seoHead, sitemapXml, storePageHtml, withSeoHead } from "./lib/storePages.mjs";
-import { DEFAULT_OG_IMAGE, OG_IMAGE_SIZE, SEO_LANGUAGES, SITE_NAME, SITE_ORIGIN, STORE_PAGE_SEO, pageUrl } from "../shared/storeSeo.ts";
+import { DEFAULT_OG_IMAGE, OG_IMAGE_SIZE, PAGE_CHANGED, SEO_LANGUAGES, SITE_NAME, SITE_ORIGIN, STORE_PAGE_SEO, pageUrl } from "../shared/storeSeo.ts";
 import { pathToFileURL } from "node:url";
 import superjson from "superjson";
 import { payPageSecurityHeaders, responseSecurityHeaders } from "../server/_core/securityHeaders.ts";
@@ -124,7 +124,7 @@ for (const page of seoPages) {
     for (const src of paths) languageRoutes.push({ src, has: [{ type: "query", key: "lang", value: language }], dest: `/${target}`, headers: { "Cache-Control": NO_CACHE } });
   }
 }
-writeFileSync(join(output, "static", "sitemap.xml"), sitemapXml(seoPages.filter(page => !page.unlisted).map(page => page.path), SEO_LANGUAGES, pageUrl, [FREE_CV.path]));
+writeFileSync(join(output, "static", "sitemap.xml"), sitemapXml(seoPages.filter(page => !page.unlisted).map(page => page.path), SEO_LANGUAGES, pageUrl, [FREE_CV.path], PAGE_CHANGED));
 writeFileSync(join(output, "static", "robots.txt"), robotsTxt(SITE_ORIGIN));
 console.log(JSON.stringify({ seoPages: seoPages.length, withPrice: seoPages.filter(page => page.prices.length).map(page => page.path) }));
 

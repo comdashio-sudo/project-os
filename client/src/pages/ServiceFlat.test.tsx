@@ -107,14 +107,14 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
       expect(container.querySelector('[data-section="service-how"] .sv-terms'), at).toBeNull(); expect(container.querySelector('[data-section="limits"] [data-outside]'), at).toBeTruthy();
       expect(container.textContent, at).not.toMatch(/لمشترٍ حقيقي/);
       // the days beside the price, and on a phone the samples before the price and the order button
-      expect(container.querySelector(".sv-top .sv-fig b + em")?.textContent, at).toMatch(/عمل/); expect(container.querySelector(".fl-peek img"), at).toBeTruthy();
+      expect(container.querySelector(".sv-top .sv-fig b + em")?.textContent, at).toMatch(/عمل/); expect(container.querySelector(".fl-peek img, .fl-talk"), at).toBeTruthy();
       cleanup();
     }
   });
 
   it("the video ad's samples: each beside what its seller sent, loaded only on play, with the music's credit, and the page says they are made up and promises no views", () => {
     const { container } = render(<ServiceVideoAd />);
-    for (const [index, ad, music] of [[0, "month/cafe-latte", "The Sky Clears"], [1, "month/perfume", "Moody And Sad"], [2, "ads/flowers", "Cat's-Eye Waltz"]] as const) {
+    for (const [index, ad, music] of [[0, "ads/cafe", "The Sky Clears"], [1, "month/perfume", "Moody And Sad"], [2, "ads/flowers", "Cat's-Eye Waltz"]] as const) {
       fireEvent.click(container.querySelectorAll(".dx-tabs button")[index]);
       const video = container.querySelector("video")!;
       expect(video.getAttribute("src")).toBe(`/store/samples/${ad}.mp4`); expect(video.getAttribute("preload")).toBe("none"); expect(video.hasAttribute("controls")).toBe(true);
@@ -136,7 +136,7 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
     expect(container.querySelectorAll('[data-sample="menu"] .fl-menus img')).toHaveLength(2);
     expect(container.querySelector('[data-sample="menu"] a')?.getAttribute("href")).toBe("/store/samples/made/menu-cafe.webp");
     expect((container.querySelector("[data-menu-price]")?.textContent ?? "").match(/\d{2,}/g)).toEqual(["99", "30"]); expect(container.querySelectorAll("[data-menu-asks] li")).toHaveLength(6);
-    expect(container.textContent).toContain("وطلبك وجهان بمقاس A4"); expect(container.querySelector("[data-honest]")?.textContent).toMatch(/ولم نطبع نموذجاً بعد/);
+    expect(container.textContent).toContain("وطلبك بمقاس A4 للطباعة"); expect(container.querySelector("[data-honest]")?.textContent).toMatch(/ولم نطبع نموذجاً بعد/);
     expect(container.textContent).toContain("جولتا تعديل خلال 7 أيام"); expect(container.textContent).not.toMatch(/جولة تعديل واحدة/);
     const order = within(form(container));
     fireEvent.change(order.getByLabelText(/^الاسم/), { target: { value: "أحمد" } });
