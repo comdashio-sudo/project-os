@@ -76,11 +76,11 @@ for (const [vp, lang] of [[{ width: 360, height: 780 }, "ar"], [{ width: 390, he
   await page.goto(`${ORIGIN}/products`, { waitUntil: "commit" });
   await page.waitForSelector('[data-section="hero"] #sf-q', { timeout: 15000 }).catch(() => fail(where("drawn page"), "no search on the front"));
   await page.waitForTimeout(600);
-  const where_ = () => page.evaluate(() => Object.fromEntries([["header", "header"], ["h1", "h1"], ["lead", ".sf-lead"], ["search", "#sf-q"], ["offer", ".sf-hero-offer"], ["paths", "[data-section=paths]"], ["needs", "#needs"]].map(([k, sel]) => { const el = document.querySelector(sel); const r = el?.getBoundingClientRect(); return [k, r ? `${Math.round(r.top)}+${Math.round(r.height)}` : "none"]; })));
+  const where_ = () => page.evaluate(() => Object.fromEntries([["header", "header"], ["h1", "h1"], ["lead", ".sf-lead"], ["search", "#sf-q"], ["offer", ".sf-lead-card"], ["paths", "[data-section=paths]"], ["needs", "#needs"]].map(([k, sel]) => { const el = document.querySelector(sel); const r = el?.getBoundingClientRect(); return [k, r ? `${Math.round(r.top)}+${Math.round(r.height)}` : "none"]; })));
   await page.screenshot({ path: path.join(OUT, `${vp.width}-40-cold-${lang}-drawn-first.png`) });
   const drawnAt = await where_();
   // since #1033 the front holds no tabs: the drawn page already shows the one offer to order now, with its price and its link, before the app arrives
-  const switched = await page.evaluate(() => Boolean(document.querySelector('#store-first-paint .sf-hero-offer a[href], [data-section="hero"] .sf-hero-offer a[href]')));
+  const switched = await page.evaluate(() => Boolean(document.querySelector('#store-first-paint a.sf-lead-card[href], [data-section="hero"] a.sf-lead-card[href]')));
   if (!switched) fail(where("drawn offer"), "the first screen's offer is not drawn before the app");
   // the app takes over, then the shift and the largest paint are read
   await page.waitForTimeout(HOLD_MS + (phone ? 12000 : 4000));

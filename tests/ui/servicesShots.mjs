@@ -195,7 +195,7 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
     await page.screenshot({ path: file(`34-missing-${step}`) });
     return box;
   };
-  const order = "[data-order=form]", name = "input[autocomplete=name]", tel = "input[type=tel]", mail = "input[type=email]";
+  const order = "[data-order=form]", name = "input[autocomplete=name]", tel = "input[type=tel]", mail = "input[type=email], [data-order=form] input[autocomplete=email]";
   await open("/services/documents-to-excel");
   await missing("order-name", order, "name"); await page.locator(`${order} ${name}`).fill("Ahmed"); await missing("order-email", order, "email");
   await open("/services"); // the list page, where the service is the one left to choose
@@ -230,7 +230,7 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
   await page.screenshot({ path: file("30-order-list") });
   await page.keyboard.press("Escape"); await page.waitForTimeout(200);
   await page.locator("[data-order=form] input[autocomplete=name]").fill(names[lang]);
-  await page.locator("[data-order=form] input[type=email]").fill("ahmed@example.com");
+  await page.locator("[data-order=form] input[autocomplete=email]").fill("ahmed@example.com");
   await page.locator("[data-order=form] textarea").fill(needs[lang]);
   await page.mouse.move(0, 0); /* not under the send button: it would be measured in its hover colour */ await still(); await settle(); await look("order");
   await page.locator("#order").screenshot({ path: file("31-order-form") });

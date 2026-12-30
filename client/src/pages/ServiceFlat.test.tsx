@@ -46,7 +46,7 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
     const { container, rerender } = render(<ServiceCv />);
     fireEvent.click(container.querySelectorAll('[data-cta="order-this"]')[0]);
     fireEvent.change(within(form(container)).getByLabelText(/^الاسم/), { target: { value: "أحمد" } });
-    fireEvent.change(within(form(container)).getByLabelText(/البريد الإلكتروني/), { target: { value: "buyer@example.com" } });
+    fireEvent.change(within(form(container)).getByLabelText(/بريدك أو جوالك/), { target: { value: "buyer@example.com" } });
     fireEvent.change(within(form(container)).getByLabelText(/الوظيفة التي تريدها/), { target: { value: "معلم رياضيات" } });
     fireEvent.click(within(form(container)).getByRole("button", { name: "أرسل الطلب" }));
     expect(state.mutate).toHaveBeenCalledWith({ name: "أحمد", email: "buyer@example.com", product: "CV_ONE_LANGUAGE", message: "معلم رياضيات", language: "ar", page: "/services/cv", website: "" });
@@ -61,7 +61,7 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
       const { container } = render(<ServiceCv />);
       fireEvent.click(container.querySelectorAll('[data-cta="order-this"]')[0]);
       fireEvent.change(within(form(container)).getByLabelText(/^الاسم/), { target: { value: "أحمد" } });
-      fireEvent.change(within(form(container)).getByLabelText(/البريد الإلكتروني/), { target: { value: "buyer@example.com" } });
+      fireEvent.change(within(form(container)).getByLabelText(/بريدك أو جوالك/), { target: { value: "buyer@example.com" } });
       fireEvent.click(within(form(container)).getByRole("button", { name: "أرسل الطلب" }));
       expect(state.mutate).toHaveBeenCalledWith(expect.objectContaining({ product: "CV_ONE_LANGUAGE", page: "/assistant/services/cv" }));
     } finally { window.history.replaceState(null, "", "/"); }
@@ -90,6 +90,24 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
     expect(form(container).querySelector(".sv-chosen")?.textContent).toMatch(/ثلاثة فيديوهات إعلانية لمتجر واحد.*249.*شامل الضريبة.*3 أيام عمل/);
   });
 
+  it("beside the order form: TikTok and Instagram with the one word to send; the refund, the limits and the terms stand once, under the price, and nothing speaks of a first buyer", () => {
+    for (const [Page, at, word] of [[ServiceMonth, "/services/month-content", "شهر"], [ServiceVideoAd, "/services/video-ad", "إعلان"], [ServiceCv, "/services/cv", "سيرة"]] as const) {
+      state.at = at;
+      const { container } = render(<Page />), direct = container.querySelector('[data-order="form"] [data-contact="direct"]') as HTMLElement;
+      expect(direct.textContent, at).toContain(`واكتب «${word}»`);
+      expect(Array.from(direct.querySelectorAll("a")).map(link => link.getAttribute("href"))).toEqual(["https://www.tiktok.com/@dashio.sa", "https://www.instagram.com/dashio0o"]);
+      expect(form(container).querySelectorAll("input:not([name=website])"), at).toHaveLength(2);
+      expect(container.querySelectorAll("[data-service-refund]"), at).toHaveLength(1);
+      const order = Array.from(container.querySelectorAll(".sv-buy, [data-section=limits], [data-section=service-how], #order")).map(part => part.getAttribute("data-section") ?? "price");
+      expect(order, at).toEqual(["price", "limits", "service-how", "order"]);
+      expect(container.querySelector('[data-section="service-how"] .sv-terms'), at).toBeNull(); expect(container.querySelector('[data-section="limits"] [data-outside]'), at).toBeTruthy();
+      expect(container.textContent, at).not.toMatch(/لمشترٍ حقيقي/);
+      // the days beside the price, and on a phone the samples before the price and the order button
+      expect(container.querySelector(".sv-top .sv-fig b + em")?.textContent, at).toMatch(/عمل/); expect(container.querySelector(".fl-peek img"), at).toBeTruthy();
+      cleanup();
+    }
+  });
+
   it("the video ad's samples: each beside what its seller sent, loaded only on play, with the music's credit, and the page says they are made up and promises no views", () => {
     const { container } = render(<ServiceVideoAd />);
     for (const [index, ad, music] of [[0, "month/cafe-latte", "The Sky Clears"], [1, "month/perfume", "Moody And Sad"], [2, "ads/flowers", "Cat's-Eye Waltz"]] as const) {
@@ -103,31 +121,28 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
       for (const part of [music, "0xabad1dea", "CC BY 4.0", "مختصرة"]) expect(credit).toContain(part);
     }
     const honest = container.querySelector("[data-honest]")?.textContent ?? "";
-    for (const part of ["لا نعد بمشاهدات ولا بمبيعات", "لبائعين مختلقين", "لم ننفذ بعد طلباً لمشترٍ حقيقي"]) expect(honest).toContain(part);
+    for (const part of ["لا نعد بمشاهدات ولا بمبيعات", "لبائعين مختلقين", "كامل المبلغ قبل بدء التنفيذ"]) expect(honest).toContain(part);
   });
 
-  it("made to order: a video at 99 then 199 and a deck at 49 then 79, three short questions sent as one message, a sample of each made for made-up work, and says so", () => {
+  it("made to order: a video at 99 then 199 and a deck at 49 then 79, one line for the request, a sample of each made for made-up work, and says so", () => {
     state.at = "/services/made-for-you";
     const { container } = render(<ServiceMadeForYou />);
     expect(Array.from(container.querySelectorAll(".sv-top [data-flat] b")).map(price => price.textContent?.replace(/\D/g, ""))).toEqual(["99", "49"]);
     expect((container.querySelector(".sv-top")?.textContent ?? "").replace(/[\u2066-\u2069]/g, "")).toMatch(/ثم 199.*ثم 79/);
     expect(container.querySelector("video")?.getAttribute("preload")).toBe("none"); expect(container.querySelector("[data-credit]")?.textContent).toContain("CC BY 4.0");
     expect(container.querySelectorAll("[data-deck]")).toHaveLength(3); expect(container.querySelector("#sample")?.textContent).toContain("نموذج صنعناه لعمل مختلق");
-    for (const part of ["موافقة مكتوبة من ولي أمره", "ولا نكتب واجباً يُقيَّم", "لم ننفذ بعد طلباً لمشترٍ حقيقي"]) expect(container.querySelector("[data-honest]")?.textContent).toContain(part);
+    for (const part of ["موافقة مكتوبة من ولي أمره", "ولا نكتب واجباً يُقيَّم", "كامل المبلغ قبل بدء التنفيذ"]) expect(container.querySelector("[data-honest]")?.textContent).toContain(part);
     // on a phone the first screen shows the samples, then the price, then the order button; the rest comes after
     const parts = Array.from(container.querySelectorAll(".fl-peek, .sv-top, [data-cta=order-service], .sl-lead")).map(part => part.className.split(" ")[0]);
     expect(parts.slice(0, 4)).toEqual(["fl-peek", "sv-top", "sl-btn", "sl-lead"]); expect(container.querySelectorAll(".fl-peek img")).toHaveLength(2);
     fireEvent.click(container.querySelectorAll('[data-cta="order-this"]')[1]);
     const order = within(form(container));
     fireEvent.change(order.getByLabelText(/^الاسم/), { target: { value: "أحمد" } });
-    fireEvent.change(order.getByLabelText(/البريد الإلكتروني/), { target: { value: "buyer@example.com" } });
-    fireEvent.change(order.getByLabelText(/لمن هو/), { target: { value: "اجتماع عمل" } });
-    fireEvent.change(order.getByLabelText(/متى تحتاجه/), { target: { value: "الأحد" } });
+    fireEvent.change(order.getByLabelText(/بريدك أو جوالك/), { target: { value: "buyer@example.com" } });
+    expect(form(container).querySelectorAll("textarea")).toHaveLength(1);
+    fireEvent.change(order.getByLabelText(/ماذا تريد، ولمن، ومتى تحتاجه/), { target: { value: "عرض لاجتماع عمل يوم الأحد" } });
     fireEvent.click(order.getByRole("button", { name: "أرسل الطلب" }));
-    expect(state.mutate).toHaveBeenCalledWith({ name: "أحمد", email: "buyer@example.com", product: "DECK_SMALL", message: "لمن هو؟ اجتماع عمل\nمتى تحتاجه؟ الأحد", language: "ar", page: "/services/made-for-you", website: "" });
-    // every answer at its longest still fits the message the server takes (server/storeLeads.ts: 500)
-    const most = Array.from(form(container).querySelectorAll("textarea")).reduce((sum, field) => sum + field.maxLength + 30, 0);
-    expect(most).toBeLessThanOrEqual(500);
+    expect(state.mutate).toHaveBeenCalledWith({ name: "أحمد", email: "buyer@example.com", product: "DECK_SMALL", message: "عرض لاجتماع عمل يوم الأحد", language: "ar", page: "/services/made-for-you", website: "" });
   });
 
   it("a month of content: 799 leads with what each week brings, the other two small under it; each is ordered at its own total, once, with the first batch's date and no renewal", () => {
@@ -140,7 +155,7 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
     fireEvent.click(container.querySelectorAll('[data-cta="order-this"]')[2]);
     const chosen = plain(form(container).querySelector(".sv-chosen")?.textContent);
     for (const part of ["12 فيديو و12 تصميماً وخطة الشهر", "1,179", "شامل الضريبة", "الدفعة الأولى خلال 3 أيام عمل"]) expect(chosen).toContain(part);
-    expect(container.querySelector("[data-honest]")?.textContent).toContain("ولا تجديد تلقائي"); expect(container.querySelector("[data-honest]")?.textContent).toContain("لم ننفذ بعد طلباً لمشترٍ حقيقي");
+    expect(container.querySelector("[data-honest]")?.textContent).toContain("ولا تجديد تلقائي"); expect(container.querySelector("[data-honest]")?.textContent).toContain("كامل المبلغ قبل بدء التنفيذ");
     expect(container.querySelector("#sample")?.textContent).toContain("لثلاثة محلات مختلقة"); expect(container.querySelector("video")?.getAttribute("preload")).toBe("none"); expect(container.querySelectorAll(".fl-stills img")).toHaveLength(4);
     cleanup(); state.at = "/services/video-ad"; const ad = render(<ServiceVideoAd />).container.querySelector('[data-cta="month-content"]');
     expect(ad?.getAttribute("href")).toBe("/services/month-content"); expect(plain(ad?.textContent)).toContain("799");
@@ -167,7 +182,7 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
     for (const [at, limit, sample, honest] of [["/services/invoices-to-table", "حتى 30 سطراً", "بقعة", "لا في Excel نفسه"], ["/services/sales-analysis", "صفحة واحدة", "4,351", "ليست استشارة مالية"], ["/services/contractor-bill", "حتى 30 بنداً", "22,856", "لا نعد بأن نجد فرقاً"]] as const) {
       state.at = at;
       const { container } = render(<ServiceOffer />), text = container.querySelector("main")?.textContent ?? "";
-      for (const part of [limit, sample, honest, "لم ننفذ بعد طلباً لمشترٍ حقيقي"]) expect(text, `${at} ${part}`).toContain(part);
+      for (const part of [limit, sample, honest, "كامل المبلغ قبل بدء التنفيذ"]) expect(text, `${at} ${part}`).toContain(part);
       expect(text, at).toMatch(/مختلق|من صنعنا|صنعناها/);
       expect(form(container).querySelector('input[type="radio"], input[type="file"]'), at).toBeNull();
       cleanup();
@@ -184,7 +199,7 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
     expect(container.querySelector(".fl-deck figcaption")?.textContent).toBe("شريحة 6: مثال بالأرقام");
     expect(container.querySelector("[data-checks]")?.textContent).toContain("الشريحة 7");
     for (const src of Array.from(container.querySelectorAll(".fl-strip img, .fl-deck .sl-ctas a")).map(at => at.getAttribute("src") ?? at.getAttribute("href"))) expect(existsSync(`client/public${src}`), String(src)).toBe(true);
-    expect(container.querySelector("[data-honest]")?.textContent).toContain("لم ننفذ بعد طلباً لمشترٍ حقيقي");
+    expect(container.querySelector("[data-honest]")?.textContent).toContain("كامل المبلغ قبل بدء التنفيذ");
     fireEvent.click(container.querySelector('[data-cta="order-this"]')!);
     expect(form(container).querySelector(".sv-chosen")?.textContent).toMatch(/ملف تعريفي لشركة.*344.*شامل الضريبة.*4 أيام عمل/);
   });
@@ -205,7 +220,7 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
     fireEvent.click(container.querySelectorAll('[data-cta="order-this"]')[1]);
     expect(form(container).querySelector(".sv-chosen")?.textContent).toMatch(/صور أربعة منتجات.*249.*شامل الضريبة.*3 أيام عمل/);
     const honest = container.querySelector("[data-honest]")?.textContent ?? "";
-    for (const part of ["لا نضيف إليه شيئاً، ولا نخفي عيباً فيه", "لا نعد بمبيعات", "لمتاجر مختلقة", "لم ننفذ بعد طلباً لمشترٍ حقيقي"]) expect(honest).toContain(part);
+    for (const part of ["لا نضيف إليه شيئاً، ولا نخفي عيباً فيه", "لا نعد بمبيعات", "لمتاجر مختلقة", "كامل المبلغ قبل بدء التنفيذ"]) expect(honest).toContain(part);
   });
 
   it("the shop assistant: both speeds at their approved totals, up to 35 answers, the platform checked before any payment, and what was not tried yet said plainly", () => {
@@ -216,7 +231,7 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
     expect(container.querySelector(".sv-terms")?.textContent).toContain("مستعجل خلال 3 أيام عمل"); expect(container.textContent).not.toContain("لا يوجد طلب مستعجل");
     expect(container.querySelector('[data-service-item="AI_SUPPORT"]')?.textContent).toMatch(/حتى 35 جواباً.*الرد داخل واتساب/);
     const honest = container.querySelector("[data-honest]")?.textContent ?? "";
-    for (const part of ["وإن لم تقبله فلا تدفع شيئاً", "لم نجرّبه بعد على جوال في اليد", "والإحالة إلى واتساب لم نجرّبها بعد", "بالعربية فقط", "لم ننفذ بعد طلباً لمشترٍ حقيقي"]) expect(honest).toContain(part);
+    for (const part of ["وإن لم تقبله فلا تدفع شيئاً", "لم نجرّبه بعد على جوال في اليد", "والإحالة إلى واتساب لم نجرّبها بعد", "بالعربية فقط", "كامل المبلغ قبل بدء التنفيذ"]) expect(honest).toContain(part);
     expect(container.textContent).not.toMatch(/\d+\s*[%٪]|أفضل من/);
   });
 
@@ -227,7 +242,7 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
     expect(container.textContent).toContain("لا يوجد طلب مستعجل لهذه الخدمة الآن");
     expect(container.querySelector('[data-service-item="AI_APPS"]')?.textContent).toMatch(/خارج السعر:.*الدفع الإلكتروني.*تقويم العطل/);
     const honest = container.querySelector("[data-honest]")?.textContent ?? "";
-    for (const part of ["ثلاث شاشات على الأكثر", "لا دفع إلكتروني فيه", "يحفظ الحجز على جهازك فقط", "لم ننفذ بعد طلباً لمشترٍ حقيقي"]) expect(honest).toContain(part);
+    for (const part of ["ثلاث شاشات على الأكثر", "لا دفع إلكتروني فيه", "يحفظ الحجز على جهازك فقط", "كامل المبلغ قبل بدء التنفيذ"]) expect(honest).toContain(part);
   });
 
   it("the two samples a visitor opens run under the store's own security policy: no script inside the page, nothing fetched from elsewhere, a way back, and said to be made up", () => {
