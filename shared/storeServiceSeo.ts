@@ -81,7 +81,7 @@ export const SERVICE_PAGE_SEO: Readonly<Record<string, SeoEntry>> = {
   ),
   "/services/ai-agent": e(
     { ar: "وكيل ذكاء اصطناعي يكتب ردودك على الزبائن بأسعارك | DASHIO", en: "AI agent that writes your shop's replies and prices | DASHIO", ur: "AI ایجنٹ جو آپ کی قیمتوں سے گاہکوں کے جواب لکھے | DASHIO" },
-    { ar: "تلصق رسالة الزبون، فيكتب الرد والسعر من قائمتك، وترسله أنت. يعمل في حسابك على Gemini أو Claude. 199 ريالاً لأول 10 طلبات مدفوعة، ثم 349.", en: "Paste a customer's message; it writes the reply and price, and you send it. Runs in your Gemini or Claude account. 199 SAR for the first 10 paid orders, then 349.", ur: "گاہک کا پیغام پیسٹ کریں، یہ جواب اور قیمت لکھے، بھیجیں آپ۔ آپ کے Gemini یا Claude اکاؤنٹ میں۔ پہلے 10 ادا شدہ آرڈرز 199 ریال، پھر 349۔" },
+    { ar: "تلصق رسالة الزبون، فيكتب الرد والسعر من قائمتك، وترسله أنت. لحسابك على Gemini أو Claude، ونتأكد معك من عمله. 199 ريالاً لأول 10 طلبات مدفوعة، ثم 349.", en: "Paste a customer's message; it writes the reply and price, and you send it. For your Gemini or Claude account. 199 SAR for the first 10 paid orders, then 349.", ur: "گاہک کا پیغام پیسٹ کریں، یہ جواب اور قیمت لکھے، بھیجیں آپ۔ آپ کے Gemini یا Claude اکاؤنٹ کے لیے، آپ کے ساتھ جانچ کر۔ پہلے 10 ادا شدہ آرڈرز 199 ریال، پھر 349۔" },
   ),
   "/services/presentations": e(
     { ar: "عرض بوربوينت من ملف إكسل وملاحظاتك، 344 ريالاً | DASHIO", en: "PowerPoint deck from your Excel and notes, 344 SAR | DASHIO", ur: "Excel اور نوٹس سے PowerPoint پریزنٹیشن، 344 ریال | DASHIO" },
