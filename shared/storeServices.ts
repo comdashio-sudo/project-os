@@ -72,7 +72,8 @@ export const AI_SERVICES: readonly AiService[] = [
   { id: "COMPANY_PROFILES", state: flatState("COMPANY_PROFILES"), name: w("ملف تعريفي لشركتك في PowerPoint", "Your company profile in PowerPoint", "آپ کی کمپنی کا پروفائل، PowerPoint میں") },
   { id: "PRESENTATIONS", state: "soon", name: w("عروض PowerPoint من ملفاتك", "PowerPoint decks from your files", "آپ کی فائلوں سے PowerPoint پریزنٹیشن") },
   { id: "PRODUCT_PICTURES", state: flatState("PRODUCT_PICTURES"), name: w("ثلاث صور احترافية من صورة جوالك", "Three professional pictures from your phone photo", "موبائل کی ایک تصویر سے تین پیشہ ورانہ تصاویر") },
-  { id: "CV_WRITING", state: flatState("CV_WRITING"), name: w("سيرة ذاتية جاهزة للتقديم", "A CV ready to send", "بھیجنے کے لیے تیار سی وی") },
+  { id: "MADE_FOR_YOU", state: flatState("MADE_FOR_YOU"), name: w("فيديو أو عرض تقديمي حسب طلبك", "A video or presentation made to your request", "آپ کی فرمائش پر ویڈیو یا پریزنٹیشن") },
+  { id: "CV_WRITING", state: flatState("CV_WRITING"), name: w("سيرتك الذاتية، مكتوبة من خبرتك", "Your CV, written from your own experience", "آپ کی سی وی، آپ کے تجربے سے لکھی ہوئی") },
   { id: "AI_SUPPORT", state: flatState("AI_SUPPORT"), name: w("مساعد يرد على أسئلة زبائن متجرك", "An assistant that answers your shop's customers", "آپ کے اسٹور کے گاہکوں کو جواب دینے والا اسسٹنٹ") },
   { id: "AI_VISIBILITY", state: "soon", name: w("الظهور في إجابات الذكاء (GEO)", "Being found in AI answers (GEO)", "AI کے جوابات میں ظاہر ہونا (GEO)") },
 ];
@@ -86,7 +87,7 @@ export const FLAT_PRICES: readonly FlatService[] = [
   { id: "VIDEO_AD_ONE", of: "AI_ADS", totalHalalas: 9900, days: 2, name: w("فيديو إعلاني واحد", "One video ad", "ایک ویڈیو اشتہار"), kind: w("فيديو واحد مصمم لمنتجك", "One video designed for your product", "آپ کی پروڈکٹ کے لیے بنی ایک ویڈیو") },
   { id: "VIDEO_AD_THREE", of: "AI_ADS", totalHalalas: 24900, days: 3, name: w("ثلاثة فيديوهات إعلانية لمتجر واحد", "Three video ads for one store", "ایک اسٹور کے لیے تین ویڈیو اشتہار"), kind: w("ثلاثة فيديوهات لمتجر واحد", "Three videos, one store", "تین ویڈیوز، ایک اسٹور"), several: "VIDEO_AD_ONE", terms: w("ثلاثة منتجات، أو منتج واحد بثلاث بدايات مختلفة، وموادها كلها دفعة واحدة. وجولتا تعديل للثلاثة معاً.", "Three products, or one product with three different openings, everything sent at once. Two revision rounds for the three together.", "تین پروڈکٹس، یا ایک پروڈکٹ تین مختلف آغاز کے ساتھ، سب مواد ایک ساتھ۔ تینوں پر ملا کر دو بار ترمیم۔") },
   { id: "COMPANY_PROFILE", of: "COMPANY_PROFILES", totalHalalas: 34400, days: 4, name: w("ملف تعريفي لشركة، حتى 15 شريحة", "Company profile, up to 15 slides", "کمپنی پروفائل، 15 سلائیڈز تک"), kind: w("ملف تعريفي حتى 15 شريحة", "Company profile, up to 15 slides", "کمپنی پروفائل، 15 سلائیڈز تک") },
-  { id: "CV_ONE_LANGUAGE", of: "CV_WRITING", totalHalalas: 7900, days: 2, name: w("سيرة ذاتية بلغة واحدة", "CV in one language", "ایک زبان میں سی وی"), kind: w("بلغة واحدة", "One language", "ایک زبان") },
+  { id: "CV_ONE_LANGUAGE", of: "CV_WRITING", totalHalalas: 4900, days: 2, name: w("سيرة ذاتية بلغة واحدة", "CV in one language", "ایک زبان میں سی وی"), kind: w("بلغة واحدة", "One language", "ایک زبان") },
   { id: "CV_TWO_LANGUAGES", of: "CV_WRITING", totalHalalas: 12900, days: 2, name: w("سيرة ذاتية بالعربية والإنجليزية", "CV in Arabic and English", "عربی اور انگریزی میں سی وی"), kind: w("بالعربية والإنجليزية", "Arabic and English", "عربی اور انگریزی") },
   // owner, 2026-12-27 «اكمل وطور موافق» to the services thread's prices: 79 for one product's three pictures, 249 for four products' twelve (drizzle/0092)
   { id: "PRODUCT_PICTURE_ONE", of: "PRODUCT_PICTURES", totalHalalas: 7900, days: 2, name: w("صور منتج واحد للمتجر والإعلان", "Pictures of one product for your store and ads", "اسٹور اور اشتہار کے لیے ایک پروڈکٹ کی تصاویر"), kind: w("منتج واحد، 3 صور", "One product, 3 pictures", "ایک پروڈکٹ، 3 تصاویر") },
@@ -95,6 +96,9 @@ export const FLAT_PRICES: readonly FlatService[] = [
   { id: "SHOP_ASSISTANT", of: "AI_SUPPORT", totalHalalas: 128685, days: 5, name: w("مساعد يجيب عملاء متجرك", "Assistant that answers your shop's customers", "آپ کے اسٹور کے گاہکوں کو جواب دینے والا اسسٹنٹ"), kind: w("عادي", "Standard", "عام رفتار") },
   { id: "SHOP_ASSISTANT_URGENT", of: "AI_SUPPORT", totalHalalas: 153985, days: 3, name: w("مساعد يجيب عملاء متجرك، مستعجل", "Assistant that answers your shop's customers, urgent", "آپ کے اسٹور کے گاہکوں کو جواب دینے والا اسسٹنٹ، فوری"), kind: w("مستعجل", "Urgent", "فوری رفتار") },
   { id: "BOOKING_APP", of: "AI_APPS", totalHalalas: 256335, days: 10, name: w("تطبيق حجز أو موقع صغير، حتى 3 شاشات", "Booking app or small website, up to 3 screens", "بکنگ ایپ یا چھوٹی ویب سائٹ، 3 اسکرینوں تک"), kind: w("تطبيق أو موقع واحد", "One app or website", "ایک ایپ یا ویب سائٹ") },
+  // owner, 2026-12-30 13:38 («اي فيديو مدة دقيقة مثلاً بسعر كذا، اي برزنتيشن من ٥-٧ صفحات بسعر كذا»), at the prices his coordinator set on his word that day
+  { id: "VIDEO_MINUTE", of: "MADE_FOR_YOU", totalHalalas: 19900, days: 2, name: w("فيديو حسب طلبك حتى دقيقة", "A video to your request, up to a minute", "آپ کی فرمائش پر ایک منٹ تک کی ویڈیو"), kind: w("فيديو من 30 إلى 60 ثانية", "A video of 30 to 60 seconds", "30 سے 60 سیکنڈ کی ویڈیو") },
+  { id: "DECK_SMALL", of: "MADE_FOR_YOU", totalHalalas: 7900, days: 2, name: w("عرض تقديمي من 5 إلى 7 شرائح", "A presentation of 5 to 7 slides", "5 سے 7 سلائیڈز کی پریزنٹیشن"), kind: w("عرض من 5 إلى 7 شرائح", "A deck of 5 to 7 slides", "5 سے 7 سلائیڈز") },
   { id: "INVOICES_TO_EXCEL_30", of: "SMALL_TABLE", totalHalalas: 9900, days: 2, name: w("فواتيرك في جدول واحد مرتب، حتى 30 سطراً", "Your invoices in one tidy table, up to 30 rows", "آپ کی انوائس ایک مرتب جدول میں، 30 سطروں تک"), kind: w("حتى 30 سطراً", "Up to 30 rows", "30 سطروں تک") },
   { id: "SALES_FILE_ANALYSIS", of: "SALES_ANSWER", totalHalalas: 48185, days: 3, name: w("ماذا تقول مبيعاتك؟ الجواب في صفحة", "What do your sales say? The answer on one page", "آپ کی فروخت کیا کہتی ہے؟ جواب ایک صفحے پر"), kind: w("ملف مبيعات واحد", "One sales file", "فروخت کی ایک فائل") },
   { id: "CLAIM_REVIEW_SMALL", of: "SMALL_CLAIM", totalHalalas: 29900, days: 3, name: w("تدقيق فاتورة المقاول قبل الدفع، حتى 30 بنداً", "A contractor's bill checked before you pay, up to 30 items", "ادائیگی سے پہلے ٹھیکیدار کے بل کی جانچ، 30 مدوں تک"), kind: w("حتى 30 بنداً", "Up to 30 items", "30 مدوں تک") },
@@ -113,7 +117,7 @@ export const OFFER_SERVICES: readonly OfferService[] = [
 export const offersOf = (group: ServiceGroupId) => OFFER_SERVICES.filter(service => service.group === group && service.state === "open");
 /** Those a buyer can order today (flatOpen.ts); every list, price and form reads this one, so a closed service's price shows nowhere. */
 export const FLAT_SERVICES: readonly FlatService[] = FLAT_PRICES.filter(service => FLAT_OPEN.includes(service.of) && !FLAT_HELD.includes(service.id));
-export const FLAT_PAGES = [{ of: "AI_ADS", path: "/services/video-ad" }, { of: "COMPANY_PROFILES", path: "/services/company-profile" }, { of: "PRODUCT_PICTURES", path: "/services/product-pictures" }, { of: "AI_SUPPORT", path: "/services/shop-assistant" }, { of: "AI_APPS", path: "/services/booking-app" }, { of: "CV_WRITING", path: "/services/cv" }, { of: "SMALL_TABLE", path: "/services/invoices-to-table" }, { of: "SALES_ANSWER", path: "/services/sales-analysis" }, { of: "SMALL_CLAIM", path: "/services/contractor-bill" }] as const;
+export const FLAT_PAGES = [{ of: "AI_ADS", path: "/services/video-ad" }, { of: "COMPANY_PROFILES", path: "/services/company-profile" }, { of: "PRODUCT_PICTURES", path: "/services/product-pictures" }, { of: "AI_SUPPORT", path: "/services/shop-assistant" }, { of: "AI_APPS", path: "/services/booking-app" }, { of: "CV_WRITING", path: "/services/cv" }, { of: "MADE_FOR_YOU", path: "/services/made-for-you" }, { of: "SMALL_TABLE", path: "/services/invoices-to-table" }, { of: "SALES_ANSWER", path: "/services/sales-analysis" }, { of: "SMALL_CLAIM", path: "/services/contractor-bill" }] as const;
 export const flatById = (id: string | null | undefined) => FLAT_SERVICES.find(service => service.id === id) ?? null;
 export const flatsOf = (ai: string | null | undefined) => FLAT_SERVICES.filter(service => service.of === ai);
 /** Those of a service that make sense to buy today: a set of several waits while one alone costs less at its launch price. The first is the one its page leads with. */
@@ -145,6 +149,7 @@ export type LeadService = { id: string; group: ServiceGroupId; from?: readonly s
 const lead = (id: string, ai: string, line: ServiceWords): LeadService => { const service = aiServiceById(ai)!; return { id, group: offerById(ai)?.group ?? "ai", ai, path: SAMPLE_PATHS[ai] ?? aiServicePath(service), name: service.name, line }; };
 const LEADS: readonly LeadService[] = [
   lead("ad-videos", "AI_ADS", w("ترسل صور منتجك وسعره، وتستلم فيديو جاهزاً للنشر بثلاثة مقاسات.", "Send your product's photos and price, and get a video ready to post in three sizes.", "پروڈکٹ کی تصاویر اور قیمت بھیجیں، تین سائز میں پوسٹ کے لیے تیار ویڈیو لیں۔")),
+  ...(FLAT_OPEN.includes("MADE_FOR_YOU") ? [lead("made-for-you", "MADE_FOR_YOU", w("لمدرسة أو عمل أو محل أو مناسبة: تكتب ما تريد، وننفذه لك.", "For a school, work, a shop or an occasion: write what you want, and we make it.", "اسکول، کام، دکان یا تقریب کے لیے: جو چاہیے لکھیں، ہم بناتے ہیں۔"))] : []),
   lead("product-pictures", "PRODUCT_PICTURES", w("صورة منتجك كما هو، بخلفية تصلح للمتجر والإعلان.", "Your product as it is, on a background fit for a store or an ad.", "آپ کی پروڈکٹ جیسی ہے، اسٹور یا اشتہار کے لائق پس منظر پر۔")),
   ...(FLAT_OPEN.includes("SMALL_TABLE") ? [lead("small-table", "SMALL_TABLE", w("ترسل حتى 5 صفحات مطبوعة، وتستلم جدول Excel حتى 30 سطراً.", "Send up to 5 printed pages, and get an Excel table of up to 30 rows.", "5 چھپے صفحات تک بھیجیں، اور 30 سطروں تک کا Excel جدول لیں۔"))] : []),
   ...(FLAT_OPEN.includes("SALES_ANSWER") ? [lead("sales-answer", "SALES_ANSWER", w("ترسل ملف مبيعاتك، وتستلم صفحة تقول ما يربح وما يخسر وماذا تفعل.", "Send your sales file, and get a page that says what earns, what loses and what to do.", "فروخت کی فائل بھیجیں، اور ایک صفحہ لیں کہ کیا کما رہا ہے، کیا نقصان دے رہا ہے اور کیا کریں۔"))] : []),
@@ -158,7 +163,7 @@ const LEADS: readonly LeadService[] = [
     : lead("presentations", "PRESENTATIONS", w("عرض مرتب من ملفك، لاجتماع أو دورة أو درس.", "An ordered deck from your file, for a meeting, a course or a lesson.", "آپ کی فائل سے مرتب پریزنٹیشن، میٹنگ، کورس یا سبق کے لیے۔")),
   ...(FLAT_OPEN.includes("AI_SUPPORT") ? [lead("shop-assistant", "AI_SUPPORT", w("يجيب زبائنك عن التوصيل والإرجاع بأجوبتك، ويحيل الباقي إليك.", "Answers your customers on delivery and returns with your answers, and passes the rest to you.", "گاہکوں کو ڈیلیوری اور واپسی پر آپ کے جوابات دے، اور باقی آپ تک پہنچائے۔"))] : []),
   ...(FLAT_OPEN.includes("AI_APPS") ? [lead("booking-app", "AI_APPS", w("يحجز زبونك الوقت المتاح بنفسه، وترى يومك في شاشة واحدة.", "Your customer books a free time, and you see your day on one screen.", "گاہک خالی وقت خود بک کرے، اور آپ اپنا دن ایک اسکرین پر دیکھیں۔"))] : []),
-  lead("cv", "CV_WRITING", w("خبرتك مرتبة في صفحة أو صفحتين، بالعربية أو الإنجليزية.", "Your experience in order on one or two pages, in Arabic or English.", "آپ کا تجربہ ایک یا دو صفحوں پر مرتب، عربی یا انگریزی میں۔")),
+  lead("cv", "CV_WRITING", w("نسخة لمواقع التوظيف ونسخة مصممة، بالعربية أو الإنجليزية.", "One copy for job sites and one designed, in Arabic or English.", "ایک نقل ملازمت کی سائٹس کے لیے، ایک ڈیزائن شدہ، عربی یا انگریزی میں۔")),
 ];
 const today = (service: LeadService) => Boolean(service.from || flatsOf(service.ai).length);
 export const LEAD_SERVICES: readonly LeadService[] = LEADS.filter(today);
@@ -196,5 +201,5 @@ export const speedDays = (service: Pick<StoreService, "days">, speed: ServiceSpe
 export function workingDays(days: number, language: CatalogLanguage): string {
   if (language === "en") return `${days} working ${days === 1 ? "day" : "days"}`;
   if (language === "ur") return `${days} کاروباری دن`;
-  return days === 1 ? "يوم عمل واحد" : days === 2 ? "يومان (2) من أيام العمل" : days <= 10 ? `${days} أيام عمل` : `${days} يوم عمل`;
+  return days === 1 ? "يوم عمل واحد" : days === 2 ? "يوما عمل" : days <= 10 ? `${days} أيام عمل` : `${days} يوم عمل`;
 }

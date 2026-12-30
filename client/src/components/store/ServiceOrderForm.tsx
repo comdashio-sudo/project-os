@@ -42,6 +42,7 @@ export function ServiceOrderForm({ sample = false, service, onService, speed, on
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [need, setNeed] = useState(initialNeed);
+  const [answers, setAnswers] = useState<readonly string[]>([]); // a service that asks several short questions (flatWords.ts asks)
   const [website, setWebsite] = useState("");
   // the keys of the errors, not their words, so an error follows a language switch
   const [errors, setErrors] = useState<{ name?: "errName"; email?: "errEmail"; phone?: "errPhone"; service?: "errService" }>({});
@@ -55,12 +56,13 @@ export function ServiceOrderForm({ sample = false, service, onService, speed, on
   const flat = flatById(service), own = !free && (flat || only) ? flatWords(flat?.of ?? only!, language) : null;
   const chosen = free ? FREE_SAMPLE : priced ?? flat ?? ai, soon = ai?.state === "soon";
   const checking = underCheck(priced?.id); // under its final check: nothing after sending speaks of paying or of files
+  const asks = own?.asks, message = asks ? asks.map(([ask], index) => (answers[index]?.trim() ? `${ask} ${answers[index].trim()}` : "")).filter(Boolean).join("\n") : need.trim();
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
     const next = { name: name.trim().length < 2 ? ("errName" as const) : undefined, email: /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim()) ? undefined : ("errEmail" as const), phone: !phone.trim() || /^\d{8,15}$/.test(latinDigits(phone).replace(/[\s()+-]/g, "")) ? undefined : ("errPhone" as const), service: chosen ? undefined : ("errService" as const) };
     setErrors(next);
     if (next.name || next.email || next.phone || !chosen) return;
-    lead.mutate({ name: name.trim(), email: email.trim(), ...(phone.trim() ? { phone: latinDigits(phone).trim() } : {}), product: chosen.id, message: need.trim(), ...(soon || free || flat ? {} : { speed }), language, page: /^\/[A-Za-z0-9/_-]*$/.test(from) ? from.slice(0, 200) : undefined, website });
+    lead.mutate({ name: name.trim(), email: email.trim(), ...(phone.trim() ? { phone: latinDigits(phone).trim() } : {}), product: chosen.id, message, ...(soon || free || flat ? {} : { speed }), language, page: /^\/[A-Za-z0-9/_-]*$/.test(from) ? from.slice(0, 200) : undefined, website });
   };
   const failure = lead.error ? (lead.error.message.includes("TOO_MANY") ? t.errMany : lead.error.message.includes("SAMPLE_CLOSED") ? t.errSample : lead.error.message.includes("BAD_PHONE") ? t.errPhone : /email/i.test(lead.error.message) ? t.errEmail : t.errSend) : null;
   const tiktok = <a className="sl-btn sl-btn-ghost" href={STORE_CONTACT.url} target="_blank" rel="noopener noreferrer" data-cta="contact-tiktok"><bdi>{t.or} {STORE_CONTACT.inText}</bdi></a>;
@@ -97,7 +99,7 @@ export function ServiceOrderForm({ sample = false, service, onService, speed, on
         {checking ? <p className="sl-fine" data-under-check="">{words.checkLine}</p> : null}
         {priced?.id.startsWith("DOCS_TO_EXCEL") ? <p className="sl-fine" data-quote-instead="">{t.docs}</p> : null}
         {own ? <p className="sl-fine" data-flat-note="">{own.note}</p> : null}
-        <Field label={free ? t.sampleNeed : own?.need ?? t.need} hint={own?.needHint} optional>{props => <TextArea {...props} maxLength={500} rows={2} value={need} onChange={event => setNeed(event.target.value)} />}</Field>
+        {asks ? asks.map(([ask, hint, most], index) => <Field key={ask} label={ask} hint={hint} optional>{props => <TextArea {...props} maxLength={most} rows={index === 1 ? 3 : 1} value={answers[index] ?? ""} onChange={event => { const value = event.target.value; setAnswers(before => asks.map((_, at) => (at === index ? value : before[at] ?? ""))); }} />}</Field>) : <Field label={free ? t.sampleNeed : own?.need ?? t.need} hint={own?.needHint} optional>{props => <TextArea {...props} maxLength={500} rows={2} value={need} onChange={event => setNeed(event.target.value)} />}</Field>}
         {/* for bots only: hidden from people and from screen readers, never focused */}
         <div aria-hidden="true" className="sl-lead-trap"><input tabIndex={-1} autoComplete="off" name="website" value={website} onChange={event => setWebsite(event.target.value)} /></div>
         {failure ? <p role="alert" className="sl-lead-error" data-order="failed">{failure}</p> : null}
