@@ -246,9 +246,11 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
   await page.locator("#order").screenshot({ path: file("32-order-sent") });
   // an AI service in development: a notice, not an order
   await open("/services/ai");
+  if (!FLAT_OPEN.includes("AI_VISIBILITY")) { // once it opens nothing on the list is left to be told of
   await page.locator("#ai-visibility [data-cta=tell-me]").click(); await page.waitForTimeout(400);
   await still(); await look("ai-tell-me");
   await page.locator("#order").screenshot({ path: file("33-ai-tell-me") });
+  }
   await context.close();
 } }));
 await browser.close();
