@@ -159,6 +159,8 @@ export const DRAWN_PAGES = [
     { of: "SALES_ANSWER", path: "/services/sales-analysis", page: "src/pages/ServiceOffer.tsx", file: "store-pages/_services-sales-analysis.html" },
     { of: "SMALL_CLAIM", path: "/services/contractor-bill", page: "src/pages/ServiceOffer.tsx", file: "store-pages/_services-contractor-bill.html" },
   ].filter(page => FLAT_OPEN.includes(page.of)).map(({ of: _, ...page }) => page),
+  // «موظفك الرقمي»: three of them as a team of three, drawn while each of the three can be ordered (shared/storeServices.ts TEAM_OPEN)
+  ...(["AI_REPLIES", "SMALL_TABLE", "MENU_DESIGN"].every(of => FLAT_OPEN.includes(of)) ? [{ path: "/services/digital-team", page: "src/pages/ServiceTeam.tsx", file: "store-pages/_services-digital-team.html" }] : []),
 ];
 
 /** What the browser-only code of the pages reads while they are drawn at build time: an empty storage, no stored language, no motion preference. */

@@ -7,6 +7,12 @@
 
 > لا تعني نتيجة بناء أخضر أو ظهور واجهة قبولًا نهائيًا. لا توجد حالة `COMPLETE` أو `GO` في هذا الملف؛ يلزم قبل أي حكم قبول نهائي جولات أدوار يدوية كاملة بحسابات حقيقية، بلا SQL مباشر أو لوحة تحكم قاعدة بيانات.
 
+## Store: «موظفك الرقمي» as a team of three (2026-12-31; AI services thread) — `WRITTEN`
+
+- /services/digital-team: ردّاد (SHOP_REPLY_AGENT), جدول (INVOICES_TO_EXCEL_30) and ذوّاق (MENU_TWO_SIDES), each with a face we drew, one job, what stays with the shop's owner, today's price and an order button; or all three at their sum, no discount. Nothing new is sold; `TEAM_OPEN` closes the page when one of the three closes.
+- One request can hold several services at one price (`also`, server/storeLeads.ts): both mails name each and add them up. The home section opens with the three; four services stand under them.
+- The menu profit calculator stays free and is linked as free; it is not the paid job. No database change, no package, no policy text.
+
 ## Store: samples fixed as a stranger saw them, the CV first, and free tools that lead to paid work (2026-12-30; services thread) — `WRITTEN`
 
 - Home opens on the CV 49 (written for the job's advert), then the month 799, the ad video, the deck and the menu; «موظفك الرقمي» stands below with five services already on sale. Prices unchanged.
