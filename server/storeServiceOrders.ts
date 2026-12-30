@@ -37,6 +37,7 @@ const assertEnabled = (env: NodeJS.ProcessEnv) => { if (!serviceOrdersEnabled(en
 export type ServiceSpeed = "normal" | "urgent";
 // The urgent price (owner, 2026-12-24 «اعتمدها»): the store's own table and rule, shared/storeServices.ts, so an order is priced exactly as its page.
 export { urgentHalalas } from "@shared/storeServices";
+import { oneLaunchEach } from "@shared/launchOffers";
 import { FLAT_PRICES, flatBefore, urgentHalalas } from "@shared/storeServices";
 
 /** The largest quote the owner can type for one order: 100,000 SAR before VAT (a typing error of a digit too many is refused, not charged). */
