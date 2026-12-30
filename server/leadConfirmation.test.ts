@@ -85,8 +85,18 @@ describe("the automatic confirmation of a store request", () => {
     expect(over).toContain("99 ريال شامل الضريبة (86.09 ريال قبلها)");
     for (const [product, name, total, before, days] of [["VIDEO_AD_ONE", "فيديو إعلاني واحد", "79", "68.70", "يوما عمل"], ["VIDEO_AD_THREE", "ثلاثة فيديوهات إعلانية لمتجر واحد", "249", "216.52", "3 أيام عمل"]]) {
       const text = buildLeadConfirmation({ ref: "D-261227-K7QX", product, language: "ar" }, "a@example.com", [], "orders@example.com").text;
-      for (const part of [`طلبك: ${name}`, `${total} ريال شامل الضريبة (${before} ريال قبلها)`, days, "لا تدفع شيئاً قبل أن يصلك الاتفاق مكتوباً"]) expect(text, product).toContain(part);
+      for (const part of [`طلبك: ${name}`, `${total} ريال شامل الضريبة (${before} ريال قبلها)`, days, product === "VIDEO_AD_ONE" ? "لا تدفع شيئاً قبل أن تصلك بيانات التحويل" : "لا تدفع شيئاً قبل أن يصلك الاتفاق مكتوباً"]) expect(text, product).toContain(part);
       expect(text).not.toMatch(/السرعة|نكتب لك السعر قبل|لم نفتح بيعها/);
+    }
+  });
+
+  it("a small fixed service: the mail is the written confirmation of its scope, price and time, with the next step, and never an account number (2026-12-31)", () => {
+    for (const [product, scope, bring] of [["CV_ONE_LANGUAGE", "نسختين", "سيرتك الحالية"], ["DECK_SMALL", "من 5 إلى 7 شرائح", "محتوى العرض"], ["INVOICES_TO_EXCEL_30", "حتى 30 سطراً", "أوراقك"], ["PRODUCT_PICTURE_ONE", "3 صور", "صور المنتج"], ["VIDEO_AD_ONE", "بثلاث نسخ", "صورك والسعر"], ["MENU_TWO_SIDES", "من وجهين", "أصنافك"]]) {
+      const mail = buildLeadConfirmation({ ref: "D-261231-K7QX", product, language: "ar" }, "a@example.com", [], "orders@example.com");
+      for (const part of [scope, bring, "هما الاتفاق المكتوب", "بيانات التحويل خلال يوم عمل واحد", "شامل الضريبة", "يوما عمل"]) expect(mail.text, product).toContain(part);
+      expect(mail.text + mail.html, product).not.toMatch(/IBAN|آيبان|SA\d{2}/);
+      expect(mail.text.includes("والفيديو التالي 99"), product).toBe(product === "VIDEO_AD_ONE");
+      const english = buildLeadConfirmation({ ref: "D-261231-K7QX", product, language: "en" }, "a@example.com", [], "orders@example.com"); expect(english.text + english.html, product).not.toMatch(/[\u0600-\u06FF]/);
     }
   });
 

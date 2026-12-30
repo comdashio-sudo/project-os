@@ -16,7 +16,8 @@ import { serviceWords } from "@/components/store/serviceWords";
 import { SpeedChoice } from "@/components/store/SpeedChoice";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
-import { AI_SERVICES, flatsNow, OFFER_SERVICES, offersOf, orderedBy, SAMPLE_PATHS, SERVICE_GROUPS, serviceAnchor, serviceById, serviceHalalas, servicePath, SERVICES_PATH, servicesOf, underCheck, type AiService, type ServiceGroupId, type ServiceSpeed, type StoreService } from "@shared/storeServices";
+import { QUICK_WORDS, quickOrder } from "@shared/quickOrder";
+import { AI_SERVICES, flatsNow, flatsOf, OFFER_SERVICES, offersOf, orderedBy, SAMPLE_PATHS, SERVICE_GROUPS, serviceAnchor, serviceById, serviceHalalas, servicePath, SERVICES_PATH, servicesOf, underCheck, type AiService, type ServiceGroupId, type ServiceSpeed, type StoreService } from "@shared/storeServices";
 import { AI_PAGES, EXAMPLES, GROUP_PAGES, OFFER_PAGES, SERVICE_PAGES, type AiPage, type ServicePage } from "@shared/storeServicePages";
 import React, { useEffect, useRef, useState } from "react";
 import { StoreWay } from "@/components/store/StoreWay";
@@ -157,7 +158,10 @@ function RefundRow() {
 export function HowAndTerms({ flat, listed }: { flat?: string; listed?: ServiceGroupId | "all" }) {
   const { language } = useLanguage();
   const t = usePageWords(), own = flat ? flatWords(flat, language) : null;
-  const steps = own ? t.flatSteps.map((name, index) => [name, own.steps[index]]) : t.steps;
+  // the page's first choice is a small fixed service: its shorter way (shared/quickOrder.ts); a larger choice beside it keeps its written scope, and the page says so
+  const kinds = flat ? flatsOf(flat) : [], quick = quickOrder(kinds[0]?.id), q = QUICK_WORDS[language];
+  const short = own && quick ? [...q.steps(quick.bring[language], null), own.steps[2]].map((line, index) => index || kinds.every(kind => quickOrder(kind.id)) ? line : `${line} ${q.larger}`) : null;
+  const steps = own ? (short ? q.names : t.flatSteps).map((name, index) => [name, (short ?? own.steps)[index]]) : t.steps;
   const rules = listed && oneRound(listed) ? t.rules.map(([name, line], index) => [name, index === 1 ? `${line} ${t.oneRound}` : line]) : t.rules;
   return (
     <section className="sl-sec" style={{ paddingTop: 0 }} data-section="service-how"><div className={own ? "sl-wrap" : "sl-wrap sv-how"}>

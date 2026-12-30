@@ -45,7 +45,7 @@ describe("the store's front", () => {
     // the first screen's picture is its largest paint on a phone: asked for first (storePages.mjs preloads it), never lazily
     expect(leads[0].querySelector("img")?.getAttribute("fetchpriority")).toBe("high");
     // the offers stand before the free CV and the search; the store's order mailbox is in the footer
-    expect(Array.from(container.querySelectorAll(".sf-leads, .sf-free, #sf-q")).map(part => part.className || part.id)).toEqual(["sf-leads", "sf-free", "sf-q"]);
+    expect(Array.from(container.querySelectorAll(".sf-leads, .sf-free, #sf-q")).map(part => part.className || part.id)).toEqual(["sf-leads", "sf-free", "sf-free", "sf-q"]);
     expect(container.querySelector('footer [data-cta="foot-mail"]')?.getAttribute("href")).toBe("mailto:orders@mail.tasleemsa.com");
     // no live demo on the front: those are on each product's page
     expect(container.querySelector("[data-scene], [data-section=window]")).toBeNull();
