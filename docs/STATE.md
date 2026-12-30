@@ -7,6 +7,12 @@
 
 > لا تعني نتيجة بناء أخضر أو ظهور واجهة قبولًا نهائيًا. لا توجد حالة `COMPLETE` أو `GO` في هذا الملف؛ يلزم قبل أي حكم قبول نهائي جولات أدوار يدوية كاملة بحسابات حقيقية، بلا SQL مباشر أو لوحة تحكم قاعدة بيانات.
 
+## Store: three AI services open for orders (2026-12-30; services thread) — `WRITTEN`
+
+- /services/ai-agent (SHOP_REPLY_AGENT, 199 for the first 10 paid orders, then 349), /services/presentations (DECK_FROM_FILES, 344) and /services/ai-reading (AI_READABLE_SITE, 199 for the first 10, then 349); all with VAT, 3 working days. Owner, 2026-12-30: «نعم، أضف الثلاثة». Rows: 0096.
+- `shared/flatOpen.ts` opens them; taking an id out of that list closes its page to orders again.
+- The agent runs in the buyer's own Gemini or Claude account, and its page says so. The website page promises no rank and no mention by an AI.
+
 ## Store: selling fixes and the menu page (2026-12-30; services thread) — `WRITTEN`
 
 - Home page opens on three offers with picture and price: a month of content 799 (319 under it), the ad video 79 then 99, the CV 49. The free CV link moves below them.
@@ -33,6 +39,8 @@
 - التحقق: `ServiceOrderForm.mail.test.tsx` (3 لغات) و`StorePolicies.test.tsx`، واختبارا الترتيب.
 
 ## جدول تقييمات السيرة المجانية (وافق المالك 2026-12-28 «نعم، أضف الجدول») — `WRITTEN`
+- **الترحيلة `0096_store_three_ai_rows.sql`:** ثلاثة صفوف أسعار لخدمات ذكاء اصطناعي بموافقة المالك («نعم، أضف الثلاثة»، 2026-12-30): وكيل ردود المحل 199 لأول 10 طلبات مدفوعة ثم 349، وعرض PowerPoint من ملفات العميل 344، وإصلاح موقع العميل ليقرأه الذكاء صحيحاً 199 لأول 10 ثم 349، كلها شاملة الضريبة. لا يتغير صف قائم، وصفحاتها تفتح من قوائم المتجر.
+- **الترحيلة `0095_store_six_more_rows.sql`:** عمود `launch_only` في `store_prices` (خدمة تُباع بسعر الإطلاق وحده وتُغلق بعد أماكنها المدفوعة) وستة صفوف: فيديو حتى دقيقة 99 ثم 199، عرض 5 إلى 7 شرائح 49 ثم 79، منيو 99، بروشور 149، ثلاثة منشورات 79، فيديو فخم 9 لأول 20 ثم يُغلق (موافقة المالك «نعم، أضف الستة»).
 - **الترحيلة `0094_store_launch_offers.sql`:** عروض الإطلاق الخمسة التي وافق عليها المالك («نعم اضف العروض»، 2026-12-30): عمودان في `store_prices` (`launch_total_halalas` المبلغ شامل الضريبة، `launch_seats` عدد الطلبات المدفوعة) وعمود `launch` في `store_service_orders`. الطلب بالسرعة العادية يأخذ سعر الإطلاق ما دامت الطلبات المدفوعة به أقل من العدد، والمسترد يعيد مقعده، ثم يعود سعر الصف نفسه وحده. لا يتغير أي مبلغ قائم. إعلان مخصص 79 ثم 99، ثلاث صور لمنتج 39 ثم 79، فواتير إلى إكسل حتى 30 سطراً 49 ثم 99، تحليل ملف المبيعات 199 ثم 481.85، تدقيق فاتورة مقاول حتى 30 بنداً 149 ثم 299. `storefront` يعيد `launch` لكل صنف. وفيها أيضاً صف الملف التعريفي للشركات 344 شاملة الضريبة بلا سعر إطلاق (موافقة المالك 2026-12-28)، وصفحته تفتح من `FLAT_OPEN` لا من هنا. وصف السيرة بلغة واحدة 49 شاملة الضريبة سعراً ثابتاً (موافقة المالك 2026-12-30). وصفوف باقات «محتوى شهر لمحلك» الثلاث 319 و799 و1,179 شاملة الضريبة، تُدفع كل شهر بطلب جديد بلا تجديد تلقائي (موافقة المالك 2026-12-30). الأربعة الأخرى والسيرة بلغتين وLinkedIn بلا صفوف.
 - **الترحيلة `0093_store_cv_ratings.sql`:** جدول واحد جديد فارغ `store_cv_ratings`: عجبته أم لا، تعليق اختياري حتى 300 حرف، المهنة المختارة، لغة السيرة، التصميم، والوقت. لا عمود لاسم أو جوال أو بريد أو عنوان جهاز، ولا شيء من السيرة.
 - **إضافة فقط:** لا جدول ولا صف ولا سعر قائم يتغير، وآخر جملة في الملف توقف الترحيلة إن مست صفاً واحداً. الجدول مضاف إلى قائمة الجداول العامة في `project_os_apply_conventions()` و`server/tenantData.ts` و`schemaReady.ts`.
