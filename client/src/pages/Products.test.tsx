@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import Products from "./Products";
 import { SALE_HELD, STORE_LISTED, ownFileOpen, pageGate } from "@shared/storeCatalog";
 import { STORE_SERVICES, AI_SERVICES, OFFER_SERVICES, UNDER_CHECK } from "@shared/storeServices";
+import { FLAT_OPEN } from "@shared/flatOpen";
 import { frontItems } from "@/components/store/StoreFront";
 
 const state = vi.hoisted(() => ({ pricesPending: false, authenticated: false, language: "ar" as "ar" | "en" | "ur", startLogin: vi.fn() }));
@@ -190,7 +191,7 @@ describe("the store's front", () => {
     window.history.replaceState(null, "", "/products?need=engineering");
     const { container } = render(<Products />);
     const today = Array.from(container.querySelectorAll('.sf-now-part[data-path="done"] .sf-card')).map(card => card.getAttribute("data-item")!);
-    expect(today).toHaveLength(13);
+    expect(today).toHaveLength(13 + ["AI_REPLIES", "PRESENTATIONS"].filter(id => FLAT_OPEN.includes(id)).length);
     expect(today.filter(id => UNDER_CHECK.includes(id))).toEqual([]);
     const row = container.querySelector('[data-open] [data-item="SCHEDULE_CHECK"]') as HTMLElement;
     expect(row.textContent).toMatch(/في الفحص الأخير.*اطلب عرض سعر/);
