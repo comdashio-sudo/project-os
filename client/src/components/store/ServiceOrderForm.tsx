@@ -4,7 +4,7 @@ import { pickLanguage } from "@/lib/language";
 import { trpc } from "@/lib/trpc";
 import { latinDigits } from "@shared/latinDigits";
 import { FREE_SAMPLE, FREE_SAMPLE_TERMS, isFreeSample } from "@shared/freeSample";
-import { AI_SERVICES, aiServiceById, flatById, flatsNow, offersOf, SERVICE_GROUPS, serviceById, serviceHalalas, speedDays, speedHalalas, STORE_SERVICES, underCheck, workingDays, type ServiceSpeed } from "@shared/storeServices";
+import { AI_SERVICES, aiServiceById, flatById, flatsNow, offersOf, SERVICE_GROUPS, serviceById, serviceHalalas, speedDays, speedHalalas, STORE_SERVICES, underCheck, flatDays, workingDays, type ServiceSpeed } from "@shared/storeServices";
 import { totalNow } from "@shared/launchOffers";
 import React, { useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
@@ -69,7 +69,7 @@ export function ServiceOrderForm({ sample = false, service, onService, speed, on
   const state = ai ? words.states[ai.state] : null, comma = language === "en" ? ", " : "، ";
   const cost = priced ? speedHalalas(priced, speed, rows) : 0;
   // a service under its final check: no price and no days before or after sending, since we have yet to write them, as in its mail
-  const summary = checking && chosen ? <><b>{chosen.name[language]}</b><span data-under-check="">{words.check}</span></> : chosen ? <><b>{chosen.name[language]}</b>{free ? <><span>{t.sampleFree}</span><span>{workingDays(FREE_SAMPLE.days, language)}</span></> : priced ? <><span>{words.speeds[speed]}{comma}{storeMoney(cost, language)} {words.beforeVat}{comma}{withVat(cost, language)}</span><span>{workingDays(speedDays(priced, speed), language)}</span></> : flat ? <><span>{storeMoney(totalNow(flat, rows), language)} {words.withVat}</span><span>{workingDays(flat.days, language)}</span><span>{own!.clock}</span></> : <span>{state}{soon ? null : <>{comma}{words.speeds[speed]}{comma}{t.quoteLine}</>}</span>}</> : null;
+  const summary = checking && chosen ? <><b>{chosen.name[language]}</b><span data-under-check="">{words.check}</span></> : chosen ? <><b>{chosen.name[language]}</b>{free ? <><span>{t.sampleFree}</span><span>{workingDays(FREE_SAMPLE.days, language)}</span></> : priced ? <><span>{words.speeds[speed]}{comma}{storeMoney(cost, language)} {words.beforeVat}{comma}{withVat(cost, language)}</span><span>{workingDays(speedDays(priced, speed), language)}</span></> : flat ? <><span>{storeMoney(totalNow(flat, rows), language)} {words.withVat}</span><span>{flatDays(flat, language)}</span><span>{own!.clock}</span></> : <span>{state}{soon ? null : <>{comma}{words.speeds[speed]}{comma}{t.quoteLine}</>}</span>}</> : null;
   if (lead.isSuccess) return (
     <div ref={answer} className="sl-lead-form sv-done" data-order="sent">
       <h2 className="sl-lead-title" role="status">{free ? t.sampleDone : soon ? t.soonDone : t.done}</h2>

@@ -72,6 +72,7 @@ export const AI_SERVICES: readonly AiService[] = [
   { id: "COMPANY_PROFILES", state: flatState("COMPANY_PROFILES"), name: w("ملف تعريفي لشركتك في PowerPoint", "Your company profile in PowerPoint", "آپ کی کمپنی کا پروفائل، PowerPoint میں") },
   { id: "PRESENTATIONS", state: "soon", name: w("عروض PowerPoint من ملفاتك", "PowerPoint decks from your files", "آپ کی فائلوں سے PowerPoint پریزنٹیشن") },
   { id: "PRODUCT_PICTURES", state: flatState("PRODUCT_PICTURES"), name: w("ثلاث صور احترافية من صورة جوالك", "Three professional pictures from your phone photo", "موبائل کی ایک تصویر سے تین پیشہ ورانہ تصاویر") },
+  { id: "MONTHLY_CONTENT", state: flatState("MONTHLY_CONTENT"), name: w("محتوى شهر كامل لمحلك", "A month of content for your shop", "آپ کی دکان کے لیے پورے مہینے کا مواد") },
   { id: "MADE_FOR_YOU", state: flatState("MADE_FOR_YOU"), name: w("فيديو أو عرض تقديمي حسب طلبك", "A video or presentation made to your request", "آپ کی فرمائش پر ویڈیو یا پریزنٹیشن") },
   { id: "CV_WRITING", state: flatState("CV_WRITING"), name: w("سيرتك الذاتية، مكتوبة من خبرتك", "Your CV, written from your own experience", "آپ کی سی وی، آپ کے تجربے سے لکھی ہوئی") },
   { id: "AI_SUPPORT", state: flatState("AI_SUPPORT"), name: w("مساعد يرد على أسئلة زبائن متجرك", "An assistant that answers your shop's customers", "آپ کے اسٹور کے گاہکوں کو جواب دینے والا اسسٹنٹ") },
@@ -80,7 +81,7 @@ export const AI_SERVICES: readonly AiService[] = [
 /** The services sold at one price that already holds the VAT, at one speed (owner, 2026-12-26: «موافق على الجميع» to a CV at 79 for one language and 129 for two,
  *  and a video ad at 99, three at 249 and a company profile at 344 in the order he passed on that evening): the figure he approved is the total the buyer pays,
  *  so it is written here as it stands and nothing adds to it. Each belongs to an AI service (`of`), whose page sells it. */
-export type FlatService = { id: string; of: string; totalHalalas: number; days: number; name: ServiceWords; kind: ServiceWords; /** Several of another one: while that one's launch price stands, buying it singly costs less, so this waits. */ several?: string; /** What the set asks for and gives beyond the single one, said beside its price. */ terms?: ServiceWords };
+export type FlatService = { id: string; of: string; totalHalalas: number; days: number; name: ServiceWords; kind: ServiceWords; /** Several of another one: while that one's launch price stands, buying it singly costs less, so this waits. */ several?: string; /** What the set asks for and gives beyond the single one, said beside its price. */ terms?: ServiceWords; /** Delivered in batches: `days` is when the first one arrives. */ batches?: true };
 export const FLAT_PRICES: readonly FlatService[] = [
   // owner, 2026-12-28 20:54 («أوافق على اعتماد الأسعار التسعة»): the launch offers. Each one's launch total and its number of places are in shared/launchOffers.ts; here is its price after them
   { id: "AD_TEMPLATE", of: "AI_ADS", totalHalalas: 4900, days: 1, name: w("إعلان جاهز باسم متجرك", "A ready-made ad in your shop's name", "آپ کے اسٹور کے نام سے تیار اشتہار"), kind: w("إعلان على تصميم جاهز", "An ad on a ready design", "تیار ڈیزائن پر اشتہار") },
@@ -99,6 +100,10 @@ export const FLAT_PRICES: readonly FlatService[] = [
   // owner, 2026-12-30 13:38 («اي فيديو مدة دقيقة مثلاً بسعر كذا، اي برزنتيشن من ٥-٧ صفحات بسعر كذا»), at the prices his coordinator set on his word that day
   { id: "VIDEO_MINUTE", of: "MADE_FOR_YOU", totalHalalas: 19900, days: 2, name: w("فيديو حسب طلبك حتى دقيقة", "A video to your request, up to a minute", "آپ کی فرمائش پر ایک منٹ تک کی ویڈیو"), kind: w("فيديو من 30 إلى 60 ثانية", "A video of 30 to 60 seconds", "30 سے 60 سیکنڈ کی ویڈیو") },
   { id: "DECK_SMALL", of: "MADE_FOR_YOU", totalHalalas: 7900, days: 2, name: w("عرض تقديمي من 5 إلى 7 شرائح", "A presentation of 5 to 7 slides", "5 سے 7 سلائیڈز کی پریزنٹیشن"), kind: w("عرض من 5 إلى 7 شرائح", "A deck of 5 to 7 slides", "5 سے 7 سلائیڈز") },
+  // owner, 2026-12-30 14:18 («نعم، أضف الباقات»): a month of content for one shop, paid once for each month, with no renewal (drizzle/0094). The middle one leads
+  { id: "MONTHLY_VIDEOS_GROWTH", of: "MONTHLY_CONTENT", totalHalalas: 79900, days: 3, batches: true, name: w("محتوى شهر لمحلك: 8 فيديوهات و8 تصاميم", "A month for your shop: 8 videos and 8 designs", "آپ کی دکان کا مہینہ: 8 ویڈیوز اور 8 ڈیزائن"), kind: w("النمو: 8 فيديوهات و8 تصاميم", "Growth: 8 videos and 8 designs", "گروتھ: 8 ویڈیوز اور 8 ڈیزائن"), terms: w("كل أسبوع: فيديوهان وتصميمان", "Every week: 2 videos and 2 designs", "ہر ہفتے: 2 ویڈیوز اور 2 ڈیزائن") },
+  { id: "MONTHLY_VIDEOS_START", of: "MONTHLY_CONTENT", totalHalalas: 31900, days: 3, batches: true, name: w("محتوى شهر لمحلك: 4 فيديوهات", "A month for your shop: 4 videos", "آپ کی دکان کا مہینہ: 4 ویڈیوز"), kind: w("البداية: 4 فيديوهات", "Start: 4 videos", "اسٹارٹ: 4 ویڈیوز"), terms: w("كل أسبوعين: فيديوهان", "Every two weeks: 2 videos", "ہر دو ہفتے: 2 ویڈیوز") },
+  { id: "MONTHLY_VIDEOS_PRO", of: "MONTHLY_CONTENT", totalHalalas: 117900, days: 3, batches: true, name: w("محتوى شهر لمحلك: 12 فيديو و12 تصميماً وخطة الشهر", "A month for your shop: 12 videos, 12 designs and the month's plan", "آپ کی دکان کا مہینہ: 12 ویڈیوز، 12 ڈیزائن اور مہینے کا منصوبہ"), kind: w("الاحتراف: 12 فيديو و12 تصميماً", "Pro: 12 videos and 12 designs", "پرو: 12 ویڈیوز اور 12 ڈیزائن"), terms: w("كل أسبوع: 3 فيديوهات و3 تصاميم، ومعها خطة الشهر", "Every week: 3 videos and 3 designs, with the month's plan", "ہر ہفتے: 3 ویڈیوز اور 3 ڈیزائن، ساتھ مہینے کا منصوبہ") },
   { id: "INVOICES_TO_EXCEL_30", of: "SMALL_TABLE", totalHalalas: 9900, days: 2, name: w("فواتيرك في جدول واحد مرتب، حتى 30 سطراً", "Your invoices in one tidy table, up to 30 rows", "آپ کی انوائس ایک مرتب جدول میں، 30 سطروں تک"), kind: w("حتى 30 سطراً", "Up to 30 rows", "30 سطروں تک") },
   { id: "SALES_FILE_ANALYSIS", of: "SALES_ANSWER", totalHalalas: 48185, days: 3, name: w("ماذا تقول مبيعاتك؟ الجواب في صفحة", "What do your sales say? The answer on one page", "آپ کی فروخت کیا کہتی ہے؟ جواب ایک صفحے پر"), kind: w("ملف مبيعات واحد", "One sales file", "فروخت کی ایک فائل") },
   { id: "CLAIM_REVIEW_SMALL", of: "SMALL_CLAIM", totalHalalas: 29900, days: 3, name: w("تدقيق فاتورة المقاول قبل الدفع، حتى 30 بنداً", "A contractor's bill checked before you pay, up to 30 items", "ادائیگی سے پہلے ٹھیکیدار کے بل کی جانچ، 30 مدوں تک"), kind: w("حتى 30 بنداً", "Up to 30 items", "30 مدوں تک") },
@@ -117,7 +122,7 @@ export const OFFER_SERVICES: readonly OfferService[] = [
 export const offersOf = (group: ServiceGroupId) => OFFER_SERVICES.filter(service => service.group === group && service.state === "open");
 /** Those a buyer can order today (flatOpen.ts); every list, price and form reads this one, so a closed service's price shows nowhere. */
 export const FLAT_SERVICES: readonly FlatService[] = FLAT_PRICES.filter(service => FLAT_OPEN.includes(service.of) && !FLAT_HELD.includes(service.id));
-export const FLAT_PAGES = [{ of: "AI_ADS", path: "/services/video-ad" }, { of: "COMPANY_PROFILES", path: "/services/company-profile" }, { of: "PRODUCT_PICTURES", path: "/services/product-pictures" }, { of: "AI_SUPPORT", path: "/services/shop-assistant" }, { of: "AI_APPS", path: "/services/booking-app" }, { of: "CV_WRITING", path: "/services/cv" }, { of: "MADE_FOR_YOU", path: "/services/made-for-you" }, { of: "SMALL_TABLE", path: "/services/invoices-to-table" }, { of: "SALES_ANSWER", path: "/services/sales-analysis" }, { of: "SMALL_CLAIM", path: "/services/contractor-bill" }] as const;
+export const FLAT_PAGES = [{ of: "AI_ADS", path: "/services/video-ad" }, { of: "COMPANY_PROFILES", path: "/services/company-profile" }, { of: "PRODUCT_PICTURES", path: "/services/product-pictures" }, { of: "AI_SUPPORT", path: "/services/shop-assistant" }, { of: "AI_APPS", path: "/services/booking-app" }, { of: "CV_WRITING", path: "/services/cv" }, { of: "MONTHLY_CONTENT", path: "/services/month-content" }, { of: "MADE_FOR_YOU", path: "/services/made-for-you" }, { of: "SMALL_TABLE", path: "/services/invoices-to-table" }, { of: "SALES_ANSWER", path: "/services/sales-analysis" }, { of: "SMALL_CLAIM", path: "/services/contractor-bill" }] as const;
 export const flatById = (id: string | null | undefined) => FLAT_SERVICES.find(service => service.id === id) ?? null;
 export const flatsOf = (ai: string | null | undefined) => FLAT_SERVICES.filter(service => service.of === ai);
 /** Those of a service that make sense to buy today: a set of several waits while one alone costs less at its launch price. The first is the one its page leads with. */
@@ -148,6 +153,7 @@ export const SAMPLE_PAGE_PATHS: readonly string[] = Array.from(new Set(Object.va
 export type LeadService = { id: string; group: ServiceGroupId; from?: readonly string[]; ai?: string; path: string; name: ServiceWords; line: ServiceWords };
 const lead = (id: string, ai: string, line: ServiceWords): LeadService => { const service = aiServiceById(ai)!; return { id, group: offerById(ai)?.group ?? "ai", ai, path: SAMPLE_PATHS[ai] ?? aiServicePath(service), name: service.name, line }; };
 const LEADS: readonly LeadService[] = [
+  ...(FLAT_OPEN.includes("MONTHLY_CONTENT") ? [lead("month-content", "MONTHLY_CONTENT", w("كل أسبوع فيديوهات وتصاميم جاهزة للنشر، بشكل واحد لمحلك.", "Videos and designs ready to post every week, in one look for your shop.", "ہر ہفتے پوسٹ کے لیے تیار ویڈیوز اور ڈیزائن، آپ کی دکان کے ایک ہی انداز میں۔"))] : []),
   lead("ad-videos", "AI_ADS", w("ترسل صور منتجك وسعره، وتستلم فيديو جاهزاً للنشر بثلاثة مقاسات.", "Send your product's photos and price, and get a video ready to post in three sizes.", "پروڈکٹ کی تصاویر اور قیمت بھیجیں، تین سائز میں پوسٹ کے لیے تیار ویڈیو لیں۔")),
   ...(FLAT_OPEN.includes("MADE_FOR_YOU") ? [lead("made-for-you", "MADE_FOR_YOU", w("لمدرسة أو عمل أو محل أو مناسبة: تكتب ما تريد، وننفذه لك.", "For a school, work, a shop or an occasion: write what you want, and we make it.", "اسکول، کام، دکان یا تقریب کے لیے: جو چاہیے لکھیں، ہم بناتے ہیں۔"))] : []),
   lead("product-pictures", "PRODUCT_PICTURES", w("صورة منتجك كما هو، بخلفية تصلح للمتجر والإعلان.", "Your product as it is, on a background fit for a store or an ad.", "آپ کی پروڈکٹ جیسی ہے، اسٹور یا اشتہار کے لائق پس منظر پر۔")),
@@ -202,4 +208,10 @@ export function workingDays(days: number, language: CatalogLanguage): string {
   if (language === "en") return `${days} working ${days === 1 ? "day" : "days"}`;
   if (language === "ur") return `${days} کاروباری دن`;
   return days === 1 ? "يوم عمل واحد" : days === 2 ? "يوما عمل" : days <= 10 ? `${days} أيام عمل` : `${days} يوم عمل`;
+}
+/** When a service at one price arrives: its working days, or for one delivered in batches, when the first arrives. */
+export function flatDays(service: Pick<FlatService, "days" | "batches">, language: CatalogLanguage): string {
+  const days = workingDays(service.days, language);
+  if (!service.batches) return days;
+  return language === "en" ? `First batch within ${days}` : language === "ur" ? `پہلی قسط ${days} میں` : `الدفعة الأولى خلال ${days}`;
 }

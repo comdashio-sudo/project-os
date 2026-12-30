@@ -2,7 +2,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage, type Language } from "@/lib/language";
 import { launchOf, totalNow } from "@shared/launchOffers";
 import { AI_PAGES } from "@shared/storeServicePages";
-import { AI_SERVICES, SERVICE_SPEEDS, aiServiceById, flatBefore, flatsNow, offersOf, serviceById, serviceHalalas, workingDays, type FlatService, type ServiceGroupId, type StoreService } from "@shared/storeServices";
+import { AI_SERVICES, SERVICE_SPEEDS, aiServiceById, flatBefore, flatsNow, offersOf, serviceById, serviceHalalas, flatDays, type FlatService, type ServiceGroupId, type StoreService } from "@shared/storeServices";
 import React from "react";
 import { storeMoney, storeVat, withVatAndBefore } from "./money";
 import { CheckBadge, SpeedFigures, pricedNow, useServiceRows } from "./ServicesSection";
@@ -57,7 +57,7 @@ export function FlatBox({ service, label }: { service: FlatService; label: strin
   const { language } = useLanguage();
   const rows = useServiceRows();
   const launch = launchOf(service.id, rows), totalHalalas = totalNow(service, rows);
-  return <span data-flat={service.id}>{label ? <i>{label}</i> : null}<b>{storeMoney(totalHalalas, language)}</b><small>{withVatAndBefore(flatBefore({ totalHalalas }), language)}</small><em>{workingDays(service.days, language)}</em>{service.terms ? <small data-terms="">{service.terms[language]}</small> : null}{launch ? <small className="sv-launch" data-launch={launch.first}>{launchLine(launch.first, storeMoney(service.totalHalalas, language), language)}</small> : null}</span>;
+  return <span data-flat={service.id}>{label ? <i>{label}</i> : null}<b>{storeMoney(totalHalalas, language)}</b><small>{withVatAndBefore(flatBefore({ totalHalalas }), language)}</small><em>{flatDays(service, language)}</em>{service.terms ? <small data-terms="">{service.terms[language]}</small> : null}{launch ? <small className="sv-launch" data-launch={launch.first}>{launchLine(launch.first, storeMoney(service.totalHalalas, language), language)}</small> : null}</span>;
 }
 /** «سعر البداية لأول 50 طلباً مدفوعاً، ثم 49 ريالاً» */
 export const launchLine = (first: number, after: string, language: Language) => pickLanguage(language, {
