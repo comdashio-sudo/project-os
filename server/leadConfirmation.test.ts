@@ -80,7 +80,10 @@ describe("the automatic confirmation of a store request", () => {
   });
 
   it("the video ad: the choice by its name at its own total with VAT and its days, no speed, and the transfer only after the written agreement", () => {
-    for (const [product, name, total, before, days] of [["VIDEO_AD_ONE", "فيديو إعلاني واحد", "99", "86.09", "يوما عمل"], ["VIDEO_AD_THREE", "ثلاثة فيديوهات إعلانية لمتجر واحد", "249", "216.52", "3 أيام عمل"]]) {
+    // one video ad at its launch price while the store's list says it stands (or is not read), its own 99 once the list says the launch is over (shared/launchOffers.ts)
+    const over = buildLeadConfirmation({ ref: "D-261227-K7QX", product: "VIDEO_AD_ONE", language: "ar" }, "a@example.com", [{ sku: "VIDEO_AD_ONE", amountHalalas: 8609, launch: null }] as never, "orders@example.com").text;
+    expect(over).toContain("99 ريال شامل الضريبة (86.09 ريال قبلها)");
+    for (const [product, name, total, before, days] of [["VIDEO_AD_ONE", "فيديو إعلاني واحد", "79", "68.70", "يوما عمل"], ["VIDEO_AD_THREE", "ثلاثة فيديوهات إعلانية لمتجر واحد", "249", "216.52", "3 أيام عمل"]]) {
       const text = buildLeadConfirmation({ ref: "D-261227-K7QX", product, language: "ar" }, "a@example.com", [], "orders@example.com").text;
       for (const part of [`طلبك: ${name}`, `${total} ريال شامل الضريبة (${before} ريال قبلها)`, days, "لا تدفع شيئاً قبل أن يصلك الاتفاق مكتوباً"]) expect(text, product).toContain(part);
       expect(text).not.toMatch(/السرعة|نكتب لك السعر قبل|لم نفتح بيعها/);

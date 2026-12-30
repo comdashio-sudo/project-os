@@ -154,7 +154,7 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("a service or
     await db!.execute(sql`DELETE FROM store_service_orders WHERE sku IN ('PRODUCT_PICTURE_ONE', 'PRODUCT_PICTURES_FOUR', 'CLAIM_REVIEW', 'SHOP_ASSISTANT', 'SHOP_ASSISTANT_URGENT', 'BOOKING_APP')`);
   });
 
-  it("drizzle/0094: the five launch offers he approved, the company profile and the CV are on their rows (the other four are held apart), VAT included, and no service's own price changed; a launch half set is refused", async () => {
+  it("drizzle/0094: the five launch offers he approved, the company profile, the CV and the monthly packages are on their rows (the other four are held apart), VAT included, and no service's own price changed; a launch half set is refused", async () => {
     const rows = (((await (await getDb())!.execute(sql`SELECT sku, amount_halalas, launch_total_halalas, launch_seats FROM store_prices WHERE launch_total_halalas IS NOT NULL
       AND sort_order < 9000 ORDER BY sku`)) as unknown as { rows: { sku: string; amount_halalas: number; launch_total_halalas: number; launch_seats: number }[] }).rows);
     expect(rows.map(row => [row.sku, row.amount_halalas, row.launch_total_halalas, row.launch_seats])).toEqual([
@@ -174,6 +174,12 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("a service or
     const cv = await create("admin", { sku: "CV_ONE_LANGUAGE" });
     expect([cv.netHalalas, cv.vatHalalas, cv.totalHalalas, cv.launch]).toEqual([4261, 639, 4900, false]);
     expect(await one<{ n: number }>(sql`SELECT count(*)::int AS n FROM store_prices WHERE sku IN ('CV_TWO_LANGUAGES', 'LINKEDIN_PROFILE')`)).toEqual({ n: 0 });
+    // the three monthly shop packages (owner, 2026-12-30 «نعم، أضف الباقات»): 319, 799 and 1,179 with the VAT, exactly, no launch price
+    for (const [sku, total] of [["MONTHLY_VIDEOS_START", 31900], ["MONTHLY_VIDEOS_GROWTH", 79900], ["MONTHLY_VIDEOS_PRO", 117900]] as const) {
+      const fixed = await create("admin", { sku });
+      expect([sku, fixed.totalHalalas, fixed.launch]).toEqual([sku, total, false]);
+    }
+    await (await getDb())!.execute(sql`DELETE FROM store_service_orders WHERE sku LIKE 'MONTHLY_VIDEOS_%'`);
     await (await getDb())!.execute(sql`DELETE FROM store_service_orders WHERE sku = 'CV_ONE_LANGUAGE'`);
     await (await getDb())!.execute(sql`DELETE FROM store_service_orders WHERE sku = 'COMPANY_PROFILE'`);
     expect(await code((await getDb())!.execute(sql`UPDATE store_prices SET launch_seats = NULL WHERE sku = ${LAUNCHED}`))).not.toBe("no error");
