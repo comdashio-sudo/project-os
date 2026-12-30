@@ -16,11 +16,14 @@
 --   · and the CV in one language (owner, 2026-12-30 17:02 «موافق» to adding the CV's price to the live store, 17:03 «خليها ٤٩ ليش لاول ١٠ بل اجعلها بهذا سعر
 --     فقط»; it passed the blind round and the résumé-parser test): one fixed price, 49 with the VAT = 42.61 + 6.39 exactly. No launch price. The CV in two
 --     languages and LinkedIn get no row.
--- Impact: expand-only. Two nullable columns and one CHECK on store_prices, one column with a default and one partial index on store_service_orders, 5 rows
+--   · and the three monthly shop packages (owner, 2026-12-30 17:18 «نعم، أضف الباقات», to a question naming the live store and 319, 799, 1,179; their
+--     designs passed quality): a month of content, VAT included, paid once a month by a new order, no automatic renewal (scope:
+--     services-ai/ad-service/month-package/PACKAGES.md). 277.39 + 41.61 = 319, 694.78 + 104.22 = 799, 1,025.22 + 153.78 = 1,179, exactly. No launch price.
+-- Impact: expand-only. Two nullable columns and one CHECK on store_prices, one column with a default and one partial index on store_service_orders, 8 rows
 -- added, 2 rows given a launch price. No amount changes, no row is deleted.
 -- Rollback (only while no service order names a new row): dashio/payments/0094-undo.sql in the project folder: UPDATE store_prices SET launch_total_halalas = NULL,
 --   launch_seats = NULL; DELETE FROM store_prices WHERE sku IN ('INVOICES_TO_EXCEL_30', 'SALES_FILE_ANALYSIS', 'CLAIM_REVIEW_SMALL',
---   'COMPANY_PROFILE', 'CV_ONE_LANGUAGE'); drop the index, the CHECK
+--   'COMPANY_PROFILE', 'CV_ONE_LANGUAGE', 'MONTHLY_VIDEOS_START', 'MONTHLY_VIDEOS_GROWTH', 'MONTHLY_VIDEOS_PRO'); drop the index, the CHECK
 --   and the three columns.
 SET LOCAL lock_timeout = '5s';
 --> statement-breakpoint
@@ -45,7 +48,10 @@ ON CONFLICT ("sku") DO NOTHING;
 --> statement-breakpoint
 INSERT INTO "store_prices" ("sku", "name_ar", "name_en", "unit", "amount_halalas", "tools", "sort_order") VALUES
   ('COMPANY_PROFILE', 'ملف تعريفي لشركة، حتى 15 شريحة', 'Company profile, up to 15 slides', 'service', 29913, ARRAY[]::text[], 360),
-  ('CV_ONE_LANGUAGE', 'سيرة ذاتية بلغة واحدة', 'CV in one language', 'service', 4261, ARRAY[]::text[], 430)
+  ('CV_ONE_LANGUAGE', 'سيرة ذاتية بلغة واحدة', 'CV in one language', 'service', 4261, ARRAY[]::text[], 430),
+  ('MONTHLY_VIDEOS_START', 'محتوى شهر لمحلك: 4 فيديوهات', 'A month of content for your shop: 4 videos', 'service', 27739, ARRAY[]::text[], 440),
+  ('MONTHLY_VIDEOS_GROWTH', 'محتوى شهر لمحلك: 8 فيديوهات و8 تصاميم', 'A month of content for your shop: 8 videos and 8 designs', 'service', 69478, ARRAY[]::text[], 450),
+  ('MONTHLY_VIDEOS_PRO', 'محتوى شهر لمحلك: 12 فيديو و12 تصميماً وخطة الشهر', 'A month of content for your shop: 12 videos, 12 designs and the month''s plan', 'service', 102522, ARRAY[]::text[], 460)
 ON CONFLICT ("sku") DO NOTHING;
 --> statement-breakpoint
 UPDATE "store_prices" SET "launch_total_halalas" = 7900, "launch_seats" = 10, "updated_at" = now() WHERE "sku" = 'VIDEO_AD_ONE' AND "launch_total_halalas" IS NULL;
