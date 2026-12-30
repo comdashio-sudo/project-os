@@ -12,7 +12,8 @@ import { newLeadRef, sendLeadConfirmation } from "./leadConfirmation";
 import { latinDigits } from "../shared/latinDigits";
 import { FREE_SAMPLE, freeSampleOpen, isFreeSample } from "../shared/freeSample";
 import { STORE_ITEMS } from "../shared/storeCatalog";
-import { aiServiceById, flatById, serviceById, speedDays, speedHalalas, underCheck, workingDays, type ServiceSpeed } from "../shared/storeServices";
+import { LAUNCH_OPEN, totalNow, type LaunchRow } from "../shared/launchOffers";
+import { aiServiceById, flatById, serviceById, speedDays, speedHalalas, underCheck, flatDays, workingDays, type ServiceSpeed } from "../shared/storeServices";
 import { validPostCode } from "../shared/postCode";
 
 export const STORE_LEAD_GENERAL = "STORE";
@@ -80,7 +81,7 @@ export function buildLeadEmail(lead: { name: string; phone?: string | null; emai
     service ? `السرعة: ${SPEED_LABEL[speed]}` : "",
     service ? `السعر المعتمد: ${riyals(price)} قبل الضريبة، و${riyals(price + Math.round((price * 15) / 100))} شامل الضريبة، والمدة ${workingDays(speedDays(service, speed), "ar")} من الدفع واكتمال الملفات` : "",
     service && underCheck(service.id) ? "الخدمة في الفحص الأخير: اكتب له هل نبدأ ومتى قبل أي اتفاق، ولا تطلب دفعاً قبل حكم الجودة." : "",
-    flat ? `السعر المعتمد: ${riyals(flat.totalHalalas)} شامل الضريبة، والمدة ${workingDays(flat.days, "ar")} من وصول الدفع وإجاباته كاملة. لا يوجد خيار مستعجل.` : "",
+    flat ? `السعر المعتمد: ${riyals(totalNow(flat, rows as readonly LaunchRow[]))} شامل الضريبة، ${flat.batches ? "و" : "والمدة "}${flatDays(flat, "ar")} من وصول الدفع وإجاباته كاملة. لا يوجد خيار مستعجل.` : "",
     ai?.state === "soon" ? "الخدمة قيد التطوير: يريد أن نخبره حين تُفتح، ولم يطلب عملاً." : ai ? `السرعة: ${SPEED_LABEL[speed]}. السعر بعرض مكتوب بعد فهم النطاق، ولا سعر معتمد لها.` : "",
     `لغة الصفحة: ${lead.language}`,
     lead.page ? `الصفحة: ${lead.page}` : "",
@@ -102,7 +103,8 @@ export type LeadAnswer = StoreLeadResult & { ref: string; mailed: boolean };
 /** The store's live price of a service that has a price row, so the mail states what the page showed; if it cannot be read, the approved price stands and the
  *  request still goes out. */
 async function priceRowsFor(product: string): Promise<PriceRows> {
-  if (!serviceById(product)?.priced) return [];
+  // a service at a launch price (shared/launchOffers.ts) reads it too: the mail says the launch total while its places last, the same as the page
+  if (!serviceById(product)?.priced && !LAUNCH_OPEN.includes(product)) return [];
   try { return (await (await import("./storeCommerce")).storefront()).items as PriceRows; } catch (error) { logWarn("store lead: live price not read, the approved price is used", { product, reason: error instanceof Error ? error.message.slice(0, 120) : "unknown" }); return []; }
 }
 

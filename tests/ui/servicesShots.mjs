@@ -9,7 +9,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 // the services at one price that can be ordered (shared/flatOpen.ts); a closed one has no page to look at
 const FLAT_OPEN = readFileSync("shared/flatOpen.ts", "utf8").match(/FLAT_OPEN[^=]*= \[([^\]]*)\]/)[1];
-const FLAT_SHOWN = [["AI_ADS", "video-ad", "249"], ["COMPANY_PROFILES", "company-profile", "344"], ["CV_WRITING", "cv", "129"], ["PRODUCT_PICTURES", "product-pictures", "249"], ["AI_SUPPORT", "shop-assistant", "1,539"], ["AI_APPS", "booking-app", "2,563"]].filter(([of]) => FLAT_OPEN.includes(of)).map(([, name, total]) => [name, total]);
+const FLAT_SHOWN = [["AI_ADS", "video-ad", "79"], ["COMPANY_PROFILES", "company-profile", "344"], ["CV_WRITING", "cv", "49"], ["PRODUCT_PICTURES", "product-pictures", "39"], ["AI_SUPPORT", "shop-assistant", "1,539"], ["AI_APPS", "booking-app", "2,563"], ["SMALL_TABLE", "invoices-to-table", "49"], ["SALES_ANSWER", "sales-analysis", "199"], ["SMALL_CLAIM", "contractor-bill", "149"], ["MADE_FOR_YOU", "made-for-you", "49"], ["MONTHLY_CONTENT", "month-content", "1,179"]].filter(([of]) => FLAT_OPEN.includes(of)).map(([, name, total]) => [name, total]);
 
 const require = createRequire(path.join(process.env.PLAYWRIGHT_MODULE_DIR ?? "/opt/node-tools/node_modules/", "noop.js"));
 const { chromium } = require("playwright");
@@ -67,6 +67,8 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
   };
   // the price, the days and the order button are read before the first scroll (critic's walk, 26 Dec 2026: it stood four screens down)
   const priceFirst = async name => {
+    // the ad and the made-to-order page show their samples there too, above the price (coordinator, 2026-12-30)
+    if (["video-ad", "made-for-you", "month-content"].includes(name) && page.viewportSize().width < 1000 && !(await page.locator(".fl-peek img").evaluateAll(all => all.length > 1 && all.every(image => image.naturalWidth > 0 && image.getBoundingClientRect().bottom < document.querySelector(".sv-top").getBoundingClientRect().top)))) fail(at(name), "no sample above the price on the first screen");
     const ends = await page.evaluate(() => [".sv-top", ".sv-hero .sl-ctas .sl-btn-main"].map(which => Math.round((document.querySelector(which)?.getBoundingClientRect().bottom ?? 9999) + window.scrollY)));
     if (Math.max(...ends) > page.viewportSize().height) fail(at(name), `the price and the order button end at ${ends.join(" and ")}, below the first screen of ${page.viewportSize().height}`);
   };
@@ -80,10 +82,10 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
   // the store's front has its own cards since 26 Dec 2026 (StoreFront.tsx), so the full list is counted on its page
   const links = await page.locator("a[data-service]").evaluateAll(all => all.map(link => link.getAttribute("href")));
   if (links.length !== 22) fail(at("all"), `${links.length} services on the list, not 22`);
-  if ((await page.locator("a[data-lead]").count()) !== 10) fail(at("all"), "not ten leading services");
+  if ((await page.locator("a[data-lead]").count()) !== 15) fail(at("all"), "not fifteen leading services");
   if ((await page.locator(".sv-lead:not([data-soon]) .sv-state").count()) !== 0) fail(at("all"), "a service in development among the first ones");
   const speeds = await page.locator("a[data-service] [data-speed]").count(), ai = await page.locator("a[data-ai-service] .sv-state").count();
-  if (speeds !== 28 || ai !== 13) fail(at("all"), `${speeds} speeds and ${ai} AI states on the list, not 28 and 13`); // the 14 services with a price; the 8 under their final check show none
+  if (speeds !== 28 || ai !== 15) fail(at("all"), `${speeds} speeds and ${ai} AI states on the list, not 28 and 15`); // the 14 services with a price; the 8 under their final check show none
   for (const [index, group] of GROUPS.entries()) {
     await open(`/services/${group}`); await look(group); await priceFirst(group);
     await page.screenshot({ path: file(`${10 + index}-${group}`) });
@@ -132,7 +134,7 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
     await page.screenshot({ path: file(`${80 + index}-${name}-full`), fullPage: true });
     for (const link of await page.locator('#sample .sl-ctas a').all()) { const href = await link.getAttribute("href"), got = await page.request.get(`${BASE_URL}${href}`); if (!got.ok() || (await got.body()).length < 10_000) fail(at(name), `${href} answers ${got.status()}`); }
     if (name === "company-profile") { await page.locator("[data-sample=profiles] .dx-tabs button").nth(1).click(); await page.locator(".fl-strip button").nth(4).click(); await settle(); await look(`${name}-second`); await page.locator("#sample").screenshot({ path: file("86-company-profile-second") }); }
-    if (name === "video-ad") for (const ad of [1]) { await page.locator("[data-sample=ads] .dx-tabs button").nth(ad).click(); await settle(); await look(`${name}-${ad}`); await page.locator("#sample").screenshot({ path: file(`${86 + ad}-video-ad-${ad}`) }); const film = await page.request.get(`${BASE_URL}${await page.locator("video").getAttribute("src")}`); if (!film.ok() || film.headers()["content-type"] !== "video/mp4") fail(at(name), `the video answers ${film.status()} ${film.headers()["content-type"]}`); if (width === 360 && lang === "ar") { const played = await page.locator("video").evaluate(async video => { video.muted = true; try { await video.play(); } catch (error) { return String(error); } await new Promise(done => setTimeout(done, 1500)); return video.currentTime > 0.3 && video.videoHeight === 1280 ? "" : `stopped at ${video.currentTime}`; }); if (played) console.log(`video ${ad} did not play here: ${played}`); } }
+    if (name === "video-ad") for (const ad of [1, 2]) { await page.locator("[data-sample=ads] .dx-tabs button").nth(ad).click(); await settle(); await look(`${name}-${ad}`); await page.locator("#sample").screenshot({ path: file(`${86 + ad}-video-ad-${ad}`) }); const film = await page.request.get(`${BASE_URL}${await page.locator("video").getAttribute("src")}`); if (!film.ok() || film.headers()["content-type"] !== "video/mp4") fail(at(name), `the video answers ${film.status()} ${film.headers()["content-type"]}`); if (width === 360 && lang === "ar") { const played = await page.locator("video").evaluate(async video => { video.muted = true; try { await video.play(); } catch (error) { return String(error); } await new Promise(done => setTimeout(done, 1500)); return video.currentTime > 0.3 && video.videoHeight === 1280 ? "" : `stopped at ${video.currentTime}`; }); if (played) console.log(`video ${ad} did not play here: ${played}`); } }
     if (name === "product-pictures") { await page.locator("[data-sample=product-pictures] .dx-tabs button").nth(1).click(); await settle(); await look(`${name}-second`); }
     // the sample a visitor opens and uses, under the same security policy as the store: it answers, and it books
     if (name === "shop-assistant" || name === "booking-app") {

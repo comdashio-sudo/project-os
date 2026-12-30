@@ -4,7 +4,8 @@ import { pickLanguage } from "@/lib/language";
 import { trpc } from "@/lib/trpc";
 import { latinDigits } from "@shared/latinDigits";
 import { FREE_SAMPLE, FREE_SAMPLE_TERMS, isFreeSample } from "@shared/freeSample";
-import { AI_SERVICES, aiServiceById, FLAT_SERVICES, flatById, flatsOf, SERVICE_GROUPS, serviceById, serviceHalalas, speedDays, speedHalalas, STORE_SERVICES, underCheck, workingDays, type ServiceSpeed } from "@shared/storeServices";
+import { AI_SERVICES, aiServiceById, flatById, flatsNow, offersOf, SERVICE_GROUPS, serviceById, serviceHalalas, speedDays, speedHalalas, STORE_SERVICES, underCheck, flatDays, workingDays, type ServiceSpeed } from "@shared/storeServices";
+import { totalNow } from "@shared/launchOffers";
 import React, { useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { STORE_CONTACT, STORE_MAIL } from "./contact";
@@ -41,6 +42,7 @@ export function ServiceOrderForm({ sample = false, service, onService, speed, on
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [need, setNeed] = useState(initialNeed);
+  const [answers, setAnswers] = useState<readonly string[]>([]); // a service that asks several short questions (flatWords.ts asks)
   const [website, setWebsite] = useState("");
   // the keys of the errors, not their words, so an error follows a language switch
   const [errors, setErrors] = useState<{ name?: "errName"; email?: "errEmail"; phone?: "errPhone"; service?: "errService" }>({});
@@ -54,19 +56,20 @@ export function ServiceOrderForm({ sample = false, service, onService, speed, on
   const flat = flatById(service), own = !free && (flat || only) ? flatWords(flat?.of ?? only!, language) : null;
   const chosen = free ? FREE_SAMPLE : priced ?? flat ?? ai, soon = ai?.state === "soon";
   const checking = underCheck(priced?.id); // under its final check: nothing after sending speaks of paying or of files
+  const asks = own?.asks, message = asks ? asks.map(([ask], index) => (answers[index]?.trim() ? `${ask} ${answers[index].trim()}` : "")).filter(Boolean).join("\n") : need.trim();
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
     const next = { name: name.trim().length < 2 ? ("errName" as const) : undefined, email: /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim()) ? undefined : ("errEmail" as const), phone: !phone.trim() || /^\d{8,15}$/.test(latinDigits(phone).replace(/[\s()+-]/g, "")) ? undefined : ("errPhone" as const), service: chosen ? undefined : ("errService" as const) };
     setErrors(next);
     if (next.name || next.email || next.phone || !chosen) return;
-    lead.mutate({ name: name.trim(), email: email.trim(), ...(phone.trim() ? { phone: latinDigits(phone).trim() } : {}), product: chosen.id, message: need.trim(), ...(soon || free || flat ? {} : { speed }), language, page: /^\/[A-Za-z0-9/_-]*$/.test(from) ? from.slice(0, 200) : undefined, website });
+    lead.mutate({ name: name.trim(), email: email.trim(), ...(phone.trim() ? { phone: latinDigits(phone).trim() } : {}), product: chosen.id, message, ...(soon || free || flat ? {} : { speed }), language, page: /^\/[A-Za-z0-9/_-]*$/.test(from) ? from.slice(0, 200) : undefined, website });
   };
   const failure = lead.error ? (lead.error.message.includes("TOO_MANY") ? t.errMany : lead.error.message.includes("SAMPLE_CLOSED") ? t.errSample : lead.error.message.includes("BAD_PHONE") ? t.errPhone : /email/i.test(lead.error.message) ? t.errEmail : t.errSend) : null;
   const tiktok = <a className="sl-btn sl-btn-ghost" href={STORE_CONTACT.url} target="_blank" rel="noopener noreferrer" data-cta="contact-tiktok"><bdi>{t.or} {STORE_CONTACT.inText}</bdi></a>;
   const state = ai ? words.states[ai.state] : null, comma = language === "en" ? ", " : "، ";
   const cost = priced ? speedHalalas(priced, speed, rows) : 0;
   // a service under its final check: no price and no days before or after sending, since we have yet to write them, as in its mail
-  const summary = checking && chosen ? <><b>{chosen.name[language]}</b><span data-under-check="">{words.check}</span></> : chosen ? <><b>{chosen.name[language]}</b>{free ? <><span>{t.sampleFree}</span><span>{workingDays(FREE_SAMPLE.days, language)}</span></> : priced ? <><span>{words.speeds[speed]}{comma}{storeMoney(cost, language)} {words.beforeVat}{comma}{withVat(cost, language)}</span><span>{workingDays(speedDays(priced, speed), language)}</span></> : flat ? <><span>{storeMoney(flat.totalHalalas, language)} {words.withVat}</span><span>{workingDays(flat.days, language)}</span><span>{own!.clock}</span></> : <span>{state}{soon ? null : <>{comma}{words.speeds[speed]}{comma}{t.quoteLine}</>}</span>}</> : null;
+  const summary = checking && chosen ? <><b>{chosen.name[language]}</b><span data-under-check="">{words.check}</span></> : chosen ? <><b>{chosen.name[language]}</b>{free ? <><span>{t.sampleFree}</span><span>{workingDays(FREE_SAMPLE.days, language)}</span></> : priced ? <><span>{words.speeds[speed]}{comma}{storeMoney(cost, language)} {words.beforeVat}{comma}{withVat(cost, language)}</span><span>{workingDays(speedDays(priced, speed), language)}</span></> : flat ? <><span>{storeMoney(totalNow(flat, rows), language)} {words.withVat}</span><span>{flatDays(flat, language)}</span><span>{own!.clock}</span></> : <span>{state}{soon ? null : <>{comma}{words.speeds[speed]}{comma}{t.quoteLine}</>}</span>}</> : null;
   if (lead.isSuccess) return (
     <div ref={answer} className="sl-lead-form sv-done" data-order="sent">
       <h2 className="sl-lead-title" role="status">{free ? t.sampleDone : soon ? t.soonDone : t.done}</h2>
@@ -87,16 +90,16 @@ export function ServiceOrderForm({ sample = false, service, onService, speed, on
         <Field label={t.email} hint={t.emailHint} required error={errors.email ? t[errors.email] : undefined}>{props => <TextInput {...props} type="email" inputMode="email" autoComplete="email" dir="ltr" maxLength={200} value={email} onChange={event => setEmail(event.target.value)} />}</Field>
         <Field label={t.phone} hint={t.phoneHint} optional error={errors.phone ? t[errors.phone] : undefined}>{props => <TextInput {...props} type="tel" inputMode="tel" autoComplete="tel" dir="ltr" maxLength={24} value={phone} onChange={event => setPhone(event.target.value)} />}</Field>
         <Field label={t.service} required error={errors.service ? t[errors.service] : undefined}>{props => <Select id={props.id} aria-describedby={props["aria-describedby"]} invalid={props["aria-invalid"]} aria-required placeholder={t.pick} value={service ?? undefined} onValueChange={value => { if (value) onService(value); /* the list reports an empty choice while it is still being drawn */ }}
-          options={only ? flatsOf(only).map(item => ({ value: item.id, label: item.name[language], description: `${storeMoney(item.totalHalalas, language)} ${words.withVat}` })) : [...(sample || free ? [{ value: FREE_SAMPLE.id as string, label: FREE_SAMPLE.name[language], description: t.sampleFree, group: SERVICE_GROUPS.find(group => group.id === "data")!.title[language] }] : []), ...SERVICE_GROUPS.flatMap(group => group.id === "ai"
-            ? [...FLAT_SERVICES.map(item => ({ value: item.id, label: item.name[language], description: `${storeMoney(item.totalHalalas, language)} ${words.withVat}`, group: group.title[language] })), ...AI_SERVICES.filter(item => item.state !== "open").map(item => ({ value: item.id, label: item.name[language], description: words.states[item.state], group: group.title[language] }))]
-            : STORE_SERVICES.filter(item => item.group === group.id).map(item => ({ value: item.id, label: item.name[language], description: underCheck(item.id) ? words.check : `${storeMoney(serviceHalalas(item, rows), language)} ${words.beforeVat}`, group: group.title[language] })))]} />}</Field>
+          options={only ? flatsNow(only, rows).map(item => ({ value: item.id, label: item.name[language], description: `${storeMoney(totalNow(item, rows), language)} ${words.withVat}` })) : [...(sample || free ? [{ value: FREE_SAMPLE.id as string, label: FREE_SAMPLE.name[language], description: t.sampleFree, group: SERVICE_GROUPS.find(group => group.id === "data")!.title[language] }] : []), ...SERVICE_GROUPS.flatMap(group => group.id === "ai"
+            ? [...AI_SERVICES.flatMap(item => flatsNow(item.id, rows)).map(item => ({ value: item.id, label: item.name[language], description: `${storeMoney(totalNow(item, rows), language)} ${words.withVat}`, group: group.title[language] })), ...AI_SERVICES.filter(item => item.state !== "open").map(item => ({ value: item.id, label: item.name[language], description: words.states[item.state], group: group.title[language] }))]
+            : [...offersOf(group.id).flatMap(offer => flatsNow(offer.id, rows)).map(item => ({ value: item.id, label: item.name[language], description: `${storeMoney(totalNow(item, rows), language)} ${words.withVat}`, group: group.title[language] })), ...STORE_SERVICES.filter(item => item.group === group.id).map(item => ({ value: item.id, label: item.name[language], description: underCheck(item.id) ? words.check : `${storeMoney(serviceHalalas(item, rows), language)} ${words.beforeVat}`, group: group.title[language] }))])]} />}</Field>
         {soon || free || own || checking ? null : <SpeedChoice name="speed-order" service={priced} quote={Boolean(ai)} speed={speed} onSpeed={onSpeed} />}
         {summary ? <p className="sv-chosen" aria-live="polite">{summary}</p> : null}
         {free ? <ul className="sl-fine sv-free-terms" data-sample-terms="">{FREE_SAMPLE_TERMS[language].map(term => <li key={term}>{term}</li>)}</ul> : null}
         {checking ? <p className="sl-fine" data-under-check="">{words.checkLine}</p> : null}
         {priced?.id.startsWith("DOCS_TO_EXCEL") ? <p className="sl-fine" data-quote-instead="">{t.docs}</p> : null}
         {own ? <p className="sl-fine" data-flat-note="">{own.note}</p> : null}
-        <Field label={free ? t.sampleNeed : own?.need ?? t.need} hint={own?.needHint} optional>{props => <TextArea {...props} maxLength={500} rows={2} value={need} onChange={event => setNeed(event.target.value)} />}</Field>
+        {asks ? asks.map(([ask, hint, most], index) => <Field key={ask} label={ask} hint={hint} optional>{props => <TextArea {...props} maxLength={most} rows={index === 1 ? 3 : 1} value={answers[index] ?? ""} onChange={event => { const value = event.target.value; setAnswers(before => asks.map((_, at) => (at === index ? value : before[at] ?? ""))); }} />}</Field>) : <Field label={free ? t.sampleNeed : own?.need ?? t.need} hint={own?.needHint} optional>{props => <TextArea {...props} maxLength={500} rows={2} value={need} onChange={event => setNeed(event.target.value)} />}</Field>}
         {/* for bots only: hidden from people and from screen readers, never focused */}
         <div aria-hidden="true" className="sl-lead-trap"><input tabIndex={-1} autoComplete="off" name="website" value={website} onChange={event => setWebsite(event.target.value)} /></div>
         {failure ? <p role="alert" className="sl-lead-error" data-order="failed">{failure}</p> : null}

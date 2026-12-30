@@ -146,7 +146,7 @@ html[lang="ur"] .sf-price{line-height:2;gap:4px}
 /* a service card: a small picture of its own real sample (lazy), the price with its delivery time beside it */
 .sf-thumb{display:block;aspect-ratio:12/5;margin:-4px -6px 4px;border-radius:10px;overflow:hidden;background:#F4F7FB}
 .sf-thumb img{display:block;width:100%;height:100%;object-fit:cover;object-position:top center}
-.sf-card-price{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-top:auto}
+.sf-card-price{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px;margin-top:auto}
 .sf-days{flex:none;padding:3px 10px;border-radius:999px;background:color-mix(in srgb,var(--sp) 14%,transparent);color:var(--sp);font-size:12.5px;font-weight:700}
 @media (min-width:760px){.sf-hero-offer{grid-template-columns:240px minmax(0,1fr) auto;grid-template-areas:"proof text go"}}
 /* desktop: the last row of tools sits in the middle, never beside an empty cell (coordinator, 2026-12-25) */

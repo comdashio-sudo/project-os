@@ -5,11 +5,11 @@ import { usePageSeo } from "@/components/store/pageSeo";
 import { PoliciesLink } from "@/components/store/PoliciesLink";
 import { ServiceOrderForm } from "@/components/store/ServiceOrderForm";
 import { FlatBox, OrderHow } from "@/components/store/ServicePriceTop";
-import { ServiceGroups } from "@/components/store/ServicesSection";
+import { ServiceGroups, useServiceRows } from "@/components/store/ServicesSection";
 import { storeMoney } from "@/components/store/money";
 import { serviceWords } from "@/components/store/serviceWords";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { aiServiceById, aiServicePath, flatsOf, SAMPLE_PATHS, serviceGroupPath, SERVICES_PATH, type ServiceSpeed } from "@shared/storeServices";
+import { aiServiceById, aiServicePath, flatsNow, offerById, SAMPLE_PATHS, serviceGroupPath, SERVICES_PATH, type ServiceSpeed } from "@shared/storeServices";
 import React, { useEffect, useState } from "react";
 import { Link, Redirect } from "wouter";
 import { AiItem, Frame, HowAndTerms, useAnchor, usePageWords } from "./Services";
@@ -20,17 +20,20 @@ import "./serviceFlat.css";
 // screen, the sample, what is received and needed with each choice's own order button, what we do not do, how it goes, and an order form that holds this service only.
 export type FlatPageWords = { title: string; name: string; lead: string; see: string; price: string; honestTitle: string; honest: readonly string[]; /** Where one choice leads and the other is offered small under it: the words before and after the second one's total. */ more?: readonly [string, string]; back: string; foot: string };
 
-type FlatPageProps = { /** The form opens with the first choice already in it, though the title shows them all. */ first?: true; of: string; words: FlatPageWords; /** Beside the title on a wide screen; a phone goes straight to the price and does not load it. */ picture: { src: string; width: number; height: number }; children: React.ReactNode };
+type FlatPageProps = { /** The first choice alone leads the title; this line under it names the others and their totals. */ others?: string; /** The form opens with the first choice already in it, though the title shows them all. */ first?: true; of: string; words: FlatPageWords; /** Beside the title on a wide screen; a phone goes straight to the price and does not load it. */ picture: { src: string; width: number; height: number }; /** The samples a phone shows before the price, small, and the order button right after it; the lead comes below. */ peek?: readonly { src: string; width: number; height: number; film?: boolean }[]; children: React.ReactNode };
 
 /** Until the service is opened (shared/flatOpen.ts) its address leads to its line in the list, which says what it waits for. */
 export function FlatPage(props: FlatPageProps) {
   return SAMPLE_PATHS[props.of] ? <OpenPage {...props} /> : <Redirect to={aiServicePath(aiServiceById(props.of)!)} replace />;
 }
 
-function OpenPage({ of, first, words: t, picture, children }: FlatPageProps) {
+function OpenPage({ others, of, first, words: t, picture, peek, children }: FlatPageProps) {
   const { language } = useLanguage();
   const page = usePageWords(), words = serviceWords(language), own = flatWords(of, language);
-  const path = SAMPLE_PATHS[of], flats = flatsOf(of), same = flats.every(flat => flat.totalHalalas === flats[0].totalHalalas);
+  const rows = useServiceRows();
+  const group = offerById(of)?.group ?? "ai";
+  // a set of several (three videos) waits while one alone costs less at its launch price, then comes back small under the price (`more`)
+  const path = SAMPLE_PATHS[of], shown = flatsNow(of, rows), flats = shown.filter(flat => !t.more || !flat.several), several = t.more ? shown.find(flat => flat.several) : undefined, same = flats.every(flat => flat.totalHalalas === flats[0].totalHalalas);
   const [chosen, setChosen] = useState<string | null>(flats.length === 1 || t.more || first ? flats[0].id : null);
   const [speed, setSpeed] = useState<ServiceSpeed>("normal");
   useDropFirstPaint();
@@ -38,19 +41,22 @@ function OpenPage({ of, first, words: t, picture, children }: FlatPageProps) {
   useEffect(() => { const before = document.title; document.title = `${t.title} | DASHIO`; return () => { document.title = before; }; }, [t.title]);
   usePageSeo(language, path);
   return (
-    <Frame id="ai">
-      <section className="sv-hero" data-section="service-hero"><div className="sl-wrap dx-hero fl-hero">
+    <Frame id={group}>
+      <section className="sv-hero" data-section="service-hero"><div className="sl-wrap dx-hero fl-hero" data-peek={peek ? of : undefined}>
         <div>
-          <nav className="sv-crumbs"><Link href="/products" data-cta="back-to-store">{page.store}</Link><Link href={SERVICES_PATH} data-cta="all-services">{page.all}</Link><Link href={serviceGroupPath("ai")} data-cta="group">{t.back}</Link></nav>
+          <nav className="sv-crumbs"><Link href="/products" data-cta="back-to-store">{page.store}</Link><Link href={SERVICES_PATH} data-cta="all-services">{page.all}</Link><Link href={serviceGroupPath(group)} data-cta="group">{t.back}</Link></nav>
           <StoreTitle className="sl-h1">{t.title}</StoreTitle>
+          {peek ? <a href="#sample" className="fl-peek" data-cta="peek-sample" aria-label={t.see}>{peek.map(({ src, width, height, film }) => <span key={src} data-film={film ? "" : undefined} data-wide={width > height ? "" : undefined}><img src={src} alt="" width={width} height={height} decoding="async" /></span>)}</a> : null}
           <div className="sv-top" data-price-top={of}>
             <p className="sv-top-name"><b>{t.name}</b></p>
-            <div className="sv-speeds" data-one={same || t.more ? "" : undefined}>{(same || t.more ? flats.slice(0, 1) : flats).map(flat => <FlatBox key={flat.id} service={flat} label={same ? null : flat.kind[language]} />)}</div>
-            {t.more && flats[1] ? <p className="sv-top-note" data-more={flats[1].id}>{t.more[0]} {storeMoney(flats[1].totalHalalas, language)} {t.more[1]}</p> : null}
-            <p className="sv-top-note">{own.clock}</p>
+            <div className="sv-speeds" data-one={same || others ? "" : undefined}>{(same || others ? flats.slice(0, 1) : flats).map(flat => <FlatBox key={flat.id} service={flat} label={same ? null : flat.kind[language]} />)}</div>
+            {others ? <p className="sv-top-note" data-others="">{others}</p> : null}
+            {t.more && several ? <p className="sv-top-note" data-more={several.id}>{t.more[0]} {storeMoney(several.totalHalalas, language)} {t.more[1]}</p> : null}
+            {peek ? null : <p className="sv-top-note">{own.clock}</p>}
           </div>
-          <p className="sl-lead">{t.lead}</p>
+          {peek ? null : <p className="sl-lead">{t.lead}</p>}
           <div className="sl-ctas"><a href="#order" className="sl-btn sl-btn-main" data-cta="order-service">{page.orderThis}</a><a href="#sample" className="sl-btn sl-btn-ghost" data-cta="see-sample">{t.see}</a></div>
+          {peek ? <><p className="sl-lead">{t.lead}</p><p className="sv-top-note">{own.clock}</p></> : null}
           <OrderHow files={false} /><p className="sv-top-note">{own.bring}</p>
         </div>
         <a href="#sample" className="fl-hero-picture" data-tall={picture.height > picture.width ? "" : undefined} tabIndex={-1} aria-hidden="true"><img src={picture.src} alt="" width={picture.width} height={picture.height} loading="lazy" decoding="async" /></a>
@@ -64,7 +70,7 @@ function OpenPage({ of, first, words: t, picture, children }: FlatPageProps) {
       </div></section>
       <HowAndTerms flat={of} />
       <div className="sl-wrap"><section id="order" className="sv-order" data-section="order"><ServiceOrderForm service={chosen} onService={setChosen} speed={speed} onSpeed={setSpeed} only={of} /></section></div>
-      <section className="sl-sec" data-section="other-services"><div className="sl-wrap"><h2 className="sl-h2" style={{ marginBottom: 22 }}>{words.all}</h2><ServiceGroups except="ai" /></div></section>
+      <section className="sl-sec" data-section="other-services"><div className="sl-wrap"><h2 className="sl-h2" style={{ marginBottom: 22 }}>{words.all}</h2><ServiceGroups except={group} /></div></section>
       <footer className="sl-foot"><div className="sl-wrap">{t.foot} <PoliciesLink /></div></footer>
     </Frame>
   );
