@@ -54,10 +54,10 @@ describe("the store's front", () => {
   it("«موظفك الرقمي»: five things already sold to a business, each at its own total, the daily task last and said not to have run inside a real Google account", () => {
     const { container } = render(<Products />), plain = (text?: string | null) => (text ?? "").replace(/[\u2066-\u2069]/g, "");
     const rows = Array.from(container.querySelectorAll("[data-staff]"));
-    expect(rows.map(row => row.getAttribute("data-staff"))).toEqual(["small-table", "documents", "sales-answer", "branch-closing", "automation"]);
-    expect(rows.map(row => /[\d,]+(\.\d+)?/.exec(plain(row.querySelector("strong")?.textContent))?.[0])).toEqual(["49", "228.85", "199", "1,286.85", "481.85"]);
+    expect(rows.map(row => row.getAttribute("data-staff"))).toEqual(["ai-agent", "small-table", "documents", "sales-answer", "branch-closing", "automation"]);
+    expect(rows.map(row => /[\d,]+(\.\d+)?/.exec(plain(row.querySelector("strong")?.textContent))?.[0])).toEqual(["199", "49", "228.85", "199", "1,286.85", "481.85"]);
     for (const row of rows) expect(row.textContent).toContain("شامل الضريبة");
-    expect(plain(rows[0].textContent)).toMatch(/لأول 50 .*ثم 99/); expect(rows[4].textContent).toContain("لم تعمل بعد داخل حساب Google حقيقي");
+    expect(plain(rows[0].textContent)).toMatch(/لأول 10 .*ثم 349/); expect(plain(rows[1].textContent)).toMatch(/لأول 50 .*ثم 99/); expect(rows[5].textContent).toContain("لم تعمل بعد داخل حساب Google حقيقي");
     expect(container.querySelector('[data-section="hero"]')!.compareDocumentPosition(container.querySelector('[data-section="digital-worker"]')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 

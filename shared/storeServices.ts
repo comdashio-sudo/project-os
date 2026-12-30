@@ -188,8 +188,8 @@ const LEADS: readonly LeadService[] = [
 ];
 const today = (service: LeadService) => Boolean(service.from || flatsOf(service.ai).length);
 export const LEAD_SERVICES: readonly LeadService[] = LEADS.filter(today);
-/** «موظفك الرقمي» (coordinator, 2026-12-30): one repeating task of a business, done for it, out of what is already sold; the daily task stays last until its script has run inside a real Google account. */
-export const STAFF_LEADS: readonly LeadService[] = ["small-table", "documents", "sales-answer", "branch-closing", "automation"].flatMap(id => LEAD_SERVICES.filter(service => service.id === id));
+/** «موظفك الرقمي» (coordinator, 2026-12-30): the AI agent that writes a shop's replies, then one repeating task of a business, done for it, out of what is already sold; the daily task stays last until its script has run inside a real Google account. */
+export const STAFF_LEADS: readonly LeadService[] = ["ai-agent", "small-table", "documents", "sales-answer", "branch-closing", "automation"].flatMap(id => LEAD_SERVICES.filter(service => service.id === id));
 export const LEAD_SOON: readonly LeadService[] = LEADS.filter(service => !today(service));
 export const serviceById = (id: string | null | undefined) => STORE_SERVICES.find(service => service.id === id) ?? null;
 export const servicesOf = (group: ServiceGroupId) => STORE_SERVICES.filter(service => service.group === group);
