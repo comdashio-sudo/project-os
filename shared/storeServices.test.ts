@@ -198,7 +198,7 @@ describe("the done-for-you services (owner, 2026-12-24)", () => {
 
   it("writes the days as each language does", () => {
     expect(flatDays({ days: 3, batches: true }, "ar")).toBe("الدفعة الأولى خلال 3 أيام عمل"); expect(flatDays({ days: 3 }, "ar")).toBe("3 أيام عمل");
-    expect([2, 3, 10].map(days => workingDays(days, "ar"))).toEqual(["يوما عمل", "3 أيام عمل", "10 أيام عمل"]);
+    expect([2, 3, 10].map(days => workingDays(days, "ar"))).toEqual(["يوما عمل (2)", "3 أيام عمل", "10 أيام عمل"]);
     expect([1, 5].map(days => workingDays(days, "en"))).toEqual(["1 working day", "5 working days"]);
     expect(workingDays(5, "ur")).toBe("5 کاروباری دن");
   });
