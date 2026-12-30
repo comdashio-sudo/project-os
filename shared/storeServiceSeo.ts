@@ -83,6 +83,10 @@ export const SERVICE_PAGE_SEO: Readonly<Record<string, SeoEntry>> = {
     { ar: "عرض بوربوينت من ملف إكسل وملاحظاتك، 344 ريالاً | DASHIO", en: "PowerPoint deck from your Excel and notes, 344 SAR | DASHIO", ur: "Excel اور نوٹس سے PowerPoint پریزنٹیشن، 344 ریال | DASHIO" },
     { ar: "عرض لشركاء أو مستثمر أو إدارة، حتى 15 شريحة تعدّلها بنفسك، بأرقام نراجعها معك وكلام مكتوب تحت كل شريحة. شاهد المثال كاملاً.", en: "A deck for partners, an investor or management: up to 15 slides you can edit, with figures we check with you and words under each slide.", ur: "شراکت داروں، سرمایہ کار یا انتظامیہ کے لیے 15 تک قابلِ ترمیم سلائیڈز، آپ کے ساتھ جانچے اعداد اور ہر سلائیڈ کے نیچے کہنے کی بات۔" },
   ),
+  "/services/ai-reading": e(
+    { ar: "تهيئة موقعك لإجابات الذكاء الاصطناعي، 199 ريالاً | DASHIO", en: "Make your website clear to AI assistants, 199 SAR | DASHIO", ur: "ویب سائٹ کو AI کے لیے واضح بنائیں، 199 ریال | DASHIO" },
+    { ar: "نقرأ حتى 10 صفحات من موقعك، ونصلح السعر والدوام المتعارضين بعد سؤالك، ونريك قبل وبعد. لا نعد بظهور ولا ترتيب. شاهد المثال.", en: "We read up to 10 pages of your site, fix prices and hours that disagree after asking you, and show before and after. No promise of rank or mention.", ur: "ہم آپ کی سائٹ کے 10 صفحات تک پڑھتے ہیں، آپ سے پوچھ کر متضاد قیمتیں اور اوقات ٹھیک کرتے ہیں، پہلے اور بعد دکھاتے ہیں۔ ظاہر ہونے کا وعدہ نہیں۔" },
+  ),
   "/services/cv": e(
     { ar: "كتابة سيرة ذاتية ATS بـ49 ريالاً، بالعربية أو الإنجليزية | DASHIO", en: "ATS CV writing for 49 SAR, Arabic or English | DASHIO", ur: "ATS سی وی 49 ریال میں، عربی یا انگریزی | DASHIO" },
     { ar: "نسخة بعمود واحد لمواقع التوظيف ونسخة مصممة، بملفات Word وPDF خلال يومي عمل من وصول دفعك ومعلوماتك. نكتب خبرتك أنت، ولا نضيف ما لم تذكره.", en: "A one-column copy for job sites and a designed one, in Word and PDF, 2 working days after your payment and details arrive. Your own experience, nothing added.", ur: "نوکری کی سائٹس کے لیے ایک کالم والی کاپی اور ایک ڈیزائن شدہ، Word اور PDF میں، ادائیگی اور معلومات ملنے کے 2 کاروباری دن میں۔ صرف آپ کا اپنا تجربہ۔" },

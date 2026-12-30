@@ -11,6 +11,7 @@ const WORDS: Record<string, { ar: string; en: string; ur: string }> = {
   PRODUCT_PICTURES: { ar: "صور", en: "pictures", ur: "تصاویر" },
   COMPANY_PROFILES: { ar: "شركة", en: "company", ur: "کمپنی" },
   PRESENTATIONS: { ar: "عرض", en: "deck", ur: "پریزنٹیشن" },
+  AI_VISIBILITY: { ar: "موقع", en: "website", ur: "ویب سائٹ" },
   AI_REPLIES: { ar: "وكيل", en: "agent", ur: "ایجنٹ" },
   AI_SUPPORT: { ar: "مساعد", en: "assistant", ur: "اسسٹنٹ" },
   AI_APPS: { ar: "حجز", en: "booking", ur: "بکنگ" },

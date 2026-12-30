@@ -414,6 +414,7 @@ const NOW_SERVICES: readonly { id: string; picture: (language: Language) => stri
   { id: "MENU_DESIGN", picture: () => "/store/samples/thumbs/menu.webp", size: [480, 200] },
   { id: "PRESENTATIONS", picture: () => "/store/samples/thumbs/deck-from-files.webp", size: [480, 200] },
   { id: "AI_REPLIES", picture: () => "/store/samples/thumbs/ai-agent.webp", size: [480, 200] },
+  { id: "AI_VISIBILITY", picture: () => "/store/samples/thumbs/ai-reading.webp", size: [480, 200] },
   { id: "SMALL_TABLE", picture: () => "/store/samples/thumbs/documents-to-excel.webp", size: [480, 200] },
   { id: "COMPANY_PROFILES", picture: () => "/store/samples/thumbs/company-profile.webp", size: [480, 200] },
   { id: "PRODUCT_PICTURES", picture: () => "/store/samples/thumbs/product-pictures.webp", size: [480, 200] },

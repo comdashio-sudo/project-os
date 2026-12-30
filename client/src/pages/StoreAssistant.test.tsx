@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import React from "react";
+import { FLAT_OPEN } from "@shared/flatOpen";
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -224,6 +225,7 @@ describe("the store's automatic sales assistant (owner, 2026-12-26)", () => {
   it("a service that is not open shows no price, says what it waits for, and offers to tell them", () => {
     const box = open();
     say(box, "ابي اظهر في اجابات chatgpt لما احد يسأل عن نشاطي");
+    if (FLAT_OPEN.includes("AI_VISIBILITY")) { expect(result(box)?.dataset.result).toBe("order"); return; } // open since its price row went live
     expect(result(box)?.dataset.result).toBe("soon");
     expect(result(box)?.textContent).not.toMatch(/ريال|SAR/);
     expect(box.querySelector('[data-cta="assistant-order"]')?.textContent).toBe("أخبرني حين تُفتح");
