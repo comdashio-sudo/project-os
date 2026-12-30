@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import React from "react";
 import { cleanup, fireEvent, render, within } from "@testing-library/react";
+import { existsSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import Products from "./Products";
 import { SALE_HELD, STORE_LISTED, ownFileOpen, pageGate } from "@shared/storeCatalog";
@@ -26,23 +27,25 @@ const found = (results: HTMLElement) => Array.from(results.querySelectorAll("[da
 
 // Owner's review 2026-12-25 («خطة رفع متجر DASHIO إلى 10/10»), approved 2026-12-26: the front is for shopping, the product's page for trying
 describe("the store's front", () => {
-  it("opens on the title, who it is for, the search, the two ways in and one service to order now with its price", () => {
+  it("opens on what we sell to a shop and to one person, the three lead offers with their totals, then the search and the two ways in", () => {
     const { container } = render(<Products />);
     expect(container.querySelectorAll("h1")).toHaveLength(1);
-    expect(container.querySelector("h1")?.textContent).toBe("أنجز أكثر. في وقت أقل.");
-    expect(container.querySelector(".sf-lead")?.textContent).toMatch(/^لأصحاب المحلات والمحاسبين والمهندسين: /);
+    expect(container.querySelector("h1")?.textContent).toBe("فيديوهات وتصاميم لمحلك، وسيرة ذاتية لك");
+    expect(container.querySelector(".sf-lead")?.textContent).toContain("السعر مكتوب ويشمل الضريبة");
     expect(container.querySelector('label[for="sf-q"]')?.textContent).toBe("ماذا تريد أن تنجز اليوم؟");
     expect(container.querySelector('[data-cta="hero-discover"]')?.getAttribute("href")).toBe("#needs");
     expect(container.querySelector('[data-cta="hero-order"]')?.getAttribute("href")).toBe("#now");
-    const offer = container.querySelector(".sf-hero-offer") as HTMLElement;
-    expect(offer.getAttribute("data-item")).toBe("SMALL_TABLE");
-    // the total with VAT leads, the price before VAT under it; the real «paper, then Excel» sample beside it
-    expect(offer.querySelector(".sf-price b")?.textContent).toMatch(/(^|\D)49\D/); // its launch price (shared/launchOffers.ts)
-    expect(offer.querySelector(".sf-price small")?.textContent).toContain("42.61");
-    expect(offer.querySelector("img")?.getAttribute("src")).toBe("/store/samples/thumbs/documents-to-excel.webp");
+    const plain = (text?: string | null) => (text ?? "").replace(/[\u2066-\u2069]/g, ""), leads = Array.from(container.querySelectorAll(".sf-lead-card"));
+    expect(leads.map(card => card.getAttribute("href"))).toEqual(["/services/month-content", "/services/video-ad", "/services/cv"]);
+    // each total is today's own, with the VAT in it: the ad at its launch price and the price after it (shared/launchOffers.ts)
+    expect(leads.map(card => plain(card.querySelector("strong")?.textContent).replace(/\D/g, ""))).toEqual(["799", "79", "49"]);
+    expect(plain(leads[0].textContent)).toContain("319"); expect(plain(leads[1].textContent)).toMatch(/لأول 10 .*ثم 99/); for (const card of leads) expect(card.textContent).toContain("شامل الضريبة");
+    for (const image of leads.map(card => card.querySelector("img")!)) { expect(existsSync(`client/public${image.getAttribute("src")}`)).toBe(true); expect(image.getAttribute("alt")).toContain("بيانات مختلقة"); expect(image.getAttribute("loading")).toBeNull(); }
     // the first screen's picture is its largest paint on a phone: asked for first (storePages.mjs preloads it), never lazily
-    expect(offer.querySelector("img")?.getAttribute("fetchpriority")).toBe("high");
-    expect(offer.querySelector("img")?.getAttribute("loading")).toBeNull();
+    expect(leads[0].querySelector("img")?.getAttribute("fetchpriority")).toBe("high");
+    // the offers stand before the free CV and the search; the store's order mailbox is in the footer
+    expect(Array.from(container.querySelectorAll(".sf-leads, .sf-free, #sf-q")).map(part => part.className || part.id)).toEqual(["sf-leads", "sf-free", "sf-q"]);
+    expect(container.querySelector('footer [data-cta="foot-mail"]')?.getAttribute("href")).toBe("mailto:orders@mail.tasleemsa.com");
     // no live demo on the front: those are on each product's page
     expect(container.querySelector("[data-scene], [data-section=window]")).toBeNull();
   });

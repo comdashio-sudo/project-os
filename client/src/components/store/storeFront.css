@@ -35,7 +35,7 @@
 .sf-hero-text{max-width:860px;margin-inline:auto;text-align:center}
 .sf-brandline{margin:0 0 10px;font:800 14px var(--sl-display);letter-spacing:.22em;color:var(--dashio-aqua)}
 .sf-free{display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:48px;margin:0 auto 18px;padding:6px 8px;padding-inline-start:18px;border:1px solid var(--dashio-aqua);border-radius:12px;color:#fff;text-decoration:none;font-size:17px;line-height:1.5}.sf-free span{padding:4px 14px;border-radius:8px;background:var(--dashio-aqua);color:var(--dashio-ink);font-weight:700;white-space:nowrap}
-.sf-h1{font-size:clamp(34px,5vw,64px)}
+.sf-h1{font-size:clamp(26px,4vw,50px)}
 .sf-lead{margin-inline:auto;max-width:40em}
 .sf-ctas{justify-content:center}
 @media (max-width:640px){.store-live .sf-ctas{display:grid;grid-template-columns:1fr 1fr;gap:10px}.store-live .sf-ctas .sl-btn{width:100%;min-width:0}}
@@ -55,14 +55,18 @@
 .sf-results-head a{color:var(--dashio-aqua)}
 .sf-more{margin-top:10px;min-height:44px;padding:0 14px;border:1px solid var(--sl-line);border-radius:10px;background:none;color:#fff;font-weight:600;cursor:pointer}
 
-/* the one offer on the first screen */
-.sf-hero-offer{--sp:var(--sl-amber);display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"proof proof" "text go";align-items:center;gap:12px 14px;max-width:680px;margin:22px auto 0;padding:14px 16px;border-radius:16px;background:var(--sl-deep);
-  border:1px solid var(--sl-line);border-inline-start:4px solid var(--sp);text-align:start}
-.sf-hero-offer-text{grid-area:text;display:flex;flex-direction:column;gap:4px;min-width:0}
-.sf-hero-offer>.sf-go{grid-area:go}
-.sf-hero-proof{grid-area:proof;display:block;aspect-ratio:12/5;border-radius:10px;overflow:hidden;background:#F4F7FB}
-.sf-hero-proof img{display:block;width:100%;height:100%;object-fit:cover}
-.sf-hero-offer-text>b{color:#fff;font-size:16px;line-height:1.45}
+/* the three lead offers on the first screen: rows on a phone, cards from 760px */
+.sf-leads{display:grid;gap:10px;margin:18px 0 0;padding:0;list-style:none;text-align:start}
+.sf-lead-card{display:grid;grid-template-columns:104px minmax(0,1fr);align-items:center;gap:12px;height:100%;padding:8px;border-radius:14px;background:var(--sl-deep);border:1px solid var(--sl-line);color:#fff;text-decoration:none}
+.sf-lead-card:hover{border-color:var(--dashio-aqua)}
+.sf-lead-card img{display:block;width:104px;height:84px;object-fit:cover;border-radius:9px;background:var(--sl-night)}
+.sf-lead-text{display:flex;flex-direction:column;gap:1px;min-width:0}
+.sf-lead-text>b{font-size:15px;line-height:1.5}
+.sf-lead-price strong{color:var(--dashio-aqua);font:800 20px/1.4 var(--sl-display)}
+.sf-lead-text small{color:var(--sl-soft);font-size:13px;line-height:1.55}
+.sf-lead-go{display:none}
+.sf-leads~.sf-free{margin:20px auto 0}
+@media (min-width:760px){.sf-leads{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:28px}.sf-lead-card{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr auto;padding:12px}.sf-lead-card img{width:100%;height:auto;aspect-ratio:4/3}.sf-lead-text>b{font-size:17px}.sf-lead-price strong{font-size:26px}.sf-lead-go{display:block;padding:11px 14px;border-radius:10px;background:var(--dashio-aqua);color:var(--dashio-ink);font-weight:700;text-align:center}.sf-hero-text{max-width:1080px}.sf-hero-text .sf-h1,.sf-hero-text .sf-lead{max-width:860px;margin-inline:auto}}
 
 /* one item on a list */
 .sf-list{display:grid;gap:8px;margin:0;padding:0;list-style:none}
@@ -148,7 +152,6 @@ html[lang="ur"] .sf-price{line-height:2;gap:4px}
 .sf-thumb img{display:block;width:100%;height:100%;object-fit:cover;object-position:top center}
 .sf-card-price{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px;margin-top:auto}
 .sf-days{flex:none;padding:3px 10px;border-radius:999px;background:color-mix(in srgb,var(--sp) 14%,transparent);color:var(--sp);font-size:12.5px;font-weight:700}
-@media (min-width:760px){.sf-hero-offer{grid-template-columns:240px minmax(0,1fr) auto;grid-template-areas:"proof text go"}}
 /* desktop: the last row of tools sits in the middle, never beside an empty cell (coordinator, 2026-12-25) */
 @media (min-width:640px){.sf-cards-tools{display:flex;flex-wrap:wrap;justify-content:center}.sf-cards-tools>li{flex:0 0 calc((100% - 12px)/2)}}
 @media (min-width:1024px){.sf-cards-tools>li{flex-basis:calc((100% - 24px)/3)}}
