@@ -229,7 +229,7 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
     fireEvent.click(container.querySelectorAll('[data-cta="order-this"]')[1]);
     expect(form(container).querySelector(".sv-chosen")?.textContent).toMatch(/مستعجل.*1,539\.85.*3 أيام عمل/);
     expect(container.querySelector(".sv-terms")?.textContent).toContain("مستعجل خلال 3 أيام عمل"); expect(container.textContent).not.toContain("لا يوجد طلب مستعجل");
-    expect(container.querySelector('[data-service-item="AI_SUPPORT"]')?.textContent).toMatch(/حتى 35 جواباً.*الرد داخل واتساب/);
+    expect(container.querySelector('[data-service-item="AI_SUPPORT"]')?.textContent).toMatch(/حتى 35 جواباً/); expect(container.querySelector("[data-outside]")?.textContent).toContain("الرد داخل واتساب");
     const honest = container.querySelector("[data-honest]")?.textContent ?? "";
     for (const part of ["وإن لم تقبله فلا تدفع شيئاً", "لم نجرّبه بعد على جوال في اليد", "والإحالة إلى واتساب لم نجرّبها بعد", "بالعربية فقط", "كامل المبلغ قبل بدء التنفيذ"]) expect(honest).toContain(part);
     expect(container.textContent).not.toMatch(/\d+\s*[%٪]|أفضل من/);
@@ -240,7 +240,7 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
     expect(Array.from(container.querySelectorAll("[data-flat] b")).map(price => price.textContent?.replace(/[^\d.]/g, ""))).toEqual(["2563.35", "2563.35"]);
     expect(form(container).querySelector(".sv-chosen")?.textContent).toMatch(/حتى 3 شاشات.*10 أيام عمل/);
     expect(container.textContent).toContain("لا يوجد طلب مستعجل لهذه الخدمة الآن");
-    expect(container.querySelector('[data-service-item="AI_APPS"]')?.textContent).toMatch(/خارج السعر:.*الدفع الإلكتروني.*تقويم العطل/);
+    expect(container.querySelector("[data-outside]")?.textContent).toMatch(/خارج السعر.*الدفع الإلكتروني.*تقويم العطل/);
     const honest = container.querySelector("[data-honest]")?.textContent ?? "";
     for (const part of ["ثلاث شاشات على الأكثر", "لا دفع إلكتروني فيه", "يحفظ الحجز على جهازك فقط", "كامل المبلغ قبل بدء التنفيذ"]) expect(honest).toContain(part);
   });
