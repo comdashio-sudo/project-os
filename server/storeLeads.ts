@@ -3,9 +3,12 @@
 // inbox (OWNER_EMAIL), through the store's existing sender (SMTP, server/_core/auth/mailer.ts): no paid service and no new table. A database copy of each lead
 // needs a production migration, which waits for the owner's word; until then a failed send is said to the visitor, who still has the TikTok button.
 // Abuse: a hidden field that a person never fills (a bot that fills it gets a calm "received" and nothing is sent), and two in-memory limits per instance.
+import { randomUUID } from "node:crypto";
 import { TRPCError } from "@trpc/server";
+import { sql } from "drizzle-orm";
 import { z } from "zod";
 import { createRateLimiter } from "./_core/auth/rateLimiter";
+import { getDb, rowsAffected } from "./_core/database";
 import { logError, logWarn } from "./_core/logger";
 import { mailerFromEnv } from "./emailNotifications";
 import { newLeadRef, sendLeadConfirmation } from "./leadConfirmation";
@@ -52,7 +55,7 @@ const oneLine = (text: string) => text.replace(/[\u0000-\u001f\u007f]+/g, " ").t
 
 const limits = () => ({ perAddress: createRateLimiter({ windowMs: 10 * 60_000, max: 5 }), overall: createRateLimiter({ windowMs: 60 * 60_000, max: 120 }) });
 let limiter = limits();
-export function resetStoreLeadLimitsForTests() { limiter = limits(); intentLimiter = intentLimits(); ratingLimiter = ratingLimits(); }
+export function resetStoreLeadLimitsForTests() { limiter = limits(); intentLimiter = intentLimits(); ratingLimiter = ratingLimits(); cvLimiter = cvLimits(); }
 
 /** Which of our posts the request came from (shared/postCode.ts), the same words in every request so the daily count can find them. */
 const postLine = (post: unknown) => `رمز المنشور: ${validPostCode(post) ?? "غير معروف"}`;
@@ -257,5 +260,81 @@ export async function submitRating(raw: z.input<typeof ratingInput>, address: st
   if (input.website) return { received: true };
   if (!ratingLimiter.hit(address || "unknown")) throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: "PROJECT_OS_STORE_LEAD_TOO_MANY" });
   await sendToOwner(to => buildRatingEmail(input, to, now), env, "rating", input.stars <= 3);
+  return { received: true };
+}
+
+// ── «عجبتك السيرة؟» on the free CV page (owner, 2026-12-27: «يعملوا تقيم ... اذا عجبتهم او لاء ... مع تعليق لو عندهم») ──────────────────────────────────
+// The answer, a short comment and three words about the choice made on the page: nothing from the CV is accepted, and an unknown field is refused (.strict()).
+// Every answer is a row in store_cv_ratings (0093). The mail account's daily allowance is shared with the orders' own mails, so only the comments and the day's first
+// answer are e-mailed; where the table can't be reached an instance e-mails a few a day at most and answers the rest calmly without a mail.
+export const CV_PROFESSIONS = ["sales", "teacher", "nurse", "accountant", "driver", "admin", "support", "food", "tech", "guard", "graduate", "other"] as const;
+export const cvRatingInput = z.object({
+  liked: z.boolean(),
+  note: z.string().trim().max(300).optional().default(""),
+  profession: z.enum(CV_PROFESSIONS),
+  cvLanguage: z.enum(["ar", "en"]),
+  design: z.enum(["band", "classic", "soft"]),
+  language: z.enum(["ar", "en"]).default("ar"),
+  website: z.string().max(200).optional().default(""),
+}).strict();
+const CV_LABEL: Record<string, string> = { sales: "بائع", teacher: "معلم", nurse: "ممرض", accountant: "محاسب", driver: "سائق", admin: "إداري أو استقبال", support: "خدمة عملاء", food: "مطاعم ومقاهٍ", tech: "فني صيانة", guard: "حارس أمن", graduate: "حديث تخرج", other: "مهنة أخرى", band: "فخم", classic: "كلاسيكي", soft: "هادئ", ar: "العربية", en: "الإنجليزية" };
+const cvLimits = () => ({ perAddress: createRateLimiter({ windowMs: 60 * 60_000, max: 10 }), overall: createRateLimiter({ windowMs: 24 * 60 * 60_000, max: 20 }) });
+let cvLimiter = cvLimits();
+
+// a visitor may write a number or an address all the same: it is taken out before anything is sent
+const withoutContacts = (text: string) => latinDigits(oneLine(text)).replace(/[^\s@]+@[^\s@]+/g, "[بريد محذوف]").replace(/\+?\d[\d\s()-]{6,}\d/g, "[رقم محذوف]");
+
+type CvTally = { liked: number; total: number; today: number };
+
+export function buildCvRatingEmail(input: z.output<typeof cvRatingInput>, to: string, at: Date, tally?: CvTally) {
+  return mail(to, `تقييم السيرة المجانية: ${input.liked ? "أعجبته" : "لم تعجبه"}`, [
+    `الجواب: ${input.liked ? "نعم" : "لا"}`,
+    input.note ? `التعليق: ${withoutContacts(input.note)}` : "",
+    `المهنة: ${CV_LABEL[input.profession]}`,
+    `لغة السيرة: ${CV_LABEL[input.cvLanguage]}`,
+    `التصميم: ${CV_LABEL[input.design]}`,
+    tally ? `المجموع: أعجبت ${tally.liked} من ${tally.total}، منها ${tally.today} في آخر 24 ساعة` : "",
+    `الوقت: ${at.toISOString()}`,
+  ].filter(Boolean));
+}
+
+// the answers of one day that the table keeps; past them somebody is filling it by machine
+const CV_RATINGS_PER_DAY = 2000;
+
+/** One row in store_cv_ratings (0093): "full" when the day's rows are there, null when the database or the table can't be reached. Never throws. */
+async function keepCvRating(input: z.output<typeof cvRatingInput>): Promise<CvTally | "full" | null> {
+  try {
+    const db = await getDb();
+    if (!db) return null;
+    const written = await db.execute(sql`INSERT INTO store_cv_ratings (id, liked, note, profession, cv_language, design)
+      SELECT ${randomUUID()}, ${input.liked}, ${withoutContacts(input.note).slice(0, 300)}, ${input.profession}, ${input.cvLanguage}, ${input.design}
+       WHERE (SELECT count(*) FROM store_cv_ratings WHERE created_at > now() - interval '1 day') < ${CV_RATINGS_PER_DAY}`);
+    if (rowsAffected(written) === 0) return "full";
+    const counted = await db.execute(sql`SELECT count(*) FILTER (WHERE liked)::int AS liked, count(*)::int AS total,
+      count(*) FILTER (WHERE created_at > now() - interval '1 day')::int AS today FROM store_cv_ratings`);
+    return (counted as unknown as { rows: CvTally[] }).rows[0] ?? null;
+  } catch (error) {
+    logWarn("free CV rating not kept in the database", { error: error instanceof Error ? error.name : "unknown" });
+    return null;
+  }
+}
+
+export async function submitCvRating(raw: z.input<typeof cvRatingInput>, address: string, env: NodeJS.ProcessEnv = process.env, now = new Date()): Promise<StoreLeadResult> {
+  const input = cvRatingInput.parse(raw);
+  if (input.website) return { received: true };
+  if (!cvLimiter.perAddress.hit(address || "unknown")) throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: "PROJECT_OS_STORE_LEAD_TOO_MANY" });
+  const kept = await keepCvRating(input);
+  if (kept && kept !== "full") {
+    // the row is the record. The owner's inbox gets the comments, and the first answer of a day, each with the count so far; a mail that fails loses nothing.
+    if ((input.note || kept.today === 1) && cvLimiter.overall.hit("all")) await sendToOwner(to => buildCvRatingEmail(input, to, now, kept), env, "free CV rating").catch(() => undefined);
+    return { received: true };
+  }
+  if (kept === "full" || !cvLimiter.overall.hit("all")) {
+    // a comment that can't be kept is not thanked for: the page says it didn't get through. A bare yes or no leaves one line in the log.
+    logWarn("free CV rating not kept: the day's few are in", { liked: input.liked, profession: input.profession, design: input.design });
+    if (input.note) throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: "PROJECT_OS_STORE_LEAD_TOO_MANY" });
+    return { received: true };
+  }
+  await sendToOwner(to => buildCvRatingEmail(input, to, now), env, "free CV rating");
   return { received: true };
 }
