@@ -12,12 +12,15 @@
 --   Not here, held until tried and his further word: the ad on a ready design, the two ready Excel files, the one-task automation.
 --   · and the company profile's row (owner, 2026-12-28 22:26 Riyadh: «اوافق على بيع الملف التعريفي بالسعر المقترح حدث الجدول», answering a question that
 --     named the live price list): PowerPoint, up to 15 slides, 344 with the VAT = flatBefore(344) 299.13 + 44.87 (FLAT_PRICES COMPANY_PROFILE). No launch price.
---     Its page opens through FLAT_OPEN, not here. The CV rows (79, 129) are not added.
--- Impact: expand-only. Two nullable columns and one CHECK on store_prices, one column with a default and one partial index on store_service_orders, 4 rows
+--     Its page opens through FLAT_OPEN, not here.
+--   · and the CV in one language (owner, 2026-12-30 17:02 «موافق» to adding the CV's price to the live store, 17:03 «خليها ٤٩ ليش لاول ١٠ بل اجعلها بهذا سعر
+--     فقط»; it passed the blind round and the résumé-parser test): one fixed price, 49 with the VAT = 42.61 + 6.39 exactly. No launch price. The CV in two
+--     languages and LinkedIn get no row.
+-- Impact: expand-only. Two nullable columns and one CHECK on store_prices, one column with a default and one partial index on store_service_orders, 5 rows
 -- added, 2 rows given a launch price. No amount changes, no row is deleted.
 -- Rollback (only while no service order names a new row): dashio/payments/0094-undo.sql in the project folder: UPDATE store_prices SET launch_total_halalas = NULL,
 --   launch_seats = NULL; DELETE FROM store_prices WHERE sku IN ('INVOICES_TO_EXCEL_30', 'SALES_FILE_ANALYSIS', 'CLAIM_REVIEW_SMALL',
---   'COMPANY_PROFILE'); drop the index, the CHECK
+--   'COMPANY_PROFILE', 'CV_ONE_LANGUAGE'); drop the index, the CHECK
 --   and the three columns.
 SET LOCAL lock_timeout = '5s';
 --> statement-breakpoint
@@ -41,7 +44,8 @@ INSERT INTO "store_prices" ("sku", "name_ar", "name_en", "unit", "amount_halalas
 ON CONFLICT ("sku") DO NOTHING;
 --> statement-breakpoint
 INSERT INTO "store_prices" ("sku", "name_ar", "name_en", "unit", "amount_halalas", "tools", "sort_order") VALUES
-  ('COMPANY_PROFILE', 'ملف تعريفي لشركة، حتى 15 شريحة', 'Company profile, up to 15 slides', 'service', 29913, ARRAY[]::text[], 360)
+  ('COMPANY_PROFILE', 'ملف تعريفي لشركة، حتى 15 شريحة', 'Company profile, up to 15 slides', 'service', 29913, ARRAY[]::text[], 360),
+  ('CV_ONE_LANGUAGE', 'سيرة ذاتية بلغة واحدة', 'CV in one language', 'service', 4261, ARRAY[]::text[], 430)
 ON CONFLICT ("sku") DO NOTHING;
 --> statement-breakpoint
 UPDATE "store_prices" SET "launch_total_halalas" = 7900, "launch_seats" = 10, "updated_at" = now() WHERE "sku" = 'VIDEO_AD_ONE' AND "launch_total_halalas" IS NULL;
