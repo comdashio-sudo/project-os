@@ -9,7 +9,8 @@ import { createRequire } from "node:module";
 import path from "node:path";
 // the services at one price that can be ordered (shared/flatOpen.ts); a closed one has no page to look at
 const FLAT_OPEN = readFileSync("shared/flatOpen.ts", "utf8").match(/FLAT_OPEN[^=]*= \[([^\]]*)\]/)[1];
-const FLAT_SHOWN = [["AI_ADS", "video-ad", "79"], ["COMPANY_PROFILES", "company-profile", "344"], ["CV_WRITING", "cv", "49"], ["PRODUCT_PICTURES", "product-pictures", "39"], ["AI_SUPPORT", "shop-assistant", "1,539"], ["AI_APPS", "booking-app", "2,563"], ["SMALL_TABLE", "invoices-to-table", "49"], ["SALES_ANSWER", "sales-analysis", "199"], ["SMALL_CLAIM", "contractor-bill", "149"], ["MADE_FOR_YOU", "made-for-you", "49"], ["MENU_DESIGN", "menu", "99"], ["MONTHLY_CONTENT", "month-content", "1,179"]].filter(([of]) => FLAT_OPEN.includes(of)).map(([, name, total]) => [name, total]);
+const LEADS = 16 + ["AI_REPLIES", "AI_VISIBILITY", "PRESENTATIONS"].filter(of => FLAT_OPEN.includes(of)).length;
+const FLAT_SHOWN = [["AI_ADS", "video-ad", "79"], ["COMPANY_PROFILES", "company-profile", "344"], ["CV_WRITING", "cv", "49"], ["PRODUCT_PICTURES", "product-pictures", "39"], ["AI_SUPPORT", "shop-assistant", "1,539"], ["AI_APPS", "booking-app", "2,563"], ["SMALL_TABLE", "invoices-to-table", "49"], ["SALES_ANSWER", "sales-analysis", "199"], ["SMALL_CLAIM", "contractor-bill", "149"], ["MADE_FOR_YOU", "made-for-you", "49"], ["MENU_DESIGN", "menu", "99"], ["AI_REPLIES", "ai-agent", "199"], ["AI_VISIBILITY", "ai-reading", "199"], ["PRESENTATIONS", "presentations", "344"], ["MONTHLY_CONTENT", "month-content", "1,179"]].filter(([of]) => FLAT_OPEN.includes(of)).map(([, name, total]) => [name, total]);
 
 const require = createRequire(path.join(process.env.PLAYWRIGHT_MODULE_DIR ?? "/opt/node-tools/node_modules/", "noop.js"));
 const { chromium } = require("playwright");
@@ -82,10 +83,10 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
   // the store's front has its own cards since 26 Dec 2026 (StoreFront.tsx), so the full list is counted on its page
   const links = await page.locator("a[data-service]").evaluateAll(all => all.map(link => link.getAttribute("href")));
   if (links.length !== 22) fail(at("all"), `${links.length} services on the list, not 22`);
-  if ((await page.locator("a[data-lead]").count()) !== 16) fail(at("all"), "not sixteen leading services");
+  if ((await page.locator("a[data-lead]").count()) !== LEADS) fail(at("all"), `not ${LEADS} leading services`);
   if ((await page.locator(".sv-lead:not([data-soon]) .sv-state").count()) !== 0) fail(at("all"), "a service in development among the first ones");
   const speeds = await page.locator("a[data-service] [data-speed]").count(), ai = await page.locator("a[data-ai-service] .sv-state").count();
-  if (speeds !== 28 || ai !== 16) fail(at("all"), `${speeds} speeds and ${ai} AI states on the list, not 28 and 16`); // the 14 services with a price; the 8 under their final check show none
+  if (speeds !== 28 || ai !== 17) fail(at("all"), `${speeds} speeds and ${ai} AI states on the list, not 28 and 17`); // the 14 services with a price; the 8 under their final check show none
   for (const [index, group] of GROUPS.entries()) {
     await open(`/services/${group}`); await look(group); await priceFirst(group);
     await page.screenshot({ path: file(`${10 + index}-${group}`) });
@@ -245,9 +246,11 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
   await page.locator("#order").screenshot({ path: file("32-order-sent") });
   // an AI service in development: a notice, not an order
   await open("/services/ai");
+  if (!FLAT_OPEN.includes("AI_VISIBILITY")) { // once it opens nothing on the list is left to be told of
   await page.locator("#ai-visibility [data-cta=tell-me]").click(); await page.waitForTimeout(400);
   await still(); await look("ai-tell-me");
   await page.locator("#order").screenshot({ path: file("33-ai-tell-me") });
+  }
   await context.close();
 } }));
 await browser.close();

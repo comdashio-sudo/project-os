@@ -8,7 +8,7 @@ import { Link } from "wouter";
 import { LeadForm } from "@/components/store/LeadForm";
 import { PathChooser } from "@/components/store/PathChooser";
 import { LAUNCH_OPEN, launchOf } from "@shared/launchOffers";
-import { CustomTool, FrontHero, FrontMenu, NeedSections, NowStrip, availableNow, frontItems, usePriceRows, type FrontItem } from "@/components/store/StoreFront";
+import { CustomTool, FrontHero, FrontMenu, NeedSections, NowStrip, StaffBlock, availableNow, frontItems, usePriceRows, type FrontItem } from "@/components/store/StoreFront";
 import type { StorePath } from "@shared/storePaths";
 import "./Products.store.css";
 import "@/components/store/liveShift.css";
@@ -87,6 +87,7 @@ export default function Products() {
         {/* owner's review 2026-12-25: the title, what we sell, the search that understands the problem, the three ways, the nine sections, then what can be
             ordered or tried today. No live demo here: those are on each product's page */}
         <FrontHero items={items} rows={rows} />
+        <StaffBlock rows={rows} />
         <section className="sl-sec sf-paths" data-section="paths"><div className="sl-wrap"><PathChooser counts={counts} onPick={setPath} /></div></section>
         <NeedSections items={items} rows={rows} path={path} setPath={setPath} />
         <NowStrip items={items} rows={rows} />

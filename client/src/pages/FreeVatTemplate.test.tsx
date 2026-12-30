@@ -23,6 +23,8 @@ describe("the free VAT invoice-check template page (owner, 2026-12-23)", () => {
     expect(download.hasAttribute("download")).toBe(true);
     expect(container.querySelector('[data-cta="to-zde"]')?.getAttribute("href")).toBe("/products/zero-data-entry");
     expect(container.querySelector('[data-cta="to-order"]')?.getAttribute("href")).toBe("/services/documents-to-excel#order");
+    // the free file, then the paid table that finishes the job, with its launch price and what comes after it
+    expect(container.querySelector('[data-cta="free-to-table"]')?.getAttribute("href")).toBe("/services/invoices-to-table?utm_source=free-tool&utm_campaign=vat"); expect((container.querySelector("[data-free-to]")?.textContent ?? "").replace(/[\u2066-\u2069]/g, "")).toMatch(/49 .*شامل الضريبة.*لأول 50 .*ثم 99/);
     expect(container.textContent).not.toContain("TikTok");
     expect(container.querySelectorAll("[data-checks] li").length).toBe(4);
     expect(container.textContent).not.toMatch(/تسجيل الدخول|sign in/i);
