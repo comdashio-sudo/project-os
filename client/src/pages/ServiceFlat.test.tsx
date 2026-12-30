@@ -69,7 +69,7 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
   it("the CV page keeps its promises small: figures from the buyer, nothing added, no job promised, a lapsed certificate only if they want it, samples invented", () => {
     const { container } = render(<ServiceCv />);
     const honest = container.querySelector("[data-honest]")?.textContent ?? "";
-    for (const part of ["من سيرتك القديمة أو من إجاباتك", "لا نضيف خبرة لم تذكرها", "لا تظهر إلا إن أردت", "لا نعد بوظيفة", "لا في Microsoft Word نفسه"]) expect(honest).toContain(part);
+    for (const part of ["من سيرتك القديمة أو من إجاباتك", "لا نضيف خبرة لم تذكرها", "لا تظهر إلا إن أردت", "لا نعد بوظيفة", "ولم يفحصها برنامج فرز"]) expect(honest).toContain(part);
     expect(container.querySelector("#sample")?.textContent).toContain("شخصيتين مختلقتين");
     expect(container.querySelectorAll('[data-sample="cv"] > li')).toHaveLength(3);
     expect(container.textContent).toContain("لا يوجد طلب مستعجل لهذه الخدمة الآن");
