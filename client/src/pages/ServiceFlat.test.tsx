@@ -10,11 +10,12 @@ vi.mock("@/components/LanguageToggle", () => ({ LanguageToggle: () => <button ty
 vi.mock("wouter", () => ({ Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a>, useParams: () => ({}), useLocation: () => [state.at, vi.fn()] }));
 vi.mock("@/lib/trpc", () => ({ trpc: { storeCommerce: { storefront: { useQuery: () => ({ data: { items: state.items }, isError: false }) }, lead: { useMutation: () => ({ mutate: state.mutate, isPending: false, isSuccess: state.sent, error: null }) } } } }));
 // as the store will be once the owner opens them all (shared/flatOpen.ts); Services.test.tsx holds the store as it is today
-vi.mock("@shared/flatOpen", () => ({ FLAT_OPEN: ["AI_ADS", "COMPANY_PROFILES", "CV_WRITING", "PRODUCT_PICTURES", "AI_SUPPORT", "AI_APPS", "SMALL_TABLE", "SALES_ANSWER", "SMALL_CLAIM", "MADE_FOR_YOU", "MONTHLY_CONTENT"], FLAT_HELD: ["AD_TEMPLATE", "CV_TWO_LANGUAGES", "BROCHURE_THREE_FOLD", "POSTS_THREE", "VIDEO_LUXURY"] }));
+vi.mock("@shared/flatOpen", () => ({ FLAT_OPEN: ["AI_ADS", "COMPANY_PROFILES", "CV_WRITING", "PRODUCT_PICTURES", "AI_SUPPORT", "AI_APPS", "SMALL_TABLE", "SALES_ANSWER", "SMALL_CLAIM", "MADE_FOR_YOU", "MENU_DESIGN", "MONTHLY_CONTENT"], FLAT_HELD: ["AD_TEMPLATE", "CV_TWO_LANGUAGES", "BROCHURE_THREE_FOLD", "POSTS_THREE", "VIDEO_LUXURY"] }));
 import { AI_SERVICES, LEAD_SERVICES, LEAD_SOON, SAMPLE_PAGE_PATHS } from "@shared/storeServices";
 import ServiceBookingApp, { BOOKING_SAMPLE } from "./ServiceBookingApp";
 import ServiceCv from "./ServiceCv";
 import ServiceMadeForYou from "./ServiceMadeForYou";
+import ServiceMenu from "./ServiceMenu";
 import ServiceMonth from "./ServiceMonth";
 import ServiceOffer from "./ServiceOffer";
 import ServiceProductPictures from "./ServiceProductPictures";
@@ -104,6 +105,24 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
     }
     const honest = container.querySelector("[data-honest]")?.textContent ?? "";
     for (const part of ["لا نعد بمشاهدات ولا بمبيعات", "لبائعين مختلقين", "لم ننفذ بعد طلباً لمشترٍ حقيقي"]) expect(honest).toContain(part);
+  });
+
+  it("a menu at 99: the photo that was sent beside the menu it became, the price question answered with our own price only, two rounds, and the three questions sent as one message", () => {
+    state.at = "/services/menu";
+    const { container } = render(<ServiceMenu />);
+    expect(Array.from(container.querySelectorAll(".sv-top [data-flat] b")).map(price => price.textContent?.replace(/\D/g, ""))).toEqual(["99"]);
+    expect(Array.from(container.querySelectorAll(".fl-peek img")).map(image => image.getAttribute("src"))).toEqual(["/store/samples/made/menu-photo.webp", "/store/samples/made/menu-cafe.webp"]);
+    expect(container.querySelector('[data-sample="menu"] a')?.getAttribute("href")).toBe("/store/samples/made/menu-cafe.webp");
+    expect((container.querySelector("[data-menu-price]")?.textContent ?? "").match(/\d{2,}/g)).toEqual(["99", "30"]); expect(container.querySelectorAll("[data-menu-asks] li")).toHaveLength(6);
+    expect(container.textContent).toContain("وطلبك وجهان بمقاس A4"); expect(container.querySelector("[data-honest]")?.textContent).toMatch(/ولم نطبع نموذجاً بعد.*ولم ننفذ بعد طلباً لمشترٍ حقيقي/);
+    expect(container.textContent).toContain("جولتا تعديل خلال 7 أيام"); expect(container.textContent).not.toMatch(/جولة تعديل واحدة/);
+    const order = within(form(container));
+    fireEvent.change(order.getByLabelText(/^الاسم/), { target: { value: "أحمد" } });
+    fireEvent.change(order.getByLabelText(/البريد الإلكتروني/), { target: { value: "buyer@example.com" } });
+    fireEvent.change(order.getByLabelText(/كم صنفاً/), { target: { value: "24" } });
+    fireEvent.click(order.getByRole("button", { name: "أرسل الطلب" }));
+    expect(state.mutate).toHaveBeenCalledWith({ name: "أحمد", email: "buyer@example.com", product: "MENU_TWO_SIDES", message: "كم صنفاً عندك؟ 24", language: "ar", page: "/services/menu", website: "" });
+    expect(Array.from(form(container).querySelectorAll("textarea")).reduce((sum, field) => sum + field.maxLength + 30, 0)).toBeLessThanOrEqual(500);
   });
 
   it("made to order: a video at 99 then 199 and a deck at 49 then 79, three short questions sent as one message, a sample of each made for made-up work, and says so", () => {
@@ -252,7 +271,7 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
   });
 
   it("once open, each stands among the services that can be ordered, before those in development, and the other decks stay in development", () => {
-    expect(LEAD_SERVICES.map(lead => lead.id)).toEqual(["month-content", "ad-videos", "made-for-you", "product-pictures", "small-table", "sales-answer", "small-claim", "documents", "automation", "dashboards", "branch-closing", "presentations", "shop-assistant", "booking-app", "cv"]);
+    expect(LEAD_SERVICES.map(lead => lead.id)).toEqual(["month-content", "ad-videos", "made-for-you", "menu", "product-pictures", "small-table", "sales-answer", "small-claim", "documents", "automation", "dashboards", "branch-closing", "presentations", "shop-assistant", "booking-app", "cv"]);
     expect(LEAD_SOON).toEqual([]);
     expect(LEAD_SERVICES.find(lead => lead.id === "presentations")).toMatchObject({ ai: "COMPANY_PROFILES", path: "/services/company-profile" });
     expect(AI_SERVICES.find(item => item.id === "PRESENTATIONS")?.state).toBe("soon");
@@ -260,7 +279,7 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
   });
 
   it("every picture and file on the pages is there, in the three languages, and no Arabic is left on the English pages", () => {
-    for (const [Page, at] of [[ServiceCv, ""], [ServiceProfile, ""], [ServiceVideoAd, ""], [ServiceProductPictures, ""], [ServiceShopAssistant, ""], [ServiceBookingApp, ""], [ServiceOffer, "/services/invoices-to-table"], [ServiceOffer, "/services/sales-analysis"], [ServiceOffer, "/services/contractor-bill"], [ServiceMadeForYou, "/services/made-for-you"], [ServiceMonth, "/services/month-content"]] as const) for (const language of LANGUAGES) {
+    for (const [Page, at] of [[ServiceCv, ""], [ServiceProfile, ""], [ServiceVideoAd, ""], [ServiceProductPictures, ""], [ServiceShopAssistant, ""], [ServiceBookingApp, ""], [ServiceOffer, "/services/invoices-to-table"], [ServiceOffer, "/services/sales-analysis"], [ServiceOffer, "/services/contractor-bill"], [ServiceMadeForYou, "/services/made-for-you"], [ServiceMenu, "/services/menu"], [ServiceMonth, "/services/month-content"]] as const) for (const language of LANGUAGES) {
       state.language = language; state.at = at;
       const { container } = render(<Page />);
       for (const tab of [0, 1]) {
