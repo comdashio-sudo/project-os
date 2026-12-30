@@ -149,6 +149,7 @@ export const DRAWN_PAGES = [
     { of: "PRODUCT_PICTURES", path: "/services/product-pictures", page: "src/pages/ServiceProductPictures.tsx", file: "store-pages/_services-product-pictures.html" },
     { of: "AI_SUPPORT", path: "/services/shop-assistant", page: "src/pages/ServiceShopAssistant.tsx", file: "store-pages/_services-shop-assistant.html" },
     { of: "AI_REPLIES", path: "/services/ai-agent", page: "src/pages/ServiceAgent.tsx", file: "store-pages/_services-ai-agent.html" },
+    { of: "AI_VISIBILITY", path: "/services/ai-reading", page: "src/pages/ServiceReading.tsx", file: "store-pages/_services-ai-reading.html" },
     { of: "AI_APPS", path: "/services/booking-app", page: "src/pages/ServiceBookingApp.tsx", file: "store-pages/_services-booking-app.html" },
     { of: "CV_WRITING", path: "/services/cv", page: "src/pages/ServiceCv.tsx", file: "store-pages/_services-cv.html" },
     { of: "MONTHLY_CONTENT", path: "/services/month-content", page: "src/pages/ServiceMonth.tsx", file: "store-pages/_services-month-content.html" },
