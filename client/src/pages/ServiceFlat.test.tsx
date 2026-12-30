@@ -10,7 +10,7 @@ vi.mock("@/components/LanguageToggle", () => ({ LanguageToggle: () => <button ty
 vi.mock("wouter", () => ({ Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a>, useParams: () => ({}), useLocation: () => [state.at, vi.fn()] }));
 vi.mock("@/lib/trpc", () => ({ trpc: { storeCommerce: { storefront: { useQuery: () => ({ data: { items: state.items }, isError: false }) }, lead: { useMutation: () => ({ mutate: state.mutate, isPending: false, isSuccess: state.sent, error: null }) } } } }));
 // as the store will be once the owner opens them all (shared/flatOpen.ts); Services.test.tsx holds the store as it is today
-vi.mock("@shared/flatOpen", () => ({ FLAT_OPEN: ["AI_ADS", "COMPANY_PROFILES", "CV_WRITING", "PRODUCT_PICTURES", "AI_SUPPORT", "AI_APPS", "SMALL_TABLE", "SALES_ANSWER", "SMALL_CLAIM", "MOTION_VIDEO", "MADE_FOR_YOU", "MENU_DESIGN", "MONTHLY_CONTENT", "AI_REPLIES", "AI_VISIBILITY", "PRESENTATIONS"], FLAT_HELD: ["AD_TEMPLATE", "CV_TWO_LANGUAGES", "BROCHURE_THREE_FOLD", "POSTS_THREE", "VIDEO_LUXURY"] }));
+vi.mock("@shared/flatOpen", () => ({ FLAT_OPEN: ["AI_ADS", "COMPANY_PROFILES", "CV_WRITING", "PRODUCT_PICTURES", "AI_SUPPORT", "AI_APPS", "SMALL_TABLE", "SALES_ANSWER", "SMALL_CLAIM", "SHOP_SITE", "MOTION_VIDEO", "MADE_FOR_YOU", "MENU_DESIGN", "MONTHLY_CONTENT", "AI_REPLIES", "AI_VISIBILITY", "PRESENTATIONS"], FLAT_HELD: ["AD_TEMPLATE", "CV_TWO_LANGUAGES", "BROCHURE_THREE_FOLD", "POSTS_THREE", "VIDEO_LUXURY"], SITE_PREVIEW_OPEN: true }));
 import { AI_SERVICES, LEAD_SERVICES, LEAD_SOON, SAMPLE_PAGE_PATHS } from "@shared/storeServices";
 import ServiceBookingApp, { BOOKING_SAMPLE } from "./ServiceBookingApp";
 import ServiceCv from "./ServiceCv";
@@ -20,6 +20,7 @@ import ServiceDeck from "./ServiceDeck";
 import ServiceReading from "./ServiceReading";
 import ServiceMenu from "./ServiceMenu";
 import ServiceMotion from "./ServiceMotion";
+import ServiceSite from "./ServiceSite";
 import ServiceMonth from "./ServiceMonth";
 import ServiceOffer from "./ServiceOffer";
 import ServiceProductPictures from "./ServiceProductPictures";
@@ -222,6 +223,29 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
     expect(state.mutate).toHaveBeenCalledWith({ name: "أحمد", email: "buyer@example.com", product: "SHOP_REPLY_AGENT", message: "مغسلة، السعر والتوصيل", language: "ar", page: "/services/ai-agent", website: "" });
   });
 
+  it("a website for a shop: 399 then 599, the opening screen before paying for the first five, two whole samples that open, and three fields to order", () => {
+    state.at = "/services/shop-website";
+    const { container } = render(<ServiceSite />), plain = (text?: string | null) => (text ?? "").replace(/[\u2066-\u2069]/g, "");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("اكتب اسم محلك وشوف موقعك قبل ما تدفع"); expect(container.querySelector(".sv-top-name")?.textContent).toContain("لأول خمسة محلات");
+    expect(Array.from(container.querySelectorAll(".sv-top [data-flat] b")).map(price => price.textContent?.replace(/\D/g, ""))).toEqual(["399"]);
+    expect(plain(container.querySelector(".sv-top .sv-launch")?.textContent)).toMatch(/لأول 10 .*ثم 599/);
+    for (const id of ["restaurant", "clinic"]) {
+      const from = `/store/samples/site/${id}`; expect(container.querySelector(`[data-cta="open-${id}"]`)?.getAttribute("href")).toBe(`${from}/index.html`);
+      const page = readFileSync(`client/public${from}/index.html`, "utf8"); for (const part of ["noindex", "نموذج من داشيو", 'src="site.js"']) expect(page, id).toContain(part);
+      expect(page.replace(/<script src="site.js"><\/script>/, ""), "the store's policy runs no script written into a page").not.toMatch(/<script/); expect(readFileSync(`client/public${from}/site.js`, "utf8")).toContain('SAMPLE=true,PHONE=""');
+      for (const [, file] of page.matchAll(/(?:src|href)="((?:img|fonts)\/[^"]+)"/g)) expect(existsSync(`client/public${from}/${file}`), file).toBe(true);
+      for (const shown of ["ar", "en"]) expect(existsSync(`client/public${from}-${shown}.webp`)).toBe(true);
+    }
+    for (const part of ["ولا نسلّم الموقع قبل الدفع", "حساب استضافة تفتحه أنت باسمك", "ولا دفع إلكتروني فيه", "لا نكتب وعداً بنتيجة", "كامل المبلغ قبل بدء التنفيذ"]) expect(container.querySelector("[data-honest]")?.textContent).toContain(part);
+    expect(container.querySelector("#sample")?.textContent).toContain("وليسا عملاء");
+    const order = within(form(container)); expect(form(container).querySelector("[role=combobox]")).toBeNull();
+    fireEvent.change(order.getByLabelText(/^اسم محلك/), { target: { value: "مشاوي المثال" } });
+    fireEvent.change(order.getByLabelText(/بريدك أو جوالك/), { target: { value: "0500000000" } });
+    fireEvent.change(order.getByLabelText(/ما مجال محلك/), { target: { value: "مطعم في الرياض" } });
+    fireEvent.click(order.getByRole("button", { name: "أرسل الطلب" }));
+    expect(state.mutate).toHaveBeenCalledWith({ name: "مشاوي المثال", phone: "0500000000", product: "SHOP_SITE_ONE", message: "مطعم في الرياض", language: "ar", page: "/services/shop-website", website: "" });
+  });
+
   it("the motion video: 99 then 199 with music and no voice-over, three made-up samples loaded only on play, and one order line", () => {
     state.at = "/services/motion-video";
     const { container } = render(<ServiceMotion />), plain = (text?: string | null) => (text ?? "").replace(/[\u2066-\u2069]/g, "");
@@ -389,7 +413,7 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
   });
 
   it("once open, each stands among the services that can be ordered, before those in development, and the company profile keeps its own place", () => {
-    expect(LEAD_SERVICES.map(lead => lead.id)).toEqual(["cv", "month-content", "ad-videos", "motion-video", "made-for-you", "menu", "deck-from-files", "ai-agent", "ai-reading", "product-pictures", "small-table", "documents", "sales-answer", "branch-closing", "automation", "small-claim", "dashboards", "presentations", "shop-assistant", "booking-app"]);
+    expect(LEAD_SERVICES.map(lead => lead.id)).toEqual(["cv", "shop-website", "month-content", "ad-videos", "motion-video", "made-for-you", "menu", "deck-from-files", "ai-agent", "ai-reading", "product-pictures", "small-table", "documents", "sales-answer", "branch-closing", "automation", "small-claim", "dashboards", "presentations", "shop-assistant", "booking-app"]);
     expect(LEAD_SOON).toEqual([]);
     expect(LEAD_SERVICES.find(lead => lead.id === "presentations")).toMatchObject({ ai: "COMPANY_PROFILES", path: "/services/company-profile" });
     expect(LEAD_SERVICES.find(lead => lead.id === "deck-from-files")).toMatchObject({ ai: "PRESENTATIONS", path: "/services/presentations" });
@@ -397,7 +421,7 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
   });
 
   it("every picture and file on the pages is there, in the three languages, and no Arabic is left on the English pages", () => {
-    for (const [Page, at] of [[ServiceCv, ""], [ServiceProfile, ""], [ServiceVideoAd, ""], [ServiceProductPictures, ""], [ServiceShopAssistant, ""], [ServiceBookingApp, ""], [ServiceOffer, "/services/invoices-to-table"], [ServiceOffer, "/services/sales-analysis"], [ServiceOffer, "/services/contractor-bill"], [ServiceMotion, "/services/motion-video"], [ServiceMadeForYou, "/services/made-for-you"], [ServiceMenu, "/services/menu"], [ServiceAgent, "/services/ai-agent"], [ServiceReading, "/services/ai-reading"], [ServiceDeck, "/services/presentations"], [ServiceMonth, "/services/month-content"]] as const) for (const language of LANGUAGES) {
+    for (const [Page, at] of [[ServiceCv, ""], [ServiceProfile, ""], [ServiceVideoAd, ""], [ServiceProductPictures, ""], [ServiceShopAssistant, ""], [ServiceBookingApp, ""], [ServiceOffer, "/services/invoices-to-table"], [ServiceOffer, "/services/sales-analysis"], [ServiceOffer, "/services/contractor-bill"], [ServiceSite, "/services/shop-website"], [ServiceMotion, "/services/motion-video"], [ServiceMadeForYou, "/services/made-for-you"], [ServiceMenu, "/services/menu"], [ServiceAgent, "/services/ai-agent"], [ServiceReading, "/services/ai-reading"], [ServiceDeck, "/services/presentations"], [ServiceMonth, "/services/month-content"]] as const) for (const language of LANGUAGES) {
       state.language = language; state.at = at;
       const { container } = render(<Page />);
       for (const tab of [0, 1]) {

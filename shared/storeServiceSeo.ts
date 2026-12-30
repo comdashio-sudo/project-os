@@ -8,7 +8,7 @@ const e = (title: SeoEntry["title"], description: SeoEntry["description"]): SeoE
 export const SERVICE_PAGE_SEO: Readonly<Record<string, SeoEntry>> = {
   "/services": e(
     { ar: "سيرة ذاتية وعرض بوربوينت وفيديو إعلاني بسعر مكتوب | DASHIO", en: "CV, PowerPoint and video ads at a written price | DASHIO", ur: "سی وی، پریزنٹیشن اور ویڈیو اشتہار، لکھی ہوئی قیمت پر | DASHIO" },
-    { ar: "سيرة ذاتية بـ49 ريالاً، ومحتوى شهر لمحلك من 319، وملف تعريفي لشركتك بـ344، ومستندات إلى Excel ولوحات بيانات. السعر والمدة مكتوبان قبل الطلب.", en: "A CV for 49 SAR, a month of content for your shop from 319, a company profile for 344, documents to Excel and dashboards. Price and time are written first.", ur: "سی وی 49 ریال، دکان کے لیے مہینے کا مواد 319 سے، کمپنی پروفائل 344، دستاویزات سے Excel اور ڈیش بورڈ۔ قیمت اور مدت آرڈر سے پہلے لکھی ہے۔" },
+    { ar: "سيرة ذاتية بـ49 ريالاً، و4 فيديوهات في الشهر لمحلك بـ319، وملف تعريفي لشركتك بـ344، ومستندات إلى Excel ولوحات بيانات. السعر والمدة مكتوبان قبل الطلب.", en: "A CV for 49 SAR, 4 videos a month for your shop for 319, a company profile for 344, documents to Excel and dashboards. Price and time are written first.", ur: "سی وی 49 ریال، دکان کے لیے مہینے کی 4 ویڈیوز 319، کمپنی پروفائل 344، دستاویزات سے Excel اور ڈیش بورڈ۔ قیمت اور مدت آرڈر سے پہلے لکھی ہے۔" },
   ),
   "/services/planning": e(
     { ar: "جدول زمني Primavera P6 ومراجعته قبل التقديم | DASHIO", en: "Primavera P6 schedule, built or checked | DASHIO", ur: "Primavera P6 شیڈول بنوائیں یا جانچیں | DASHIO" },
@@ -64,8 +64,12 @@ export const SERVICE_PAGE_SEO: Readonly<Record<string, SeoEntry>> = {
   ),
   // the pages of the services at one price, ready before they open (flatOpen.ts); a closed one is not drawn, so its words are not read
   "/services/month-content": e(
-    { ar: "باقة محتوى سوشيال ميديا لمحلك: شهر من 319 ريالاً | DASHIO", en: "Social media content for your shop from 319 SAR a month | DASHIO", ur: "دکان کے لیے سوشل میڈیا مواد، مہینہ 319 ریال سے | DASHIO" },
-    { ar: "فيديوهات وتصاميم جاهزة للنشر لمقهى أو عطور أو عبايات. ترسل صورك من جوالك وأسعارك ونجهّز لك الشهر. تدفع لكل شهر وحده، بلا تجديد تلقائي.", en: "Videos and designs ready to post, for a café, perfumes or abayas. Send your phone photos and prices and we prepare the month. Paid month by month, no renewal.", ur: "کیفے، عطر یا عبایا کے لیے پوسٹ کے لیے تیار ویڈیوز اور ڈیزائن۔ موبائل کی تصاویر اور قیمتیں بھیجیں، ہم مہینہ تیار کرتے ہیں۔ ہر مہینے کی الگ ادائیگی، خودکار تجدید نہیں۔" },
+    { ar: "محتوى سوشيال ميديا لمحلك: 4 فيديوهات بـ319 | DASHIO", en: "Social media content for your shop: 4 videos for 319 SAR | DASHIO", ur: "دکان کے لیے سوشل میڈیا مواد: 4 ویڈیوز 319 ریال | DASHIO" },
+    { ar: "4 فيديوهات بـ319، أو 8 فيديوهات و8 تصاميم بـ799. ترسل صورك من جوالك وأسعارك ونجهّز لك الشهر. تدفع لكل شهر وحده، بلا تجديد تلقائي.", en: "4 videos for 319, or 8 videos and 8 designs for 799. Send your phone photos and prices and we prepare the month. Paid month by month, no renewal.", ur: "4 ویڈیوز 319 میں، یا 8 ویڈیوز اور 8 ڈیزائن 799 میں۔ موبائل کی تصاویر اور قیمتیں بھیجیں، ہم مہینہ تیار کرتے ہیں۔ ہر مہینے کی الگ ادائیگی، خودکار تجدید نہیں۔" },
+  ),
+  "/services/shop-website": e(
+    { ar: "تصميم موقع لمطعم أو عيادة أو محل، صفحة واحدة | DASHIO", en: "One-page website for a restaurant, clinic or shop | DASHIO", ur: "ریسٹورنٹ، کلینک یا دکان کی ایک صفحے کی ویب سائٹ | DASHIO" },
+    { ar: "صفحة بالعربية والإنجليزية فيها أسعارك ودوامك وموقعك، والطلب يصلك رسالة جاهزة. 399 ريالاً لأول 10 طلبات مدفوعة، ثم 599. جرّب نموذجين.", en: "Your prices, hours and location on one page in Arabic and English, with orders as a ready message. 399 SAR for the first 10 paid orders, then 599.", ur: "ایک صفحے پر قیمتیں، اوقات اور مقام، عربی اور انگریزی میں۔ پہلے 10 ادا شدہ آرڈرز کے لیے 399 ریال، پھر 599۔" },
   ),
   "/services/motion-video": e(
     { ar: "تصميم فيديو موشن جرافيك يشرح خدمتك | DASHIO", en: "Motion graphics video that explains your service | DASHIO", ur: "آپ کی سروس سمجھانے والی موشن ویڈیو | DASHIO" },

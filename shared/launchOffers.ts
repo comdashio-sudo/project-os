@@ -19,6 +19,7 @@ export const LAUNCH_OFFERS: readonly LaunchOffer[] = [
   // owner, 2026-12-30 20:35 UTC («نعم، أضف الثلاثة»)
   { id: "SHOP_REPLY_AGENT", launchHalalas: 19900, first: 10 },
   { id: "AI_READABLE_SITE", launchHalalas: 19900, first: 10 },
+  { id: "SHOP_SITE_ONE", launchHalalas: 39900, first: 10 }, // coordinator, 2026-12-31
 ];
 /** The offers whose launch price a page may show, once the service itself is open (flatOpen.ts). Held back: the ready-design ad until one design refills from a single photo, the two ready files until they have opened in real Excel, and the one-task automation until it has run once inside Google. */
 const LAUNCH_HELD: readonly string[] = ["AD_TEMPLATE", "READY_SALES_DASHBOARD", "READY_REPORT_TEMPLATE", "APPS_SCRIPT_TASK"];

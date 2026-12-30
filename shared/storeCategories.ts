@@ -25,7 +25,7 @@ export const STORE_CATEGORIES: readonly { id: StoreCategory; title: W; items: re
   },
   {
     id: "code", title: { ar: "البرمجة والتطبيقات", en: "Code and apps", ur: "پروگرامنگ اور ایپس" },
-    items: ["APPSHEET_APP", "AI_APPS", "AI_APP_REPAIR", "AI_SITE_TEST"],
+    items: ["SHOP_SITE", "APPSHEET_APP", "AI_APPS", "AI_APP_REPAIR", "AI_SITE_TEST"],
     words: ["برمجة", "تطبيق", "تطبيقات", "موقع", "مواقع", "كود", "خطأ برمجي", "اصلاح تطبيق", "app", "apps", "website", "site", "code", "bug", "fix", "appsheet", "ایپ", "ویب سائٹ", "کوڈ"],
   },
   {
