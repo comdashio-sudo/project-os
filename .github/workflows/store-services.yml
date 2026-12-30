@@ -157,4 +157,3 @@ jobs:
         run: node scripts/run-integration-database-test.mjs
         env:
           DATABASE_URL: postgres://postgres:ci-throwaway-postgres@127.0.0.1:5432/postgres # secret-scan:allow container-local throw-away value
-      - name: Database security proof (audit trail, row-level security, Data API roles)
