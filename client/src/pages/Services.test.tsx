@@ -35,7 +35,7 @@ describe("the price stands right under the title of every page a service is orde
     expect(top.querySelector('[data-speed="normal"] b')?.textContent).toContain(total);
     expect(top.querySelectorAll(".sv-speeds em")).toHaveLength(2);
     expect(top.textContent).toMatch(/من وصول دفعك وملفاتك/);
-    expect(container.querySelector("[data-order-how]")?.textContent).toContain("بالبريد خلال يوم عمل");
+    expect(container.querySelector("[data-order-how]")?.textContent).toContain("نرد على طلبك خلال يوم عمل");
   });
   it("planning, all under its final check: on a written quote, with no price and no days", () => {
     state.group = "planning";
@@ -63,8 +63,8 @@ describe("the AI group's list (critic's lowest page score, 26 Dec 2026)", () => 
     state.group = "ai";
     const { container } = render(<Services />);
     const parts = Array.from(container.querySelectorAll("[data-stage]"));
-    expect(parts.map(part => [part.getAttribute("data-stage"), part.querySelectorAll("[data-service-item]").length])).toEqual([["open", 3], ["quote", 3], ["soon", 9]]);
-    expect(container.querySelector(".sv-hero-count")?.textContent).toContain("3 متاحة، 3 بعرض سعر، 9 قيد التطوير");
+    expect(parts.map(part => [part.getAttribute("data-stage"), part.querySelectorAll("[data-service-item]").length])).toEqual([["open", 3], ["quote", 3], ["soon", 10]]);
+    expect(container.querySelector(".sv-hero-count")?.textContent).toContain("3 متاحة، 3 بعرض سعر، 10 قيد التطوير");
     for (const link of Array.from(container.querySelectorAll(".sv-by a"))) expect(link.textContent).toMatch(link.getAttribute("data-service") === "POWER_BI_ONE_PAGE" ? /في الفحص الأخير$/ : /شامل الضريبة.*قبلها/);
   });
   it("the automation group shows the monthly match as a made-up example of one workflow, at its price, and one press orders it (coordinator, 2026-12-26)", () => {
@@ -255,7 +255,7 @@ describe("ordering a service", () => {
     expect(form.querySelector(".sv-chosen")?.textContent).toContain("اكتشف أخطاء المستخلصات");
     expect(form.querySelector(".sv-chosen")?.textContent).toContain("688.85");
     await user.type(within(form).getByLabelText(/^الاسم/), "أحمد");
-    await user.type(within(form).getByLabelText(/البريد الإلكتروني/), "buyer@example.com");
+    await user.type(within(form).getByLabelText(/بريدك أو جوالك/), "buyer@example.com");
     await user.type(within(form).getByLabelText(/ماذا تحتاج/), "مستخلص 3 لمبنى مكاتب");
     await user.click(within(form).getByRole("button", { name: "أرسل الطلب" }));
     expect(state.mutate).toHaveBeenCalledWith({ name: "أحمد", email: "buyer@example.com", product: "CLAIM_REVIEW", message: "مستخلص 3 لمبنى مكاتب", speed: "normal", language: "ar", page: "/services/cost", website: "" });
@@ -272,10 +272,9 @@ describe("ordering a service", () => {
     for (const part of ["مستعجل", "709", "815.35", "يوم عمل واحد"]) expect(form.querySelector(".sv-chosen")?.textContent).toContain(part);
     expect((within(form).getByRole("radio", { name: /مستعجل/ }) as HTMLInputElement).checked).toBe(true);
     await user.type(within(form).getByLabelText(/^الاسم/), "أحمد");
-    await user.type(within(form).getByLabelText(/البريد الإلكتروني/), "buyer@example.com");
-    await user.type(within(form).getByLabelText(/رقم الجوال/), "٠٥٥١٢٣٤٥٦٧");
+    await user.type(within(form).getByLabelText(/بريدك أو جوالك/), "٠٥٥١٢٣٤٥٦٧"); // a mobile alone is enough
     await user.click(within(form).getByRole("button", { name: "أرسل الطلب" }));
-    expect(state.mutate).toHaveBeenCalledWith(expect.objectContaining({ product: "CLAIM_REVIEW", speed: "urgent", phone: "0551234567" }));
+    expect(state.mutate).toHaveBeenCalledWith(expect.objectContaining({ product: "CLAIM_REVIEW", speed: "urgent", phone: "0551234567" })); expect(state.mutate.mock.calls.at(-1)?.[0]).not.toHaveProperty("email");
   });
 
   it("«tell me when it opens» sends the service's code and no speed, and says it is a notice, not an order", async () => {
@@ -301,9 +300,9 @@ describe("ordering a service", () => {
   });
 
   it.each([
-    ["ar", "أرسل الطلب", /^الاسم/, /البريد الإلكتروني/, /^الخدمة/, ["اكتب اسمك (حرفان على الأقل).", "اكتب بريداً إلكترونياً صحيحاً", "اختر الخدمة التي تريدها."]],
-    ["en", "Send the order", /^Name/, /^E-mail/, /^Service/, ["Enter your name (at least two letters).", "Enter a valid e-mail address", "Choose the service you want."]],
-    ["ur", "آرڈر بھیجیں", /^نام/, /^ای میل/, /^سروس/, ["اپنا نام لکھیں (کم از کم دو حروف)۔", "درست ای میل لکھیں", "مطلوبہ سروس چنیں۔"]],
+    ["ar", "أرسل الطلب", /^الاسم/, /^بريدك أو جوالك/, /^الخدمة/, ["اكتب اسمك (حرفان على الأقل).", "اكتب بريداً صحيحاً أو رقم جوال صحيحاً", "اختر الخدمة التي تريدها."]],
+    ["en", "Send the order", /^Name/, /^Your e-mail or mobile/, /^Service/, ["Enter your name (at least two letters).", "Enter a valid e-mail address or mobile number", "Choose the service you want."]],
+    ["ur", "آرڈر بھیجیں", /^نام/, /^آپ کی ای میل یا موبائل/, /^سروس/, ["اپنا نام لکھیں (کم از کم دو حروف)۔", "درست ای میل یا موبائل نمبر لکھیں", "مطلوبہ سروس چنیں۔"]],
   ] as const)("a refused press takes the buyer to the first missing field, with its words beside it (%s)", async (language, send, name, email, service, words) => {
     state.language = language;
     const seen: Element[] = [], scroll = vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(function (this: Element) { seen.push(this); });
@@ -329,9 +328,9 @@ describe("ordering a service", () => {
     }
     state.language = "ar"; state.group = "real-estate"; state.isSuccess = false;
     const user = userEvent.setup(), { container } = render(<Services />), form = within(container.querySelector('[data-order="form"]') as HTMLElement);
-    await user.type(form.getByLabelText(/^الاسم/), "أحمد"); await user.type(form.getByLabelText(/البريد الإلكتروني/), "buyer@example.com"); await user.type(form.getByLabelText(/رقم الجوال/), "12");
+    await user.type(form.getByLabelText(/^الاسم/), "أحمد"); await user.type(form.getByLabelText(/بريدك أو جوالك/), "12");
     await user.click(form.getByRole("button", { name: "أرسل الطلب" }));
-    expect(state.mutate).not.toHaveBeenCalled(); expect(document.activeElement).toBe(form.getByLabelText(/رقم الجوال/));
+    expect(state.mutate).not.toHaveBeenCalled(); expect(document.activeElement).toBe(form.getByLabelText(/بريدك أو جوالك/));
   });
 
   it("a group of one service has it chosen already", () => {

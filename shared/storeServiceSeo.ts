@@ -68,8 +68,12 @@ export const SERVICE_PAGE_SEO: Readonly<Record<string, SeoEntry>> = {
     { ar: "فيديوهات وتصاميم جاهزة للنشر لمقهى أو عطور أو عبايات. ترسل صورك من جوالك وأسعارك ونجهّز لك الشهر. تدفع لكل شهر وحده، بلا تجديد تلقائي.", en: "Videos and designs ready to post, for a café, perfumes or abayas. Send your phone photos and prices and we prepare the month. Paid month by month, no renewal.", ur: "کیفے، عطر یا عبایا کے لیے پوسٹ کے لیے تیار ویڈیوز اور ڈیزائن۔ موبائل کی تصاویر اور قیمتیں بھیجیں، ہم مہینہ تیار کرتے ہیں۔ ہر مہینے کی الگ ادائیگی، خودکار تجدید نہیں۔" },
   ),
   "/services/made-for-you": e(
-    { ar: "تصميم عرض بوربوينت أو فيديو أو منيو حسب طلبك | DASHIO", en: "PowerPoint, video or menu design to order | DASHIO", ur: "فرمائش پر پریزنٹیشن، ویڈیو یا مینو ڈیزائن | DASHIO" },
-    { ar: "عرض من 5 إلى 7 شرائح تعدّله بنفسك: 49 ريالاً لأول 10 طلبات مدفوعة ثم 79. فيديو من 30 إلى 60 ثانية من صورك: 99 ثم 199. ومنيو من وجهين بـ99.", en: "5 to 7 slides you can edit: 49 SAR for the first 10 paid orders, then 79. A 30 to 60 second video from your photos: 99, then 199. A two-sided menu: 99.", ur: "5 سے 7 قابلِ ترمیم سلائیڈز: پہلے 10 ادا شدہ آرڈرز کے لیے 49 ریال، پھر 79۔ آپ کی تصاویر سے 30 سے 60 سیکنڈ کی ویڈیو: 99، پھر 199۔ دو طرفہ مینو: 99۔" },
+    { ar: "تصميم عرض بوربوينت أو فيديو حسب طلبك | DASHIO", en: "PowerPoint slides or a video, made to order | DASHIO", ur: "فرمائش پر پریزنٹیشن یا ویڈیو | DASHIO" },
+    { ar: "عرض من 5 إلى 7 شرائح تعدّله بنفسك: 49 ريالاً لأول 10 طلبات مدفوعة ثم 79. فيديو من 30 إلى 60 ثانية من صورك وكلامك: 99 ثم 199.", en: "5 to 7 slides you can edit: 49 SAR for the first 10 paid orders, then 79. A 30 to 60 second video from your photos: 99, then 199.", ur: "5 سے 7 قابلِ ترمیم سلائیڈز: پہلے 10 ادا شدہ آرڈرز کے لیے 49 ریال، پھر 79۔ آپ کی تصاویر سے 30 سے 60 سیکنڈ کی ویڈیو: 99، پھر 199۔" },
+  ),
+  "/services/menu": e(
+    { ar: "تصميم منيو مطعم أو كافيه بـ99 ريالاً، جاهز للطباعة | DASHIO", en: "Restaurant or café menu design for 99 SAR | DASHIO", ur: "ریستوران یا کیفے کا مینو ڈیزائن 99 ریال میں | DASHIO" },
+    { ar: "منيو من وجهين حتى 30 صنفاً، بصورك وأسعارك وشعارك، للطباعة ولواتساب، مع جولتي تعديل. خلال يومي عمل من وصول دفعك وموادك. شاهد النموذج.", en: "A two-sided menu of up to 30 dishes, with your photos, prices and logo, to print and to send on WhatsApp. Two revision rounds. See the sample first.", ur: "30 کھانوں تک کا دو طرفہ مینو، آپ کی تصاویر، قیمتوں اور لوگو کے ساتھ، پرنٹ اور واٹس ایپ کے لیے، دو بار ترمیم کے ساتھ۔ پہلے نمونہ دیکھیں۔" },
   ),
   "/services/cv": e(
     { ar: "كتابة سيرة ذاتية ATS بـ49 ريالاً، بالعربية أو الإنجليزية | DASHIO", en: "ATS CV writing for 49 SAR, Arabic or English | DASHIO", ur: "ATS سی وی 49 ریال میں، عربی یا انگریزی | DASHIO" },
