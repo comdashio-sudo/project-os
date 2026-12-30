@@ -7,6 +7,12 @@
 
 > لا تعني نتيجة بناء أخضر أو ظهور واجهة قبولًا نهائيًا. لا توجد حالة `COMPLETE` أو `GO` في هذا الملف؛ يلزم قبل أي حكم قبول نهائي جولات أدوار يدوية كاملة بحسابات حقيقية، بلا SQL مباشر أو لوحة تحكم قاعدة بيانات.
 
+## Store: a shorter order for six small fixed services (2026-12-31; services thread) — `WRITTEN`
+
+- `shared/quickOrder.ts`: the CV 49, deck 49, invoices 49, product pictures 39, ad video 79 and menu 99 show in the form what the buyer gets, when and how he pays; sending is his agreement, and the confirmation mail repeats the scope, price and time in writing with the next step. Larger and made-to-measure services keep the written agreement first. No account number on a page or in that mail; no policy text changed.
+- The ad's 79 is for a buyer's first video: `oneEach` in `shared/launchOffers.ts`, checked in `createServiceOrder` inside the price row's lock. No database change.
+- An order cannot be fixed on /store-admin in production until `STORE_SERVICE_PAYMENTS=1` is set there (payment thread, 2026-12-30).
+
 ## Store: samples fixed as a stranger saw them, the CV first, and free tools that lead to paid work (2026-12-30; services thread) — `WRITTEN`
 
 - Home opens on the CV 49 (written for the job's advert), then the month 799, the ad video, the deck and the menu; «موظفك الرقمي» stands below with five services already on sale. Prices unchanged.

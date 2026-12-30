@@ -13,6 +13,7 @@ import { latinDigits } from "../shared/latinDigits";
 import { FREE_SAMPLE, freeSampleOpen, isFreeSample } from "../shared/freeSample";
 import { STORE_ITEMS } from "../shared/storeCatalog";
 import { LAUNCH_OPEN, totalNow, type LaunchRow } from "../shared/launchOffers";
+import { quickOrder } from "../shared/quickOrder";
 import { aiServiceById, flatById, serviceById, speedDays, speedHalalas, underCheck, flatDays, workingDays, type ServiceSpeed } from "../shared/storeServices";
 import { validPostCode } from "../shared/postCode";
 
@@ -82,6 +83,7 @@ export function buildLeadEmail(lead: { name: string; phone?: string | null; emai
     service ? `السعر المعتمد: ${riyals(price)} قبل الضريبة، و${riyals(price + Math.round((price * 15) / 100))} شامل الضريبة، والمدة ${workingDays(speedDays(service, speed), "ar")} من الدفع واكتمال الملفات` : "",
     service && underCheck(service.id) ? "الخدمة في الفحص الأخير: اكتب له هل نبدأ ومتى قبل أي اتفاق، ولا تطلب دفعاً قبل حكم الجودة." : "",
     flat ? `السعر المعتمد: ${riyals(totalNow(flat, rows as readonly LaunchRow[]))} شامل الضريبة، ${flat.batches ? "و" : "والمدة "}${flatDays(flat, "ar")} من وصول الدفع وإجاباته كاملة. لا يوجد خيار مستعجل.` : "",
+    flat && quickOrder(flat.id) ? "نطاق ثابت: وافق على النطاق والسعر حين أرسل الطلب، ووصله التأكيد إن ترك بريداً. الخطوة التالية: ثبّت طلبه في لوحة المتجر، وأرسل له بيانات التحويل خلال يوم عمل واحد." : "",
     ai?.state === "soon" ? "الخدمة قيد التطوير: يريد أن نخبره حين تُفتح، ولم يطلب عملاً." : ai ? `السرعة: ${SPEED_LABEL[speed]}. السعر بعرض مكتوب بعد فهم النطاق، ولا سعر معتمد لها.` : "",
     `لغة الصفحة: ${lead.language}`,
     lead.page ? `الصفحة: ${lead.page}` : "",

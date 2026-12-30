@@ -4,8 +4,9 @@ import { pickLanguage } from "@/lib/language";
 import { trpc } from "@/lib/trpc";
 import { latinDigits } from "@shared/latinDigits";
 import { FREE_SAMPLE, FREE_SAMPLE_TERMS, isFreeSample } from "@shared/freeSample";
+import { QUICK_WORDS, quickOrder } from "@shared/quickOrder";
 import { AI_SERVICES, aiServiceById, flatById, flatsNow, offersOf, SERVICE_GROUPS, serviceById, serviceHalalas, speedDays, speedHalalas, STORE_SERVICES, underCheck, flatDays, workingDays, type ServiceSpeed } from "@shared/storeServices";
-import { totalNow } from "@shared/launchOffers";
+import { oneLaunchEach, totalNow } from "@shared/launchOffers";
 import React, { useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { STORE_CONTACT, STORE_INSTAGRAM, STORE_MAIL } from "./contact";
@@ -71,14 +72,18 @@ export function ServiceOrderForm({ sample = false, service, onService, speed, on
   const cost = priced ? speedHalalas(priced, speed, rows) : 0;
   // a service under its final check: no price and no days before or after sending, since we have yet to write them, as in its mail
   const summary = checking && chosen ? <><b>{chosen.name[language]}</b><span data-under-check="">{words.check}</span></> : chosen ? <><b>{chosen.name[language]}</b>{free ? <><span>{t.sampleFree}</span><span>{workingDays(FREE_SAMPLE.days, language)}</span></> : priced ? <><span>{words.speeds[speed]}{comma}{storeMoney(cost, language)} {words.beforeVat}{comma}{withVat(cost, language)}</span><span>{workingDays(speedDays(priced, speed), language)}</span></> : flat ? <><span>{storeMoney(totalNow(flat, rows), language)} {words.withVat}</span><span>{flatDays(flat, language)}</span><span>{own!.clock}</span></> : <span>{state}{soon ? null : <>{comma}{words.speeds[speed]}{comma}{t.quoteLine}</>}</span>}</> : null;
+  // a small service with a fixed scope: what he gets, when and how he pays stand before the button, and sending is the agreement (shared/quickOrder.ts)
+  const quick = flat ? quickOrder(flat.id) : null, q = QUICK_WORDS[language], price = flat ? `${storeMoney(totalNow(flat, rows), language)} ${words.withVat}` : "";
+  const deal = quick && flat && own ? <div className="sv-chosen" data-deal=""><b>{flat.name[language]}</b><dl><div><dt>{q.gets}</dt><dd>{quick.gets[language]}</dd></div><div><dt>{q.when}</dt><dd>{flatDays(flat, language)}. {own.clock}</dd></div><div><dt>{q.pay}</dt><dd>{q.payLine(price)}{oneLaunchEach(flat.id) && totalNow(flat, rows) < flat.totalHalalas ? ` ${q.firstOnly(storeMoney(totalNow(flat, rows), language), storeMoney(flat.totalHalalas, language))}` : ""}</dd></div></dl></div> : null;
+  const after = quick && own ? [...q.steps(quick.bring[language], price), own.steps[2]] : own?.steps ?? t.steps;
   if (lead.isSuccess) return (
     <div ref={answer} className="sl-lead-form sv-done" data-order="sent">
       <h2 className="sl-lead-title" role="status">{free ? t.sampleDone : soon ? t.soonDone : t.done}</h2>
       <LeadNumber answer={lead.data} />
       <p className="sv-done-reply">{free ? (lead.data?.mailed ? t.sampleNow : t.sampleReply) : soon ? t.soonReply : byMail ? t.reply : t.replyPhone}</p>
-      {summary ? <p className="sv-chosen"><small>{t.yours}</small>{summary}</p> : null}
-      {soon ? null : <><h3>{t.next}</h3><ol className="sv-next">{(free ? t.sampleSteps : checking ? [words.checkLine] : own?.steps ?? t.steps).map(step => <li key={step}>{step}</li>)}</ol></>}
-      <p className="sl-fine">{free ? t.sampleNote : soon ? t.soonNote : checking ? null : t.nothing}</p>
+      {deal ?? (summary ? <p className="sv-chosen"><small>{t.yours}</small>{summary}</p> : null)}
+      {soon ? null : <><h3>{t.next}</h3><ol className="sv-next">{(free ? t.sampleSteps : checking ? [words.checkLine] : after).map(step => <li key={step}>{step}</li>)}</ol></>}
+      <p className="sl-fine">{free ? t.sampleNote : soon ? t.soonNote : checking ? null : quick ? q.after : t.nothing}</p>
       <div className="sl-ctas">{tiktok}</div>
     </div>
   );
@@ -98,7 +103,7 @@ export function ServiceOrderForm({ sample = false, service, onService, speed, on
             ? [...AI_SERVICES.flatMap(item => flatsNow(item.id, rows)).map(item => ({ value: item.id, label: item.name[language], description: `${storeMoney(totalNow(item, rows), language)} ${words.withVat}`, group: group.title[language] })), ...AI_SERVICES.filter(item => item.state !== "open").map(item => ({ value: item.id, label: item.name[language], description: words.states[item.state], group: group.title[language] }))]
             : [...offersOf(group.id).flatMap(offer => flatsNow(offer.id, rows)).map(item => ({ value: item.id, label: item.name[language], description: `${storeMoney(totalNow(item, rows), language)} ${words.withVat}`, group: group.title[language] })), ...STORE_SERVICES.filter(item => item.group === group.id).map(item => ({ value: item.id, label: item.name[language], description: underCheck(item.id) ? words.check : `${storeMoney(serviceHalalas(item, rows), language)} ${words.beforeVat}`, group: group.title[language] }))])]} />}</Field>}
         {soon || free || own || checking ? null : <SpeedChoice name="speed-order" service={priced} quote={Boolean(ai)} speed={speed} onSpeed={onSpeed} />}
-        {summary ? <p className="sv-chosen" aria-live="polite">{summary}</p> : null}
+        {deal ? <div aria-live="polite">{deal}</div> : summary ? <p className="sv-chosen" aria-live="polite">{summary}</p> : null}
         {free ? <ul className="sl-fine sv-free-terms" data-sample-terms="">{FREE_SAMPLE_TERMS[language].map(term => <li key={term}>{term}</li>)}</ul> : null}
         {checking ? <p className="sl-fine" data-under-check="">{words.checkLine}</p> : null}
         {priced?.id.startsWith("DOCS_TO_EXCEL") ? <p className="sl-fine" data-quote-instead="">{t.docs}</p> : null}
@@ -108,6 +113,7 @@ export function ServiceOrderForm({ sample = false, service, onService, speed, on
         <div aria-hidden="true" className="sl-lead-trap"><input tabIndex={-1} autoComplete="off" name="website" value={website} onChange={event => setWebsite(event.target.value)} /></div>
         {failure ? <p role="alert" className="sl-lead-error" data-order="failed">{failure}</p> : null}
         <div className="sl-ctas"><button type="submit" className="sl-btn sl-btn-main" data-cta="order-submit" disabled={lead.isPending}>{lead.isPending ? t.sending : free ? t.sampleSend : soon ? t.soonSend : t.send}</button>{failure ? tiktok : null}</div>
+        {quick ? <p className="sl-fine" data-agree="">{q.agree}</p> : null}
         <p className="sl-fine" data-contact="mail">{{ ar: "أو راسلنا بالبريد: ", en: "Or e-mail us: ", ur: "یا ہمیں ای میل کریں: " }[language]}<a href={`mailto:${STORE_MAIL}`} data-cta="contact-mail" dir="ltr"><bdi>{STORE_MAIL}</bdi></a></p>
         <FormPrivacyNote about="order" />
       </form>

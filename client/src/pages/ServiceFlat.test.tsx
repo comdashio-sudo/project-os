@@ -56,7 +56,19 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
     expect(state.mutate).toHaveBeenCalledWith({ name: "أحمد", email: "buyer@example.com", product: "CV_ONE_LANGUAGE", message: "معلم رياضيات", language: "ar", page: "/services/cv", website: "" });
     state.sent = true; rerender(<ServiceCv />);
     const next = container.querySelector(".sv-next")?.textContent ?? "";
-    expect(next).toContain("حتى 10 أسئلة"); expect(next).toContain("لا تحوّل شيئاً قبله");
+    expect(next).toContain("بيانات التحويل خلال يوم عمل واحد"); expect(next).toContain("حتى 10 أسئلة"); expect(next).toContain("لا تحوّل شيئاً قبلها");
+  });
+
+  it("a small fixed service: what you get, when and how you pay stand in the form before sending, sending is the agreement, and the larger choice keeps its written scope (2026-12-31)", () => {
+    const plain = (text?: string | null) => (text ?? "").replace(/[\u2066-\u2069]/g, "");
+    const { container } = render(<ServiceCv />); fireEvent.click(container.querySelector('[data-cta="order-this"]')!);
+    const deal = plain(form(container).querySelector("[data-deal]")?.textContent);
+    for (const part of ["تستلم", "نسختين", "الموعد", "يوما عمل", "الدفع", "49 ريال", "بتحويل بنكي", "ولا تدفع شيئاً قبلها"]) expect(deal).toContain(part);
+    expect(form(container).querySelector("[data-agree]")?.textContent).toMatch(/توافق على هذا النطاق والسعر.*فلا شيء عليك/); expect(container.textContent).not.toMatch(/آيبان|IBAN/);
+    cleanup(); state.at = "/services/video-ad"; const video = render(<ServiceVideoAd />).container;
+    fireEvent.click(video.querySelectorAll('[data-cta="order-this"]')[0]); expect(plain(form(video).querySelector("[data-deal]")?.textContent)).toMatch(/سعر 79 ريال لأول فيديو لمحلك، والفيديو التالي 99 ريال/);
+    expect(plain(video.querySelector('[data-section="service-how"]')?.textContent)).toContain("الخيار الأكبر في هذه الصفحة نكتب لك نطاقه أولاً");
+    fireEvent.click(video.querySelectorAll('[data-cta="order-this"]')[1]); expect(form(video).querySelector("[data-deal], [data-agree]")).toBeNull(); expect(form(video).querySelector(".sv-chosen")?.textContent).toContain("249");
   });
 
   it("an order opened from the store's assistant says so in its page line, so it is counted as the assistant's", () => {
