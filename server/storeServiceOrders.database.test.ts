@@ -160,7 +160,7 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("a service or
 
   it("drizzle/0094: the five launch offers he approved, the company profile, the CV and the monthly packages are on their rows (the other four are held apart), VAT included, and no service's own price changed; a launch half set is refused", async () => {
     const rows = (((await (await getDb())!.execute(sql`SELECT sku, amount_halalas, launch_total_halalas, launch_seats FROM store_prices WHERE launch_total_halalas IS NOT NULL
-      AND sort_order < 9000 AND sku NOT IN ('VIDEO_MINUTE', 'DECK_SMALL', 'LUXURY_VIDEO') ORDER BY sku`)) as unknown as { rows: { sku: string; amount_halalas: number; launch_total_halalas: number; launch_seats: number }[] }).rows);
+      AND sort_order < 9000 AND sku NOT IN ('VIDEO_MINUTE', 'DECK_SMALL', 'VIDEO_LUXURY') ORDER BY sku`)) as unknown as { rows: { sku: string; amount_halalas: number; launch_total_halalas: number; launch_seats: number }[] }).rows);
     expect(rows.map(row => [row.sku, row.amount_halalas, row.launch_total_halalas, row.launch_seats])).toEqual([
       ["CLAIM_REVIEW_SMALL", 26000, 14900, 10], ["INVOICES_TO_EXCEL_30", 8609, 4900, 50], ["PRODUCT_PICTURE_ONE", 6870, 3900, 50], ["SALES_FILE_ANALYSIS", 41900, 19900, 10],
       ["VIDEO_AD_ONE", 8609, 7900, 10]]);
@@ -226,19 +226,19 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("a service or
   });
 
   it("drizzle/0095: the six new services he approved, at their figures with the VAT, and nothing existing changed", async () => {
-    for (const [sku, total, launch] of [["VIDEO_MINUTE", 9900, true], ["DECK_SMALL", 4900, true], ["MENU_TWO_SIDED", 9900, false], ["BROCHURE_TRIFOLD", 14900, false],
-      ["POSTS_THREE", 7900, false], ["LUXURY_VIDEO", 900, true]] as const) {
+    for (const [sku, total, launch] of [["VIDEO_MINUTE", 9900, true], ["DECK_SMALL", 4900, true], ["MENU_TWO_SIDES", 9900, false], ["BROCHURE_THREE_FOLD", 14900, false],
+      ["POSTS_THREE", 7900, false], ["VIDEO_LUXURY", 900, true]] as const) {
       const fixed = await create("admin", { sku });
       expect([sku, fixed.totalHalalas, fixed.launch]).toEqual([sku, total, launch]);
     }
     // the price after the launch: 199 and 79
     const rows = (((await (await getDb())!.execute(sql`SELECT sku, amount_halalas, launch_total_halalas, launch_seats, launch_only FROM store_prices
-      WHERE sku IN ('VIDEO_MINUTE', 'DECK_SMALL', 'LUXURY_VIDEO') ORDER BY sku`)) as unknown as { rows: Record<string, unknown>[] }).rows);
+      WHERE sku IN ('VIDEO_MINUTE', 'DECK_SMALL', 'VIDEO_LUXURY') ORDER BY sku`)) as unknown as { rows: Record<string, unknown>[] }).rows);
     expect(rows).toEqual([{ sku: "DECK_SMALL", amount_halalas: 6870, launch_total_halalas: 4900, launch_seats: 10, launch_only: false },
-      { sku: "LUXURY_VIDEO", amount_halalas: 783, launch_total_halalas: 900, launch_seats: 20, launch_only: true },
+      { sku: "VIDEO_LUXURY", amount_halalas: 783, launch_total_halalas: 900, launch_seats: 20, launch_only: true },
       { sku: "VIDEO_MINUTE", amount_halalas: 17304, launch_total_halalas: 9900, launch_seats: 10, launch_only: false }]);
-    expect(await code((await getDb())!.execute(sql`UPDATE store_prices SET launch_total_halalas = NULL, launch_seats = NULL WHERE sku = 'LUXURY_VIDEO'`))).not.toBe("no error");
-    await (await getDb())!.execute(sql`DELETE FROM store_service_orders WHERE sku IN ('VIDEO_MINUTE', 'DECK_SMALL', 'MENU_TWO_SIDED', 'BROCHURE_TRIFOLD', 'POSTS_THREE', 'LUXURY_VIDEO')`);
+    expect(await code((await getDb())!.execute(sql`UPDATE store_prices SET launch_total_halalas = NULL, launch_seats = NULL WHERE sku = 'VIDEO_LUXURY'`))).not.toBe("no error");
+    await (await getDb())!.execute(sql`DELETE FROM store_service_orders WHERE sku IN ('VIDEO_MINUTE', 'DECK_SMALL', 'MENU_TWO_SIDES', 'BROCHURE_THREE_FOLD', 'POSTS_THREE', 'VIDEO_LUXURY')`);
   });
 
   it("a service sold only at its launch price is closed once its seats are paid for, never urgent, and opens again if a paid order is refunded", async () => {
