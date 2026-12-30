@@ -243,17 +243,18 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
     expect(state.mutate).toHaveBeenCalledWith({ name: "أحمد", email: "buyer@example.com", product: "VIDEO_MINUTE", message: "كيف تطلب من متجري", language: "ar", page: "/services/motion-video", website: "" });
   });
 
-  it("made to order: a deck at 49 then 79, one line for the request, a sample of each made for made-up work, and says so", () => {
+  it("made to order: a video at 99 then 199 and a deck at 49 then 79, one line for the request, a sample of each made for made-up work, and says so", () => {
     state.at = "/services/made-for-you";
     const { container } = render(<ServiceMadeForYou />);
-    expect(Array.from(container.querySelectorAll(".sv-top [data-flat] b")).map(price => price.textContent?.replace(/\D/g, ""))).toEqual(["49"]);
-    expect((container.querySelector(".sv-top")?.textContent ?? "").replace(/[\u2066-\u2069]/g, "")).toMatch(/ثم 79.*بسعر 99/);
-    expect(container.querySelector("video")).toBeNull(); expect(container.querySelector("[data-cta=motion]")?.getAttribute("href")).toBe("/services/motion-video");
-    expect(container.querySelectorAll("[data-deck]")).toHaveLength(3); expect(container.querySelector("#sample")?.textContent).toContain("نموذج صنعناه لعمل مختلق");
+    expect(Array.from(container.querySelectorAll(".sv-top [data-flat] b")).map(price => price.textContent?.replace(/\D/g, ""))).toEqual(["99", "49"]);
+    expect((container.querySelector(".sv-top")?.textContent ?? "").replace(/[\u2066-\u2069]/g, "")).toMatch(/ثم 199.*ثم 79/);
+    expect(container.querySelector("video")?.getAttribute("preload")).toBe("none"); expect(container.querySelector("[data-credit]")?.textContent).toContain("CC BY 4.0");
+    expect(container.querySelector("[data-cta=motion]")?.getAttribute("href")).toBe("/services/motion-video"); expect(container.querySelectorAll("[data-deck]")).toHaveLength(3); expect(container.querySelector("#sample")?.textContent).toContain("نموذج صنعناه لعمل مختلق");
     for (const part of ["موافقة مكتوبة من ولي أمره", "ولا نكتب واجباً يُقيَّم", "كامل المبلغ قبل بدء التنفيذ"]) expect(container.querySelector("[data-honest]")?.textContent).toContain(part);
     // on a phone the first screen shows the samples, then the price, then the order button; the rest comes after
     const parts = Array.from(container.querySelectorAll(".fl-peek, .sv-top, [data-cta=order-service], .sl-lead")).map(part => part.className.split(" ")[0]);
     expect(parts.slice(0, 4)).toEqual(["fl-peek", "sv-top", "sl-btn", "sl-lead"]); expect(container.querySelectorAll(".fl-peek img")).toHaveLength(2);
+    fireEvent.click(container.querySelectorAll('[data-cta="order-this"]')[1]);
     const order = within(form(container));
     fireEvent.change(order.getByLabelText(/^الاسم/), { target: { value: "أحمد" } });
     fireEvent.change(order.getByLabelText(/بريدك أو جوالك/), { target: { value: "buyer@example.com" } });
