@@ -75,6 +75,10 @@ export const SERVICE_PAGE_SEO: Readonly<Record<string, SeoEntry>> = {
     { ar: "تصميم منيو مطعم أو كافيه بـ99 ريالاً، جاهز للطباعة | DASHIO", en: "Restaurant or café menu design for 99 SAR | DASHIO", ur: "ریستوران یا کیفے کا مینو ڈیزائن 99 ریال میں | DASHIO" },
     { ar: "منيو من وجهين حتى 30 صنفاً، بصورك وأسعارك وشعارك، للطباعة ولواتساب، مع جولتي تعديل. خلال يومي عمل من وصول دفعك وموادك. شاهد النموذج.", en: "A two-sided menu of up to 30 dishes, with your photos, prices and logo, to print and to send on WhatsApp. Two revision rounds. See the sample first.", ur: "30 کھانوں تک کا دو طرفہ مینو، آپ کی تصاویر، قیمتوں اور لوگو کے ساتھ، پرنٹ اور واٹس ایپ کے لیے، دو بار ترمیم کے ساتھ۔ پہلے نمونہ دیکھیں۔" },
   ),
+  "/services/ai-agent": e(
+    { ar: "وكيل ذكاء اصطناعي يرد على زبائنك بأسعارك، 199 ريالاً | DASHIO", en: "AI agent that writes your shop's replies, 199 SAR | DASHIO", ur: "AI ایجنٹ جو آپ کی قیمتوں سے جواب لکھے، 199 ریال | DASHIO" },
+    { ar: "تلصق رسالة الزبون، فيكتب الرد والسعر من قائمتك، وترسله أنت. يعمل في حسابك على Gemini أو Claude. شاهد ثلاث رسائل وردودها.", en: "Paste a customer's message, and it writes the reply and the price from your list. You send it. Runs in your own Gemini or Claude account.", ur: "گاہک کا پیغام پیسٹ کریں، یہ آپ کی فہرست سے جواب اور قیمت لکھے، بھیجیں آپ۔ آپ کے اپنے Gemini یا Claude اکاؤنٹ میں چلتا ہے۔" },
+  ),
   "/services/cv": e(
     { ar: "كتابة سيرة ذاتية ATS بـ49 ريالاً، بالعربية أو الإنجليزية | DASHIO", en: "ATS CV writing for 49 SAR, Arabic or English | DASHIO", ur: "ATS سی وی 49 ریال میں، عربی یا انگریزی | DASHIO" },
     { ar: "نسخة بعمود واحد لمواقع التوظيف ونسخة مصممة، بملفات Word وPDF خلال يومي عمل من وصول دفعك ومعلوماتك. نكتب خبرتك أنت، ولا نضيف ما لم تذكره.", en: "A one-column copy for job sites and a designed one, in Word and PDF, 2 working days after your payment and details arrive. Your own experience, nothing added.", ur: "نوکری کی سائٹس کے لیے ایک کالم والی کاپی اور ایک ڈیزائن شدہ، Word اور PDF میں، ادائیگی اور معلومات ملنے کے 2 کاروباری دن میں۔ صرف آپ کا اپنا تجربہ۔" },

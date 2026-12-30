@@ -9,7 +9,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 // the services at one price that can be ordered (shared/flatOpen.ts); a closed one has no page to look at
 const FLAT_OPEN = readFileSync("shared/flatOpen.ts", "utf8").match(/FLAT_OPEN[^=]*= \[([^\]]*)\]/)[1];
-const FLAT_SHOWN = [["AI_ADS", "video-ad", "79"], ["COMPANY_PROFILES", "company-profile", "344"], ["CV_WRITING", "cv", "49"], ["PRODUCT_PICTURES", "product-pictures", "39"], ["AI_SUPPORT", "shop-assistant", "1,539"], ["AI_APPS", "booking-app", "2,563"], ["SMALL_TABLE", "invoices-to-table", "49"], ["SALES_ANSWER", "sales-analysis", "199"], ["SMALL_CLAIM", "contractor-bill", "149"], ["MADE_FOR_YOU", "made-for-you", "49"], ["MENU_DESIGN", "menu", "99"], ["MONTHLY_CONTENT", "month-content", "1,179"]].filter(([of]) => FLAT_OPEN.includes(of)).map(([, name, total]) => [name, total]);
+const FLAT_SHOWN = [["AI_ADS", "video-ad", "79"], ["COMPANY_PROFILES", "company-profile", "344"], ["CV_WRITING", "cv", "49"], ["PRODUCT_PICTURES", "product-pictures", "39"], ["AI_SUPPORT", "shop-assistant", "1,539"], ["AI_APPS", "booking-app", "2,563"], ["SMALL_TABLE", "invoices-to-table", "49"], ["SALES_ANSWER", "sales-analysis", "199"], ["SMALL_CLAIM", "contractor-bill", "149"], ["MADE_FOR_YOU", "made-for-you", "49"], ["MENU_DESIGN", "menu", "99"], ["AI_REPLIES", "ai-agent", "199"], ["MONTHLY_CONTENT", "month-content", "1,179"]].filter(([of]) => FLAT_OPEN.includes(of)).map(([, name, total]) => [name, total]);
 
 const require = createRequire(path.join(process.env.PLAYWRIGHT_MODULE_DIR ?? "/opt/node-tools/node_modules/", "noop.js"));
 const { chromium } = require("playwright");
