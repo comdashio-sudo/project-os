@@ -124,9 +124,9 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("a service or
   it("a one-price service (FLAT_PRICES) has no urgent speed, and its order totals exactly the approved figure: 79 is 68.70 + 10.30, not 79.01", async () => {
     expect(await code(create("admin", { sku: "VIDEO_AD_ONE", speed: "urgent" }))).toBe("PROJECT_OS_SERVICE_NO_URGENT");
     expect(await code(create("admin", { sku: "VIDEO_AD_THREE", speed: "urgent" }))).toBe("PROJECT_OS_SERVICE_NO_URGENT");
-    // a service of 79 with VAT has no row in 0091 (its sale is closed); this test gives it one at flatBefore, as a later migration would
+    // FLAT_PRICES says 79 with VAT for the CV in one language; its row (drizzle/0094) is at 49, so this test sets it at flatBefore(79) for a while, then puts it back
     const db = await getDb();
-    await db!.execute(sql`INSERT INTO store_prices (sku, name_ar, name_en, unit, amount_halalas, tools, sort_order) VALUES ('CV_ONE_LANGUAGE', 'سيرة ذاتية بلغة واحدة', 'CV in one language', 'service', 6870, ARRAY[]::text[], 900) ON CONFLICT (sku) DO NOTHING`);
+    await db!.execute(sql`UPDATE store_prices SET amount_halalas = 6870 WHERE sku = 'CV_ONE_LANGUAGE'`);
     const cv = await create("admin", { sku: "CV_ONE_LANGUAGE" });
     expect([cv.netHalalas, cv.vatHalalas, cv.totalHalalas]).toEqual([6870, 1030, 7900]);
     // a price the owner changes in the admin is not the approved figure, and its VAT is rounded from the net as everywhere else
@@ -134,7 +134,7 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("a service or
     const changed = await create("admin", { sku: "CV_ONE_LANGUAGE" });
     expect([changed.netHalalas, changed.vatHalalas, changed.totalHalalas]).toEqual([7000, 1050, 8050]);
     await db!.execute(sql`DELETE FROM store_service_orders WHERE sku = 'CV_ONE_LANGUAGE'`);
-    await db!.execute(sql`DELETE FROM store_prices WHERE sku = 'CV_ONE_LANGUAGE'`);
+    await db!.execute(sql`UPDATE store_prices SET amount_halalas = 4261 WHERE sku = 'CV_ONE_LANGUAGE'`);
   });
 
   it("drizzle/0092: product pictures cost 79 and 249 with VAT at one speed, and the claim review 599 before VAT (owner, 2026-12-27 «اكمل وطور موافق»)", async () => {
@@ -154,7 +154,7 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("a service or
     await db!.execute(sql`DELETE FROM store_service_orders WHERE sku IN ('PRODUCT_PICTURE_ONE', 'PRODUCT_PICTURES_FOUR', 'CLAIM_REVIEW', 'SHOP_ASSISTANT', 'SHOP_ASSISTANT_URGENT', 'BOOKING_APP')`);
   });
 
-  it("drizzle/0094: the five launch offers he approved and the company profile are on their rows (the other four are held apart), VAT included, and no service's own price changed; a launch half set is refused", async () => {
+  it("drizzle/0094: the five launch offers he approved, the company profile and the CV are on their rows (the other four are held apart), VAT included, and no service's own price changed; a launch half set is refused", async () => {
     const rows = (((await (await getDb())!.execute(sql`SELECT sku, amount_halalas, launch_total_halalas, launch_seats FROM store_prices WHERE launch_total_halalas IS NOT NULL
       AND sort_order < 9000 ORDER BY sku`)) as unknown as { rows: { sku: string; amount_halalas: number; launch_total_halalas: number; launch_seats: number }[] }).rows);
     expect(rows.map(row => [row.sku, row.amount_halalas, row.launch_total_halalas, row.launch_seats])).toEqual([
@@ -170,7 +170,11 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("a service or
     const profile = await create("admin", { sku: "COMPANY_PROFILE" });
     expect([profile.netHalalas, profile.vatHalalas, profile.totalHalalas, profile.launch]).toEqual([29913, 4487, 34400, false]);
     expect(await code(create("admin", { sku: "COMPANY_PROFILE", speed: "urgent" }))).toBe("PROJECT_OS_SERVICE_NO_URGENT");
-    expect(await one<{ n: number }>(sql`SELECT count(*)::int AS n FROM store_prices WHERE sku IN ('CV_ONE_LANGUAGE', 'CV_TWO_LANGUAGES')`)).toEqual({ n: 0 });
+    // the CV in one language (owner, 2026-12-30: «خليها ٤٩ ... بهذا سعر فقط»): 49 with the VAT, one fixed price, no launch; the CV in two languages has no row
+    const cv = await create("admin", { sku: "CV_ONE_LANGUAGE" });
+    expect([cv.netHalalas, cv.vatHalalas, cv.totalHalalas, cv.launch]).toEqual([4261, 639, 4900, false]);
+    expect(await one<{ n: number }>(sql`SELECT count(*)::int AS n FROM store_prices WHERE sku IN ('CV_TWO_LANGUAGES', 'LINKEDIN_PROFILE')`)).toEqual({ n: 0 });
+    await (await getDb())!.execute(sql`DELETE FROM store_service_orders WHERE sku = 'CV_ONE_LANGUAGE'`);
     await (await getDb())!.execute(sql`DELETE FROM store_service_orders WHERE sku = 'COMPANY_PROFILE'`);
     expect(await code((await getDb())!.execute(sql`UPDATE store_prices SET launch_seats = NULL WHERE sku = ${LAUNCHED}`))).not.toBe("no error");
     expect(await code((await getDb())!.execute(sql`UPDATE store_prices SET launch_total_halalas = 0 WHERE sku = ${LAUNCHED}`))).not.toBe("no error");
