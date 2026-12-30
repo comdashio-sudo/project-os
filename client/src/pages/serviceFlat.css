@@ -108,3 +108,4 @@
 @media (min-width:1000px){.fl-talk{display:none}.fl-chats{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,1fr);align-items:start}}
 .fl-hero[data-peek=PRESENTATIONS] .fl-peek{height:auto}.fl-hero[data-peek=PRESENTATIONS] .fl-peek img{height:auto}.fl-sent-list{margin:14px 0 0;padding-inline-start:20px;color:var(--sl-soft);line-height:1.9}
 .fl-chat i{display:block;font-style:normal;color:var(--sl-soft)}.fl-lines[data-sample]+.sl-ctas{margin-top:22px}.fl-sent-list a{color:var(--sv);text-decoration:underline;text-underline-offset:4px}
+#sample .sl-h2-line a{color:var(--sv);text-decoration:underline;text-underline-offset:4px}
