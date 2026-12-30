@@ -13,12 +13,9 @@ export const LAUNCH_OFFERS: readonly LaunchOffer[] = [
   { id: "SALES_FILE_ANALYSIS", launchHalalas: 19900, first: 10 },
   { id: "APPS_SCRIPT_TASK", launchHalalas: 19900, first: 10 },
   { id: "CLAIM_REVIEW_SMALL", launchHalalas: 14900, first: 10 },
-  // 2026-12-30: work made to a buyer's own request (owner, 13:38 and 13:40 UTC), the CV and the LinkedIn profile; the last two stay closed in flatOpen.ts
+  // 2026-12-30: work made to a buyer's own request (owner, 13:38 and 13:40 UTC). The CV has no launch price: 49 for everyone (owner, 14:03 UTC)
   { id: "VIDEO_MINUTE", launchHalalas: 9900, first: 10 },
   { id: "DECK_SMALL", launchHalalas: 4900, first: 10 },
-  { id: "CV_ONE_LANGUAGE", launchHalalas: 4900, first: 10 },
-  { id: "LINKEDIN_PROFILE", launchHalalas: 3900, first: 10 },
-  { id: "LINKEDIN_WITH_LETTER", launchHalalas: 5900, first: 10 },
 ];
 /** The offers whose launch price a page may show, once the service itself is open (flatOpen.ts). Held back: the ready-design ad until one design refills from a single photo, the two ready files until they have opened in real Excel, and the one-task automation until it has run once inside Google. */
 const LAUNCH_HELD: readonly string[] = ["AD_TEMPLATE", "READY_SALES_DASHBOARD", "READY_REPORT_TEMPLATE", "APPS_SCRIPT_TASK"];

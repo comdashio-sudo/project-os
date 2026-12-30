@@ -30,7 +30,7 @@ export const STORE_CATEGORIES: readonly { id: StoreCategory; title: W; items: re
   },
   {
     id: "learning", title: { ar: "التعليم والوظائف", en: "Learning and jobs", ur: "تعلیم اور ملازمت" },
-    items: ["EXAM_BUILDER", "TEACHER_KIT", "CV_STUDIO", "CV_WRITING", "LINKEDIN_PACK", "INTERVIEW_SIMULATOR", "ENGLISH_COACH"],
+    items: ["EXAM_BUILDER", "TEACHER_KIT", "CV_STUDIO", "CV_WRITING", "INTERVIEW_SIMULATOR", "ENGLISH_COACH"],
     words: ["معلم", "معلمة", "مدرسة", "طالب", "اختبار", "امتحان", "تعليم", "سيرة ذاتية", "سيرة", "cv", "وظيفة", "مقابلة", "انجليزي", "إنجليزي", "teacher", "school", "exam", "test", "resume", "job", "interview", "english",
       "استاد", "امتحان", "سی وی", "نوکری", "انٹرویو", "انگریزی"],
   },

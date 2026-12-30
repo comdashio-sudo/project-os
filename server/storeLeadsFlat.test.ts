@@ -4,8 +4,8 @@ vi.mock("../shared/flatOpen", () => ({ FLAT_OPEN: ["AI_ADS", "COMPANY_PROFILES",
 import { buildLeadEmail } from "./storeLeads";
 
 describe("the owner's mail for a service at one price", () => {
-  it("states it as the page and the form do: the same total, no price before the VAT, no speed (owner, 2026-12-26: 99, 249, 344, 79 and 129)", () => {
-    for (const [product, total, days] of [["VIDEO_AD_ONE", 99, "يومان"], ["VIDEO_AD_THREE", 249, "3 أيام عمل"], ["COMPANY_PROFILE", 344, "4 أيام عمل"], ["CV_ONE_LANGUAGE", 79, "يومان"], ["CV_TWO_LANGUAGES", 129, "يومان"]] as const) {
+  it("states it as the page and the form do: the same total, no price before the VAT, no speed (owner, 2026-12-26: 99, 249, 344, 79 and 129; the CV 49 since 2026-12-30)", () => {
+    for (const [product, total, days] of [["VIDEO_AD_ONE", 99, "يومان"], ["VIDEO_AD_THREE", 249, "3 أيام عمل"], ["COMPANY_PROFILE", 344, "4 أيام عمل"], ["CV_ONE_LANGUAGE", 49, "يومان"], ["CV_TWO_LANGUAGES", 129, "يومان"]] as const) {
       const mail = buildLeadEmail({ name: "أحمد", phone: "966500000101", product, message: "", language: "ar", page: "/services/video-ad" }, "o@example.com", new Date(0));
       expect(mail.subject, product).toContain(`(${product})`); expect(mail.subject).not.toMatch(/عادي|مستعجل|تنبيه|عرض سعر/);
       expect(mail.text).toContain(`السعر المعتمد: ${total} ريال شامل الضريبة، والمدة ${days}`);
