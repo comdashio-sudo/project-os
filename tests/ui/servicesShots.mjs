@@ -253,7 +253,7 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
   }
   // the free CV names our own CV at 49 under its title, with a button to its page (coordinator, 2026-12-31)
   if (lang !== "ur" && FLAT_OPEN.includes("CV_WRITING")) {
-    await open(`/free/cv${lang === "en" ? "?lang=en" : ""}`); await page.screenshot({ path: file("99-free-cv") });
+    await open(`/free/cv${lang === "en" ? "?lang=en" : ""}`); await page.evaluate(() => document.documentElement.setAttribute("data-cv-service", "open")); /* scripts/build-vercel.mjs writes it; this server has the page as it stands in the repository */ await page.screenshot({ path: file("99-free-cv") });
     const paid = page.locator("#paid-top"); if (!(await paid.isVisible()) || !/^\/services\/cv\?/.test(await paid.getAttribute("href")) || !(await page.locator(".hero .paid b").innerText()).includes("49")) fail(at("free-cv"), "no way from the free CV to ours at 49");
     const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth); if (wide > 0) fail(at("free-cv"), `${wide} px wider than the screen`);
   }
