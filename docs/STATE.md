@@ -7,6 +7,12 @@
 
 > لا تعني نتيجة بناء أخضر أو ظهور واجهة قبولًا نهائيًا. لا توجد حالة `COMPLETE` أو `GO` في هذا الملف؛ يلزم قبل أي حكم قبول نهائي جولات أدوار يدوية كاملة بحسابات حقيقية، بلا SQL مباشر أو لوحة تحكم قاعدة بيانات.
 
+## Store: three AI services open for orders (2026-12-30; services thread) — `WRITTEN`
+
+- /services/ai-agent (SHOP_REPLY_AGENT, 199 for the first 10 paid orders, then 349), /services/presentations (DECK_FROM_FILES, 344) and /services/ai-reading (AI_READABLE_SITE, 199 for the first 10, then 349); all with VAT, 3 working days. Owner, 2026-12-30: «نعم، أضف الثلاثة». Rows: 0096.
+- `shared/flatOpen.ts` opens them; taking an id out of that list closes its page to orders again.
+- The agent runs in the buyer's own Gemini or Claude account, and its page says so. The website page promises no rank and no mention by an AI.
+
 ## Store: selling fixes and the menu page (2026-12-30; services thread) — `WRITTEN`
 
 - Home page opens on three offers with picture and price: a month of content 799 (319 under it), the ad video 79 then 99, the CV 49. The free CV link moves below them.
