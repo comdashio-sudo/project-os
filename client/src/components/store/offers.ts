@@ -45,14 +45,17 @@ export const stateOf = (offer: Offer): OfferState =>
     // by the gate the page's try runs under (pageGate): Zero Data Entry's page opens the e-invoice checker, so its badge is that checker's, not the closed reader's
     : offer.kind === "tool" && !saleOpen(pageGate(offer.id)) ? (READY_CHOICES.has(offer.id) ? "choices" : ownFileOpen(pageGate(offer.id)) ? "open" : "trial") : PLATFORMS_UNCHECKED.has(offer.id) ? "trial" : "ready";
 /** What sells first among what works today (coordinator's order for the owner, 2026-12-23); the rest follow in the store's own order. */
-export const SALES_ORDER: readonly string[] = ["ZERO_DATA_ENTRY", "INSTANT_DASHBOARD", "PROFIT_LENS", "COLLECTIONS", "MENU_PROFIT", "SHOP_STOCK", "QUOTE_BUILDER", "CASHFLOW_SIMULATOR"];
+export const SALES_ORDER: readonly string[] = ["INSTANT_DASHBOARD", "PROFIT_LENS", "SHOP_STOCK", "QUOTE_BUILDER", "CASHFLOW_SIMULATOR", "ZERO_DATA_ENTRY"];
+/** Open to try, and last among the tools that are: nobody has bought either (owner, 2026-12-28 17:46). */
+export const SALES_LAST: readonly string[] = ["COLLECTIONS", "MENU_PROFIT"];
+/** A tool's place among those that work: the best sellers, the rest, then the last two. */
+export const salesPlace = (id: string) => (SALES_ORDER.includes(id) ? SALES_ORDER.indexOf(id) : SALES_LAST.includes(id) ? 40 + SALES_LAST.indexOf(id) : 30);
 
 /** Every offer, in the order a buyer should meet them: what can be tried or ordered today first (SALES_ORDER leading, the ones on ready choices last), then companies' platforms,
  *  services, and last whatever is not available today. */
 export function buildOffers(items: readonly StoreItem[] = STORE_ITEMS): Offer[] {
   const kindRank = (offer: Offer) => (offer.kind === "soon" ? 5 : offer.kind === "service" ? 4 : offer.kind === "package" ? 3 : offer.pitch.readiness === "preview" ? 2 : offer.kind === "tool" ? 0 : 1);
-  const salesRank = (offer: Offer) => { const at = SALES_ORDER.indexOf(offer.id); return at === -1 ? SALES_ORDER.length : at; };
-  const rank = (offer: Offer) => (availableToday(offer) ? 0 : 1000) + (READY_CHOICES.has(offer.id) ? 500 : 0) + salesRank(offer) * 10 + kindRank(offer);
+  const rank = (offer: Offer) => (availableToday(offer) ? 0 : 1000) + (READY_CHOICES.has(offer.id) ? 500 : 0) + salesPlace(offer.id) * 10 + kindRank(offer);
   return STORE_PITCHES.flatMap((pitch): Offer[] => {
     const item = items.find(candidate => candidate.id === pitch.id) ?? null;
     if (item) return [{ id: pitch.id, brand: item.platform, kind: pitch.readiness === "soon" ? "soon" : item.kind, item, pitch, name: item.name }];

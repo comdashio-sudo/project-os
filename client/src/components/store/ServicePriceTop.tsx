@@ -1,7 +1,8 @@
 import { useLanguage } from "@/contexts/LanguageContext";
-import { pickLanguage } from "@/lib/language";
+import { pickLanguage, type Language } from "@/lib/language";
+import { launchOf, totalNow } from "@shared/launchOffers";
 import { AI_PAGES } from "@shared/storeServicePages";
-import { AI_SERVICES, FLAT_SERVICES, SERVICE_SPEEDS, aiServiceById, flatBefore, serviceById, serviceHalalas, workingDays, type FlatService, type StoreService } from "@shared/storeServices";
+import { AI_SERVICES, SERVICE_SPEEDS, aiServiceById, flatBefore, flatsNow, offersOf, serviceById, serviceHalalas, workingDays, type FlatService, type ServiceGroupId, type StoreService } from "@shared/storeServices";
 import React from "react";
 import { storeMoney, storeVat, withVatAndBefore } from "./money";
 import { CheckBadge, SpeedFigures, pricedNow, useServiceRows } from "./ServicesSection";
@@ -29,7 +30,7 @@ const ON_QUOTE = AI_SERVICES.filter(service => service.state === "quote").length
 const lowestOf = (services: readonly StoreService[], rows: ReturnType<typeof useServiceRows>) => services.reduce((low, item) => (serviceHalalas(item, rows) < serviceHalalas(low, rows) ? item : low));
 
 /** Under the title; a service under its final check gives no price here (quality, 2026-12-27), and a page of only such services says they are on quote. `own`: the first of `services` is what this page sells (OrderHow then names a cheaper one on it); else the lowest of them by name. */
-export function ServicePriceTop({ services: all, own = false, ai = false }: { services: readonly StoreService[]; own?: boolean; ai?: boolean }) {
+export function ServicePriceTop({ services: all, own = false, ai = false, group }: { services: readonly StoreService[]; own?: boolean; ai?: boolean; /** The group whose page this is: a launch service of it that costs less leads. */ group?: ServiceGroupId }) {
   const { language } = useLanguage();
   const rows = useServiceRows();
   const t = useTopWords();
@@ -38,8 +39,9 @@ export function ServicePriceTop({ services: all, own = false, ai = false }: { se
   const lowest = lowestOf(services, rows);
   const service = own ? services[0] : lowest, cost = serviceHalalas(service, rows);
   // on the AI services' page the lowest price of today may be one that already holds the VAT (the CV)
-  const flat = ai ? FLAT_SERVICES.find(item => item.totalHalalas < cost + storeVat(cost) && FLAT_SERVICES.every(other => other.totalHalalas >= item.totalHalalas)) : undefined;
-  if (flat) return <div className="sv-top" data-price-top={flat.id}><p className="sv-top-name">{t.today} <b>{flat.name[language]}</b></p><div className="sv-speeds" data-one=""><FlatBox service={flat} label={null} /></div><p className="sv-top-note">{flatWords(flat.of, language).clock} {t.others(ON_QUOTE)}</p></div>;
+  const aiFlats = (ai ? AI_SERVICES : group ? offersOf(group) : []).flatMap(item => flatsNow(item.id, rows)), least = Math.min(...aiFlats.map(item => totalNow(item, rows)));
+  const flat = least < cost + storeVat(cost) ? aiFlats.find(item => totalNow(item, rows) === least) : undefined;
+  if (flat) return <div className="sv-top" data-price-top={flat.id}><p className="sv-top-name">{ai ? t.today : t.from} <b>{flat.name[language]}</b></p><div className="sv-speeds" data-one=""><FlatBox service={flat} label={null} /></div><p className="sv-top-note">{flatWords(flat.of, language).clock}{ai ? ` ${t.others(ON_QUOTE)}` : null}</p></div>;
   return (
     <div className="sv-top" data-price-top={service.id}>
       <p className="sv-top-name">{ai ? `${t.today} ` : !own && services.length > 1 ? `${t.from} ` : ""}<b>{service.name[language]}</b></p>
@@ -49,11 +51,20 @@ export function ServicePriceTop({ services: all, own = false, ai = false }: { se
   );
 }
 
-/** A price that already holds the VAT: the total the owner approved as the large figure, the part before the VAT beside it, and the days. */
+/** A price that already holds the VAT: the total the buyer pays now as the large figure, the part before the VAT beside it, and the days. While a launch price stands
+ *  (shared/launchOffers.ts) it says for how many paid orders, and what the price is after them; no count of places left is shown. */
 export function FlatBox({ service, label }: { service: FlatService; label: string | null }) {
   const { language } = useLanguage();
-  return <span data-flat={service.id}>{label ? <i>{label}</i> : null}<b>{storeMoney(service.totalHalalas, language)}</b><small>{withVatAndBefore(flatBefore(service), language)}</small><em>{workingDays(service.days, language)}</em></span>;
+  const rows = useServiceRows();
+  const launch = launchOf(service.id, rows), totalHalalas = totalNow(service, rows);
+  return <span data-flat={service.id}>{label ? <i>{label}</i> : null}<b>{storeMoney(totalHalalas, language)}</b><small>{withVatAndBefore(flatBefore({ totalHalalas }), language)}</small><em>{workingDays(service.days, language)}</em>{service.terms ? <small data-terms="">{service.terms[language]}</small> : null}{launch ? <small className="sv-launch" data-launch={launch.first}>{launchLine(launch.first, storeMoney(service.totalHalalas, language), language)}</small> : null}</span>;
 }
+/** «سعر البداية لأول 50 طلباً مدفوعاً، ثم 49 ريالاً» */
+export const launchLine = (first: number, after: string, language: Language) => pickLanguage(language, {
+  ar: `سعر البداية لأول ${first} ${first <= 10 ? "طلبات مدفوعة" : first % 100 === 0 ? "طلب مدفوع" : "طلباً مدفوعاً"}، ثم ${after}.`,
+  en: `Launch price for the first ${first} paid orders, then ${after}.`,
+  ur: `پہلے ${first} ادا شدہ آرڈرز کے لیے ابتدائی قیمت، پھر ${after}۔`,
+});
 
 /** Under the title of a service on quote: that it is, and what decides its price. */
 export function ServiceQuoteTop({ service }: { service: string }) {

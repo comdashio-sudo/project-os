@@ -59,3 +59,14 @@
 .fl-shots>.sl-ctas{margin:0 0 22px}
 .fl-screens figure{max-width:340px}
 @media (min-width:640px){.fl-screens[data-two]{grid-template-columns:repeat(2,minmax(0,340px));gap:28px}}
+/* a launch service: what was sent beside what came back (ServiceOffer.tsx) */
+.fl-pair td[data-nowrap]{white-space:nowrap}
+.fl-pair{max-width:1040px}
+.fl-pair .fl-ad-sent p,.fl-pair-done p{margin:0 0 14px;color:#fff;line-height:1.85;font-size:16px}
+.fl-pair table{width:100%;border-collapse:collapse;background:#fff;color:#1C2432;border-radius:10px;overflow:hidden;font-size:14px}
+.fl-pair td{padding:9px 8px;border-bottom:1px solid #DCE3EB;font-variant-numeric:tabular-nums}
+.fl-pair small{display:block;margin-top:10px;color:var(--sl-mute);font-size:14px}
+.fl-pair-papers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.fl-pair .fl-pair-papers img{width:100%;max-height:none}
+.fl-pair-done img{display:block;width:100%;height:auto;border-radius:12px;border:1px solid var(--sl-line)}
+.fl-pair-done a{display:inline-block;padding-block:12px;color:var(--sv);text-decoration:underline;text-underline-offset:4px}

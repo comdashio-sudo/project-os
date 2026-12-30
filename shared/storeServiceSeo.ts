@@ -67,7 +67,19 @@ export const SERVICE_PAGE_SEO: Readonly<Record<string, SeoEntry>> = {
   ),
   "/services/video-ad": e(
     { ar: "فيديو إعلاني قصير لمنتجك من صور الجوال | DASHIO", en: "Short video ad from your phone photos | DASHIO", ur: "موبائل کی تصاویر سے مختصر ویڈیو اشتہار | DASHIO" },
-    { ar: "ترسل صور منتجك وسعره، وتستلم فيديو من 13 إلى 15 ثانية جاهزاً لـTikTok وInstagram وحالة واتساب، ومعه نص المنشور. شاهد عينتين، قبل وبعد.", en: "Send your product's photos and price and receive a 13 to 15 second video ready for TikTok, Instagram and WhatsApp, with its caption. See two samples.", ur: "پروڈکٹ کی تصاویر اور قیمت بھیجیں، اور TikTok، Instagram اور واٹس ایپ کے لیے 13 سے 15 سیکنڈ کی تیار ویڈیو لیں، پوسٹ کے متن کے ساتھ۔ دو نمونے دیکھیں۔" },
+    { ar: "ترسل صور منتجك وسعره، وتستلم فيديو من 13 إلى 15 ثانية جاهزاً لـTikTok وInstagram وحالة واتساب، ومعه نص المنشور. شاهد ثلاث عينات، قبل وبعد.", en: "Send your product's photos and price and receive a 13 to 15 second video ready for TikTok, Instagram and WhatsApp, with its caption. See three samples.", ur: "پروڈکٹ کی تصاویر اور قیمت بھیجیں، اور TikTok، Instagram اور واٹس ایپ کے لیے 13 سے 15 سیکنڈ کی تیار ویڈیو لیں، پوسٹ کے متن کے ساتھ۔ تین نمونے دیکھیں۔" },
+  ),
+  "/services/invoices-to-table": e(
+    { ar: "تحويل فواتير إلى Excel حتى 30 سطراً | DASHIO", en: "Invoices to Excel, up to 30 rows | DASHIO", ur: "انوائس سے Excel، 30 سطروں تک | DASHIO" },
+    { ar: "ترسل حتى 5 صفحات فواتير مطبوعة، صوراً أو مسحاً أو PDF، وتستلم جدول Excel كل صنف فيه بسطر ومجموعه مطابق للورقة. وما لا يُقرأ نسألك عنه.", en: "Send up to 5 pages of printed invoices, as photos, scans or PDF, and get an Excel table with a row for every item and totals matched to the paper.", ur: "چھپی ہوئی انوائس کے 5 صفحات تک بھیجیں، تصاویر، اسکین یا PDF، اور ایسا Excel جدول لیں جس میں ہر چیز کی سطر ہو اور مجموعہ کاغذ سے ملے۔" },
+  ),
+  "/services/sales-analysis": e(
+    { ar: "تحليل مبيعات من ملف Excel في صفحة واحدة | DASHIO", en: "Sales analysis of your Excel file, on one page | DASHIO", ur: "آپ کی Excel فائل سے فروخت کا تجزیہ، ایک صفحے پر | DASHIO" },
+    { ar: "ترسل ملف مبيعاتك، وتستلم صفحة تقول ما الأكثر مبيعاً وأين تخسر وماذا تفعل الآن، ومعها جدول الأرقام. شاهد مثالاً لمتجر مختلق قبل وبعد.", en: "Send your sales file and get one page that says what sells best, where you lose and what to do now, with the table of figures. See a made-up shop's example.", ur: "فروخت کی فائل بھیجیں اور ایک صفحہ لیں: کیا زیادہ بکتا ہے، کہاں نقصان ہے اور اب کیا کریں، اعداد کے جدول کے ساتھ۔ فرضی اسٹور کی مثال دیکھیں۔" },
+  ),
+  "/services/contractor-bill": e(
+    { ar: "تدقيق فاتورة أو مستخلص مقاول قبل الدفع | DASHIO", en: "Check a contractor's bill before you pay | DASHIO", ur: "ادائیگی سے پہلے ٹھیکیدار کے بل کی جانچ | DASHIO" },
+    { ar: "ترسل فاتورة المقاول وجدول أسعار العقد وما يثبت الإنجاز، وتستلم قائمة بكل بند فيه زيادة وقيمتها وماذا تطلب منه. حتى 30 بنداً.", en: "Send the contractor's bill, the contract's rates and the proof of progress, and get every overcharged item, its value in riyals and what to ask for. Up to 30 items.", ur: "ٹھیکیدار کا بل، معاہدے کے نرخ اور پیش رفت کا ثبوت بھیجیں، اور ہر زائد مد، ریال میں رقم اور کیا مانگنا ہے جانیں۔ 30 مدوں تک۔" },
   ),
   "/services/product-pictures": e(
     { ar: "صور منتجات للمتجر وInstagram من صورة جوالك | DASHIO", en: "Product pictures from your phone photo | DASHIO", ur: "موبائل کی تصویر سے پروڈکٹ کی تصاویر | DASHIO" },
