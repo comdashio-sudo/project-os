@@ -8,6 +8,8 @@
 // check passed and the owner's yes to its price.
 // 2026-12-28 («أوافق على اعتماد الأسعار التسعة»): the small services of the launch (OFFER_SERVICES): the 30-row table, the sales analysis and the 30-item claim check. The two
 // ready files (SALES_FILE, REPORT_FILE) open here once they have opened in real Excel.
-export const FLAT_OPEN: readonly string[] = ["AI_ADS", "PRODUCT_PICTURES", "AI_SUPPORT", "AI_APPS", "SMALL_TABLE", "SALES_ANSWER", "SMALL_CLAIM"];
-/** Priced but held back inside an open service: the ad on a ready design, until one design can be refilled from a single photo and has been timed (2026-12-30). */
-export const FLAT_HELD: readonly string[] = ["AD_TEMPLATE"];
+// 2026-12-30: MADE_FOR_YOU, a video of up to a minute and a presentation of 5 to 7 slides to the buyer's own request (owner: «نزل وانشر اعلان ليصلنا عمل»). CV_WRITING and
+// LINKEDIN_PACK are built and wait here for his word on their price rows.
+export const FLAT_OPEN: readonly string[] = ["AI_ADS", "PRODUCT_PICTURES", "AI_SUPPORT", "AI_APPS", "SMALL_TABLE", "SALES_ANSWER", "SMALL_CLAIM", "MADE_FOR_YOU"];
+/** Priced but held back inside an open service: the ad on a ready design, until one design can be refilled from a single photo and has been timed; the CV in two languages, until its price is written again (2026-12-30). */
+export const FLAT_HELD: readonly string[] = ["AD_TEMPLATE", "CV_TWO_LANGUAGES"];

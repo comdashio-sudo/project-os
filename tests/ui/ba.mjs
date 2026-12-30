@@ -5,7 +5,7 @@ const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_C
 for (const [w, h, mobile] of [[360, 780, true], [1440, 900, false]]) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, isMobile: mobile, hasTouch: mobile, deviceScaleFactor: mobile ? 1.5 : 1, locale: "ar-SA", reducedMotion: "reduce" });
   const page = await ctx.newPage();
-  for (const [n, p] of [["home", "/products"], ["services", "/services"], ["video", "/services/video-ad"], ["pictures", "/services/product-pictures"], ["table", "/services/invoices-to-table"], ["sales", "/services/sales-analysis"], ["claim", "/services/contractor-bill"], ["cost", "/services/cost"], ["data", "/services/data"], ["dash", "/services/dashboards"], ["docs", "/services/documents-to-excel"]]) try {
+  for (const [n, p] of [["home", "/products"], ["services", "/services"], ["made", "/services/made-for-you"], ["ai", "/services/ai"]]) try {
     await page.goto(`${process.env.BASE_URL}${p}`, { waitUntil: "domcontentloaded" }); await page.waitForLoadState("networkidle").catch(() => {}); await page.waitForTimeout(600);
     await page.screenshot({ path: path.join(OUT, `u-${n}-top-${w}.png`) });
     await page.addStyleTag({ content: ".sl-top,.sl-mbar{position:static!important}" }); await page.locator("img").evaluateAll(all => all.forEach(i => { i.loading = "eager"; })); await page.waitForTimeout(700);
