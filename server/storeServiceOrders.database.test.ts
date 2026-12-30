@@ -154,7 +154,7 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("a service or
     await db!.execute(sql`DELETE FROM store_service_orders WHERE sku IN ('PRODUCT_PICTURE_ONE', 'PRODUCT_PICTURES_FOUR', 'CLAIM_REVIEW', 'SHOP_ASSISTANT', 'SHOP_ASSISTANT_URGENT', 'BOOKING_APP')`);
   });
 
-  it("drizzle/0094: the five launch offers he approved are on their rows (the other four are held apart), VAT included, and no service's own price changed; a launch half set is refused", async () => {
+  it("drizzle/0094: the five launch offers he approved and the company profile are on their rows (the other four are held apart), VAT included, and no service's own price changed; a launch half set is refused", async () => {
     const rows = (((await (await getDb())!.execute(sql`SELECT sku, amount_halalas, launch_total_halalas, launch_seats FROM store_prices WHERE launch_total_halalas IS NOT NULL
       AND sort_order < 9000 ORDER BY sku`)) as unknown as { rows: { sku: string; amount_halalas: number; launch_total_halalas: number; launch_seats: number }[] }).rows);
     expect(rows.map(row => [row.sku, row.amount_halalas, row.launch_total_halalas, row.launch_seats])).toEqual([
@@ -166,6 +166,12 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("a service or
       const net = rows.find(row => row.sku === sku)!.amount_halalas;
       expect([sku, net + Math.round(net * 0.15)]).toEqual([sku, after]);
     }
+    // the company profile (owner, 2026-12-28): 344 with the VAT, exactly, at one speed, no launch price; the CV rows are not added
+    const profile = await create("admin", { sku: "COMPANY_PROFILE" });
+    expect([profile.netHalalas, profile.vatHalalas, profile.totalHalalas, profile.launch]).toEqual([29913, 4487, 34400, false]);
+    expect(await code(create("admin", { sku: "COMPANY_PROFILE", speed: "urgent" }))).toBe("PROJECT_OS_SERVICE_NO_URGENT");
+    expect(await one<{ n: number }>(sql`SELECT count(*)::int AS n FROM store_prices WHERE sku IN ('CV_ONE_LANGUAGE', 'CV_TWO_LANGUAGES')`)).toEqual({ n: 0 });
+    await (await getDb())!.execute(sql`DELETE FROM store_service_orders WHERE sku = 'COMPANY_PROFILE'`);
     expect(await code((await getDb())!.execute(sql`UPDATE store_prices SET launch_seats = NULL WHERE sku = ${LAUNCHED}`))).not.toBe("no error");
     expect(await code((await getDb())!.execute(sql`UPDATE store_prices SET launch_total_halalas = 0 WHERE sku = ${LAUNCHED}`))).not.toBe("no error");
   });
