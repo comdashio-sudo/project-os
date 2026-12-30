@@ -16,7 +16,7 @@ import { ASSISTANT_PATH, FIRST, INSTEAD, NEEDS, NEW_TALK, aim, describe, freeSam
 import { ASSISTANT_OPEN } from "@shared/assistantSwitch";
 import { FREE_SAMPLE, FREE_SAMPLE_TERMS, isFreeSample } from "@shared/freeSample";
 import { salesLine, type SalesLine } from "@shared/salesCatalog";
-import { flatsOf, SERVICE_SPEEDS, serviceById, type ServiceSpeed } from "@shared/storeServices";
+import { flatsNow, SERVICE_SPEEDS, serviceById, type ServiceSpeed } from "@shared/storeServices";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
 import Services, { Frame } from "./Services";
@@ -250,7 +250,7 @@ function Result({ line, rows, job, sample, ordering, onOrder, onInstead }: { job
       <h2>{line.name[language]}</h2>
       {/* a service under its final check: its price and days are written to them, as in its mail and after sending */}
       {service && !line.checking ? <><div className="sv-speeds" data-price="">{SERVICE_SPEEDS.map(speed => <span key={speed} data-speed={speed}><SpeedFigures service={service} speed={speed} rows={rows} /></span>)}</div><p className="sl-fine">{t.clock}{job ? ` ${t.under(service.name[language])}` : null}</p></> : null}
-      {line.kind === "ai" && line.state === "order" ? <div className="sv-speeds" data-price="">{flatsOf(line.id).map(flat => <FlatBox key={flat.id} service={flat} label={flat.kind[language]} />)}</div> : null}
+      {line.kind === "ai" && line.state === "order" ? <div className="sv-speeds" data-price="">{flatsNow(line.id, rows).map(flat => <FlatBox key={flat.id} service={flat} label={flat.kind[language]} />)}</div> : null}
       {line.checking ? <p data-under-check="">{checks.checkLine}</p> : null}
       {line.state === "quote" ? <p><b>{t.quote}</b> {line.because?.[language]}</p> : null}
       {line.state === "soon" ? <p>{t.soon} {line.because ? <><b>{t.waits}</b> {line.because[language]}</> : null}</p> : null}

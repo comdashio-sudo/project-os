@@ -156,7 +156,7 @@ describe("what opened on 2026-12-26", () => {
     expect(reached).toMatchObject({ target: CLOSING, over: [] });
     const line = salesLine("service", "SMALL_AUTOMATION", [], "BRANCH_CLOSING")!, wide = salesLine("service", "SMALL_AUTOMATION")!;
     expect(line).toMatchObject({ id: "SMALL_AUTOMATION", path: "/services/branch-closing", sample: "/services/branch-closing", prices: wide.prices, checking: false });
-    expect(line.name.ar).toBe("إغلاق الفروع في تقرير واحد");
+    expect(line.name.ar).toBe("مبيعات كل فروعك في تقرير واحد كل ليلة");
     expect(line.gets).not.toEqual(wide.gets);
     expect(sameTarget(CLOSING, { kind: "service", id: "SMALL_AUTOMATION" })).toBe(false);
   });

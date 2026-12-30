@@ -6,4 +6,8 @@
 // 2026-12-27, the evening: product pictures, after three blind assessments out of three and the owner's yes to 79 for one product and 249 for four, VAT included.
 // The same evening: the assistant for a customer's shop (AI_SUPPORT) and the booking app or small website (AI_APPS; closed it goes back to a written quote), each after an independent
 // check passed and the owner's yes to its price.
-export const FLAT_OPEN: readonly string[] = ["AI_ADS", "PRODUCT_PICTURES", "AI_SUPPORT", "AI_APPS"];
+// 2026-12-28 («أوافق على اعتماد الأسعار التسعة»): the small services of the launch (OFFER_SERVICES): the 30-row table, the sales analysis and the 30-item claim check. The two
+// ready files (SALES_FILE, REPORT_FILE) open here once they have opened in real Excel.
+export const FLAT_OPEN: readonly string[] = ["AI_ADS", "PRODUCT_PICTURES", "AI_SUPPORT", "AI_APPS", "SMALL_TABLE", "SALES_ANSWER", "SMALL_CLAIM"];
+/** Priced but held back inside an open service: the ad on a ready design, until one design can be refilled from a single photo and has been timed (2026-12-30). */
+export const FLAT_HELD: readonly string[] = ["AD_TEMPLATE"];
