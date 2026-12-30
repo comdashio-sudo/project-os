@@ -218,11 +218,11 @@ export const urgentDays = (days: number) => (days <= 3 ? 1 : Math.ceil(days / 2)
 export const speedHalalas = (service: StoreService, speed: ServiceSpeed, rows: readonly PriceRow[] = []) => { const halalas = serviceHalalas(service, rows); return speed === "urgent" ? urgentHalalas(halalas) : halalas; };
 export const speedDays = (service: Pick<StoreService, "days">, speed: ServiceSpeed) => (speed === "urgent" ? urgentDays(service.days) : service.days);
 
-/** «يومان», «3 أيام», «10 أيام»: a number of working days in the reader's language. */
+/** «يوما عمل (2)», «3 أيام عمل»: working days in the reader's language. The digit stands beside the dual, because readers (people and AI) took «يوما عمل» for one day. */
 export function workingDays(days: number, language: CatalogLanguage): string {
   if (language === "en") return `${days} working ${days === 1 ? "day" : "days"}`;
   if (language === "ur") return `${days} کاروباری دن`;
-  return days === 1 ? "يوم عمل واحد" : days === 2 ? "يوما عمل" : days <= 10 ? `${days} أيام عمل` : `${days} يوم عمل`;
+  return days === 1 ? "يوم عمل واحد" : days === 2 ? "يوما عمل (2)" : days <= 10 ? `${days} أيام عمل` : `${days} يوم عمل`;
 }
 /** When a service at one price arrives: its working days, or for one delivered in batches, when the first arrives. */
 export function flatDays(service: Pick<FlatService, "days" | "batches">, language: CatalogLanguage): string {
