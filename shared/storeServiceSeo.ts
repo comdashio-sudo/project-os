@@ -72,8 +72,8 @@ export const SERVICE_PAGE_SEO: Readonly<Record<string, SeoEntry>> = {
     { ar: "فيديو حتى دقيقة، رسوم وكلام يتحركان بألوانك، بموسيقى وبلا تعليق صوتي. 99 ريالاً لأول 10 طلبات مدفوعة، ثم 199. شاهد ثلاثة نماذج.", en: "Up to a minute of moving drawings and words in your colours, with music and no voice-over. 99 SAR for the first 10 paid orders, then 199.", ur: "ایک منٹ تک حرکت کرتی ڈرائنگ اور الفاظ، آپ کے رنگوں میں، موسیقی کے ساتھ۔ پہلے 10 ادا شدہ آرڈرز کے لیے 99 ریال، پھر 199۔" },
   ),
   "/services/made-for-you": e(
-    { ar: "تصميم عرض بوربوينت من 5 إلى 7 شرائح | DASHIO", en: "PowerPoint presentation design, 5 to 7 slides | DASHIO", ur: "PowerPoint پریزنٹیشن ڈیزائن، 5 سے 7 سلائیڈز | DASHIO" },
-    { ar: "ترسل محتواك أو نقاطك، وتستلم ملف PowerPoint تعدّله بنفسك ونسخة PDF. 49 ريالاً لأول 10 طلبات مدفوعة، ثم 79. شاهد ثلاثة نماذج.", en: "Send your content or your points, and get a PowerPoint file you can edit, and a PDF. 49 SAR for the first 10 paid orders, then 79. See three samples.", ur: "اپنا مواد یا نکات بھیجیں، اور قابلِ ترمیم PowerPoint فائل اور PDF لیں۔ پہلے 10 ادا شدہ آرڈرز کے لیے 49 ریال، پھر 79۔" },
+    { ar: "تصميم عرض بوربوينت أو فيديو حسب طلبك | DASHIO", en: "PowerPoint slides or a video, made to order | DASHIO", ur: "فرمائش پر پریزنٹیشن یا ویڈیو | DASHIO" },
+    { ar: "عرض من 5 إلى 7 شرائح تعدّله بنفسك: 49 ريالاً لأول 10 طلبات مدفوعة ثم 79. فيديو حتى دقيقة: 99 ثم 199.", en: "5 to 7 slides you can edit: 49 SAR for the first 10 paid orders, then 79. A video of up to a minute: 99, then 199.", ur: "5 سے 7 قابلِ ترمیم سلائیڈز: پہلے 10 ادا شدہ آرڈرز کے لیے 49 ریال، پھر 79۔ ایک منٹ تک کی ویڈیو: 99، پھر 199۔" },
   ),
   "/services/menu": e(
     { ar: "تصميم منيو مطعم أو كافيه بـ99 ريالاً، جاهز للطباعة | DASHIO", en: "Restaurant or café menu design for 99 SAR | DASHIO", ur: "ریستوران یا کیفے کا مینو ڈیزائن 99 ریال میں | DASHIO" },
