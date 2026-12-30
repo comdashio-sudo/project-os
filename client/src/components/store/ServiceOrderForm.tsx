@@ -103,7 +103,7 @@ export function ServiceOrderForm({ sample = false, service, onService, speed, on
         {checking ? <p className="sl-fine" data-under-check="">{words.checkLine}</p> : null}
         {priced?.id.startsWith("DOCS_TO_EXCEL") ? <p className="sl-fine" data-quote-instead="">{t.docs}</p> : null}
         {own ? <p className="sl-fine" data-flat-note="">{own.note}</p> : null}
-        <Field label={free ? t.sampleNeed : own?.need ?? t.need} hint={own?.needHint} optional>{props => <TextArea {...props} maxLength={500} rows={2} value={need} onChange={event => setNeed(event.target.value)} />}</Field>
+        <Field label={free ? t.sampleNeed : own?.need ?? t.need} hint={own?.needHint} optional>{props => <TextArea {...props} maxLength={own?.needMax ?? 500} rows={own?.needMax ? 4 : 2} value={need} onChange={event => setNeed(event.target.value)} />}</Field>
         {/* for bots only: hidden from people and from screen readers, never focused */}
         <div aria-hidden="true" className="sl-lead-trap"><input tabIndex={-1} autoComplete="off" name="website" value={website} onChange={event => setWebsite(event.target.value)} /></div>
         {failure ? <p role="alert" className="sl-lead-error" data-order="failed">{failure}</p> : null}
