@@ -204,9 +204,9 @@ describe("the store's front", () => {
     for (const count of Array.from(container.querySelectorAll(".sp-path-count"))) expect(count.textContent).toMatch(/مفتوح|أداة|خدمة|موظف/);
   });
 
-  it("the free CV is the first link of the first screen, a plain link to a page of its own (owner, 2026-12-27)", () => {
+  it("the free CV is the first link after the three lead offers, a plain link to a page of its own (owner, 2026-12-27; the offers lead since 2026-12-30)", () => {
     const { container } = render(<Products />);
-    const first = container.querySelector('[data-section="hero"] a'); expect(first?.getAttribute("href")).toBe("/free/cv"); expect(first?.textContent).toContain("مجاناً");
+    const first = container.querySelectorAll('[data-section="hero"] a')[3]; expect(first?.getAttribute("href")).toBe("/free/cv"); expect(first?.textContent).toContain("مجاناً");
   });
 
   it("the bottom bar orders a service, and the free template and the lead form stay", () => {

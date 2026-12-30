@@ -35,7 +35,7 @@ describe("the price stands right under the title of every page a service is orde
     expect(top.querySelector('[data-speed="normal"] b')?.textContent).toContain(total);
     expect(top.querySelectorAll(".sv-speeds em")).toHaveLength(2);
     expect(top.textContent).toMatch(/من وصول دفعك وملفاتك/);
-    expect(container.querySelector("[data-order-how]")?.textContent).toContain("بالبريد خلال يوم عمل");
+    expect(container.querySelector("[data-order-how]")?.textContent).toContain("نرد على طلبك خلال يوم عمل");
   });
   it("planning, all under its final check: on a written quote, with no price and no days", () => {
     state.group = "planning";

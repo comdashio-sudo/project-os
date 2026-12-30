@@ -88,7 +88,7 @@ export function ServiceOrderForm({ sample = false, service, onService, speed, on
       <p className="sl-lead-line">{free ? t.sampleLine : soon ? t.soonLine : own?.formLine ?? t.line}</p>
       {soon || free ? null : <div className="sv-direct" data-contact="direct">
         <b>{t.direct(sendWord(only ?? flat?.of, language))}</b>
-        <div><a href={STORE_CONTACT.url} target="_blank" rel="noopener noreferrer" data-cta="direct-tiktok">TikTok <bdi>{STORE_CONTACT.inText}</bdi></a><a href={STORE_INSTAGRAM.url} target="_blank" rel="noopener noreferrer" data-cta="direct-instagram">Instagram <bdi>{STORE_INSTAGRAM.inText}</bdi></a></div>
+        <div><a href={STORE_CONTACT.url} target="_blank" rel="noopener noreferrer" data-cta="direct-tiktok">{STORE_CONTACT.name} <bdi>{STORE_CONTACT.inText}</bdi></a><a href={STORE_INSTAGRAM.url} target="_blank" rel="noopener noreferrer" data-cta="direct-instagram">{STORE_INSTAGRAM.name} <bdi>{STORE_INSTAGRAM.inText}</bdi></a></div>
       </div>}
       <form ref={fields} noValidate onSubmit={submit} className="sl-lead-fields">
         <Field label={t.name} required error={errors.name ? t[errors.name] : undefined}>{props => <TextInput {...props} autoComplete="name" maxLength={80} value={name} onChange={event => setName(event.target.value)} />}</Field>
