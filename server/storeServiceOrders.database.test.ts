@@ -124,17 +124,17 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("a service or
   it("a one-price service (FLAT_PRICES) has no urgent speed, and its order totals exactly the approved figure: 79 is 68.70 + 10.30, not 79.01", async () => {
     expect(await code(create("admin", { sku: "VIDEO_AD_ONE", speed: "urgent" }))).toBe("PROJECT_OS_SERVICE_NO_URGENT");
     expect(await code(create("admin", { sku: "VIDEO_AD_THREE", speed: "urgent" }))).toBe("PROJECT_OS_SERVICE_NO_URGENT");
-    // FLAT_PRICES says 79 with VAT for the CV in one language; its row (drizzle/0094) is at 49, so this test sets it at flatBefore(79) for a while, then puts it back
+    // three pictures of one product, without its launch price (drizzle/0094) for a while: its row is flatBefore(79); the row is put back at the end
     const db = await getDb();
-    await db!.execute(sql`UPDATE store_prices SET amount_halalas = 6870 WHERE sku = 'CV_ONE_LANGUAGE'`);
-    const cv = await create("admin", { sku: "CV_ONE_LANGUAGE" });
-    expect([cv.netHalalas, cv.vatHalalas, cv.totalHalalas]).toEqual([6870, 1030, 7900]);
+    await db!.execute(sql`UPDATE store_prices SET launch_total_halalas = NULL, launch_seats = NULL WHERE sku = 'PRODUCT_PICTURE_ONE'`);
+    const one = await create("admin", { sku: "PRODUCT_PICTURE_ONE" });
+    expect([one.netHalalas, one.vatHalalas, one.totalHalalas]).toEqual([6870, 1030, 7900]);
     // a price the owner changes in the admin is not the approved figure, and its VAT is rounded from the net as everywhere else
-    await db!.execute(sql`UPDATE store_prices SET amount_halalas = 7000 WHERE sku = 'CV_ONE_LANGUAGE'`);
-    const changed = await create("admin", { sku: "CV_ONE_LANGUAGE" });
+    await db!.execute(sql`UPDATE store_prices SET amount_halalas = 7000 WHERE sku = 'PRODUCT_PICTURE_ONE'`);
+    const changed = await create("admin", { sku: "PRODUCT_PICTURE_ONE" });
     expect([changed.netHalalas, changed.vatHalalas, changed.totalHalalas]).toEqual([7000, 1050, 8050]);
-    await db!.execute(sql`DELETE FROM store_service_orders WHERE sku = 'CV_ONE_LANGUAGE'`);
-    await db!.execute(sql`UPDATE store_prices SET amount_halalas = 4261 WHERE sku = 'CV_ONE_LANGUAGE'`);
+    await db!.execute(sql`DELETE FROM store_service_orders WHERE sku = 'PRODUCT_PICTURE_ONE'`);
+    await db!.execute(sql`UPDATE store_prices SET amount_halalas = 6870, launch_total_halalas = 3900, launch_seats = 50 WHERE sku = 'PRODUCT_PICTURE_ONE'`);
   });
 
   it("drizzle/0092: product pictures cost 79 and 249 with VAT at one speed, and the claim review 599 before VAT (owner, 2026-12-27 «اكمل وطور موافق»)", async () => {
