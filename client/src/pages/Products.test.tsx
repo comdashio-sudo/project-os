@@ -190,7 +190,7 @@ describe("the store's front", () => {
     const services = container.querySelector('.sf-now-part[data-path="done"]') as HTMLElement;
     for (const card of Array.from(services.querySelectorAll(".sf-card"))) {
       expect(card.querySelector("img")?.getAttribute("loading")).toBe("lazy");
-      expect(card.querySelector(".sf-days")?.textContent).toMatch(/عمل/);
+      expect(card.querySelector(".sf-days")?.textContent).toMatch(/عمل|24 ساعة/);
     }
     // the video ad's price is the total itself: 99 with VAT, never VAT added on it
     expect(services.querySelector('[data-item="AI_ADS"] .sf-price b')?.textContent).toMatch(/79\D*ريال/);

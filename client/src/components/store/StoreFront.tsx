@@ -28,7 +28,7 @@ import "./storeFront.css";
 type W = { ar: string; en: string; ur?: string };
 type Kind = "tool" | "agent" | "platform" | "service" | "ai";
 /** One thing a buyer can reach from the front: a tool, a digital employee, a company platform or a done-for-you service. */
-export type FrontItem = { id: string; kind: Kind; path: StorePath; name: W; line: W | null; href: (language: Language) => string; state: OfferState | AiState | "check"; halalas?: number; /** The total with VAT where the approved price is the total itself (FLAT_SERVICES). */ total?: number; days?: number; batches?: true; skus?: readonly string[] };
+export type FrontItem = { id: string; kind: Kind; path: StorePath; name: W; line: W | null; href: (language: Language) => string; state: OfferState | AiState | "check"; halalas?: number; /** The total with VAT where the approved price is the total itself (FLAT_SERVICES). */ total?: number; days?: number; batches?: true; hours?: number; skus?: readonly string[] };
 
 /** A text in the page's language. An Urdu page with no Urdu line reads the English one: an Urdu reader reads Arabic letters, not Arabic (live check, 2026-12-26). */
 /** A text in the page's language. An Urdu page reads the line's own Urdu, else the store's Urdu dictionary (the same lookup as say(), storeMarketing.ts), and
@@ -49,7 +49,7 @@ export function frontItems(rows: readonly LaunchRow[] = []): FrontItem[] {
   const services = STORE_SERVICES.map((service): FrontItem => ({ id: service.id, kind: "service", path: "done", name: service.name, line: null, href: () => servicePath(service), ...(underCheck(service.id) ? { state: "check" as const } : { state: "request" as const, halalas: service.halalas, days: service.days }) })); // under its final check: its state only, no price and no days
   const ai = [...AI_SERVICES, ...OFFER_SERVICES.filter(service => service.state === "open")].map((service): FrontItem => {
     const flat = flatsNow(service.id, rows).map(item => ({ ...item, totalHalalas: totalNow(item, rows) })).sort((a, b) => a.totalHalalas - b.totalHalalas)[0];
-    return { id: service.id, kind: "ai", path: "done", name: flat?.batches ? flat.name : service.name /* the least total beside what it buys: 319 is four videos, no designs */, line: null, href: () => (flat ? SAMPLE_PATHS[service.id] : undefined) ?? aiServicePath(service), state: service.state, ...(flat ? { halalas: flatBefore(flat), total: flat.totalHalalas, days: flat.days, ...(flat.batches ? { batches: true as const } : {}) } : {}) };
+    return { id: service.id, kind: "ai", path: "done", name: flat?.batches ? flat.name : service.name /* the least total beside what it buys: 319 is four videos, no designs */, line: null, href: () => (flat ? SAMPLE_PATHS[service.id] : undefined) ?? aiServicePath(service), state: service.state, ...(flat ? { halalas: flatBefore(flat), total: flat.totalHalalas, days: flat.days, ...(flat.batches ? { batches: true as const } : {}), ...(flat.hours ? { hours: flat.hours } : {}) } : {}) };
   });
   return [...offers, ...services, ...ai];
 }
@@ -476,7 +476,7 @@ export function NowStrip({ items, rows }: { items: readonly FrontItem[]; rows: r
           <li key={item.id} className="sf-card" data-path="done" data-item={item.id}>
             <span className="sf-thumb"><img src={entry.picture(language)} alt={entry.illustrative ? t.illustrative : t.sampleOf(word(item.name, language))} width={entry.size[0]} height={entry.size[1]} loading="lazy" decoding="async" />{entry.illustrative ? <em className="sf-thumb-note">{t.illustrative}</em> : null}</span>
             <b>{word(item.name, language)}</b>
-            <span className="sf-card-price">{item.halalas ? <Price halalas={item.halalas} total={item.total} language={language} /> : null}{item.days ? <span className="sf-days">{flatDays({ days: item.days, batches: item.batches }, language)}</span> : null}</span>
+            <span className="sf-card-price">{item.halalas ? <Price halalas={item.halalas} total={item.total} language={language} /> : null}{item.days ? <span className="sf-days">{flatDays({ days: item.days, batches: item.batches, hours: item.hours }, language)}</span> : null}</span>
             <Link href={item.href(language)} className="sl-btn sl-btn-main sf-card-go" data-cta={`now-${item.id}`}>{stepOf(item, language).label}</Link>
           </li>
         ))}</ul>

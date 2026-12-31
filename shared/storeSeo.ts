@@ -254,5 +254,5 @@ export function offerSeo(input: { id: string; name: Words; outcome: Words; state
 /** The day each page's words or pictures last really changed, for the sitemap's lastmod (coordinator, 2026-12-31). Write the day with the change itself; a page that is not here
  *  says no date, which is better than the day of a build that changed nothing on it. */
 export const PAGE_CHANGED: Readonly<Record<string, string>> = Object.fromEntries(["/", "/services", "/services/cv", "/services/month-content", "/services/video-ad", "/services/shop-website", "/services/month-plan", "/services/invitations", "/services/motion-video", "/services/made-for-you", "/services/menu", "/services/company-profile",
-  "/services/product-pictures", "/services/ai-agent", "/services/presentations", "/services/ai-reading", "/free/vat-invoice-check", "/free/cv"].map(path => [path, "2026-12-31"]));
+  "/services/product-pictures", "/services/ai-agent", "/services/presentations", "/services/ai-reading", "/free/vat-invoice-check", "/free/cv"].map(path => [path, path === "/services/cv" ? "2027-01-01" : "2026-12-31"]));
 export const pageUrl = (path: string, language: SeoLanguage) => `${SITE_ORIGIN}${path}${language === "ar" ? "" : `?lang=${language}`}`;
