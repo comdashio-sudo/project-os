@@ -44,7 +44,7 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
     for (const part of [".sv-top", "#order"]) expect(container.querySelector(part)?.textContent, part).not.toMatch(/129|ثم \D*79|لأول/);
     fireEvent.click(container.querySelector('[data-cta="order-this"]')!);
     const chosen = form(container).querySelector(".sv-chosen")?.textContent ?? "";
-    for (const part of ["سيرة ذاتية بلغة واحدة", "49", "شامل الضريبة", "يوما عمل", "المدة من وصول دفعك وإجاباتك"]) expect(chosen).toContain(part);
+    for (const part of ["سيرة ذاتية بلغة واحدة", "49", "شامل الضريبة", "يومان من أيام العمل", "المدة من وصول دفعك وإجاباتك"]) expect(chosen).toContain(part);
     expect(chosen).not.toMatch(/\d\.\d|قبل الضريبة|عادي|مستعجل/);
     expect(form(container).querySelector('input[type="radio"], input[type="file"]')).toBeNull();
     expect(form(container).textContent).toContain("لا ترسل رقم الهوية");
@@ -70,7 +70,7 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
     const terms = plain(container.querySelector('[data-section="limits"]')?.textContent);
     expect(terms).toContain("بإرسال الطلب توافق على النطاق والسعر"); expect(terms).not.toContain("بعد أن نتفق كتابةً");
     const deal = plain(form(container).querySelector("[data-deal]")?.textContent);
-    for (const part of ["تستلم", "نسختين", "الموعد", "يوما عمل", "الدفع", "49 ريال", "بتحويل بنكي", "ولا تدفع شيئاً قبلها"]) expect(deal).toContain(part);
+    for (const part of ["تستلم", "نسختين", "الموعد", "يومان من أيام العمل", "الدفع", "49 ريال", "بتحويل بنكي", "ولا تدفع شيئاً قبلها"]) expect(deal).toContain(part);
     expect(form(container).querySelector("[data-agree]")?.textContent).toMatch(/توافق على هذا النطاق والسعر.*فلا شيء عليك/); expect(container.textContent).not.toMatch(/آيبان|IBAN/);
     cleanup(); state.at = "/services/video-ad"; const video = render(<ServiceVideoAd />).container;
     fireEvent.click(video.querySelectorAll('[data-cta="order-this"]')[0]); expect(plain(form(video).querySelector("[data-deal]")?.textContent)).toMatch(/سعر 79 ريال لأول فيديو لمحلك، والفيديو التالي 99 ريال/);
@@ -265,6 +265,7 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
       expect(sample.querySelectorAll("figure img")).toHaveLength(2);
     }
     for (const part of ["لا نخترع عرضاً ولا خصماً", "هذا السعر لا يشمل فيديو جاهزاً", "لم ينفّذ محل حقيقي خطة منها بعد", "ولا نعد بمشاهدات ولا طلبات"]) expect(container.querySelector("[data-honest]")?.textContent).toContain(part);
+    expect(container.textContent).toContain("و«إجاباتك كاملة» تعني هذه الثلاثة، ومن يظهر في التصوير."); expect(container.textContent).not.toContain("يوما عمل");
     expect(container.querySelector("#sample")?.textContent).toContain("وليسا شغل عملاء"); expect(plain(container.querySelector("[data-aside]")?.textContent)).toContain("319");
     const order = within(form(container)); expect(plain(form(container).textContent)).toMatch(/12 منشوراً.*تحويل بنكي/);
     fireEvent.change(order.getByLabelText(/^الاسم/), { target: { value: "أحمد" } });

@@ -7,6 +7,12 @@
 
 > لا تعني نتيجة بناء أخضر أو ظهور واجهة قبولًا نهائيًا. لا توجد حالة `COMPLETE` أو `GO` في هذا الملف؛ يلزم قبل أي حكم قبول نهائي جولات أدوار يدوية كاملة بحسابات حقيقية، بلا SQL مباشر أو لوحة تحكم قاعدة بيانات.
 
+## Store: two price rows (0097), the assistant's first offers, and wording fixes (2026-12-31; release thread) — `WRITTEN`
+
+- 0097 adds two store_prices rows, insert-only: SHOP_SITE_ONE (399 with VAT for the first 10 paid orders, then 599) and MONTH_PLAN_ONE (49 with VAT). Owner's «أضف السعرين» 2026-12-31 07:41Z (cmsg_01RjXmNNVfQcsj5T9q8jk2UgQsttV1pWC9bB5Y6YtCWyw9), answering the question that named the live database and both rows; undo in dashio/payments/0097-undo.sql (payment thread, `feat/store-two-rows-0097`).
+- The store's assistant offers a video, slides and a CV first (sales thread, `fix/assistant-front-services`).
+- «يومان من أيام العمل» everywhere, the month plan's complete-answers line, the real-estate chart drawn from its own sample study, 15 sample workbooks with saved results, and the late-row-in-red line on the repeated-work page (services thread, `fix/automation-red-rows`).
+
 ## Store: the Instagram link reads @dashio.sa (2026-12-31; release thread) — `WRITTEN`
 
 - The connected Instagram account (vidIQ, same account id) is now named dashio.sa; every store page linked the old @dashio0o. One constant (`client/src/components/store/contact.ts`) and its test now say @dashio.sa and https://www.instagram.com/dashio.sa. No other place in the code named the old handle.
@@ -106,6 +112,7 @@
 - التحقق: `ServiceOrderForm.mail.test.tsx` (3 لغات) و`StorePolicies.test.tsx`، واختبارا الترتيب.
 
 ## جدول تقييمات السيرة المجانية (وافق المالك 2026-12-28 «نعم، أضف الجدول») — `WRITTEN`
+- **الترحيلة `0097_store_site_and_month_plan.sql`:** صفا سعرين بموافقة المالك («أضف السعرين»، 2026-12-31): موقع من صفحة واحدة لمحلك 399 لأول 10 طلبات مدفوعة ثم 599، وخطة شهر لتيك توك محلك (12 منشوراً) 49 سعراً ثابتاً، كلاهما شامل الضريبة. لا يتغير صف قائم، وصفحتاهما تفتحان من قوائم المتجر.
 - **الترحيلة `0096_store_three_ai_rows.sql`:** ثلاثة صفوف أسعار لخدمات ذكاء اصطناعي بموافقة المالك («نعم، أضف الثلاثة»، 2026-12-30): وكيل ردود المحل 199 لأول 10 طلبات مدفوعة ثم 349، وعرض PowerPoint من ملفات العميل 344، وإصلاح موقع العميل ليقرأه الذكاء صحيحاً 199 لأول 10 ثم 349، كلها شاملة الضريبة. لا يتغير صف قائم، وصفحاتها تفتح من قوائم المتجر.
 - **الترحيلة `0095_store_six_more_rows.sql`:** عمود `launch_only` في `store_prices` (خدمة تُباع بسعر الإطلاق وحده وتُغلق بعد أماكنها المدفوعة) وستة صفوف: فيديو حتى دقيقة 99 ثم 199، عرض 5 إلى 7 شرائح 49 ثم 79، منيو 99، بروشور 149، ثلاثة منشورات 79، فيديو فخم 9 لأول 20 ثم يُغلق (موافقة المالك «نعم، أضف الستة»).
 - **الترحيلة `0094_store_launch_offers.sql`:** عروض الإطلاق الخمسة التي وافق عليها المالك («نعم اضف العروض»، 2026-12-30): عمودان في `store_prices` (`launch_total_halalas` المبلغ شامل الضريبة، `launch_seats` عدد الطلبات المدفوعة) وعمود `launch` في `store_service_orders`. الطلب بالسرعة العادية يأخذ سعر الإطلاق ما دامت الطلبات المدفوعة به أقل من العدد، والمسترد يعيد مقعده، ثم يعود سعر الصف نفسه وحده. لا يتغير أي مبلغ قائم. إعلان مخصص 79 ثم 99، ثلاث صور لمنتج 39 ثم 79، فواتير إلى إكسل حتى 30 سطراً 49 ثم 99، تحليل ملف المبيعات 199 ثم 481.85، تدقيق فاتورة مقاول حتى 30 بنداً 149 ثم 299. `storefront` يعيد `launch` لكل صنف. وفيها أيضاً صف الملف التعريفي للشركات 344 شاملة الضريبة بلا سعر إطلاق (موافقة المالك 2026-12-28)، وصفحته تفتح من `FLAT_OPEN` لا من هنا. وصف السيرة بلغة واحدة 49 شاملة الضريبة سعراً ثابتاً (موافقة المالك 2026-12-30). وصفوف باقات «محتوى شهر لمحلك» الثلاث 319 و799 و1,179 شاملة الضريبة، تُدفع كل شهر بطلب جديد بلا تجديد تلقائي (موافقة المالك 2026-12-30). الأربعة الأخرى والسيرة بلغتين وLinkedIn بلا صفوف.

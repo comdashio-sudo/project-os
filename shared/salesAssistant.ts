@@ -17,7 +17,7 @@ export type Target =
   | { kind: "company" }; // the DASHIO and TASLEEM platforms, on a company's quote
 /** «Every branch's closing in one report» is ordered as SMALL_AUTOMATION, at its approved price (shared/storeClosingSample.ts holds its scope). */
 export type ServiceJob = "BRANCH_CLOSING";
-export type NeedId = "docs" | "automation" | "dashboard" | "digital" | "engineering" | "schedule" | "feasibility" | "more";
+export type NeedId = "video" | "slides" | "docs" | "automation" | "dashboard" | "digital" | "engineering" | "schedule" | "feasibility" | "more";
 export type AnswerId = "price" | "pay" | "refund" | "time" | "privacy" | "discount" | "human" | "bot" | "samples" | "revisions" | "files" | "order" | "hello" | "thanks" | "free";
 /** `sure`: the words named the item; otherwise they only leaned towards it, and the visitor is asked «do you mean…?» before anything else. */
 /** `near`: what the words could mean, nearest first, for the visitor to pick from; the page never answers or picks for them (release test, 2026-12-27). */
@@ -75,11 +75,12 @@ const TOPICS: readonly Topic[] = [
   { to: ai("MONTHLY_CONTENT"), names: ["باقة شهرية", "باقات شهرية", "محتوى شهري", "محتوى شهر", "سوشيال ميديا", "كل أسبوع فيديو", "monthly content", "monthly package", "social media"] },
   { to: ai("MONTH_PLAN"), names: ["خطة محتوى", "خطة شهر", "خطة تيك توك", "خطة نشر", "جدول نشر", "أفكار محتوى", "افكار محتوى", "أفكار فيديوهات", "افكار فيديوهات", "وش أصور", "ايش أصور", "ماذا أنشر", "وش انزل", "content plan", "content calendar", "tiktok plan", "post ideas", "what to post"] },
   { to: ai("MOTION_VIDEO"), names: ["موشن", "موشن جرافيك", "فيديو موشن", "فيديو شرح", "فيديو تعريفي", "فيديو مدرسة", "فيديو للمدرسة", "فيديو جامعة", "فيديو للجامعة", "فيديو تخرج", "فيديو مناسبة", "فيديو حسب الطلب", "motion video", "motion graphics", "explainer video", "animated video", "school video", "graduation video"] },
-  { to: ai("MADE_FOR_YOU"), names: ["عرض صغير", "عرض قصير", "أطلب شي خاص", "short deck", "small deck"] },
+  { to: ai("MADE_FOR_YOU"), names: ["عرض صغير", "عرض قصير", "أطلب شي خاص", "short deck", "small deck"],
+    pairs: [[["بوربوينت", "باوربوينت", "عرض", "شرائح", "برزنتيشن", "powerpoint", "presentation", "slides"], ["جامعة", "الجامعة", "للجامعة", "مدرسة", "المدرسة", "للمدرسة", "واجب", "تخرج", "university", "college", "school"]]] },
   { to: ai("MENU_DESIGN"), names: ["تصميم منيو", "تصميم المنيو", "منيو للطباعة", "منيو كافيه", "منيو لمطعمي", "قائمة طعام", "menu design", "design a menu", "menu card"] },
   { to: ai("PRESENTATIONS"), names: ["بوربوينت", "باوربوينت", "بور بوينت", "باور بوينت", "عرض تقديمي", "عروض تقديمية", "powerpoint", "presentation", "slides", "pitch deck", "deck", "بروفايل شركة", "ملف تعريفي", "بروفايل", "company profile", "برزنتيشن", "شرائح"], leans: ["عرض"] },
   { to: ai("PRODUCT_PICTURES"), names: ["صور للشمع", "صور لمنتجي", "صور لبضاعتي", "صور تنفع", "التصوير", "صور المنتج", "photo of my product", "photos of my products", "background removal", "صور منتجات", "صور المنتجات", "صور منتجاتي", "صور منتجي", "تصوير منتجات", "تصوير المنتجات", "product photos", "product photo", "product pictures", "product images", "product photography"], leans: ["تصوير", "صور", "photos", "منتجات", "خلفية"] },
-  { to: ai("CV_WRITING"), names: ["وظايف", "وظائف", "بقدم على", "أقدم على وظيفة", "خبراتي", "applying for jobs", "job applications", "سيرة ذاتية", "السيرة الذاتية", "سيرتي", "سي في", "cv", "resume"], leans: ["وظيفة", "job"] },
+  { to: ai("CV_WRITING"), names: ["وظايف", "وظائف", "بقدم على", "أقدم على وظيفة", "خبراتي", "applying for jobs", "job applications", "سيرة ذاتية", "السيرة الذاتية", "سيرتي", "سي في", "سيفي", "السيفي", "cv", "resume"], leans: ["وظيفة", "job"] },
   { to: ai("AI_SUPPORT"), names: ["شات ذكي", "شات على موقعنا", "يرد على استفسارات", "استفسارات العملاء", "live chat", "يجاوبهم", "يجاوب الزباين", "يجاوب العملاء", "يرد على الزباين", "يرد على العملاء", "نفس الأسئلة", "same questions", "answers my customers", "answer customers", "reply to customers", "روبوت", "شات بوت", "شات بوتات", "بوت", "chatbot", "chat bot", "الرد على العملاء", "رد على العملاء", "رد آلي", "رد تلقائي", "customer service bot", "auto reply", "خدمة العملاء", "customer support"], leans: ["واتساب", "whatsapp"] },
   { to: ai("AI_REPLIES"), names: ["وكيل ذكاء", "وكيل ذكاء اصطناعي", "ايجنت", "ai agent", "يكتب ردودي", "يكتب الردود", "writes my replies"] },
   { to: ai("AI_VISIBILITY"), names: ["geo", "اظهر في chatgpt", "أظهر في إجابات", "يظهر في chatgpt", "يظهر في إجابات", "نظهر في chatgpt", "نظهر في إجابات", "إجابات chatgpt", "show up in chatgpt", "الظهور في chatgpt", "الظهور في إجابات", "appear in chatgpt", "ai search", "إجابات الذكاء"], leans: ["chatgpt", "seo"] },
@@ -195,16 +196,27 @@ const named = (id: string): Choice => ({ id, say: (serviceById(id) ?? aiServiceB
 
 export const FIRST: Question = {
   id: "need", ask: w("ماذا تريد أن ننجز لك؟", "What do you want done?", "آپ کیا کروانا چاہتے ہیں؟"),
+  // the owner's order of 2026-12-31: what people ask for on TikTok and Instagram stands first (a video, slides, a CV), and papers into Excel after it
   choices: [
-    { id: "docs", say: w("فواتير أو مستندات إلى Excel", "Invoices or documents into Excel", "انوائس یا دستاویزات Excel میں"), to: need("docs") },
+    { id: "video", say: w("فيديو أو إعلان", "A video or an ad", "ویڈیو یا اشتہار"), to: need("video") },
+    { id: "slides", say: w("عرض PowerPoint", "PowerPoint slides", "PowerPoint پریزنٹیشن"), to: need("slides") },
+    { id: "cv", say: w("سيرة ذاتية", "A CV", "سی وی"), to: ai("CV_WRITING") },
+    { id: "digital", say: w("موقع أو تطبيق", "A website or an app", "ویب سائٹ یا ایپ"), to: need("digital") },
     { id: "automation", say: w("عمل يتكرر، أريده يعمل وحده", "Repeated work that should run itself", "دہرایا جانے والا کام خود چلے"), to: need("automation") },
     { id: "dashboard", say: w("لوحة لأرقامي", "A dashboard for my figures", "میرے اعداد کا ڈیش بورڈ"), to: need("dashboard") },
-    { id: "digital", say: w("موقع أو تطبيق", "A website or an app", "ویب سائٹ یا ایپ"), to: need("digital") },
+    { id: "docs", say: w("فواتير أو مستندات إلى Excel", "Invoices or documents into Excel", "انوائس یا دستاویزات Excel میں"), to: need("docs") },
     { id: "engineering", say: w("مشروع إنشائي أو عقاري", "A construction or real-estate project", "تعمیراتی یا رئیل اسٹیٹ منصوبہ"), to: need("engineering") },
     { id: "more", say: w("شيء آخر", "Something else", "کچھ اور"), to: need("more") },
   ],
 };
 export const NEEDS: Readonly<Record<NeedId, Question>> = {
+  video: { id: "video-what", ask: w("أي فيديو تريد؟", "Which video do you want?", "آپ کو کون سی ویڈیو چاہیے؟"), choices: [
+    named("AI_ADS"), named("MOTION_VIDEO"), named("MONTHLY_CONTENT"), named("MONTH_PLAN"),
+  ] },
+  slides: { id: "slides-size", ask: w("كم شريحة تحتاج تقريباً؟", "About how many slides do you need?", "تقریباً کتنی سلائیڈز چاہییں؟"), choices: [
+    { id: "slides-7", say: w("من 5 إلى 7 شرائح", "5 to 7 slides", "5 سے 7 سلائیڈز"), to: ai("MADE_FOR_YOU") },
+    { id: "slides-15", say: w("أكثر، حتى 15 شريحة من ملفاتي", "More, up to 15 slides from my files", "زیادہ، میری فائلوں سے 15 سلائیڈز تک"), to: ai("PRESENTATIONS") },
+  ] },
   docs: { id: "docs-pages", ask: w("كم صفحة عندك تقريباً؟ كل فاتورة صفحة على الأقل.", "About how many pages do you have? Every invoice is at least one page.", "تقریباً کتنے صفحات ہیں؟ ہر انوائس کم از کم ایک صفحہ ہے۔"), choices: [
     { id: "12", say: w("حتى 12 صفحة", "Up to 12 pages", "12 صفحات تک"), facts: { pages: 12 } },
     { id: "over-12", say: w("أكثر من 12 صفحة", "More than 12 pages", "12 صفحات سے زیادہ"), facts: { pages: 13 } },

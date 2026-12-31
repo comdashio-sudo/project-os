@@ -1,4 +1,5 @@
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import JSZip from "jszip";
 import { describe, expect, it } from "vitest";
 import { DELIVERIES, deliveryFile } from "./storeDeliveries";
 import { SAMPLE_PATHS, STORE_SERVICES } from "./storeServices";
@@ -22,6 +23,17 @@ describe("the delivery samples on the services' cards", () => {
       expect(readFileSync(onDisk(deliveryFile(delivery, language, "pdf"))).subarray(0, 5).toString(), id).toBe("%PDF-");
       expect(statSync(onDisk(deliveryFile(delivery, language, "pdf"))).size, id).toBeLessThan(700_000);
       expect(existsSync(onDisk(deliveryFile(delivery, language, "xlsx"))), id).toBe(Boolean(delivery.xlsx));
+    }
+  });
+  it("hold every formula's result inside the Excel files: a phone's preview calculates nothing and showed the totals empty", async () => {
+    const folder = "client/public/store/samples/delivery", books = [...readdirSync(folder).filter(name => name.endsWith(".xlsx")).map(name => `${folder}/${name}`), "client/public/store/samples/decks/cafe-numbers.xlsx"];
+    expect(books.length).toBeGreaterThan(14);
+    for (const book of books) {
+      const zip = await JSZip.loadAsync(readFileSync(book));
+      for (const name of Object.keys(zip.files).filter(file => /^xl\/worksheets\/[^/]+\.xml$/.test(file))) {
+        const cells = (await zip.file(name)!.async("string")).match(/<c [^>]*><f[\s\S]*?<\/c>/g) ?? [];
+        expect(cells.filter(cell => !cell.includes('t="str"') && !/<v>[^<]+<\/v>/.test(cell)), `${book} ${name}`).toEqual([]);
+      }
     }
   });
   it("say in each language that the example is made up", () => {
