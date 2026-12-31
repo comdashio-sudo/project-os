@@ -17,6 +17,13 @@
 - The ad's 79 is for a buyer's first video: `oneEach` in `shared/launchOffers.ts`, checked in `createServiceOrder` inside the price row's lock. No database change.
 - An order cannot be fixed on /store-admin in production until `STORE_SERVICE_PAYMENTS=1` is set there (payment thread, 2026-12-30).
 
+## Shop stock: advice that agrees with the plan (2026-12-31) — `WRITTEN`
+
+- The figures were right and the sentences were not (quality, 30 Dec). Now: a rising item with enough stock is not ordered again; the first clearance price is never under a known cost, and a lower one comes second with its loss; a week's delay counts only the days it adds, over the whole order list; every item is named; an old file and items that sold then stopped are said before anything built on them; an overstock tab adds up to its total.
+- A buyer's own file opens on the reading and the plan. Category profit, ABC and turnover are under «المزيد».
+- A «30%» in a cost or quantity cell is left out and listed with its row (it was read as 0.30).
+- Stock value, dead stock, overstock and order totals are the same as before on 4,000 random shops. Tests: `shared/shopStockAdvice.test.ts`.
+
 ## Store: «موظفك الرقمي» as a team of three (2026-12-31; AI services thread) — `WRITTEN`
 
 - /services/digital-team: ردّاد (SHOP_REPLY_AGENT), جدول (INVOICES_TO_EXCEL_30) and ذوّاق (MENU_TWO_SIDES), each with a face we drew, one job, what stays with the shop's owner, today's price and an order button; or all three at their sum, no discount. Nothing new is sold; `TEAM_OPEN` closes the page when one of the three closes.
