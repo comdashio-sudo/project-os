@@ -100,6 +100,41 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("a store tool
     await caller("admin").storeCommerce.serviceOrderCancel({ id: fixed.orderId });
   });
 
+  it("the buyer orders Menu Profit himself (serviceOrderMine) while it is open, so the owner only records the transfer; held, urgent or a closed tool are refused", async () => {
+    const db = (await getDb())!;
+    await db.insert(users).values({ openId: `tt-self-${stamp}`, name: "self", email: `tooltransfer-self-${stamp}@example.test`, loginMethod: "test", role: "user" });
+    const [self] = await db.select({ id: users.id }).from(users).where(like(users.openId, `tt-self-${stamp}`));
+    const selfCaller = appRouter.createCaller({ user: { id: self!.id, openId: `tt-self-${stamp}`, name: "self", email: `tooltransfer-self-${stamp}@example.test`, loginMethod: "test", role: "user" } } as unknown as TrpcContext);
+    gate.menuOpen = false;
+    expect(await code(selfCaller.storeCommerce.serviceOrderMine({ sku: "MENU_PROFIT", speed: "normal" }))).toBe("PROJECT_OS_SALE_HELD");
+    gate.menuOpen = true;
+    expect(await code(selfCaller.storeCommerce.serviceOrderMine({ sku: "MENU_PROFIT", speed: "urgent" }))).toBe("PROJECT_OS_SERVICE_NO_URGENT");
+    expect(await code(selfCaller.storeCommerce.serviceOrderMine({ sku: "ZERO_DATA_ENTRY", speed: "normal" }))).not.toBe("no error");
+    const mine = await selfCaller.storeCommerce.serviceOrderMine({ sku: "MENU_PROFIT", speed: "normal" });
+    expect([mine.totalHalalas, mine.payPath]).toEqual([6785, `/pay/order/${mine.orderId}`]);
+    const [stored] = await rows<{ user_id: number; created_by_user_id: number; deliver_by: string; scope: string }>(sql`SELECT user_id, created_by_user_id, deliver_by::text, scope FROM store_service_orders WHERE id = ${mine.orderId}`);
+    expect([stored!.user_id, stored!.created_by_user_id, stored!.deliver_by]).toEqual([self!.id, self!.id, today]);
+    expect(stored!.scope).toMatch(/Menu Profit/);
+    // the buyer sees the order (and, while Moyasar is not live, the transfer account once the owner has saved it); the owner records the transfer: the tool opens
+    expect((await selfCaller.storeCommerce.serviceOrder({ id: mine.orderId })).totalHalalas).toBe(6785);
+    await caller("admin").storeCommerce.serviceTransferRecord({ id: mine.orderId, bankRef: `TTS-${stamp}` });
+    expect((await getToolAccess(self!.id, "MENU_PROFIT")).state).toBe("paid");
+  });
+
+  it("the owner's own free code opens exactly what a paying buyer gets: the same state and the same allowed actions, with no purchase row and no invoice", async () => {
+    gate.menuOpen = true;
+    const savedKey = process.env.INTEGRATION_SECRET_KEY;
+    process.env.INTEGRATION_SECRET_KEY = randomUUID() + randomUUID();
+    const made = await caller("admin").storeAccess.create({ product: "MENU_PROFIT", lengthCount: 1, lengthUnit: "month", maxPeople: 1, usableUntil: new Date(Date.now() + 30 * 86_400_000).toISOString(), note: "owner try" });
+    await caller("admin").storeAccess.redeem({ code: made.code });
+    const viaCode = await getToolAccess(ids.admin, "MENU_PROFIT");
+    const viaPayment = await getToolAccess(ids.buyer, "MENU_PROFIT");
+    expect([viaCode.state, viaCode.allowed]).toEqual([viaPayment.state, viaPayment.allowed]);
+    expect(viaCode.experimental ?? false).toBe(false);
+    expect((await rows<{ n: number }>(sql`SELECT count(*)::int AS n FROM product_tool_purchases WHERE user_id = ${ids.admin}`))[0]!.n).toBe(0);
+    if (savedKey === undefined) delete process.env.INTEGRATION_SECRET_KEY; else process.env.INTEGRATION_SECRET_KEY = savedKey;
+  });
+
   it("by card (Moyasar test mode): the same order opens the tool from the webhook under the payment's reference, and a full refund closes it again", async () => {
     gate.menuOpen = true;
     process.env.MOYASAR_TEST_PUBLISHABLE_KEY = "pk_test_dashiotooltransfer"; process.env.MOYASAR_WEBHOOK_SECRET = SECRET;

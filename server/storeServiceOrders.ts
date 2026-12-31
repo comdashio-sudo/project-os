@@ -156,19 +156,29 @@ export function resetSelfOrderLimitsForTests() { selfLimiter = selfLimits(); }
  * own number of days from today, and nothing is charged here: the order page then takes the card (Moyasar) or shows the transfer account, as for an order
  * the owner fixed. A service priced by quote is still fixed by the owner.
  */
-export async function createOwnServiceOrder(userId: number, input: { sku: string; speed: ServiceSpeed; scope: string }, env: NodeJS.ProcessEnv = process.env, clock: Clock = serverClock) {
+export async function createOwnServiceOrder(userId: number, input: { sku: string; speed: ServiceSpeed; scope?: string }, env: NodeJS.ProcessEnv = process.env, clock: Clock = serverClock) {
   assertEnabled(env);
   if (!selfLimiter.hit(String(userId))) throw refuse("TOO_MANY_REQUESTS", "PROJECT_OS_SERVICE_TOO_MANY_OPEN");
-  const scope = input.scope.trim();
-  if (scope.length < 10 || scope.length > 2000) throw refuse("BAD_REQUEST", "PROJECT_OS_SERVICE_SCOPE_REQUIRED");
   if (input.speed !== "normal" && input.speed !== "urgent") throw refuse("BAD_REQUEST", "PROJECT_OS_SERVICE_SPEED_INVALID");
+  const db = await database();
+  const [price] = rowsOf<PriceRow & { tools: string[] | null; name_en: string }>(await db.execute(
+    sql`SELECT sku, unit, amount_halalas, launch_total_halalas, launch_seats, launch_only, tools, name_en FROM store_prices WHERE sku = ${input.sku}`));
+  if (!price) throw refuse("BAD_REQUEST", "PROJECT_OS_SERVICE_NOT_FOUND");
+  // a store tool open for sale (coordinator, 2026-12-31: Menu Profit's buyer orders it himself, so the owner only records the transfer): its own price, one
+  // speed, today, and the order's scope says which tool; held or closed tools are refused here and again when the transfer is recorded
+  if (price.unit !== "service") {
+    const tools = orderTools(price);
+    if (!tools.length || price.amount_halalas === null) throw refuse("BAD_REQUEST", "PROJECT_OS_SERVICE_NOT_FOUND");
+    const blocked = saleRefusal(tools, env, { manual: true });
+    if (blocked) throw refuse("FORBIDDEN", blocked);
+    if (input.speed === "urgent") throw refuse("BAD_REQUEST", "PROJECT_OS_SERVICE_NO_URGENT");
+    return placeServiceOrder(db, userId, userId, price, null, { speed: "normal", scope: `${price.name_en}: the full tool in the buyer's own account, bought once.`, deliverBy: riyadhDay(clock()) }, price.amount_halalas, true);
+  }
+  const scope = (input.scope ?? "").trim();
+  if (scope.length < 10 || scope.length > 2000) throw refuse("BAD_REQUEST", "PROJECT_OS_SERVICE_SCOPE_REQUIRED");
   // the service's own number of days, from the store's two lists (an open, not held one-price service, or a listed service not under its quality check)
   const days = STORE_SERVICES.find(item => item.id === input.sku)?.days ?? FLAT_SERVICES.find(item => item.id === input.sku)?.days;
-  if (days === undefined || UNDER_CHECK.includes(input.sku)) throw refuse("BAD_REQUEST", "PROJECT_OS_SERVICE_NOT_FOUND");
-  const db = await database();
-  const [price] = rowsOf<PriceRow>(await db.execute(
-    sql`SELECT sku, unit, amount_halalas, launch_total_halalas, launch_seats, launch_only FROM store_prices WHERE sku = ${input.sku}`));
-  if (!price || price.unit !== "service") throw refuse("BAD_REQUEST", "PROJECT_OS_SERVICE_NOT_FOUND");
+  if (days === undefined || UNDER_CHECK.includes(input.sku) || price.unit !== "service") throw refuse("BAD_REQUEST", "PROJECT_OS_SERVICE_NOT_FOUND");
   if (price.amount_halalas === null) throw refuse("BAD_REQUEST", "PROJECT_OS_SERVICE_ASK_FOR_QUOTE");
   const flat = FLAT_PRICES.find(item => item.id === price.sku) ?? null;
   if (flat && input.speed === "urgent") throw refuse("BAD_REQUEST", "PROJECT_OS_SERVICE_NO_URGENT");
