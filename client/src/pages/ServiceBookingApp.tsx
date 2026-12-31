@@ -29,7 +29,7 @@ export default function ServiceBookingApp() {
   const from = "/store/samples/booking-app", shown = language === "en" ? "en" : "ar";
   const sizes = { customer: shown === "en" ? 1090 : 982, owner: 982 } as const;
   return (
-    <FlatPage of="AI_APPS" words={t} picture={{ src: `${from}/customer-${shown}.webp`, width: 540, height: sizes.customer }} others={small && SAMPLE_PATHS.SHOP_SITE ? <Link href={SAMPLE_PATHS.SHOP_SITE} data-cta="one-page-site">{t.one} {storeMoney(totalNow(small, rows), language)}</Link> : undefined}>
+    <FlatPage of="AI_APPS" words={t} picture={{ src: `${from}/customer-${shown}.webp`, width: 540, height: sizes.customer }} aside={small && SAMPLE_PATHS.SHOP_SITE ? <Link href={SAMPLE_PATHS.SHOP_SITE} data-cta="one-page-site">{t.one} {storeMoney(totalNow(small, rows), language)}</Link> : undefined}>
       <h2 className="sl-h2">{t.sample}</h2>
       <p className="sl-h2-line">{t.made}</p>
       <div className="fl-shots" data-sample="booking-app">

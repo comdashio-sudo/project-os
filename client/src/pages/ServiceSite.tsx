@@ -31,7 +31,7 @@ export default function ServiceSite() {
   const shown = language === "en" ? "en" : "ar", app = flatById("BOOKING_APP");
   const peek = SAMPLES.map(id => ({ src: `${FROM}/${id}-${shown}.webp`, width: 540, height: 960 }));
   return (
-    <FlatPage of="SHOP_SITE" words={t} picture={peek[0]} peek={peek} others={app && SAMPLE_PATHS.AI_APPS ? <Link href={SAMPLE_PATHS.AI_APPS} data-cta="booking-app">{t.bigger} {storeMoney(app.totalHalalas, language)}</Link> : undefined}>
+    <FlatPage of="SHOP_SITE" words={t} picture={peek[0]} peek={peek} aside={app && SAMPLE_PATHS.AI_APPS ? <Link href={SAMPLE_PATHS.AI_APPS} data-cta="booking-app">{t.bigger} {storeMoney(app.totalHalalas, language)}</Link> : undefined}>
       <h2 className="sl-h2">{t.sample}</h2>
       <p className="sl-h2-line">{t.made}</p>
       <div className="fl-shots" data-sample="shop-website">
