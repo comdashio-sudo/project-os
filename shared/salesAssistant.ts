@@ -73,7 +73,6 @@ const TOPICS: readonly Topic[] = [
   { to: ai("AI_APPS"), names: ["تبنونه", "فكرة تطبيق", "تبنون تطبيق", "app for my", "booking app", "a simple app", "لينك نحجز منه", "تطوير تطبيق", "بناء تطبيق", "إنشاء تطبيق", "إنشاء تطبيق", "برمجة تطبيق", "أبغى تطبيق", "ابغى تطبيق", "أريد تطبيق", "build an app", "build me an app", "create an app", "need an app", "متجر الكتروني", "web app"], leans: ["موقع", "تطبيق", "website", "app"] },
   { to: ai("AI_ADS"), names: ["مقاطع", "مقطع ترويجي", "ترويجية", "ترويجي", "promo video", "promo videos", "promotional", "clips", "clip", "ينزل لي محتوى", "منشورات", "بوستات", "posts", "يتفاعل", "متابعين", "followers", "فيديو", "فيديوهات", "إعلان", "اعلان", "إعلانات", "اعلانات", "ريلز", "مونتاج", "video", "videos", "reel", "reels", "advert", "ads", "ad video", "محتوى تيك توك", "محتوى انستقرام", "سوشيال ميديا", "إدارة حسابات", "social media", "content creation"], leans: ["promo", "محتوى", "تسويق", "marketing", "تيك توك", "انستقرام", "content"] },
   { to: ai("MONTHLY_CONTENT"), names: ["باقة شهرية", "باقات شهرية", "محتوى شهري", "محتوى شهر", "سوشيال ميديا", "كل أسبوع فيديو", "monthly content", "monthly package", "social media"] },
-  { to: ai("MONTH_PLAN"), names: ["خطة محتوى", "خطة شهر", "خطة تيك توك", "خطة نشر", "جدول نشر", "أفكار محتوى", "افكار محتوى", "أفكار فيديوهات", "افكار فيديوهات", "وش أصور", "ايش أصور", "ماذا أنشر", "وش انزل", "content plan", "content calendar", "tiktok plan", "post ideas", "what to post"] },
   { to: ai("MOTION_VIDEO"), names: ["موشن", "موشن جرافيك", "فيديو موشن", "فيديو شرح", "فيديو تعريفي", "فيديو مدرسة", "فيديو للمدرسة", "فيديو جامعة", "فيديو للجامعة", "فيديو تخرج", "فيديو مناسبة", "فيديو حسب الطلب", "motion video", "motion graphics", "explainer video", "animated video", "school video", "graduation video"] },
   { to: ai("MADE_FOR_YOU"), names: ["عرض صغير", "عرض قصير", "أطلب شي خاص", "short deck", "small deck"] },
   { to: ai("MENU_DESIGN"), names: ["تصميم منيو", "تصميم المنيو", "منيو للطباعة", "منيو كافيه", "منيو لمطعمي", "قائمة طعام", "menu design", "design a menu", "menu card"] },
@@ -247,7 +246,7 @@ export const NEEDS: Readonly<Record<NeedId, Question>> = {
   ] },
   more: { id: "more-what", ask: w("اختر الأقرب، أو اكتب ما تحتاجه بكلماتك.", "Pick the closest, or write what you need in your own words.", "قریب ترین چنیں، یا اپنے الفاظ میں لکھیں۔"), choices: [
     named("DATA_CLEANUP"), named("TECHNICAL_TRANSLATION"),
-    named("AI_ADS"), named("MONTHLY_CONTENT"), named("MONTH_PLAN"), named("MOTION_VIDEO"), named("MADE_FOR_YOU"), named("MENU_DESIGN"), named("PRESENTATIONS"), named("PRODUCT_PICTURES"), named("CV_WRITING"),
+    named("AI_ADS"), named("MONTHLY_CONTENT"), named("MOTION_VIDEO"), named("MADE_FOR_YOU"), named("MENU_DESIGN"), named("PRESENTATIONS"), named("PRODUCT_PICTURES"), named("CV_WRITING"),
   ] },
 };
 
