@@ -20,6 +20,12 @@ describe("the currency of a quote", () => {
     expect(E.noSign("Total | $1,420.00")).toBe("Total | 1,420.00"); expect(E.noSign("USD 92 each, 250 دولار")).toBe("92 each, 250");
     const p = E.proveQuote(E.noSign("Item | Qty | Price | Total\nChair | 10 | $92.00 | $920.00\nPrinter | 2 | $250.00 | $500.00\nTotal | $1,420.00"), {}); expect(p.total!.n).toBe(1420); expect(p.lines.filter(l => l.settled).map(l => l.read!.price)).toEqual([92, 250]);
   });
+  it("the short signs of the Gulf, and a dinar or pound that does not say whose", () => {
+    const code = (t: string) => { const c = E.currencyOf(t); return c && [c.cur, c.rate !== null]; };
+    expect(["الإجمالي 920 د.إ", "3,200 ر.ق", "500 ر.ع", "12 د. ب", "75 د.ك.", "40 د.أ", "15 ج.م", "200 دينار", "90 جنيه"].map(code)).toEqual([["AED", true], ["QAR", true], ["OMR", true], ["BHD", true], ["KWD", false], ["JOD", false], ["EGP", false], ["DIN", false], ["PND", false]]);
+    expect(["السعر 100 ر.س", "د. كمال 05", "إعداد د.بدر", "مكتب ر.عمر"].map(code)).toEqual([null, null, null, null]); expect(E.noSign("كرسي 4 حبة × 230 د.إ = 920 د.إ").replace(/\s+/g, " ").trim()).toBe("كرسي 4 حبة × 230 = 920");
+  });
+  it("a sign after the figure stays in its own cell", () => { for (const c of ["د.إ", "$", "AED", "ر.ق"]) { const p = E.proveQuote(E.noSign(`الصنف \t الكمية \t السعر \t الإجمالي\nكرسي \t 10 \t 300 ${c} \t 3,000 ${c}\nالمجموع \t 3,000.00 ${c}`), {}); expect(p.lines.filter(l => l.settled).map(l => l.read!.price), c).toEqual([300]); } });
   it("everything compared goes through the conversion, and a quote with no answer holds the recommendation", () => {
     expect(app).toContain("st.sups.map(inRiyals)"); expect(app).not.toMatch(/E\.compare\(st\.sups/); expect(app).toContain("if (!fxOf(s) && s.items.length) out.push(F('holdFx', nm))");
   });

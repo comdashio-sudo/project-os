@@ -1342,16 +1342,21 @@
   /* A quote in another currency: [code, how it is written, riyals for one, given only where both are held to the dollar at a fixed rate]. */
   var MONEYS = [
     ['QAR', /\bqar\b|ريال قطري/g, 1.0302], ['OMR', /\bomr\b|ريال عماني/g, 9.7529], ['BHD', /\bbhd\b|دينار بحريني/g, 9.9734], ['KWD', /\bkwd\b|دينار كويتي/g], ['USD', /\busd?\b ?\$?(?=[^a-z]|$)|\$|\bdollars?\b|دولار(?:ات)?(?: امريكي)?|ڈالر/g, 3.75], ['AED', /\baed\b|\bdhs?\b|درهم(?: اماراتي)?|درہم/g, 1.0211],
-    ['EUR', /\beur\b|€|\beuros?\b|يورو|یورو/g], ['GBP', /\bgbp\b|£|(?:جنيه )?استرليني/g], ['CNY', /\b(?:cny|rmb|yuan)\b|¥|يوان|یوآن/g], ['EGP', /\begp\b|جنيه مصري/g], ['TRY', /₺|ليره تركيه/g]
+    ['EUR', /\beur\b|€|\beuros?\b|يورو|یورو/g], ['GBP', /\bgbp\b|£|(?:جنيه )?استرليني/g], ['CNY', /\b(?:cny|rmb|yuan)\b|¥|يوان|یوآن/g], ['EGP', /\begp\b|جنيه مصري/g], ['TRY', /₺|ليره تركيه/g], ['JOD', /\bjod\b|دينار اردني/g],
+    // a dinar, a pound or a lira that does not say whose: its worth is asked for, never taken as riyals
+    ['DIN', /دينار|دنانير|\bdinars?\b/g], ['PND', /جنيه(?:ات)?/g], ['LIR', /ليره|ليرات|\bliras?\b/g]
   ], RIYAL = /\bsar\b|\bsr\b|ريال|ریال|ر\.? ?س(?![\u0621-\u064a])|﷼/;
   function plainWords(t) { return DK.latinDigits(String(t || '')).toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/[\u064b-\u0652]/g, ''); }
+  /** «920 د.إ», «3,200 ر.ق»: the short signs of the Gulf, Jordan and Egypt put into their codes, so they are seen like any other. */
+  var SHORT = [['AED', 'د', '[إا]'], ['JOD', 'د', 'أ'], ['KWD', 'د', 'ك'], ['BHD', 'د', 'ب'], ['QAR', 'ر', 'ق'], ['OMR', 'ر', 'ع'], ['EGP', 'ج', 'م']].map(function (x) { return [new RegExp('(^|[^\\u0621-\\u064a])' + x[1] + '\\s?\\.\\s?' + x[2] + '(?![\\u0621-\\u064a])\\.?', 'g'), '$1 ' + x[0] + ' ']; });
+  function shortSigns(t) { t = String(t || ''); SHORT.forEach(function (x) { t = t.replace(x[0], x[1]); }); return t; }
   /** The currency a quote is written in: null for riyals or none named; {cur, rate, mixed}: rate is null where it has to be asked, mixed when riyals or another currency stand beside it. */
   function currencyOf(text) {
-    var w = plainWords(text), got = []; MONEYS.forEach(function (m) { if (m[0] === 'USD' && /\bus\b(?! ?\$)/.test(w) && !/usd|\$|dollar|دولار|ڈالر/.test(w)) return; var n = (w.match(m[1]) || []).length; if (n) { got.push({ cur: m[0], rate: m[2] || null, n: n }); w = w.replace(m[1], ' '); } });
+    var w = plainWords(shortSigns(text)), got = []; MONEYS.forEach(function (m) { if (m[0] === 'USD' && /\bus\b(?! ?\$)/.test(w) && !/usd|\$|dollar|دولار|ڈالر/.test(w)) return; var n = (w.match(m[1]) || []).length; if (n) { got.push({ cur: m[0], rate: m[2] || null, n: n }); w = w.replace(m[1], ' '); } });
     if (!got.length) return null; got.sort(function (a, b) { return b.n - a.n; }); return { cur: got[0].cur, rate: got[0].rate, mixed: got.length > 1 || RIYAL.test(w) };
   }
   /** The same text with the foreign sign taken off its figures, so the figures read as any other («$1,420.00», «USD 92»). */
-  function noSign(text) { return String(text || '').replace(/(?:US ?\$|[$€£¥₺]|\b(?:USD|EUR|GBP|AED|QAR|OMR|BHD|KWD|CNY|RMB|EGP)\b)\s*(?=[\d٠-٩])/gi, '').replace(/([\d٠-٩])\s*(?:US ?\$|[$€£¥₺]|\b(?:USD|EUR|GBP|AED|QAR|OMR|BHD|KWD|CNY|RMB|EGP|dollars?|euros?)\b|(?:دولار|يورو|درهم|يوان)(?:اً|ا)?(?: (?:أمريكي|امريكي|إماراتي|اماراتي))?(?![\u0621-\u064a]))/gi, '$1'); }
+  function noSign(text) { return shortSigns(text).replace(/([\d٠-٩])[ \u00a0]*(?:US ?\$|[$€£¥₺]|\b(?:USD|EUR|GBP|AED|QAR|OMR|BHD|KWD|JOD|CNY|RMB|EGP|dollars?|euros?|dinars?)\b|(?:دولار|يورو|درهم|يوان|دينار|جنيه|ليرة|ليره|ريال(?= (?:قطري|عماني|عُماني)))(?:اً|ا)?(?: (?:أمريكي|امريكي|إماراتي|اماراتي|كويتي|بحريني|أردني|اردني|قطري|عماني|عُماني|مصري|إسترليني|استرليني|تركية|تركيه))?(?![\u0621-\u064a]))/gi, '$1').replace(/(?:US ?\$|[$€£¥₺]|\b(?:USD|EUR|GBP|AED|QAR|OMR|BHD|KWD|JOD|CNY|RMB|EGP)\b)[ \u00a0]*(?=[\d٠-٩])/gi, ''); } // the sign after a figure first, and never across a cell: «300 د.إ ⇥ 3,000»
   function proveQuote(input, opts) {
     opts = opts || {};
     var raws = String(input || '').split(/\r?\n/);
@@ -1475,7 +1480,7 @@
     return sm.suppliers.map(function (sp) { var text = sp.text[L].join('\n'), q = parseQuote(text); return { name: sp.name[L], mode: sp.mode, text: text, items: q.items, meta: Object.assign({ vatIncluded: false }, q.meta), skipped: q.skipped }; });
   }
 
-  return { VAT: VAT, vatBasis: vatBasis, proveQuote: proveQuote, currencyOf: currencyOf, noSign: noSign, reachesTotal: reachesTotal, numCell: numCell, tokens: tokens, features: features, matchScore: matchScore, contents: contents, parseLine: parseLine, labelLine: labelLine, figures: figures, printedTotal: printedTotal, parseText: parseText, parseRows: parseRows, parseQuote: parseQuote,
+  return { VAT: VAT, vatBasis: vatBasis, proveQuote: proveQuote, currencyOf: currencyOf, noSign: noSign, shortSigns: shortSigns, reachesTotal: reachesTotal, numCell: numCell, tokens: tokens, features: features, matchScore: matchScore, contents: contents, parseLine: parseLine, labelLine: labelLine, figures: figures, printedTotal: printedTotal, parseText: parseText, parseRows: parseRows, parseQuote: parseQuote,
     align: align, relink: relink, split: split, compare: compare, negotiation: negotiation, negotiationText: negotiationText, insights: insights, memo: memo, money: money, median: median,
     SAMPLES: SAMPLES, sample: sample };
 });
