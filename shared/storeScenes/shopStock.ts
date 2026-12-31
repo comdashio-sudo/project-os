@@ -275,7 +275,7 @@ export const SHOP_STOCK_SCENE = {
           "price": 12,
           "lastSale": "2026-09-10",
           "sold30": 0,
-          "sold90": 3,
+          "sold90": 0,
           "lead": 7
         },
         "clear": {
@@ -308,7 +308,7 @@ export const SHOP_STOCK_SCENE = {
           "price": 160,
           "lastSale": "2026-08-17",
           "sold30": 0,
-          "sold90": 3,
+          "sold90": 0,
           "lead": 14
         },
         "clear": {
@@ -346,10 +346,10 @@ export const SHOP_STOCK_SCENE = {
         },
         "clear": {
           "stuck": 936,
-          "price": 17,
-          "pct": 41,
-          "cash": 884,
-          "underCost": true
+          "price": 18,
+          "pct": 38,
+          "cash": 936,
+          "underCost": false
         },
         "order": null
       }
@@ -446,7 +446,7 @@ export const SHOP_STOCK_SCENE = {
           "price": 35,
           "lastSale": "2026-07-16",
           "sold30": 0,
-          "sold90": 6,
+          "sold90": 0,
           "lead": 14
         },
         "clear": {
@@ -478,8 +478,8 @@ export const SHOP_STOCK_SCENE = {
           "cost": 42,
           "price": 85,
           "lastSale": "2026-11-16",
-          "sold30": 9,
-          "sold90": 27,
+          "sold30": 0,
+          "sold90": 67,
           "lead": 10
         },
         "clear": {
@@ -531,11 +531,11 @@ export const SHOP_STOCK_SCENE = {
       "deadDays": 30,
       "deadCount": 7,
       "deadCost": 10218,
-      "clearCash": 15274,
+      "clearCash": 15326,
       "reorderCount": 8,
       "reorderCost": 7313,
       "clearCovers": true,
-      "clearShare": 209,
+      "clearShare": 210,
       "dead": [
         {
           "sku": "A06",
@@ -620,11 +620,11 @@ export const SHOP_STOCK_SCENE = {
       "deadDays": 90,
       "deadCount": 6,
       "deadCost": 7068,
-      "clearCash": 10174,
+      "clearCash": 10226,
       "reorderCount": 8,
       "reorderCost": 7313,
       "clearCovers": true,
-      "clearShare": 139,
+      "clearShare": 140,
       "dead": [
         {
           "sku": "P03",
@@ -704,11 +704,11 @@ export const SHOP_STOCK_SCENE = {
       "deadDays": 120,
       "deadCount": 5,
       "deadCost": 6592,
-      "clearCash": 9528,
+      "clearCash": 9580,
       "reorderCount": 8,
       "reorderCost": 7313,
       "clearCovers": true,
-      "clearShare": 130,
+      "clearShare": 131,
       "dead": [
         {
           "sku": "P03",
@@ -783,11 +783,11 @@ export const SHOP_STOCK_SCENE = {
       "deadDays": 180,
       "deadCount": 2,
       "deadCost": 1836,
-      "clearCash": 2264,
+      "clearCash": 2316,
       "reorderCount": 8,
       "reorderCost": 7313,
       "clearCovers": false,
-      "clearShare": 31,
+      "clearShare": 32,
       "dead": [
         {
           "sku": "P06",

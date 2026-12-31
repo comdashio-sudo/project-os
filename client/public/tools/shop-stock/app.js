@@ -40,7 +40,7 @@ var D = {
     del: function (n) { return 'احذف ' + n; }, removed: 'حُذف الصنف',
     st_out: 'نفد', st_risk: 'سينفد قبل التوريد', st_reorder: 'اطلب الآن', st_slow: 'بطيء / فائض', st_dead: 'راكد',
     dayU: function (n) { return n + ' يوم'; }, overYear: 'أكثر من سنة', never: '—', under1: 'أقل من يوم',
-    k_cost: 'المخزون بالتكلفة', k_retail: 'المخزون بسعر البيع', k_retailS: function (p) { return 'ربح محتمل ' + p; }, k_margin: 'الهامش الإجمالي', k_marginS: function (g) { return 'كل ريال مخزون يدرّ ' + g + ' ر.س/سنة'; },
+    k_cost: 'المخزون بالتكلفة', k_retail: 'المخزون بسعر البيع', k_retailS: function (p) { return 'ربح محتمل ' + p; }, k_margin: 'الهامش الإجمالي', k_marginP: function (p) { return 'ربح آخر 90 يوماً ' + p; }, moreH: 'المزيد: ملاحظات أخرى وربح كل قسم', k_marginS: function (g) { return 'كل ريال مخزون يدرّ ' + g + ' ر.س/سنة'; },
     k_slow: 'مال في مخزون بطيء', k_slowS: function (p) { return p + ' من المخزون'; }, k_re: 'يحتاج طلباً', k_reS: function (c) { return 'بتكلفة ' + c; }, k_risk: 'مهدد بالنفاد', k_riskS: function (m) { return 'تأخير أسبوع يكلفك ' + m; }, k_turn: function (d) { return 'يتجدد كل ' + d + ' يوماً'; },
     k_items: function (n) { return n === 1 ? 'صنف' : n === 2 ? 'صنفان' : n <= 10 ? 'أصناف' : 'صنفاً'; },
     howH: 'كيف يعمل', h1t: 'يقرأ ملفك', h1d: 'يتعرف على الأعمدة بالعربي أو الإنجليزي، ويقرأ الأرقام الهندية والتواريخ بأي صيغة.', h2t: 'يحسب كل صنف', h2d: 'البيع اليومي، أيام التغطية، نقطة إعادة الطلب، الكمية المقترحة، الهامش وتصنيف ABC.', h3t: 'يقارن ويكتشف', h3d: 'الراكد، الفائض، البيع بخسارة، الطلب الذي يرتفع أو يتراجع، والقسم الأربح لكل ريال.', h4t: 'يوصي بخطة', h4d: 'ماذا تطلب وكم، وما الذي تخفّضه وبكم، وأي سعر تصححه. تحليل آلي بقواعد وإحصاء داخل متصفحك.',
@@ -79,7 +79,7 @@ var D = {
     del: function (n) { return 'Delete ' + n; }, removed: 'Item deleted',
     st_out: 'Out of stock', st_risk: 'Runs out before delivery', st_reorder: 'Reorder now', st_slow: 'Slow / excess', st_dead: 'Dead',
     dayU: function (n) { return n + (n === 1 ? ' day' : ' days'); }, overYear: 'over a year', never: '—', under1: 'under a day',
-    k_cost: 'Stock at cost', k_retail: 'Stock at selling price', k_retailS: function (p) { return 'Potential profit ' + p; }, k_margin: 'Gross margin', k_marginS: function (g) { return 'Each riyal of stock earns SAR ' + g + '/yr'; },
+    k_cost: 'Stock at cost', k_retail: 'Stock at selling price', k_retailS: function (p) { return 'Potential profit ' + p; }, k_margin: 'Gross margin', k_marginP: function (p) { return 'Last 90 days’ profit ' + p; }, moreH: 'More: other notes and profit by category', k_marginS: function (g) { return 'Each riyal of stock earns SAR ' + g + '/yr'; },
     k_slow: 'Cash in slow stock', k_slowS: function (p) { return p + ' of your stock'; }, k_re: 'Need ordering', k_reS: function (c) { return 'Costing ' + c; }, k_risk: 'At risk of running out', k_riskS: function (m) { return 'A week\'s delay costs ' + m; }, k_turn: function (d) { return 'turns every ' + d + ' days'; },
     k_items: function (n) { return n === 1 ? 'item' : 'items'; },
     howH: 'How it works', h1t: 'Reads your file', h1d: 'Recognises Arabic or English columns, Arabic-Indic digits and dates in any format.', h2t: 'Works out every item', h2d: 'Daily sales, days of cover, reorder point, suggested quantity, margin and ABC class.', h3t: 'Compares and spots', h3d: 'Dead stock, excess, items sold at a loss, demand rising or falling, and the category that earns most per riyal.', h4t: 'Recommends a plan', h4d: 'What to order and how much, what to mark down and by how much, which price to fix. Automatic rule-based and statistical analysis in your browser.',
@@ -118,7 +118,7 @@ var D = {
     del: function (n) { return n + ' حذف کریں'; }, removed: 'آئٹم حذف ہو گیا',
     st_out: 'ختم', st_risk: 'ڈیلیوری سے پہلے ختم ہو گا', st_reorder: 'ابھی منگوائیں', st_slow: 'سست / زائد', st_dead: 'بے حرکت',
     dayU: function (n) { return n + ' دن'; }, overYear: 'ایک سال سے زیادہ', never: '—', under1: 'ایک دن سے کم',
-    k_cost: 'اسٹاک لاگت پر', k_retail: 'اسٹاک قیمتِ فروخت پر', k_retailS: function (p) { return 'ممکنہ منافع ' + p; }, k_margin: 'مجموعی مارجن', k_marginS: function (g) { return 'اسٹاک کا ہر ریال سالانہ SAR ' + g + ' کماتا ہے'; },
+    k_cost: 'اسٹاک لاگت پر', k_retail: 'اسٹاک قیمتِ فروخت پر', k_retailS: function (p) { return 'ممکنہ منافع ' + p; }, k_margin: 'مجموعی مارجن', k_marginP: function (p) { return 'پچھلے 90 دن کا منافع ' + p; }, moreH: 'مزید: دوسرے نوٹ اور ہر کیٹیگری کا منافع', k_marginS: function (g) { return 'اسٹاک کا ہر ریال سالانہ SAR ' + g + ' کماتا ہے'; },
     k_slow: 'سست اسٹاک میں رقم', k_slowS: function (p) { return 'اسٹاک کا \u2066' + p + '\u2069'; }, k_re: 'آرڈر کی ضرورت', k_reS: function (c) { return 'لاگت ' + c; }, k_risk: 'ختم ہونے کا خطرہ', k_riskS: function (m) { return 'ایک ہفتے کی دیر کا نقصان ' + m; }, k_turn: function (d) { return 'ہر ' + d + ' دن میں گھومتا ہے'; },
     k_items: function (n) { return n === 1 ? 'آئٹم' : 'آئٹمز'; },
     howH: 'یہ کیسے کام کرتا ہے', h1t: 'آپ کی فائل پڑھتا ہے', h1d: 'اردو، عربی یا انگریزی کالم پہچانتا ہے، عربی اور اردو ہندسے اور ہر انداز کی تاریخیں پڑھتا ہے۔', h2t: 'ہر آئٹم کا حساب', h2d: 'روزانہ فروخت، کتنے دن چلے گا، ری آرڈر پوائنٹ، تجویز کردہ مقدار، مارجن اور ABC کلاس۔', h3t: 'موازنہ اور نشاندہی', h3d: 'بے حرکت اسٹاک، زائد مال، نقصان پر بکنے والے آئٹمز، بڑھتی یا گھٹتی مانگ، اور وہ کیٹیگری جو ہر ریال پر سب سے زیادہ کماتی ہے۔', h4t: 'پلان کی سفارش', h4d: 'کیا اور کتنا منگوانا ہے، کیا اور کتنا سستا کرنا ہے، کون سی قیمت درست کرنی ہے۔ قواعد اور شماریات پر مبنی خودکار تجزیہ، آپ کے براؤزر میں۔',
@@ -147,6 +147,7 @@ Object.assign(D.ar, {
   mapInfoN: function (n, k) { return 'قرأت ' + n + ' صفاً من ' + k + ' ملفات، وكل ملف فرع باسمه. راجع الربط وأجب عن أي سؤال قبل التحليل.'; },
   f_supplier: 'المورد', th_supplier: 'المورد', th_src: 'الصف', st_unknown: 'بلا مبيعات مقروءة', st_unread: 'غير مقروء',
   r_qtyText: 'نص في الكمية', r_qtyEmpty: 'الكمية فارغة', r_qtyNeg: 'كمية سالبة', r_s30Text: 'نص في مبيعات 30', r_s30Empty: 'مبيعات 30 فارغة', r_s90Text: 'نص في مبيعات 90', r_s90Empty: 'مبيعات 90 فارغة', r_salesNeg: 'مبيعات سالبة', r_salesOrder: 'مبيعات 90 أقل من 30',
+  tabOver: function (n) { return 'لا تطلب، فائض (' + n + ')'; }, thDaily: 'بيع اليوم', thNeed: 'حاجة 90 يوماً', thOver: 'الفائض', thOverCost: 'تكلفة الفائض', overNote: 'حاجة 90 يوماً = البيع اليومي × 90 (آخر 30 يوماً بوزن 60%، وآخر 90 بوزن 40%). الفائض ما زاد عنها.', noOver: function (inp) { return DK.allClear(inp, 'لا يوجد صنف يزيد عن حاجة 3 شهور.').text; },
   tabPo: function (n) { return 'أوامر الشراء (' + n + ')'; }, poNoSup: 'بلا مورد — أضف المورد في جدول الأصناف', thCode: 'الكود', thUnit: 'سعر الوحدة', thValue: 'القيمة',
   poNote: 'أمر شراء لكل مورد من قائمة «اطلب الآن»، والفروع جنباً إلى جنب. التصدير يضع كل مورد في ورقة Excel.',
   supH: 'مورّدوك ومدد التوريد', supSub: 'تُحفظ في هذا المتصفح على هذا الجهاز فقط، ولا تُرسل لأي جهة: ربط أعمدة ملفك، مورد كل كود، ومدة توريد كل مورد. مدة المورد تُستعمل للأصناف التي بلا مدة توريد.',
@@ -185,6 +186,7 @@ Object.assign(D.en, {
   mapInfoN: function (n, k) { return 'I read ' + n + ' rows from ' + k + ' files, each file a branch under its own name. Check the mapping and answer any question before the analysis.'; },
   f_supplier: 'Supplier', th_supplier: 'Supplier', th_src: 'Row', st_unknown: 'Sales not read', st_unread: 'Not read',
   r_qtyText: 'text in quantity', r_qtyEmpty: 'empty quantity', r_qtyNeg: 'negative quantity', r_s30Text: 'text in 30-day sales', r_s30Empty: 'empty 30-day sales', r_s90Text: 'text in 90-day sales', r_s90Empty: 'empty 90-day sales', r_salesNeg: 'negative sales', r_salesOrder: '90-day sales below 30-day',
+  tabOver: function (n) { return 'Don’t order, overstock (' + n + ')'; }, thDaily: 'Sold a day', thNeed: '90-day need', thOver: 'Excess', thOverCost: 'Cost of excess', overNote: '90-day need = daily sales × 90 (the last 30 days weigh 60%, the last 90 weigh 40%). The excess is what you hold beyond it.', noOver: function (inp) { return DK.allClear(inp, 'No item holds more than 3 months of sales.').text; },
   tabPo: function (n) { return 'Purchase orders (' + n + ')'; }, poNoSup: 'No supplier — add it in the items table', thCode: 'SKU', thUnit: 'Unit cost', thValue: 'Value',
   poNote: 'One purchase order per supplier from the Order now list, with branches side by side. The export puts each supplier on its own Excel sheet.',
   supH: 'Your suppliers and lead times', supSub: 'Kept in this browser on this device only, never sent anywhere: your file’s column mapping, the supplier of each code and each supplier’s lead time. A supplier’s lead time is used for items with none.',
@@ -223,6 +225,7 @@ Object.assign(D.ur, {
   mapInfoN: function (n, k) { return k + ' فائلوں سے ' + n + ' قطاریں پڑھی گئیں، ہر فائل اپنے نام سے ایک برانچ ہے۔ تجزیے سے پہلے ملاپ دیکھیں اور ہر سوال کا جواب دیں۔'; },
   f_supplier: 'سپلائر', th_supplier: 'سپلائر', th_src: 'قطار', st_unknown: 'فروخت نہیں پڑھی گئی', st_unread: 'نہیں پڑھا گیا',
   r_qtyText: 'مقدار میں متن', r_qtyEmpty: 'مقدار خالی', r_qtyNeg: 'منفی مقدار', r_s30Text: '30 دن کی فروخت میں متن', r_s30Empty: '30 دن کی فروخت خالی', r_s90Text: '90 دن کی فروخت میں متن', r_s90Empty: '90 دن کی فروخت خالی', r_salesNeg: 'منفی فروخت', r_salesOrder: '90 دن کی فروخت 30 دن سے کم',
+  tabOver: function (n) { return 'نہ منگوائیں، زائد (' + n + ')'; }, thDaily: 'روزانہ فروخت', thNeed: '90 دن کی ضرورت', thOver: 'زائد', thOverCost: 'زائد کی لاگت', overNote: '90 دن کی ضرورت = روزانہ فروخت × 90 (پچھلے 30 دن کا وزن 60%، پچھلے 90 دن کا 40%)۔ اس سے اوپر جو ہے وہ زائد ہے۔', noOver: function (inp) { return DK.allClear(inp, 'کسی آئٹم کا اسٹاک 3 ماہ کی فروخت سے زیادہ نہیں۔').text; },
   tabPo: function (n) { return 'پرچیز آرڈرز (' + n + ')'; }, poNoSup: 'سپلائر کے بغیر — آئٹمز کے جدول میں سپلائر لکھیں', thCode: 'کوڈ', thUnit: 'فی پیس لاگت', thValue: 'مالیت',
   poNote: '“ابھی منگوائیں” کی فہرست سے ہر سپلائر کا ایک پرچیز آرڈر، برانچیں ساتھ ساتھ۔ ایکسپورٹ میں ہر سپلائر کی الگ Excel شیٹ ہوتی ہے۔',
   supH: 'آپ کے سپلائرز اور ڈیلیوری کی مدت', supSub: 'صرف اس ڈیوائس کے اس براؤزر میں محفوظ، کہیں نہیں بھیجا جاتا: آپ کی فائل کے کالموں کا ملاپ، ہر کوڈ کا سپلائر اور ہر سپلائر کی ڈیلیوری کی مدت۔ سپلائر کی مدت ان آئٹمز پر لگتی ہے جن کی اپنی مدت درج نہیں۔',
@@ -360,27 +363,32 @@ function drawHero() {
 }
 function kpi(label, value, sub, cls) { return '<div class="kpi"><span>' + DK.esc(label) + '</span><b class="num" data-fig="kpi">' + value + '</b><i class="' + (cls || '') + '">' + DK.esc(sub) + '</i></div>'; }
 function drawKpis() {
-  var t = R.totals, riskWeek = R.read.filter(function (i) { return i.status === 'risk' || i.status === 'out'; }).reduce(function (a, i) { return a + i.lostWeek; }, 0);
+  var t = R.totals;
   $('#kpis').innerHTML = [
-    kpi(DK.t('k_cost'), DK.esc(DK.money(t.stockCost)), t.count + ' ' + DK.t('k_items', t.count) + (t.turnDays ? ' · ' + DK.t('k_turn', DK.fmt(Math.round(t.turnDays))) : '')),
+    kpi(DK.t('k_cost'), DK.esc(DK.money(t.stockCost)), t.count + ' ' + DK.t('k_items', t.count)),
     kpi(DK.t('k_retail'), DK.esc(DK.money(t.stockRetail)), DK.t('k_retailS', DK.money(t.potential)), 'up'),
-    kpi(DK.t('k_margin'), DK.esc(t.margin === null ? '—' : DK.pct(t.margin, 0)), t.gmroi === null ? '' : DK.t('k_marginS', DK.fmt(t.gmroi, 1))),
+    kpi(DK.t('k_margin'), DK.esc(t.margin === null ? '—' : DK.pct(t.margin, 0)), t.margin === null ? '' : DK.t('k_marginP', DK.money(t.profit90))),
     kpi(DK.t('k_slow'), DK.esc(DK.money(t.slowCash)), DK.t('k_slowS', DK.pct(t.slowCash / (t.stockCost || 1), 0)), t.slowCash / (t.stockCost || 1) > 0.15 ? 'down' : ''),
     kpi(DK.t('k_re'), DK.esc(DK.fmt(t.reorderCount)) + ' <small>' + DK.esc(DK.t('k_items', t.reorderCount)) + '</small>', DK.t('k_reS', DK.money(t.reorderCost))),
-    kpi(DK.t('k_risk'), DK.esc(DK.fmt(t.riskCount)) + ' <small>' + DK.esc(DK.t('k_items', t.riskCount)) + '</small>', riskWeek ? DK.t('k_riskS', money0(riskWeek)) : DK.t('k_riskOk', inputs('risk')), t.riskCount ? 'down' : 'up')
+    kpi(DK.t('k_risk'), DK.esc(DK.fmt(t.riskCount)) + ' <small>' + DK.esc(DK.t('k_items', t.riskCount)) + '</small>', t.riskCount || t.lostWeek ? (t.lostWeek ? DK.t('k_riskS', money0(t.lostWeek)) : '') : DK.t('k_riskOk', inputs('risk')), t.riskCount ? 'down' : 'up')
   ].join('');
 }
-function drawAnalyst() { DK.analyst($('#ai'), E.insights(R, L())); }
+function drawAnalyst() {
+  var r = E.insights(R, L()), t = R.totals;
+  DK.analyst($('#ai'), r);
+  $('#moreIns').innerHTML = r.more.map(function (i) { return '<li class="' + DK.esc(i.tone) + '"><span class="dot" aria-hidden="true"></span><b>' + DK.esc(i.title) + '</b><p>' + DK.esc(i.body) + '</p>' + (i.action ? '<span class="act">' + DK.esc(i.action) + '</span>' : '') + '</li>'; }).join('');
+  $('#moreFacts').textContent = (t.turnDays ? [DK.t('k_turn', DK.fmt(Math.round(t.turnDays)))] : []).concat(t.gmroi === null ? [] : [DK.t('k_marginS', DK.fmt(t.gmroi, 1))]).join(' · ');
+}
 function drawPlan() {
   var pos = E.purchaseOrders(R);
   $('#tab-reorder').textContent = DK.t('tabReorder', R.reorder.length);
   $('#tab-clear').textContent = DK.t('tabClear', R.dead.length);
   $('#tab-price').textContent = DK.t('tabPrice', R.pricing.length);
+  $('#tab-over').textContent = DK.t('tabOver', R.over.length);
   $('#tab-po').textContent = DK.t('tabPo', pos.length);
   $$('#planTabs [role=tab]').forEach(function (b) { b.setAttribute('aria-selected', String(b.getAttribute('data-tab') === ui.tab)); b.tabIndex = b.getAttribute('data-tab') === ui.tab ? 0 : -1; });
   $('#pane').setAttribute('aria-labelledby', 'tab-' + ui.tab);
   $('#planAsOf').textContent = DK.t('asOf', R.asOf);
-  $('#planNote').innerHTML = st.source === 'own' ? leadNoteHtml(st.read && st.read.units) : '';
   var h = '', e = DK.esc, money = DK.money, budget = settings().budget > 0, many = R.branches.length > 1;
   var src = function (i) { return i.row ? '<span class="muted src">' + e(DK.t('th_src')) + ' ' + e(E.srcOf(i)) + '</span>' : ''; };
   if (ui.tab === 'reorder') {
@@ -391,12 +399,17 @@ function drawPlan() {
   } else if (ui.tab === 'clear') {
     if (!R.dead.length) h = '<p class="plan-empty">' + e(DK.t('noDead', inputs('dead'))) + '</p>';
     else h = '<div class="rtw"><table class="tbl rt"><thead><tr><th>' + e(DK.t('thItem')) + '</th><th class="n">' + e(DK.t('thDays')) + '</th><th class="n">' + e(DK.t('thTied')) + '</th><th class="n">' + e(DK.t('thCut')) + '</th><th class="n">' + e(DK.t('thNew')) + '</th><th class="n">' + e(DK.t('thBack')) + '</th></tr></thead><tbody>' +
-      R.dead.slice(0, 300).map(function (i) { var c = i.clear; return '<tr><td class="nm"><b dir="auto">' + e(nm(i.name)) + '</b><br><span class="muted">' + DK.fmt(i.qty) + (i.price !== null ? ' × ' + e(money(i.price, Math.round(i.price) === i.price ? 0 : 2)) : '') + '</span> ' + src(i) + '</td><td class="n">' + (i.daysPlus ? '+' : '') + e(E.daysText(i.daysPlus ? i.daysSince - 1 : i.daysSince, L())) + '</td><td class="n">' + e(money0(i.stockCost)) + '</td><td class="n"><b>' + e(c ? DK.pct(c.pct, 0) : '—') + '</b></td><td class="n">' + e(c ? money(c.price, Math.round(c.price) === c.price ? 0 : 2) : '—') + '</td><td class="n">' + e(c ? money0(c.cashBack) : '—') + '</td></tr>'; }).join('') +
+      R.dead.slice(0, 300).map(function (i) { var c = i.clear; return '<tr><td class="nm"><b dir="auto">' + e(nm(i.name)) + '</b><br><span class="muted">' + DK.fmt(i.qty) + (i.price !== null ? ' × ' + e(money(i.price, Math.round(i.price) === i.price ? 0 : 2)) : '') + '</span> ' + src(i) + (E.clearNote(i, L()) ? '<span class="cnote" dir="auto">' + e(E.clearNote(i, L())) + '</span>' : '') + '</td><td class="n">' + (i.daysPlus ? '+' : '') + e(E.daysText(i.daysPlus ? i.daysSince - 1 : i.daysSince, L())) + '</td><td class="n">' + e(money0(i.stockCost)) + '</td><td class="n"><b>' + e(c && c.pct > 0 ? DK.pct(c.pct, 0) : '—') + '</b></td><td class="n">' + e(c ? money(c.price, Math.round(c.price) === c.price ? 0 : 2) : '—') + '</td><td class="n">' + e(c ? money0(c.cashBack) : '—') + '</td></tr>'; }).join('') +
       '</tbody><tfoot><tr><td class="nm">' + e(DK.t('totalRow')) + '</td><td></td><td class="n" data-fig="dead-total">' + e(money0(R.totals.deadCost)) + '</td><td></td><td></td><td class="n" data-fig="clear-cash">' + e(money0(R.totals.clearCash)) + '</td></tr></tfoot></table></div>';
   } else if (ui.tab === 'price') {
     if (!R.pricing.length) h = '<p class="plan-empty">' + e(DK.t('noPrice', E.claimInputs(R, L(), E.NEED.price))) + '</p>';
     else h = '<div class="rtw"><table class="tbl rt"><thead><tr><th>' + e(DK.t('thItem')) + '</th><th class="n">' + e(DK.t('thCost')) + '</th><th class="n">' + e(DK.t('thPrice')) + '</th><th class="n">' + e(DK.t('thMargin')) + '</th><th class="n">' + e(DK.t('thFix')) + '</th><th class="n">' + e(DK.t('thGain')) + '</th></tr></thead><tbody>' +
       R.pricing.slice(0, 300).map(function (i) { return '<tr class="' + (i.belowCost ? 'bad' : '') + '"><td class="nm"><b dir="auto">' + e(nm(i.name)) + '</b> ' + src(i) + '</td><td class="n">' + e(money(i.cost, 2)) + '</td><td class="n">' + e(money(i.price, 2)) + '</td><td class="n">' + e(DK.pct(i.marginPct, 0)) + '</td><td class="n"><b>' + e(i.fixPrice ? money(i.fixPrice, 2) : '—') + '</b></td><td class="n">' + e(money0(i.fixGain)) + '</td></tr>'; }).join('') + '</tbody></table></div>';
+  } else if (ui.tab === 'over') {
+    if (!R.over.length) h = '<p class="plan-empty">' + e(DK.t('noOver', inputs('reorder'))) + '</p>';
+    else h = '<p class="note">' + e(DK.t('overNote')) + '</p><div class="rtw"><table class="tbl rt"><thead><tr><th>' + e(DK.t('thItem')) + '</th><th class="n">' + e(DK.t('thHave')) + '</th><th class="n">' + e(DK.t('thDaily')) + '</th><th class="n">' + e(DK.t('thNeed')) + '</th><th class="n">' + e(DK.t('thOver')) + '</th><th class="n">' + e(DK.t('thOverCost')) + '</th></tr></thead><tbody>' +
+      R.over.slice(0, 300).map(function (i) { return '<tr><td class="nm"><b dir="auto">' + e(nm(i.name)) + '</b> ' + src(i) + '</td><td class="n">' + DK.fmt(i.qty) + '</td><td class="n">' + DK.fmt(i.daily, i.daily < 10 ? 2 : 0) + '</td><td class="n">' + DK.fmt(i.qty - i.excessQty) + '</td><td class="n"><b>' + DK.fmt(i.excessQty) + '</b></td><td class="n">' + e(i.excessCost === null ? '—' : money(i.excessCost, 2)) + '</td></tr>'; }).join('') +
+      '</tbody><tfoot><tr><td class="nm">' + e(DK.t('totalRow')) + '</td><td></td><td></td><td></td><td></td><td class="n" data-fig="over-total">' + e(money(R.totals.excessCost, 2)) + '</td></tr></tfoot></table></div>';
   } else {
     if (!pos.length) h = '<p class="plan-empty">' + e(DK.t('noReorder', inputs('reorder'))) + '</p>';
     else h = '<p class="note">' + e(DK.t('poNote')) + '</p>' + pos.map(function (g) {
@@ -450,7 +463,9 @@ function probsHtml(lines) {
 }
 function drawRead() {
   var own = st.source === 'own', card = $('#readCard');
+  document.body.classList.toggle('own', own);
   card.hidden = !own; if (!own) return;
+  $('#planNote').innerHTML = leadNoteHtml(st.read && st.read.units);
   DK.readCheck($('#readRc'), { rows: R.totals.count, total: R.totals.stockCost, totalLabel: DK.t('rcLabel'), fmtTotal: function (v) { return DK.money(v); }, confirmed: true, checks: DK.t('chk'), notChecked: DK.t('notChk'), template: 'template.xlsx' });
   $$('#readRc .dk-rc-total p').forEach(function (x) { x.setAttribute('data-fig', 'read-total'); });
   var rd = st.read || {}, ad = dayText(asOfDay());
@@ -555,7 +570,7 @@ $('#deadSeg').addEventListener('click', function (ev) { var b = ev.target.closes
 $('#planTabs').addEventListener('click', function (ev) { var b = ev.target.closest('[data-tab]'); if (!b) return; ui.tab = b.getAttribute('data-tab'); drawPlan(); });
 $('#planTabs').addEventListener('keydown', function (ev) {
   if (ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight') return;
-  var tabs = ['reorder', 'clear', 'price', 'po'], k = tabs.indexOf(ui.tab), fwd = (ev.key === 'ArrowLeft') === DK.rtl();
+  var tabs = ['reorder', 'clear', 'price', 'over', 'po'], k = tabs.indexOf(ui.tab), fwd = (ev.key === 'ArrowLeft') === DK.rtl();
   ui.tab = tabs[(k + (fwd ? 1 : -1) + tabs.length) % tabs.length]; drawPlan(); $('#tab-' + ui.tab).focus(); ev.preventDefault();
 });
 $('#q').addEventListener('input', function () { ui.q = this.value; ui.shown = PAGE; drawTable(); });
@@ -611,6 +626,7 @@ $('#exportBtn').addEventListener('click', function () {
   DK.exportXlsx(DK.t('exportName') + '-' + R.asOf + '.xlsx', E.poSheets(R, L()).concat([
     { name: sn[0], rows: E.exportRows(R, 'reorder', L()) },
     { name: sn[1], rows: E.exportRows(R, 'dead', L()) },
+    { name: sn[3], rows: E.exportRows(R, 'excess', L()) },
     { name: sn[2], rows: E.exportRows(R, 'all', L()) }]));
 });
 $('#printBtn').addEventListener('click', function () { if (DK.gate('print')) window.print(); });
@@ -904,8 +920,7 @@ function applyPending() {
   st = { items: keep, source: 'own', asOf: isoDay(p.asOf || today), files: p.preps.map(function (x) { return x.P.file; }), read: { skipped: p.C.skipped, notes: p.C.notes, units: p.C.units, months: p.C.months, periods: p.C.periods || [], left: p.left || [] }, trialRest: all.length - keep.length, settings: st.settings };
   ui.pending = null; ui.q = ''; ui.cat = ''; ui.status = ''; ui.shown = PAGE; ui.sort = 'prio'; $('#q').value = ''; $('#mapBox').hidden = true;
   drawAll(true); persist();
-  DK.toast(all.length > keep.length ? DK.t('ownLimit', TRIAL_OWN) : DK.t('loaded', keep.length));
-  $('#readCard').scrollIntoView({ block: 'start' });
+  $('#ai').scrollIntoView({ block: 'start' }); // the reading opens with what the file needs, then the order list
 }
 
 /* ---------- uploading paused by the store: <html data-own="closed"> ---------- */

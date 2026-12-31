@@ -11,9 +11,10 @@ import { logError, logWarn } from "./_core/logger";
 import type { Mailer, OutgoingMail } from "./_core/auth/mailer";
 import { UNDER_CHECK_BUYER_MAIL } from "../shared/assistantSwitch";
 import { FREE_SAMPLE, isFreeSample } from "../shared/freeSample";
+import { QUICK_WORDS, quickOrder } from "../shared/quickOrder";
 import { STORE_ITEMS } from "../shared/storeCatalog";
 import { SITE_ORIGIN } from "../shared/storeSeo";
-import { totalNow, type LaunchRow } from "../shared/launchOffers";
+import { oneLaunchEach, totalNow, type LaunchRow } from "../shared/launchOffers";
 import { orderedTogether, sumNow } from "../shared/staffTeam";
 import { aiServiceById, flatBefore, flatById, serviceById, speedDays, speedHalalas, underCheck, flatDays, workingDays, type ServiceSpeed } from "../shared/storeServices";
 
@@ -76,14 +77,15 @@ export function buildLeadConfirmation(lead: { ref: string; product: string; /** 
   const checking = underCheck(service?.id); // its quality verdict is not in: no price, no days and nothing about paying or files, as nothing is agreed or promised yet
   const net = service ? speedHalalas(service, speed, rows) : 0;
   const launchRows = rows as readonly LaunchRow[], together = orderedTogether(lead.product, lead.also), all = sumNow(together, launchRows);
+  const quick = flat && together.length <= 1 ? quickOrder(flat.id) : null, q = QUICK_WORDS[language]; // a small service with a fixed scope: this mail is the written confirmation of it
   const facts: [string, string][] = together.length > 1 ? [
     [t.ref, lead.ref], ...together.map((one): [string, string] => [one.name[language], `${t.one(amount(totalNow(one, launchRows)))}${language === "en" ? ", " : "، "}${flatDays(one, language)}`]), [t.sum, t.money(amount(all), amount(flatBefore({ totalHalalas: all })))], [t.days, t.from],
   ] : [
-    [t.ref, lead.ref], [t.item, name],
+    [t.ref, lead.ref], [t.item, name], ...(quick ? [[q.gets, quick.gets[language]]] as [string, string][] : []),
     ...(free ? [[t.price, t.free], [t.days, `${workingDays(FREE_SAMPLE.days, language)} ${t.fromFiles}`]] as [string, string][] : checking ? [[t.speed, t.speeds[speed]], [t.state, t.checkState], [t.price, t.quote]] as [string, string][] : service ? [[t.speed, t.speeds[speed]], [t.price, t.money(amount(net + Math.round((net * 15) / 100)), amount(net))], [t.days, `${workingDays(speedDays(service, speed), language)} ${t.from}`]] as [string, string][] : flat ? [[t.price, t.money(amount(totalNow(flat, rows as readonly LaunchRow[])), amount(flatBefore({ totalHalalas: totalNow(flat, rows as readonly LaunchRow[]) })))], [t.days, `${flatDays(flat, language)} ${t.from}`]] as [string, string][] : ai?.state === "soon" ? [] : [[t.price, t.quote]] as [string, string][]),
   ];
-  const soon = ai?.state === "soon", steps: readonly string[] = free ? (replyTo ? t.sample : [t.sampleWait, ...t.sample.slice(1)]) : soon ? t.soon : checking ? t.check : t.steps, link = `${SITE_ORIGIN}/services`;
-  const change = replyTo ? t.reply : `${t.change}: ${link}`, money = soon || free ? "" : checking ? t.check0 : t.money0, tail = [...(money ? [money] : []), change, ...(replyTo ? [] : [t.unread]), t.ignore];
+  const soon = ai?.state === "soon", steps: readonly string[] = free ? (replyTo ? t.sample : [t.sampleWait, ...t.sample.slice(1)]) : soon ? t.soon : checking ? t.check : quick ? [...q.steps(quick.bring[language], null), q.begin] : t.steps, link = `${SITE_ORIGIN}/services`;
+  const change = replyTo ? t.reply : `${t.change}: ${link}`, money = soon || free ? "" : checking ? t.check0 : quick ? `${q.written}${oneLaunchEach(flat!.id) && totalNow(flat!, rows as readonly LaunchRow[]) < flat!.totalHalalas ? ` ${q.firstOnly(amount(totalNow(flat!, rows as readonly LaunchRow[])), amount(flat!.totalHalalas))}` : ""}` : t.money0, tail = [...(money ? [money] : []), change, ...(replyTo ? [] : [t.unread]), t.ignore];
   const text = [t.arrived, "", ...facts.map(([label, value]) => `${label}: ${value}`), "", `${t.next}:`, ...steps.map((step, at) => `${at + 1}. ${step}`), "", ...tail].join("\n");
   const rtl = language !== "en", p = (inner: string, style = "margin:0 0 10px") => `<p style="${style}">${inner}</p>`;
   // every word in the HTML is ours (the texts above and the store's own names), so there is nothing of the visitor's to escape

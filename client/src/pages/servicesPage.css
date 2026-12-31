@@ -101,7 +101,7 @@
 html:has(.sv-page) [role=listbox]{--popover:#102440;--popover-foreground:#fff;--border:#2A4C7A;--background:#0B1A2E;--foreground:#fff;--muted-foreground:#AFC3DD;--accent:#17325A;--accent-foreground:#fff;--muted:#17325A;--secondary:#17325A;--primary:#2ED3C6;--ring:#2ED3C6;color:#fff}
 .sv-order{max-width:860px;margin-inline:auto;scroll-margin-top:136px}.sv-done{scroll-margin-top:140px}
 .sv-chosen{display:grid;gap:2px;margin:0;padding:12px 14px;border-radius:10px;border-inline-start:3px solid var(--sv);background:var(--sl-night);color:var(--sl-soft);font-size:15px;line-height:1.7}
-.sv-chosen b{color:#fff}
+.sv-chosen b{color:#fff}.sv-chosen dl{display:grid;gap:6px;margin:4px 0 0}.sv-chosen dl div{display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px}.sv-chosen dt{color:var(--sv);font-weight:700}.sv-chosen dd{margin:0}
 .sv-chosen small{color:var(--sl-mute);font-size:13px}
 .sv-done-reply{margin:0;font-size:18px;font-weight:700;line-height:1.7;color:var(--sv)}
 .sv-done h3{margin:8px 0 0;font:700 17px var(--sl-display)}

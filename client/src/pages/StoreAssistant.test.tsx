@@ -231,11 +231,11 @@ describe("the store's automatic sales assistant (owner, 2026-12-26)", () => {
     expect(box.querySelector('[data-cta="assistant-order"]')?.textContent).toBe("أخبرني حين تُفتح");
   });
 
-  it("the video ad is offered at its launch total, 79 for one, and is ordered on its own page (owner, 2026-12-27)", () => {
+  it("the video ad is offered at its launch total, 79 for the shop's first one, with three at 249 beside it, and is ordered on its own page (owner, 2026-12-27)", () => {
     const box = open();
     say(box, "أبي فيديو إعلاني لمطعمي");
     expect(result(box)?.dataset.result).toBe("order"); expect(result(box)?.textContent).not.toContain("قيد التطوير");
-    expect(Array.from(result(box)!.querySelectorAll("[data-flat] b")).map(price => price.textContent?.replace(/\D/g, ""))).toEqual(["79"]);
+    expect(Array.from(result(box)!.querySelectorAll("[data-flat] b")).map(price => price.textContent?.replace(/\D/g, ""))).toEqual(["79", "249"]);
     expect(box.querySelector('[data-cta="assistant-flat"]')?.getAttribute("href")).toBe("/services/video-ad?from=assistant#order"); // its order then says it came through the assistant (ServiceOrderForm)
   });
 

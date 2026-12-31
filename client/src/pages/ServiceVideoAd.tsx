@@ -37,7 +37,7 @@ export default function ServiceVideoAd() {
   const [ad, setAd] = useState<Ad>("cafe");
   const { film, music } = ADS[ad];
   return (
-    <FlatPage of="AI_ADS" words={t} picture={{ src: "/store/samples/ads/cafe.webp", width: 540, height: 960 }} peek={PEEK}>
+    <FlatPage of="AI_ADS" first words={t} picture={{ src: "/store/samples/ads/cafe.webp", width: 540, height: 960 }} peek={PEEK}>
       <h2 className="sl-h2">{t.sample}</h2>
       <p className="sl-h2-line">{t.made}</p>
       {SAMPLE_PATHS.MONTHLY_CONTENT ? <p className="sl-h2-line"><Link href={SAMPLE_PATHS.MONTHLY_CONTENT} data-cta="month-content">{t.month} {storeMoney(flatsOf("MONTHLY_CONTENT")[0].totalHalalas, language)}</Link></p> : null}
