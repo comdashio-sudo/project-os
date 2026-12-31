@@ -24,8 +24,8 @@ describe("a tool closed to the buyer's own data refuses it on the server", () =>
     expect(ownFileOpen("MENU_PROFIT")).toBe(true); expect(saleOpen("MENU_PROFIT")).toBe(false);
     // Smart Compare: fix 26e passed (0 wrong on 80 comparisons; coordinator, 2026-12-27): open to the buyer's own quotes, not sold
     expect(ownFileOpen("SMART_COMPARE")).toBe(true); expect(saleOpen("SMART_COMPARE")).toBe(false);
-    // Instant Dashboard 7.8 passed 278 files with no wrong total: open to the visitor's own file, not sold (coordinator, 2026-12-25)
-    expect(ownFileOpen("INSTANT_DASHBOARD")).toBe(true); expect(saleOpen("INSTANT_DASHBOARD")).toBe(false);
+    // Instant Dashboard was taken off the store by the owner (2026-12-31): closed on every route
+    expect(OWN_FILE_CLOSED).toContain("INSTANT_DASHBOARD"); expect(ownFileOpen("INSTANT_DASHBOARD")).toBe(false); expect(saleOpen("INSTANT_DASHBOARD")).toBe(false);
     // the collections agent opened on 2026-12-25, after its new reader passed the hidden files; it is tried for a week and not sold yet
     expect(ownFileOpen("COLLECTIONS")).toBe(true); expect(heldTrial("COLLECTIONS")).toBe(true); expect(saleOpen("COLLECTIONS")).toBe(false);
   });

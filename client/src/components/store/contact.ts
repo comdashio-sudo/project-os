@@ -6,4 +6,4 @@ export const STORE_CONTACT = { name: "TikTok", handle: "@dashio.sa", inText: "\u
 // buyer has a written way to reach us that we can read (critic, 2026-12-28: TikTok messages were the only contact and none of our tools reads them).
 export const STORE_MAIL = "orders@mail.tasleemsa.com" as const;
 // The store's Instagram, the same way in as TikTok (coordinator, 2026-12-30): both stand beside the order form with one word to send.
-export const STORE_INSTAGRAM = { name: "Instagram", inText: "\u2066@dashio0o\u2069", url: "https://www.instagram.com/dashio0o" } as const;
+export const STORE_INSTAGRAM = { name: "Instagram", inText: "\u2066@dashio.sa\u2069", url: "https://www.instagram.com/dashio.sa" } as const;

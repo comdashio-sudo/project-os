@@ -8,6 +8,7 @@ describe("the ways to get a service", () => {
     expect(serviceById(AUTO_SERVICE)).not.toBeNull();
     for (const [service, way] of Object.entries(SERVICE_WAYS)) {
       expect(serviceById(service), service).not.toBeNull();
+      if (!way.tool) { expect(way.auto, service).toBeTruthy(); continue; } // its tool was taken off the store (STORE_REMOVED)
       expect(DASHIO_TOOLS.some(tool => tool.id === way.tool), way.tool).toBe(true);
       expect(wayTool(way.tool).own).toBe(ownFileOpen(way.tool));
     }

@@ -120,7 +120,7 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
       state.at = at;
       const { container } = render(<Page />), direct = container.querySelector('[data-order="form"] [data-contact="direct"]') as HTMLElement;
       expect(direct.textContent, at).toContain(`واكتب «${word}»`);
-      expect(Array.from(direct.querySelectorAll("a")).map(link => link.getAttribute("href"))).toEqual(["https://www.tiktok.com/@dashio.sa", "https://www.instagram.com/dashio0o"]);
+      expect(Array.from(direct.querySelectorAll("a")).map(link => link.getAttribute("href"))).toEqual(["https://www.tiktok.com/@dashio.sa", "https://www.instagram.com/dashio.sa"]);
       expect(form(container).querySelectorAll("input:not([name=website])"), at).toHaveLength(2);
       expect(container.querySelectorAll("[data-service-refund]"), at).toHaveLength(1);
       const order = Array.from(container.querySelectorAll(".sv-buy, [data-section=limits], [data-section=service-how], #order")).map(part => part.getAttribute("data-section") ?? "price");
