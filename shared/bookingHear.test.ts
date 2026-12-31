@@ -1,0 +1,83 @@
+// A customer's message read into a booking request (client/public/tools/booking-agent/hear.js): what is said is filled in, what fits two readings is asked, nothing is guessed in silence.
+import { readFileSync } from "node:fs";
+import { runInNewContext } from "node:vm";
+import { describe, expect, it } from "vitest";
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- the tool is a plain browser script; the shapes are written at the head of hear.js
+type Any = any;
+const scope: Record<string, Any> = { WeakMap, Date, JSON, Math, console };
+for (const file of ["engine", "diary", "hear"]) runInNewContext(readFileSync(new URL(`../client/public/tools/booking-agent/${file}.js`, import.meta.url), "utf8"), scope);
+const M = scope.BookingDiary, now = { date: "2026-12-31", min: 600 }; // a Thursday, ten in the morning
+const T = M.blank("Example Salon"); for (let d = 0; d < 7; d++) T.hours[d] = [[600, 1320]];
+const S: Record<string, string> = {}; for (const [k, name, min] of [["cut", "قص شعر", 45], ["kids", "قص أطفال", 30], ["color", "صبغة", 120], ["beard", "لحية", 20], ["skin", "تنظيف بشرة", 60], ["nails", "مناكير", 45]] as const) S[k] = M.addService(T, name, min, 10, 90).id;
+M.addStaff(T, "نورة\nسارة"); const [noura, sara] = T.staff.map((x: Any) => x.id);
+const hear = (text: string, at: Any = now, who?: string) => scope.BookingHear(T, text, at, who);
+const clock = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+/** One line for a reading: services, day, time, then the questions left. */
+const line = (text: string) => { const r = hear(text), name = (id: string) => Object.keys(S).find(k => S[k] === id); return [r.act === "new" ? "" : r.act, r.svc.map(name).join("+"), r.date ?? "", r.part === "exact" ? clock(r.exact) : r.part === "range" ? r.range.map(clock).join("-") : r.part === "any" ? "" : r.part, r.unsure.map((u: Any) => u.k).join(",")].filter(Boolean).join(" "); };
+
+describe("a message that says it all", () => {
+  it("reads the service, the day, the time, the name and the number", () => {
+    const r = hear("السلام عليكم، ابي موعد قص شعر بكرة الساعة ٥ العصر مع نورة، معك أحمد 0551234567");
+    expect([r.act, [...r.svc], r.date, r.part, r.exact, r.staff, r.name, r.phone, r.unsure.length]).toEqual(["new", [S.cut], "2027-01-01", "exact", 1020, noura, "أحمد", "0551234567", 0]);
+    const e = hear("Hi, can I book a haircut tomorrow at 5pm? This is John Smith +966 55 123 4567"); expect([[...e.svc], e.date, e.exact, e.name, e.phone, e.lang]).toEqual([[S.cut], "2027-01-01", 1020, "John Smith", "+966551234567", "en"]);
+  });
+  it("every service, day and hour, said in several ways, is read as said", () => {
+    const svc: [string, string][] = [["قص شعر", "cut"], ["صبغة", "color"], ["أصبغ شعري", "color"], ["قص لحية", "beard"], ["بشرة", "skin"], ["مناكير", "nails"], ["قص أطفال", "kids"], ["haircut", "cut"], ["beard trim", "beard"], ["facial", "skin"]];
+    const days: [string, string][] = [["بكرة", "2027-01-01"], ["بعد بكرة", "2027-01-02"], ["السبت", "2027-01-02"], ["يوم الأحد", "2027-01-03"], ["الاثنين", "2027-01-04"], ["الثلاثاء", "2027-01-05"], ["يوم الأربعاء", "2027-01-06"], ["5 يناير", "2027-01-05"], ["5/1", "2027-01-05"], ["tomorrow", "2027-01-01"], ["on Monday", "2027-01-04"], ["January 9", "2027-01-09"]];
+    const times: [string, number][] = [["الساعة 5", 1020], ["الساعة ٥ ونص", 1050], ["الساعة 6 إلا ربع", 1065], ["5:15 مساء", 1035], ["الساعة خمس العصر", 1020], ["الساعة 11 الصبح", 660], ["٩ بالليل", 1260], ["at 5pm", 1020], ["at 4:30", 990], ["at half past six", 1110], ["11 am", 660]];
+    let n = 0; const wrong: string[] = [];
+    for (const [s, k] of svc) for (const [d, iso] of days) for (const [t, m] of times) for (const text of [`ابي ${s} ${d} ${t}`, `${d} ${t} ${s} لو سمحت`, `${s}, ${t}, ${d}`]) { const r = hear(text); n++; if (r.svc.join() !== S[k] || r.date !== iso || r.exact !== m || r.unsure.length) wrong.push(`${text} → ${line(text)}`); }
+    expect(n).toBe(3960); expect(wrong.slice(0, 5)).toEqual([]);
+  });
+});
+
+describe("what is not clear is asked", () => {
+  it.each([
+    ["قص شعر يوم الخميس الساعة 7", "cut 2026-12-31 19:00 date"], // today is Thursday: this one or the next
+    ["موعد قص السبت 3 يناير الساعة 5", "cut 2027-01-03 17:00 date"], // the third is a Sunday
+    ["قص شعر بكرة ٤ أو ٥ العصر", "cut 2027-01-01 time"],
+    ["الاحد او الاثنين العصر بشرة", "skin 2027-01-03 p2 date"],
+    ["قص لحية السبت 9", "beard 2027-01-02 number"], // the ninth is a Saturday too
+    ["قص لبنتي بكرة الساعة 4", "2027-01-01 16:00 svc"],
+    ["أنا وأختي نبي مناكير السبت الساعة 5", "nails 2027-01-02 17:00 people"],
+    ["عندكم مكياج؟ السبت 4 العصر", "2027-01-02 16:00 nosvc"],
+    ["يوم 15 رجب الساعة 5 صبغة", "color 17:00 hijri"],
+    ["ليلة السبت الساعة 8 قص", "cut 2027-01-02 20:00 date"],
+    ["ابي السبت بس مو الصبح، صبغة", "color 2027-01-02 negative"],
+    ["Next Saturday at half past four for a facial", "skin 2027-01-02 16:30 date"],
+    ["color on 1/5 at 3", "color 2027-05-01 15:00 date"], // the fifth of January, or the first of May
+  ])("%s", (text, want) => { expect(line(text)).toBe(want); });
+  it("a name that is nobody on the team is asked about, and a relative's name is not taken for the team", () => {
+    expect(hear("صبغة مع عبير الاثنين 4 العصر").unsure[0]).toMatchObject({ k: "staff", word: "عبير" }); expect(hear("موعد لزوجتي سارة الاثنين 4 العصر صبغة").staff).toBeNull(); expect(hear("صبغة مع سارة الاثنين 4 العصر").staff).toBe(sara); expect(hear("معك نورة، ابي صبغة بكرة")).toMatchObject({ staff: null, name: "نورة" });
+  });
+});
+
+describe("times that are not one minute", () => {
+  it.each([
+    ["من 4 الى 6 العصر يوم الاحد مناكير", "nails 2027-01-03 16:00-18:00"], ["بين 4 و 6 يوم الاثنين صبغة", "color 2027-01-04 16:00-18:00"], ["ابي موعد 4-6 الاحد مناكير", "nails 2027-01-03 16:00-18:00"],
+    ["قص الاحد من بعد 7", "cut 2027-01-03 19:00-36:00"], ["before 6 on Monday, haircut", "cut 2027-01-04 00:00-18:00"], ["haircut on Saturday after 5 please, I am Omar", "cut 2027-01-02 17:00-36:00"], ["حوالي الساعة 5 بكرة لحية", "beard 2027-01-01 16:30-17:30"], ["قص بكرة العصر", "cut 2027-01-01 p2"], ["مساء الخير، قص بكرة الصبح", "cut 2027-01-01 p0"],
+  ])("%s", (text, want) => { expect(line(text)).toBe(want); });
+  it("a prayer time is a usual hour, and says that it is", () => { expect(hear("صبغة السبت بعد المغرب").loose).toBe("maghrib"); expect(hear("صبغة السبت بعد المغرب").range[0]).toBe(1065); expect(hear("صبغة 5/7 بعد المغرب").range[0]).toBe(1140); });
+});
+
+describe("messages that do not ask for a new visit", () => {
+  it.each([
+    ["ابي الغي موعدي بكره", "cancel 2027-01-01"], ["عندي موعد بكرة الساعة 5 بس ما اقدر اجي", "cancel 2027-01-01 17:00"], ["please cancel my booking for tomorrow", "cancel 2027-01-01"],
+    ["أبي أغير موعدي من الخميس إلى السبت الساعة 6", "move 2027-01-02 18:00"], ["ما اقدر اجي بكرة، خلوها السبت", "move 2027-01-02"], ["Can we move my appointment from Sunday to Monday at 4?", "move 2027-01-04 16:00"], ["موعدي السبت الساعة 5 ابي اقدمه للساعة 3", "move 2027-01-02 15:00"],
+    ["ابي تغيير لون شعري السبت ٦ مساء", "color 2027-01-02 18:00"], ["الموعد حق بكرة الساعة 4 تمام؟", "about 2027-01-01 16:00"], ["شكرا وصلت", "none"],
+  ])("%s", (text, want) => { expect(line(text)).toBe(want); });
+  it("a question about price, hours or the place is marked as one", () => { expect([...hear("بكم الصبغة؟ وتفتحون الجمعة؟ ووين موقعكم").asks]).toEqual(["price", "open", "where"]); expect([...hear("How much is a facial?").asks]).toEqual(["price"]); });
+});
+
+describe("messages copied out of WhatsApp", () => {
+  it("the sender, the number and the day it was sent are read from the copy", () => {
+    expect(hear("[31/12/2026, 9:14:33 م] +966 55 123 4567: ابي اصبغ بكره")).toMatchObject({ phone: "+966551234567", date: "2027-01-01" }); expect(hear("[30/12, 9:14 AM] أم خالد: ابي اصبغ بعد بكره الساعه 5")).toMatchObject({ name: "أم خالد", date: "2027-01-01", exact: 1020 });
+    expect(hear("[28/12, 9:14 AM] نوف: ابي اصبغ بكره الساعه 5")).toMatchObject({ date: null, unsure: [{ k: "gone" }] });
+  });
+  it("two senders: it asks who the customer is, then reads only that one", () => {
+    const text = "[31/12, 9:14 AM] صالون المثال: قص شعر السبت الساعة 9؟\n[31/12, 9:20 AM] نوف: لا، الاحد الساعة 5"; expect([...hear(text).unsure[0].of]).toEqual(["صالون المثال", "نوف"]); expect(hear(text, now, "نوف")).toMatchObject({ date: "2027-01-03", exact: 1020, name: "نوف" });
+  });
+  it("«I am …» is a name only where a name can stand", () => { for (const t of ["انا بجي بكرة الساعة 5", "I'm available after 5 on Sunday", "I'm looking for a haircut", "انا ابي قص"]) expect(hear(t).name, t).toBe(""); expect(hear("قص بكرة، انا ريم").name).toBe("ريم"); expect(hear("معكم ابو سعد نبغى حجز").name).toBe("ابو سعد"); });
+  it("nothing in it breaks the reading", () => { for (const t of ["", "   ", "؟", "9999999999999999", "[", "الساعة 99", "31/31", "<b>قص</b>", "a".repeat(9000)]) expect(() => hear(t)).not.toThrow(); });
+});

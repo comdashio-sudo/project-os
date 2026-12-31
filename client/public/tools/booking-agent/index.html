@@ -58,6 +58,7 @@
 .bk[data-state=ask]{outline:2px dashed #fff;outline-offset:-2px}.bk[data-state=missed]{opacity:.55;text-decoration:line-through}.bk[data-state=came]{opacity:.75}.bk[data-bad]{outline:3px solid var(--bad);outline-offset:-2px}.bk[aria-pressed=true]{box-shadow:0 0 0 3px var(--fam);z-index:2}
 .selh{display:flex;align-items:center;justify-content:space-between;gap:10px}.selh h2{margin:0;font-size:20px;overflow-wrap:anywhere}#sel>.row{margin-top:14px}#sel .sub{margin-top:4px}
 .letter{margin-top:16px;border:1px solid var(--line);border-radius:var(--r-m);padding:14px;background:rgba(11,26,46,.45)}.letter .body{white-space:pre-line;line-height:1.75;margin-bottom:12px;overflow-wrap:anywhere}.letter .sub{margin-top:10px!important}
+.inbox{border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:18px}.inbox textarea{width:100%;margin:10px 0;resize:vertical;line-height:1.7}.got{margin-top:14px;display:grid;gap:12px}.read{margin:0;display:flex;flex-wrap:wrap;gap:8px}.read div{border:1px solid var(--line);border-radius:12px;padding:6px 12px;background:rgba(11,26,46,.45)}.read dt{font-size:12.5px;color:var(--mut)}.read dd{margin:0;font-weight:600;overflow-wrap:anywhere}.offers:empty{display:none}.inbox:has(.got){margin-bottom:0}.form{margin-top:16px;border-top:1px solid var(--line)}.form summary{cursor:pointer;min-height:48px;padding:12px 0;color:var(--fam);font-weight:600}.inbox h2+.sub{margin-top:6px}.quest{border-inline-start:4px solid var(--warn);padding-inline-start:12px}.quest .ask{margin-bottom:8px}.quest .warnline{margin:0}.letter h3{font-size:15px;color:var(--fam);margin-bottom:8px}
 #todo h2{margin:0}.jump{display:none}@media(max-width:960px){.jump{display:flex;width:100%;margin-top:12px;min-height:50px}}.part{margin-top:16px}.part h3{font-size:15px;color:var(--fam);margin-bottom:8px}.part>button{margin-bottom:10px}.part .sub{margin-bottom:8px}
 .list{list-style:none;margin:0;padding:0;display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}.list li{border:1px solid var(--line);border-radius:var(--r-m);padding:11px 13px;background:rgba(11,26,46,.45);font-size:14.5px;line-height:1.6;display:grid;align-content:start;justify-items:start;gap:4px}.list li[data-tone=bad]{border-inline-start:4px solid var(--bad)}.list li[data-tone=warn]{border-inline-start:4px solid var(--warn)}.list li[data-tone=good]{border-inline-start:4px solid var(--good)}.list li b,.list .d{overflow-wrap:anywhere}.list .d{color:var(--ink2)}.list li button,.list li .row{margin-top:4px}
 .line{border:1px solid var(--line);border-radius:var(--r-m);padding:12px 14px;margin-bottom:10px;background:rgba(11,26,46,.45)}.line h3{font-size:16px}
@@ -104,6 +105,7 @@ input[data-bad="1"]{border-color:var(--bad)}.sure{border-color:var(--bad);color:
 <script src="../kit/tryout.js"></script>
 <script src="engine.js"></script>
 <script src="diary.js"></script>
+<script src="hear.js"></script>
 <script src="setup.js"></script>
 <script src="own.js"></script>
 <script src="app.js"></script>
