@@ -20,6 +20,17 @@ describe("the automatic confirmation of a store request", () => {
   });
   afterEach(() => { useMailerForTests(undefined); vi.unstubAllEnvs(); });
 
+  it("three services in one order (the team of three): both mails name each with its price and days and add them up, worked out here; what is not a service at one price is left out", async () => {
+    await submitStoreLead({ name: "أحمد", email: "buyer@example.com", language: "ar", product: "SHOP_REPLY_AGENT", also: ["INVOICES_TO_EXCEL_30", "MENU_TWO_SIDES", "MENU_TWO_SIDES", "NOT_A_SERVICE"], page: "/services/digital-team" }, "198.51.100.9", env);
+    const owner = sent.find(mail => mail.to === "owner@example.com")!, buyer = toBuyer()[0].text;
+    expect(owner.subject).toContain("(SHOP_REPLY_AGENT) + 2");
+    for (const part of ["السعر المعتمد: 199 ريال", "(INVOICES_TO_EXCEL_30)، 49 ريال", "(MENU_TWO_SIDES)، 99 ريال", "المجموع: 347 ريال شامل الضريبة، بلا خصم"]) expect(owner.text).toContain(part);
+    for (const part of ["199 ريال شامل الضريبة، 3 أيام عمل", "49 ريال شامل الضريبة", "99 ريال شامل الضريبة", "المجموع: 347 ريال شامل الضريبة (301.74 ريال قبلها)"]) expect(buyer).toContain(part);
+    expect(owner.text + buyer).not.toContain("NOT_A_SERVICE");
+    await submitStoreLead({ name: "أحمد", email: "buyer@example.com", language: "ar", product: "MENU_TWO_SIDES" }, "198.51.100.10", env);
+    expect(toBuyer()[1].text).not.toContain("المجموع");
+  });
+
   it("carries one number in the owner's mail, the visitor's mail and the answer to the page, and the price worked out here", async () => {
     const answer = await submitStoreLead({ ...lead, speed: "urgent" }, "198.51.100.1", env);
     expect(answer.ref).toMatch(/^D-\d{6}-[2-9A-HJKMNP-Z]{4}$/);

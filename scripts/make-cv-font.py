@@ -28,8 +28,8 @@ def make(w):
     lam=cm[0x644];alefs=[0x627,0x623,0x625,0x622]
     order=f.getGlyphOrder();glyf=f['glyf'];hm=f['hmtx']
     void={}
-    f.setGlyphOrder(order+[f'cvvoid{a:04X}' for a in alefs]+['cvalefan','cvalefan.fina']);f['maxp'].numGlyphs=len(order)+len(alefs)+2
-    hm.metrics.update({f'cvvoid{a:04X}':(ADV,0) for a in alefs});hm.metrics.update({'cvalefan':(0,0),'cvalefan.fina':(0,0)})
+    f.setGlyphOrder(order+[f'cvvoid{a:04X}' for a in alefs]+['cvalefan','cvalefan.fina','cvvoidan']);f['maxp'].numGlyphs=len(order)+len(alefs)+3
+    hm.metrics.update({f'cvvoid{a:04X}':(ADV,0) for a in alefs});hm.metrics.update({'cvalefan':(0,0),'cvalefan.fina':(0,0),'cvvoidan':(0,0)})
     if hasattr(glyf,'_reverseGlyphOrder'): glyf._reverseGlyphOrder={}
     fea=['languagesystem DFLT dflt;','languagesystem arab dflt;']
     for tag,d in (('init',init),('medi',medi),('fina',fina)):
@@ -53,6 +53,19 @@ def make(w):
         for lf in (init[lam],medi[lam]):
             assert (lf,fa) in lig,(w,hex(a),lf,fa,[k for k in lig if k[0]==lf][:5])
             pairs.append((lf,fa,lig[(lf,fa)],v))
+    # «سؤالاً»: the tanween over a lam-alef's own alef, whose place the font gives in the joined drawing
+    at=[]
+    for lk in f['GPOS'].table.LookupList.Lookup:
+        for st in lk.SubTable:
+            st=getattr(st,'ExtSubTable',st)
+            if st.LookupType==5 and tan in st.MarkCoverage.glyphs:
+                m=st.MarkArray.MarkRecord[st.MarkCoverage.glyphs.index(tan)]
+                for lf,fa,lg,v in pairs:
+                    if fa==fina[cm[0x627]] and lg in st.LigatureCoverage.glyphs:
+                        q=st.LigatureArray.LigatureAttach[st.LigatureCoverage.glyphs.index(lg)].ComponentRecord[-1].LigatureAnchor[m.Class]
+                        if q: at.append((lg,q.XCoordinate-m.MarkAnchor.XCoordinate,q.YCoordinate-m.MarkAnchor.YCoordinate))
+    print(w,'tanween over lam-alef',at)
+    p=TTGlyphPen(f.getGlyphSet());p.addComponent(tan,(1,0,0,1,at[0][1]+ADV,at[0][2]));glyf['cvvoidan']=p.glyph();hm['cvvoidan']=(ADV,0);tans.append((void[0x627],'cvvoidan'))
     order=f.getGlyphOrder()
     # lam -> its lam-alef drawing for that alef; alef after such a drawing -> empty
     for i,(lf,fa,lg,v) in enumerate(pairs):

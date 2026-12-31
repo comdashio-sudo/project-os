@@ -3,9 +3,12 @@
 // inbox (OWNER_EMAIL), through the store's existing sender (SMTP, server/_core/auth/mailer.ts): no paid service and no new table. A database copy of each lead
 // needs a production migration, which waits for the owner's word; until then a failed send is said to the visitor, who still has the TikTok button.
 // Abuse: a hidden field that a person never fills (a bot that fills it gets a calm "received" and nothing is sent), and two in-memory limits per instance.
+import { randomUUID } from "node:crypto";
 import { TRPCError } from "@trpc/server";
+import { sql } from "drizzle-orm";
 import { z } from "zod";
 import { createRateLimiter } from "./_core/auth/rateLimiter";
+import { getDb, rowsAffected } from "./_core/database";
 import { logError, logWarn } from "./_core/logger";
 import { mailerFromEnv } from "./emailNotifications";
 import { newLeadRef, sendLeadConfirmation } from "./leadConfirmation";
@@ -15,6 +18,7 @@ import { STORE_ITEMS } from "../shared/storeCatalog";
 import { LAUNCH_OPEN, totalNow, type LaunchRow } from "../shared/launchOffers";
 import { quickOrder } from "../shared/quickOrder";
 import { aiServiceById, flatById, serviceById, speedDays, speedHalalas, underCheck, flatDays, workingDays, type ServiceSpeed } from "../shared/storeServices";
+import { orderedTogether, sumNow } from "../shared/staffTeam";
 import { validPostCode } from "../shared/postCode";
 
 export const STORE_LEAD_GENERAL = "STORE";
@@ -27,6 +31,7 @@ export const storeLeadInput = z.object({
   email: z.union([z.literal(""), z.string().trim().email().max(200)]).optional().default(""),
   product: z.string().regex(/^[A-Z0-9_-]{2,40}$/),
   message: z.string().trim().max(3500).optional().default(""), // a job advert pasted with a CV order (2026-12-30); the forms ask for 500 elsewhere
+  also: z.array(z.string().regex(/^[A-Z0-9_-]{2,40}$/)).max(4).optional().default([]), // other services at one price ordered with it (the team of three, shared/staffTeam.ts)
   speed: z.enum(["normal", "urgent"]).optional(), // a done-for-you service's speed; its price is worked out here, never taken from the page
   language: z.enum(["ar", "en", "ur"]).default("ar"),
   page: z.string().max(200).regex(/^\/[A-Za-z0-9/_-]*$/).optional(),
@@ -51,7 +56,7 @@ const oneLine = (text: string) => text.replace(/[\u0000-\u001f\u007f]+/g, " ").t
 
 const limits = () => ({ perAddress: createRateLimiter({ windowMs: 10 * 60_000, max: 5 }), overall: createRateLimiter({ windowMs: 60 * 60_000, max: 120 }) });
 let limiter = limits();
-export function resetStoreLeadLimitsForTests() { limiter = limits(); intentLimiter = intentLimits(); ratingLimiter = ratingLimits(); }
+export function resetStoreLeadLimitsForTests() { limiter = limits(); intentLimiter = intentLimits(); ratingLimiter = ratingLimits(); cvLimiter = cvLimits(); }
 
 /** Which of our posts the request came from (shared/postCode.ts), the same words in every request so the daily count can find them. */
 const postLine = (post: unknown) => `رمز المنشور: ${validPostCode(post) ?? "غير معروف"}`;
@@ -60,7 +65,7 @@ type PriceRows = Parameters<typeof speedHalalas>[2];
 const riyals = (halalas: number) => `${halalas % 100 ? (halalas / 100).toFixed(2) : halalas / 100} ريال`;
 const SPEED_LABEL: Record<ServiceSpeed, string> = { normal: "عادي", urgent: "مستعجل" };
 
-export function buildLeadEmail(lead: { name: string; phone?: string | null; email?: string; product: string; message: string; language: string; page?: string; speed?: ServiceSpeed; post?: unknown; ref?: string }, to: string, at: Date, rows: PriceRows = []) {
+export function buildLeadEmail(lead: { name: string; phone?: string | null; email?: string; product: string; message: string; language: string; page?: string; speed?: ServiceSpeed; post?: unknown; ref?: string; also?: readonly string[] }, to: string, at: Date, rows: PriceRows = []) {
   // the product's own Arabic name and its code (coordinator's buyer check 2026-12-23: a request from a try-out page arrived as «المتجر عموماً»)
   // a done-for-you service (owner, 2026-12-24, /services) by its Arabic name, the chosen speed first; the price and days of that speed follow, so the answer
   // can be written from the mail. An AI service on quote has no price to state, and one in development only wants to be told when it opens.
@@ -70,7 +75,8 @@ export function buildLeadEmail(lead: { name: string; phone?: string | null; emai
   const done = service ?? flat ?? ai, named = free ? FREE_SAMPLE.name.ar : done ? `خدمة: ${done.name.ar}` : STORE_ITEMS.find(item => item.id === lead.product)?.name.ar;
   const product = lead.product === STORE_LEAD_GENERAL ? "المتجر عموماً" : named ? `${named} (${lead.product})` : lead.product;
   const first = free ? "عينة مجانية — " : service ? `${SPEED_LABEL[speed]} — ` : ai?.state === "soon" ? "تنبيه عند الفتح — " : ai ? `عرض سعر، ${SPEED_LABEL[speed]} — ` : "";
-  const subject = oneLine(`مهتم جديد في متجر داشيو: ${first}${product} — ${lead.name}`).slice(0, 180);
+  const together = orderedTogether(lead.product, lead.also); // the team of three in one request
+  const subject = oneLine(`مهتم جديد في متجر داشيو: ${first}${product}${together.length > 1 ? ` + ${together.length - 1}` : ""} — ${lead.name}`).slice(0, 180);
   const price = service ? speedHalalas(service, speed, rows) : 0;
   const lines = [
     lead.ref ? `رقم الطلب: ${lead.ref}` : "",
@@ -83,7 +89,9 @@ export function buildLeadEmail(lead: { name: string; phone?: string | null; emai
     service ? `السعر المعتمد: ${riyals(price)} قبل الضريبة، و${riyals(price + Math.round((price * 15) / 100))} شامل الضريبة، والمدة ${workingDays(speedDays(service, speed), "ar")} من الدفع واكتمال الملفات` : "",
     service && underCheck(service.id) ? "الخدمة في الفحص الأخير: اكتب له هل نبدأ ومتى قبل أي اتفاق، ولا تطلب دفعاً قبل حكم الجودة." : "",
     flat ? `السعر المعتمد: ${riyals(totalNow(flat, rows as readonly LaunchRow[]))} شامل الضريبة، ${flat.batches ? "و" : "والمدة "}${flatDays(flat, "ar")} من وصول الدفع وإجاباته كاملة. لا يوجد خيار مستعجل.` : "",
-    flat && quickOrder(flat.id) ? "نطاق ثابت: وافق على النطاق والسعر حين أرسل الطلب، ووصله التأكيد إن ترك بريداً. الخطوة التالية: ثبّت طلبه في لوحة المتجر، وأرسل له بيانات التحويل خلال يوم عمل واحد." : "",
+    flat && together.length === 1 && quickOrder(flat.id) ? "نطاق ثابت: وافق على النطاق والسعر حين أرسل الطلب، ووصله التأكيد إن ترك بريداً. الخطوة التالية: ثبّت طلبه في لوحة المتجر، وأرسل له بيانات التحويل خلال يوم عمل واحد." : "",
+    ...together.slice(1).map(item => `ومعها: ${item.name.ar} (${item.id})، ${riyals(totalNow(item, rows as readonly LaunchRow[]))} شامل الضريبة، ${flatDays(item, "ar")}`),
+    together.length > 1 ? `المجموع: ${riyals(sumNow(together, rows as readonly LaunchRow[]))} شامل الضريبة، بلا خصم` : "",
     ai?.state === "soon" ? "الخدمة قيد التطوير: يريد أن نخبره حين تُفتح، ولم يطلب عملاً." : ai ? `السرعة: ${SPEED_LABEL[speed]}. السعر بعرض مكتوب بعد فهم النطاق، ولا سعر معتمد لها.` : "",
     `لغة الصفحة: ${lead.language}`,
     lead.page ? `الصفحة: ${lead.page}` : "",
@@ -104,10 +112,10 @@ export type LeadAnswer = StoreLeadResult & { ref: string; mailed: boolean };
 
 /** The store's live price of a service that has a price row, so the mail states what the page showed; if it cannot be read, the approved price stands and the
  *  request still goes out. */
-async function priceRowsFor(product: string): Promise<PriceRows> {
+async function priceRowsFor(...products: string[]): Promise<PriceRows> {
   // a service at a launch price (shared/launchOffers.ts) reads it too: the mail says the launch total while its places last, the same as the page
-  if (!serviceById(product)?.priced && !LAUNCH_OPEN.includes(product)) return [];
-  try { return (await (await import("./storeCommerce")).storefront()).items as PriceRows; } catch (error) { logWarn("store lead: live price not read, the approved price is used", { product, reason: error instanceof Error ? error.message.slice(0, 120) : "unknown" }); return []; }
+  if (!products.some(product => serviceById(product)?.priced || LAUNCH_OPEN.includes(product))) return [];
+  try { return (await (await import("./storeCommerce")).storefront()).items as PriceRows; } catch (error) { logWarn("store lead: live price not read, the approved price is used", { product: products[0], reason: error instanceof Error ? error.message.slice(0, 120) : "unknown" }); return []; }
 }
 
 export async function submitStoreLead(raw: StoreLeadInput, address: string, env: NodeJS.ProcessEnv = process.env, now = new Date(), post?: unknown): Promise<LeadAnswer> {
@@ -121,10 +129,10 @@ export async function submitStoreLead(raw: StoreLeadInput, address: string, env:
   if (input.phone ? !phone : !input.email) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_STORE_LEAD_BAD_PHONE" });
   // a page left open past the offer's end, or after it was closed: said plainly, and nothing is promised by mail
   if (isFreeSample(input.product) && !freeSampleOpen(now, env as { STORE_FREE_SAMPLE?: string })) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_STORE_SAMPLE_CLOSED" });
-  const rows = await priceRowsFor(input.product);
-  await sendToOwner(to => buildLeadEmail({ name: input.name, phone, email, product: input.product, message: input.message, language: input.language, page: input.page, speed: input.speed, post, ref }, to, now, rows), env, "lead");
+  const together = orderedTogether(input.product, input.also), also = together.slice(1).map(item => item.id), rows = await priceRowsFor(input.product, ...also);
+  await sendToOwner(to => buildLeadEmail({ name: input.name, phone, email, product: input.product, message: input.message, language: input.language, page: input.page, speed: input.speed, post, ref, also }, to, now, rows), env, "lead");
   // only after the request has reached the store: the visitor is never told «we received it» for one that did not arrive
-  const mailed = await sendLeadConfirmation({ ref, product: input.product, speed: input.speed, language: input.language, email }, key, mailerFromEnv(), rows, env);
+  const mailed = await sendLeadConfirmation({ ref, product: input.product, also, speed: input.speed, language: input.language, email }, key, mailerFromEnv(), rows, env);
   return { received: true, ref, mailed };
 }
 
@@ -254,5 +262,81 @@ export async function submitRating(raw: z.input<typeof ratingInput>, address: st
   if (input.website) return { received: true };
   if (!ratingLimiter.hit(address || "unknown")) throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: "PROJECT_OS_STORE_LEAD_TOO_MANY" });
   await sendToOwner(to => buildRatingEmail(input, to, now), env, "rating", input.stars <= 3);
+  return { received: true };
+}
+
+// ── «عجبتك السيرة؟» on the free CV page (owner, 2026-12-27: «يعملوا تقيم ... اذا عجبتهم او لاء ... مع تعليق لو عندهم») ──────────────────────────────────
+// The answer, a short comment and three words about the choice made on the page: nothing from the CV is accepted, and an unknown field is refused (.strict()).
+// Every answer is a row in store_cv_ratings (0093). The mail account's daily allowance is shared with the orders' own mails, so only the comments and the day's first
+// answer are e-mailed; where the table can't be reached an instance e-mails a few a day at most and answers the rest calmly without a mail.
+export const CV_PROFESSIONS = ["sales", "teacher", "nurse", "accountant", "driver", "admin", "support", "food", "tech", "guard", "graduate", "other"] as const;
+export const cvRatingInput = z.object({
+  liked: z.boolean(),
+  note: z.string().trim().max(300).optional().default(""),
+  profession: z.enum(CV_PROFESSIONS),
+  cvLanguage: z.enum(["ar", "en"]),
+  design: z.enum(["band", "classic", "soft"]),
+  language: z.enum(["ar", "en"]).default("ar"),
+  website: z.string().max(200).optional().default(""),
+}).strict();
+const CV_LABEL: Record<string, string> = { sales: "بائع", teacher: "معلم", nurse: "ممرض", accountant: "محاسب", driver: "سائق", admin: "إداري أو استقبال", support: "خدمة عملاء", food: "مطاعم ومقاهٍ", tech: "فني صيانة", guard: "حارس أمن", graduate: "حديث تخرج", other: "مهنة أخرى", band: "فخم", classic: "كلاسيكي", soft: "هادئ", ar: "العربية", en: "الإنجليزية" };
+const cvLimits = () => ({ perAddress: createRateLimiter({ windowMs: 60 * 60_000, max: 10 }), overall: createRateLimiter({ windowMs: 24 * 60 * 60_000, max: 20 }) });
+let cvLimiter = cvLimits();
+
+// a visitor may write a number or an address all the same: it is taken out before anything is sent
+const withoutContacts = (text: string) => latinDigits(oneLine(text)).replace(/[^\s@]+@[^\s@]+/g, "[بريد محذوف]").replace(/\+?\d[\d\s()-]{6,}\d/g, "[رقم محذوف]");
+
+type CvTally = { liked: number; total: number; today: number };
+
+export function buildCvRatingEmail(input: z.output<typeof cvRatingInput>, to: string, at: Date, tally?: CvTally) {
+  return mail(to, `تقييم السيرة المجانية: ${input.liked ? "أعجبته" : "لم تعجبه"}`, [
+    `الجواب: ${input.liked ? "نعم" : "لا"}`,
+    input.note ? `التعليق: ${withoutContacts(input.note)}` : "",
+    `المهنة: ${CV_LABEL[input.profession]}`,
+    `لغة السيرة: ${CV_LABEL[input.cvLanguage]}`,
+    `التصميم: ${CV_LABEL[input.design]}`,
+    tally ? `المجموع: أعجبت ${tally.liked} من ${tally.total}، منها ${tally.today} في آخر 24 ساعة` : "",
+    `الوقت: ${at.toISOString()}`,
+  ].filter(Boolean));
+}
+
+// the answers of one day that the table keeps; past them somebody is filling it by machine
+const CV_RATINGS_PER_DAY = 2000;
+
+/** One row in store_cv_ratings (0093): "full" when the day's rows are there, null when the database or the table can't be reached. Never throws. */
+async function keepCvRating(input: z.output<typeof cvRatingInput>): Promise<CvTally | "full" | null> {
+  try {
+    const db = await getDb();
+    if (!db) return null;
+    const written = await db.execute(sql`INSERT INTO store_cv_ratings (id, liked, note, profession, cv_language, design)
+      SELECT ${randomUUID()}, ${input.liked}, ${withoutContacts(input.note).slice(0, 300)}, ${input.profession}, ${input.cvLanguage}, ${input.design}
+       WHERE (SELECT count(*) FROM store_cv_ratings WHERE created_at > now() - interval '1 day') < ${CV_RATINGS_PER_DAY}`);
+    if (rowsAffected(written) === 0) return "full";
+    const counted = await db.execute(sql`SELECT count(*) FILTER (WHERE liked)::int AS liked, count(*)::int AS total,
+      count(*) FILTER (WHERE created_at > now() - interval '1 day')::int AS today FROM store_cv_ratings`);
+    return (counted as unknown as { rows: CvTally[] }).rows[0] ?? null;
+  } catch (error) {
+    logWarn("free CV rating not kept in the database", { error: error instanceof Error ? error.name : "unknown" });
+    return null;
+  }
+}
+
+export async function submitCvRating(raw: z.input<typeof cvRatingInput>, address: string, env: NodeJS.ProcessEnv = process.env, now = new Date()): Promise<StoreLeadResult> {
+  const input = cvRatingInput.parse(raw);
+  if (input.website) return { received: true };
+  if (!cvLimiter.perAddress.hit(address || "unknown")) throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: "PROJECT_OS_STORE_LEAD_TOO_MANY" });
+  const kept = await keepCvRating(input);
+  if (kept && kept !== "full") {
+    // the row is the record. The owner's inbox gets the comments, and the first answer of a day, each with the count so far; a mail that fails loses nothing.
+    if ((input.note || kept.today === 1) && cvLimiter.overall.hit("all")) await sendToOwner(to => buildCvRatingEmail(input, to, now, kept), env, "free CV rating").catch(() => undefined);
+    return { received: true };
+  }
+  if (kept === "full" || !cvLimiter.overall.hit("all")) {
+    // a comment that can't be kept is not thanked for: the page says it didn't get through. A bare yes or no leaves one line in the log.
+    logWarn("free CV rating not kept: the day's few are in", { liked: input.liked, profession: input.profession, design: input.design });
+    if (input.note) throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: "PROJECT_OS_STORE_LEAD_TOO_MANY" });
+    return { received: true };
+  }
+  await sendToOwner(to => buildCvRatingEmail(input, to, now), env, "free CV rating");
   return { received: true };
 }

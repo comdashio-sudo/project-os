@@ -83,6 +83,10 @@ export const SERVICE_PAGE_SEO: Readonly<Record<string, SeoEntry>> = {
     { ar: "تصميم منيو مطعم أو كافيه بـ99 ريالاً، جاهز للطباعة | DASHIO", en: "Restaurant or café menu design for 99 SAR | DASHIO", ur: "ریستوران یا کیفے کا مینو ڈیزائن 99 ریال میں | DASHIO" },
     { ar: "منيو من وجهين حتى 30 صنفاً، بصورك وأسعارك وشعارك، للطباعة ولواتساب، مع جولتي تعديل. خلال يومي عمل من وصول دفعك وموادك. شاهد النموذج.", en: "A two-sided menu of up to 30 dishes, with your photos, prices and logo, to print and to send on WhatsApp. Two revision rounds. See the sample first.", ur: "30 کھانوں تک کا دو طرفہ مینو، آپ کی تصاویر، قیمتوں اور لوگو کے ساتھ، پرنٹ اور واٹس ایپ کے لیے، دو بار ترمیم کے ساتھ۔ پہلے نمونہ دیکھیں۔" },
   ),
+  "/services/digital-team": e(
+    { ar: "موظفك الرقمي: ردود وفواتير ومنيو لمحلك | DASHIO", en: "Your digital staff: replies, invoices and menu | DASHIO", ur: "آپ کا ڈیجیٹل عملہ: جواب، انوائسز اور مینو | DASHIO" },
+    { ar: "ردّاد يكتب ردود زبائنك وترسلها أنت، وجدول يرتب فواتيرك في Excel، وذوّاق يصمم المنيو. اختر واحداً أو الثلاثة، بسعر مكتوب وبلا اشتراك.", en: "One writes your customers' replies for you to send, one sorts invoices into Excel, one designs your menu. Take one or all three, at a written price, no subscription.", ur: "ایک گاہکوں کے جواب لکھتا ہے جو آپ بھیجیں، ایک انوائسز کو Excel میں ترتیب دیتا ہے، ایک مینو ڈیزائن کرتا ہے۔ ایک لیں یا تینوں، لکھی قیمت پر۔" },
+  ),
   "/services/ai-agent": e(
     { ar: "وكيل ذكاء اصطناعي يكتب ردودك على الزبائن بأسعارك | DASHIO", en: "AI agent that writes your shop's replies and prices | DASHIO", ur: "AI ایجنٹ جو آپ کی قیمتوں سے گاہکوں کے جواب لکھے | DASHIO" },
     { ar: "تلصق رسالة الزبون، فيكتب الرد والسعر من قائمتك، وترسله أنت. يعمل في حسابك على Gemini أو Claude. 199 ريالاً لأول 10 طلبات مدفوعة، ثم 349.", en: "Paste a customer's message; it writes the reply and price, and you send it. Runs in your Gemini or Claude account. 199 SAR for the first 10 paid orders, then 349.", ur: "گاہک کا پیغام پیسٹ کریں، یہ جواب اور قیمت لکھے، بھیجیں آپ۔ آپ کے Gemini یا Claude اکاؤنٹ میں۔ پہلے 10 ادا شدہ آرڈرز 199 ریال، پھر 349۔" },
