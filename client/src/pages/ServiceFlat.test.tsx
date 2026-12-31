@@ -233,7 +233,9 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
     const { container } = render(<ServiceSite />), plain = (text?: string | null) => (text ?? "").replace(/[\u2066-\u2069]/g, "");
     expect(container.querySelector("h1")?.textContent).toBe("اكتب اسم محلك وشوف موقعك قبل ما تدفع"); expect(container.querySelector(".sv-top-name")?.textContent).toContain("لأول خمسة محلات"); expect(container.querySelector('[data-contact="direct"]')?.textContent).toContain("واكتب «موقعي»"); expect(container.querySelector(".sv-top [data-others]")).toBeNull(); expect(container.querySelector("[data-aside] a")?.getAttribute("href")).toBe("/services/booking-app");
     expect(Array.from(container.querySelectorAll(".sv-top [data-flat] b")).map(price => price.textContent?.replace(/\D/g, ""))).toEqual(["399"]);
-    expect(plain(container.querySelector(".sv-top .sv-launch")?.textContent)).toMatch(/لأول 10 .*ثم 599/);
+    expect(plain(container.querySelector(".sv-top .sv-launch")?.textContent)).toMatch(/لأول 10 .*ثم 599.*شامل الضريبة/);
+    const limits = Array.from(container.querySelectorAll("[data-honest] li")).map(item => plain(item.textContent)); // five that ask, ten that pay: two lines, never one
+    expect(limits.filter(line => /خمسة محلات/.test(line))).toEqual([expect.stringMatching(/^الشاشة الأولى قبل الدفع: لأول خمسة محلات ترسل طلباً. تصلك خلال يومي عمل/)]); expect(limits.filter(line => /لأول 10/.test(line))).toEqual([expect.stringMatching(/^سعر 399.*لأول 10 طلبات مدفوعة، سواء .*وبعدها 599.*شامل الضريبة/)]);
     for (const id of ["restaurant", "clinic"]) {
       const from = `/store/samples/site/${id}`; expect(container.querySelector(`[data-cta="open-${id}"]`)?.getAttribute("href")).toBe(`${from}/index.html`);
       const page = readFileSync(`client/public${from}/index.html`, "utf8"); for (const part of ["noindex", "نموذج من داشيو", 'src="site.js"']) expect(page, id).toContain(part);
