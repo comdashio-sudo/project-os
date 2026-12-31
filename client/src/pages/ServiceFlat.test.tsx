@@ -117,7 +117,7 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
   });
 
   it("beside the order form: TikTok and Instagram with the one word to send; the refund, the limits and the terms stand once, under the price, and nothing speaks of a first buyer", () => {
-    for (const [Page, at, word] of [[ServiceMonth, "/services/month-content", "شهر"], [ServiceVideoAd, "/services/video-ad", "إعلان"], [ServiceCv, "/services/cv", "سيرة"]] as const) {
+    for (const [Page, at, word] of [[ServiceMonth, "/services/month-content", "شهر"], [ServiceVideoAd, "/services/video-ad", "إعلان"], [ServiceCv, "/services/cv", "سيرة» أو «وظيفة"]] as const) {
       state.at = at;
       const { container } = render(<Page />), direct = container.querySelector('[data-order="form"] [data-contact="direct"]') as HTMLElement;
       expect(direct.textContent, at).toContain(`واكتب «${word}»`);
@@ -191,6 +191,7 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
     state.at = "/services/presentations";
     const { container } = render(<ServiceDeck />);
     expect(Array.from(container.querySelectorAll(".sv-top [data-flat] b")).map(price => price.textContent?.replace(/\D/g, ""))).toEqual(["344"]);
+    const small = container.querySelector("[data-aside] a"); expect(small?.getAttribute("href")).toBe("/services/made-for-you"); expect(small?.textContent).toMatch(/5 إلى 7 شرائح.*49/); // our posts sell the small deck with the same word (critic, 2026-12-31)
     const [yasmin, sahafa] = [[160000, 170000, 178000, 177000], [157000, 165500, 170000, 177000]].map(months => months.reduce((sum, month) => sum + month, 0));
     const checks = container.querySelector("[data-checks]")?.textContent ?? "";
     expect(yasmin + sahafa).toBe(1354500); for (const part of ["1,354,500", "22%", "15,500", "475 ألفاً"]) expect(checks).toContain(part);
@@ -276,18 +277,18 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
     expect(state.mutate).toHaveBeenCalledWith({ name: "أحمد", email: "buyer@example.com", product: "MONTH_PLAN_ONE", message: "مغسلة في الملقا", language: "ar", page: "/services/month-plan", website: "" });
   });
 
-  it("the invitation, brochure or short ad: 39 with the VAT and no launch price, how it differs from the 79 ad, two made-up samples to play, each with its picture, no guests' data asked, and one order line", () => {
+  it("the invitation, brochure or short ad: 39 with the VAT and no launch price, how it differs from the 79 ad, three made-up samples as pictures (no film before the owner accepts its voice), no guests' data asked, and one order line", () => {
     state.at = "/services/invitations";
     const { container } = render(<ServiceInvite />), plain = (text?: string | null) => (text ?? "").replace(/[\u2066-\u2069]/g, "");
     expect(Array.from(container.querySelectorAll(".sv-top [data-flat] b")).map(price => price.textContent?.replace(/\D/g, ""))).toEqual(["39"]);
     expect(container.querySelector(".sv-top .sv-launch")).toBeNull(); expect(container.querySelector("[data-aside] a")?.getAttribute("href")).toBe("/services/video-ad");
-    for (const [index, of, voice] of [[0, "wedding", "صوت امرأة"], [1, "graduation", "صوت رجل"]] as const) {
+    for (const [index, of, line] of [[0, "wedding", "دعوة زواج"], [1, "graduation", "دعوة تخرّج"], [2, "brochure", "بروشور من صفحة واحدة"]] as const) {
       fireEvent.click(container.querySelectorAll(".dx-tabs button")[index]);
-      const video = container.querySelector("#sample video")!; expect([video.getAttribute("src"), video.getAttribute("preload"), video.hasAttribute("autoplay")]).toEqual([`/store/samples/invite/${of}.mp4`, "none", false]);
-      expect(container.querySelector("#sample [data-example]")?.textContent).toContain(voice); expect(container.querySelector("[data-cta=invitation-card]")?.getAttribute("href")).toBe(`/store/samples/invite/${of}-card.webp`);
+      expect(container.querySelector("#sample video")).toBeNull(); expect(container.querySelector("#sample figure img")?.getAttribute("src")).toBe(`/store/samples/invite/${of}-card.webp`);
+      expect(container.querySelector("#sample [data-example]")?.textContent).toContain(line); expect(container.querySelector("[data-cta=invitation-card]")?.getAttribute("href")).toBe(`/store/samples/invite/${of}-card.webp`);
     }
-    expect(container.querySelector("#sample [data-credit]")?.textContent).toContain("CC BY 4.0"); expect(container.querySelector("#sample")?.textContent).toContain("مختلقة");
-    for (const part of ["لا نحتاج أسماء ضيوفك ولا أرقامهم", "تؤكدها كتابةً", "أم القرى", "وليس ملفاً للمطبعة", "ولم نضع لهما نموذجاً هنا بعد", "مولّد بالذكاء الاصطناعي"]) expect(container.querySelector("[data-honest]")?.textContent).toContain(part);
+    expect(container.querySelector("#sample")?.textContent).toContain("مختلقة");
+    for (const part of ["لا نحتاج أسماء ضيوفك ولا أرقامهم", "تؤكدها كتابةً", "أم القرى", "وليس ملفاً للمطبعة", "ولم نضع هنا نموذجاً له ولا نموذج إعلان بعد", "مولّد بالذكاء الاصطناعي"]) expect(container.querySelector("[data-honest]")?.textContent).toContain(part);
     const order = within(form(container)); expect(plain(form(container).textContent)).toMatch(/جولتا تعديل.*تحويل بنكي/); expect(container.textContent).toContain("«دعوة»");
     fireEvent.change(order.getByLabelText(/^الاسم/), { target: { value: "أحمد" } });
     fireEvent.change(order.getByLabelText(/بريدك أو جوالك/), { target: { value: "buyer@example.com" } });
@@ -353,6 +354,7 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
     const { container } = render(<ServiceMadeForYou />);
     expect(Array.from(container.querySelectorAll(".sv-top [data-flat] b")).map(price => price.textContent?.replace(/\D/g, ""))).toEqual(["99", "49"]);
     expect((container.querySelector(".sv-top")?.textContent ?? "").replace(/[\u2066-\u2069]/g, "")).toMatch(/ثم 199.*ثم 79/);
+    expect(container.querySelector("[data-aside] a")?.getAttribute("href")).toBe("/services/presentations"); expect(container.querySelector("[data-aside]")?.textContent).toMatch(/حتى 15 شريحة.*344/); expect(container.querySelector('[data-contact="direct"]')?.textContent).toContain("«طلب» أو «عرض»");
     expect(container.querySelector("video")?.getAttribute("preload")).toBe("none"); expect(container.querySelector("[data-credit]")?.textContent).toContain("CC BY 4.0");
     expect(container.querySelector("[data-cta=motion]")?.getAttribute("href")).toBe("/services/motion-video"); expect(container.querySelectorAll("[data-deck]")).toHaveLength(3); expect(container.querySelector("#sample")?.textContent).toContain("نموذج صنعناه لعمل مختلق");
     for (const part of ["موافقة مكتوبة من ولي أمره", "ولا نكتب واجباً يُقيَّم", "كامل المبلغ قبل بدء التنفيذ"]) expect(container.querySelector("[data-honest]")?.textContent).toContain(part);

@@ -77,7 +77,7 @@ export const SERVICE_PAGE_SEO: Readonly<Record<string, SeoEntry>> = {
   ),
   "/services/invitations": e(
     { ar: "دعوات وبروشورات وإعلانات قصيرة | DASHIO", en: "Arabic invitations, brochures and short ads | DASHIO", ur: "دعوتیں، بروشر اور مختصر اشتہار | DASHIO" },
-    { ar: "دعوة زواج أو تخرّج أو افتتاح، أو بروشور من صفحة، أو إعلان: تصميم متحرك حتى 18 ثانية وصورة مطابقة. 39 ريالاً شامل الضريبة. شاهد نموذجين.", en: "A wedding, graduation or opening invitation, a one-page brochure or an ad: a moving design of up to 18 seconds and a picture. 39 SAR with VAT.", ur: "شادی، گریجویشن یا افتتاح کی دعوت، ایک صفحے کا بروشر یا اشتہار: 18 سیکنڈ تک کا متحرک ڈیزائن اور تصویر۔ 39 ریال ٹیکس سمیت۔" },
+    { ar: "دعوة زواج أو تخرّج أو افتتاح، أو بروشور من صفحة، أو إعلان: تصميم متحرك حتى 18 ثانية وصورة مطابقة. 39 ريالاً شامل الضريبة. شاهد النماذج.", en: "A wedding, graduation or opening invitation, a one-page brochure or an ad: a moving design of up to 18 seconds and a picture. 39 SAR with VAT.", ur: "شادی، گریجویشن یا افتتاح کی دعوت، ایک صفحے کا بروشر یا اشتہار: 18 سیکنڈ تک کا متحرک ڈیزائن اور تصویر۔ 39 ریال ٹیکس سمیت۔" },
   ),
   "/services/motion-video": e(
     { ar: "تصميم فيديو موشن جرافيك يشرح خدمتك | DASHIO", en: "Motion graphics video that explains your service | DASHIO", ur: "آپ کی سروس سمجھانے والی موشن ویڈیو | DASHIO" },
