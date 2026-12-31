@@ -7,6 +7,13 @@
 
 > لا تعني نتيجة بناء أخضر أو ظهور واجهة قبولًا نهائيًا. لا توجد حالة `COMPLETE` أو `GO` في هذا الملف؛ يلزم قبل أي حكم قبول نهائي جولات أدوار يدوية كاملة بحسابات حقيقية، بلا SQL مباشر أو لوحة تحكم قاعدة بيانات.
 
+## Smart Compare: chats, prices for one, and conditions by the size of the order (2026-12-31) — `WRITTEN`
+- A quote written as a chat is read: names and times are taken off, the buyer's own messages are not counted (and are shown), two items in one message are parted, a later message that corrects a price or a quantity replaces it, and an unclear one is asked about.
+- A line that says its figures in words («500 حبة، الحبة بـ 0.48», "18.50 each", «6.90 للعلبة × 150») is read. Where nothing says whether a price is for one or for all, it is asked once for the quote. A price with no quantity takes the quantity the buyer asked for.
+- A typed line whose total differs from the printed one can be counted by the buyer with one button.
+- Delivery and discounts that depend on the order («مجاني فوق 500 وأقل من ذلك 45», «60 لجزء من العرض», «5% فوق 1000») are worked out for every plan from what it buys from that supplier. The cheapest split was compared with a full count of every share on 400 random orders: no difference.
+- Tests: `shared/smartCompareChat.test.ts` (32) and the six earlier files. The whole suite has not run on this branch.
+
 ## Smart Compare: the buyer's own list and whole packs (2026-12-31) — `WRITTEN`
 
 - New box above the quotes, «ما تحتاجه (اختياري)»: one item to a line («30 لتر سائل جلي»). The quotes are matched to it, the quantity is counted in whole packs, and an offer that is on no line of it is asked about or left out in view. Without a list the quantity is the one most quotes were asked for, no longer the largest. The card has a box for another quantity.

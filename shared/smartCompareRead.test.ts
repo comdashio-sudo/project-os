@@ -104,7 +104,7 @@ describe("smart compare: a line proves itself by its own figures, or the buyer g
     const pv = E.proveQuote(line + "\nExcl VAT");
     expect(pv.lines[0].proof).toBe("line"); expect(pv.unread).toEqual([]);
   });
-  it.each(["Paint qty 10 @ 50 each = 600", "بلاط الكمية 10 سعر الوحدة 50 الإجمالي 600", "Cement unit price 210 and total 2,520", "Paint 40 pails, total 5,000", "Tiles 40 boxes at 2,992.50 each"])("NEGATIVE: %s is not read: its figures do not prove it", (line) => {
+  it.each(["Paint qty 10 @ 50 each = 600", "بلاط الكمية 10 سعر الوحدة 50 الإجمالي 600", "Cement unit price 210 and total 2,520", "Paint 40 pails, total 5,000", "Tiles 40 boxes at 2,992.50"])("NEGATIVE: %s is not read: its figures do not prove it", (line) => {
     expect(E.labelLine(line)).toBeNull();
     expect(E.proveQuote(line).lines[0].proof).toBeFalsy();
   });

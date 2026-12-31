@@ -45,7 +45,7 @@ describe("smart compare: discount and delivery are read from the quote", () => {
     expect(plain(extras("الأسعار شاملة التوصيل"))).toEqual([["ship", null, 0, true]]);
   });
   it("NEGATIVE: a condition, or an amount nothing proves, waits for the buyer", () => {
-    for (const line of ["خصم 5% عند الدفع النقدي", "خصم 50", "التوصيل 450 ريال داخل الرياض", "توصيل مجاني للطلبات فوق 5000", "shipping 150 per trip", "Discount 3% for orders over 30,000"]) expect(extras(line).map(x => x[3]), line).toEqual([false]);
+    for (const line of ["خصم 5% عند الدفع النقدي", "خصم 50", "التوصيل 450 ريال داخل الرياض", "توصيل مجاني للطلبات فوق 5000", "shipping 150 per trip"]) expect(extras(line).map(x => x[3]), line).toEqual([false]);
   });
   it("NEGATIVE: days, totals after the discount and goods are not money added to the quote", () => {
     for (const line of ["التوصيل خلال 5 أيام", "ڈیلیوری 7 کاروباری دن", "Delivery 2 weeks", "الإجمالي بعد الخصم 950", "الأسعار لا تشمل التوصيل", "صندوق توصيل 12 حبة 85"]) expect(extras(line), line).toEqual([]);
@@ -191,7 +191,8 @@ describe("smart compare: quotes laid out in ways it had not met (31 Dec), proven
   it("two figures a line, proven by the printed total in one way only", () => {
     expect(got("ثلاجة عرض - 1 - 4,800.00\nطاولة ستانلس 180×70 - 3 - 890.00\nالإجمالي قبل الضريبة 7,470.00")).toEqual({ ok: true, l: [["ثلاجة عرض", 1, 4800, 4800], ["طاولة ستانلس 180×70", 3, 890, 2670]] });
     expect(got("كروت شخصية 1000 كرت 180 ريال\nرول أب عدد 3 السعر 160 للحبة\nالمجموع بدون ضريبة: 660")).toEqual({ ok: true, l: [["كروت شخصية", 1000, 0.18, 180], ["رول أب", 3, 160, 480]] });
-    expect(got("كروت شخصية 1000 كرت 180 ريال\nرول أب عدد 3 السعر 160 للحبة\nالمجموع بدون ضريبة: 700").l).toEqual([]);
+    // the second line says its own price for one; the first still says nothing of whether 180 is for one card or for all
+    expect(got("كروت شخصية 1000 كرت 180 ريال\nرول أب عدد 3 السعر 160 للحبة\nالمجموع بدون ضريبة: 700").l).toEqual([["رول أب", 3, 160, 480]]);
   });
   it("NEGATIVE: two readings that both reach the total are asked, not chosen", () => { expect(got("قلم 2 حبة 10\nدفتر 2 حبة 10\nالإجمالي 30").l).toEqual([]); });
   it("a discount of its own on each row, and a pasted CSV", () => { expect(got('م,الصنف,الكمية,الوحدة,السعر,الخصم,الصافي\n1,ورق A4,50,كرتون,95,5%,"4,512.50"\n2,أقلام,20,علبة,18,,360\n,,,,,المجموع,"4,872.50"')).toEqual({ ok: true, l: [["ورق A4", 50, 90.25, 4512.5], ["أقلام", 20, 18, 360]] }); });

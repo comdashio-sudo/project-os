@@ -527,7 +527,10 @@
     });
     if (lab !== null) return lab;
     if (fs.length < 3) return null;
-    var last = fs[fs.length - 1].n;
+    var lf = fs[fs.length - 1], last = lf.n, rest = s.slice(lf.end), bef = s.slice(fs[fs.length - 2].end, lf.at);
+    // «كرتون 5 علب، الحبة بـ 0.48، 100 حبة بالعلبة»: a figure that names a pack, a size, a price for one or halalas is no line total
+    var uw = (rest.match(/^\s*(?:(?:ر\.?\s?س\.?|ريال|SAR|SR)(?![\p{L}])\s*)?(\p{L}[\p{L}.]*)/iu) || [])[1];
+    if (uw && (sayUnit(uw) || SIZE_UNITS[unitKey(uw)] || /^(?:هلل|halala|لل|لكل|per|each)/i.test(uw)) || /(?:بدل|بدال|بدلا من|وليس|ليس|مو|مش|instead of|not)\s*(?:بـ?)?\s*$/i.test(bef) || last < price - 1e-9) return null;
     return last === qty || last === price ? null : last;
   }
   function unitKey(w) { var n = DK.norm(DK.latinDigits(String(w || ''))).replace(/[.)]+$/, ''); return SYN[n] || AFTER_NUM[n] || SYN[stem(n)] || n; }
@@ -671,7 +674,7 @@
   /** «ض.ق.م» is how invoices shorten «ضريبة القيمة المضافة». */
   function vatShort(t) { return String(t).replace(/(^|[^\u0621-\u064A])(ال|وال|بال|لل|و)?ض\s?\.\s?ق\s?\.\s?م(?![\u0621-\u064A])\.?/g, function (x, a) { return a + 'ضريبة القيمة المضافة'; }); }
   function parseQuote(input) {
-    if (Array.isArray(input)) return parseRows(input); input = vatShort(input || '');
+    if (Array.isArray(input)) return parseRows(input); input = vatShort(unchat(input).text);
     var lines = String(input || '').split(/\r?\n/).filter(function (l) { return l.trim(); });
     var tabbed = lines.filter(function (l) { return l.indexOf('\t') >= 0; }).length;
     if (tabbed >= 2 && tabbed >= lines.length * 0.5) {
@@ -1020,11 +1023,11 @@
       // what this quote takes off and adds: the discount on what is bought from it, the delivery charge once
       var mt = sp.meta || {}, basis = mt.vatIncluded ? 1 + vat : 1, shipB = mt.vatIncluded || mt.shipInc ? 1 + vat : 1, own = 0;
       priced.forEach(function (l) { var o = l.bySup[s]; if (o && o.status !== 'unclear') own += o.priceEx * o.item.qty; });
-      var discEx = !mt.disc || !covered ? 0 : mt.disc.pct ? totalEx * mt.disc.pct : Math.min(totalEx, (+mt.disc.amt || 0) / basis * (quotedEx > 0 ? Math.min(1, own / quotedEx) : 1));
-      var shipKnown = mt.ship !== undefined && mt.ship !== null, shipEx = covered && shipKnown ? Math.max(0, +mt.ship) / shipB : 0, goodsEx = totalEx;
-      if (+mt.shipMin > 0 && covered && (totalEx - discEx) * basis < +mt.shipMin - 0.005) shipKnown = false; // free from 500 up, and this order is smaller
+      var dMin = mt.disc && +mt.disc.min > 0 ? mt.disc.min / basis : 0, discEx = !mt.disc || !covered || dMin && totalEx < dMin - 0.005 ? 0 : mt.disc.pct ? totalEx * mt.disc.pct : Math.min(totalEx, (+mt.disc.amt || 0) / basis * (quotedEx > 0 && !dMin ? Math.min(1, own / quotedEx) : 1));
+      var shipKnown = mt.ship !== undefined && mt.ship !== null, feeEx = covered && shipKnown ? Math.max(0, +mt.ship) / shipB : 0, sh0 = covered && shipKnown ? shipOf(mt, (totalEx - discEx) * basis) : 0, goodsEx = totalEx, shipEx = (sh0 || 0) / shipB;
+      if (sh0 === null) shipKnown = false; // free from 500 up, this order is smaller, and the quote doesn't say what it then costs
       totalEx = totalEx - discEx + shipEx; adj = adj - discEx + shipEx;
-      return { s: s, name: sp.name, shipMin: +mt.shipMin > 0 ? +mt.shipMin / basis : null, shipLow: covered && +mt.shipMin > 0 && !shipKnown ? +mt.shipMin : null, goodsEx: goodsEx, discEx: discEx, shipEx: shipEx, shipKnown: shipKnown, discPct: mt.disc && mt.disc.pct || null, offers: (mt.skip || []).map(function (x) { return { say: x.say, saveEx: x.pct ? goodsEx * x.pct : Math.min(goodsEx, (+x.amt || 0) / basis) }; }), covered: covered, lines: priced.length, complete: covered === priced.length && priced.length > 0, missing: missing, unclear: unclear, alts: priced.filter(function (l) { return l.alts.some(function (a) { return a.s === s; }); }).length,
+      return { s: s, name: sp.name, feeEx: feeEx, dMin: dMin, dPct: mt.disc && mt.disc.pct || 0, dAmt: mt.disc && !mt.disc.pct ? (+mt.disc.amt || 0) / basis : 0, shipWhole: !!mt.shipWhole && !(+mt.shipMin > 0), shipMin: +mt.shipMin > 0 ? +mt.shipMin / basis : null, shipLow: covered && +mt.shipMin > 0 && !shipKnown ? +mt.shipMin : null, goodsEx: goodsEx, discEx: discEx, shipEx: shipEx, shipKnown: shipKnown, discPct: discEx > 0 && mt.disc.pct || null, offers: (mt.skip || []).map(function (x) { return { say: x.say, saveEx: x.pct ? goodsEx * x.pct : Math.min(goodsEx, (+x.amt || 0) / basis) }; }), covered: covered, lines: priced.length, complete: covered === priced.length && priced.length > 0, missing: missing, unclear: unclear, alts: priced.filter(function (l) { return l.alts.some(function (a) { return a.s === s; }); }).length,
         totalEx: totalEx, vat: totalEx * vat, totalInc: totalEx * (1 + vat), adj: adj, quoted: quoted, quotedEx: quotedEx, vatIncluded: !!(sp.meta && sp.meta.vatIncluded),
         deliveryDays: num0(sp.meta && sp.meta.deliveryDays), paymentDays: num0(sp.meta && sp.meta.paymentDays), warrantyMonths: num0(sp.meta && sp.meta.warrantyMonths), upfront: num0(mt.upfront) || null, validDays: num0(mt.validDays) || null };
     });
@@ -1042,7 +1045,10 @@
     // a written discount is for the quote as a whole, so a part order counts it only when every line that supplier priced is bought from it:
     // each set is tried once with the cheapest price per line, and once with each supplier's quote taken whole
     var plans = [];
-    combos.forEach(function (set) { plans.push(planFor(set)); if (set.length > 1) set.forEach(function (w) { if (sup[w].discEx > 0 || sup[w].shipMin) plans.push(planFor(set, w)); if (sup[w].shipMin) plans.push(planFor(set, undefined, w)); }); });
+    combos.forEach(function (set) { plans.push(planFor(set)); if (set.length > 1) set.forEach(function (w) { if (sup[w].discEx > 0 || sup[w].shipMin || sup[w].shipWhole) plans.push(planFor(set, w)); if (sup[w].shipMin) plans.push(planFor(set, undefined, w)); }); });
+    // where a delivery or a discount hangs on how much is bought, the cheapest price per line is not the cheapest order: every share is tried when they
+    // are few, and otherwise the best plans are improved line by line until no move saves
+    if (sup.some(function (x) { return x.discEx > 0 || x.feeEx > 0 || x.shipMin || x.shipWhole || x.dMin; })) plans = plans.concat(better(plans));
     plans.forEach(function (p) {
       if (!p.feasible) return; if (p.shipUnder.length && p.used.length > 1) return; // its delivery would no longer be free, and the quote doesn't say what it costs
       var cost = p.totalEx + overhead * Math.max(0, p.used.length - 1);
@@ -1058,17 +1064,53 @@
         priced.forEach(function (l) { var b = null, w = l.bySup[reach]; if (!w || w.status === 'unclear') return; l.offers.forEach(function (o) { if (o.status === 'unclear' || set.indexOf(o.s) < 0) return; if (!b || o.cost < b.cost - 1e-9) b = o; }); if (b === w) have += w.cost; else opts2.push({ gi: l.gi, more: (w.cost - b.cost) / w.cost, cost: w.cost }); });
         opts2.sort(function (a, b) { return a.more - b.more; }).forEach(function (x) { if (have < sup[reach].shipMin - 0.005) { pull[x.gi] = true; have += x.cost; } });
       }
-      var total = 0, pick = [], used = {}, feasible = true, cnt = {}, disc = 0, ship = 0, lost = [], under = [];
+      var pick = [], feasible = true;
       priced.forEach(function (l) {
         var best = null; l.offers.forEach(function (o) { if (o.status === 'unclear' || set.indexOf(o.s) < 0) return; if (!best || o.cost < best.cost - 1e-9) best = o; });
         if (whole !== undefined) { var wo = l.bySup[whole]; if (wo && wo.status !== 'unclear') best = wo; }
         if (pull[l.gi]) best = l.bySup[reach];
         if (!best) { feasible = false; pick.push({ gi: l.gi, s: null }); return; }
-        total += best.cost; used[best.s] = (used[best.s] || 0) + best.cost; cnt[best.s] = (cnt[best.s] || 0) + 1; pick.push({ gi: l.gi, s: best.s, cost: best.cost });
+        pick.push({ gi: l.gi, s: best.s, cost: best.cost });
       });
+      return tally(set, pick, feasible);
+    }
+    // what a supplier takes off and charges for its share of the order
+    function takesOff(s, goods, n) { var x = sup[s]; if (x.dMin) return goods >= x.dMin - 0.005 ? x.dPct ? goods * x.dPct : Math.min(goods, x.dAmt) : 0; return x.discEx > 0 && n === x.covered ? x.discEx : 0; }
+    function charges(s, net, n) { var x = sup[s]; if (x.shipMin) return net >= x.shipMin - 0.005 ? 0 : x.feeEx > 0 ? x.feeEx : null; if (x.shipWhole) return n === x.covered ? 0 : x.feeEx > 0 ? x.feeEx : null; return x.shipEx; }
+    function tally(set, pick, feasible) {
+      var total = 0, used = {}, cnt = {}, disc = 0, ship = 0, lost = [], under = [];
+      pick.forEach(function (k) { if (k.s === null) return; total += k.cost; used[k.s] = (used[k.s] || 0) + k.cost; cnt[k.s] = (cnt[k.s] || 0) + 1; });
       var u = Object.keys(used).map(Number).sort(function (a, b) { return used[b] - used[a]; });
-      u.forEach(function (s) { ship += sup[s].shipEx; if (sup[s].discEx > 0) { if (cnt[s] === sup[s].covered) disc += sup[s].discEx; else lost.push(s); } if (sup[s].shipMin && used[s] < sup[s].shipMin - 0.005) under.push(s); });
+      u.forEach(function (s) { var d = takesOff(s, used[s], cnt[s]), c = charges(s, used[s] - d, cnt[s]); disc += d; if (sup[s].discEx > 0 && !d) lost.push(s); if (c === null) under.push(s); else ship += c; });
       return { set: set, feasible: feasible, goodsEx: total, discEx: disc, shipEx: ship, lostDisc: lost, shipUnder: under, totalEx: total - disc + ship, used: u, share: used, pick: pick };
+    }
+    function better(from) {
+      var N = priced.map(function (l) { return l.offers.filter(function (o) { return o.status !== 'unclear'; }).map(function (o) { return { s: o.s, cost: o.cost }; }); }), n = N.length, ways = N.reduce(function (a, o) { return a * o.length; }, 1), used = [], cnt = [];
+      if (!n || !ways) return [];
+      var worth = function (at) {
+        var i, c = 0, k = 0; for (i = 0; i < S; i++) used[i] = cnt[i] = 0; for (i = 0; i < n; i++) { var o = N[i][at[i]]; used[o.s] += o.cost; cnt[o.s]++; }
+        for (i = 0; i < S; i++) k += cnt[i] ? 1 : 0;
+        for (i = 0; i < S; i++) if (cnt[i]) { var d = takesOff(i, used[i], cnt[i]), h = charges(i, used[i] - d, cnt[i]); if (h === null) { if (k > 1) return Infinity; h = 0; } c += used[i] - d + h; }
+        return c + overhead * (k - 1) + k * 1e-7; // of two orders that cost the same, the one from fewer suppliers
+      };
+      var plan = function (at) { return tally(allIdx(S), at.map(function (k, i) { return { gi: priced[i].gi, s: N[i][k].s, cost: N[i][k].cost }; }), true); }, at, best = Infinity, top = null, i, j;
+      if (ways <= 20000) {
+        at = N.map(function () { return 0; });
+        for (;;) { var c = worth(at); if (c < best - 1e-9) { best = c; top = at.slice(); } for (i = 0; i < n; i++) { if (++at[i] < N[i].length) break; at[i] = 0; } if (i === n) break; }
+        return top ? [plan(top)] : [];
+      }
+      var start = from.filter(function (p) { return p.feasible; }).map(function (p) { var a = p.pick.map(function (k, i) { return N[i].findIndex(function (o) { return o.s === k.s; }); }); return { a: a, c: worth(a) }; }).sort(function (x, y) { return x.c - y.c; }).slice(0, 6), out = [];
+      start.forEach(function (st) {
+        at = st.a; best = st.c;
+        for (var round = 0, moved = true; moved && round < 12; round++) {
+          moved = false;
+          for (i = 0; i < n; i++) for (var a1 = 0; a1 < N[i].length; a1++) { var was = at[i]; if (a1 === was) continue; at[i] = a1; var c1 = worth(at); if (c1 < best - 1e-6) { best = c1; moved = true; continue; }
+            var kept = false; if (n <= 40) for (j = i + 1; j < n && !kept; j++) for (var a2 = 0; a2 < N[j].length; a2++) { var w2 = at[j]; if (a2 === w2) continue; at[j] = a2; var c2 = worth(at); if (c2 < best - 1e-6) { best = c2; moved = kept = true; break; } at[j] = w2; }
+            if (!kept) at[i] = was; }
+        }
+        out.push(plan(at));
+      });
+      return out;
     }
     // money compared on the same lines as the single supplier
     function savingVs(p) { if (!single || !p) return { amount: 0, pct: 0 }; var base = single.complete ? single.totalEx : null; if (base === null) { base = 0; p.pick.forEach(function (k) { var l = linesById(k.gi); var o = l.bySup[single.s]; base += o && o.status !== 'unclear' ? o.cost : (k.cost || 0); }); base += single.shipEx - single.discEx; } return { amount: base - p.totalEx, pct: base ? (base - p.totalEx) / base : 0, base: base }; }
@@ -1176,7 +1218,7 @@
       tExtra: 'حسبتُ الخصم والتوصيل المكتوبين في العروض', tExtraFlip: function (a, b) { return 'الخصم والتوصيل غيّرا الأرخص: «' + a + '» بدل «' + b + '»'; },
       bExtra: function (n, goods, note, tot) { return '«' + n + '»: بنوده ' + goods + '، وإجماليه ' + tot + ' ' + note; },
       tSpec: function (n) { return n === 1 ? 'تأكد من مواصفة قبل الطلب' : 'تأكد من مواصفات ' + (n === 2 ? 'بندين' : n + ' بنود') + ' قبل الطلب'; }, bSpec: function (l, s, w) { return '«' + l + '» عند ' + s + ' بلا ذكر «' + w + '»، وعرض آخر يذكر ذلك'; }, aSpec: 'اطلب من المورد كتابة المواصفة في العرض، فقد يكون السعر الأقل لصنف أقل.',
-      aExtraShip: function (names) { return 'لم يذكر ' + names + ' تكلفة التوصيل، فاسأل عنها قبل أن تعتمد.'; }, aExtraDisc: 'الخصم محسوب على شراء العرض كاملاً. إن أخذت بعضه فاسأل المورد هل يبقى الخصم.', aExtra: 'كل المبالغ هنا قبل الضريبة.',
+      aExtraShip: function (names) { return 'لم يذكر ' + names + ' تكلفة التوصيل، فاسأل عنها قبل أن تعتمد.'; }, aExtraMin: 'خصم يبدأ من مبلغ معين أو توصيل يتغير مع حجم الطلب: حُسب لكل خيار بحسب ما تشتريه من المورد نفسه.', aExtraDisc: 'الخصم محسوب على شراء العرض كاملاً. إن أخذت بعضه فاسأل المورد هل يبقى الخصم.', aExtra: 'كل المبالغ هنا قبل الضريبة.',
       tClose: function (n, gap) { return '«' + n + '» أغلى بـ ' + gap + ' فقط، وشروطه أفضل'; }, bClose: function (list) { return list + '.'; }, aClose: 'إن كانت هذه الشروط تهمك فقد تستحق الفرق. القرار لك.',
       cDel: function (a, b) { return 'يسلّم خلال ' + arDays(+a) + ' بدل ' + arDays(+b); }, cPay: function (a, b, up) { return 'يمهلك ' + arDays(+a) + ' للدفع بدل ' + (b ? arDays(+b) : up ? 'دفع ' + up + ' مقدماً' : 'الدفع نقداً'); }, cWar: function (a, b) { return 'ضمانه ' + arMonths(+a) + ' بدل ' + arMonths(+b); },
       and: ' و', sep: '، ', from: ' ← ', q: function (x) { return '«' + x + '»'; }, at: ' عند '
@@ -1235,7 +1277,7 @@
       tExtra: 'The discounts and delivery charges in the quotes are counted', tExtraFlip: function (a, b) { return 'Discount and delivery change who is cheapest: ' + a + ', not ' + b; },
       bExtra: function (n, goods, note, tot) { return n + ': items ' + goods + ', total ' + tot + ' ' + note; },
       tSpec: function (n) { return n === 1 ? 'Check one specification before you order' : 'Check the specifications of ' + n + ' lines before you order'; }, bSpec: function (l, s, w) { return '"' + l + '" from ' + s + ' doesn’t mention “' + w + '”, which another quote states'; }, aSpec: 'Ask the supplier to write it in the quote: a lower price can be for a lesser item.',
-      aExtraShip: function (names) { return 'No delivery cost is written by ' + names + '; ask before you decide.'; }, aExtraDisc: 'A discount is counted only when the whole quote is bought. If you take part of it, ask whether the discount stays.', aExtra: 'All amounts here are before VAT.',
+      aExtraShip: function (names) { return 'No delivery cost is written by ' + names + '; ask before you decide.'; }, aExtraMin: 'A discount or a delivery charge that depends on the size of the order is worked out for each option from what it buys from that supplier.', aExtraDisc: 'A discount is counted only when the whole quote is bought. If you take part of it, ask whether the discount stays.', aExtra: 'All amounts here are before VAT.',
       tClose: function (n, gap) { return n + ' costs only ' + gap + ' more, on better terms'; }, bClose: function (list) { return 'It ' + list + '.'; }, aClose: 'If these terms matter to you, they may be worth the difference. The choice is yours.',
       cDel: function (a, b) { return 'delivers in ' + a + ' days instead of ' + b; }, cPay: function (a, b, up) { return 'gives ' + a + ' days to pay instead of ' + (b ? b : up ? 'paying ' + up + ' in advance' : 'cash'); }, cWar: function (a, b) { return 'has a ' + a + '-month warranty instead of ' + b; },
       and: ' and ', sep: ', ', from: ' → ', q: function (x) { return '"' + x + '"'; }, at: ' at '
@@ -1294,7 +1336,7 @@
       tExtra: 'کوٹیشنز میں لکھی رعایت اور ڈیلیوری شامل کر لی گئی ہے', tExtraFlip: function (a, b) { return 'رعایت اور ڈیلیوری سے سب سے سستا بدل گیا: "' + b + '" کی جگہ "' + a + '"'; },
       bExtra: function (n, goods, note, tot) { return '"' + n + '": آئٹمز ' + goods + '، کل ' + tot + ' (' + note + ')'; },
       tSpec: function (n) { return 'آرڈر سے پہلے ' + n + ' آئٹم کی تفصیل کی تصدیق کریں'; }, bSpec: function (l, s, w) { return '"' + l + '" (' + s + ') میں ”' + w + '“ کا ذکر نہیں، جبکہ دوسری کوٹیشن میں ہے'; }, aSpec: 'سپلائر سے کہیں کہ یہ تفصیل کوٹیشن میں لکھے؛ کم قیمت کم درجے کی چیز کی ہو سکتی ہے۔',
-      aExtraShip: function (names) { return names + ' نے ڈیلیوری کی لاگت نہیں لکھی؛ فیصلہ کرنے سے پہلے پوچھ لیں۔'; }, aExtraDisc: 'رعایت صرف پوری کوٹیشن خریدنے پر شمار کی گئی ہے۔ کچھ حصہ لیں تو پوچھیں کہ رعایت باقی رہے گی یا نہیں۔', aExtra: 'یہاں تمام رقمیں VAT سے پہلے کی ہیں۔',
+      aExtraShip: function (names) { return names + ' نے ڈیلیوری کی لاگت نہیں لکھی؛ فیصلہ کرنے سے پہلے پوچھ لیں۔'; }, aExtraMin: 'آرڈر کے حجم پر منحصر رعایت یا ڈیلیوری ہر آپشن میں اسی سپلائر سے خریداری کے مطابق لگائی گئی ہے۔', aExtraDisc: 'رعایت صرف پوری کوٹیشن خریدنے پر شمار کی گئی ہے۔ کچھ حصہ لیں تو پوچھیں کہ رعایت باقی رہے گی یا نہیں۔', aExtra: 'یہاں تمام رقمیں VAT سے پہلے کی ہیں۔',
       tClose: function (n, gap) { return '"' + n + '" صرف ' + gap + ' مہنگا ہے، مگر شرائط بہتر ہیں'; }, bClose: function (list) { return 'یہ ' + list + '۔'; }, aClose: 'اگر یہ شرائط آپ کے لیے اہم ہیں تو فرق کے قابل ہو سکتی ہیں۔ فیصلہ آپ کا ہے۔',
       cDel: function (a, b) { return b + ' کے بجائے ' + a + ' دن میں ڈیلیوری دیتا ہے'; }, cPay: function (a, b, up) { return (b ? b + ' دن' : up ? up + ' پیشگی' : 'نقد') + ' کے بجائے ادائیگی کے لیے ' + a + ' دن دیتا ہے'; }, cWar: function (a, b) { return b + ' کے بجائے ' + a + ' ماہ کی وارنٹی دیتا ہے'; },
       and: ' اور ', sep: '، ', from: ' ← ', q: function (x) { return '"' + x + '"'; }, at: ' — ', atF: function (a, b) { return a + ' (' + b + ')'; }
@@ -1362,7 +1404,7 @@
       var silent = data.filter(function (x) { return !x.shipKnown; });
       slots.extra = { tone: flip ? 'warn' : 'info', strong: flip, title: flip ? L.tExtraFlip(single.name, byGoods.name) : L.tExtra,
         body: withX.slice(0, 3).map(function (x) { return L.bExtra(x.name, m(x.goodsEx), extrasNote(x, lang), m(x.totalEx)); }).join(lang === 'en' ? '; ' : lang === 'ur' ? '؛ ' : '؛ ') + (lang === 'ur' ? '۔' : '.'),
-        action: silent.length ? L.aExtraShip(listJoin(silent.map(function (x) { return qn(x.s); }), L)) : withX.some(function (x) { return x.discEx > 0; }) ? L.aExtraDisc : L.aExtra };
+        action: silent.length ? L.aExtraShip(listJoin(silent.map(function (x) { return qn(x.s); }), L)) : withX.some(function (x) { return x.discEx > 0 && !x.dMin; }) ? L.aExtraDisc : withX.some(function (x) { return x.dMin || (x.shipMin || x.shipWhole) && x.feeEx > 0; }) ? L.aExtraMin : L.aExtra };
     }
     // a discount with a condition that the buyer said does not apply: said once, because the buyer may still meet it
     var skipped = []; data.forEach(function (x) { x.offers.forEach(function (o) { if (o.saveEx >= 1) skipped.push(L.bSkip(x.name, o.say, m(o.saveEx))); }); });
@@ -1765,26 +1807,58 @@
   var X_FREE = /(مجاني|مجانا|مجانيه|بدون رسوم|علينا|free|no charge|included|مفت|بلا معاوضہ)/;
   var X_INCL = /(شامل|شامله|يشمل|تشمل|متضمن|including|includes|incl|شامل ہے)\s+(?:ال)?(?:توصيل|شحن|نقل|delivery|shipping)/;
   var X_TIME = /(\d[\d.,]*)\s*(?:-\s*\d+\s*)?(?:يوم|ايام|يوما|اسبوع|اسابيع|ساعه|ساعات|شهر|اشهر|days?|weeks?|hours?|months?|working|دن|ہفتے|ہفتہ|گھنٹے)/g;
+  // «مجاني فوق 500، وأقل من ذلك 45», «5% للطلبات فوق 1000», «توصيل 60 عند أخذ جزء من الطلب»: what the condition is, so that each plan is charged as the
+  // quote says, instead of one yes or no for every plan (31 Dec 2026)
+  var C_ORD = '(?:(?:ال|ل)?(?:طلب|طلبيه|فاتوره|فاتورتكم|فاتورتك|طلبكم|طلبك|طلبيتكم|مشتريات|مشترياتكم|مبلغ|قيمه|قيمته|قيمتها|مجموع|اجمالي)|the|your|orders?|invoice|purchases?|a|total|value|amount)', C_NUM = '\\s*(?:(?:' + C_ORD + '|sar|sr|ريال)\\s*)*(\\d+(?:\\.\\d+)?)(?!\\d|\\.\\d)(?!\\s*(?:%|(?:كرتون|كراتين|حبه|حبات|قطعه|قطع|علبه|علب|كيس|اكياس|كيلو|كم|km|طن|يوم|ايام|شهر|اسبوع|ساعه|ساعات|pcs|pieces|boxes|cartons|units|items|days?|weeks?|hours?|months?|kg)(?![\\p{L}])))';
+  var C_ABOVE = new RegExp('(?:فوق|اكثر من|اكبر من|اعلي من|ازيد من|(?:(?:ت|ي)زيد|زادت?)(?:\\s+' + C_ORD + ')*\\s+(?:عن|علي)|(?:ت|ي)?تجاوزت?|(?:ت|ي)?تعد(?:ي|ت)?|(?:ت|ي)?بلغت?|(?:ت|ي)?وصلت?|لا (?:ت|ي)قل عن|من|over|above|from|exceed(?:s|ing)?|more than|minimum(?: of)?|at least|reach(?:es|ing)?|>=?|≥)' + C_NUM, 'u'), C_UP = /(\d+(?:\.\d+)?)\s*(?:sar|sr|ريال)?\s*(?:وفوق|وما فوق|فما فوق|فاكثر|واكثر|او اكثر|فاعلي|واعلي|and above|and over|or more|and up|\+)/;
+  var C_BELOW = new RegExp('(?:اقل من|اصغر من|تحت|دون|ادني من|(?:ت|ي)قل عن|less than|below|under|<)' + C_NUM, 'u');
+  var C_WHOLE = /(كامل|كاملا|كامله|كاملة|جز(?:ء|ا|و|ئ|ي)|بعض (?:ال)?(?:اصناف|بنود|طلب|عرض)|كل (?:ال)?(?:بنود|اصناف|طلب|عرض)|\bfull\b|\bentire\b|\bwhole\b|\bcomplete\b|\bpartial\b|\bpart of\b|\ball (?:the )?items\b)/;
+  var C_OTHER = /(خارج|داخل|كيلومتر|لكل|لل(?:كيلو|رحله|نقله)|مستعجل|عاجل|outside|inside|within|\bper\b|each|express|urgent|اوپر|اندر|باہر)/, C_TERM = /(دفع|سداد|ضمان|ضريب|صلاحي|ساري|كفاله|payment|warrant|vat|tax|valid)/;
+  function flat(t) { return DK.norm(DK.latinDigits(String(t || '')).replace(/٪/g, '%').replace(/٫/g, '.').replace(/(\d)[,٬](?=\d{3})/g, '$1').replace(/(\d)\s*(?:ر\.?\s?س\.?|SAR|SR)(?![\p{L}])/giu, '$1 ريال')).replace(/(?:within|in|خلال|في خلال)\s+(?=\d+\s*(?:-\s*\d+\s*)?(?:يوم|ايام|اسبوع|اسابيع|ساعه|ساعات|working|days?|weeks?|hours?))/g, ' ').replace(X_TIME, ' ').replace(/\s+/g, ' ').trim(); }
+  function shipRule(pv) {
+    var T = [], ix = [], raw = [], on = false, last = -9; pv.lines.forEach(function (l) {
+      if (l.proof || l.kind === 'blank' || l.kind === 'header' || l.kind === 'corr' || !/\p{L}/u.test(l.raw) || cellsOf(l.raw) && !SHIP_W.test(flat(l.raw.replace(/[\t|]/g, ' ')))) { on = false; return; }
+      String(l.raw).replace(/[\t|]/g, ' ').split(/[;؛،\n]|,(?!\d{3}(?:\D|$))|\.(?=\s|$)/).forEach(function (c) {
+        var w = flat(c); if (!w) return; var s = SHIP_W.test(w), cont = on && !DISC_W.test(w) && !C_TERM.test(w) && (/^(?:و\s*)?(?:اقل|اذا|ان|لو|ما دون|ما عدا|غير|والا|الا|دون|تحت|للطلب|الطلب|عند|مجان|فوق|otherwise|else|below|under|orders?|less|free|if|or)/.test(w) || /(?:اقل من ذلك|اقل منه|غير ذلك|otherwise)/.test(w));
+        if ((s || cont) && !DISC_W.test(w) && !TOTAL_SAID.test(w.replace(/(?:اجمالي|مجموع|total)\s+(?:ال)?(?:طلب|قيمه|order)/g, ' ').replace(/(?:order|طلب)\s+total/g, ' '))) { T.push(w); raw.push(c.trim()); if (ix.indexOf(l.i) < 0) ix.push(l.i); on = true; last = l.i; } else if (C_TERM.test(w) || DISC_W.test(w)) on = false;
+      });
+    });
+    if (!T.length) return null; var t = ' ' + T.join(' ، ') + ' ', a = t.match(C_ABOVE) || t.match(C_UP), b = t.match(C_BELOW), whole = C_WHOLE.test(t), free = X_FREE.test(t);
+    if (a && b && +a[1] !== +b[1]) return null; var thr = a ? +a[1] : b ? +b[1] : null; if (thr !== null && thr < 20) return null;
+    // the threshold may be said again; every other figure of these words is what the delivery costs
+    var rest = t; [C_UP, C_ABOVE, C_BELOW].forEach(function (re) { for (var k = 0; k < 4 && re.test(rest); k++) { if (thr !== null && +rest.match(re)[1] !== thr) break; rest = rest.replace(re, ' '); } });
+    var fee = (rest.match(/\d+(?:\.\d+)?/g) || []).map(Number).filter(function (v, i, l) { return v > 0 && v !== thr && l.indexOf(v) === i; });
+    if (fee.length !== 1 || thr !== null && whole || thr === null && !whole) { if (!(whole && free && !fee.length && thr === null)) return null; }
+    if (thr !== null && !free && !b) return null; // «45 for orders over 500» says nothing of the others
+    if (whole && thr === null && !free && !/(جز(?:ء|ا|و|ئ|ي)|بعض|partial|part of)/.test(t)) return null;
+    return { i: ix[0], also: ix, kind: 'ship', pct: null, amt: fee.length ? fee[0] : 0, fee: fee.length ? fee[0] : null, min: thr, whole: thr === null, free: free, sure: !C_OTHER.test(t), raw: raw.join('، '), say: raw.join('، ') };
+  }
+  /** What a discount hangs on, read from its own words: { min } an order of that size, { whole } the order as a whole, or null when it is neither. */
+  function discRule(txt) {
+    var w = flat(txt), at = w.search(DISC_W), t = at < 0 ? w : w, cut = t.slice(Math.max(0, at) + 1).search(SHIP_W); if (cut >= 0) t = t.slice(0, Math.max(0, at) + 1 + cut);
+    if (/(نقد|كاش|سداد|دفع|خلال|cash|payment|paid|advance|early|within)/.test(t) || C_OTHER.test(t)) return null; var a = t.match(C_ABOVE) || t.match(C_UP); if (a && +a[1] >= 20) return { min: +a[1] };
+    return C_WHOLE.test(t) && !/(جز(?:ء|ا|و|ئ|ي)|بعض|partial|part of)/.test(t) ? { whole: true } : null;
+  }
   /** Every discount or delivery line of a quote: { i, kind: 'disc'|'ship', pct, amt, sure, raw }. «sure» only when the line says one plain
       figure with no condition, or the quote's own totals prove it; anything else is asked with one tap, never counted by itself. */
   function extrasOf(pv, sum) {
-    var out = [], st = pv.numStyle;
+    var out = [], st = pv.numStyle, rule = shipRule(pv); if (rule) out.push(rule);
     pv.lines.forEach(function (l) {
-      if (l.proof || !/\p{L}/u.test(l.raw)) return;
+      if (l.proof || !/\p{L}/u.test(l.raw)) return; var ruled = !!rule && rule.also.indexOf(l.i) >= 0;
       var whole = String(l.raw).replace(/[\t|]/g, ' ').trim(), ww = DK.norm(DK.latinDigits(whole));
       // «… التوصيل مجاني فوق 500 ريال»: free from a sum up, which this quote's own total reaches or doesn't. A smaller order may pay for it
-      var fc = clauses(whole).filter(function (c) { var w = DK.norm(DK.latinDigits(c)); return SHIP_W.test(w) && X_FREE.test(w) && !DISC_W.test(w); })[0], fm = fc && DK.norm(DK.latinDigits(fc).replace(/(\d),(?=\d{3})/g, '$1')).match(/(?:فوق|اكثر من|اعلي من|تزيد عن|يزيد عن|يتجاوز|تتجاوز|من|over|above|from|exceeding|more than|minimum|of)\s*(?:sar|sr)?\s*(\d+(?:\.\d+)?)\s*(?:sar|sr|ريال|ر س|ریال)?\s*(?:وفوق|فاكثر|فما فوق|او اكثر|or more|and above|and over)?$/);
+      var fc = ruled ? null : clauses(whole).filter(function (c) { var w = DK.norm(DK.latinDigits(c)); return SHIP_W.test(w) && X_FREE.test(w) && !DISC_W.test(w); })[0], fm = fc && DK.norm(DK.latinDigits(fc).replace(/(\d),(?=\d{3})/g, '$1')).match(/(?:فوق|اكثر من|اعلي من|تزيد عن|يزيد عن|يتجاوز|تتجاوز|من|over|above|from|exceeding|more than|minimum|of)\s*(?:sar|sr)?\s*(\d+(?:\.\d+)?)\s*(?:sar|sr|ريال|ر س|ریال)?\s*(?:وفوق|فاكثر|فما فوق|او اكثر|or more|and above|and over)?$/);
       if (fm && +fm[1] >= 20) { var paid = pv.total && pv.total.n > sum ? pv.total.n : sum; out.push({ i: l.i, kind: 'ship', amt: 0, pct: null, free: true, min: +fm[1], sure: paid >= +fm[1], raw: fc, say: fc }); return; }
       if (fc && fc !== whole && !/\d/.test(fc) && !/(غير|لا |not |excl)/.test(DK.norm(fc)) && !DISC_W.test(ww) && !X_IF.test(DK.norm(fc).replace(X_FREE, ' '))) { out.push({ i: l.i, kind: 'ship', amt: 0, pct: null, free: true, sure: true, raw: fc }); return; }
       // «free delivery», «الأسعار شاملة التوصيل»: read on the whole line, because the terms reader cuts a line at the word «delivery»
-      if (!DISC_W.test(ww) && (X_INCL.test(ww) || SHIP_W.test(ww) && X_FREE.test(ww)) && !/(غير|لا |not |excl)/.test(ww)) {
+      if (!ruled && !DISC_W.test(ww) && (X_INCL.test(ww) || SHIP_W.test(ww) && X_FREE.test(ww)) && !/(غير|لا |not |excl)/.test(ww)) {
         out.push({ i: l.i, kind: 'ship', amt: 0, pct: null, free: true, sure: !X_IF.test(ww.replace(X_INCL, ' ').replace(X_FREE, ' ')) && !/\d/.test(ww.replace(X_TIME, ' ')), raw: whole }); return;
       }
       clauses(whole).forEach(function (c, ci) {
         // «صندوق توصيل 12 حبة 85» is an article: a clause counts when it opens the line, follows a mark, or is joined by «و»
         var at = whole.indexOf(c); if (ci > 0 && !X_LEAD.test(ww) && !/^(?:و|and\b|&)/i.test(c) && !(at > 0 && /[,،;؛.\-–:|]\s*$/.test(whole.slice(0, at)))) return;
         var w = DK.norm(DK.latinDigits(c)).replace(/^(?:و\s*|and\s+)(?=(?:ال)?(?:خصم|تخفيض|توصيل|شحن|نقل)|discount|delivery|shipping)/, ''), isD = DISC_W.test(w), isS = !isD && SHIP_W.test(w);
-        if (!isD && !isS) return;
+        if (!isD && !isS || isS && ruled) return;
         if (isS && X_FREE.test(w)) return;
         if (isD && X_NET.test(w)) return; // «الإجمالي بعد الخصم» is a total
         if (!X_LEAD.test(w)) return;
@@ -1793,12 +1867,13 @@
         // digits of a time («خلال 5 أيام») are not money; both spellings are looked at because the norm drops the hamza
         t = t.replace(/(\d[\d.,]*)\s*(?:-\s*\d+\s*)?(?:يوم|أيام|ايام|يوماً|أسبوع|اسبوع|أسابيع|اسابيع|ساعة|ساعات|شهر|أشهر|اشهر|working|days?|weeks?|hours?|months?|دن|ہفتے|ہفتہ|گھنٹے)/gi, ' ');
         var nums = (t.match(/\d[\d.,٫٬]*/g) || []).map(function (x) { x = x.replace(/[.,]+$/, ''); var r = DK.readTyped(x, st ? { style: st } : {}); return r.value === null || r.value === undefined ? (r.ambiguous ? r.dot : null) : r.value; }).filter(function (v) { return v > 0; });
+        var dr = isD ? discRule(whole.slice(Math.max(0, at))) : null; if (dr && dr.min) nums = nums.filter(function (v) { return v !== dr.min; });
         if (isS && pct !== null) return;
         var curr = CUR_IN.test(t), timed = /(يوم|ايام|يوما|اسبوع|اسابيع|ساعه|ساعات|شهر|اشهر|\bdays?\b|\bweeks?\b|\bhours?\b|\bmonths?\b|دن|ہفتے|ہفتہ|گھنٹے)/.test(w);
         if (isS && timed && !curr) return;
         if (pct === null && !nums.length) return;
         if (pct !== null && !(pct > 0 && pct < 1)) return;
-        out.push({ i: l.i, kind: isD ? 'disc' : 'ship', pct: pct, amt: nums.length ? nums[nums.length - 1] : null, n: nums.length, sure: nums.length <= 1 && !X_IF.test(w) && !(isS && !curr && nums[0] < 20), raw: c, say: whole });
+        out.push({ i: l.i, kind: isD ? 'disc' : 'ship', pct: pct, amt: nums.length ? nums[nums.length - 1] : null, n: nums.length, min: dr && dr.min || null, sure: dr ? nums.length + (pct !== null ? 1 : 0) === 1 : nums.length <= 1 && !X_IF.test(w) && !(isS && !curr && nums[0] < 20), raw: c, say: whole });
       });
     });
     var near = function (a, b, tol) { return Math.abs(a - b) <= (tol || 0.06); };
@@ -1806,6 +1881,7 @@
     out.forEach(function (x) {
       if (x.kind !== 'disc' || !(sum > 0)) return;
       // a percent with its amount has to agree with the items; an amount alone is proven when a printed total takes it off
+      if (x.min) { if (x.pct === null) return; if (x.amt !== null && !near(sum * x.pct, x.amt)) x.sure = false; return; }
       if (x.pct !== null && x.amt !== null) { if (near(sum * x.pct, x.amt)) x.sure = true; else x.sure = false; }
       else if (x.pct === null) x.sure = x.sure && x.amt < sum && reached(sum - x.amt);
       else if (reached(sum * (1 - x.pct))) x.sure = true;
@@ -1818,8 +1894,10 @@
     if (ss.length > 1) { var a0 = ss[0].amt; if (ss.every(function (x) { return x.amt === a0 && x.sure; })) out = out.filter(function (x) { return x.kind !== 'ship' || x === ss[0]; }); else ss.forEach(function (x) { x.sure = false; }); }
     return out;
   }
+  /** What a quote's delivery costs for goods of this sum on its own basis, the whole quote bought: null when it doesn't say. */
+  function shipOf(meta, net) { if (meta.ship === undefined || meta.ship === null) return null; if (+meta.shipMin > 0) return net >= meta.shipMin - 0.005 ? 0 : +meta.ship > 0 ? +meta.ship : null; return meta.shipWhole ? 0 : +meta.ship; }
   /** The money a quote's discount takes off, on the quote's own basis. */
-  function discAmount(disc, sum) { return !disc ? 0 : disc.pct ? sum * disc.pct : Math.min(sum, +disc.amt || 0); }
+  function discAmount(disc, sum) { return !disc || disc.min && sum < disc.min - 0.005 ? 0 : disc.pct ? sum * disc.pct : Math.min(sum, +disc.amt || 0); }
   var TOTAL_SAID = /(^|\s)(الاجمالي|اجمالي|المجموع|مجموع|الصافي|total|grand total|subtotal|amount due|net payable|payable|المستحق|مستحق|مطلوب سداده|مبلغ مطلوب|صافي مبلغ)(?=\s|$)/;
   // a total that says itself whether it holds VAT: «الإجمالي شامل الضريبة», «total excl. VAT»
   var noRate = function (w) { return String(w).replace(/[%٪]\s*\d+(?:\.\d+)?|\d+(?:\.\d+)?\s*(?:[%٪]|percent|في الميه|بالميه|بالمئه|فيصد)/g, ' ').replace(/(^|\s)15(?=\s|$)/g, ' ').replace(/\s+/g, ' ').trim(); }; // «incl. 15% VAT»: the rate is not a figure of the line
@@ -1875,8 +1953,148 @@
     }
     return out;
   }
+  /* ---- a quote written as people write to each other (31 Dec 2026, quality's sets 8 to 10): a chat with names and times, a price «للحبة»,
+     a price corrected in a later message ---- */
+  var BIDI = /[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g;
+  var CH_T = '\\d{1,2}:\\d{2}(?::\\d{2})?\\s*(?:ص|م|صباحاً|مساءً|صباحا|مساء|a\\.?m\\.?|p\\.?m\\.?)?', CH_D = '\\d{1,4}[\\/.\\-]\\d{1,2}(?:[\\/.\\-]\\d{1,4})?';
+  var CH_HEAD = new RegExp('^\\s*\\[?\\s*(?:' + CH_D + '\\s*[,،]?\\s*' + CH_T + '|' + CH_T + '\\s*(?:[,،]?\\s*' + CH_D + ')?)\\s*\\]?\\s*[-–—]?\\s*([^:：\\d\\s][^:：]{0,39})[:：]\\s*(.*)$', 'iu');
+  var CH_TIME = new RegExp('^\\s*\\[?\\s*' + CH_D + '\\s*[,،]?\\s*' + CH_T, 'iu');
+  var CH_LABEL = /(سعر|كميه|عدد|اجمالي|مجموع|ضريب|توصيل|شحن|دفع|سداد|ضمان|خصم|بند|صنف|ملاحظ|تاريخ|رقم|صلاحي|هاتف|جوال|price|qty|quantity|total|item|delivery|payment|vat|tax|date|valid|warrant|discount|note|phone|unit|rate|terms|quot)/;
+  /** The messages of a chat without the names and times before them, and without what the buyer wrote: { text, chat, name, others }. */
+  function unchat(text) {
+    var L = String(text || '').split(/\r?\n/).map(function (l) { return l.replace(BIDI, ''); }), H = L.map(function (l) { return DK.latinDigits(l).match(CH_HEAD); }), n = H.filter(function (m) { return m && !CH_LABEL.test(DK.norm(m[1])); }).length;
+    if (n < 2) { // names with no times: «أبو فهد: …» on line after line
+      var M = L.map(function (l) { return l.match(/^\s*([^:：\d|\t]{2,30})[:：]\s*(\S.*)$/); }), c = {}; M.forEach(function (m) { if (m && !CH_LABEL.test(DK.norm(m[1]))) { var k = DK.norm(m[1]); c[k] = (c[k] || 0) + 1; } });
+      var big = Object.keys(c).filter(function (k) { return c[k] >= 2; }); if (!big.length || big.length < 2 && c[big[0]] < 3) return { text: String(text || ''), chat: false, name: '', others: [] };
+      H = M.map(function (m) { return m && c[DK.norm(m[1])] ? m : null; });
+    }
+    var who = '', msgs = [], sc = {}, T0 = new RegExp('(^|\\s)' + CH_T + '\\s*[✓✔]*\\s*$', 'iu');
+    L.forEach(function (l, i) { var m = H[i]; if (m && !CH_LABEL.test(DK.norm(m[1]))) { who = m[1].trim(); l = CH_TIME.test(DK.latinDigits(l)) && /مشفره|encrypted/.test(DK.norm(l)) ? '' : m[0] === l || l.indexOf(':') < 0 ? m[2] : l.slice(l.length - m[2].length); } if (/:\d\d\s*(?:ص|م|am|pm)?\s*[✓✔]*\s*$/i.test(l) && T0.test(DK.latinDigits(l))) l = DK.latinDigits(l).replace(T0, '$1').trim(); if (!m && CH_TIME.test(DK.latinDigits(l)) && n >= 2 && !/[:：].*[:：]/.test(l)) l = ''; /* a notice of the app itself */ msgs.push({ who: who, t: l }); });
+    msgs.forEach(function (m) { sc[m.who] = sc[m.who] || 0; manyIn(m.t).forEach(function (t) { var y = say(t); if (y && y.p !== null) sc[m.who] += y.ok ? 2 : 1; }); });
+    var names = Object.keys(sc).filter(Boolean).sort(function (a, b) { return sc[b] - sc[a]; }), sup = names[0] && (names.length < 2 || sc[names[0]] > sc[names[1]]) ? names[0] : null, others = [], out = [];
+    msgs.forEach(function (m) { if (sup && m.who && m.who !== sup) { if (/\d/.test(DK.latinDigits(m.t))) others.push(m.who + ': ' + m.t.trim()); out.push(''); return; } manyIn(m.t).forEach(function (p) { out.push(p); }); });
+    return { text: out.join('\n'), chat: true, name: sup || '', others: others };
+  }
+  /** «القفازات 500 حبة الحبة بـ0.48 والمماسح 4 حبات الواحدة بـ22»: two items in one message, cut only where every part says its own figures. */
+  function manyIn(t) {
+    var y = say(t); if (y && y.ok || !/[،,؛;+]|\sو/.test(t)) return [t];
+    var bits = String(t).split(/\s*[،؛;+]\s*|\s*,\s+|\s+(?=و\s?(?:ال)?\p{L}{2,}[^،,؛;+]*[\d٠-٩])/u).filter(function (x) { return x.trim(); }), out = [], cur = '';
+    if (bits.length < 2) return [t];
+    bits.forEach(function (b) { if (cur && say(cur) && say(cur).ok) { out.push(cur); cur = b; } else cur = cur ? cur + '، ' + b : b; }); if (cur) out.push(cur);
+    return out.length > 1 && out.every(function (x) { var z = say(x); return z && z.ok || !/[\d٠-٩]/.test(x); }) ? out.map(function (x, i) { return i ? x.replace(/^\s*و\s?(?=\p{L}{3})/u, '') : x; }) : [t];
+  }
+  var S_CUR = '(?:ر\\.?\\s?س\\.?|ريالات|ريال|ریال|SAR|SR)(?![\\p{L}])', S_PRICE = new RegExp('(?:^|[\\s،,:(])(?:بـ?|بسعر|سعر\\p{L}*|السعر|بقيمة|على|@|at|for|price|unit price|rate|=?\\s*' + S_CUR + ')\\s*[:=]?\\s*$|@\\s*$', 'iu');
+  var S_QTY = /(?:^|[\s،,:(])(?:عدد|العدد|الكمية|الكميه|كمية|كميه|الكميه المطلوبه|qty|quantity)\s*[:=]?\s*$/iu, S_TOT = /(?:^|[\s،,:(])(?:يعني|يصير|تصير|يطلع|تطلع|بمجموع|مجموعها|اجماليها|إجماليها|الكل|كلها|for all|all for)\s*(?:بـ?)?\s*$|=\s*(?:SAR|SR)?\s*$/iu;
+  var S_IF = /(^|\s)(?:و)?(لو|اذا|اكثر من|فوق|اقل من|اقل كميه|اقل طلب|بحد ادني|بشرط|if|over|above|more than|less than|minimum|min|moq|orders?)(?=\s|$)/; // «أكثر من 100 حبة السعر 0.45» is an offer under a condition, not an item
+  var S_ONE = /^(?:واحد|واحده|وحده|each|ea|unit|one)$/;
+  // the unit a word names: «للحبة», «الحبة», «حبات» are one word
+  function sayUnit(w) { w = DK.norm(DK.latinDigits(String(w || ''))).replace(/[.)،,:]+$/, '');  if (!w) return null; var b = [w, w.replace(/^(?:لل|بال|ال|ل)(?=.{2})/, '')]; if (b.some(function (x) { return S_ONE.test(x); })) return 'one'; var k = b.filter(function (x) { return isUnitTok(x); })[0]; return k ? unitKey(k) : null; }
+  /** What a line says of itself in words. ok: one price and one quantity, each known by the words beside it; per: the price is said to be for one
+      («للحبة», «الحبة بـ», "each", or after «×»); t: the total it prints. Null where the words leave any doubt: nothing is guessed here. */
+  function say(raw) {
+    var s = DK.latinDigits(String(raw || '')).replace(BIDI, '').replace(/٫/g, '.').replace(/٬/g, ',').replace(/(\d),(\d{1,2})(?!\d)/g, '$1.$2'); if (/[\t|]|[%٪]/.test(s) || S_IF.test(DK.norm(s)) || /(?:^|[^\d.,])\d{1,3}\.\d{3}(?!\d)/.test(s)) return null;
+    var half = { 'نصف': 0.5, 'نص': 0.5, 'ربع': 0.25 };
+    s = s.replace(/(\d+(?:\.\d+)?)\s*(?:هللات|هللة|هلله|halalas?)(?![\p{L}])/giu, function (x, n) { return Math.round(+n * 100) / 10000 + ' ريال'; })
+      .replace(/(^|[^\p{L}\d])(\d+)\s*(ريال\s*)?و\s?(نصف|نص|ربع)(?![\p{L}])(\s*ريال)?/gu, function (x, a, n, r, h, r2) { return a + (+n + half[h]) + (r || r2 ? ' ريال' : ''); })
+      .replace(/(^|[^\p{L}])(بـ?)?(ريالين|ريال)\s*و\s?(نصف|نص|ربع)(?![\p{L}])/gu, function (x, a, b, r, h) { return a + (b ? 'ب ' : '') + ((r === 'ريال' ? 1 : 2) + half[h]) + ' ريال'; })
+      .replace(/(^|[^\p{L}])(بـ?)?(نصف|نص|ربع)\s+ريال(?![\p{L}])/gu, function (x, a, b, h) { return a + (b ? 'ب ' : '') + half[h] + ' ريال'; }).replace(/(^|[^\p{L}])(بـ?)?ريالين(?![\p{L}])/gu, function (x, a, b) { return a + (b ? 'ب ' : '') + '2 ريال'; });
+    // figures in brackets describe the item («(100 مل)») unless the brackets hold the price
+    var held = []; s = s.replace(/\(([^()]*)\)/g, function (x, c) { if (!/\d/.test(c)) return ' ' + c + ' '; if (/(?:^|\s)(?:بـ?|بسعر|السعر|سعر|لل\p{L}+|each|per)(?=[\s\d]|$)|ريال|SAR|SR/iu.test(c)) return ' ' + c + ' '; held.push(x); return ' '; });
+    var F = [], re = /\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?/g, m; while ((m = re.exec(s))) { var bf = s.slice(0, m.index), af = s.slice(m.index + m[0].length); if (/[A-Za-z]-?$/.test(bf) || /[\p{L}]$/u.test(bf) && !/(?:^|[^\p{L}])(?:بـ?|ب|و)$/u.test(bf) || /^(?:[A-Za-z]*\d|[-\/]\d)/.test(af) || /\d[-\/]$/.test(bf)) continue; F.push({ n: +m[0].replace(/,/g, ''), at: m.index, end: m.index + m[0].length }); }
+    if (!F.length || F.length > 7) return null;
+    var prev = 0; F.forEach(function (f, k) {
+      var b = s.slice(prev, f.at), a = s.slice(f.end, k + 1 < F.length ? F[k + 1].at : s.length), cu = a.match(new RegExp('^\\s*' + S_CUR, 'iu')), r = cu ? a.slice(cu[0].length) : a, w1 = (r.match(/^\s*(\p{L}[\p{L}.]*)/u) || [])[1] || '', w2 = (r.match(/^\s*\p{L}[\p{L}.]*\s+(?:ب|في )?\s?(\p{L}[\p{L}.]*)/u) || [])[1] || ''; prev = f.end;
+      var pa = r.match(/^\s*(?:\/|per\s|لكل\s|لل|كل\s|(each|ea)(?![\p{L}])|ال(?=\p{L}))\s*(\p{L}*)/iu); if (pa && k + 1 < F.length && /^\s*ال/.test(pa[0]) && (/(?:بـ?|بسعر|سعره?ا?|[:=@]|at)\s*$/i.test(r.slice(pa[0].length)) || !cu && f.n === Math.floor(f.n) && !S_PRICE.test(b) && !r.slice(pa[0].length).trim())) pa = null; // «5 الدرزن بـ 9»: the word belongs to the 9
+      var per = pa ? pa[1] ? 'one' : sayUnit(pa[2]) || (/^\s*لل/.test(pa[0]) ? sayUnit('ل' + pa[2]) : null) : null; // «للفة» is «ل + اللفة»
+      if (!per) { var pb = b.match(/(?:^|[\s،,:(])(?:سعر\s+)?(?:ال|لل|per\s+|لكل\s+|each\s+|كل\s+)?(\p{L}+)\s*(?:بسعر|سعرها|سعره|بـ?|[:=]|at|for|@)?\s*$/iu), wd = pb && pb[0].match(/(?:ال|لل|per\s|لكل\s|كل\s|سعر\s|each)/i); if (pb && wd && !sayUnit(w1)) per = /^each$/i.test(pb[1]) ? 'one' : sayUnit(pb[1]); }
+      var u = !cu && w1 && !/^(?:لل|لكل|per|each)/i.test(w1) ? sayUnit(w1) : null; if (/^ال/.test(w1) && (per || u === 'one')) u = null;
+      // «100 pairs @ 6.25 per pair», «2 نقلة النقلة بـ 450»: a unit with no entry of its own is the same word beside both figures
+      f.w = w1; if (!per) { var wx = pa && !pa[1] ? pa[2] : pb && wd ? pb[1] : ''; f.pw = wx && wx.length > 2 && !/^(?:ال|ب)?(?:سعر|اسعار|مبلغ|اجمالي|مجموع|كميه|عدد|ريال|price|rate|total|qty)/.test(DK.norm(wx)) ? DK.norm(wx) : null; }
+      var bw = (b.match(/(\p{L}+)\s*$/u) || [])[1] || '', times = /[×*]\s*$|(?:^|\s)x\s*$/i.test(b);
+      var tot = labelEnds(b, L_TOTAL.replace('|=|', '|')) && !/سعر/.test(b.slice(-14)) || S_TOT.test(b) || /^\s*(?:للكل|للجميع|للطلب كامل|الاجمالي|الإجمالي|in total|total|for all)/i.test(r);
+      if (tot) f.r = 't';
+      else if (S_QTY.test(b)) { f.r = 'q'; f.strong = true; f.u = u; }
+      else if (times) { var L0 = F[k - 1]; if (L0 && L0.r === 'p') { f.r = 'q'; f.strong = true; f.u = u; } else { f.r = 'p'; f.per = 'one'; f.x = true; } }
+      else if (per && !u) { f.r = 'p'; f.per = per; }
+      else if (cu) f.r = 'p';
+      else if (u && !(SIZE_UNITS[u] || MEASURE[u])) {
+        var pk = /^(?:بال|لل|في |بكل |لكل )/.test(w2) || /^\s*\p{L}[\p{L}.]*\s+(?:في\s+)?(?:بال|لل|في ال|لكل |بكل |per |\/)\s?\p{L}/iu.test(r) && sayUnit(w2), bu = bw && sayUnit(bw);
+        f.r = pk || bu && bu !== 'one' && CONTAINERS[bu] && bu !== u ? 'k' : 'q'; f.u = u;
+      } else if (u || /^\s*(?:مم|سم|بوصة|واط|فولت|شمعة|جرام|gsm|mm|cm|inch|w|v|watt)(?![\p{L}])/iu.test(r)) { f.r = 's'; f.u = u; }
+      else if (S_PRICE.test(b)) f.r = 'p';
+      else if (!/\p{L}/u.test(s.slice(0, f.at)) && w1 && !/^\s*[).\-]/.test(a)) { f.r = 'q'; f.strong = true; }
+      else { var bu2 = bw && sayUnit(bw); f.r = bu2 && bu2 !== 'one' && !(k === 0 && F.length === 2) ? 'k' : 'b'; }
+    });
+    // «Rice 10 kg bag x 20, 45 SAR per bag»: where another figure is the price, the one after the × is the count
+    var tm = F.filter(function (f) { return f.r === 'p' && f.x; }); if (tm.length === 1 && F.some(function (f) { return f.r === 'p' && !f.x; })) { tm[0].r = 'q'; tm[0].strong = true; tm[0].per = null; }
+    var of = function (r) { return F.filter(function (f) { return f.r === r; }); }, P = of('p').filter(function (f, i, l) { return !l.slice(0, i).some(function (g) { return g.n === f.n && (g.per = g.per || f.per, true); }); }), T = of('t'), Q = of('q');
+    if (P.length !== 1 || T.length > 1 || !(P[0].n > 0)) return P.length > 1 ? null : { p: null, ok: false };
+    if (!Q.length) { Q = of('b'); if (Q.length !== 1) Q = []; }
+    if (!Q.length && P[0].per && P[0].per !== 'one') Q = of('s').filter(function (f) { return f.u === P[0].per; });
+    if (!P[0].per && P[0].pw) F.forEach(function (f) { if (f !== P[0] && f.w && f.r !== 's' && DK.norm(f.w).slice(0, 3) === P[0].pw.slice(0, 3)) { P[0].per = 'one'; if (f.r === 'b' && !Q.length) Q = [f]; } });
+    var p = P[0], q = Q.length === 1 ? Q[0] : null, ok = !!q && q.n > 0 && !(p.per && p.per !== 'one' && q.u && q.u !== 'one' && p.per !== q.u); if (ok && T.length && Math.abs(q.n * p.n - T[0].n) > PROOF_TOL) ok = false;
+    var first = Math.min.apply(null, F.filter(function (f) { return 'pqt'.indexOf(f.r) >= 0 || f === q; }).map(function (f) { return f.at; }));
+    var trim = function (x) { var o; x = ' ' + x + ' '; do { o = x; x = x.replace(new RegExp('(?:[\\s:،,؛;.\\-–—@×*=(]|(?<=[\\s،,:])(?:بـ?|بسعر|سعر\\p{L}*|السعر|عدد|العدد|الكمية|الكميه|كمية|كميه|عندي|متوفر|at|for|qty|quantity|price|x|SAR|SR|ريال))+$', 'iu'), ' '); var e = x.match(/\s(?:ال|لل)(\p{L}+)\s*$/u); if (e && sayUnit(e[1])) x = x.slice(0, e.index) + ' '; x = x.replace(/\s+$/, ''); } while (x !== o && x.trim() !== o.trim()); return x.replace(/^\s*(?:[-•*▪●]\s*|\d{1,2}\s*[).\-]\s+)/, '').replace(/^\s*(?:و?(?:بالنسبة ل?|طيب|تمام|ابشر|أبشر|حياك الله|هلا|أما|اما|وأما|كمان|وكمان|برضو|سعر|نقدر|نوفر|نوفرها|لك|لكم|عندنا|عندي|متوفر|يتوفر|سعرنا|we have|we can do|hello|hi|ok|okay|sure|also|and|the|for)[\s,،]+)+/iu, '').trim(); };
+    var name = trim(s.slice(0, first)); if (!/\p{L}{2}/u.test(name) && q) { var r1 = s.slice(q.end, Math.min.apply(null, F.filter(function (f) { return f.at > q.at && 'pt'.indexOf(f.r) >= 0; }).map(function (f) { return f.at; }).concat(s.length))), uw = r1.match(/^\s*(\p{L}[\p{L}.]*)\s+(?:of\s+|من\s+)?(?=\p{L})/u); if (uw && sayUnit(uw[1])) r1 = r1.slice(uw[0].length); name = trim(r1); }
+    var un = ''; if (q && q.u && q.u !== 'one') un = ((s.slice(q.end).match(/^\s*(\p{L}[\p{L}.]*)/u) || [])[1] || '').replace(/^(?:لل|ال)(?=\p{L}{3})/u, ''); else if (p.per && p.per !== 'one') un = p.per;
+    if (!/\p{L}{2}/u.test(name)) ok = false;
+    return { name: (name + (held.length ? ' ' + held.join(' ') : '')).trim(), unit: un, q: q ? q.n : null, p: p.n, t: T.length ? T[0].n : null, per: !!p.per, lone: !q && !T.length && F.every(function (f) { return f === p || f.r === 's' || f.r === 'p'; }), ok: ok, strong: !!(q && q.strong) };
+  }
+  /** «المماسح بـ 24» with no quantity answers what the buyer asked for: the quantity is theirs, from their list or their own messages, where exactly one
+      thing asked for fits the name and is counted in the unit the price is for. */
+  var ASK_W = /^.*?(?:ابغى|أبغى|ابغي|أبغي|ابي|أبي|احتاج|أحتاج|نحتاج|محتاج|محتاجين|اريد|أريد|نريد|عايز|بدي|سعر|اسعار|أسعار|i need|we need|need|want|quote for|price for|prices for)\s+(?:لي\s+|لنا\s+)?(?=[\d٠-٩])/iu;
+  function askedOf(others) { var out = []; (others || []).forEach(function (t) { parseNeeds(String(t).replace(/^[^:：]*[:：]\s*/, '').replace(ASK_W, '').replace(/[؟?]/g, '')).forEach(function (n) { if (n.n > 0) out.push(n); }); }); return out; }
+  function askedFor(y, lists) {
+    if (!y || y.p === null || !y.lone || !/\p{L}{2}/u.test(y.name)) return null;
+    for (var k = 0; k < lists.length; k++) {
+      var r = (lists[k] || []).filter(function (n) { return n.n > 0; }).map(function (n) { return { n: n, v: needScore(n, y) }; }).sort(function (a, b) { return b.v - a.v; }); if (!r.length || r[0].v < 0.5 || r[1] && r[0].v - r[1].v < 0.1) continue;
+      var a = r[0].n, u = y.unit ? unitKey(y.unit) : '', c = contents({ name: y.name, unit: '', qty: 1 }).c || {}, box = tokens(y.name).some(function (t) { return CONTAINERS[t.t] && t.t !== 'حبه' && t.t !== 'لفه' && t.t !== 'لوح'; });
+      if (a.d && a.d !== 'pc') { if (u && MEASURE[u] && u === unitKey(a.unit)) return a.n; if (c[a.d] > 0) return Math.ceil(a.q / c[a.d] - 1e-9); }
+      else if (a.box) { if (u === a.box || !u && box && tokens(y.name).some(function (t) { return t.t === a.box; })) return a.n; }
+      else if (!box && (!u || u === 'حبه' || u === unitKey(a.unit || 'حبة'))) return a.n;
+      return null;
+    }
+    return null;
+  }
+  var CORR = /(^|\s)(?:و)?(تصحيح|التصحيح|تصحيحا|مصحح|المصحح|عفوا|العفو|معليش|اعتذر|نعتذر|اعتذار|غلط|غلطه|غلطت|خطا|بالغلط|بدل|بدال|بدلا|عوض|تعديل|التعديل|عدلت|عدلنا|معدل|المعدل|صار|صارت|اصبح|اصبحت|الصحيح|الصح|نخليها|خليها|خلها|نخليه|خليه|اخر سعر|السعر النهائي|last price|final price|best price|يصير|تصير|نسويها|اسويها|correction|corrected|sorry|instead|revised|updated|mistake|typo|should be)(?=\s|$|[:،,])/;
+  var WAS = /(?:بدلا من|بدل|بدال|عوض(?:ا)?(?: عن)?|وليس|ليس|مو|مب|موب|مش|لا|من|instead of|not|was|from)\s*(?:بـ?\s*|ب)?(?:sar|sr)?\s*(\d+(?:\.\d+)?)/;
+  /** A later message that gives an earlier item another price or quantity. Counted by itself when it names one item only and the figure it replaces, if it
+      gives one, is that item's; otherwise the buyer is asked. */
+  function corrections(out, chat, said) {
+    var asks = [], has = function (l) { return l.kind === 'cand' && (l.proof && l.read || l.two); }, val = function (l) { return l.proof ? { q: l.read.qty, p: l.read.price } : { q: l.two.q, p: l.two.p }; };
+    out.forEach(function (l, k) {
+      if (!k || l.kind === 'blank' || l.kind === 'header' || l.kind === 'corr' || cellsOf(l.raw) || !/\d/.test(l.raw)) return;
+      var w = DK.norm(DK.latinDigits(l.raw).replace(/(\d),(?=\d{3})/g, '$1')), c = CORR.test(w), y = say(l.raw), full = has(l), wm = c && w.match(WAS), was = wm ? +wm[1] : null; if (full && l.two && l.two.q === was) { delete l.two; full = false; } if (!c && !(chat && y && y.p !== null && !TOTAL_SAID.test(w) && !SHIP_W.test(w) && !DISC_W.test(w))) return;
+      var before = out.slice(0, k).filter(has); if (!before.length) return;
+      if (l.kind === 'meta' && !c) return;
+      var name = full ? (l.proof ? l.name : l.two.name) : String(l.raw).replace(/[\d٠-٩][\d٠-٩.,٫]*/g, ' '), sure = {};
+      var ws = features(name).words.filter(function (x) { return x.length > 1 && !CORR.test(' ' + DK.norm(x) + ' ') && !/^(سعر|سعره|سعرها|حبه|وحده|كميه|عدد|ريال|مو|ليس|وليس|من|الي|يصير|اخير|جديد|price|qty|new|now|to|is|it)$/.test(x); });
+      var hit = before.map(function (b) { var B = features(b.proof ? b.name : b.two.name).words, n = ws.filter(function (x) { return B.some(function (z) { return z === x || DK.similar(z, x) > 0.84; }); }).length; return { b: b, v: ws.length ? n / ws.length : 0, n: n }; }).filter(function (h) { return h.n > 0; }).sort(function (a, b) { return b.n - a.n || b.v - a.v; });
+      var t = null, one = false; if (hit.length) { t = hit[0].b; one = hit.length < 2 || hit[0].n > hit[1].n; } else if (!ws.length && was !== null) { var by = before.filter(function (b) { var v = val(b); return Math.abs(v.p - was) < 0.005 || v.q === was; }); if (by.length === 1) { t = by[0]; one = true; } }
+      if (!t) return; var v = val(t);
+      if (full && !c) { if (!clearMatch(name, t.proof ? t.name : t.two.name) || val(l).q !== v.q || Math.abs(val(l).p - v.p) < 1e-9) return; }
+      var figs = figures(l.raw).filter(function (f) { return !f.inBrackets; }).map(function (f) { return f.n; }), now = null, what = 'p';
+      if (full) { now = val(l).p; if (val(l).q !== v.q && now === v.p) { what = 'q'; now = val(l).q; } else if (val(l).q !== v.q) what = 'both'; }
+      else {
+        var rest = figs.filter(function (n) { return n !== was; }); if (y && y.p !== null && y.p !== was) rest = [y.p]; else if (rest.length > 1) rest = rest.filter(function (n) { return n !== v.q && features(t.proof ? t.name : t.two.name).nums.every(function (z) { return z.n !== n; }); });
+        if (rest.length !== 1) return; now = rest[0];
+        if (was !== null && was === v.q && was !== v.p && !(y && y.p !== null)) what = 'q'; else if (was !== null && Math.abs(was - v.q * v.p) < 0.011 && v.q !== 1) now = now / v.q;
+        else if (/(كميه|الكميه|عدد|العدد|qty|quantity)/.test(w) && !/(سعر|price)/.test(w)) what = 'q';
+      }
+      if (!(now > 0) || what === 'p' && now === v.p) return;
+      var fits = was === null || Math.abs(was - (what === 'q' ? v.q : v.p)) < 0.005 || what === 'p' && Math.abs(was - v.q * v.p) < 0.011, ok = c && one && fits && what !== 'both', ans = said && said[l.i];
+      l.kind = 'corr'; l.corr = { to: t.i, name: t.proof ? t.name : t.two.name, what: what, from: what === 'q' ? v.q : v.p, now: now, sure: ok || ans === true, off: ans === false }; delete l.two; l.proof = null; var full2 = what === 'both' ? { q: val0(l), p: now } : null;
+      if (ans === undefined && !ok) { asks.push(l.i); return; } if (ans === false) return;
+      var nq = what === 'q' ? now : full2 && full2.q ? full2.q : v.q, np = what === 'q' ? v.p : now; if (t.proof) { t.shift = (t.shift || 0) + t.read.total - nq * np; t.shiftAt = l.i; t.read = Object.assign({}, t.read, { qty: nq, price: np, total: nq * np }); t.fixed = l.i; } else { t.shift = (t.shift || 0) + t.two.q * t.two.p - nq * np; t.shiftAt = l.i; t.two = Object.assign({}, t.two, { q: nq, p: np }); }
+    });
+    function val0(l) { var y = say(l.raw); return y && y.q || l.read && l.read.qty || null; }
+    return asks;
+  }
+  var ALL_EACH = /(?:(?:ال)?اسعار|(?:ال)?سعر|prices?|rates?)[^\d]*(?:للحبه|للوحده|للقطعه|للواحد|لكل حبه|لكل وحده|لكل قطعه|بالحبه|افرادي|per unit|per piece|each|unit prices)/;
   function proveQuote(input, opts) {
-    opts = opts || {};
+    var uc = unchat(input), r = proveQuote0(uc.text, Object.assign({}, opts || {}, { chat: uc.chat, asked: [(opts || {}).needs, askedOf(uc.others)] })); r.chat = uc.chat ? { name: uc.name, others: uc.others } : null; return r;
+  }
+  function proveQuote0(input, opts) {
     var raws = upright(csvRows(DK.latinDigits(vatShort(input || '')).split(/\r?\n/)));
     if (opts.style) return proveCore(raws, opts, opts.style, 'buyer');
     var pre = proveCore(raws, opts, 'dot', null), money = pre.cellRaws.money, qty = pre.cellRaws.qty;
@@ -1922,13 +2140,14 @@
   /** Lines of two figures («ثلاجة - 1 - 4,800») print no total of their own, but the quote does. Each may be a unit price or already the line's total: where
    *  exactly one way of reading them all adds to a total the quote prints, that is what they say. «للحبة», "each" and the like say it on the line. */
   var OPT = /(^|[\s(])(اختياري|اختياريه|optional|اختیاری)(?=[\s)]|$)/;
+  var PERW = /^(?:لل|لكل\s*|\/\s*|per\s*|each$)/i;
   var TWO = null, EACH = /(للحبه|للقطعه|للوحده|للمتر|للكرتون|الحبه|للواحد|لكل|each|per |\/ ?(?:pc|pcs|unit|each|m))/;
   function sumProof(out, amounts, cellRaws, ev) {
     if (!TWO) TWO = new RegExp('^(.*\\p{L}.*?)(?:[\\s\\-–—:،]+|[,.]\\s+)(\\d[\\d,]*)(?![.,]?\\d)\\s*(?:(?!(?:x|at|per|each|price|unit|sar|sr|ب|بسعر|سعر|السعر|ريال)(?![\\p{L}]))(\\p{L}[\\p{L}.]*))?\\s*(?:[×x*@\\-–—:،,]|بسعر|السعر|سعر|بـ|ب|at|price|\\s)*\\s*' + CUR_T + '\\s*(\\d[\\d.,]*)(?![.,]?\\d)\\s*' + CUR_T + '\\s*((?:لل|لكل |\\/ ?|per |each)\\p{L}*)?\\s*$', 'iu');
     var L = out.filter(function (l) { return l.kind === 'cand' && !l.proof; }); if (!L.length || L.length > 40) return; var done = out.filter(function (l) { return l.proof; }).reduce(function (s, l) { return s + l.read.total; }, 0);
-    var two = L.map(function (l) { if (cellsOf(l.raw)) return null; var m = DK.latinDigits(l.raw).match(TWO), q, p; if (!m || /^(?:x|at|per|each|price|sar|sr|ب|بسعر|سعر|السعر|مم|سم|mm|cm|kg|كجم|كيلو|لتر|inch|بوصه|بوصة|v|w|واط|فولت|شعلات|شعله)$/i.test(m[3] || '')) return null; q = strictNum(m[2]); p = strictNum(m[4]); if (!(q > 0) || !(p > 0) || q !== Math.floor(q)) return null; return { l: l, name: m[1], q: q, unit: m[3] || '', p: p, raw: [m[2], m[4]], each: EACH.test(DK.norm(l.raw)) || !!m[5] }; });
+    var two = L.map(function (l) { if (cellsOf(l.raw)) return null; if (l.two) return l.two.q === Math.floor(l.two.q) ? { l: l, name: l.two.name, q: l.two.q, unit: l.two.unit, p: l.two.p, raw: [String(l.two.q), String(l.two.p)], each: false } : null; var m = DK.latinDigits(l.raw).match(TWO), q, p; if (!m || /^(?:x|at|per|each|price|sar|sr|ب|بسعر|سعر|السعر|مم|سم|mm|cm|kg|كجم|كيلو|لتر|inch|بوصه|بوصة|v|w|واط|فولت|شعلات|شعله)$/i.test(m[3] || '')) return null; q = strictNum(m[2]); p = strictNum(m[4]); if (!(q > 0) || !(p > 0) || q !== Math.floor(q)) return null; return { l: l, name: m[1], q: q, unit: m[3] || '', p: p, raw: [m[2], m[4]], each: EACH.test(DK.norm(l.raw)) || !!m[5] }; });
     if (two.some(function (x) { return !x; })) return; var free = two.filter(function (x) { return !x.each && x.q !== 1; }); if (free.length > 12) return;
-    var T = []; amounts.forEach(function (a) { if (/ضريبه|vat|tax|ٹیکس/.test(a.words) && !/اجمالي|مجموع|total|شامل|بعد|قبل|بدون|incl|excl|before|کل/.test(a.words) || DISC_W.test(a.words) || SHIP_W.test(a.words)) return; var adj = 0; amounts.forEach(function (x) { if (x.i >= a.i) return; if (SHIP_W.test(x.words)) adj += x.n; else if (DISC_W.test(x.words) && !X_NET.test(x.words)) adj -= Math.abs(x.n); }); T.push([a.n, adj], [a.n, 0]); });
+    var T = []; amounts.forEach(function (a) { if (/ضريبه|vat|tax|ٹیکس/.test(a.words) && !/اجمالي|مجموع|total|شامل|بعد|قبل|بدون|incl|excl|before|کل/.test(a.words) || DISC_W.test(a.words) || SHIP_W.test(a.words)) return; var adj = 0; amounts.forEach(function (x) { if (x.i >= a.i) return; if (SHIP_W.test(x.words)) adj += x.n; else if (DISC_W.test(x.words) && !X_NET.test(x.words)) adj -= Math.abs(x.n); }); var sh = 0; out.forEach(function (l) { if (l.shift && a.i < l.shiftAt) sh += l.shift; }); T.push([a.n, adj + sh], [a.n, sh]); });
     if (!T.length) return; var fixed = done + two.filter(function (x) { return free.indexOf(x) < 0; }).reduce(function (s, x) { return s + x.q * x.p; }, 0), tol = 0.0051 * two.length + PROOF_TOL, hits = [];
     for (var b = 0; b < (1 << free.length); b++) { var s = fixed; free.forEach(function (x, k) { s += (b >> k) & 1 ? x.p : x.q * x.p; }); if (T.some(function (t) { return Math.abs(s + t[1] - t[0]) <= tol || Math.abs((s + t[1]) * (1 + VAT) - t[0]) <= tol + 0.01; })) hits.push(b); }
     if (hits.length !== 1) return;
@@ -1940,7 +2159,7 @@
     raws.forEach(function (raw, i) {
       var line = { i: i, raw: raw, kind: 'text', proof: null };
       out.push(line);
-      if (!/\p{L}|\d/u.test(raw)) { line.kind = 'blank'; return; }
+      if (!/\p{L}|\d/u.test(raw) || /^\s*\d{1,2}:\d{2}(?::\d{2})?\s*(?:ص|م|am|pm)?\s*[✓✔]*\s*$/i.test(raw)) { line.kind = 'blank'; return; } // the time of a message is no item
       var cells = cellsOf(raw), normAll = DK.norm(raw);
       // a line of terms (delivery days, payment, warranty, validity) is read for the terms, never offered as an item
       if ((META_HEAD.test(normAll) || META_UR.test(normAll)) && (TERMS_T.test(normAll) || !/\d/.test(raw))) { line.kind = 'terms'; return; }
@@ -1976,7 +2195,8 @@
           var L3 = nums.slice(-3); q = L3[0]; p = L3[1]; t = L3[2];
           // which of the two is the quantity: a unit word on it, a text column after it, or a currency mark on the other
           var between = cs.slice(L3[0].k + 1, L3[1].k).some(function (c) { return /\p{L}/u.test(c); });
-          if ((L3[0].v.unit && !L3[0].v.cur) || between || (L3[1].v.cur && !L3[0].v.cur)) { how = 'unit'; ev.qf++; }
+          if (PERW.test(L3[0].v.unit || '')) { how = 'unit'; ev.pf++; var sw0 = q; q = p; p = sw0; }
+          else if ((L3[0].v.unit && !L3[0].v.cur) || between || (L3[1].v.cur && !L3[0].v.cur)) { how = 'unit'; ev.qf++; }
           else if (/^\d+$/.test(L3[0].v.raw) && /\.\d\d$/.test(L3[1].v.raw) && /\.\d\d$/.test(L3[2].v.raw)) { how = 'unit'; ev.qf++; } // «12 | 1.10 | 13.20»: money is written to the halala, a count is not
           else if (/^\d+$/.test(L3[1].v.raw) && /\.\d\d$/.test(L3[0].v.raw) && /\.\d\d$/.test(L3[2].v.raw)) { how = 'unit'; ev.pf++; var sw2 = q; q = p; p = sw2; }
           else if ((L3[1].v.unit && !L3[1].v.cur) || (L3[0].v.cur && !L3[1].v.cur)) { how = 'unit'; ev.pf++; var sw = q; q = p; p = sw; }
@@ -2024,6 +2244,8 @@
           if (ok3) m = [null, uw3 && isUnitTok(uw3[1].split(/\s/)[0]) ? uw3[2] : qn3, qf[1], uw3 && isUnitTok(uw3[1].split(/\s/)[0]) ? uw3[1] : 'x', qf[3], qf[4]];
         }
       }
+      // «6.90 للعلبة × 150»: the word says that the first figure is the price
+      if (m && PERW.test(String(m[3] || '').trim())) { m = [null, m[1], m[4], String(m[3]).trim().replace(PERW, ''), m[2], m[5]]; if (!m[3]) m[3] = 'x'; }
       var nameT = m ? m[1].replace(/[\s\-–—:،,@]+$/, '').replace(/^\s*\d{1,2}\s*[).\-]\s+/, '').replace(/[\s\-–—:،,]+(?:عدد|العدد|الكميه|الكمية|كمية|qty|quantity)$/i, '').trim() : '';
       var lb = !m && labelLine(raw);
       if (lb && NOT_ITEM.test(DK.norm(lb.name))) lb = null;
@@ -2057,6 +2279,15 @@
           cellRaws.money.push(qt[4]); line.tri = [qt[2], '', qt[4]];
         }
       }
+      // the line says it in words: «500 حبة، الحبة بـ 0.48»
+      if (!line.proof && !lb && !line.qt && line.kind === 'cand' && style !== 'comma') {
+        var sy = say(raw), aq = sy && !sy.ok ? askedFor(sy, opts.asked || []) : null; if (aq > 0) { sy = Object.assign({}, sy, { q: aq, ok: true }); line.asked = true; }
+        if (sy && sy.ok && !NOT_ITEM.test(DK.norm(sy.name))) {
+          if (sy.per || sy.t !== null || sy.p / sy.q < 0.0095) { // 500 pieces are not sold for 0.48 in all: that is the price of one
+            line.name = sy.name; line.read = { name: sy.name, qty: sy.q, price: sy.p, total: sy.t !== null ? sy.t : Math.round(sy.q * sy.p * 100) / 100, unit: sy.unit }; line.proof = 'said'; line.how = 'said'; }
+          else line.two = sy;
+        }
+      }
     });
     // a count is whole: 207 for 6 can only be 6 at 34.50, and the lines beside it, written the same way, say the same
     var qts = out.filter(function (l) { return l.qt; });
@@ -2065,7 +2296,11 @@
       var isQ = qts.some(function (l) { return whole(l.qt.n) && !whole(l.qt.total / l.qt.n); }), isP = qts.some(function (l) { return !whole(l.qt.n) && whole(l.qt.total / l.qt.n); });
       qts.forEach(function (l) { var z = l.qt; if (isP && isQ || !isQ && !whole(z.n) && !isP) return; l.name = z.name; l.read = isP ? { name: z.name, qty: z.total / z.n, price: z.n, total: z.total, unit: z.unit } : { name: z.name, qty: z.n, price: z.total / z.n, total: z.total, unit: z.unit }; l.proof = 'row'; if (isQ || isP || z.unit) { l.how = 'unit'; ev.qf++; } });
     }
+    var corrAsk = corrections(out, opts.chat, opts.corr);
     if (!opts.plain) sumProof(out, amounts, cellRaws, ev);
+    // «4 حبات بـ 22» does not say whether 22 is for one or for all four: the quote says it once for all its prices, or the buyer does
+    var each = opts.each || (raws.some(function (r) { return !/\d/.test(r) && ALL_EACH.test(DK.norm(r)); }) ? 'unit' : null), twos = out.filter(function (l) { return l.two && !l.proof && l.kind === 'cand'; });
+    if (each) twos.forEach(function (l) { var z = l.two; l.name = z.name; l.read = each === 'line' ? { name: z.name, qty: z.q, price: z.p / z.q, total: z.p, unit: z.unit } : { name: z.name, qty: z.q, price: z.p, total: Math.round(z.q * z.p * 100) / 100, unit: z.unit }; l.proof = 'said'; l.how = 'said'; });
     // the quote's order: a header, or evidence that only ever points one way, or the buyer's answer
     if (head) order = { known: true, by: 'header', qtyFirst: head.q < head.p };
     else if (opts.qtyFirst !== undefined && opts.qtyFirst !== null) order = { known: true, by: 'buyer', qtyFirst: !!opts.qtyFirst };
@@ -2075,6 +2310,9 @@
     if (!order.known) { var bare = out.filter(function (l) { return l.proof && !l.how && l.read; }), frac = function (v) { return Math.abs(v - Math.round(v)) > 1e-9; }; if (bare.length > 1 && bare.every(function (l) { return !frac(l.read.qty); }) && bare.some(function (l) { return frac(l.read.price); })) order = { known: true, by: 'cents', qtyFirst: true }; }
     var proven = out.filter(function (l) { return l.proof; });
     if (opts.qtyFirst === false && !head) proven.forEach(function (l) { if (!l.how && l.read) { var a = l.read.qty; l.read.qty = l.read.price; l.read.price = a; } });
+    // «سلك 6.90 × 150» beside lines that name their quantity first: halalas before a whole count look like a price, so that line is asked about
+    if (order.known && order.by === 'unit' && opts.qtyFirst === undefined && proven.some(function (l) { return !l.how && l.tri && /\.\d\d$/.test(l.tri[0]) && /^\d+$/.test(String(l.tri[1]))
+      && Math.abs(l.read.qty - Math.round(l.read.qty)) > 1e-9; })) { proven.forEach(function (l) { if (!l.how && !(l.tri && /\.\d\d$/.test(l.tri[0]) && /^\d+$/.test(String(l.tri[1])))) l.how = 'unit'; }); order = { known: false, by: null, qtyFirst: null }; }
     var needOrder = !order.known && proven.some(function (l) { return !l.how && Math.abs(l.read.qty - l.read.price) > 1e-9; });
     proven.forEach(function (l) { l.settled = !needOrder || !!l.how; });
     var sum = proven.filter(function (l) { return l.settled; }).reduce(function (s, l) { return s + l.read.total; }, 0), nP = proven.length;
@@ -2086,7 +2324,7 @@
       // «35.300» under rows that add to 35,300: the rows prove that the dot parts thousands (31 Dec 2026)
       if (sum > 0 && /(^|[^\d.,])\d{1,3}\.\d{3}(?![\d.,])/.test(DK.latinDigits(String((out.find(function (l) { return l.i === a.i; }) || {}).raw || ''))) && [1, 1 + VAT].some(function (k) { return Math.abs(sum * k - a.n * 1000) <= tol + 0.01; })) a.n = Math.round(a.n * 1000);
       // delivery and discount lines printed above the total count toward it (never as items)
-      var adj = 0; amounts.forEach(function (x) { if (x.i >= a.i) return; if (/توصيل|delivery|shipping|نقل|شحن|کرایہ|ڈیلیوری/.test(x.words)) adj += x.n; else if (/خصم|discount|تخفيض|رعایت/.test(x.words)) adj -= Math.abs(x.n); });
+      var adj = 0; out.forEach(function (l) { if (l.shift && l.settled && a.i < l.shiftAt) adj += l.shift; }); amounts.forEach(function (x) { if (x.i >= a.i) return; if (/توصيل|delivery|shipping|نقل|شحن|کرایہ|ڈیلیوری/.test(x.words)) adj += x.n; else if (/خصم|discount|تخفيض|رعایت/.test(x.words)) adj -= Math.abs(x.n); });
       var shp = 0; amounts.forEach(function (x) { if (x.i < a.i && SHIP_W.test(x.words) && !TOTAL_SAID.test(x.words)) shp += x.n; });
       // «568, VAT 85.20, delivery 35, total 688.20»: the delivery is added after the VAT, so 35 is what is paid for it
       if (shp > 0 && sum > 0 && (!match || match.basis === 'same') && !(Math.abs((sum + adj) * (1 + VAT) - a.n) <= tol + 0.01) && Math.abs((sum + adj - shp) * (1 + VAT) + shp - a.n) <= tol + 0.01) { match = { n: a.n, basis: 'vat', i: a.i, adj: adj, inc: true, ex: false, shipInc: true }; shipInc = true; }
@@ -2115,6 +2353,7 @@
     var settled = !!match && !needOrder && proven.every(function (l) { return l.settled; }) && nP > 0;
     // a settled quote has nothing left to ask: its other lines are listed apart («لم نضفها»), one tap adds one
     return { lines: out, cellRaws: cellRaws, numStyle: style, numStyleBy: by, order: order, needOrder: needOrder, sum: sum, total: match, settled: settled, shipInc: shipInc, gap: match ? 0 : gap, hasTotal: targets.length > 0, targets: targets,
+      needEach: each ? [] : twos.map(function (l) { return l.i; }), corrAsk: corrAsk, corrs: out.filter(function (l) { return l.corr && l.corr.sure; }).map(function (l) { return l.i; }),
       amounts: amounts, asks: settled ? [] : cands.map(function (l) { return l.i; }), left: settled ? cands.map(function (l) { return l.i; }) : [], unread: unread, priceless: priceless };
   }
 
@@ -2123,7 +2362,7 @@
     return sm.suppliers.map(function (sp) { var text = sp.text[L].join('\n'), q = parseQuote(text); return { name: sp.name[L], mode: sp.mode, text: text, items: q.items, meta: Object.assign({ vatIncluded: false }, q.meta), skipped: q.skipped }; });
   }
 
-  return { VAT: VAT, vatBasis: vatBasis, proveQuote: proveQuote, currencyOf: currencyOf, noSign: noSign, shortSigns: shortSigns, extrasOf: extrasOf, discAmount: discAmount, clearMatch: clearMatch, otherSpec: otherSpec, unlike: unlike, variants: variants, kinds: kinds, hardKinds: hardKinds, cardsFor: cardsFor, otherSize: otherSize, twinFor: twinFor, prefer: prefer, park: park, takeOver: takeOver, maybeSame: maybeSame, parseNeeds: parseNeeds, needScore: needScore, unprefer: unprefer, worthSplit: worthSplit, arDays: arDays, arMonths: arMonths, extrasNote: extrasNote, reachesTotal: reachesTotal, numCell: numCell, tokens: tokens, features: features, matchScore: matchScore, contents: contents, parseLine: parseLine, labelLine: labelLine, figures: figures, printedTotal: printedTotal, parseText: parseText, parseRows: parseRows, parseQuote: parseQuote,
+  return { VAT: VAT, say: say, unchat: unchat, vatBasis: vatBasis, proveQuote: proveQuote, currencyOf: currencyOf, noSign: noSign, shortSigns: shortSigns, extrasOf: extrasOf, discAmount: discAmount, shipOf: shipOf, clearMatch: clearMatch, otherSpec: otherSpec, unlike: unlike, variants: variants, kinds: kinds, hardKinds: hardKinds, cardsFor: cardsFor, otherSize: otherSize, twinFor: twinFor, prefer: prefer, park: park, takeOver: takeOver, maybeSame: maybeSame, parseNeeds: parseNeeds, needScore: needScore, unprefer: unprefer, worthSplit: worthSplit, arDays: arDays, arMonths: arMonths, extrasNote: extrasNote, reachesTotal: reachesTotal, numCell: numCell, tokens: tokens, features: features, matchScore: matchScore, contents: contents, parseLine: parseLine, labelLine: labelLine, figures: figures, printedTotal: printedTotal, parseText: parseText, parseRows: parseRows, parseQuote: parseQuote,
     align: align, relink: relink, split: split, compare: compare, negotiation: negotiation, negotiationText: negotiationText, insights: insights, memo: memo, money: money, median: median,
     SAMPLES: SAMPLES, sample: sample };
 });
