@@ -71,6 +71,7 @@ describe("the AI group's list (critic's lowest page score, 26 Dec 2026)", () => 
     state.group = "automation";
     const { container } = render(<Services />);
     expect(Array.from(container.querySelectorAll("main [data-section]")).map(node => node.getAttribute("data-section")).slice(0, 3)).toEqual(["service-hero", "month-match", "service-list"]);
+    expect(container.querySelector("[data-section=service-list]")?.textContent).toContain("كل صف تأخر يظهر بالأحمر في الجدول"); // the film shows it, so the page and the delivery carry it (coordinator, 2026-12-31)
     const box = container.querySelector("#month-match")!;
     expect(box.querySelector("img")?.getAttribute("src")).toBe("/store/samples/before-after/month-match-ar.webp");
     for (const words of ["مختلق", "ولم نجرّبها بعد على ملفات نشاط حقيقي", "عمل متكرر من أوله إلى آخره، يمشي وحده", "1,119"]) expect(box.textContent, words).toContain(words);
