@@ -8,7 +8,7 @@ import { getDb } from "./db";
 import { moyasarWebhookHandler } from "./moyasarWebhook";
 import { appRouter } from "./routers";
 import { sendServiceOrderPaidNotice, sendStoreReceipt } from "./storeInvoices";
-import { saudiIbanValid } from "./storeServiceOrders";
+import { resetSelfOrderLimitsForTests, saudiIbanValid } from "./storeServiceOrders";
 import { isTestDatabaseUrl } from "./testing/testDatabase";
 import { STORE_SERVICES } from "@shared/storeServices";
 
@@ -101,12 +101,45 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("a service or
     expect(await code(create("admin", { quoteHalalas: 30000 }))).toBe("PROJECT_OS_SERVICE_PRICE_FIXED");
     expect(await code(create("admin", { sku: QUOTED }))).toBe("PROJECT_OS_SERVICE_QUOTE_REQUIRED");
     expect((await create("admin", { sku: QUOTED, quoteHalalas: 250000 })).totalHalalas).toBe(287500);
-    expect(await code(create("admin", { sku: TOOL }))).toBe("PROJECT_OS_SERVICE_NOT_FOUND");
+    // a tool's row is ordered only while its tool is open for sale (server/storeToolTransfer.database.test.ts); Autopilot is closed to buyers' own files
+    expect(await code(create("admin", { sku: TOOL }))).toBe("PROJECT_OS_OWN_FILE_CLOSED");
     expect(await code(create("admin", { buyerEmail: `nobody-${stamp}@example.test` }))).toBe("PROJECT_OS_SERVICE_BUYER_NOT_FOUND");
     expect(await code(create("admin", { deliverBy: "2020-01-01" }))).toBe("PROJECT_OS_SERVICE_DELIVERY_DATE_INVALID");
     expect(await code(create("admin", { scope: "short" }))).not.toBe("no error");
     const logged = await one<{ n: number }>(sql`SELECT count(*)::int AS n FROM store_admin_log WHERE entity = 'service_order' AND entity_id = ${normal.orderId} AND action = 'create' AND actor_user_id = ${ids.admin}`);
     expect(Number(logged?.n)).toBe(1);
+  });
+
+  it("the buyer's own order (createOwnServiceOrder): a fixed-price service at the store's price and its own days, never a quote, a held or unchecked service, or more than three unpaid", async () => {
+    const mine = (name: Name, over: Partial<{ sku: string; speed: "normal" | "urgent"; scope: string }> = {}) =>
+      caller(name).storeCommerce.serviceOrderMine({ sku: "MENU_TWO_SIDES", speed: "normal", scope: "A two-sided menu for a small café, twenty items.", ...over });
+    resetSelfOrderLimitsForTests();
+    const row = await one<{ amount_halalas: number }>(sql`SELECT amount_halalas FROM store_prices WHERE sku = 'MENU_TWO_SIDES'`);
+    const first = await mine("buyer");
+    // the approved one-price total, exactly (99 with the VAT), and the order is the buyer's own, made by the buyer
+    expect(first.netHalalas).toBe(row!.amount_halalas);
+    expect(first.totalHalalas).toBe(9900);
+    const stored = await one<{ user_id: number; created_by_user_id: number; deliver_by: string; status: string }>(sql`SELECT user_id, created_by_user_id, deliver_by::text, status FROM store_service_orders WHERE id = ${first.orderId}`);
+    expect([stored!.user_id, stored!.created_by_user_id, stored!.status]).toEqual([ids.buyer, ids.buyer, "awaiting_payment"]);
+    expect(stored!.deliver_by > new Date().toISOString().slice(0, 10)).toBe(true);
+    // the buyer sees and pays it as an order the owner fixed
+    expect((await caller("buyer").storeCommerce.serviceOrder({ id: first.orderId })).totalHalalas).toBe(9900);
+    expect(await code(caller("other").storeCommerce.serviceOrder({ id: first.orderId }))).toBe("PROJECT_OS_SERVICE_ORDER_NOT_FOUND");
+    // a one-price service has no urgent speed; a held service (POSTS_THREE), one under its quality check (P6_MONTHLY_UPDATE) and an unknown one are refused
+    expect(await code(mine("buyer", { speed: "urgent" }))).toBe("PROJECT_OS_SERVICE_NO_URGENT");
+    expect(await code(mine("buyer", { sku: "POSTS_THREE" }))).toBe("PROJECT_OS_SERVICE_NOT_FOUND");
+    expect(await code(mine("buyer", { sku: "P6_MONTHLY_UPDATE" }))).toBe("PROJECT_OS_SERVICE_NOT_FOUND");
+    expect(await code(mine("buyer", { sku: PRICED }))).toBe("PROJECT_OS_SERVICE_NOT_FOUND");
+    // at most three unpaid at once: the fourth waits until one is paid or cancelled
+    await mine("buyer"); await mine("buyer");
+    expect(await code(mine("buyer"))).toBe("PROJECT_OS_SERVICE_TOO_MANY_OPEN");
+    await caller("admin").storeCommerce.serviceOrderCancel({ id: first.orderId });
+    expect((await mine("buyer")).totalHalalas).toBe(9900);
+    const open = await one<{ n: number }>(sql`SELECT count(*)::int AS n FROM store_service_orders WHERE user_id = ${ids.buyer} AND sku = 'MENU_TWO_SIDES' AND status = 'awaiting_payment'`);
+    expect(Number(open?.n)).toBe(3);
+    // leave none open for the tests that follow
+    const left = (((await (await getDb())!.execute(sql`SELECT id FROM store_service_orders WHERE user_id = ${ids.buyer} AND sku = 'MENU_TWO_SIDES' AND status = 'awaiting_payment'`)) as unknown as { rows: { id: string }[] }).rows);
+    for (const item of left) await caller("admin").storeCommerce.serviceOrderCancel({ id: item.id });
   });
 
   it("drizzle/0091: every service the pages sell has its row, at the approved price, so a transfer order can be fixed for it (owner, 2026-12-27 «تحويل الان»)", async () => {

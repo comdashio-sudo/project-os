@@ -82,7 +82,7 @@ import { READY_SOLUTION_CODES, TOOL_CODES, getToolAccess, recordFirstPaidUse, li
 import { storeBaseUrl } from "./storeMoyasar";
 import { listMyStoreInvoices, storeInvoicePdfForUser } from "./storeInvoices";
 import { TRANSFER_REF, createStoreOffer, moyasarIntentForUser, startMoyasarCheckout, listBankTransfers, myMarketingConsent, previewStoreCampaign, quoteStoreItem, recordBankTransfer, sendStoreCampaign, setMarketingConsent, setStorePrice, storeAdminOverview, storePaymentMode, storeSellerDetails, storefront, testCheckout, unsubscribeByToken, updateStoreOffer } from "./storeCommerce";
-import { cancelServiceOrder, createServiceOrder, listServiceOrders, recordServiceTransfer, serviceOrderForUser, setTransferAccount, startServiceOrderCheckout, transferAccountForAdmin } from "./storeServiceOrders";
+import { cancelServiceOrder, createOwnServiceOrder, createServiceOrder, listServiceOrders, recordServiceTransfer, serviceOrderForUser, setTransferAccount, startServiceOrderCheckout, transferAccountForAdmin } from "./storeServiceOrders";
 import { markExperimentalResult } from "./experimentalExport";
 import { ACCESS_LENGTH_UNITS, ACCESS_PEOPLE_MAX, accessCodesOverview, createAccessCode, endFreeAccess, ownerPreviewOpen, redeemAccessCode, revealAccessCode, setAccessCodeActive } from "./storeAccessCodes";
 import { mailerFromEnv } from "./emailNotifications";
@@ -392,6 +392,9 @@ export const appRouter = router({
     serviceOrderCreate: protectedProcedure.input(z.object({ buyerEmail: z.string().trim().email().max(200), sku: z.string().regex(/^[A-Z0-9_]{2,40}$/), speed: z.enum(["normal", "urgent"]),
       scope: z.string().trim().min(10).max(2000), deliverBy: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), quoteHalalas: z.number().int().positive().nullish() }).strict())
       .mutation(({ ctx, input }) => createServiceOrder(ctx.user.id, input)),
+    // the buyer's own order for a fixed-price service (server/storeServiceOrders.ts createOwnServiceOrder); the price and the delivery day are the server's
+    serviceOrderMine: protectedProcedure.input(z.object({ sku: z.string().regex(/^[A-Z0-9_]{2,40}$/), speed: z.enum(["normal", "urgent"]), scope: z.string().trim().min(10).max(2000) }).strict())
+      .mutation(({ ctx, input }) => createOwnServiceOrder(ctx.user.id, input)),
     serviceOrderCancel: protectedProcedure.input(z.object({ id: z.string().uuid() }).strict()).mutation(({ ctx, input }) => cancelServiceOrder(ctx.user.id, input.id)),
     serviceOrders: protectedProcedure.query(({ ctx }) => listServiceOrders(ctx.user.id)),
     serviceOrder: protectedProcedure.input(z.object({ id: z.string().uuid() }).strict()).query(({ ctx, input }) => serviceOrderForUser(ctx.user.id, input.id)),

@@ -219,9 +219,10 @@ export async function sendStoreReceipt(source: string | { orderId: string }, dep
     if (!row?.email) return "no_invoice";
     const link = `${deps.baseUrl.replace(/\/$/, "")}${intentId ? `/pay/${encodeURIComponent(intentId)}` : `/pay/order/${encodeURIComponent(orderId!)}`}`;
     // a done-for-you service: the receipt also says when work starts and the delivery date agreed in writing (server/storeServiceOrders.ts)
-    const [order] = rowsOf<{ deliver_by: string | Date }>(await db.execute(intentId ? sql`SELECT o.deliver_by FROM store_payment_intents i JOIN store_service_orders o ON o.id = i.service_order_id
-      WHERE i.id = ${intentId}` : sql`SELECT deliver_by FROM store_service_orders WHERE id = ${orderId}`));
-    const deliverBy = order ? (typeof order.deliver_by === "string" ? order.deliver_by.slice(0, 10) : order.deliver_by.toISOString().slice(0, 10)) : null;
+    const [order] = rowsOf<{ deliver_by: string | Date; unit: string }>(await db.execute(intentId ? sql`SELECT o.deliver_by, p.unit FROM store_payment_intents i JOIN store_service_orders o ON o.id = i.service_order_id
+      JOIN store_prices p ON p.sku = o.sku WHERE i.id = ${intentId}` : sql`SELECT o.deliver_by, p.unit FROM store_service_orders o JOIN store_prices p ON p.sku = o.sku WHERE o.id = ${orderId}`));
+    // an order for a store tool has no work to start: the tool is open in the buyer's account already, and the link takes them to it
+    const deliverBy = order && order.unit === "service" ? (typeof order.deliver_by === "string" ? order.deliver_by.slice(0, 10) : order.deliver_by.toISOString().slice(0, 10)) : null;
     const serviceAr = deliverBy ? `نبدأ العمل بعد استلام ملفاتك، وموعد التسليم المتفق عليه ${deliverBy}.` : null;
     const serviceEn = deliverBy ? `We start once we have your files; the agreed delivery date is ${deliverBy}.` : null;
     const number = label("invoice", row.number);

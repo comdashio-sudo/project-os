@@ -157,7 +157,7 @@ export const OWN_FILE_CLOSED: readonly string[] = [
   "ZERO_DATA_ENTRY", "QUOTE_BUILDER",
   // every other tool that computes numbers from what the buyer types or uploads
   // Menu Profit is open to typed figures and pasted sales lists: v7 (2026-12-25l, 953790e7) passed quality and beat the strong AI on the café month
-  // (coordinator, 2026-12-25); this page is v7.1 (2026-12-25m), the same figures. It is not sold yet (SALE_HELD): the first product of the payment test
+  // (coordinator, 2026-12-25); this page is v7.1 (2026-12-25m), the same figures. It is on sale, once, by bank transfer (quality, 2026-12-31; coordinator, 2026-12-31)
   // Smart Compare is open to the buyer's own quotes: its fixed version 26e (1fdd961a) passed quality's new hidden files with 0 wrong on 80 comparisons
   // (coordinator, 2026-12-27), after the 25j copy was closed on 2026-12-26. It is not sold (SALE_HELD)
   // Shop Stock is open to the buyer's own stock file: v5.2 (2026-12-27e, 883d231b) passed the owner's gate of 50 hidden files with no wrong figure
@@ -172,7 +172,7 @@ export const ownFileOpen = (toolId: string) => !OWN_FILE_CLOSED.includes(toolId)
  *  works on what the buyer types, free; the product page shows the price as the opening price, with no payment panel and the form to leave a number. */
 // COLLECTIONS: open for its one-week trial on the buyer's own file (#994), not sold until card payment through Moyasar works (coordinator, 2026-12-25)
 // INSTANT_DASHBOARD: 7.9 passed 278 files, open to try, not sold yet (#1012). ZDE_XML: Zero Data Entry's e-invoice month checker (ZATCA XML), open after quality passed freeze 365906ac, not sold yet (coordinator, 2026-12-25)
-export const SALE_HELD: readonly string[] = ["PROFIT_LENS", "COLLECTIONS", "MENU_PROFIT", "INSTANT_DASHBOARD", "ZDE_XML", "SMART_COMPARE", "SHOP_STOCK", ...TRYOUTS.filter(item => item.open && !item.sold).map(item => item.id)];
+export const SALE_HELD: readonly string[] = ["PROFIT_LENS", "COLLECTIONS", "INSTANT_DASHBOARD", "ZDE_XML", "SMART_COMPARE", "SHOP_STOCK", ...TRYOUTS.filter(item => item.open && !item.sold).map(item => item.id)];
 /** A product page whose try is another gate's than the product's own: Zero Data Entry's page offers its e-invoice checker (ZDE_XML, open), while the
  *  reader of PDF and Word files stays closed under ZERO_DATA_ENTRY until its own quality card passes. */
 /** What Zero Data Entry's page says of its free try: what it takes, what it doesn't check, where the files go (server/zatcaTry.ts) */

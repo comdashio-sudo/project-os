@@ -90,6 +90,7 @@ const NO_AUDIT_BY_DESIGN: Record<string, string> = {
   updateStoreOffer: "D126-STORE: as setStorePrice: the change, including on and off, is written to the append-only store_admin_log with before and after",
   createServiceOrder: "owner, 2026-12-25 (services paid through Moyasar only): the store owner fixing one agreed order is written to the append-only store_admin_log with who and when, and the order row keeps its amounts, scope and date",
   cancelServiceOrder: "as createServiceOrder: stopping an unpaid order is written to store_admin_log, and the row keeps when (cancelled_at)",
+  createOwnServiceOrder: "as createServiceOrder: the buyer's own order is written to store_admin_log with who (the buyer) and when, marked self, and the order row keeps its amounts, scope and date",
   startServiceOrderCheckout: "as startMoyasarCheckout: freezes the order's own amount on a per-person store_payment_intents row; nothing is charged or opened here, the verified webhook does that",
   setTransferAccount: "owner, 2026-12-25 (services by transfer until Moyasar is live): saving the account is written to store_admin_log as «changed» only, never the number",
   recordServiceTransfer: "as createServiceOrder: the owner recording a transfer that arrived is written to store_admin_log, and the order row keeps its bank reference and when",
