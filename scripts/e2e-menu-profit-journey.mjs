@@ -22,7 +22,9 @@ import pg from "pg";
 import { sdk } from "../server/_core/sdk.ts";
 import { ownFileOpen, saleOpen } from "../shared/storeCatalog.ts";
 
-const OPEN = ownFileOpen("MENU_PROFIT");
+const OPEN = ownFileOpen("MENU_PROFIT"), ON_SALE = saleOpen("MENU_PROFIT");
+// the mark the site's build leaves on the tool's page: open to own figures, and on sale when it is (scripts/build-vercel.mjs)
+const MARK = ON_SALE ? '$1 data-sale="open"' : "$1";
 console.log(`Menu Profit is ${OPEN ? "open" : "closed"} to buyers' own figures and ${saleOpen("MENU_PROFIT") ? "on sale" : "not on sale"} (shared/storeCatalog.ts)`);
 const PORT = Number(process.env.MENU_PROFIT_JOURNEY_PORT ?? 3334);
 const BASE_URL = `http://localhost:${PORT}`;
@@ -52,7 +54,7 @@ for (const { label: v, viewport } of SIZES) {
   const context = await browser.newContext({ viewport, isMobile: viewport.width < 600, hasTouch: viewport.width < 600, locale: "ar-SA", timezoneId: "Asia/Riyadh" });
   const page = await context.newPage(); page.setDefaultTimeout(20_000);
   // `pnpm build` leaves every tool page closed as committed; the site's build (scripts/build-vercel.mjs) opens the ones the catalogue opens, and so does this
-  if (OPEN) await page.route(/\/tools\/menu-profit\/(index\.html)?(\?.*)?$/, async route => { const answer = await route.fetch(); await route.fulfill({ response: answer, body: (await answer.text()).replace(/(<html [^>]*?) data-own="closed"/, "$1") }); });
+  if (OPEN) await page.route(/\/tools\/menu-profit\/(index\.html)?(\?.*)?$/, async route => { const answer = await route.fetch(); await route.fulfill({ response: answer, body: (await answer.text()).replace(/(<html [^>]*?) data-own="closed"/, MARK) }); });
   const errors = []; page.on("pageerror", error => errors.push(String(error.message).slice(0, 160)));
   const shot = name => page.screenshot({ path: path.join(OUT_DIR, `${v}-${name}.png`), fullPage: true });
   const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -61,7 +63,9 @@ for (const { label: v, viewport } of SIZES) {
   await page.goto(`${BASE_URL}/products/menu-profit`);
   const scene = page.locator("[data-scene=menu-profit]");
   check(`${v}: the page shows the tool at work, with the month from two dated periods and five moves`, await waitFor(async () => (await scene.locator(".sc-mp-month li").count()) === 2 && (await scene.locator(".sc-mp-moves li").count()) === 5));
-  check(`${v}: the sale is held: no payment panel and no subscribe button, a form to leave a number`, (await page.locator('[data-cta="subscribe"], #buy').count()) === 0 && (await page.locator('[data-cta="sale-held-lead"]').count()) > 0);
+  // sold once by bank transfer since 2026-12-31 (components/store/onceSale.ts); the first branch is the page while its sale is held
+  if (!ON_SALE) check(`${v}: the sale is held: no payment panel and no subscribe button, a form to leave a number`, (await page.locator('[data-cta="subscribe"], #buy').count()) === 0 && (await page.locator('[data-cta="sale-held-lead"]').count()) > 0);
+  else check(`${v}: on sale once by transfer: three steps, one form, no subscribe button`, (await page.locator('[data-cta="subscribe"], [data-cta="sale-held-lead"]').count()) === 0 && (await page.locator('#buy [data-payment="transfer-once"] li').count()) === 3 && (await page.locator('#buy [data-lead-form="MENU_PROFIT"]').count()) === 1);
   check(`${v}: the page fits the screen`, (await overflow()) <= 1, await overflow());
   await shot("1-product-page");
 
@@ -80,7 +84,7 @@ for (const { label: v, viewport } of SIZES) {
   check(`${v}: changing a dish's price changes the figure at the foot of the screen, with no scrolling`, await waitFor(async () => (await stick.innerText()) !== before), [before, await stick.innerText().catch(() => "")]);
   const listed = (await (await fetch(`${BASE_URL}/api/trpc/storeCommerce.storefront`)).json())?.result?.data?.json?.items?.find(item => item.sku === "MENU_PROFIT");
   const riyals = h => (h % 100 === 0 ? String(h / 100) : (h / 100).toFixed(2));
-  check(`${v}: under the figures, the full version's price from the store's list, with VAT first, and that the sale is not open yet`, Boolean(listed) && await waitFor(async () => { const t = await page.locator("#mpPrice").innerText(); const net = t.indexOf(riyals(listed.amountHalalas) + " ر.س قبل"), gross = t.indexOf(riyals(listed.amountHalalas + listed.vatHalalas)); return net > 0 && gross >= 0 && gross < net && /لم يُفتح/.test(t); }), listed);
+  check(`${v}: under the figures, the full version's price from the store's list, with VAT first, and whether the sale is open`, Boolean(listed) && await waitFor(async () => { const t = await page.locator("#mpPrice").innerText(); const net = t.indexOf(riyals(listed.amountHalalas) + " ر.س قبل"), gross = t.indexOf(riyals(listed.amountHalalas + listed.vatHalalas)); return net > 0 && gross >= 0 && gross < net && /لم يُفتح/.test(t) === !ON_SALE; }), listed);
   // the free figures end on the paid work: the page about his sales first, then the menu's design, each with its price from the store's list and its page (2026-12-30)
   check(`${v}: under the figures, the sales page then the menu design, each with a price and a link to its page`, await waitFor(async () => { const said = await page.locator("#free-to-sales, #free-to-menu").allInnerTexts(), to = await page.locator("[data-cta^='free-to-']").evaluateAll(all => all.map(a => a.getAttribute("href").split("?")[0])); return to.join() === "/services/sales-analysis,/services/menu" && said.every(t => /شامل الضريبة/.test(t) && /\d/.test(t)); }), await page.locator("#free-to-sales, #free-to-menu").allInnerTexts().catch(() => ""));
   await page.locator("#tab-recipe").click().catch(() => {});
@@ -134,7 +138,7 @@ for (const { label: v, viewport } of SIZES) {
   check("Profit Lens 390: under the result, the full version's price from the store's list, with VAT first, and that the sale is not open yet", Boolean(lens) && await waitFor(async () => { const t = await page.locator("#plPrice").innerText(); const net = t.indexOf(riyals(lens.amountHalalas) + " ر.س قبل"), gross = t.indexOf(riyals(lens.amountHalalas + lens.vatHalalas)); return net > 0 && gross >= 0 && gross < net && /لم يُفتح/.test(t); }), lens);
   check("Profit Lens 390: the foot no longer calls it a preview, and keeps the tax disclaimer", !/نموذج تجريبي/.test(await page.locator("footer").innerText()) && /ليست استشارة ضريبية/.test(await page.locator("footer").innerText()));
   check("Profit Lens 390: no page error", errors.length === 0, errors);
-  for (const [slug, sku] of [["profit-lens", "PROFIT_LENS"], ["menu-profit", "MENU_PROFIT"]]) {
+  for (const [slug, sku] of [["profit-lens", "PROFIT_LENS"], ["menu-profit", "MENU_PROFIT"]].filter(([, sku]) => !saleOpen(sku))) {
     await page.goto(`${BASE_URL}/products/${slug}#lead`);
     const listed = await listedOf(sku), held = page.locator('[data-own-file="held"] [data-held-price]');
     check(`${slug} page 390: the held form shows the price beside «the price shown», with VAT first`, Boolean(listed) && await waitFor(async () => { const t = (await held.innerText()).replace(/[\u2066-\u2069]/g, ""); const gross = t.indexOf(riyals(listed.amountHalalas + listed.vatHalalas) + " ريال"), net = t.indexOf("(" + riyals(listed.amountHalalas) + " ريال"); return gross >= 0 && net > gross; }), await held.innerText().catch(() => ""));
@@ -230,7 +234,7 @@ if (process.env.DATABASE_URL) {
     const context = await browser.newContext({ viewport, locale: "ar-SA", timezoneId: "Asia/Riyadh", acceptDownloads: true });
     await context.addCookies([{ name: "app_session_id", value: token, url: BASE_URL }]);
     const page = await context.newPage(); page.setDefaultTimeout(20_000);
-    if (OPEN) await page.route(/\/tools\/menu-profit\/(index\.html)?(\?.*)?$/, async route => { const answer = await route.fetch(); await route.fulfill({ response: answer, body: (await answer.text()).replace(/(<html [^>]*?) data-own="closed"/, "$1") }); });
+    if (OPEN) await page.route(/\/tools\/menu-profit\/(index\.html)?(\?.*)?$/, async route => { const answer = await route.fetch(); await route.fulfill({ response: answer, body: (await answer.text()).replace(/(<html [^>]*?) data-own="closed"/, MARK) }); });
     const errors = []; page.on("pageerror", error => errors.push(String(error.message).slice(0, 160)));
     const told = []; page.on("request", request => { if (/\/api\/trpc\/productTrials\.usedFullVersion/.test(request.url()) && request.method() === "POST") told.push(request.postData()); });
     await page.goto(`${BASE_URL}/tools/menu-profit/index.html`);
@@ -281,7 +285,7 @@ if (OPEN) {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: "ar-SA", timezoneId: "Asia/Riyadh" });
   const page = await context.newPage(); page.setDefaultTimeout(20_000);
   const errors = []; page.on("pageerror", error => errors.push(String(error.message).slice(0, 160)));
-  await page.route(/\/tools\/menu-profit\/(index\.html)?(\?.*)?$/, async route => { const answer = await route.fetch(); await route.fulfill({ response: answer, body: (await answer.text()).replace(/(<html [^>]*?) data-own="closed"/, "$1") }); });
+  await page.route(/\/tools\/menu-profit\/(index\.html)?(\?.*)?$/, async route => { const answer = await route.fetch(); await route.fulfill({ response: answer, body: (await answer.text()).replace(/(<html [^>]*?) data-own="closed"/, MARK) }); });
   await page.goto(`${BASE_URL}/tools/menu-profit/`, { waitUntil: "load" });
   const head = "الطبق\tسعر الصالة\tالمبيعات الشهرية\tالتغليف\tالمكون\tسعر العبوة\tحجم العبوة\tوحدة العبوة\tالكمية\tالوحدة\tالهدر %";
   const paste = async waste => { if (await page.locator("#impPanel").isHidden()) await page.locator("#btnImport").click(); await page.locator("#impText").fill(head + "\nدجاج مشوي\t32\t300\t2\tصدر دجاج\t30\t1\tكغ\t150\tغ\t" + waste); await page.locator("#impRead").click(); };
@@ -308,7 +312,7 @@ if (OPEN) {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: "ar-SA", timezoneId: "Asia/Riyadh", acceptDownloads: true });
   const page = await context.newPage(); page.setDefaultTimeout(20_000);
   const errors = []; page.on("pageerror", error => errors.push(String(error.message).slice(0, 160)));
-  await page.route(/\/tools\/menu-profit\/(index\.html)?(\?.*)?$/, async route => { const answer = await route.fetch(); await route.fulfill({ response: answer, body: (await answer.text()).replace(/(<html [^>]*?) data-own="closed"/, "$1") }); });
+  await page.route(/\/tools\/menu-profit\/(index\.html)?(\?.*)?$/, async route => { const answer = await route.fetch(); await route.fulfill({ response: answer, body: (await answer.text()).replace(/(<html [^>]*?) data-own="closed"/, MARK) }); });
   await page.goto(`${BASE_URL}/tools/menu-profit/`, { waitUntil: "load" });
   const fileOf = (variant) => page.evaluate((v) => {
     const E = window.MenuEngine, s = E.blankMenu("ar"); s.vatRegistered = false;
