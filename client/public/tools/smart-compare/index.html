@@ -35,6 +35,7 @@ textarea.plain.quote{min-height:210px;font-size:15px;white-space:pre;overflow:au
 .pv.good{border-color:rgba(46,211,198,.5);background:rgba(46,211,198,.1);color:var(--ink)}
 .pv.warn{border-color:rgba(255,200,87,.5);background:rgba(255,200,87,.08);color:var(--ink)}
 .pv.info{background:var(--bg)}
+.meta.mx2{margin-top:12px}.xn{display:block;color:var(--mut);font-weight:400}.dgrid[hidden],.acts[hidden]{display:none}
 .pq{display:grid;gap:6px;padding:10px 12px;border:1px solid rgba(255,200,87,.5);border-radius:var(--r-m)}
 .pq .row{gap:8px}.pq .sub{font-size:12.5px;unicode-bidi:plaintext}
 .rtap{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;background:var(--card);padding:6px 0}
@@ -65,6 +66,7 @@ details.rls>summary{cursor:pointer;padding:6px 0;font-weight:600}
 .mx tr.pend td{background:rgba(255,200,87,.06)}
 @media(max-width:560px){#supTable thead{display:none}#supTable,#supTable tbody,#supTable tr{display:block}#supTable tr{border:1px solid var(--line);border-radius:var(--r-m);margin-bottom:8px;padding:8px 10px}
 #supTable td{display:flex;justify-content:space-between;gap:10px;border:0;padding:3px 0}#supTable td.sn{font-weight:700}#supTable td[data-l]::before{content:attr(data-l);color:var(--mut);font-weight:400}}
+@media(max-width:560px){#supTable td{flex-wrap:wrap}#supTable .xn{flex:1 0 100%;white-space:normal}.mx2{margin-bottom:12px}}
 details.sk{margin-top:8px;font-size:13px;color:var(--mut)}
 details.sk summary{cursor:pointer;min-height:32px;display:flex;align-items:center}
 details.sk li{margin:2px 0}
@@ -200,6 +202,10 @@ pre.msg{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);b
           <label><span data-t="payment"></span><div class="field"><input id="mPay" inputmode="decimal"><span data-t="days"></span></div></label>
           <label><span data-t="warranty"></span><div class="field"><input id="mWar" inputmode="decimal"><span data-t="months"></span></div></label>
         </div>
+        <div class="grid2 meta mx2">
+          <label><span data-t="disc"></span><div class="field"><input id="mDisc" autocomplete="off" dir="ltr"></div></label>
+          <label><span data-t="ship"></span><div class="field"><input id="mShip" inputmode="decimal"><span data-t="sar"></span></div></label>
+        </div>
         <label class="toggle"><input type="checkbox" id="mVat"><span data-t="vatInc"></span></label>
         <p class="note" data-t="trialNote"></p>
       </div>
@@ -221,6 +227,7 @@ pre.msg{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);b
     <div id="pane-links" role="tabpanel" hidden>
       <div class="row" style="justify-content:space-between;margin-bottom:12px"><p class="sub" data-t="mcLead" style="max-width:70ch"></p><button type="button" class="sm" id="relinkAll" data-t="relinkAll"></button></div>
       <p class="mcc" id="mcCount" aria-live="polite"></p>
+      <button type="button" class="primary" id="okAll" style="width:100%;margin-bottom:12px" hidden></button>
       <ul class="lk" id="links"></ul>
     </div>
     <div id="pane-neg" role="tabpanel" hidden>

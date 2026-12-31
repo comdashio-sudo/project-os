@@ -1,0 +1,101 @@
+// Smart Compare (client/public/tools/smart-compare), 31 Dec 2026: the price a buyer pays is the lines, less the discount, plus the delivery.
+// Before, a written discount and a delivery charge were left out, and an ordinary purchase could name the wrong supplier as the cheapest.
+import { readFileSync } from "node:fs";
+import { runInNewContext } from "node:vm";
+import { describe, expect, it } from "vitest";
+
+type Item = { name: string; unit?: string; qty: number; price: number; total: number };
+type Proof = { settled: boolean; needStyle?: object; numStyle: string | null; lines: { kind: string; settled?: boolean; read?: Item }[]; unread: number[] };
+type Extra = { kind: "disc" | "ship"; pct: number | null; amt: number | null; sure: boolean };
+type Meta = { vatIncluded?: boolean; disc?: { pct?: number; amt?: number } | null; ship?: number | null; paymentDays?: number; warrantyMonths?: number };
+type Sup = { s: number; goodsEx: number; discEx: number; shipEx: number; totalEx: number; totalInc: number; complete: boolean };
+type Result = { sup: Sup[]; single: Sup; practical: { totalEx: number; used: number[]; lostDisc: number[] } };
+type Engine = {
+  proveQuote: (text: string) => Proof; extrasOf: (pv: Proof, sum: number) => Extra[];
+  matchScore: (a: string, b: string) => number; clearMatch: (a: string, b: string) => boolean; worthSplit: (r: Result) => boolean;
+  align: (sups: { items: Item[] }[]) => object[]; compare: (sups: { name: string; items: Item[]; meta: Meta }[], groups: object[], o: { overhead: number }) => Result;
+  insights: (r: Result, lang: string) => { summary: string; insights: { title: string; body: string }[] }; negotiationText: (r: Result, s: number, lang: string) => string;
+};
+const load = (): Engine => {
+  const context: Record<string, unknown> = {};
+  context.window = context;
+  const run = (file: string) => runInNewContext(readFileSync(file, "utf8"), context, { filename: file });
+  context.module = { exports: {} }; run("client/public/tools/smart-compare/kit.js"); context.DK = (context.module as { exports: unknown }).exports; delete context.module;
+  run("client/public/tools/smart-compare/engine.js");
+  return context.SmartCompareEngine as Engine;
+};
+const E = load();
+const extras = (line: string, sum = 1000, more = "") => E.extrasOf(E.proveQuote(`صنف | 10 | 100 | 1000\n${line}\n${more}`), sum).map(x => [x.kind, x.pct, x.amt, x.sure]);
+const plain = (x: unknown) => JSON.parse(JSON.stringify(x));
+
+const CHAIRS = ["شركة الركن الهادئ", "البيان | الكمية | سعر الوحدة | الإجمالي", "كرسي مكتب شبكي بمسند رأس | 12 | 385 | 4,620", "مكتب موظف 140×70 سم | 10 | 640 | 6,400", "طاولة اجتماعات 240 سم | 1 | 2,150 | 2,150", "خزانة ملفات 4 أدراج | 6 | 520 | 3,120", "كرسي انتظار ثلاثي | 4 | 590 | 2,360", "المجموع 18,650", "خصم 5% 932.50", "الصافي 17,717.50"].join("\n");
+const HOUSE = ["مؤسسة دار المكاتب", "الأسعار شاملة ضريبة القيمة المضافة", "1) كرسي شبك مكتبي مع سنادة راس  عدد 12  سعر 460  = 5,520", "2) مكتب 140*70 خشب ميلامين  عدد 10  سعر 690  = 6,900", "3) طاولة إجتماعات 2.4 متر  عدد 1  سعر 2,300  = 2,300", "4) دولاب ملفات اربع دروج حديد  عدد 6  سعر 630  = 3,780", "5) كراسي انتظار 3 مقاعد  عدد 4  سعر 720  = 2,880", "الإجمالي 21,380", "توصيل وتركيب مجاني"].join("\n");
+const items = (text: string) => E.proveQuote(text).lines.filter(l => l.settled).map(l => l.read as Item);
+const office = () => {
+  const sups = [{ name: "الركن", items: items(CHAIRS), meta: { vatIncluded: false, disc: { pct: 0.05 }, ship: 450, paymentDays: 0, warrantyMonths: 12 } }, { name: "دار المكاتب", items: items(HOUSE), meta: { vatIncluded: true, disc: null, ship: 0, paymentDays: 30, warrantyMonths: 24 } }];
+  return E.compare(sups, E.align(sups), { overhead: 0 });
+};
+
+describe("smart compare: discount and delivery are read from the quote", () => {
+  it("counts a plain figure, and one the quote's own totals prove", () => {
+    expect(plain(extras("خصم 5%"))).toEqual([["disc", 0.05, null, true]]);
+    expect(plain(extras("خصم 50", 1000, "الصافي 950"))).toEqual([["disc", null, 50, true]]);
+    expect(plain(extras("رسوم التوصيل 300 ريال"))).toEqual([["ship", null, 300, true]]);
+    expect(plain(extras("Free delivery"))).toEqual([["ship", null, 0, true]]);
+    expect(plain(extras("الأسعار شاملة التوصيل"))).toEqual([["ship", null, 0, true]]);
+  });
+  it("NEGATIVE: a condition, or an amount nothing proves, waits for the buyer", () => {
+    for (const line of ["خصم 5% عند الدفع النقدي", "خصم 50", "التوصيل 450 ريال داخل الرياض", "توصيل مجاني للطلبات فوق 5000", "shipping 150 per trip", "Discount 3% for orders over 30,000"]) expect(extras(line).map(x => x[3]), line).toEqual([false]);
+  });
+  it("NEGATIVE: days, totals after the discount and goods are not money added to the quote", () => {
+    for (const line of ["التوصيل خلال 5 أيام", "ڈیلیوری 7 کاروباری دن", "Delivery 2 weeks", "الإجمالي بعد الخصم 950", "الأسعار لا تشمل التوصيل", "صندوق توصيل 12 حبة 85"]) expect(extras(line), line).toEqual([]);
+  });
+});
+
+describe("smart compare: the cheapest is the one the buyer pays least", () => {
+  it("5% off and 450 delivery turn an office order round, to the halala", () => {
+    const r = office();
+    expect(r.sup[0].goodsEx).toBeCloseTo(18650, 6); expect(r.sup[1].goodsEx).toBeCloseTo(21380 / 1.15, 6);
+    expect(r.sup[1].goodsEx).toBeLessThan(r.sup[0].goodsEx); // on the lines alone the second looked cheaper
+    expect(r.single.s).toBe(0); expect(r.single.totalInc).toBeCloseTo((18650 * 0.95 + 450) * 1.15, 6);
+    const said = E.insights(r, "ar");
+    expect(said.summary).toContain("«الركن»"); expect(said.insights.some(i => i.title.includes("غيّرا الأرخص"))).toBe(true);
+    expect(said.insights.some(i => i.title.includes("«دار المكاتب» أغلى") && i.body.includes("24 شهراً"))).toBe(true);
+    expect(E.negotiationText(r, 0, "ar")).toContain("توصيل مجاني");
+  });
+  it("a discount on the whole quote is not counted when only part of it is bought, and delivery is paid once per supplier used", () => {
+    const it2 = (name: string, price: number): Item => ({ name, unit: "حبة", qty: 1, price, total: price });
+    const sups = [{ name: "أ", items: [it2("كرسي", 1000), it2("طاولة", 1000)], meta: { disc: { amt: 300 }, ship: 100 } }, { name: "ب", items: [it2("كرسي", 700), it2("طاولة", 1500)], meta: { ship: 50 } }];
+    const r = E.compare(sups, E.align(sups), { overhead: 0 });
+    expect(r.sup[0].totalEx).toBe(1800); expect(r.sup[1].totalEx).toBe(2250); // 2,000 less 300 plus 100; 2,200 plus 50
+    expect(r.practical.totalEx).toBe(1800); expect(r.practical.used.length).toBe(1); // split: 700 + 1,000 + 150 = 1,850, dearer once the discount goes
+  });
+  it("a split that saves under 2% is not recommended", () => {
+    expect(E.worthSplit({ single: { totalEx: 18167.5 }, practical: { used: [0, 1], saving: 193 } } as unknown as Result)).toBe(false);
+    expect(E.worthSplit({ single: { totalEx: 18167.5 }, practical: { used: [0, 1], saving: 400 } } as unknown as Result)).toBe(true);
+  });
+});
+
+describe("smart compare: fewer questions, none of them guessed", () => {
+  it("a line's own arithmetic, or a total grouped with commas, says how the quote writes its numbers", () => {
+    expect(E.proveQuote("كرسي عدد 12 سعر 460 = 5,520\nالإجمالي 5,520").settled).toBe(true);
+    expect(E.proveQuote("كرسي مكتب 12 حبة 350 = 4,200").lines[0].read).toMatchObject({ qty: 12, price: 350, total: 4200 });
+    expect(E.proveQuote("4 pcs HP M404 laser printer, unit price 1,190 total 4,760").lines[0].read).toMatchObject({ name: "HP M404 laser printer", qty: 4, price: 1190 });
+  });
+  it("NEGATIVE: dots that read two ways are still asked", () => {
+    for (const q of ["Tile | 120 m2 | 1.250 | 150.000\nTotal 150.000", "Sand | 2.5 m3 | 1.200 | 3.000\nTotal 3.000"]) { const r = E.proveQuote(q); expect(r.needStyle, q).toBeTruthy(); expect(r.settled, q).toBe(false); }
+  });
+  it("a date or phone line is the quote's heading, goods that open with the same word are not", () => {
+    expect(E.proveQuote("جوال 0551234567").lines[0].kind).toBe("doc"); expect(E.proveQuote("جوال سامسونج 5 حبة 600").lines[0].kind).toBe("cand"); expect(E.proveQuote("Date syrup 10 kg 45").lines[0].kind).toBe("cand");
+  });
+});
+
+describe("smart compare: the same item in other words", () => {
+  it("office goods, sizes in other units and numbers in words match", () => {
+    for (const [a, b] of [["طاولة اجتماعات 240 سم", "طاولة إجتماعات 2.4 متر"], ["خزانة ملفات 4 أدراج", "دولاب ملفات اربع دروج حديد"], ["كرسي انتظار ثلاثي", "كراسي انتظار 3 مقاعد"], ["شاشة 24 بوصة", "Monitor 24 inch"]]) expect(E.clearMatch(a, b), `${a} | ${b}`).toBe(true);
+  });
+  it("NEGATIVE: another size, colour or material is never confirmed with the clear ones", () => {
+    for (const [a, b] of [["خزانة ملفات 4 أدراج", "خزانة ملفات 3 أدراج"], ["مكتب 140×70 سم", "مكتب 140×80 سم"], ["كرسي مكتب شبكي", "كرسي مكتب جلد"], ["حبر طابعة أسود", "حبر طابعة أزرق"], ["مكيف سبليت 18000", "مكيف سبليت 24000"], ["كرسي مكتب", "كرسي مكتب 2 متر"]]) { expect(E.clearMatch(a, b), `${a} | ${b}`).toBe(false); }
+    expect(E.matchScore("كرسي مكتب شبكي", "كرسي مكتب جلد")).toBeLessThan(0.5);
+  });
+});

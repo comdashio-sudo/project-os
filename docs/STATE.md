@@ -7,6 +7,14 @@
 
 > لا تعني نتيجة بناء أخضر أو ظهور واجهة قبولًا نهائيًا. لا توجد حالة `COMPLETE` أو `GO` في هذا الملف؛ يلزم قبل أي حكم قبول نهائي جولات أدوار يدوية كاملة بحسابات حقيقية، بلا SQL مباشر أو لوحة تحكم قاعدة بيانات.
 
+## Smart Compare: the discount and the delivery charge decide too (2026-12-31) — `WRITTEN`
+
+- Before: a discount or a delivery charge written in a quote stayed out of the comparison, so an ordinary order could name the wrong cheapest supplier. Now both are read, shown and editable. A plain or proven figure counts; one with a condition is asked with one tap. A discount counts only when the whole quote is bought; delivery is paid once per supplier used.
+- Fewer questions: a line's own arithmetic, or a total grouped with commas, settles how a quote writes its numbers; dots that read two ways are still asked. Clear cards (same name, sizes and quantity) are confirmed with one button. The supplier's name is taken from the quote.
+- Office, clinic and home goods are matched, sizes in other units (240 cm, 2.4 m) and numbers in words too. Another colour, material or size never counts as clear.
+- A split is recommended from 2% of the order. The runner-up with better terms is named when it costs up to 5% more. While something waits, the example's suppliers no longer show under the buyer's quotes.
+- Tests: `shared/smartCompareExtras.test.ts`. Sale stays closed.
+
 ## Store: «موظفك الرقمي» as a team of three (2026-12-31; AI services thread) — `WRITTEN`
 
 - /services/digital-team: ردّاد (SHOP_REPLY_AGENT), جدول (INVOICES_TO_EXCEL_30) and ذوّاق (MENU_TWO_SIDES), each with a face we drew, one job, what stays with the shop's owner, today's price and an order button; or all three at their sum, no discount. Nothing new is sold; `TEAM_OPEN` closes the page when one of the three closes.
