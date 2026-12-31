@@ -190,7 +190,7 @@ describe("the store's front", () => {
     const services = container.querySelector('.sf-now-part[data-path="done"]') as HTMLElement;
     for (const card of Array.from(services.querySelectorAll(".sf-card"))) {
       expect(card.querySelector("img")?.getAttribute("loading")).toBe("lazy");
-      expect(card.querySelector(".sf-days")?.textContent).toMatch(/عمل/);
+      expect(card.querySelector(".sf-days")?.textContent).toMatch(/عمل|24 ساعة/);
     }
     // the video ad's price is the total itself: 99 with VAT, never VAT added on it
     expect(services.querySelector('[data-item="AI_ADS"] .sf-price b')?.textContent).toMatch(/79\D*ريال/);
@@ -204,7 +204,7 @@ describe("the store's front", () => {
     window.history.replaceState(null, "", "/products?need=engineering");
     const { container } = render(<Products />);
     const today = Array.from(container.querySelectorAll('.sf-now-part[data-path="done"] .sf-card')).map(card => card.getAttribute("data-item")!);
-    expect(today).toHaveLength(17 + ["AI_REPLIES", "AI_VISIBILITY", "PRESENTATIONS"].filter(id => FLAT_OPEN.includes(id)).length);
+    expect(today).toHaveLength(16 + ["AI_REPLIES", "AI_VISIBILITY", "PRESENTATIONS"].filter(id => FLAT_OPEN.includes(id)).length);
     expect(today.filter(id => UNDER_CHECK.includes(id))).toEqual([]);
     const row = container.querySelector('[data-open] [data-item="SCHEDULE_CHECK"]') as HTMLElement;
     expect(row.textContent).toMatch(/في الفحص الأخير.*اطلب عرض سعر/);

@@ -1,16 +1,15 @@
 import { pickLanguage, type Language } from "@/lib/language";
 
 /** The one word a buyer sends by private message on TikTok or Instagram, so the answer starts from the right service (coordinator, 2026-12-30). By the service's
- *  id (shared/storeServices.ts); two words where our posts use a second one (critic, 2026-12-31); a page of several services asks for the service's name instead. */
+ *  id (shared/storeServices.ts); a page of several services asks for the service's name instead. */
 const WORDS: Record<string, { ar: string; en: string; ur: string }> = {
   MONTHLY_CONTENT: { ar: "شهر", en: "month", ur: "مہینہ" },
   AI_ADS: { ar: "إعلان", en: "ad", ur: "اشتہار" },
-  CV_WRITING: { ar: "سيرة» أو «وظيفة", en: "CV” or “job", ur: "سی وی» یا «نوکری" },
+  CV_WRITING: { ar: "سيرة", en: "CV", ur: "سی وی" },
   SHOP_SITE: { ar: "موقعي", en: "my site", ur: "میری سائٹ" },
   MONTH_PLAN: { ar: "خطة", en: "plan", ur: "پلان" },
-  INVITATIONS: { ar: "دعوة", en: "invitation", ur: "دعوت" },
   MOTION_VIDEO: { ar: "موشن", en: "motion", ur: "موشن" },
-  MADE_FOR_YOU: { ar: "طلب» أو «عرض", en: "request” or “deck", ur: "فرمائش» یا «پریزنٹیشن" },
+  MADE_FOR_YOU: { ar: "طلب", en: "request", ur: "فرمائش" },
   MENU_DESIGN: { ar: "منيو", en: "menu", ur: "مینو" },
   PRODUCT_PICTURES: { ar: "صور", en: "pictures", ur: "تصاویر" },
   COMPANY_PROFILES: { ar: "شركة", en: "company", ur: "کمپنی" },
