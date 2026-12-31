@@ -65,6 +65,9 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
   it("a small fixed service: what you get, when and how you pay stand in the form before sending, sending is the agreement, and the larger choice keeps its written scope (2026-12-31)", () => {
     const plain = (text?: string | null) => (text ?? "").replace(/[\u2066-\u2069]/g, "");
     const { container } = render(<ServiceCv />); fireEvent.click(container.querySelector('[data-cta="order-this"]')!);
+    // the terms under the price tell the same way as the form: no second, longer agreement before the transfer (found on the walk of 2026-12-31)
+    const terms = plain(container.querySelector('[data-section="limits"]')?.textContent);
+    expect(terms).toContain("بإرسال الطلب توافق على النطاق والسعر"); expect(terms).not.toContain("بعد أن نتفق كتابةً");
     const deal = plain(form(container).querySelector("[data-deal]")?.textContent);
     for (const part of ["تستلم", "نسختين", "الموعد", "يوما عمل", "الدفع", "49 ريال", "بتحويل بنكي", "ولا تدفع شيئاً قبلها"]) expect(deal).toContain(part);
     expect(form(container).querySelector("[data-agree]")?.textContent).toMatch(/توافق على هذا النطاق والسعر.*فلا شيء عليك/); expect(container.textContent).not.toMatch(/آيبان|IBAN/);

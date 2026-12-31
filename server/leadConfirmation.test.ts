@@ -104,7 +104,8 @@ describe("the automatic confirmation of a store request", () => {
   it("a small fixed service: the mail is the written confirmation of its scope, price and time, with the next step, and never an account number (2026-12-31)", () => {
     for (const [product, scope, bring] of [["CV_ONE_LANGUAGE", "نسختين", "سيرتك الحالية"], ["DECK_SMALL", "من 5 إلى 7 شرائح", "محتوى العرض"], ["INVOICES_TO_EXCEL_30", "حتى 30 سطراً", "أوراقك"], ["PRODUCT_PICTURE_ONE", "3 صور", "صور المنتج"], ["VIDEO_AD_ONE", "بثلاث نسخ", "صورك والسعر"], ["MENU_TWO_SIDES", "من وجهين", "أصنافك"]]) {
       const mail = buildLeadConfirmation({ ref: "D-261231-K7QX", product, language: "ar" }, "a@example.com", [], "orders@example.com");
-      for (const part of [scope, bring, "هما الاتفاق المكتوب", "بيانات التحويل خلال يوم عمل واحد", "شامل الضريبة", "يوما عمل"]) expect(mail.text, product).toContain(part);
+      for (const part of [scope, bring, "هما الاتفاق المكتوب", "بيانات التحويل خلال يوم عمل واحد (الأحد إلى الخميس)", "شامل الضريبة", "يوما عمل", "من وصول الدفع وكل ما نطلبه منك"]) expect(mail.text, product).toContain(part);
+      expect(mail.text.includes("نسألك حتى 10 أسئلة"), product).toBe(product === "CV_ONE_LANGUAGE"); // the page tells of the questions, so the mail does too
       expect(mail.text + mail.html, product).not.toMatch(/IBAN|آيبان|SA\d{2}/);
       expect(mail.text.includes("والفيديو التالي 99"), product).toBe(product === "VIDEO_AD_ONE");
       const english = buildLeadConfirmation({ ref: "D-261231-K7QX", product, language: "en" }, "a@example.com", [], "orders@example.com"); expect(english.text + english.html, product).not.toMatch(/[\u0600-\u06FF]/);

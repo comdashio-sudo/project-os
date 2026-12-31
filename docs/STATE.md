@@ -16,6 +16,9 @@
 - New lines when the file supports them: what is still owed (paid and owed must agree with the amount on every row), and a full year against the one before. A month with few entries gets no month-end estimate.
 - Tests: `shared/instantDashboardOrdinaryFiles.test.ts`. Sale stays held.
 
+## Menu Profit: rows filled with the dish above are shown before importing (2026-12-31) — `WRITTEN`
+
+- A sheet that names a dish once, with blanks under it, was already read right but in silence. The page now lists which rows took which dish, above the check. Test: `shared/menuProfitBlankDish.test.ts`.
 ## Store: a shorter order for six small fixed services (2026-12-31; services thread) — `WRITTEN`
 
 - `shared/quickOrder.ts`: the CV 49, deck 49, invoices 49, product pictures 39, ad video 79 and menu 99 show in the form what the buyer gets, when and how he pays; sending is his agreement, and the confirmation mail repeats the scope, price and time in writing with the next step. Larger and made-to-measure services keep the written agreement first. No account number on a page or in that mail; no policy text changed.
