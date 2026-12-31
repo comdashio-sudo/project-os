@@ -71,6 +71,7 @@ describe("the AI group's list (critic's lowest page score, 26 Dec 2026)", () => 
     state.group = "automation";
     const { container } = render(<Services />);
     expect(Array.from(container.querySelectorAll("main [data-section]")).map(node => node.getAttribute("data-section")).slice(0, 3)).toEqual(["service-hero", "month-match", "service-list"]);
+    expect(container.querySelector("[data-section=service-list]")?.textContent).toContain("كل صف تأخر يظهر بالأحمر في الجدول"); // the film shows it, so the page and the delivery carry it (coordinator, 2026-12-31)
     const box = container.querySelector("#month-match")!;
     expect(box.querySelector("img")?.getAttribute("src")).toBe("/store/samples/before-after/month-match-ar.webp");
     for (const words of ["مختلق", "ولم نجرّبها بعد على ملفات نشاط حقيقي", "عمل متكرر من أوله إلى آخره، يمشي وحده", "1,119"]) expect(box.textContent, words).toContain(words);
@@ -94,7 +95,7 @@ describe("the services on the store's front (owner, 2026-12-24 «جهّز قسم
     const rows = Array.from(container.querySelectorAll("a[data-service]"));
     expect(rows.map(row => row.getAttribute("href"))).toEqual(SERVICE_GROUPS.flatMap(group => servicesOf(group.id).map(servicePath)));
     const check = container.querySelector('a[data-service="APPS_SCRIPT_TASK"]')?.textContent ?? "";
-    expect(check).toContain("419"); expect(check).toContain("481.85"); expect(check).toContain("يوما عمل");
+    expect(check).toContain("419"); expect(check).toContain("481.85"); expect(check).toContain("يومان من أيام العمل");
     const urgent = container.querySelector('a[data-service="APPS_SCRIPT_TASK"] [data-speed="urgent"]')?.textContent ?? "";
     for (const part of ["مستعجل", "499", "573.85", "يوم عمل واحد"]) expect(urgent).toContain(part);
     for (const id of UNDER_CHECK) { const row = container.querySelector(`a[data-service="${id}"]`)?.textContent ?? ""; expect(row, id).toMatch(/في الفحص الأخير.*اطلب عرض سعر/); expect(row, id).not.toMatch(/ريال|عمل/); } // no price and no days
