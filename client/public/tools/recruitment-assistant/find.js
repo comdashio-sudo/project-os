@@ -91,13 +91,14 @@
         if (!ok(j.at - 1)) return false; names.unshift(j.at - 1); if (!own && place(L[j.at - 1].t) && ok(j.at - 2)) { names.unshift(j.at - 2); if (alone(L[j.at - 2].t) && ok(j.at - 3) && !/\d/.test(L[j.at - 3].t) && split(L[j.at - 3].t).length <= 5) names.unshift(j.at - 3); return true; } if (!own && alone(L[j.at - 1].t) && ok(j.at - 2) && !/\d/.test(L[j.at - 2].t) && split(L[j.at - 2].t).length <= 5) names.unshift(j.at - 2); return true;
       }, below = function () { if (!ok(j.at + 1)) return false; names.push(j.at + 1); if (!own && ok(j.at + 2) && FIRM.test(norm(L[j.at + 1].t) + ' ' + norm(L[j.at + 2].t)) && !(FIRM.test(norm(L[j.at + 1].t)) && !alone(L[j.at + 1].t))) names.push(j.at + 2); return true; };
       if (!own || firm || own.split(' ').length < 2) { if (side === null || side === 'above') { if (above()) side = side || 'above'; else if (below()) side = side || 'below'; } else below(); } // a CV writes all its jobs one way: the first one, under its heading, shows which
-      j.names = names.filter(function (i) { return i === j.at || !COLS.test(norm(L[i].t)); });
+      j.names = names;
     });
     var plain = function (i, from) { var l = L[i]; return l && i > from && !l.head && !l.dot && l.t.length < 60 && !/\d/.test(l.t) && split(l.t).length <= 6 && !/[.؟!]\s*$/.test(l.t); };
     if (jobs.length && L.some(function (l) { return TITLED.test(norm(l.t)); })) { // «Position: … / Company: … / Period: …», in one order all through
       var seek = function (j, k, d) { var lim = d < 0 ? (k ? jobs[k - 1].at : -1) : (k + 1 < jobs.length ? jobs[k + 1].at : L.length); for (var i = j.at, n = 0; n < 5 && i !== lim && L[i] && !L[i].head; i += d, n++) if (TITLED.test(norm(L[i].t))) return i; return -1; }, way = seek(jobs[0], 0, -1) >= 0 ? -1 : 1;
       jobs.forEach(function (j, k) { var i = seek(j, k, way); if (i < 0) return; j.names = []; for (var x = Math.min(i, j.at); x <= Math.max(i, j.at); x++) if (!L[x].dot) j.names.push(x); });
     } else if (jobs.length && jobs.every(function (j, k) { return j.names.length === 1 && plain(j.at - 1, k ? jobs[k - 1].at : -1); }) && L[jobs[0].at - 2] && L[jobs[0].at - 2].head) jobs.forEach(function (j) { j.names.unshift(j.at - 1); }); // the title alone above «employer, dates»: nothing else can stand between the heading and the first job
+    jobs.forEach(function (j) { j.names = j.names.filter(function (i) { return i === j.at || !COLS.test(norm(L[i].t)); }); });
     jobs.forEach(function (j, k) { var end = L.length; for (var i = j.at + 1; i < L.length; i++) if (L[i].head) { end = i; break; } if (k + 1 < jobs.length) end = Math.min(end, jobs[k + 1].names[0]); j.end = end; });
     return { lines: L, jobs: jobs, mails: mails, tels: tels, who: name(L) };
   }
