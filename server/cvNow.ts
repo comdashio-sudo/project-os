@@ -116,7 +116,8 @@ export function cvNowWord(input: CvNowSheet): Buffer {
   const order = [...input.order]; for (const id of ["skills", "study", "courses", "tongues"] as const) if (!order.includes(id)) order.push(id);
   return Buffer.from(FreeCvWord.word({
     lang: input.lang, color: input.color === "blue" ? "navy" : input.color, look: "soft", room: load < 13 ? 0 : load < 19 ? 1 : load < 26 ? 2 : 3, heads, order,
-    cv: { ...cv, jobs: cv.jobs.map(job => ({ ...job, from: job.from?.m ? job.from : null, to: job.now || !job.to?.m ? null : job.to })) },
+    cv: { ...cv, skills: cv.skills.map(([ar, en]): Pair => [/[\u0600-\u06FF]/.test(ar) ? ar : `${ar}\u200F`, en]), // «Excel، Word» stays in the order it was chosen
+      studies: cv.studies.map(study => ({ ...study, year: study.year.map(year => (year.trim() ? `(${year})` : year)) as Pair })), jobs: cv.jobs.map(job => ({ ...job, from: job.from?.m ? job.from : null, to: job.now || !job.to?.m ? null : job.to })) },
   }));
 }
 

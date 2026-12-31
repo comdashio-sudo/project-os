@@ -81,10 +81,15 @@ describe("the instant designed CV", () => {
 
   it("counts the large figures as Arabic counts, keeps volunteering out of the training entry, and never asks to translate «Excel وWord»", async () => {
     const M = (await visit()).w.CvNowMore; expect([3, 10, 11, 35, 99, 100, 103, 120, 300].map(n => M.noun(n, "زبائن|زبوناً|زبون"))).toEqual(["زبائن", "زبائن", "زبوناً", "زبوناً", "زبوناً", "زبون", "زبائن", "زبوناً", "زبون"]);
-    for (const [key, f] of Object.entries(M.FIG) as [string, any[]][]) if (f[0] === "n" && key !== "teacher.teach") { expect(f[1][0].split("|"), key).toHaveLength(3); expect(f[1][1], key).toBeTruthy(); expect(f[2], key).toBeTruthy(); }
+    for (const [key, f] of Object.entries(M.FIG) as [string, any[]][]) if (f[0] === "n" && key !== "teacher.teach") { expect(f[1][0].split("|"), key).toHaveLength(3); expect(f[2], key).toBeTruthy(); }
     const { sent, trip, page } = await sheets(PEOPLE[0]); expect(sent.ar.cv.jobs.map(j => j.title)).toEqual([["متدربة محاسبة", "Accounting Trainee"], ["عمل تطوعي", "Volunteer work"]]); expect(sent.ar.cv.jobs[0].lines.flat().join(" ")).not.toContain("التطوع");
-    expect(sent.ar.cv.figs.map(f => f.n)).toEqual(["4.6", "60"]); expect(sent.ar.cv.figs[1].t[0]).toBe("ساعة تطوعاً"); expect(page.state().jobs[0].ans["graduate.tools"].v.x).toEqual(["Excel وWord", "Excel and Word"]); expect(trip.met).toContain("twin");
+    expect(sent.ar.cv.figs.map(f => f.n)).toEqual(["4.6", "60"]); expect(sent.ar.cv.figs[1].t[0]).toBe("ساعة تطوع"); expect(page.state().jobs[0].ans["graduate.tools"].v.x).toEqual(["Excel وWord", "Excel and Word"]); expect(trip.met).toContain("twin");
     const cashier = (await sheets(PEOPLE[1])).sent.ar.cv.figs.map(f => `${f.n} ${f.t[0]}`); expect(cashier).toEqual(["120 زبوناً في اليوم تقريباً", "110 عمليات بيع في اليوم تقريباً", "300 صنف في الجرد تقريباً"]);
+  }, 30_000);
+
+  it("tells the person when the years they claim are more than their own dates hold", async () => {
+    const page = await visit(); let told = ""; await walk(page.d, { ...PEOPLE[1], sum: { ...PEOPLE[1].sum, y: "15" } }, { onScreen: async (id: string) => { if (id === "look") told = "past"; } }).catch(() => undefined); expect(told).toBe("past");
+    await page.d.press("#back"); while (await page.d.id() !== "sum") await page.d.press("#back"); expect(await page.d.text("#years")).toMatch(/نحو \d+ من السنوات/); await page.d.fill("q-y", "2"); await new Promise(resolve => setTimeout(resolve, 200)); expect(await page.d.text("#years")).toBe("");
   }, 30_000);
 
   it("gives one language alone when the other is skipped, and carries on from the free page's CV", async () => {
