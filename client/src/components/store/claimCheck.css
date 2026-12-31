@@ -1,0 +1,47 @@
+/* «Before and after» of a contractor's bill (ClaimCheck.tsx): what was claimed, what is right, and the four items that carry the difference. */
+.cc{margin:18px 0 0;display:grid;gap:16px;max-width:1040px;padding:clamp(14px,2.2vw,24px);border-radius:18px;background:var(--sl-deep);border:1px solid var(--sl-line);min-width:0}
+.cc>*{min-width:0}
+.cc-sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0}
+.cc-sum>div{display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:2px;padding-top:10px;border-top:3px solid var(--sl-line)}
+.cc-sum>div[data-gap]{border-top-color:#F2B544}
+.cc-sum dd{margin:0;font:800 clamp(20px,3vw,34px)/1.25 var(--sl-display);color:#fff;font-variant-numeric:tabular-nums}
+.cc-sum>div[data-gap] dd{color:#FFD27A}
+.cc-sum dt{color:var(--sl-soft);font-size:14px;line-height:1.6}
+.cc-sum dt small{display:block;font-size:12.5px}
+.cc-bar-title{margin:0;color:var(--sl-soft);font-size:14.5px}
+.cc-bar{display:flex;gap:4px;min-height:64px}
+.cc-bar button{flex-basis:0;min-width:58px;display:flex;flex-direction:column;justify-content:center;gap:2px;padding:8px;border:0;border-radius:10px;color:#1C1404;font-family:inherit;text-align:start;cursor:pointer;transform-origin:inline-start}
+.cc-bar button b{font-size:12.5px;line-height:1.35;font-weight:700;overflow:hidden;text-overflow:ellipsis}
+.cc-bar button span{font-weight:800;font-size:15px;font-variant-numeric:tabular-nums}
+.cc-bar button[data-tone="0"]{background:#F2B544}.cc-bar button[data-tone="1"]{background:#F4C870}.cc-bar button[data-tone="2"]{background:#F6D898}.cc-bar button[data-tone="3"]{background:#F9E6BF}
+.cc-bar button[aria-pressed=true]{outline:3px solid #fff;outline-offset:2px}
+.cc-bar button:focus-visible,.cc-table button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.cc-table{width:100%;border-collapse:collapse;background:#fff;color:#1C2432;border-radius:10px;overflow:hidden;font-size:14.5px;font-variant-numeric:tabular-nums}
+.cc-table th{background:#102440;color:#fff;font-weight:700;font-size:13.5px;padding:9px 8px;text-align:start;white-space:nowrap}
+.cc-table th:nth-child(n+2),.cc-table td:nth-child(n+2){text-align:end;white-space:nowrap}
+.cc-table td{padding:8px;border-bottom:1px solid #DCE3EB;line-height:1.5}
+.cc-table td small{color:#566273;font-size:12px;margin-inline-end:4px}
+.cc-table tr[data-cut]{background:#FFF6E0}
+.cc-table tr[data-cut] td:first-child{border-inline-start:4px solid #F2B544}
+.cc-table tr[data-on]{background:#FFE9B5}
+.cc-table td button{display:block;width:100%;min-height:40px;padding:0;border:0;background:none;color:inherit;font:inherit;font-weight:700;text-align:start;cursor:pointer;text-decoration:underline dotted;text-underline-offset:4px}
+.cc-table td b{color:#8A4B00}
+.cc-ok{color:#2F6A0F;font-size:13px;font-weight:700}
+.cc-open td{background:#FFF9EC;padding:12px}
+.cc-why{display:grid;gap:6px;font-size:14.5px;line-height:1.7;white-space:normal;text-align:start}
+.cc-why p{margin:0}
+.cc-why p span{color:#566273;margin-inline-end:4px}
+.cc-why p[data-says]{color:#3D2A00}
+.cc-why p[data-ask]{color:#14365E}
+.cc-table tfoot td{background:#EAF0F7;font-weight:800;border-bottom:0}
+.cc figcaption{color:var(--sl-soft);font-size:14px;line-height:1.8}
+.cc figcaption a{display:inline-flex;align-items:center;min-height:44px;color:var(--sv);font-weight:700;text-decoration:underline;text-underline-offset:4px}
+/* first sight: the bar grows from the start, then the rows come in one by one */
+.cc[data-phase=wait] .cc-bar button,.cc[data-phase=wait] .cc-table tbody tr{opacity:0}
+.cc[data-phase=on] .cc-bar button{animation:cc-grow .5s calc(var(--i) * 120ms) both}
+.cc[data-phase=on] .cc-table tbody tr{animation:cc-in .35s calc(500ms + var(--i) * 70ms) both}
+@keyframes cc-grow{from{opacity:0;transform:scaleX(.2)}to{opacity:1;transform:none}}
+@keyframes cc-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.cc *{animation:none!important}.cc[data-phase] .cc-bar button,.cc[data-phase] .cc-table tr{opacity:1}}
+@media (max-width:520px){.cc-sum{grid-template-columns:repeat(2,minmax(0,1fr))}.cc-sum>div[data-gap]{grid-column:1/-1}.cc-bar{flex-wrap:wrap}.cc-bar button{flex-basis:calc(50% - 2px)!important;flex-grow:1!important;min-height:56px}.cc-table{font-size:13px}.cc-table th{font-size:12px;padding:8px 5px}.cc-table td{padding:7px 5px}}
+.cc-lead{margin:10px 0 0;max-width:820px;color:#fff;line-height:1.85;font-size:16px}
