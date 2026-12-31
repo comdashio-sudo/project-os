@@ -95,7 +95,8 @@ legend{font-size:14px;color:var(--mut);padding:0}
 #plan{container-type:inline-size}
 #planTabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible;gap:2px 4px}
 #planTabs button{white-space:normal;text-align:center;padding:6px 8px;min-height:46px}
-@container (min-width:720px){#planTabs{grid-template-columns:repeat(4,minmax(0,1fr))}}
+#planTabs button:last-child{grid-column:1/-1}
+@container (min-width:720px){#planTabs{grid-template-columns:repeat(5,minmax(0,1fr))}#planTabs button:last-child{grid-column:auto}}
 #itemsTbl td.calc .sub2{display:block;font-size:12px;color:var(--mut);margin-top:2px;white-space:nowrap}
 #itemsTbl .abcb{display:inline-block;min-width:22px;text-align:center;font-size:12px;font-weight:700;border-radius:6px;padding:1px 5px;margin-inline-start:6px;background:var(--deep);color:var(--ink2)}
 #itemsTbl th{position:sticky;top:0;background:var(--card);z-index:1;white-space:normal;line-height:1.3;vertical-align:bottom}
@@ -149,6 +150,20 @@ input.cell.bad{border-color:#FF7A7A;background:rgba(255,99,99,.10)}
 #itemsTbl td.src{padding:3px 8px}
 .how>h2{font-size:22px;margin-bottom:12px}
 .blk-box{margin:10px 0}.blk-list{display:grid;gap:6px;margin:8px 0}.blk-row{display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border:1px solid var(--line);border-radius:12px}.blk-row input{margin-top:4px}.per-box{margin-top:12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px}.per-row p{margin:6px 0}.per-pick{flex-wrap:wrap;gap:6px}.per-date input{max-width:170px}.mini-list{margin:4px 0 10px;padding-inline-start:18px}.left-box{margin:8px 0}
+.cnote{display:block;font-size:12.5px;line-height:1.6;color:var(--ink2);white-space:normal;margin-top:4px}
+/* the reading: one item to a line */
+.dk-ins p{white-space:pre-line;line-height:1.75}
+/* more: profit per riyal, ABC and turnover, closed until asked for */
+#cats summary{cursor:pointer;font-weight:700;font-size:17px;min-height:44px;display:flex;align-items:center;gap:8px;list-style:none}
+#cats summary::-webkit-details-marker{display:none}
+#cats summary::after{content:"";width:9px;height:9px;border:solid var(--tq);border-width:0 2px 2px 0;transform:rotate(45deg);margin-inline-start:auto}
+#cats[open] summary::after{transform:rotate(-135deg)}
+#cats .dk-ai.flat{background:none;border:0;box-shadow:none;padding:0;margin:6px 0 18px}
+/* on a phone the plan comes straight after the reading */
+@media(max-width:960px){.main2>.stack{display:contents}#ai{order:1}#plan{order:2}#settings{order:3}#cats{order:4}}
+/* a buyer's own file: the reading and the order list first, the shop window's words out of the way */
+.own main.wrap{display:flex;flex-direction:column}
+.own main.wrap>*{order:5}.own main.wrap>.main2{order:1;margin-top:20px}.own main.wrap>.top-hero{order:2;grid-template-columns:minmax(0,1fr)}.own .top-hero .hero{display:none}.own main.wrap>#readCard{order:3}.own main.wrap>.kpis{order:4}
 </style>
 </head>
 <body>
@@ -174,7 +189,7 @@ input.cell.bad{border-color:#FF7A7A;background:rgba(255,99,99,.10)}
     </section>
   </div>
 
-  <section class="card" id="readCard" hidden aria-labelledby="readH" style="margin-bottom:18px"><h2 class="card-h" id="readH" data-t="readH"></h2><div id="readRc"></div><div id="readProbs"></div></section>
+  <section class="card" id="readCard" hidden aria-labelledby="readH" style="margin-bottom:18px"><h2 class="card-h" id="readH" data-t="readH"></h2><div id="readRc"></div><div id="planNote"></div><div id="readProbs"></div></section>
 
   <section class="kpis" id="kpis" aria-label="KPIs"></section>
 
@@ -199,11 +214,11 @@ input.cell.bad{border-color:#FF7A7A;background:rgba(255,99,99,.10)}
     <div class="stack">
       <section class="card" id="plan">
         <h2 class="card-h"><span data-t="planH"></span><span class="grow count" id="planAsOf"></span></h2>
-        <div id="planNote"></div>
         <div class="tabs" role="tablist" id="planTabs">
           <button type="button" role="tab" data-fig="tab-reorder" id="tab-reorder" aria-controls="pane" aria-selected="true" data-tab="reorder"></button>
           <button type="button" role="tab" data-fig="tab-clear" id="tab-clear" aria-controls="pane" aria-selected="false" data-tab="clear"></button>
           <button type="button" role="tab" data-fig="tab-price" id="tab-price" aria-controls="pane" aria-selected="false" data-tab="price"></button>
+          <button type="button" role="tab" data-fig="tab-over" id="tab-over" aria-controls="pane" aria-selected="false" data-tab="over"></button>
           <button type="button" role="tab" data-fig="tab-po" id="tab-po" aria-controls="pane" aria-selected="false" data-tab="po"></button>
         </div>
         <div id="pane" role="tabpanel"></div>
@@ -213,13 +228,16 @@ input.cell.bad{border-color:#FF7A7A;background:rgba(255,99,99,.10)}
           <button type="button" class="lock" id="printBtn" data-t="print"></button>
         </div>
       </section>
-      <section class="card" id="cats">
+      <details class="card" id="cats">
+        <summary data-t="moreH"></summary>
+        <p class="note" id="moreFacts"></p>
+        <div class="dk-ai flat"><ul class="dk-ins" id="moreIns"></ul></div>
         <h2 class="card-h" data-t="catH"></h2>
         <p class="sub" data-t="catSub"></p>
         <ul class="bars catbars" id="catBars" style="margin-top:12px"></ul>
         <h3 class="mini" data-t="abcH"></h3>
         <div class="abc-row"><div id="abcDonut"></div><ul class="abc-list" id="abcList"></ul></div>
-      </section>
+      </details>
     </div>
   </div>
 
