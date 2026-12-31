@@ -1,6 +1,6 @@
 import { useDropFirstPaint } from "@/components/store/firstPaint";
 import { StoreTitle } from "@/components/store/LiveStage";
-import { launchLine, storeMoney, withVatAndBefore } from "@/components/store/money";
+import { laterPrice, launchLine, storeMoney, withVatAndBefore } from "@/components/store/money";
 import { usePageSeo } from "@/components/store/pageSeo";
 import { PoliciesLink } from "@/components/store/PoliciesLink";
 import { ServiceOrderForm } from "@/components/store/ServiceOrderForm";
@@ -67,7 +67,7 @@ function OpenTeam() {
             <li key={key} id={`member-${key}`} data-member={key} data-flat={sku}>
               <div className="tm-head"><TeamFace of={key} /><div><h2>{name[language]}</h2><p>{job[language]}</p></div></div>
               <dl><div><dt>{t.does}</dt><dd>{t.who[key][0]}</dd></div><div data-owner=""><dt>{t.you}</dt><dd>{t.who[key][1]}</dd></div></dl>
-              <p className="tm-price"><strong>{storeMoney(total, language)}</strong><small>{withVatAndBefore(flatBefore({ totalHalalas: total }), language)}</small><small>{flatDays(flat, language)} {t.days}</small>{launch ? <small data-launch={launch.first}>{launchLine(launch.first, storeMoney(flat.totalHalalas, language), language, sku)}</small> : null}</p>
+              <p className="tm-price"><strong>{storeMoney(total, language)}</strong><small>{withVatAndBefore(flatBefore({ totalHalalas: total }), language)}</small><small>{flatDays(flat, language)} {t.days}</small>{launch ? <small data-launch={launch.first}>{launchLine(launch.first, laterPrice(flat.totalHalalas, language), language, sku)}</small> : null}</p>
               <a href="#order" className="sl-btn sl-btn-main" data-cta={`order-${key}`} onClick={() => setPicked(key)}>{t.order(name[language])}</a>
               <p className="tm-links"><Link href={SAMPLE_PATHS[of]} data-cta={`see-${key}`}>{t.see}</Link>{key === "menu" ? <a href="/products/menu-profit" data-cta="free-menu-profit">{t.free}</a> : null}</p>
             </li>
