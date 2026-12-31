@@ -37,7 +37,7 @@ describe("Shop Stock at work on its offer page", () => {
     expect(lit(container, "dead").sort()).toEqual(["A07", "P06"]);
     let result = plain(container.querySelector(".sc-result")!.textContent);
     expect(result).toContain("1,836 ريال محبوسة في صنفين راكدين");
-    expect(result).toContain("أي 31% من طلبية هذا الأسبوع");
+    expect(result).toContain("أي 32% من طلبية هذا الأسبوع");
     fireEvent.click(getByLabelText("راكد بعد 30 يوماً بلا بيع"));
     expect(lit(container, "dead")).toContain("A06");
     result = plain(container.querySelector(".sc-result")!.textContent);
@@ -98,11 +98,12 @@ describe("Shop Stock at work on its offer page", () => {
   it("keeps the card on a lit carton when the threshold changes, and writes every lit carton's sums from its own figures", () => {
     const { container, getByLabelText } = render(<ShopStockScene />);
     fireEvent.click(getByLabelText("راكد بعد 180 يوماً بلا بيع"));
-    // P03 is no longer dead at 180 days: the card moves to the largest dead item there, P06, sold under its cost after 210 days
+    // P03 is no longer dead at 180 days: the card moves to the largest dead item there, P06, offered at its cost after 210 days and not under it
     expect(container.querySelector(".ss-slot[data-sku=P06] button")!.getAttribute("aria-expanded")).toBe("true");
     let text = plain(container.querySelector(".ss-card")!.textContent);
     expect(text).toContain("210 ≥ 180 يوماً");
-    expect(text).toContain("هذا تحت تكلفته 18");
+    expect(text).toContain("سعر التصفية المقترح 18 بدل 29 (خصم 38%)");
+    expect(text).not.toContain("تحت تكلفته");
     // every lit carton, at every threshold: the card's sums are the item's own figures from the scene's data
     SHOP_STOCK_SCENE.runs.forEach((run, at) => {
       fireEvent.click(container.querySelectorAll(".ss-chips button")[at]);
