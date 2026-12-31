@@ -156,7 +156,10 @@ export const aiServicePath = (service: Pick<AiService, "id">) => { const offer =
 export const SAMPLE_PATHS: Readonly<Record<string, string>> = { DOCS_TO_EXCEL_100: "/services/documents-to-excel", DOCS_TO_EXCEL: "/services/documents-to-excel", EXCEL_DASHBOARD: "/services/sales-dashboard", APPS_SCRIPT_TASK: "/services/invoice-reminders", AI_EMPLOYEE: "/services/invoice-reminders", AI_DOCUMENTS: "/services/documents-to-excel", AI_SITE_TEST: "/services/website-test", AI_APP_REPAIR: "/services/app-repair", BRANCH_CLOSING: "/services/branch-closing", ...Object.fromEntries(FLAT_PAGES.filter(page => FLAT_OPEN.includes(page.of)).map(page => [page.of, page.path])) };
 /** The monthly match of till, bank and delivery app: an example of SMALL_AUTOMATION on its group's page. */
 export const MONTH_MATCH_PATH = "/services/automation#month-match";
-export const SAMPLE_PAGE_PATHS: readonly string[] = Array.from(new Set(Object.values(SAMPLE_PATHS)));
+/** «موظفك الرقمي»: three of the services above shown as a team of three (staffTeam.ts), open only while each of the three can be ordered. */
+export const TEAM_PATH = "/services/digital-team";
+export const TEAM_OPEN = ["AI_REPLIES", "SMALL_TABLE", "MENU_DESIGN"].every(of => FLAT_OPEN.includes(of));
+export const SAMPLE_PAGE_PATHS: readonly string[] = Array.from(new Set([...Object.values(SAMPLE_PATHS), ...(TEAM_OPEN ? [TEAM_PATH] : [])]));
 /** The services the store leads with. First only what can be ordered now, in the order of what buyers are seen to buy (marketing/marketplaces/buyer-proof, 2026-12-30): the CV first;
  *  the month of content second, by the coordinator's order; then the video ad, the deck, the menu and the shop's own work. Each opens its own page. What is in development (LEAD_SOON: his «Cash-In First» services of 2026-12-26 and
  *  the CV) stands lower on the same page, with no price, and moves up by itself when it opens (flatOpen.ts). A Power BI dashboard joins once its final check is over (UNDER_CHECK).
