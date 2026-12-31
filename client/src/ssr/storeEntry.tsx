@@ -20,7 +20,20 @@ import ServiceDashboard from "@/pages/ServiceDashboard";
 import ServiceDocuments from "@/pages/ServiceDocuments";
 import ServiceAppRepair from "@/pages/ServiceAppRepair";
 import ServiceCv from "@/pages/ServiceCv";
+import ServiceMonth from "@/pages/ServiceMonth";
+import ServiceMadeForYou from "@/pages/ServiceMadeForYou";
+import ServiceAgent from "@/pages/ServiceAgent";
+import ServiceDeck from "@/pages/ServiceDeck";
+import ServiceReading from "@/pages/ServiceReading";
+import ServiceMenu from "@/pages/ServiceMenu";
+import ServiceSite from "@/pages/ServiceSite";
+import ServiceMotion from "@/pages/ServiceMotion";
+import ServiceTeam from "@/pages/ServiceTeam";
 import ServiceProfile from "@/pages/ServiceProfile";
+import ServiceBookingApp from "@/pages/ServiceBookingApp";
+import ServiceOffer from "@/pages/ServiceOffer";
+import ServiceShopAssistant from "@/pages/ServiceShopAssistant";
+import ServiceProductPictures from "@/pages/ServiceProductPictures";
 import ServiceVideoAd from "@/pages/ServiceVideoAd";
 import ServiceSiteTest from "@/pages/ServiceSiteTest";
 import Services from "@/pages/Services";
@@ -49,6 +62,7 @@ export const sceneFileFor = (path: string): string | null => {
 };
 // the build opens a browser-only tool's page only when the one setting does (shared/storeCatalog.ts OWN_FILE_CLOSED)
 export { ownFileOpenSlug, saleOpenSlug } from "@shared/storeCatalog";
+export { FLAT_OPEN } from "@shared/flatOpen";
 
 /** Every offer page of the catalogue (its /products/<slug> path), so each one is drawn, not only those the list shows first (since #951 the list opens on
  *  four best sellers, and the other pages were left as an empty navy screen until the app had started). */
@@ -71,7 +85,7 @@ export function renderStorePage(path: string, seed: StoreSeed | null = null, lan
       <QueryClientProvider client={queryClient}>
         <LanguageProvider drawnIn={language}>
           <Router ssrPath={path}>
-            <Switch><Route path="/products" component={Products} /><Route path="/products/:code" component={ProductDetail} /><Route path="/for-companies" component={ForCompanies} /><Route path="/dashio" component={PlatformLanding} /><Route path="/policies" component={StorePolicies} /><Route path="/assistant" component={StoreAssistant} /><Route path="/services" component={Services} /><Route path="/services/documents-to-excel" component={ServiceDocuments} /><Route path="/services/sales-dashboard" component={ServiceDashboard} /><Route path="/services/invoice-reminders" component={ServiceAutomation} /><Route path="/services/branch-closing" component={ServiceBranchClosing} /><Route path="/services/website-test" component={ServiceSiteTest} /><Route path="/services/app-repair" component={ServiceAppRepair} /><Route path="/services/cv" component={ServiceCv} /><Route path="/services/video-ad" component={ServiceVideoAd} /><Route path="/services/company-profile" component={ServiceProfile} /><Route path="/services/:group" component={Services} /></Switch>
+            <Switch><Route path="/products" component={Products} /><Route path="/products/:code" component={ProductDetail} /><Route path="/for-companies" component={ForCompanies} /><Route path="/dashio" component={PlatformLanding} /><Route path="/policies" component={StorePolicies} /><Route path="/assistant" component={StoreAssistant} /><Route path="/services" component={Services} /><Route path="/services/documents-to-excel" component={ServiceDocuments} /><Route path="/services/sales-dashboard" component={ServiceDashboard} /><Route path="/services/invoice-reminders" component={ServiceAutomation} /><Route path="/services/branch-closing" component={ServiceBranchClosing} /><Route path="/services/website-test" component={ServiceSiteTest} /><Route path="/services/app-repair" component={ServiceAppRepair} /><Route path="/services/cv" component={ServiceCv} /><Route path="/services/month-content" component={ServiceMonth} /><Route path="/services/made-for-you" component={ServiceMadeForYou} /><Route path="/services/shop-website" component={ServiceSite} /><Route path="/services/motion-video" component={ServiceMotion} /><Route path="/services/menu" component={ServiceMenu} /><Route path="/services/presentations" component={ServiceDeck} /><Route path="/services/ai-reading" component={ServiceReading} /><Route path="/services/ai-agent" component={ServiceAgent} /><Route path="/services/video-ad" component={ServiceVideoAd} /><Route path="/services/product-pictures" component={ServiceProductPictures} /><Route path="/services/shop-assistant" component={ServiceShopAssistant} /><Route path="/services/booking-app" component={ServiceBookingApp} /><Route path="/services/invoices-to-table" component={ServiceOffer} /><Route path="/services/sales-analysis" component={ServiceOffer} /><Route path="/services/contractor-bill" component={ServiceOffer} /><Route path="/services/company-profile" component={ServiceProfile} /><Route path="/services/digital-team" component={ServiceTeam} /><Route path="/services/:group" component={Services} /></Switch>
           </Router>
         </LanguageProvider>
       </QueryClientProvider>

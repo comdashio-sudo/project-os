@@ -121,7 +121,9 @@ describe("login page", TYPING_TEST, () => {
     await user.click(screen.getByRole("button", { name: "Send code" }));
     await user.type(await screen.findByLabelText(/^Sign-in code/), "111111");
     await user.click(screen.getByRole("button", { name: "Sign in" }));
-    await waitFor(() => expect(state.assign).toHaveBeenCalledWith("/"));
+    // owner, 2026-12-27: and not to the site's root either, which is the store: a broken return path opens the workspace
+    await waitFor(() => expect(state.assign).toHaveBeenCalledWith("/workspace"));
+    expect(state.assign).not.toHaveBeenCalledWith("/");
   });
 
   it("keeps only digits, enables the button at six and shows one localized error for a wrong code", async () => {

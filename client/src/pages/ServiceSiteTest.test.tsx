@@ -37,7 +37,7 @@ describe("your website tested, on its own page (owner, 2026-12-25)", () => {
     const list = container.querySelector('[data-section="service-list"]')!;
     expect(list.querySelector('[data-service-item="AI_SITE_TEST"]')?.getAttribute("data-state")).toBe("quote");
     expect(list.textContent).not.toMatch(/ريال/);
-    expect(container.querySelector('[data-order="form"] .sv-chosen')?.textContent).toContain("اختبار موقعك أو تطبيقك");
+    expect(container.querySelector('[data-order="form"] .sv-chosen')?.textContent).toContain("نجرّب موقعك كأننا زبون");
   });
 
   it("says whose store it is, that no phone is held, and opens the sample report", () => {

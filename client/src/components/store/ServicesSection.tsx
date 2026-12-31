@@ -2,7 +2,8 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
 import { trpc } from "@/lib/trpc";
 import { forBuyers } from "@shared/storeCatalog";
-import { AI_SERVICES, aiServiceById, aiServicePath, flatBefore, flatsOf, LEAD_SERVICES, LEAD_SOON, SERVICE_GROUPS, SERVICE_SPEEDS, serviceById, serviceGroupPath, serviceHalalas, servicePath, SERVICES_PATH, servicesOf, speedDays, speedHalalas, STORE_SERVICES, underCheck, workingDays, type AiState, type FlatService, type ServiceGroupId, type ServiceSpeed, type StoreService } from "@shared/storeServices";
+import { AI_SERVICES, aiServiceById, aiServicePath, flatBefore, flatsNow, LEAD_SERVICES, LEAD_SOON, offersOf, SAMPLE_PATHS, SERVICE_GROUPS, SERVICE_SPEEDS, serviceById, serviceGroupPath, serviceHalalas, servicePath, SERVICES_PATH, servicesOf, speedDays, speedHalalas, STORE_SERVICES, underCheck, workingDays, type AiState, type FlatService, type ServiceGroupId, type ServiceSpeed, type StoreService } from "@shared/storeServices";
+import { totalNow } from "@shared/launchOffers";
 import { ASSISTANT_OPEN } from "@shared/assistantSwitch";
 import React from "react";
 import { Link } from "wouter";
@@ -61,9 +62,17 @@ export function FromPrice({ halalas, one = false, word }: { halalas: number; one
 /** The lowest of a service's own prices that hold the VAT already (FLAT_SERVICES), in the same words: «من 79 ريال شامل الضريبة، و68.70 قبلها». */
 export function FlatFrom({ services }: { services: readonly FlatService[] }) {
   const { language } = useLanguage();
-  const t = serviceWords(language), low = services.reduce((a, b) => (b.totalHalalas < a.totalHalalas ? b : a)), total = storeMoney(low.totalHalalas, language);
-  const one = services.every(service => service.totalHalalas === low.totalHalalas);
-  return <span className="sv-from" data-flat-from={low.totalHalalas}>{one ? total : language === "ur" ? `${total} ${t.from}` : `${t.from} ${total}`} <small>{withVatAndBefore(flatBefore(low), language)}</small></span>;
+  const rows = useServiceRows();
+  const totals = services.map(service => totalNow(service, rows));
+  const t = serviceWords(language), totalHalalas = Math.min(...totals), total = storeMoney(totalHalalas, language);
+  const one = totals.every(other => other === totalHalalas);
+  return <span className="sv-from" data-flat-from={totalHalalas}>{one ? total : language === "ur" ? `${total} ${t.from}` : `${t.from} ${total}`} <small>{withVatAndBefore(flatBefore({ totalHalalas }), language)}</small></span>;
+}
+/** The least of several services' totals, as a figure with the part before the VAT: inside a group's card. */
+function FlatLeast({ services }: { services: readonly FlatService[] }) {
+  const { language } = useLanguage();
+  const rows = useServiceRows(), totalHalalas = Math.min(...services.map(service => totalNow(service, rows)));
+  return <span data-flat-from={totalHalalas}>{storeMoney(totalHalalas, language)} <small>{withVatAndBefore(flatBefore({ totalHalalas }), language)}</small></span>;
 }
 export const AI_STATES: readonly AiState[] = ["open", "quote", "soon"];
 
@@ -75,7 +84,7 @@ export function ServiceGroups({ except }: { except?: ServiceGroupId }) {
   return (
     <div className="sv-groups" data-full={except ? undefined : ""}>
       {SERVICE_GROUPS.filter(group => group.id !== except).map(group => {
-        const services = servicesOf(group.id), ai = group.id === "ai";
+        const services = servicesOf(group.id), ai = group.id === "ai", offers = offersOf(group.id), flats = offers.flatMap(offer => flatsNow(offer.id, rows));
         return (
           <article key={group.id} className="sv-group" data-service-group={group.id}>
             <Link href={serviceGroupPath(group.id)} className="sv-group-hd" data-cta="service-group">
@@ -83,15 +92,17 @@ export function ServiceGroups({ except }: { except?: ServiceGroupId }) {
               <span className="sv-group-text">
                 <strong>{group.title[language]}</strong>
                 <span>{group.line[language]}</span>
-                {ai ? <span className="sv-from sv-states">{AI_STATES.map(state => <span key={state} data-state={state}>{AI_SERVICES.filter(service => service.state === state).length} {t.byState[state]}</span>)}</span> : <span className="sv-from"><span className="sv-count">{t.count(services.length)}<i>{language === "en" ? ", " : "، "}</i></span>{pricedNow(services).length ? <FromPrice halalas={lowest(services, rows)} one={services.length === 1} word={t.price} /> : t.check}</span>}
+                {ai ? <span className="sv-from sv-states">{AI_STATES.map(state => <span key={state} data-state={state}>{AI_SERVICES.filter(service => service.state === state).length} {t.byState[state]}</span>)}</span> : <span className="sv-from"><span className="sv-count">{t.count(services.length + offers.length)}<i>{language === "en" ? ", " : "، "}</i></span>{flats.length ? <>{t.from} <FlatLeast services={flats} /></> : pricedNow(services).length ? <FromPrice halalas={lowest(services, rows)} one={services.length === 1} word={t.price} /> : t.check}</span>}
               </span>
             </Link>
             {except ? null : (
               <ul className="sv-rows">{ai ? AI_SERVICES.map(service => (
                 <li key={service.id}><Link href={aiServicePath(service)} data-ai-service={service.id}><span className="sv-name">{service.name[language]}</span><StateBadge state={service.state} /></Link></li>
-              )) : services.map(service => (
+              )) : <>{offers.map(offer => (
+                <li key={offer.id}><Link href={SAMPLE_PATHS[offer.id]} data-offer={offer.id}><span className="sv-name">{offer.name[language]}</span><FlatFrom services={flatsNow(offer.id, rows)} /></Link></li>
+              ))}{services.map(service => (
                 <li key={service.id}><Link href={servicePath(service)} data-service={service.id}><span className="sv-name">{service.name[language]} <CheckBadge id={service.id} /></span><ServiceSpeeds service={service} rows={rows} /></Link></li>
-              ))}</ul>
+              ))}</>}</ul>
             )}
           </article>
         );
@@ -102,6 +113,14 @@ export function ServiceGroups({ except }: { except?: ServiceGroupId }) {
 
 // one still line drawing per leading service, in its group's colour
 const LEAD_ART: Record<string, string> = {
+  "month-content": "M4 5h18v17H4zM4 10h18M9 3v4M17 3v4M11 13l5 3-5 3z",
+  "shop-website": "M3 4h20v17H3zM3 9h20M6 6.500h1M9 6.500h1M7 13h6M7 17h4M16 13h4v4h-4z",
+  "motion-video": "M3 5h20v14H3zM11 9v6l5-3zM6 22h3M12 22h3M18 22h3",
+  "made-for-you": "M4 4h18v13H4zM9 22h8M13 17v5M11 8l5 2.6-5 2.6z",
+  menu: "M5 3h16v20H5zM9 8h8M9 12h8M9 16h5",
+  "deck-from-files": "M3 4h20v13H3zM13 17v5M9 22h8M8 13V9M13 13V7M18 13v-3",
+  "ai-reading": "M3 5h20v16H3zM3 10h20M7 14h8M7 17h5M17 15l1.5 1.5L21 14",
+  "ai-agent": "M4 4h18v13H12l-5 5v-5H4zM9 9h8M9 12.5h5",
   automation: "M5 8h6M5 14h4M20 5v5h-5M20 10a8 8 0 1 0 1 6",
   documents: "M4 3h8l4 4v5M4 3v18h6M7 9h5M7 13h3M13 14h9v7h-9zM13 17.5h9M17.5 14v7",
   dashboards: "M3 4h20v15H3zM8 15v-4M13 15V8M18 15v-5M9 22h8",
@@ -109,8 +128,13 @@ const LEAD_ART: Record<string, string> = {
   "ad-videos": "M3 5h20v14H3zM11 9v6l5-3zM8 23h10",
   presentations: "M3 4h20v13H3zM13 17v5M9 22h8M8 13V9M13 13V7M18 13v-3",
   "product-pictures": "M3 7h5l2-3h6l2 3h5v14H3zM13 10a4 4 0 1 0 .1 0",
+  "small-table": "M4 3h8l4 4v5M4 3v18h6M7 9h5M7 13h3M13 14h9v7h-9zM13 17.5h9M17.5 14v7",
+  "sales-answer": "M3 4h20v15H3zM8 15v-4M13 15V8M18 15v-5M9 22h8",
+  "small-claim": "M5 3h12l4 4v16H5zM9 10h8M9 14h5M15 19l2 2 4-5",
   cv: "M6 2h14v22H6zM10 8a3 3 0 1 0 6 0 3 3 0 1 0-6 0M10 15h6M10 19h6",
 };
+/** The leading services that show a picture of their own sample. */
+const LEAD_PICTURES: Record<string, string> = { cv: "/store/samples/cv/card.webp", "ad-videos": "/store/samples/ads/card.webp", "shop-website": "/store/samples/site/card.webp", "motion-video": "/store/samples/motion/card.webp", "made-for-you": "/store/samples/decks/card.webp", menu: "/store/samples/made/menu-card.webp", "ai-agent": "/store/samples/agent/card.webp", "ai-reading": "/store/samples/reading/card.webp", "deck-from-files": "/store/samples/decks/cafe-card.webp", "month-content": "/store/samples/month/card.webp", documents: "/store/services/documents-before-after.webp" };
 /** The services the store leads with: what comes out of each, and its lowest price with and before VAT. `soon`: those in development, lower on the page, with
  *  their state and no price. */
 export function LeadServices({ soon = false }: { soon?: boolean }) {
@@ -119,9 +143,9 @@ export function LeadServices({ soon = false }: { soon?: boolean }) {
   const rows = useServiceRows();
   return (
     <ol className="sv-lead" data-soon={soon ? "" : undefined} aria-label={soon ? t.soonTitle : t.leadTitle}>{(soon ? LEAD_SOON : LEAD_SERVICES).map(lead => {
-      const from = lead.from?.map(id => serviceById(id)!), flats = flatsOf(lead.ai);
+      const from = lead.from?.map(id => serviceById(id)!), flats = flatsNow(lead.ai, rows);
       return <li key={lead.id}><Link href={lead.path} data-lead={lead.id} data-service-group={lead.group}>
-        {lead.id === "documents" ? <img src="/store/services/documents-before-after.webp" alt={t.leadPicture} width={960} height={400} loading="lazy" decoding="async" /> : null}
+        {LEAD_PICTURES[lead.id] ? <img src={LEAD_PICTURES[lead.id]} alt={lead.id === "documents" ? t.leadPicture : ""} width={960} height={400} loading="lazy" decoding="async" /> : null}
         <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d={LEAD_ART[lead.id]} fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg>
         <span className="sv-lead-text"><strong>{lead.name[language]}</strong><span>{lead.line[language]}</span></span>
         {from ? <span className="sv-from"><FromPrice halalas={lowest(from, rows)} one={from.length === 1} /></span> : flats.length ? <FlatFrom services={flats} /> : <StateBadge state={aiServiceById(lead.ai)!.state} />}

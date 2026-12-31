@@ -16,16 +16,17 @@ describe("the store's policies page (wording approved by the owner, 2026-12-23)"
     state.seller = { data: { name: null, cr: null, vat: null, email: "help@example.test", phone: null }, isSuccess: true, isError: false };
     const { container } = render(<StorePolicies />);
     const seller = container.querySelector("[data-seller]") as HTMLElement;
-    expect(seller.querySelectorAll("dt")).toHaveLength(2); // TikTok and the e-mail; no row for the name, CR, VAT number or phone
+    expect(seller.querySelectorAll("dt")).toHaveLength(3); // TikTok, the orders mailbox (critic, 2026-12-28) and the seller's e-mail; no row for the name, CR, VAT number or phone
     expect(seller.textContent).toContain("help@example.test");
     expect(seller.querySelector("[data-contact-tiktok] a")?.getAttribute("href")).toBe("https://www.tiktok.com/@dashio.sa");
+    expect(seller.querySelector("[data-contact-mail] a")?.getAttribute("href")).toBe("mailto:orders@mail.tasleemsa.com"); // a contact our tools can read (critic, 2026-12-28)
     for (const word of ["البائع", "السجل التجاري", "الرقم الضريبي", "AMRASCO", "لم يُنشر بعد"]) expect(seller.textContent).not.toContain(word);
   });
   it("in the copy drawn at build time, before the details arrive, shows the contact and no placeholder", () => {
     state.seller = { data: undefined, isSuccess: false, isError: false };
     const { container } = render(<StorePolicies />);
     expect(container.querySelectorAll("[data-pending]")).toHaveLength(0);
-    expect(container.querySelector("[data-seller]")?.querySelectorAll("dt")).toHaveLength(1);
+    expect(container.querySelector("[data-seller]")?.querySelectorAll("dt")).toHaveLength(2); // TikTok and the orders mailbox
   });
   it("carries the owner's approved refund wording word for word", () => {
     state.seller = { data: { name: null, cr: null, vat: null, email: null, phone: null }, isSuccess: true, isError: false };
