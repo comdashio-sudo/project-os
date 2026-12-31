@@ -158,8 +158,9 @@ export const OWN_FILE_CLOSED: readonly string[] = [
   // every other tool that computes numbers from what the buyer types or uploads
   // Menu Profit is open to typed figures and pasted sales lists: v7 (2026-12-25l, 953790e7) passed quality and beat the strong AI on the café month
   // (coordinator, 2026-12-25); this page is v7.1 (2026-12-25m), the same figures. It is not sold yet (SALE_HELD): the first product of the payment test
-  // Smart Compare is open to the buyer's own quotes: its fixed version 26e (1fdd961a) passed quality's new hidden files with 0 wrong on 80 comparisons
-  // (coordinator, 2026-12-27), after the 25j copy was closed on 2026-12-26. It is not sold (SALE_HELD)
+  // Smart Compare is closed again to the buyer's own quotes (coordinator, 2026-12-31): a quote with a total, a VAT line and a total that includes VAT was read
+  // as prices that include VAT, 13% too cheap, with no question. The ready example stays. It reopens with the repair (2026-12-31n). It is not sold (SALE_HELD)
+  "SMART_COMPARE",
   // Shop Stock is open to the buyer's own stock file: v5.2 (2026-12-27e, 883d231b) passed the owner's gate of 50 hidden files with no wrong figure
   // (quality, 2026-12-27; coordinator, 2026-12-27). It is a free try, not sold (SALE_HELD)
   "REPORT_FACTORY", "CASHFLOW_SIMULATOR", "INVEST", "AUTOPILOT",
@@ -223,7 +224,7 @@ export const OWN_FILE_CLOSED_PERIODS: Readonly<Record<string, readonly ClosedPer
   SHOP_STOCK: [{ from: CLOSED_BY_972, to: "2026-12-28T15:30:00Z" }], // `to`: about an hour after the release of 2026-12-28 goes live (coordinator, 2026-12-27), taken late so nobody loses an hour
   REPORT_FACTORY: [{ from: CLOSED_BY_972 }],
   // opened by release 184bfa7f (live about 05:22 UTC on 2026-12-26), closed again by the release after it (coordinator, 2026-12-26), both taken so nobody loses an hour
-  SMART_COMPARE: [{ from: CLOSED_BY_972, to: "2026-12-26T06:00:00Z" }, { from: "2026-12-26T09:00:00Z", to: "2026-12-28T15:30:00Z" }], // the second `to`: the release that opens fix 26e (coordinator, 2026-12-27), taken late so nobody loses an hour
+  SMART_COMPARE: [{ from: CLOSED_BY_972, to: "2026-12-26T06:00:00Z" }, { from: "2026-12-26T09:00:00Z", to: "2026-12-28T15:30:00Z" }, { from: "2026-12-31T08:00:00Z" }], // the second `to`: the release that opens fix 26e (coordinator, 2026-12-27), taken late so nobody loses an hour; the third `from`: closed for the VAT reading (coordinator, 2026-12-31), taken early
   CASHFLOW_SIMULATOR: [{ from: CLOSED_BY_972 }],
   INVEST: [{ from: CLOSED_BY_972 }],
   COLLECTIONS: [{ from: CLOSED_BY_972, to: "2026-12-25T16:00:00Z" }], // `to`: the release that opens it (#994), taken a little late, so nobody loses an hour

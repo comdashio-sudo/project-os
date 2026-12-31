@@ -7,6 +7,10 @@
 
 > لا تعني نتيجة بناء أخضر أو ظهور واجهة قبولًا نهائيًا. لا توجد حالة `COMPLETE` أو `GO` في هذا الملف؛ يلزم قبل أي حكم قبول نهائي جولات أدوار يدوية كاملة بحسابات حقيقية، بلا SQL مباشر أو لوحة تحكم قاعدة بيانات.
 
+## Smart Compare closed to buyers' own quotes until the VAT repair is live (2026-12-31) — `WRITTEN`, only used if the repair is late
+
+- A quote with a total, a VAT line and a total that includes VAT was read as prices that include VAT, 13% too cheap, with no question. The ready example stays; the sale stays held. It reopens with the repair (2026-12-31n).
+
 ## Instant Dashboard: earlier answers, returned orders and two years on two sheets (2026-12-31) — `WRITTEN`
 
 - Live 7.9 could count a row silently from an earlier month's answer although the other side was new. Now an answer is used again only on a row like the ones it was given for (name and other side); otherwise the row is asked about, with the reason. Whatever is counted from an earlier answer is named beside the total, with one tap that takes it out.
