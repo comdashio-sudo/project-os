@@ -580,6 +580,15 @@ export async function recordMoyasarEvent(decision: Exclude<MoyasarDecision, { ki
       if (order.status !== "awaiting_payment") return review(`order_${order.status}`);
       if (order.total_halalas !== intent.total_halalas) return review("order_amount_changed");
       await tx.execute(sql`UPDATE store_service_orders SET status = 'paid', paid_by = 'card', paid_at = ${now.toISOString()}::timestamptz, updated_at = now() WHERE id = ${intent.service_order_id}`);
+      // an order the owner fixed for a store tool (server/storeServiceOrders.ts) opens its tools like a tool's own sale, under the payment's reference, so its
+      // refund closes them (above); the amount stays on the order and its invoice, never on the purchase rows. A done-for-you service opens nothing.
+      const [row] = rowsOf<{ unit: string; tools: string[] | null }>(await tx.execute(sql`SELECT unit, tools FROM store_prices WHERE sku = ${intent.sku}`));
+      const orderTools = row && row.unit !== "service" ? (row.tools ?? []).filter((tool): tool is ToolCode => (TOOL_CODES as readonly string[]).includes(tool)) : [];
+      if (orderTools.length && saleBlocked(orderTools, env, { manual: true })) return review("tool_closed");
+      for (let index = 0; index < orderTools.length; index++) {
+        await tx.execute(sql`INSERT INTO product_tool_purchases (id, user_id, product_code, provider, provider_ref, status, sku, amount_halalas, vat_halalas, offer_id)
+          VALUES (${randomUUID()}, ${intent.user_id}, ${orderTools[index]}, 'moyasar', ${index === 0 ? decision.paymentId : `${decision.paymentId}-${index}`}, 'paid', ${intent.sku}, NULL, NULL, NULL)`);
+      }
     } else {
       const [price] = rowsOf<{ tools: string[] }>(await tx.execute(sql`SELECT tools FROM store_prices WHERE sku = ${intent.sku}`));
       const tools = (price?.tools ?? []).filter((tool): tool is ToolCode => (TOOL_CODES as readonly string[]).includes(tool));

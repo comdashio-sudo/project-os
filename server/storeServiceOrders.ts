@@ -9,13 +9,16 @@ import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { getDb } from "./_core/database";
+import { createRateLimiter } from "./_core/auth/rateLimiter";
 import { MOYASAR_INTENT_MINUTES, vatOf } from "./storeCommerce";
 import { moyasarStoreConfig, servicesByTransfer } from "./storeMoyasar";
 import { issueServiceTransferInvoice, sendStoreReceipt, storeInvoiceSeller } from "./storeInvoices";
 import { mailerFromEnv } from "./emailNotifications";
 import { storeBaseUrl } from "./storeMoyasar";
+import { TOOL_CODES, type ToolCode } from "./productTrials";
+import { saleRefusal } from "./storeSaleGate";
 
-const refuse = (code: "BAD_REQUEST" | "FORBIDDEN" | "CONFLICT" | "NOT_FOUND", message: string) => new TRPCError({ code, message });
+const refuse = (code: "BAD_REQUEST" | "FORBIDDEN" | "CONFLICT" | "NOT_FOUND" | "TOO_MANY_REQUESTS", message: string) => new TRPCError({ code, message });
 type Clock = () => Date;
 const serverClock: Clock = () => new Date(Date.now());
 const rowsOf = <T>(result: unknown): T[] => ((result as { rows?: T[] }).rows ?? (result as T[]));
@@ -37,7 +40,7 @@ const assertEnabled = (env: NodeJS.ProcessEnv) => { if (!serviceOrdersEnabled(en
 export type ServiceSpeed = "normal" | "urgent";
 // The urgent price (owner, 2026-12-24 «اعتمدها»): the store's own table and rule, shared/storeServices.ts, so an order is priced exactly as its page.
 export { urgentHalalas } from "@shared/storeServices";
-import { FLAT_PRICES, flatBefore, urgentHalalas } from "@shared/storeServices";
+import { FLAT_PRICES, FLAT_SERVICES, STORE_SERVICES, UNDER_CHECK, flatBefore, urgentHalalas } from "@shared/storeServices";
 
 /** The largest quote the owner can type for one order: 100,000 SAR before VAT (a typing error of a digit too many is refused, not charged). */
 export const SERVICE_QUOTE_MAX_HALALAS = 10_000_000;
@@ -66,9 +69,20 @@ export async function createServiceOrder(adminId: number, input: ServiceOrderInp
   if (!/^\d{4}-\d{2}-\d{2}$/.test(input.deliverBy) || Number.isNaN(Date.parse(`${input.deliverBy}T00:00:00Z`)) || input.deliverBy < riyadhDay(clock())) {
     throw refuse("BAD_REQUEST", "PROJECT_OS_SERVICE_DELIVERY_DATE_INVALID");
   }
-  const [price] = rowsOf<{ sku: string; unit: string; amount_halalas: number | null; launch_total_halalas: number | null; launch_seats: number | null; launch_only: boolean }>(await db.execute(
-    sql`SELECT sku, unit, amount_halalas, launch_total_halalas, launch_seats, launch_only FROM store_prices WHERE sku = ${input.sku}`));
-  if (!price || price.unit !== "service") throw refuse("BAD_REQUEST", "PROJECT_OS_SERVICE_NOT_FOUND");
+  const [price] = rowsOf<PriceRow & { tools: string[] }>(await db.execute(
+    sql`SELECT sku, unit, amount_halalas, launch_total_halalas, launch_seats, launch_only, tools FROM store_prices WHERE sku = ${input.sku}`));
+  if (!price) throw refuse("BAD_REQUEST", "PROJECT_OS_SERVICE_NOT_FOUND");
+  // a store tool sold by transfer with its tax invoice (coordinator, 2026-12-31, Menu Profit first): the owner fixes the order on the tool's own price row; the
+  // recorded transfer opens the tool (recordServiceTransfer). Only a tool open for sale: one held from sale or closed to buyers' own files is refused here
+  // and again when the transfer is recorded. One speed, the row's price, no quote.
+  if (price.unit !== "service") {
+    const tools = orderTools(price);
+    if (!tools.length) throw refuse("BAD_REQUEST", "PROJECT_OS_SERVICE_NOT_FOUND");
+    const blocked = saleRefusal(tools, env, { manual: true });
+    if (blocked) throw refuse("FORBIDDEN", blocked);
+    if (input.speed === "urgent") throw refuse("BAD_REQUEST", "PROJECT_OS_SERVICE_NO_URGENT");
+    if (price.amount_halalas === null) throw refuse("BAD_REQUEST", "PROJECT_OS_STORE_QUOTE_ONLY");
+  }
   // a one-price service (shared/storeServices.ts FLAT_PRICES: the approved figure is the total the buyer pays) has one speed and no urgent price
   const flat = FLAT_PRICES.find(service => service.id === price.sku) ?? null;
   if (flat && input.speed === "urgent") throw refuse("BAD_REQUEST", "PROJECT_OS_SERVICE_NO_URGENT");
@@ -85,6 +99,19 @@ export async function createServiceOrder(adminId: number, input: ServiceOrderInp
   const [buyer] = rowsOf<{ id: number }>(await db.execute(sql`SELECT id FROM users WHERE lower(email) = ${input.buyerEmail.trim().toLowerCase()} LIMIT 1`));
   // the buyer signs in (or signs up) first, so the payment and its invoice are in their own account
   if (!buyer) throw refuse("NOT_FOUND", "PROJECT_OS_SERVICE_BUYER_NOT_FOUND");
+  return placeServiceOrder(db, adminId, buyer.id, price, flat, { speed: input.speed, scope, deliverBy: input.deliverBy }, net, false);
+}
+
+type PriceRow = { sku: string; unit: string; amount_halalas: number | null; launch_total_halalas: number | null; launch_seats: number | null; launch_only: boolean };
+
+/** The store tools a price row opens (none for a done-for-you service). */
+const orderTools = (row: { unit: string; tools: string[] | null }): ToolCode[] =>
+  row.unit === "service" ? [] : (row.tools ?? []).filter((tool): tool is ToolCode => (TOOL_CODES as readonly string[]).includes(tool));
+
+/** Writes one order at its price, with the launch price when a seat is free (shared by the owner's order and the buyer's own order). */
+async function placeServiceOrder(db: Awaited<ReturnType<typeof database>>, actorId: number, buyerId: number, price: PriceRow, flat: (typeof FLAT_PRICES)[number] | null,
+  input: { speed: ServiceSpeed; scope: string; deliverBy: string }, startNet: number, self: boolean) {
+  let net = startNet;
   const id = randomUUID();
   // its total is the approved figure: the VAT is that total less the part before it (79 → 68.70 + 10.30), so the page, the order and the invoice show the
   // same 79; rounded from the net alone (vatOf) it would be 79.01. A price the owner changes in the admin is not the approved one, and takes vatOf.
@@ -104,11 +131,50 @@ export async function createServiceOrder(adminId: number, input: ServiceOrderInp
     }
     // a service sold only at its launch price (drizzle/0095 launch_only): once its seats are paid for it is closed, and it is never urgent
     if (price.launch_only && !launch) throw refuse("BAD_REQUEST", input.speed === "urgent" ? "PROJECT_OS_SERVICE_NO_URGENT" : "PROJECT_OS_SERVICE_LAUNCH_ENDED");
+    if (self) {
+      // the buyer's own orders (not the owner's): at most SELF_OPEN_MAX unpaid at once, counted under a lock on the buyer, so a script cannot fill the owner's list
+      await tx.execute(sql`SELECT id FROM users WHERE id = ${buyerId} FOR UPDATE`);
+      const [open] = rowsOf<{ n: number }>(await tx.execute(sql`SELECT count(*)::int AS n FROM store_service_orders WHERE user_id = ${buyerId} AND created_by_user_id = ${buyerId} AND status = 'awaiting_payment'`));
+      if (Number(open?.n ?? 0) >= SELF_OPEN_MAX) throw refuse("TOO_MANY_REQUESTS", "PROJECT_OS_SERVICE_TOO_MANY_OPEN");
+    }
     await tx.execute(sql`INSERT INTO store_service_orders (id, user_id, sku, speed, scope, deliver_by, net_halalas, vat_halalas, total_halalas, created_by_user_id, launch)
-      VALUES (${id}, ${buyer.id}, ${price.sku}, ${input.speed}, ${scope}, ${input.deliverBy}::date, ${net}, ${vat}, ${net + vat}, ${adminId}, ${launch})`);
-    await log(tx, adminId, id, "create", { sku: price.sku, speed: input.speed, deliverBy: input.deliverBy, netHalalas: net, quoted: price.amount_halalas === null, launch });
+      VALUES (${id}, ${buyerId}, ${price.sku}, ${input.speed}, ${input.scope}, ${input.deliverBy}::date, ${net}, ${vat}, ${net + vat}, ${actorId}, ${launch})`);
+    await log(tx, actorId, id, "create", { sku: price.sku, speed: input.speed, deliverBy: input.deliverBy, netHalalas: net, quoted: price.amount_halalas === null, launch, self });
   });
   return { orderId: id, netHalalas: net, vatHalalas: vat, totalHalalas: net + vat, launch, payPath: `/pay/order/${id}` };
+}
+
+/** How many unpaid orders one buyer may hold at once, and how many they may start in an hour. */
+export const SELF_OPEN_MAX = 3;
+const selfLimits = () => createRateLimiter({ windowMs: 60 * 60_000, max: 12 });
+let selfLimiter = selfLimits();
+export function resetSelfOrderLimitsForTests() { selfLimiter = selfLimits(); }
+
+/**
+ * The buyer's own order for a service with a fixed store price (coordinator, 2026-12-30: a small fixed-price order needs fewer steps). Signed in, they pick
+ * the service and speed and write what they need; the price is the store's (with its launch price while seats remain), the delivery day is the service's
+ * own number of days from today, and nothing is charged here: the order page then takes the card (Moyasar) or shows the transfer account, as for an order
+ * the owner fixed. A service priced by quote is still fixed by the owner.
+ */
+export async function createOwnServiceOrder(userId: number, input: { sku: string; speed: ServiceSpeed; scope: string }, env: NodeJS.ProcessEnv = process.env, clock: Clock = serverClock) {
+  assertEnabled(env);
+  if (!selfLimiter.hit(String(userId))) throw refuse("TOO_MANY_REQUESTS", "PROJECT_OS_SERVICE_TOO_MANY_OPEN");
+  const scope = input.scope.trim();
+  if (scope.length < 10 || scope.length > 2000) throw refuse("BAD_REQUEST", "PROJECT_OS_SERVICE_SCOPE_REQUIRED");
+  if (input.speed !== "normal" && input.speed !== "urgent") throw refuse("BAD_REQUEST", "PROJECT_OS_SERVICE_SPEED_INVALID");
+  // the service's own number of days, from the store's two lists (an open, not held one-price service, or a listed service not under its quality check)
+  const days = STORE_SERVICES.find(item => item.id === input.sku)?.days ?? FLAT_SERVICES.find(item => item.id === input.sku)?.days;
+  if (days === undefined || UNDER_CHECK.includes(input.sku)) throw refuse("BAD_REQUEST", "PROJECT_OS_SERVICE_NOT_FOUND");
+  const db = await database();
+  const [price] = rowsOf<PriceRow>(await db.execute(
+    sql`SELECT sku, unit, amount_halalas, launch_total_halalas, launch_seats, launch_only FROM store_prices WHERE sku = ${input.sku}`));
+  if (!price || price.unit !== "service") throw refuse("BAD_REQUEST", "PROJECT_OS_SERVICE_NOT_FOUND");
+  if (price.amount_halalas === null) throw refuse("BAD_REQUEST", "PROJECT_OS_SERVICE_ASK_FOR_QUOTE");
+  const flat = FLAT_PRICES.find(item => item.id === price.sku) ?? null;
+  if (flat && input.speed === "urgent") throw refuse("BAD_REQUEST", "PROJECT_OS_SERVICE_NO_URGENT");
+  const net = input.speed === "urgent" ? urgentHalalas(price.amount_halalas) : price.amount_halalas;
+  const deliverBy = riyadhDay(new Date(clock().getTime() + Math.max(1, days) * 86_400_000));
+  return placeServiceOrder(db, userId, userId, price, flat, { speed: input.speed, scope, deliverBy }, net, true);
 }
 
 /** The owner stops an order nobody has paid yet. A paid order is refunded from Moyasar's dashboard, which the webhook records. */
@@ -247,7 +313,19 @@ export async function recordServiceTransfer(adminId: number, input: { orderId: s
       SET status = 'paid', paid_by = 'transfer', transfer_ref = ${ref}, paid_at = ${now.toISOString()}::timestamptz, updated_at = now()
       WHERE id = ${input.orderId} AND status = 'awaiting_payment' RETURNING id, user_id, sku, net_halalas, vat_halalas, total_halalas`));
     if (!order) throw refuse("CONFLICT", "PROJECT_OS_SERVICE_ORDER_NOT_PAYABLE");
-    await log(tx, adminId, input.orderId, "update", { status: "paid", paidBy: "transfer" });
+    // a tool order opens its tools now, once (unique provider + reference), with no amount on the purchase rows: the sale's amount is the order's and its
+    // invoice's, so a sum over purchases never counts it twice. A tool held from sale or closed meanwhile records nothing (the whole transaction stops).
+    const [row] = rowsOf<{ unit: string; tools: string[] | null }>(await tx.execute(sql`SELECT unit, tools FROM store_prices WHERE sku = ${order.sku}`));
+    const tools = row ? orderTools(row) : [];
+    if (tools.length) {
+      const blocked = saleRefusal(tools, env, { manual: true });
+      if (blocked) throw refuse("FORBIDDEN", blocked);
+      for (let index = 0; index < tools.length; index++) {
+        await tx.execute(sql`INSERT INTO product_tool_purchases (id, user_id, product_code, provider, provider_ref, status, sku, amount_halalas, vat_halalas, offer_id)
+          VALUES (${randomUUID()}, ${order.user_id}, ${tools[index]}, 'manual', ${index === 0 ? `ORDER-${order.id}` : `ORDER-${order.id}-${index}`}, 'paid', ${order.sku}, NULL, NULL, NULL)`);
+      }
+    }
+    await log(tx, adminId, input.orderId, "update", { status: "paid", paidBy: "transfer", tools });
     // the simplified tax invoice in the same transaction as the payment's record, as for a card sale
     return issueServiceTransferInvoice(tx, order, seller, now);
   });
