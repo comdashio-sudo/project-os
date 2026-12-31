@@ -38,6 +38,26 @@ describe("a returned order", () => {
     expect(a.self).toBe(self); expect(a.options[0].v).toBe(first); expect(r.u.total).toBe(total);
     for (const L of ["ar", "en", "ur"]) expect(E.askText(a, L).help.length).toBeGreaterThan(30);
   });
+  // the sale is marked and its refund stands below it: 20 orders of 2,190 stay 2,190 whichever of the two answers is given
+  const pair = (id: string | number, st = "استرداد", amount = -500, sale = "مسترد"): Row[] => [[130, "2026-12-25", sale, "عميل 3", 500], [id, "2026-12-27", st, "عميل 3", amount]], twin = "status:الحاله:مسترد";
+  it.each(["130-R", "R-130", "130/1", "130R", 130, "مرتجع 130", "CN-9"])("is not taken off twice when its refund is a row of its own, number %s", id => {
+    for (const v of ["in", "out"]) { const r = open(csv("orders.csv", [H, ...orders, ...pair(id)]), { [twin]: v }), a = r.asked.find(x => x.id === twin); expect(a.self).toBe("twin"); expect(a.options.map((o: any) => o.v)).toEqual(["in", "out"]); expect(r.u.total).toBe(2190); expect(r.asked.some(x => x.kind === "blocks")).toBe(false); }
+  });
+  it("keeps what was not given back, and says in which row the refund is", () => {
+    const r = open(csv("orders.csv", [H, ...orders, ...pair("130-R", "استرداد", -200)]), { [twin]: "in" }); expect(r.u.total).toBe(2490);
+    expect(["ar", "en", "ur"].map(L => E.askText(r.asked.find(x => x.id === twin), L).help).every(t => t.includes("23"))).toBe(true);
+  });
+  it("cancelled with a reversing row is left out together with it", () => {
+    const r = open(csv("orders.csv", [H, ...orders, ...pair("130-R", "ملغي", -500, "ملغي"), [131, "2026-12-28", "ملغي", "عميل 1", 70]]), { "status:الحاله:ملغي": "out" }); expect(r.u.total).toBe(2190);
+  });
+  it("NEGATIVE: a returned order and another customer's refund under the same word are both read, and another line of the order is not its sale", () => {
+    const r = open(csv("orders.csv", [H, ...orders, [130, "2026-12-25", "مسترجع", "عميل 3", 50], ["104-R", "2026-12-26", "مسترجع", "عميل 4", -104]]), { [back]: "each" }); expect(r.u.total).toBe(2190 - 104);
+    const l = open(csv("lines.csv", [["رقم الطلب", "التاريخ", "الحالة", "الصنف", "المبلغ"], ...orders.map((o, i): Row => [o[0], o[1], o[2], i % 2 ? "شاي" : "قهوة", o[4]]), [103, "2026-12-04", "مسترجع", "كيك", 11]]), { [back]: "out" }); expect(l.asked.find(x => x.id === back).self).toBe(true); expect(l.u.total).toBe(2190);
+  });
+  it("asks again next month when the same word stands for another case", () => {
+    const m1 = open(csv("orders.csv", [H, ...orders, [130, "2026-12-25", "مسترد", "عميل 3", 500]]), { [twin]: "out" }), m2 = open(csv("orders.csv", [H, ...orders, ...pair("130-R")]), { [twin]: "in" }, m1.dec); expect(m2.asked.map(x => x.id)).toContain(twin); expect(m2.u.total).toBe(2190);
+    expect(E.older({ status: { [twin]: "minus", "status:x:column": "minus" } }).status).toEqual({ "status:x:column": "minus" });
+  });
   it("NEGATIVE: a credit note in a «document type» column is still subtracted", () => {
     const a = open(csv("docs.csv", [["رقم المستند", "التاريخ", "نوع المستند", "العميل", "المبلغ"], ...orders.map(r => [r[0], r[1], "فاتورة", r[3], r[4]]), [900, "2026-12-25", "مرتجع", "عميل 3", 103]]), { "status:نوع المستند:مرتجع": "minus" });
     expect(a.asked[0].options[0].v).toBe("minus"); expect(a.u.total).toBe(2087);
