@@ -33,6 +33,12 @@ describe("the currency of a quote", () => {
     expect(["920 درهم مغربي", "90 ريال يمني", "C$40", "40 US dollars"].map(t => E.noSign(t).trim())).toEqual(["920", "90", "40", "40"]);
     for (const c of ["MAD", "YER", "IRR", "CAD", "AUD", "SGD", "HKD", "INR", "PKR", "RUP", "CHF", "JPY"]) expect(app.split(` ${c}: '`), c).toHaveLength(4);
   });
+  it("short signs in Latin letters, and a sign that may be somebody's initials", () => {
+    const code = (t: string) => { const c = E.currencyOf(t); return c && [c.cur, c.rate, c.mixed]; };
+    expect(["Price: 45 KD", "50 BD", "Total QR 1,200", "Item 10 92 920 Rs", "Unit Price (RO)", "12.500 RO", "السعر (د.إ)", "سعر الوحدة د.إ"].map(code)).toEqual([["KWD", null, false], ["BHD", 9.9734, false], ["QAR", 1.0302, false], ["RUP", null, false], ["OMR", 9.7529, false], ["OMR", 9.7529, false], ["AED", 1.0211, false], ["AED", 1.0211, false]]);
+    expect(["مندوب المبيعات: ر.ع. عبدالله\nكرسي 10 92 920", "إعداد: د.أ محمد", "RO 7 stage filter 5 200 1000", "QR code scanner 5 200 1000", "D.K-200 lamp 5 20 100", "جامعة ج.م.ع 2026"].map(code)).toEqual([null, null, null, null, null, null]);
+    expect(code("ك. ر.ع 5 حبات")).toEqual(["OMR", 9.7529, true]); expect(["45 KD", "Rs. 500", "BD 50", "12.500 RO"].map(t => E.noSign(t).trim())).toEqual(["45", "500", "50", "12.500"]);
+  });
   it("a sign after the figure stays in its own cell", () => { for (const c of ["د.إ", "$", "AED", "ر.ق"]) { const p = E.proveQuote(E.noSign(`الصنف \t الكمية \t السعر \t الإجمالي\nكرسي \t 10 \t 300 ${c} \t 3,000 ${c}\nالمجموع \t 3,000.00 ${c}`), {}); expect(p.lines.filter(l => l.settled).map(l => l.read!.price), c).toEqual([300]); } });
   it("everything compared goes through the conversion, and a quote with no answer holds the recommendation", () => {
     expect(app).toContain("st.sups.map(inRiyals)"); expect(app).not.toMatch(/E\.compare\(st\.sups/); expect(app).toContain("if (!fxOf(s) && s.items.length) out.push(F('holdFx', nm))");
