@@ -175,8 +175,10 @@ export function HowAndTerms({ flat, listed }: { flat?: string; listed?: ServiceG
  *  the refund, the revisions, the speed, the days, what is not in the price, how it is paid, then what this service does and does not do. */
 export function FlatLimits({ of, honest }: { of: string; honest: readonly string[] }) {
   const { language } = useLanguage();
-  const t = usePageWords(), own = flatWords(of, language), outside = (AI_PAGES[of] ?? OFFER_PAGES[of]).outside;
-  const mine = [undefined, own.rounds, own.speeds ?? t.oneSpeed, own.clock];
+  const t = usePageWords(), kinds = flatsNow(of, useServiceRows()), q = QUICK_WORDS[language], own = flatWords(of, language), outside = (AI_PAGES[of] ?? OFFER_PAGES[of]).outside;
+  // a small fixed service is agreed by sending the order (shared/quickOrder.ts): its terms say the same as its steps and its form, not the longer way of a larger service
+  const pay = !quickOrder(kinds[0]?.id) ? undefined : kinds.every(kind => quickOrder(kind.id)) ? q.payRule : `${q.payRule} ${q.larger}`;
+  const mine = [pay, own.rounds, own.speeds ?? t.oneSpeed, own.clock];
   const rules = t.rules.map(([name, line], index) => [name, mine[index] ?? line]);
   return (
     <div className="sv-limits" data-section="limits" data-honest="">
