@@ -183,3 +183,20 @@ describe("smart compare: two kinds on one card, and what a total says about VAT"
     expect(E.proveQuote(`البيان | الكمية | سعر الوحدة | الإجمالي\nصنف | 10 | 100 | 1000\nثان | 2 | 50 | 100\n${w} | 1100`)).toMatchObject({ total: { basis: "same", inc, ex } });
   });
 });
+
+describe("smart compare: quotes laid out in ways it had not met (31 Dec), proven by their own figures or not at all", () => {
+  const got = (t: string) => { const p = E.proveQuote(t); return { ok: p.settled, l: p.lines.filter(x => x.settled).map(x => [x.read!.name, x.read!.qty, Math.round(x.read!.price * 1e4) / 1e4, x.read!.total]) }; };
+  it("«– 80 pax @ SAR 102.00 ... SAR 8,160.00»", () => { expect(got("Lunch buffet (6 mains) – 80 pax @ SAR 102.00 ... SAR 8,160.00\nWaiters – 4 @ SAR 300.00 ... SAR 1,200.00\nSubtotal SAR 9,360.00")).toEqual({ ok: true, l: [["Lunch buffet (6 mains)", 80, 102, 8160], ["Waiters", 4, 300, 1200]] }); });
+  it("one under the other: Qty, Price, Total", () => { expect(got("Laptop stand\nQty: 15\nPrice: 89.00\nTotal: 1,335.00\nMouse\nQty: 15\nPrice: 55.00\nTotal: 825.00\nGrand Total: 2,160.00")).toEqual({ ok: true, l: [["Laptop stand", 15, 89, 1335], ["Mouse", 15, 55, 825]] }); });
+  it("two figures a line, proven by the printed total in one way only", () => {
+    expect(got("ثلاجة عرض - 1 - 4,800.00\nطاولة ستانلس 180×70 - 3 - 890.00\nالإجمالي قبل الضريبة 7,470.00")).toEqual({ ok: true, l: [["ثلاجة عرض", 1, 4800, 4800], ["طاولة ستانلس 180×70", 3, 890, 2670]] });
+    expect(got("كروت شخصية 1000 كرت 180 ريال\nرول أب عدد 3 السعر 160 للحبة\nالمجموع بدون ضريبة: 660")).toEqual({ ok: true, l: [["كروت شخصية", 1000, 0.18, 180], ["رول أب", 3, 160, 480]] });
+    expect(got("كروت شخصية 1000 كرت 180 ريال\nرول أب عدد 3 السعر 160 للحبة\nالمجموع بدون ضريبة: 700").l).toEqual([]);
+  });
+  it("NEGATIVE: two readings that both reach the total are asked, not chosen", () => { expect(got("قلم 2 حبة 10\nدفتر 2 حبة 10\nالإجمالي 30").l).toEqual([]); });
+  it("a discount of its own on each row, and a pasted CSV", () => { expect(got('م,الصنف,الكمية,الوحدة,السعر,الخصم,الصافي\n1,ورق A4,50,كرتون,95,5%,"4,512.50"\n2,أقلام,20,علبة,18,,360\n,,,,,المجموع,"4,872.50"')).toEqual({ ok: true, l: [["ورق A4", 50, 90.25, 4512.5], ["أقلام", 20, 18, 360]] }); });
+  it("Eastern digits drop no line, a price said first, and an optional row outside the total", () => {
+    const p = E.proveQuote("البلك ٢٠ سم ٣ ريال الحبة العدد ٢٠٠٠"); expect(p.lines[0].kind).toBe("cand"); expect(got("الاسمنت ب ١٦ ريال الكيس تبغى ٢٠٠ كيس = ٣٢٠٠").l).toEqual([["الاسمنت", 200, 16, 3200]]);
+    expect(got("Item | Qty | Price | Total\nPolo | 60 | 38 | 2,280\nLogo (optional) | 60 | 8 | 480\nTotal without optional: 2,280.00")).toEqual({ ok: true, l: [["Polo", 60, 38, 2280]] });
+  });
+});
