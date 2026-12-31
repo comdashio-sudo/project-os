@@ -29,13 +29,19 @@
   var RATE = /نسبه|معدل|بالمئه|بالمايه|rate|percent|pct|شرح|فیصد/, EXVAT = /(قبل|بدون|بلا|غير شامله?|دون|excl?\.?|excluding|before|without|net of|بغیر|علاوه)[^)]*(ضريبه|vat|tax|ٹیکس)/;
   /* money in another currency: [code, how it is written, riyals for one, given only where both are held to the dollar at a fixed rate] */
   var CURS = [
-    ['QAR', /\bqar\b|ريال قطري/, 1.0302], ['OMR', /\bomr\b|ريال عماني/, 9.7529], ['BHD', /\bbhd\b|دينار بحريني/, 9.9734], ['KWD', /\bkwd\b|دينار كويتي/], ['USD', /\busd\b|\$|\bdollars?\b|دولار|ڈالر/, 3.75], ['AED', /\baed\b|\bdhs?\b|درهم|درہم/, 1.0211],
-    ['EUR', /\beur\b|€|\beuros?\b|يورو|یورو/], ['GBP', /\bgbp\b|£|استرليني/], ['CNY', /\b(cny|rmb|yuan)\b|¥|يوان|یوآن/], ['EGP', /\begp\b|جنيه مصري/], ['TRY', /₺|ليره تركيه/], ['INR', /\binr\b|₹|روبيه هندي/], ['PKR', /\bpkr\b|روبيه باكستاني|پاکستانی روپ/],
-    ['JOD', /\bjod\b|دينار اردني/], ['DIN', /دينار|دنانير|\bdinars?\b/], ['PND', /جنيه/], ['LIR', /ليره|ليرات|\bliras?\b/]
+    // another country's money of the same name comes first: a Moroccan dirham is not an Emirati one, and a Yemeni riyal is not a Saudi one
+    ['MAD', /درهم(?:ا)? (?:ال)?مغربي(?:ا|ه)?|دراهم (?:ال)?مغربيه|moroccan dirhams?|\bmad ?(?=\d)|\d *mad\b/], ['YER', /ريال(?:ا|ات)? (?:ال)?يمني(?:ا|ه)?|yemeni ri(?:y)?als?|\byer\b/], ['IRR', /ريال(?:ا|ات)? (?:ال)?ايراني(?:ا|ه)?|تومان|iranian ri(?:y)?als?|\birr\b/],
+    ['CAD', /دولار(?:ا|ات)? (?:ال)?كندي(?:ا|ه)?|canadian dollars?|\bc(?:ad?)?\$|\bcad ?(?=\d)|\d *cad\b/], ['AUD', /دولار(?:ا|ات)? (?:ال)?استرالي(?:ا|ه)?|australian dollars?|\bau?d?\$|\baud\b/], ['SGD', /دولار(?:ا|ات)? (?:ال)?سنغافوري(?:ا|ه)?|singapore dollars?|\bs(?:gd)?\$|\bsgd\b/], ['HKD', /دولار(?:ا|ات)? (?:هونغ|هونج) كونغ|hong ?kong dollars?|\bhkd?\$|\bhkd\b/],
+    ['INR', /روبي(?:ه|ات) (?:ال)?هندي(?:ه)?|بھارتی روپ\S*|indian rupees?|₹|\binr\b/], ['PKR', /روبي(?:ه|ات) (?:ال)?باكستاني(?:ه)?|پاکستانی روپ\S*|pakistani rupees?|\bpkr\b/], ['CHF', /فرنك(?:ا|ات)?|\bchf\b|\bfrancs?\b/], ['JPY', /ين ياباني|\bjpy\b|\byens?\b/],
+    ['QAR', /\bqar\b|ريال(?:ا|ات)? (?:ال)?قطري(?:ا|ه)?|قطری ریال|qatari ri(?:y)?als?/, 1.0302], ['OMR', /\bomr\b|ريال(?:ا|ات)? (?:ال)?عماني(?:ا|ه)?|عمانی ریال|omani ri(?:y)?als?/, 9.7529], ['BHD', /\bbhd\b|دينار(?:ا)? (?:ال)?بحريني(?:ا|ه)?|دنانير (?:ال)?بحرينيه|bahraini dinars?/, 9.9734], ['KWD', /\bkwd\b|دينار(?:ا)? (?:ال)?كويتي(?:ا|ه)?|دنانير (?:ال)?كويتيه|kuwaiti dinars?/], ['USD', /\busd\b|\$|\bdollars?\b|دولار|ڈالر/, 3.75], ['AED', /\baed\b|\bdhs?\b|درهم|دراهم|درہم|\bdirhams?\b/, 1.0211],
+    ['EUR', /\beur\b|€|\beuros?\b|يورو|یورو/], ['GBP', /\bgbp\b|£|استرليني/], ['CNY', /\b(cny|rmb|yuan)\b|¥|يوان|یوآن/], ['EGP', /\begp\b|جنيه(?:ا|ات)? (?:ال)?مصري/], ['TRY', /₺|لير(?:ه|ات) (?:ال)?تركيه/], ['RUP', /روبيه|روبيات|روپ(?:ے|یہ|يه)|\brupees?\b|\brs\. ?(?=\d)/],
+    ['JOD', /\bjod\b|دينار(?:ا)? (?:ال)?اردني|دنانير (?:ال)?اردنيه/], ['DIN', /دينار|دنانير|\bdinars?\b/], ['PND', /جنيه/], ['LIR', /ليره|ليرات|\bliras?\b/]
   ], HOME = /\bsar\b|\bsr\b|ريال|ریال|ر\.? ?س|﷼/;
   /** «920 د.إ», «3,200 ر.ق»: the short signs of the Gulf, Jordan and Egypt put into their codes, so they are seen like any other. */
   var SHORT = [['AED', 'د', '[إا]'], ['JOD', 'د', 'أ'], ['KWD', 'د', 'ك'], ['BHD', 'د', 'ب'], ['QAR', 'ر', 'ق'], ['OMR', 'ر', 'ع'], ['EGP', 'ج', 'م']].map(function (x) { return [new RegExp('(^|[^\\u0621-\\u064a])' + x[1] + '\\s?\\.\\s?' + x[2] + '(?![\\u0621-\\u064a])\\.?', 'g'), '$1 ' + x[0] + ' ']; });
-  function shortSigns(t) { t = String(t || ''); SHORT.forEach(function (x) { t = t.replace(x[0], x[1]); }); return t; }
+  // these five letters also open a person's name («د.م. سامي»), so they are money only right after a figure
+  var AFTER = [['MAD', 'د', 'م'], ['YER', 'ر', 'ي'], ['dinar', 'د', '[تلعج]'], ['lira', 'ل', '[سلت]']].map(function (x) { return [new RegExp('([\\d٠-٩][ \\u00a0]?)' + x[1] + '\\.\\s?' + x[2] + '(?![\\u0621-\\u064a])\\.?', 'g'), '$1 ' + x[0] + ' ']; });
+  function shortSigns(t) { t = String(t || ''); SHORT.concat(AFTER).forEach(function (x) { t = t.replace(x[0], x[1]); }); return t; }
   function curOf(t) { var w = shortSigns(t).toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/[\u064b-\u0652]/g, ''); for (var i = 0; i < CURS.length; i++) if (CURS[i][1].test(w)) return CURS[i]; return HOME.test(w) ? ['SAR', null, 1] : null; }
   /** How many months a heading says its count covers: «last 90 days» is 3, «أسبوعي» about a quarter; null when it says nothing. */
   function spanOf(h) {
