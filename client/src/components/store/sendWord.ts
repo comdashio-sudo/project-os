@@ -8,6 +8,7 @@ const WORDS: Record<string, { ar: string; en: string; ur: string }> = {
   CV_WRITING: { ar: "سيرة", en: "CV", ur: "سی وی" },
   SHOP_SITE: { ar: "موقعي", en: "my site", ur: "میری سائٹ" },
   MONTH_PLAN: { ar: "خطة", en: "plan", ur: "پلان" },
+  INVITATIONS: { ar: "دعوة", en: "invitation", ur: "دعوت" },
   MOTION_VIDEO: { ar: "موشن", en: "motion", ur: "موشن" },
   MADE_FOR_YOU: { ar: "طلب", en: "request", ur: "فرمائش" },
   MENU_DESIGN: { ar: "منيو", en: "menu", ur: "مینو" },

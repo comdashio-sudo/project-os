@@ -149,7 +149,7 @@ describe("the store's automatic sales assistant (owner, 2026-12-26)", () => {
       answerAll(box);
       expect(seen.at(-1)?.className).toBe("sa-step"); // a result opens at its name and price
       tap(box, "faq-pay");
-      expect(seen.at(-1)?.textContent).toContain("تدفع بتحويل بنكي");
+      expect(seen.at(-1)?.textContent).toContain("بيانات التحويل البنكي");
       fireEvent.click(box.querySelector('[data-cta="assistant-again"]')!);
       tap(box, "docs");
       expect(seen.at(-1)?.className).toBe("sa-step"); // the next question again, not the last answer

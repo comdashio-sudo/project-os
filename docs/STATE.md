@@ -7,6 +7,32 @@
 
 > لا تعني نتيجة بناء أخضر أو ظهور واجهة قبولًا نهائيًا. لا توجد حالة `COMPLETE` أو `GO` في هذا الملف؛ يلزم قبل أي حكم قبول نهائي جولات أدوار يدوية كاملة بحسابات حقيقية، بلا SQL مباشر أو لوحة تحكم قاعدة بيانات.
 
+## Store: two price rows (0097), the assistant's first offers, and wording fixes (2026-12-31; release thread) — `WRITTEN`
+
+- 0097 adds two store_prices rows, insert-only: SHOP_SITE_ONE (399 with VAT for the first 10 paid orders, then 599) and MONTH_PLAN_ONE (49 with VAT). Owner's «أضف السعرين» 2026-12-31 07:41Z (cmsg_01RjXmNNVfQcsj5T9q8jk2UgQsttV1pWC9bB5Y6YtCWyw9), answering the question that named the live database and both rows; undo in dashio/payments/0097-undo.sql (payment thread, `feat/store-two-rows-0097`).
+- The store's assistant offers a video, slides and a CV first (sales thread, `fix/assistant-front-services`).
+- «يومان من أيام العمل» everywhere, the month plan's complete-answers line, the real-estate chart drawn from its own sample study, 15 sample workbooks with saved results, and the late-row-in-red line on the repeated-work page (services thread, `fix/automation-red-rows`).
+
+## Store: the Instagram link reads @dashio.sa (2026-12-31; release thread) — `WRITTEN`
+
+- The connected Instagram account (vidIQ, same account id) is now named dashio.sa; every store page linked the old @dashio0o. One constant (`client/src/components/store/contact.ts`) and its test now say @dashio.sa and https://www.instagram.com/dashio.sa. No other place in the code named the old handle.
+## Instant Dashboard off the store (2026-12-31; thirty-products thread) — `WRITTEN`
+
+- The owner's word of 2026-12-31. One setting, `STORE_REMOVED` in `shared/storeCatalog.ts`: the tool is in no list, section, search, sitemap or service card, takes no file, and the build ships none of its files. Its old addresses (`/products/`, `/try/`, `/tools/instant-dashboard…`) lead to `/products` with a 307, on Vercel (`scripts/build-vercel.mjs`), Express (`server/_core/vite.ts`) and in the app.
+- Kept as they were: its code and tests in the repo, its price row, its place in the trial layer. No database change. To bring it back: take its id out of `STORE_REMOVED` and put it back in `STORE_LISTED`.
+- The dashboards we make for the buyer (services) stay on sale; two of their cards lose the «do it yourself» line. The CI journey now checks that the tool is gone.
+
+## Store: three wording fixes the owner approved (2026-12-31; release thread) — `WRITTEN`
+
+- Shop website (399): its later price says it holds the VAT, and its two limits stand apart; the first screen within two business days (`fix/site-limits`).
+- Order and delivery words: one or two revision rounds as each service says, the 49 deck's order terms match its form, and the owner's alert mail says to write «وصل» when the money arrives (`fix/order-to-delivery-words`, `server/storeLeads.ts`).
+- With the contractor bill's live before-and-after below. Owner's yes 2026-12-31 08:37 to the coordinator's question. No price, database or sale change.
+
+## تدقيق فاتورة المقاول: «قبل وبعد» مشهد حي من المثال نفسه (2026-12-31؛ روتين التطوير اليومي) — `WRITTEN`، يصدر مع «ثلاثة تحسينات» بموافقة المالك 2026-12-31
+
+- قسم «قبل وبعد» في `/services/contractor-bill` كان جدولاً بلا عناوين لأربعة بنود من اثني عشر، وصورة لمراجعة لا تربط الأسباب ببنودها. صار مشهداً (`client/src/components/store/ClaimCheck.tsx`): المطالبة 537,956 والصحيح 515,100 والفرق 22,856 في 4 بنود من 12، وشريط يقسم الفرق على البنود الأربعة (7,440 و7,200 و6,760 و1,456)، وجدول بعناوين لكل البنود الاثني عشر، ولكل بند فيه فرق: الحساب كما طُلب، والسبب بأرقامه، والحساب الصحيح، وما يُطلب من المقاول. باللغات الثلاث، والحركة مرة واحدة ولا تعمل مع تقليل الحركة.
+- الأرقام من `shared/storeClaimSample.ts` بمعادلات ملف Excel نفسه، و`shared/storeClaimSample.test.ts` يقرأ ملفي العينة (عربي وإنجليزي) ويفشل إن ابتعد رقم. لم يُغيَّر السعر ولا النطاق ولا نص الصفحة الآخر.
+
 ## Smart Compare currency and Profit Lens returns (2026-12-31; thirty-products thread) — `WRITTEN`
 
 - Smart Compare turns a quote in another currency into riyals, or asks about it, before it compares (`client/public/tools/smart-compare/engine.js`, `shared/smartCompareCurrency.test.ts`).
@@ -30,6 +56,7 @@
 - Every CV order (49) also gets, free, the Arabic guide to the careers pages of 100 Riyadh employers, sent with the finished CV (`gift` in ServiceCv.tsx, `gets` in quickOrder.ts). The file is not in the repo. It promises no job. Three ads at 249 are on offer beside the 79, because 79 is one per shop.
 - `/services/shop-website` (SHOP_SITE, 2026-12-31): a one-page website, 399 for the first 10 paid orders, then 599. No row in `store_prices` yet (the owner's own yes): the page takes requests, an order can't be confirmed in the admin until the row `SHOP_SITE_ONE` is live. `SITE_PREVIEW_OPEN` (flatOpen.ts) goes to false after five requests. Samples: `client/public/store/samples/site/`.
 - `/services/month-plan` (MONTH_PLAN, 2026-12-31; branch `feat/month-plan`, waits for the owner's yes to its price): a TikTok plan of 12 posts written for one shop, 49 with the VAT, 2 working days, no launch price. Its row `MONTH_PLAN_ONE` (4261 before the VAT) is not in `store_prices` yet. Samples: `client/public/store/samples/plan/`.
+- `/services/invitations` (INVITATIONS, 2026-12-31): a video invitation of 15 to 18 seconds with its picture, 49 with the VAT, 2 working days, two revision rounds, no launch price. Its row `INVITATION_ONE` (4261 before the VAT) is not in `store_prices` yet and waits for the owner's yes. Samples: `client/public/store/samples/invite/`.
 - `/services/motion-video` (MOTION_VIDEO, 2026-12-31) sells the row `VIDEO_MINUTE` (99, then 199), and «اطلب ما تحتاجه» (`/services/made-for-you`) offers the same row beside the deck (`also` in storeServices.ts). No price row changed.
 - `/free/cv` names our CV at 49 once under its title and once after the download, only while the build opens the service (`data-cv-service`).
 - The ad's 79 is for a buyer's first video: `oneEach` in `shared/launchOffers.ts`, checked in `createServiceOrder` inside the price row's lock. No database change.
@@ -86,6 +113,7 @@
 - التحقق: `ServiceOrderForm.mail.test.tsx` (3 لغات) و`StorePolicies.test.tsx`، واختبارا الترتيب.
 
 ## جدول تقييمات السيرة المجانية (وافق المالك 2026-12-28 «نعم، أضف الجدول») — `WRITTEN`
+- **الترحيلة `0097_store_site_and_month_plan.sql`:** صفا سعرين بموافقة المالك («أضف السعرين»، 2026-12-31): موقع من صفحة واحدة لمحلك 399 لأول 10 طلبات مدفوعة ثم 599، وخطة شهر لتيك توك محلك (12 منشوراً) 49 سعراً ثابتاً، كلاهما شامل الضريبة. لا يتغير صف قائم، وصفحتاهما تفتحان من قوائم المتجر.
 - **الترحيلة `0096_store_three_ai_rows.sql`:** ثلاثة صفوف أسعار لخدمات ذكاء اصطناعي بموافقة المالك («نعم، أضف الثلاثة»، 2026-12-30): وكيل ردود المحل 199 لأول 10 طلبات مدفوعة ثم 349، وعرض PowerPoint من ملفات العميل 344، وإصلاح موقع العميل ليقرأه الذكاء صحيحاً 199 لأول 10 ثم 349، كلها شاملة الضريبة. لا يتغير صف قائم، وصفحاتها تفتح من قوائم المتجر.
 - **الترحيلة `0095_store_six_more_rows.sql`:** عمود `launch_only` في `store_prices` (خدمة تُباع بسعر الإطلاق وحده وتُغلق بعد أماكنها المدفوعة) وستة صفوف: فيديو حتى دقيقة 99 ثم 199، عرض 5 إلى 7 شرائح 49 ثم 79، منيو 99، بروشور 149، ثلاثة منشورات 79، فيديو فخم 9 لأول 20 ثم يُغلق (موافقة المالك «نعم، أضف الستة»).
 - **الترحيلة `0094_store_launch_offers.sql`:** عروض الإطلاق الخمسة التي وافق عليها المالك («نعم اضف العروض»، 2026-12-30): عمودان في `store_prices` (`launch_total_halalas` المبلغ شامل الضريبة، `launch_seats` عدد الطلبات المدفوعة) وعمود `launch` في `store_service_orders`. الطلب بالسرعة العادية يأخذ سعر الإطلاق ما دامت الطلبات المدفوعة به أقل من العدد، والمسترد يعيد مقعده، ثم يعود سعر الصف نفسه وحده. لا يتغير أي مبلغ قائم. إعلان مخصص 79 ثم 99، ثلاث صور لمنتج 39 ثم 79، فواتير إلى إكسل حتى 30 سطراً 49 ثم 99، تحليل ملف المبيعات 199 ثم 481.85، تدقيق فاتورة مقاول حتى 30 بنداً 149 ثم 299. `storefront` يعيد `launch` لكل صنف. وفيها أيضاً صف الملف التعريفي للشركات 344 شاملة الضريبة بلا سعر إطلاق (موافقة المالك 2026-12-28)، وصفحته تفتح من `FLAT_OPEN` لا من هنا. وصف السيرة بلغة واحدة 49 شاملة الضريبة سعراً ثابتاً (موافقة المالك 2026-12-30). وصفوف باقات «محتوى شهر لمحلك» الثلاث 319 و799 و1,179 شاملة الضريبة، تُدفع كل شهر بطلب جديد بلا تجديد تلقائي (موافقة المالك 2026-12-30). الأربعة الأخرى والسيرة بلغتين وLinkedIn بلا صفوف.

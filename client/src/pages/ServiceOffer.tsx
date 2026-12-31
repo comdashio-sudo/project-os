@@ -5,6 +5,7 @@ import { FLAT_PAGES } from "@shared/storeServices";
 import React from "react";
 import { Link, useLocation } from "wouter";
 import { FlatPage, type FlatPageWords } from "./ServiceFlat";
+import { ClaimCheck } from "@/components/store/ClaimCheck";
 
 // The small services of the launch, one page each (owner, 2026-12-28 «أوافق على اعتماد الأسعار التسعة»; shared/storeServices.ts OFFER_SERVICES): invoices in one table up to 30
 // rows, one sales file answered on a page, and a contractor's bill of up to 30 items checked. Each shows one made-up example, what was sent beside what came back; every
@@ -67,7 +68,7 @@ export default function ServiceOffer() {
     <FlatPage of={of} words={t} picture={picture}>
       <h2 className="sl-h2">{t.sample}</h2>
       <p className="sl-h2-line">{t.made}</p>
-      <div className="fl-ad fl-pair" data-sample={of}>
+      {id === "SMALL_CLAIM" ? <><p className="cc-lead">{t.after}</p><ClaimCheck open={t.open} href={picture.href} /></> : <div className="fl-ad fl-pair" data-sample={of}>
         <div className="fl-ad-pair">
           <div><h3>{t.sent}</h3><div className="fl-ad-sent"><p>{t.before}</p>
             {id === "SMALL_TABLE" ? <div className="fl-pair-papers">{[1, 8].map(n => <img key={n} src={`/store/samples/documents-scan-${n}.webp`} alt="" width={900} height={994} loading="lazy" decoding="async" />)}</div>
@@ -79,7 +80,7 @@ export default function ServiceOffer() {
             {id === "SMALL_TABLE" ? <Link href={picture.href} data-cta="open-sample">{t.open}</Link> : <a href={picture.href} target="_blank" rel="noopener" data-cta="open-sample">{t.open}</a>}
           </div>
         </div>
-      </div>
+      </div>}
     </FlatPage>
   );
 }

@@ -18,7 +18,7 @@ import { TRPCError } from "@trpc/server";
 import { getDb, isUniqueViolation } from "./_core/database";
 import { createRateLimiter } from "./_core/auth/rateLimiter";
 import { openSecret, sealSecret } from "./integrations/secretBox";
-import { DASHIO_TOOLS, OWN_FILE_CLOSED_PERIODS, ownFileOpen } from "@shared/storeCatalog";
+import { DASHIO_TOOLS, OWN_FILE_CLOSED_PERIODS, ownFileOpen, STORE_REMOVED } from "@shared/storeCatalog";
 import { effectiveEnd, type ClosedPeriod } from "@shared/ownFilePause";
 
 export const ACCESS_LENGTH_UNITS = ["day", "month"] as const;
@@ -114,7 +114,7 @@ export type AccessCodeInput = { product: string; lengthCount: number; lengthUnit
 export async function createAccessCode(actorUserId: number, input: AccessCodeInput, clock: Clock = serverClock) {
   const db = await database();
   await assertAdmin(db, actorUserId);
-  if (!DASHIO_TOOLS.some(tool => tool.id === input.product)) throw refuse("BAD_REQUEST", "PROJECT_OS_ACCESS_CODE_PRODUCT");
+  if (!DASHIO_TOOLS.some(tool => tool.id === input.product) || STORE_REMOVED.includes(input.product)) throw refuse("BAD_REQUEST", "PROJECT_OS_ACCESS_CODE_PRODUCT");
   if (!Number.isInteger(input.lengthCount) || input.lengthCount < 1 || input.lengthCount > ACCESS_LENGTH_MAX[input.lengthUnit]) throw refuse("BAD_REQUEST", "PROJECT_OS_ACCESS_CODE_LENGTH");
   if (!Number.isInteger(input.maxPeople) || input.maxPeople < 1 || input.maxPeople > ACCESS_PEOPLE_MAX) throw refuse("BAD_REQUEST", "PROJECT_OS_ACCESS_CODE_PEOPLE");
   const now = clock().getTime(), until = new Date(input.usableUntil);
@@ -149,7 +149,7 @@ export async function accessCodesOverview(actorUserId: number, clock: Clock = se
   const stateOf = (code: CodeRow, used: number): AccessCodeState => !code.active ? "stopped" : used >= Number(code.max_people) ? "full" : new Date(code.usable_until).getTime() <= now ? "expired" : ownFileOpen(code.product_code) ? "ready" : "tool_closed";
   return {
     allowed: true as const,
-    tools: DASHIO_TOOLS.map(tool => ({ id: tool.id, name: tool.name, open: ownFileOpen(tool.id) })),
+    tools: DASHIO_TOOLS.filter(tool => !STORE_REMOVED.includes(tool.id)).map(tool => ({ id: tool.id, name: tool.name, open: ownFileOpen(tool.id) })),
     codes: codes.map(code => { const used = people(code.id); return { id: code.id, product: code.product_code, lengthCount: Number(code.length_count), lengthUnit: code.length_unit, maxPeople: Number(code.max_people), usableUntil: new Date(code.usable_until).toISOString(),
       note: code.note, active: code.active, createdAt: new Date(code.created_at).toISOString(), state: stateOf(code, used.length), people: used }; }),
   };

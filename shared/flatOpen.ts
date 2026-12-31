@@ -9,13 +9,14 @@
 // 2026-12-28 («أوافق على اعتماد الأسعار التسعة»): the small services of the launch (OFFER_SERVICES): the 30-row table, the sales analysis and the 30-item claim check. The two
 // ready files (SALES_FILE, REPORT_FILE) open here once they have opened in real Excel.
 // 2026-12-31: SHOP_SITE, a one-page website at 399 then 599, after both samples passed quality (coordinator). The page takes requests before its price row is live.
+// 2026-12-31: INVITATIONS, a video invitation with its picture at 49, after both samples passed and the owner liked the graduation one («أعجبتني، جهّزها للبيع»). Requests come in before its price row is live.
 // 2026-12-31: MOTION_VIDEO takes the video of up to a minute from MADE_FOR_YOU, which keeps the small deck: same price rows, one page each (coordinator).
 // 2026-12-30: MADE_FOR_YOU, a video of up to a minute and a presentation of 5 to 7 slides to the buyer's own request (owner: «نزل وانشر اعلان ليصلنا عمل»).
 // The same day: the CV in one language at 49 for everyone, after its last hidden check passed (owner: «خليها ٤٩ ... اجعلها بهذا سعر فقط»). Its price row goes live with this list.
 // The same day: a month of content for one shop at 319, 799 and 1,179 (owner: «نعم، أضف الباقات»), after its still designs passed quality. Its three rows go live with this list.
 // The same evening, each after quality's hidden checks: the agent that writes a shop's replies with its own prices (AI_REPLIES, 199), the deck from the buyer's own files
 // (PRESENTATIONS, 344) and the website put right for AI and customers (AI_VISIBILITY, 199). Their price rows go live with this list.
-export const FLAT_OPEN: readonly string[] = ["AI_ADS", "COMPANY_PROFILES", "PRODUCT_PICTURES", "AI_SUPPORT", "AI_APPS", "SMALL_TABLE", "SALES_ANSWER", "SMALL_CLAIM", "SHOP_SITE", "MONTH_PLAN", "MOTION_VIDEO", "MADE_FOR_YOU", "MENU_DESIGN", "CV_WRITING", "MONTHLY_CONTENT", "AI_REPLIES", "PRESENTATIONS", "AI_VISIBILITY"];
+export const FLAT_OPEN: readonly string[] = ["AI_ADS", "COMPANY_PROFILES", "PRODUCT_PICTURES", "AI_SUPPORT", "AI_APPS", "SMALL_TABLE", "SALES_ANSWER", "SMALL_CLAIM", "SHOP_SITE", "MONTH_PLAN", "MOTION_VIDEO", "MADE_FOR_YOU", "INVITATIONS", "MENU_DESIGN", "CV_WRITING", "MONTHLY_CONTENT", "AI_REPLIES", "PRESENTATIONS", "AI_VISIBILITY"];
 /** Priced but held back inside an open service: the ad on a ready design, until one design can be refilled from a single photo and has been timed; the CV in two languages, until its price is written again (2026-12-30). */
 /** Since 2026-12-30 also the brochure and the three posts, until their samples pass quality (the menu passed that evening and has a page of its own, MENU_DESIGN), and the 9 SAR video, until its row and its limit of 20 paid orders are live. */
 export const FLAT_HELD: readonly string[] = ["AD_TEMPLATE", "CV_TWO_LANGUAGES", "BROCHURE_THREE_FOLD", "POSTS_THREE", "VIDEO_LUXURY"];

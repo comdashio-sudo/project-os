@@ -89,7 +89,7 @@ export function buildLeadEmail(lead: { name: string; phone?: string | null; emai
     service ? `السعر المعتمد: ${riyals(price)} قبل الضريبة، و${riyals(price + Math.round((price * 15) / 100))} شامل الضريبة، والمدة ${workingDays(speedDays(service, speed), "ar")} من الدفع واكتمال الملفات` : "",
     service && underCheck(service.id) ? "الخدمة في الفحص الأخير: اكتب له هل نبدأ ومتى قبل أي اتفاق، ولا تطلب دفعاً قبل حكم الجودة." : "",
     flat ? `السعر المعتمد: ${riyals(totalNow(flat, rows as readonly LaunchRow[]))} شامل الضريبة، ${flat.batches ? "و" : "والمدة "}${flatDays(flat, "ar")} من وصول الدفع وإجاباته كاملة. لا يوجد خيار مستعجل.` : "",
-    flat && together.length === 1 && quickOrder(flat.id) ? "نطاق ثابت: وافق على النطاق والسعر حين أرسل الطلب، ووصله التأكيد إن ترك بريداً. الخطوة التالية: ثبّت طلبه في لوحة المتجر، وأرسل له بيانات التحويل خلال يوم عمل واحد." : "",
+    flat && together.length === 1 && quickOrder(flat.id) ? "نطاق ثابت: وافق على النطاق والسعر حين أرسل الطلب، ووصله التأكيد إن ترك بريداً. الخطوة التالية: أرسل له بيانات التحويل خلال يوم عمل واحد، واكتب «وصل» حين يصل المبلغ. والباقي علينا: أسئلته والمسودة والتعديل والتسليم." : "",
     ...together.slice(1).map(item => `ومعها: ${item.name.ar} (${item.id})، ${riyals(totalNow(item, rows as readonly LaunchRow[]))} شامل الضريبة، ${flatDays(item, "ar")}`),
     together.length > 1 ? `المجموع: ${riyals(sumNow(together, rows as readonly LaunchRow[]))} شامل الضريبة، بلا خصم` : "",
     ai?.state === "soon" ? "الخدمة قيد التطوير: يريد أن نخبره حين تُفتح، ولم يطلب عملاً." : ai ? `السرعة: ${SPEED_LABEL[speed]}. السعر بعرض مكتوب بعد فهم النطاق، ولا سعر معتمد لها.` : "",

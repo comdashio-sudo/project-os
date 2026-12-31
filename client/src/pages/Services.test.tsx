@@ -63,8 +63,8 @@ describe("the AI group's list (critic's lowest page score, 26 Dec 2026)", () => 
     state.group = "ai";
     const { container } = render(<Services />);
     const parts = Array.from(container.querySelectorAll("[data-stage]"));
-    expect(parts.map(part => [part.getAttribute("data-stage"), part.querySelectorAll("[data-service-item]").length])).toEqual([["open", 3], ["quote", 3], ["soon", 14]]);
-    expect(container.querySelector(".sv-hero-count")?.textContent).toContain("3 متاحة، 3 بعرض سعر، 14 قيد التطوير");
+    expect(parts.map(part => [part.getAttribute("data-stage"), part.querySelectorAll("[data-service-item]").length])).toEqual([["open", 3], ["quote", 3], ["soon", 15]]);
+    expect(container.querySelector(".sv-hero-count")?.textContent).toContain("3 متاحة، 3 بعرض سعر، 15 قيد التطوير");
     for (const link of Array.from(container.querySelectorAll(".sv-by a"))) expect(link.textContent).toMatch(link.getAttribute("data-service") === "POWER_BI_ONE_PAGE" ? /في الفحص الأخير$/ : /شامل الضريبة.*قبلها/);
   });
   it("the automation group shows the monthly match as a made-up example of one workflow, at its price, and one press orders it (coordinator, 2026-12-26)", () => {
@@ -176,12 +176,13 @@ describe("a group's page", () => {
       if (group.id === "dashboards") expect(container.querySelector("[data-service-item]")?.getAttribute("data-service-item")).toBe("EXCEL_DASHBOARD");
       for (const box of Array.from(container.querySelectorAll<HTMLElement>("[data-ways]"))) {
         const way = SERVICE_WAYS[box.getAttribute("data-ways")!];
-        expect(box.querySelectorAll("li")).toHaveLength(way.auto ? 3 : 2);
+        expect(box.querySelectorAll("li")).toHaveLength(1 + (way.tool ? 1 : 0) + (way.auto ? 1 : 0));
+        if (way.auto) expect(box.querySelector('[data-cta="way-auto"]')?.getAttribute("href")).toBe("/services/automation#small-automation");
+        if (!way.tool) { expect(box.querySelector('[data-way="self"]')).toBeNull(); continue; } // its tool was taken off the store (STORE_REMOVED)
         expect(box.querySelector('[data-cta="way-tool"]')?.getAttribute("href")).toBe(wayTool(way.tool).path);
         const tool = wayTool(way.tool), self = box.querySelector('[data-way="self"]')?.textContent;
         if (tool.xml && language === "en") { expect(self).toContain("XML"); expect(self).toContain("does not read scanned paper"); }
         else if (!tool.own && language === "en") expect(self).toContain("ready example");
-        if (way.auto) expect(box.querySelector('[data-cta="way-auto"]')?.getAttribute("href")).toBe("/services/automation#small-automation");
       }
       cleanup();
     }

@@ -44,6 +44,14 @@ export const tasleemUrl = (path: string, language: CatalogLanguage) => `${TASLEE
 /** A tool's page slug: ZERO_DATA_ENTRY → zero-data-entry. */
 export const toolSlug = (id: string) => id.toLowerCase().replace(/_/g, "-");
 
+/** Taken off the store by the owner («احذف هذه الاداة», 2026-12-31, of the Instant Dashboard): no card, page, search word, sitemap line or try-out, and its
+ *  old addresses lead to the products (REMOVED_PATHS). Its files, its price row and its place in the trial layer (DASHIO_TOOLS, TOOL_SKU) stay as they are,
+ *  so putting it back is taking its id out of this list and back into STORE_LISTED. */
+export const STORE_REMOVED: readonly string[] = ["INSTANT_DASHBOARD"];
+export const storeRemoved = (id: string) => STORE_REMOVED.includes(id);
+/** Every address a removed tool had: its page, its sign-up and its own files (scripts/build-vercel.mjs, server/_core/vite.ts). */
+export const REMOVED_PATHS: readonly string[] = STORE_REMOVED.flatMap(id => [`^/(?:products|try)/${toolSlug(id)}/?$`, `^/tools/${toolSlug(id)}(?:/.*)?$`]);
+
 const tool = (id: string, tasks: StoreTask[], name: Record<CatalogLanguage, string>, benefit: Record<CatalogLanguage, string>, status: StoreItem["status"], screenPath?: string, examplePath?: string): StoreItem =>
   ({ ...(examplePath ? { examplePath } : {}), id, platform: "DASHIO", kind: "tool", tasks, name, benefit, status, trial: "thirty_minutes", pagePath: () => `/products/${toolSlug(id)}`, screenPath });
 
@@ -84,7 +92,7 @@ const lateUrdu = (words: { ar: string; en: string }): Record<CatalogLanguage, st
  *  price and no sale. Kept apart from DASHIO_TOOLS, which is exactly the list the trial layer knows (server/productTrials.ts TOOL_CODES). */
 export const DASHIO_TRYOUTS: readonly StoreItem[] = TRYOUTS.map(({ id, name, outcome }) =>
   ({ ...tool(id, ["management"], lateUrdu(name), lateUrdu(outcome), "ready"), trial: "in_browser" as const, staticPath: `/tools/${toolSlug(id)}/index.html` }));
-const BROWSER_TOOLS = () => [...DASHIO_TOOLS, ...DASHIO_TRYOUTS];
+const BROWSER_TOOLS = () => [...DASHIO_TOOLS, ...DASHIO_TRYOUTS].filter(item => !storeRemoved(item.id));
 
 /** Where a ready solution opens (a full navigation to its static page), or null for a tool that runs behind the server trial. A server tool closed to the
  *  buyer's own data opens its ready example instead, where it has one; once it is opened again «try it» goes back to its own screen. */
@@ -127,7 +135,7 @@ export const TASLEEM_PRODUCTS: readonly StoreItem[] = [
     { ar: "يكشف الأعمال غير المفوترة والتكرار وفروق الكميات والأسعار قبل الاعتماد. قيد الاختبار ولا يُباع بعد.", en: "Finds unbilled work, duplicates and quantity or rate differences before approval. Under test, and not on sale yet.", ur: "غیر بل شدہ کام، تکرار اور فرق منظوری سے پہلے۔ ابھی زائرین کے لیے نہیں کھلا: تسلیم سے مانگیں۔" }, "preparing"),
 ];
 
-export const STORE_ITEMS: readonly StoreItem[] = [...DASHIO_TOOLS, ...DASHIO_TRYOUTS, ...DASHIO_PACKAGES, ...TASLEEM_PRODUCTS];
+export const STORE_ITEMS: readonly StoreItem[] = [...DASHIO_TOOLS.filter(item => !storeRemoved(item.id)), ...DASHIO_TRYOUTS, ...DASHIO_PACKAGES, ...TASLEEM_PRODUCTS];
 
 /** A tool's code from its page slug (zero-data-entry → ZERO_DATA_ENTRY), or null. */
 export const toolFromSlug = (slug: string | undefined) => BROWSER_TOOLS().find(item => item.id === (slug ?? "").toUpperCase().replace(/-/g, "_")) ?? null;
@@ -153,7 +161,7 @@ export const SALE_NAMES: Readonly<Record<string, { ar: string; en: string }>> = 
 export const OWN_FILE_CLOSED: readonly string[] = [
   // the store's first page (dashio/quality/beat-ai.md, section 6)
   // Profit Lens is open to typed figures: its frozen version 2026-12-24a passed 50 hidden cases with no wrong figure (coordinator, 2026-12-25); it is not sold yet (SALE_HELD)
-  // Instant Dashboard is open to the visitor's own sales file: its frozen version 7.9 (07829bf2) passed 278 files and six months in a row with no wrong total (coordinator, 2026-12-25); it is not sold yet (SALE_HELD)
+  // Instant Dashboard was open to the visitor's own sales file until the owner took it off the store (2026-12-31, STORE_REMOVED): its frozen version 7.9 (07829bf2) passed 278 files and six months in a row with no wrong total (coordinator, 2026-12-25); it is not sold yet (SALE_HELD)
   "ZERO_DATA_ENTRY", "QUOTE_BUILDER",
   // every other tool that computes numbers from what the buyer types or uploads
   // Menu Profit is open to typed figures and pasted sales lists: v7 (2026-12-25l, 953790e7) passed quality and beat the strong AI on the café month
@@ -164,6 +172,8 @@ export const OWN_FILE_CLOSED: readonly string[] = [
   // (quality, 2026-12-27; coordinator, 2026-12-27). It is a free try, not sold (SALE_HELD)
   "REPORT_FACTORY", "CASHFLOW_SIMULATOR", "INVEST", "AUTOPILOT",
   // COLLECTIONS left this list on 2026-12-25: its new reader passed the quality thread's hidden files; it is tried for a week and not sold yet (storeHeldTrial.ts)
+  // taken off the store: closed on every route, the server's too
+  ...STORE_REMOVED,
   // the newer try-outs: closed from their first day, each opened by its own quality card
   ...TRYOUTS.filter(item => !item.open).map(item => item.id),
 ];
@@ -218,7 +228,7 @@ export const OWN_FILE_CLOSED_PERIODS: Readonly<Record<string, readonly ClosedPer
   ZERO_DATA_ENTRY: [{ from: CLOSED_BY_972 }],
   PROFIT_LENS: [{ from: CLOSED_BY_972, to: "2026-12-25T16:00:00Z" }], // `to`: the release that opens it to typed figures (#999), with #994
   QUOTE_BUILDER: [{ from: CLOSED_BY_972 }],
-  INSTANT_DASHBOARD: [{ from: CLOSED_BY_972, to: "2026-12-26T03:00:00Z" }], // `to`: the release that opens it to the visitor's own file (coordinator, 2026-12-25), taken late so nobody loses an hour
+  INSTANT_DASHBOARD: [{ from: CLOSED_BY_972, to: "2026-12-26T03:00:00Z" }, { from: "2026-12-31T07:21:38Z" }], // `to`: the release that opens it to the visitor's own file (coordinator, 2026-12-25), taken late so nobody loses an hour; then the owner's word to take it off
   MENU_PROFIT: [{ from: CLOSED_BY_972, to: "2026-12-25T18:30:00Z" }], // `to`: about an hour after #1003 merges (coordinator, 2026-12-25), taken late so nobody loses an hour
   SHOP_STOCK: [{ from: CLOSED_BY_972, to: "2026-12-28T15:30:00Z" }], // `to`: about an hour after the release of 2026-12-28 goes live (coordinator, 2026-12-27), taken late so nobody loses an hour
   REPORT_FACTORY: [{ from: CLOSED_BY_972 }],
@@ -241,7 +251,7 @@ export const OWN_FILE_CLOSED_LINE: Readonly<Record<"ar" | "en" | "ur", string>> 
  *  selling: what is in OWN_FILE_CLOSED has no price button and no payment until its quality card passes. A product of the list joins here with its built
  *  try-out; an offer not listed keeps its page for a direct link, said to be in testing. */
 export const STORE_LISTED: readonly string[] = [
-  "ZERO_DATA_ENTRY", "INSTANT_DASHBOARD", "SMART_COMPARE", "REPORT_FACTORY", // 1 business and management tools
+  "ZERO_DATA_ENTRY", "SMART_COMPARE", "REPORT_FACTORY", // 1 business and management tools
   "PROFIT_LENS", "MENU_PROFIT", "SHOP_STOCK", "QUOTE_BUILDER", // 2 trade and business owners
   "COLLECTIONS", // 2 as well: a product of the store before the list; its new try-out reads a sheet and asks before any figure shows (2026-12-25)
   ...TRYOUTS.map(item => item.id), // 3 to 5, as each one's try-out is finished
