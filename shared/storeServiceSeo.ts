@@ -76,8 +76,8 @@ export const SERVICE_PAGE_SEO: Readonly<Record<string, SeoEntry>> = {
     { ar: "12 منشوراً مكتوبة لمحلك: ماذا تصوّر بجوالك، وماذا تكتب، ومتى تنشر. 49 ريالاً شامل الضريبة. شاهد خطة مغسلة وخطة مقهى كاملتين.", en: "12 posts written for your shop: what to film on your phone, what to write and when to post. 49 SAR with VAT. See two complete plans.", ur: "آپ کی دکان کے لیے لکھی 12 پوسٹس: موبائل سے کیا فلمائیں، کیا لکھیں اور کب پوسٹ کریں۔ 49 ریال ٹیکس سمیت۔ دو مکمل پلان دیکھیں۔" },
   ),
   "/services/invitations": e(
-    { ar: "دعوة إلكترونية فيديو للزواج والتخرّج | DASHIO", en: "Arabic video invitation for weddings and graduations | DASHIO", ur: "شادی اور گریجویشن کی عربی ویڈیو دعوت | DASHIO" },
-    { ar: "دعوة فيديو من 15 إلى 18 ثانية وصورة مطابقة، بالأسماء والتاريخ الهجري والميلادي، بصوت أو بموسيقى. 49 ريالاً شامل الضريبة. شاهد نموذجين.", en: "A video invitation of 15 to 18 seconds and a matching picture, with the names and both dates, with a voice or music. 49 SAR with VAT. Watch two samples.", ur: "15 سے 18 سیکنڈ کی ویڈیو دعوت اور ملتی تصویر، ناموں اور دونوں تاریخوں کے ساتھ، آواز یا موسیقی میں۔ 49 ریال ٹیکس سمیت۔ دو نمونے دیکھیں۔" },
+    { ar: "دعوات وبروشورات وإعلانات قصيرة، 39 ريالاً | DASHIO", en: "Invitations, brochures and short ads, 39 SAR | DASHIO", ur: "دعوتیں، بروشر اور مختصر اشتہار، 39 ریال | DASHIO" },
+    { ar: "دعوة زواج أو تخرّج أو افتتاح، أو بروشور من صفحة، أو إعلان: تصميم متحرك حتى 18 ثانية وصورة مطابقة. 39 ريالاً شامل الضريبة. شاهد نموذجين.", en: "A wedding, graduation or opening invitation, a one-page brochure or an ad: a moving design of up to 18 seconds and a picture. 39 SAR with VAT.", ur: "شادی، گریجویشن یا افتتاح کی دعوت، ایک صفحے کا بروشر یا اشتہار: 18 سیکنڈ تک کا متحرک ڈیزائن اور تصویر۔ 39 ریال ٹیکس سمیت۔" },
   ),
   "/services/motion-video": e(
     { ar: "تصميم فيديو موشن جرافيك يشرح خدمتك | DASHIO", en: "Motion graphics video that explains your service | DASHIO", ur: "آپ کی سروس سمجھانے والی موشن ویڈیو | DASHIO" },
