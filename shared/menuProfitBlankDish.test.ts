@@ -26,6 +26,10 @@ describe("menu profit: a dish named once in the sheet", () => {
     expect(t.dishes).toBeNull();
     expect(t.problems).toEqual([{ type: "noDish", row: 2 }]);
   });
+  it("a row with no dish under a total is asked about, by its number in the sheet, not given to the dish above", () => {
+    const t = E.parseTable([HEAD, `برجر\t29\t900\t3.4\t${MEAT}`, "المجموع\t29\t900\t\t\t\t\t\t\t\t", `\t\t\t\t${BUN}`].join("\n")); expect(t.dishes).toBeNull(); expect(t.problems).toEqual([{ type: "noDish", row: 4 }]);
+    const u = E.parseTable([HEAD, `برجر\t29\t900\t3.4\t${MEAT}`, "المجموع\t29\t900\t\t\t\t\t\t\t\t", `بيتزا\t35\t300\t2\t${CHEESE}`, `\t\t\t\t${BUN}`].join("\n")); expect(u.problems).toEqual([]); expect(u.filled).toEqual([{ dish: "بيتزا", rows: [5] }]);
+  });
   it("the page shows the filled rows above the check, before the import button works", () => {
     const html = readFileSync("client/public/tools/menu-profit/index.html", "utf8");
     expect(html.indexOf('id="impFill"')).toBeGreaterThan(0);

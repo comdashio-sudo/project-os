@@ -25,7 +25,7 @@ export const STORE_CATEGORIES: readonly { id: StoreCategory; title: W; items: re
   },
   {
     id: "code", title: { ar: "البرمجة والتطبيقات", en: "Code and apps", ur: "پروگرامنگ اور ایپس" },
-    items: ["APPSHEET_APP", "AI_APPS", "AI_APP_REPAIR", "AI_SITE_TEST"],
+    items: ["SHOP_SITE", "APPSHEET_APP", "AI_APPS", "AI_APP_REPAIR", "AI_SITE_TEST"],
     words: ["برمجة", "تطبيق", "تطبيقات", "موقع", "مواقع", "كود", "خطأ برمجي", "اصلاح تطبيق", "app", "apps", "website", "site", "code", "bug", "fix", "appsheet", "ایپ", "ویب سائٹ", "کوڈ"],
   },
   {
@@ -36,7 +36,7 @@ export const STORE_CATEGORIES: readonly { id: StoreCategory; title: W; items: re
   },
   {
     id: "design", title: { ar: "التصميم والمحتوى", en: "Design and content", ur: "ڈیزائن اور مواد" },
-    items: ["MONTHLY_CONTENT", "AI_ADS", "MADE_FOR_YOU", "MENU_DESIGN", "PRESENTATIONS", "PRODUCT_PICTURES", "VIEWER_3D"],
+    items: ["MONTHLY_CONTENT", "AI_ADS", "MOTION_VIDEO", "MADE_FOR_YOU", "MENU_DESIGN", "PRESENTATIONS", "PRODUCT_PICTURES", "VIEWER_3D"],
     words: ["تصميم", "بوربوينت", "باوربوينت", "powerpoint", "شرائح", "صور منتجات", "پاورپوائنٹ", "محتوى", "فيديو", "إعلان", "اعلان", "ثلاثي الأبعاد", "3d", "design", "content", "video", "ad", "ads", "ڈیزائن", "ویڈیو", "اشتہار"],
   },
   {

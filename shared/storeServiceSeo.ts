@@ -7,8 +7,8 @@ import type { SeoEntry } from "./storeSeo";
 const e = (title: SeoEntry["title"], description: SeoEntry["description"]): SeoEntry => ({ title, description });
 export const SERVICE_PAGE_SEO: Readonly<Record<string, SeoEntry>> = {
   "/services": e(
-    { ar: "سيرة ذاتية وعرض بوربوينت وفيديو إعلاني بسعر مكتوب | DASHIO", en: "CV, PowerPoint and video ads at a written price | DASHIO", ur: "سی وی، پریزنٹیشن اور ویڈیو اشتہار، لکھی ہوئی قیمت پر | DASHIO" },
-    { ar: "سيرة ذاتية بـ49 ريالاً، ومحتوى شهر لمحلك من 319، وملف تعريفي لشركتك بـ344، ومستندات إلى Excel ولوحات بيانات. السعر والمدة مكتوبان قبل الطلب.", en: "A CV for 49 SAR, a month of content for your shop from 319, a company profile for 344, documents to Excel and dashboards. Price and time are written first.", ur: "سی وی 49 ریال، دکان کے لیے مہینے کا مواد 319 سے، کمپنی پروفائل 344، دستاویزات سے Excel اور ڈیش بورڈ۔ قیمت اور مدت آرڈر سے پہلے لکھی ہے۔" },
+    { ar: "موقع وفيديو إعلاني ومنيو وعرض بوربوينت بسعر مكتوب | DASHIO", en: "Websites, video ads, menus and PowerPoint, priced | DASHIO", ur: "ویب سائٹ، ویڈیو اشتہار، مینو اور پریزنٹیشن، لکھی قیمت پر | DASHIO" },
+    { ar: "موقع من صفحة واحدة لمحلك، و4 فيديوهات في الشهر بـ319 ريالاً، وملف تعريفي لشركتك بـ344، وسيرة ذاتية بـ49، ومستندات إلى Excel. السعر والمدة مكتوبان قبل الطلب.", en: "A one-page website for your shop, a CV for 49 SAR, 4 videos a month for 319, a company profile for 344, and documents to Excel. Price and time are written first.", ur: "دکان کی ایک صفحے کی ویب سائٹ، مہینے کی 4 ویڈیوز 319 ریال، سی وی 49، کمپنی پروفائل 344، دستاویزات سے Excel اور ڈیش بورڈ۔ قیمت اور مدت آرڈر سے پہلے لکھی ہے۔" },
   ),
   "/services/planning": e(
     { ar: "جدول زمني Primavera P6 ومراجعته قبل التقديم | DASHIO", en: "Primavera P6 schedule, built or checked | DASHIO", ur: "Primavera P6 شیڈول بنوائیں یا جانچیں | DASHIO" },
@@ -64,20 +64,32 @@ export const SERVICE_PAGE_SEO: Readonly<Record<string, SeoEntry>> = {
   ),
   // the pages of the services at one price, ready before they open (flatOpen.ts); a closed one is not drawn, so its words are not read
   "/services/month-content": e(
-    { ar: "باقة محتوى سوشيال ميديا لمحلك: شهر من 319 ريالاً | DASHIO", en: "Social media content for your shop from 319 SAR a month | DASHIO", ur: "دکان کے لیے سوشل میڈیا مواد، مہینہ 319 ریال سے | DASHIO" },
-    { ar: "فيديوهات وتصاميم جاهزة للنشر لمقهى أو عطور أو عبايات. ترسل صورك من جوالك وأسعارك ونجهّز لك الشهر. تدفع لكل شهر وحده، بلا تجديد تلقائي.", en: "Videos and designs ready to post, for a café, perfumes or abayas. Send your phone photos and prices and we prepare the month. Paid month by month, no renewal.", ur: "کیفے، عطر یا عبایا کے لیے پوسٹ کے لیے تیار ویڈیوز اور ڈیزائن۔ موبائل کی تصاویر اور قیمتیں بھیجیں، ہم مہینہ تیار کرتے ہیں۔ ہر مہینے کی الگ ادائیگی، خودکار تجدید نہیں۔" },
+    { ar: "محتوى سوشيال ميديا لمحلك: 4 فيديوهات بـ319 | DASHIO", en: "Social media content for your shop: 4 videos for 319 SAR | DASHIO", ur: "دکان کے لیے سوشل میڈیا مواد: 4 ویڈیوز 319 ریال | DASHIO" },
+    { ar: "4 فيديوهات بـ319، أو 8 فيديوهات و8 تصاميم بـ799. ترسل صورك من جوالك وأسعارك ونجهّز لك الشهر. تدفع لكل شهر وحده، بلا تجديد تلقائي.", en: "4 videos for 319, or 8 videos and 8 designs for 799. Send your phone photos and prices and we prepare the month. Paid month by month, no renewal.", ur: "4 ویڈیوز 319 میں، یا 8 ویڈیوز اور 8 ڈیزائن 799 میں۔ موبائل کی تصاویر اور قیمتیں بھیجیں، ہم مہینہ تیار کرتے ہیں۔ ہر مہینے کی الگ ادائیگی، خودکار تجدید نہیں۔" },
+  ),
+  "/services/shop-website": e(
+    { ar: "تصميم موقع لمطعم أو عيادة أو محل، صفحة واحدة | DASHIO", en: "One-page website for a restaurant, clinic or shop | DASHIO", ur: "ریسٹورنٹ، کلینک یا دکان کی ایک صفحے کی ویب سائٹ | DASHIO" },
+    { ar: "صفحة بالعربية والإنجليزية فيها أسعارك ودوامك وموقعك، والطلب يصلك رسالة جاهزة. 399 ريالاً لأول 10 طلبات مدفوعة، ثم 599. جرّب نموذجين.", en: "Your prices, hours and location on one page in Arabic and English, with orders as a ready message. 399 SAR for the first 10 paid orders, then 599.", ur: "ایک صفحے پر قیمتیں، اوقات اور مقام، عربی اور انگریزی میں۔ پہلے 10 ادا شدہ آرڈرز کے لیے 399 ریال، پھر 599۔" },
+  ),
+  "/services/motion-video": e(
+    { ar: "تصميم فيديو موشن جرافيك يشرح خدمتك | DASHIO", en: "Motion graphics video that explains your service | DASHIO", ur: "آپ کی سروس سمجھانے والی موشن ویڈیو | DASHIO" },
+    { ar: "فيديو حتى دقيقة، رسوم وكلام يتحركان بألوانك، بموسيقى وبلا تعليق صوتي. 99 ريالاً لأول 10 طلبات مدفوعة، ثم 199. شاهد ثلاثة نماذج.", en: "Up to a minute of moving drawings and words in your colours, with music and no voice-over. 99 SAR for the first 10 paid orders, then 199.", ur: "ایک منٹ تک حرکت کرتی ڈرائنگ اور الفاظ، آپ کے رنگوں میں، موسیقی کے ساتھ۔ پہلے 10 ادا شدہ آرڈرز کے لیے 99 ریال، پھر 199۔" },
   ),
   "/services/made-for-you": e(
     { ar: "تصميم عرض بوربوينت أو فيديو حسب طلبك | DASHIO", en: "PowerPoint slides or a video, made to order | DASHIO", ur: "فرمائش پر پریزنٹیشن یا ویڈیو | DASHIO" },
-    { ar: "عرض من 5 إلى 7 شرائح تعدّله بنفسك: 49 ريالاً لأول 10 طلبات مدفوعة ثم 79. فيديو من 30 إلى 60 ثانية من صورك وكلامك: 99 ثم 199.", en: "5 to 7 slides you can edit: 49 SAR for the first 10 paid orders, then 79. A 30 to 60 second video from your photos: 99, then 199.", ur: "5 سے 7 قابلِ ترمیم سلائیڈز: پہلے 10 ادا شدہ آرڈرز کے لیے 49 ریال، پھر 79۔ آپ کی تصاویر سے 30 سے 60 سیکنڈ کی ویڈیو: 99، پھر 199۔" },
+    { ar: "عرض من 5 إلى 7 شرائح تعدّله بنفسك: 49 ريالاً لأول 10 طلبات مدفوعة ثم 79. فيديو حتى دقيقة: 99 ثم 199.", en: "5 to 7 slides you can edit: 49 SAR for the first 10 paid orders, then 79. A video of up to a minute: 99, then 199.", ur: "5 سے 7 قابلِ ترمیم سلائیڈز: پہلے 10 ادا شدہ آرڈرز کے لیے 49 ریال، پھر 79۔ ایک منٹ تک کی ویڈیو: 99، پھر 199۔" },
   ),
   "/services/menu": e(
     { ar: "تصميم منيو مطعم أو كافيه بـ99 ريالاً، جاهز للطباعة | DASHIO", en: "Restaurant or café menu design for 99 SAR | DASHIO", ur: "ریستوران یا کیفے کا مینو ڈیزائن 99 ریال میں | DASHIO" },
     { ar: "منيو من وجهين حتى 30 صنفاً، بصورك وأسعارك وشعارك، للطباعة ولواتساب، مع جولتي تعديل. خلال يومي عمل من وصول دفعك وموادك. شاهد النموذج.", en: "A two-sided menu of up to 30 dishes, with your photos, prices and logo, to print and to send on WhatsApp. Two revision rounds. See the sample first.", ur: "30 کھانوں تک کا دو طرفہ مینو، آپ کی تصاویر، قیمتوں اور لوگو کے ساتھ، پرنٹ اور واٹس ایپ کے لیے، دو بار ترمیم کے ساتھ۔ پہلے نمونہ دیکھیں۔" },
   ),
+  "/services/digital-team": e(
+    { ar: "موظفك الرقمي: ردود وفواتير ومنيو لمحلك | DASHIO", en: "Your digital staff: replies, invoices and menu | DASHIO", ur: "آپ کا ڈیجیٹل عملہ: جواب، انوائسز اور مینو | DASHIO" },
+    { ar: "ردّاد يكتب ردود زبائنك وترسلها أنت، وجدول يرتب فواتيرك في Excel، وذوّاق يصمم المنيو. اختر واحداً أو الثلاثة، بسعر مكتوب وبلا اشتراك.", en: "One writes your customers' replies for you to send, one sorts invoices into Excel, one designs your menu. Take one or all three, at a written price, no subscription.", ur: "ایک گاہکوں کے جواب لکھتا ہے جو آپ بھیجیں، ایک انوائسز کو Excel میں ترتیب دیتا ہے، ایک مینو ڈیزائن کرتا ہے۔ ایک لیں یا تینوں، لکھی قیمت پر۔" },
+  ),
   "/services/ai-agent": e(
     { ar: "وكيل ذكاء اصطناعي يكتب ردودك على الزبائن بأسعارك | DASHIO", en: "AI agent that writes your shop's replies and prices | DASHIO", ur: "AI ایجنٹ جو آپ کی قیمتوں سے گاہکوں کے جواب لکھے | DASHIO" },
-    { ar: "تلصق رسالة الزبون، فيكتب الرد والسعر من قائمتك، وترسله أنت. يعمل في حسابك على Gemini أو Claude. 199 ريالاً لأول 10 طلبات مدفوعة، ثم 349.", en: "Paste a customer's message; it writes the reply and price, and you send it. Runs in your Gemini or Claude account. 199 SAR for the first 10 paid orders, then 349.", ur: "گاہک کا پیغام پیسٹ کریں، یہ جواب اور قیمت لکھے، بھیجیں آپ۔ آپ کے Gemini یا Claude اکاؤنٹ میں۔ پہلے 10 ادا شدہ آرڈرز 199 ریال، پھر 349۔" },
+    { ar: "تلصق رسالة الزبون، فيكتب الرد والسعر من قائمتك، وترسله أنت. لحسابك على Gemini أو Claude، ونتأكد معك من عمله. 199 ريالاً لأول 10 طلبات مدفوعة، ثم 349.", en: "Paste a customer's message; it writes the reply and price, and you send it. For your Gemini or Claude account. 199 SAR for the first 10 paid orders, then 349.", ur: "گاہک کا پیغام پیسٹ کریں، یہ جواب اور قیمت لکھے، بھیجیں آپ۔ آپ کے Gemini یا Claude اکاؤنٹ کے لیے، آپ کے ساتھ جانچ کر۔ پہلے 10 ادا شدہ آرڈرز 199 ریال، پھر 349۔" },
   ),
   "/services/presentations": e(
     { ar: "عرض بوربوينت من ملف إكسل وملاحظاتك، 344 ريالاً | DASHIO", en: "PowerPoint deck from your Excel and notes, 344 SAR | DASHIO", ur: "Excel اور نوٹس سے PowerPoint پریزنٹیشن، 344 ریال | DASHIO" },

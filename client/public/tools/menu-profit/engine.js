@@ -884,9 +884,11 @@
     else ORDER.forEach(function (c, k) { map[c] = k; });
     out.header = map; out.delim = delim; out.skipped = []; out.filled = [];
     var TOTAL_ROW = /^(الاجمالي|اجمالي|الإجمالي|إجمالي|المجموع|مجموع|الاجمالي الكلي|المجموع الكلي|total|totals|grand total|sub ?total|subtotal|sum|کل|کل رقم|مجموعی|ٹوٹل)$/i;
-    rows = rows.filter(function (r, k) { var named = r.filter(function (c) { return /\p{L}/u.test(c); }); if (named.length === 1 && TOTAL_ROW.test(String(named[0]).trim().replace(/[:：]$/, ''))) { out.skipped.push({ row: k + 1 + (out.hasHeader ? 1 : 0), raw: named[0] }); return false; } return true; });
+    var cutNext = false;
+    rows = rows.filter(function (r, k) { r.at = k + 1 + (out.hasHeader ? 1 : 0); var named = r.filter(function (c) { return /\p{L}/u.test(c); }); if (named.length === 1 && TOTAL_ROW.test(String(named[0]).trim().replace(/[:：]$/, ''))) { out.skipped.push({ row: k + 1 + (out.hasHeader ? 1 : 0), raw: named[0] }); cutNext = true; return false; } if (cutNext) { r.afterTotal = true; cutNext = false; } return true; });
+    var rowOf = function (k) { return rows[k].at; }; // the row as it stands in the sheet, total rows counted
     var width = out.hasHeader ? first.length : ORDER.length;
-    rows.forEach(function (r, k) { if (r.length > width) out.problems.push({ type: 'width', row: k + 1 + (out.hasHeader ? 1 : 0), cells: r.length, width: width, delim: delim }); });
+    rows.forEach(function (r, k) { if (r.length > width) out.problems.push({ type: 'width', row: rowOf(k), cells: r.length, width: width, delim: delim }); });
     ['dish', 'ingredient'].forEach(function (c) { if (map[c] === undefined) out.problems.push({ type: 'noCol', col: c }); });
     out.rows = rows.length;
     if (out.problems.length) return out;
@@ -902,9 +904,9 @@
       vals[c] = rc.values;
       rows.forEach(function (r, k) {
         var raw = cell(r, c), rd = DK.readings(raw);
-        if (rd.text && !rd.empty) out.problems.push({ type: 'text', row: k + 1 + (out.hasHeader ? 1 : 0), col: c, raw: raw });
-        else if (rc.values[k] !== null && rc.values[k] < 0) out.problems.push({ type: 'neg', row: k + 1 + (out.hasHeader ? 1 : 0), col: c, raw: raw });
-        else if (rd.pct && c !== 'waste') out.problems.push({ type: 'pct', row: k + 1 + (out.hasHeader ? 1 : 0), col: c, raw: raw });
+        if (rd.text && !rd.empty) out.problems.push({ type: 'text', row: rowOf(k), col: c, raw: raw });
+        else if (rc.values[k] !== null && rc.values[k] < 0) out.problems.push({ type: 'neg', row: rowOf(k), col: c, raw: raw });
+        else if (rd.pct && c !== 'waste') out.problems.push({ type: 'pct', row: rowOf(k), col: c, raw: raw });
       });
     });
     // a percent column (the waste %): «20%», «٢٠٪» and «20 %» are 20, as typed in the tool's own field; the shared reader gives them as the fraction 0.2.
@@ -924,7 +926,8 @@
     if (out.asks.length || out.conflicts.length || out.problems.length) return out;
     var dishes = [], byKey = {}, cur = null;
     rows.forEach(function (r, k) {
-      var rowNo = k + 1 + (out.hasHeader ? 1 : 0), dn = cell(r, 'dish');
+      var rowNo = rowOf(k), dn = cell(r, 'dish');
+      if (r.afterTotal) cur = null; // a row with no dish under a total is more likely a stray line than part of the dish above it: asked, not filled
       if (dn) { var key = DK.nameKey(dn); cur = byKey[key]; if (!cur) { cur = byKey[key] = { id: newId('d'), name: dn, price: '', qty: '', packaging: '', labour: '', chPrice: {}, off: {}, ingredients: [] }; dishes.push(cur); } }
       if (!cur) { out.problems.push({ type: 'noDish', row: rowNo }); return; }
       // a menu sheet names the dish once (a merged cell, or blanks under it): the rows below belong to it, and the page says so before anything is imported

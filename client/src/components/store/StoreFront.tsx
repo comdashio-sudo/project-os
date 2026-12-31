@@ -10,11 +10,13 @@ import { searchStore } from "@shared/storeSearch";
 import { urduWord } from "@shared/storeUrdu";
 import { WayBack, WayHome } from "./StoreWay";
 import { launchOf, totalNow, type LaunchRow } from "@shared/launchOffers";
-import { AI_SERVICES, aiServicePath, flatBefore, flatsNow, OFFER_SERVICES, SAMPLE_PATHS, serviceById, serviceHalalas, servicePath, STAFF_LEADS, STORE_SERVICES, underCheck, flatDays, type AiState } from "@shared/storeServices";
+import { TEAM } from "@shared/staffTeam";
+import { AI_SERVICES, aiServicePath, flatBefore, flatById, flatsNow, OFFER_SERVICES, SAMPLE_PATHS, serviceById, serviceHalalas, servicePath, STAFF_LEADS, STORE_SERVICES, TEAM_OPEN, TEAM_PATH, underCheck, flatDays, type AiState } from "@shared/storeServices";
 import { serviceWords } from "./serviceWords";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
 import { LeadForm } from "./LeadForm";
+import { TeamFace, TeamTerms } from "./TeamFaces";
 import { launchLine, storeMoney, storeVat } from "./money";
 import { salesPlace, buildOffers, offerPath, shownInStore, stateOf, type OfferState } from "./offers";
 import "./storeFront.css";
@@ -47,7 +49,7 @@ export function frontItems(rows: readonly LaunchRow[] = []): FrontItem[] {
   const services = STORE_SERVICES.map((service): FrontItem => ({ id: service.id, kind: "service", path: "done", name: service.name, line: null, href: () => servicePath(service), ...(underCheck(service.id) ? { state: "check" as const } : { state: "request" as const, halalas: service.halalas, days: service.days }) })); // under its final check: its state only, no price and no days
   const ai = [...AI_SERVICES, ...OFFER_SERVICES.filter(service => service.state === "open")].map((service): FrontItem => {
     const flat = flatsNow(service.id, rows).map(item => ({ ...item, totalHalalas: totalNow(item, rows) })).sort((a, b) => a.totalHalalas - b.totalHalalas)[0];
-    return { id: service.id, kind: "ai", path: "done", name: service.name, line: null, href: () => (flat ? SAMPLE_PATHS[service.id] : undefined) ?? aiServicePath(service), state: service.state, ...(flat ? { halalas: flatBefore(flat), total: flat.totalHalalas, days: flat.days, ...(flat.batches ? { batches: true as const } : {}) } : {}) };
+    return { id: service.id, kind: "ai", path: "done", name: flat?.batches ? flat.name : service.name /* the least total beside what it buys: 319 is four videos, no designs */, line: null, href: () => (flat ? SAMPLE_PATHS[service.id] : undefined) ?? aiServicePath(service), state: service.state, ...(flat ? { halalas: flatBefore(flat), total: flat.totalHalalas, days: flat.days, ...(flat.batches ? { batches: true as const } : {}) } : {}) };
   });
   return [...offers, ...services, ...ai];
 }
@@ -77,36 +79,36 @@ function unitOf(item: FrontItem, rows: readonly Row[]): PriceUnit | undefined {
 
 const words = (language: Language) => pickLanguage(language, {
   ar: {
-    title: "سيرة ذاتية لك، وفيديوهات وتصاميم لمحلك", line: "ترسل ما عندك، وتستلمه جاهزاً. السعر مكتوب ويشمل الضريبة.",
+    title: "موقع وإعلان ومنيو لمحلك، وردود بأسعارك", line: "ترسل ما عندك، وتستلمه جاهزاً. السعر مكتوب ويشمل الضريبة.",
     ask: "ماذا تريد أن تنجز اليوم؟", askHint: "مثلاً: فواتير، راتب، ملف PDF…", freeCv: "أو اكتب سيرتك بنفسك، مجاناً", freeCvGo: "ابدأ", toStaff: ["صاحب عمل؟ موظفك الرقمي بالذكاء", "شاهد"], discover: "اكتشف الحلول", order: "اطلب خدمة",
     results: (n: number) => (n === 1 ? "حل واحد يطابق بحثك" : n === 2 ? "حلان يطابقان بحثك" : `${n} ${n <= 10 ? "حلول تطابق" : "حلاً يطابق"} بحثك`), none: "لم نجد حلاً بهذا الاسم بعد.", noneAsk: "اطلب أداتك", all: "كل النتائج",
     needsTitle: "تسوق حسب احتياجك", needsLine: "اختر القسم الذي يخص عملك. العدد هو ما فيه اليوم فعلاً.", count: (n: number) => (n === 1 ? "حل واحد" : n === 2 ? "حلان" : `${n} ${n <= 10 ? "حلول" : "حلاً"}`), held: (open: number, all: number) => (open === 0 ? `${all} على مثال` : (open === 1 ? "واحد مفتوح الآن" : `${open} مفتوحة الآن`)), more: (n: number) => `و${n} غيرها`,
     every: "كل الطرق", close: "إغلاق القسم",
-    customTitle: "اطلب أداتك", customLine: "لا تجد ما تحتاجه؟ صِف لنا عملك، فنبني أداتك ونراجعها بأنفسنا قبل أن نسلّمها لك.", nowTitle: "اطلبها أو جرّبها الآن", illustrative: "تصميم توضيحي", sampleOf: (name: string) => `عينة من تنفيذنا على بيانات مختلقة: ${name}`, leads: ["سيرتك الذاتية، نكتبها للوظيفة التي تريدها", "محتوى شهر لمحلك: 8 فيديوهات و8 تصاميم", "فيديو إعلاني لمنتجك أو خدمتك", "عرض PowerPoint من 5 إلى 7 شرائح", "منيو من وجهين، للطباعة والجوال"], staff: ["موظفك الرقمي", "لصاحب العمل: وكيل ذكاء اصطناعي يكتب ردودك بأسعارك، وعمل متكرر ننجزه لك وتستلمه جاهزاً.", "جرّبناها على بيانات مختلقة، ولم تعمل بعد داخل حساب Google حقيقي."], smaller: (money: string) => `وباقة 4 فيديوهات: ${money}`, seeIt: "شاهد واطلب", nowServices: "خدمات تُطلب اليوم", nowTools: "أدوات مفتوحة للتجربة", allServices: "كل الخدمات", allTools: "كل الأدوات",
+    customTitle: "اطلب أداتك", customLine: "لا تجد ما تحتاجه؟ صِف لنا عملك، فنبني أداتك ونراجعها بأنفسنا قبل أن نسلّمها لك.", nowTitle: "اطلبها أو جرّبها الآن", illustrative: "تصميم توضيحي", sampleOf: (name: string) => `عينة من تنفيذنا على بيانات مختلقة: ${name}`, leads: ["موقع من صفحة واحدة لمحلك", "وكيل ذكاء يحسب السعر ويكتب ردودك", "فيديو إعلاني لمنتجك أو خدمتك", "منيو من وجهين، للطباعة والجوال", "سيرتك الذاتية، نكتبها للوظيفة التي تريدها"], team: "تعرّف على الثلاثة، واختر واحداً أو كلهم", staff: ["موظفك الرقمي", "لصاحب العمل: وكيل ذكاء اصطناعي يكتب ردودك بأسعارك، وعمل متكرر ننجزه لك وتستلمه جاهزاً.", "جرّبناها على بيانات مختلقة، ولم تعمل بعد داخل حساب Google حقيقي."], seeIt: "شاهد واطلب", nowServices: "خدمات تُطلب اليوم", nowTools: "أدوات مفتوحة للتجربة", allServices: "كل الخدمات", allTools: "كل الأدوات",
     withVat: "شامل الضريبة", beforeVat: (money: string) => `${money} قبل الضريبة`, request: "اطلب الخدمة", tryIt: "جرّبها مجاناً", tryOwn: "جرّب على ملفك", tryNumbers: "جرّب على أرقامك", signTry: "سجّل وجرّب", seeExample: "شاهد المثال", details: "التفاصيل", whenOpen: "سعرها عند فتح البيع", per: { month: "شهرياً", once: "مرة واحدة" },
     states: { ready: "جاهز", open: "مفتوح للتجربة", trial: "تجريبي", choices: "تجريبي", testing: "قيد الاختبار", request: "يُطلب اليوم", preview: "معاينة", soon: "قيد التطوير", check: "في الفحص الأخير", quote: "بعرض سعر" } as Record<string, string>,
     kinds: { tool: "أداة", agent: "موظف رقمي", platform: "منصة شركات", service: "خدمة", ai: "خدمة ذكاء" } as Record<Kind, string>,
     lang: "اللغة", menu: { solutions: "الحلول", services: "الخدمات", companies: "للشركات", open: "القائمة" },
   },
   en: {
-    title: "A CV for you, videos and designs for your shop", line: "Send what you have and get it ready to use. The price is written and holds the VAT.",
+    title: "A website, an ad and a menu for your shop, and replies with your prices", line: "Send what you have and get it ready to use. The price is written and holds the VAT.",
     ask: "What do you want to get done today?", askHint: "e.g. invoices, salary, a PDF file…", freeCv: "Or write your own CV, free", freeCvGo: "Start", toStaff: ["Own a business? Your AI digital worker", "See"], discover: "Explore solutions", order: "Order a service",
     results: (n: number) => `${n} ${n === 1 ? "solution matches" : "solutions match"} your search`, none: "No solution by that name yet.", noneAsk: "Ask for your tool", all: "All results",
     needsTitle: "Shop by what you need", needsLine: "Pick the section for your work. The count is what it really holds today.", count: (n: number) => `${n} ${n === 1 ? "solution" : "solutions"}`, held: (open: number, all: number) => (open === 0 ? `${all} on examples` : `${open} open now`), more: (n: number) => `and ${n} more`,
     every: "Every way", close: "Close section",
-    customTitle: "Ask for your tool", customLine: "Not finding what you need? Describe your work, and we build your tool and check it ourselves before we hand it over.", nowTitle: "Order or try today", illustrative: "Illustrative design", sampleOf: (name: string) => `A sample of our work on made-up data: ${name}`, leads: ["Your CV, written for the job you want", "A month for your shop: 8 videos and 8 designs", "A video ad for your product or service", "A PowerPoint deck of 5 to 7 slides", "A two-sided menu, to print and to share"], staff: ["Your digital worker", "For a business owner: an AI agent that writes your replies with your prices, and repeating work that we do for you and hand over ready.", "We tried it on made-up data; it has not yet run inside a real Google account."], smaller: (money: string) => `Or 4 videos: ${money}`, seeIt: "See and order", nowServices: "Services you can order today", nowTools: "Tools open to try", allServices: "All services", allTools: "All tools",
+    customTitle: "Ask for your tool", customLine: "Not finding what you need? Describe your work, and we build your tool and check it ourselves before we hand it over.", nowTitle: "Order or try today", illustrative: "Illustrative design", sampleOf: (name: string) => `A sample of our work on made-up data: ${name}`, leads: ["A one-page website for your shop", "An AI agent that works out the price and writes your replies", "A video ad for your product or service", "A two-sided menu, to print and to share", "Your CV, written for the job you want"], team: "Meet the three, and take one or all", staff: ["Your digital worker", "For a business owner: an AI agent that writes your replies with your prices, and repeating work that we do for you and hand over ready.", "We tried it on made-up data; it has not yet run inside a real Google account."], seeIt: "See and order", nowServices: "Services you can order today", nowTools: "Tools open to try", allServices: "All services", allTools: "All tools",
     withVat: "with VAT", beforeVat: (money: string) => `${money} before VAT`, request: "Order the service", tryIt: "Try it free", tryOwn: "Try it on your file", tryNumbers: "Try it on your numbers", signTry: "Sign up and try", seeExample: "See the example", details: "Details", whenOpen: "Price when sale opens", per: { month: "a month", once: "once" },
     states: { ready: "Ready", open: "Open to try", trial: "On trial", choices: "On trial", testing: "Being tested", request: "Order today", preview: "Preview", soon: "In development", check: "Under final checks", quote: "On quote" } as Record<string, string>,
     kinds: { tool: "Tool", agent: "Digital employee", platform: "Company platform", service: "Service", ai: "AI service" } as Record<Kind, string>,
     lang: "Language", menu: { solutions: "Solutions", services: "Services", companies: "For companies", open: "Menu" },
   },
   ur: {
-    title: "آپ کے لیے سی وی، آپ کی دکان کے لیے ویڈیوز اور ڈیزائن", line: "جو ہے بھیجیں، تیار کام لیں۔ قیمت لکھی ہوئی ہے، ٹیکس سمیت۔",
+    title: "آپ کی دکان کے لیے ویب سائٹ، اشتہار اور مینو، اور آپ کی قیمتوں والے جواب", line: "جو ہے بھیجیں، تیار کام لیں۔ قیمت لکھی ہوئی ہے، ٹیکس سمیت۔",
     ask: "آج آپ کیا مکمل کرنا چاہتے ہیں؟", askHint: "مثلاً: انوائسز، تنخواہ، PDF فائل…", freeCv: "یا اپنی سی وی خود لکھیں، مفت", freeCvGo: "شروع کریں", toStaff: ["کاروبار ہے؟ آپ کا AI ڈیجیٹل ملازم", "دیکھیں"], discover: "حل دیکھیں", order: "سروس منگوائیں",
     results: (n: number) => `${n} حل آپ کی تلاش سے ملتے ہیں`, none: "اس نام سے ابھی کوئی حل نہیں۔", noneAsk: "اپنا ٹول منگوائیں", all: "تمام نتائج",
     needsTitle: "اپنی ضرورت کے مطابق خریدیں", needsLine: "اپنے کام کا حصہ چنیں۔ تعداد وہ ہے جو آج واقعی اس میں ہے۔", count: (n: number) => `${n} حل`, held: (open: number, all: number) => (open === 0 ? `${all} مثال پر` : `${open} ابھی کھلے`), more: (n: number) => `اور ${n} مزید`,
     every: "تمام طریقے", close: "حصہ بند کریں",
-    customTitle: "اپنا ٹول منگوائیں", customLine: "جو چاہیے نہیں مل رہا؟ اپنا کام بتائیں، ہم آپ کا ٹول بنائیں گے اور حوالے کرنے سے پہلے خود جانچیں گے۔", nowTitle: "آج منگوائیں یا آزمائیں", illustrative: "وضاحتی ڈیزائن", sampleOf: (name: string) => `فرضی ڈیٹا پر ہمارے کام کا نمونہ: ${name}`, leads: ["آپ کی سی وی، آپ کی مطلوبہ ملازمت کے لیے", "آپ کی دکان کا مہینہ: 8 ویڈیوز اور 8 ڈیزائن", "آپ کی پروڈکٹ یا سروس کا ویڈیو اشتہار", "5 سے 7 سلائیڈز کی PowerPoint پریزنٹیشن", "دو طرفہ مینو، پرنٹ اور موبائل کے لیے"], staff: ["آپ کا ڈیجیٹل ملازم", "کاروبار کے مالک کے لیے: AI ایجنٹ جو آپ کی قیمتوں کے ساتھ جواب لکھتا ہے، اور بار بار آنے والا کام جو ہم کر کے تیار دیتے ہیں۔", "ہم نے اسے فرضی ڈیٹا پر آزمایا، یہ ابھی کسی اصل Google اکاؤنٹ میں نہیں چلا۔"], smaller: (money: string) => `یا 4 ویڈیوز: ${money}`, seeIt: "دیکھیں اور منگوائیں", nowServices: "آج منگوائی جانے والی خدمات", nowTools: "آزمانے کے لیے کھلے ٹولز", allServices: "تمام خدمات", allTools: "تمام ٹولز",
+    customTitle: "اپنا ٹول منگوائیں", customLine: "جو چاہیے نہیں مل رہا؟ اپنا کام بتائیں، ہم آپ کا ٹول بنائیں گے اور حوالے کرنے سے پہلے خود جانچیں گے۔", nowTitle: "آج منگوائیں یا آزمائیں", illustrative: "وضاحتی ڈیزائن", sampleOf: (name: string) => `فرضی ڈیٹا پر ہمارے کام کا نمونہ: ${name}`, leads: ["آپ کی دکان کی ایک صفحے کی ویب سائٹ", "AI ایجنٹ جو قیمت نکال کر جواب لکھتا ہے", "آپ کی پروڈکٹ یا سروس کا ویڈیو اشتہار", "دو طرفہ مینو، پرنٹ اور موبائل کے لیے", "آپ کی سی وی، آپ کی مطلوبہ ملازمت کے لیے"], team: "تینوں سے ملیں، ایک لیں یا سب", staff: ["آپ کا ڈیجیٹل ملازم", "کاروبار کے مالک کے لیے: AI ایجنٹ جو آپ کی قیمتوں کے ساتھ جواب لکھتا ہے، اور بار بار آنے والا کام جو ہم کر کے تیار دیتے ہیں۔", "ہم نے اسے فرضی ڈیٹا پر آزمایا، یہ ابھی کسی اصل Google اکاؤنٹ میں نہیں چلا۔"], seeIt: "دیکھیں اور منگوائیں", nowServices: "آج منگوائی جانے والی خدمات", nowTools: "آزمانے کے لیے کھلے ٹولز", allServices: "تمام خدمات", allTools: "تمام ٹولز",
     withVat: "ٹیکس سمیت", beforeVat: (money: string) => `${money} ٹیکس سے پہلے`, request: "سروس منگوائیں", tryIt: "مفت آزمائیں", tryOwn: "اپنی فائل پر آزمائیں", tryNumbers: "اپنے اعداد پر آزمائیں", signTry: "سائن اپ کر کے آزمائیں", seeExample: "مثال دیکھیں", details: "تفصیل", whenOpen: "فروخت کھلنے پر قیمت", per: { month: "ماہانہ", once: "ایک بار" },
     states: { ready: "تیار", open: "آزمانے کے لیے کھلا", trial: "آزمائشی", choices: "آزمائشی", testing: "زیرِ جانچ", request: "آج منگوائیں", preview: "پیش نظارہ", soon: "زیرِ تیاری", check: "آخری جانچ میں", quote: "قیمت کی پیشکش پر" } as Record<string, string>,
     kinds: { tool: "ٹول", agent: "ڈیجیٹل ملازم", platform: "کمپنی پلیٹ فارم", service: "سروس", ai: "AI سروس" } as Record<Kind, string>,
@@ -281,21 +283,21 @@ export function FrontMenu({ account, home }: { account: React.ReactNode; home: s
   );
 }
 
-/** The offers that lead the store, each with its picture and its total (coordinator, 2026-12-30: the CV first, for what buyers are seen to buy): a CV, a month of content, one video ad,
- *  a short deck and a menu. Each total is today's own (shared/launchOffers.ts). */
+/** The offers that lead the store, each with its picture and its total (coordinator, 2026-12-31: a business's offers first, the CV last): a website, the reply agent, one video ad, a menu
+ *  and a CV. Each total is today's own (shared/launchOffers.ts). */
 const HERO_LEADS = [
-  { of: "CV_WRITING", id: "CV_ONE_LANGUAGE", picture: (language: Language) => `/store/samples/thumbs/lead-cv-${language === "ar" ? "ar" : "en"}.webp` },
-  { of: "MONTHLY_CONTENT", id: "MONTHLY_VIDEOS_GROWTH", smaller: "MONTHLY_VIDEOS_START", picture: () => "/store/samples/thumbs/lead-month.webp" },
+  { of: "SHOP_SITE", id: "SHOP_SITE_ONE", picture: () => "/store/samples/thumbs/lead-site.webp" },
+  { of: "AI_REPLIES", id: "SHOP_REPLY_AGENT", picture: () => "/store/samples/thumbs/lead-agent.webp" },
   { of: "AI_ADS", id: "VIDEO_AD_ONE", picture: () => "/store/samples/thumbs/lead-ad.webp" },
-  { of: "MADE_FOR_YOU", id: "DECK_SMALL", picture: () => "/store/samples/thumbs/lead-deck.webp" },
   { of: "MENU_DESIGN", id: "MENU_TWO_SIDES", picture: () => "/store/samples/thumbs/lead-menu.webp" },
+  { of: "CV_WRITING", id: "CV_ONE_LANGUAGE", picture: (language: Language) => `/store/samples/thumbs/lead-cv-${language === "ar" ? "ar" : "en"}.webp` },
 ] as const;
 function HeroLeads({ rows }: { rows: readonly LaunchRow[] }) {
   const { language } = useLanguage();
   const t = words(language);
   return (
     <ul className="sf-leads" data-hero-leads="">{HERO_LEADS.map((entry, index) => {
-      const flats = flatsNow(entry.of, rows), flat = flats.find(item => item.id === entry.id), small = "smaller" in entry ? flats.find(item => item.id === entry.smaller) : undefined, path = SAMPLE_PATHS[entry.of];
+      const flats = flatsNow(entry.of, rows), flat = flats.find(item => item.id === entry.id), path = SAMPLE_PATHS[entry.of];
       if (!flat || !path) return null;
       const launch = launchOf(flat.id, rows);
       return (
@@ -304,7 +306,7 @@ function HeroLeads({ rows }: { rows: readonly LaunchRow[] }) {
           <span className="sf-lead-text">
             <b>{t.leads[index]}</b>
             <span className="sf-lead-price"><strong>{storeMoney(totalNow(flat, rows), language)}</strong> <small>{t.withVat}</small></span>
-            <small>{launch ? launchLine(launch.first, storeMoney(flat.totalHalalas, language), language, flat.id) : small ? t.smaller(storeMoney(totalNow(small, rows), language)) : flatDays(flat, language)}</small>
+            <small>{launch ? launchLine(launch.first, storeMoney(flat.totalHalalas, language), language, flat.id) : flatDays(flat, language)}</small>
           </span>
           <span className="sf-lead-go" aria-hidden="true">{t.seeIt}</span>
         </Link></li>
@@ -321,7 +323,11 @@ export function StaffBlock({ rows }: { rows: readonly Row[] }) {
     <section className="sl-sec sf-staff" data-section="digital-worker" aria-labelledby="sf-staff-title"><div className="sl-wrap">
       <h2 id="sf-staff-title" className="sl-h2">{t.staff[0]}</h2>
       <p className="sl-h2-line">{t.staff[1]}</p>
-      <ul>{STAFF_LEADS.map(lead => {
+      {/* the three that a small shop orders first, as a team with a page of its own (shared/staffTeam.ts); the rest stand under them as before */}
+      {TEAM_OPEN ? <div className="sf-team"><ol>{TEAM.map(({ key, sku, name, job }) => <li key={key}><Link href={TEAM_PATH} data-member={key} data-cta={`team-${key}`}><TeamFace of={key} /><b>{name[language]}</b><span>{job[language]}</span><strong>{storeMoney(totalNow(flatById(sku)!, rows), language)}</strong></Link></li>)}</ol>
+        <TeamTerms className="sf-team-terms" rows={rows} vat={t.withVat} />
+        <Link href={TEAM_PATH} className="sl-btn sl-btn-main" data-cta="team">{t.team}</Link></div> : null}
+      <ul>{STAFF_LEADS.filter(lead => !TEAM_OPEN || !TEAM.some(member => member.of === lead.ai)).map(lead => {
         const flat = flatsNow(lead.ai, rows)[0], launch = flat ? launchOf(flat.id, rows) : null, prices = (lead.from ?? []).map(id => { const halalas = serviceHalalas(serviceById(id)!, rows as Parameters<typeof serviceHalalas>[1]); return halalas + storeVat(halalas); });
         const total = storeMoney(flat ? totalNow(flat, rows) : Math.min(...prices), language), many = prices.length > 1;
         return <li key={lead.id}><Link href={lead.path} data-staff={lead.id} data-cta={`staff-${lead.id}`}>
@@ -433,6 +439,8 @@ export function NeedSections({ items, rows, path, setPath }: { items: readonly F
 const NOW_SERVICES: readonly { id: string; picture: (language: Language) => string; size: readonly [number, number]; illustrative?: true }[] = [
   { id: "MONTHLY_CONTENT", picture: () => "/store/samples/thumbs/month-content.webp", size: [480, 200] },
   { id: "AI_ADS", picture: () => "/store/samples/thumbs/video-ad.webp", size: [480, 200] },
+  { id: "SHOP_SITE", picture: () => "/store/samples/thumbs/shop-website.webp", size: [480, 200] },
+  { id: "MOTION_VIDEO", picture: () => "/store/samples/thumbs/motion-video.webp", size: [480, 200] },
   { id: "MADE_FOR_YOU", picture: () => "/store/samples/thumbs/made-for-you.webp", size: [480, 200] },
   { id: "MENU_DESIGN", picture: () => "/store/samples/thumbs/menu.webp", size: [480, 200] },
   { id: "PRESENTATIONS", picture: () => "/store/samples/thumbs/deck-from-files.webp", size: [480, 200] },

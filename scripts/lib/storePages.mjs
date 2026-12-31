@@ -153,12 +153,16 @@ export const DRAWN_PAGES = [
     { of: "AI_APPS", path: "/services/booking-app", page: "src/pages/ServiceBookingApp.tsx", file: "store-pages/_services-booking-app.html" },
     { of: "CV_WRITING", path: "/services/cv", page: "src/pages/ServiceCv.tsx", file: "store-pages/_services-cv.html" },
     { of: "MONTHLY_CONTENT", path: "/services/month-content", page: "src/pages/ServiceMonth.tsx", file: "store-pages/_services-month-content.html" },
+    { of: "SHOP_SITE", path: "/services/shop-website", page: "src/pages/ServiceSite.tsx", file: "store-pages/_services-shop-website.html" },
+    { of: "MOTION_VIDEO", path: "/services/motion-video", page: "src/pages/ServiceMotion.tsx", file: "store-pages/_services-motion-video.html" },
     { of: "MADE_FOR_YOU", path: "/services/made-for-you", page: "src/pages/ServiceMadeForYou.tsx", file: "store-pages/_services-made-for-you.html" },
     { of: "MENU_DESIGN", path: "/services/menu", page: "src/pages/ServiceMenu.tsx", file: "store-pages/_services-menu.html" },
     { of: "SMALL_TABLE", path: "/services/invoices-to-table", page: "src/pages/ServiceOffer.tsx", file: "store-pages/_services-invoices-to-table.html" },
     { of: "SALES_ANSWER", path: "/services/sales-analysis", page: "src/pages/ServiceOffer.tsx", file: "store-pages/_services-sales-analysis.html" },
     { of: "SMALL_CLAIM", path: "/services/contractor-bill", page: "src/pages/ServiceOffer.tsx", file: "store-pages/_services-contractor-bill.html" },
   ].filter(page => FLAT_OPEN.includes(page.of)).map(({ of: _, ...page }) => page),
+  // «موظفك الرقمي»: three of them as a team of three, drawn while each of the three can be ordered (shared/storeServices.ts TEAM_OPEN)
+  ...(["AI_REPLIES", "SMALL_TABLE", "MENU_DESIGN"].every(of => FLAT_OPEN.includes(of)) ? [{ path: "/services/digital-team", page: "src/pages/ServiceTeam.tsx", file: "store-pages/_services-digital-team.html" }] : []),
 ];
 
 /** What the browser-only code of the pages reads while they are drawn at build time: an empty storage, no stored language, no motion preference. */
