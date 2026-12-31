@@ -882,7 +882,7 @@
     first = first.map(function (c, k) { var key = DK.nameKey(rows[0][k]); if (key !== DK.nameKey('وحدتها') && key !== DK.nameKey('unit') && key !== DK.nameKey('اکائی')) return c; var prev = first.slice(0, k).filter(Boolean).pop(); return prev === 'packSize' ? 'packUnit' : 'unit'; });
     if (named >= 2) { first.forEach(function (c, k) { if (c && map[c] === undefined) map[c] = k; }); rows = rows.slice(1); out.hasHeader = true; }
     else ORDER.forEach(function (c, k) { map[c] = k; });
-    out.header = map; out.delim = delim; out.skipped = [];
+    out.header = map; out.delim = delim; out.skipped = []; out.filled = [];
     var TOTAL_ROW = /^(الاجمالي|اجمالي|الإجمالي|إجمالي|المجموع|مجموع|الاجمالي الكلي|المجموع الكلي|total|totals|grand total|sub ?total|subtotal|sum|کل|کل رقم|مجموعی|ٹوٹل)$/i;
     rows = rows.filter(function (r, k) { var named = r.filter(function (c) { return /\p{L}/u.test(c); }); if (named.length === 1 && TOTAL_ROW.test(String(named[0]).trim().replace(/[:：]$/, ''))) { out.skipped.push({ row: k + 1 + (out.hasHeader ? 1 : 0), raw: named[0] }); return false; } return true; });
     var width = out.hasHeader ? first.length : ORDER.length;
@@ -927,6 +927,8 @@
       var rowNo = k + 1 + (out.hasHeader ? 1 : 0), dn = cell(r, 'dish');
       if (dn) { var key = DK.nameKey(dn); cur = byKey[key]; if (!cur) { cur = byKey[key] = { id: newId('d'), name: dn, price: '', qty: '', packaging: '', labour: '', chPrice: {}, off: {}, ingredients: [] }; dishes.push(cur); } }
       if (!cur) { out.problems.push({ type: 'noDish', row: rowNo }); return; }
+      // a menu sheet names the dish once (a merged cell, or blanks under it): the rows below belong to it, and the page says so before anything is imported
+      if (!dn && r.some(function (c) { return c !== ''; })) { var fl = out.filled[out.filled.length - 1]; if (!fl || fl.dish !== cur.name) out.filled.push(fl = { dish: cur.name, rows: [] }); fl.rows.push(rowNo); }
       ['price', 'qty', 'packaging', 'labour'].forEach(function (f) {
         if (!vals[f]) return; var v = vals[f][k]; if (v === null) return;
         if (cur[f] === '') cur[f] = v; else if (cur[f] !== v) out.problems.push({ type: 'twice', row: rowNo, col: f, dish: cur.name, a: cur[f], b: v });

@@ -7,6 +7,10 @@
 
 > لا تعني نتيجة بناء أخضر أو ظهور واجهة قبولًا نهائيًا. لا توجد حالة `COMPLETE` أو `GO` في هذا الملف؛ يلزم قبل أي حكم قبول نهائي جولات أدوار يدوية كاملة بحسابات حقيقية، بلا SQL مباشر أو لوحة تحكم قاعدة بيانات.
 
+## Menu Profit: rows filled with the dish above are shown before importing (2026-12-31) — `WRITTEN`
+
+- A sheet that names a dish once, with blanks under it, was already read right but in silence. The page now lists which rows took which dish, above the check. Test: `shared/menuProfitBlankDish.test.ts`.
+
 ## Store: samples fixed as a stranger saw them, the CV first, and free tools that lead to paid work (2026-12-30; services thread) — `WRITTEN`
 
 - Home opens on the CV 49 (written for the job's advert), then the month 799, the ad video, the deck and the menu; «موظفك الرقمي» stands below with five services already on sale. Prices unchanged.
