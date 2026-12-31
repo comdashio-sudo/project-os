@@ -34,15 +34,20 @@
     ['CAD', /دولار(?:ا|ات)? (?:ال)?كندي(?:ا|ه)?|canadian dollars?|\bc(?:ad?)?\$|\bcad ?(?=\d)|\d *cad\b/], ['AUD', /دولار(?:ا|ات)? (?:ال)?استرالي(?:ا|ه)?|australian dollars?|\bau?d?\$|\baud\b/], ['SGD', /دولار(?:ا|ات)? (?:ال)?سنغافوري(?:ا|ه)?|singapore dollars?|\bs(?:gd)?\$|\bsgd\b/], ['HKD', /دولار(?:ا|ات)? (?:هونغ|هونج) كونغ|hong ?kong dollars?|\bhkd?\$|\bhkd\b/],
     ['INR', /روبي(?:ه|ات) (?:ال)?هندي(?:ه)?|بھارتی روپ\S*|indian rupees?|₹|\binr\b/], ['PKR', /روبي(?:ه|ات) (?:ال)?باكستاني(?:ه)?|پاکستانی روپ\S*|pakistani rupees?|\bpkr\b/], ['CHF', /فرنك(?:ا|ات)?|\bchf\b|\bfrancs?\b/], ['JPY', /ين ياباني|\bjpy\b|\byens?\b/],
     ['QAR', /\bqar\b|ريال(?:ا|ات)? (?:ال)?قطري(?:ا|ه)?|قطری ریال|qatari ri(?:y)?als?/, 1.0302], ['OMR', /\bomr\b|ريال(?:ا|ات)? (?:ال)?عماني(?:ا|ه)?|عمانی ریال|omani ri(?:y)?als?/, 9.7529], ['BHD', /\bbhd\b|دينار(?:ا)? (?:ال)?بحريني(?:ا|ه)?|دنانير (?:ال)?بحرينيه|bahraini dinars?/, 9.9734], ['KWD', /\bkwd\b|دينار(?:ا)? (?:ال)?كويتي(?:ا|ه)?|دنانير (?:ال)?كويتيه|kuwaiti dinars?/], ['USD', /\busd\b|\$|\bdollars?\b|دولار|ڈالر/, 3.75], ['AED', /\baed\b|\bdhs?\b|درهم|دراهم|درہم|\bdirhams?\b/, 1.0211],
-    ['EUR', /\beur\b|€|\beuros?\b|يورو|یورو/], ['GBP', /\bgbp\b|£|استرليني/], ['CNY', /\b(cny|rmb|yuan)\b|¥|يوان|یوآن/], ['EGP', /\begp\b|جنيه(?:ا|ات)? (?:ال)?مصري/], ['TRY', /₺|لير(?:ه|ات) (?:ال)?تركيه/], ['RUP', /روبيه|روبيات|روپ(?:ے|یہ|يه)|\brupees?\b|\brs\. ?(?=\d)/],
+    ['EUR', /\beur\b|€|\beuros?\b|يورو|یورو/], ['GBP', /\bgbp\b|£|استرليني/], ['CNY', /\b(cny|rmb|yuan)\b|¥|يوان|یوآن/], ['EGP', /\begp\b|جنيه(?:ا|ات)? (?:ال)?مصري/], ['TRY', /₺|لير(?:ه|ات) (?:ال)?تركيه/], ['RUP', /\brup\b|روبيه|روبيات|روپ(?:ے|یہ|يه)|\brupees?\b|\brs\. ?(?=\d)/],
     ['JOD', /\bjod\b|دينار(?:ا)? (?:ال)?اردني|دنانير (?:ال)?اردنيه/], ['DIN', /دينار|دنانير|\bdinars?\b/], ['PND', /جنيه/], ['LIR', /ليره|ليرات|\bliras?\b/]
   ], HOME = /\bsar\b|\bsr\b|ريال|ریال|ر\.? ?س|﷼/;
-  /** «920 د.إ», «3,200 ر.ق»: the short signs of the Gulf, Jordan and Egypt put into their codes, so they are seen like any other. */
-  var SHORT = [['AED', 'د', '[إا]'], ['JOD', 'د', 'أ'], ['KWD', 'د', 'ك'], ['BHD', 'د', 'ب'], ['QAR', 'ر', 'ق'], ['OMR', 'ر', 'ع'], ['EGP', 'ج', 'م']].map(function (x) { return [new RegExp('(^|[^\\u0621-\\u064a])' + x[1] + '\\s?\\.\\s?' + x[2] + '(?![\\u0621-\\u064a])\\.?', 'g'), '$1 ' + x[0] + ' ']; });
-  // these five letters also open a person's name («د.م. سامي»), so they are money only right after a figure
-  var AFTER = [['MAD', 'د', 'م'], ['YER', 'ر', 'ي'], ['dinar', 'د', '[تلعج]'], ['lira', 'ل', '[سلت]']].map(function (x) { return [new RegExp('([\\d٠-٩][ \\u00a0]?)' + x[1] + '\\.\\s?' + x[2] + '(?![\\u0621-\\u064a])\\.?', 'g'), '$1 ' + x[0] + ' ']; });
-  function shortSigns(t) { t = String(t || ''); SHORT.concat(AFTER).forEach(function (x) { t = t.replace(x[0], x[1]); }); return t; }
-  function curOf(t) { var w = shortSigns(t).toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/[\u064b-\u0652]/g, ''); for (var i = 0; i < CURS.length; i++) if (CURS[i][1].test(w)) return CURS[i]; return HOME.test(w) ? ['SAR', null, 1] : null; }
+  /* The short signs, Arabic letters and Latin capitals, put into their codes so they are seen like any other. They also open a person's name («ر.ع. عبدالله», «د.م. سامي») or a
+     product's («RO filter»), so one is money only where money stands: beside a figure, alone in brackets, or after a word of price. */
+  var SIGNS = [['AED', 'د\\.\\s?[إا]', 'Dhs?\\.?|DHS?\\.?'], ['QAR', 'ر\\.\\s?ق', 'QR|Q\\.R'], ['OMR', 'ر\\.\\s?ع', 'R\\.O'], ['BHD', 'د\\.\\s?ب', 'BD|B\\.D'], ['KWD', 'د\\.\\s?ك', 'KD|K\\.D'], ['JOD', 'د\\.\\s?أ', 'JD|J\\.D'], ['EGP', 'ج\\.\\s?م', 'LE|L\\.E|E£'],
+      ['MAD', 'د\\.\\s?م', ''], ['YER', 'ر\\.\\s?ي', ''], ['dinar', 'د\\.\\s?[تلعج]', ''], ['lira', 'ل\\.\\s?[سلت]', ''], ['RUP', '₨', 'Rs\\.?']].map(function (x) {
+      var ar = '(?:' + x[1] + ')(?!\\.?[\\u0621-\\u064a])\\.?', la = x[2] ? '(?:' + x[2] + ')(?![A-Za-z])\\.?' : '', one = '(?:' + ar + (la ? '|' + la : '') + ')';
+      return { code: x[0], any: new RegExp('(^|[^\\u0621-\\u064aA-Za-z])' + one, 'g'), at: [new RegExp('([\\d٠-٩][ \\u00a0\\t|]*)' + one, 'g'), new RegExp('(^|[^\\u0621-\\u064aA-Za-z.])' + one + '(?=[ \\u00a0\\t|:]*[\\d٠-٩])', 'gm'), new RegExp('([(\\[/] ?)' + one + '(?= ?[)\\]])', 'g'),
+        new RegExp('((?:سعر|أسعار|اسعار|مبلغ|مبالغ|إجمالي|اجمالي|مجموع|صافي|قيمة|قيمه|عملة|عمله|تكلفة|تكلفه|وحدة|وحده|price|prices|amount|total|rate|currency|cost|value|unit|each|net)(?:[^\\d\\n|\\t\\u0621-\\u064aA-Za-z][^\\d\\n|\\t]{0,13}?)?[ :(\\-/])' + one, 'gi')] };
+    });
+  SIGNS.push({ code: 'OMR', any: /(^|[^\u0621-\u064aA-Za-z])RO(?![A-Za-z])/g, at: [/(\d\.\d{3}[ \u00a0\t|]*)RO(?![A-Za-z])/g, /(^|[^A-Za-z.])RO(?=[ \u00a0\t|:]*\d[\d,]*\.\d{3}(?!\d))/gm, /([(\[/] ?)RO(?= ?[)\]])/g, /((?:price|amount|total|rate|currency|cost|value) ?[:(\-/]? ?)RO(?![A-Za-z])/gi] }); // «RO 7 stage filter» is not a price: riyals of Oman are written to three decimals
+  function shortSigns(t, cell) { t = String(t || ''); SIGNS.forEach(function (x) { (cell ? [x.any] : x.at).forEach(function (re) { t = t.replace(re, '$1 ' + x.code + ' '); }); }); return t; }
+  function curOf(t) { var w = shortSigns(t, true).toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/[\u064b-\u0652]/g, ''); for (var i = 0; i < CURS.length; i++) if (CURS[i][1].test(w)) return CURS[i]; return HOME.test(w) ? ['SAR', null, 1] : null; }
   /** How many months a heading says its count covers: «last 90 days» is 3, «أسبوعي» about a quarter; null when it says nothing. */
   function spanOf(h) {
     var w = ' ' + DK.norm(DK.latinDigits(String(h || ''))).replace(/[^0-9a-z\u0600-\u06ff]+/g, ' ') + ' ', m, day = function (n) { return n % 30 === 0 ? n / 30 : n >= 364 && n <= 366 ? 12 : n * 12 / 365; };
@@ -131,7 +136,7 @@
     R = R.filter(function (r) { var nm = r.c[map.name] || '', w = r.c.filter(function (c) { return /\p{L}/u.test(c); }); if (TOTAL.test(DK.norm(nm).trim()) || w.length === 1 && TOTAL.test(DK.norm(w[0]).trim())) { res.out.push({ row: r.at, why: 'total', name: nm || w[0] }); return false; } return true; });
     // «Cost (USD)» beside a price in riyals: each amount is turned into riyals before anything else is read
     var CU = {}; Object.keys(KIND).concat('list').forEach(function (f) {
-      if (map[f] === undefined || (KIND[f] || 'money') !== 'money') return; var hc = curOf(res.heads[f]); CU[f] = R.map(function (q) { var t = q.c[map[f]] || '', c = t && curOf(t); if (c && c[0] !== 'SAR') q.c[map[f]] = shortSigns(t).replace(/[^\d.,٫٬٠-٩۰-۹()\-−–]/g, ''); return c || (t ? hc : null); });
+      if (map[f] === undefined || (KIND[f] || 'money') !== 'money') return; var hc = curOf(res.heads[f]); CU[f] = R.map(function (q) { var t = q.c[map[f]] || '', c = t && curOf(t); if (c && c[0] !== 'SAR') q.c[map[f]] = shortSigns(t, true).replace(/[^\d.,٫٬٠-٩۰-۹()\-−–]/g, ''); return c || (t ? hc : null); });
     });
     var F = Object.keys(KIND).filter(function (f) { return map[f] !== undefined; }), col = function (f) { return R.map(function (r) { return r.c[map[f]] === undefined ? '' : r.c[map[f]]; }); };
     var money = F.filter(function (f) { return KIND[f] === 'money'; }), fs = DK.fileStyle(money.map(col)), V = {}, amb = null, clash = null, style = picks.style;
