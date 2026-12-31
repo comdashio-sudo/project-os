@@ -173,3 +173,13 @@ describe("a photo studio's words (31 Dec, quality's week 5)", () => {
   it("counts a family of eight", () => { expect(scope.BookingHear(P, "صور عائلية لنا ٨ اشخاص بكره ٥", at).unsure.find((u: Any) => u.k === "people")).toMatchObject({ n: 0, all: 8 }); });
   it("too late today: the next opening's choices stand apart", () => { const l = M.soon(P, { svc: [self], date: "2027-02-04", from: 1300, to: 1420 }, { date: "2027-02-04", min: 1300 }); expect(l.map((x: Any) => [x.date, x.start])).toEqual([["2027-02-06", 960], ["2027-02-06", 1005], ["2027-02-06", 1050]]); });
 });
+
+describe("a vet clinic: whose animal it is names no service, animals are counted, one message can cancel and rebook (31 Dec, quality's week 6)", () => {
+  const V = M.blank("Vet"); for (let d = 0; d < 7; d++) V.hours[d] = [[540, 1260]];
+  const [check, vaccine, nails, cats, dogs] = ([["كشف", 20], ["تطعيم", 15], ["تنظيف وقص أظافر", 30], ["تعقيم قطط", 60], ["تعقيم كلاب", 90]] as const).map(([n, m]) => M.addService(V, n, m, 0, 100).id); M.addStaff(V, "هالة\nKen");
+  const at = { date: "2027-02-16", min: 720 }, h = (t: string) => scope.BookingHear(V, t, at);
+  it.each([["vaccine for my cat at 9 please, and nails trimming too", [vaccine, nails]], ["بكره الصبح تطعيم لكلبي", [vaccine]], ["ابي كشف الحين ضروري كلبي اكل شوكولاته", [check]], ["my dog needs neutering", [dogs]], ["ابي اعقم قطتي", [cats]], ["bath for my dog tomorrow", []]] as [string, string[]][])("%s", (t, want) => { expect([...h(t).svc].sort()).toEqual([...want].sort()); });
+  it("counts the animals", () => { expect(["عندي ٣ قطط ابي تطعيم لهم", "تطعيم لقطتين", "vaccine for two dogs", "تطعيم لقطتي"].map(t => h(t).unsure.find((u: Any) => u.k === "people")?.n ?? 0)).toEqual([3, 2, 2, 0]); });
+  it("«cancel Wednesday and put it on Thursday» is another day, not a cancellation", () => { expect(h("ألغِ موعد قطتي يوم الأربعاء وخلّه الخميس نفس الساعة")).toMatchObject({ act: "move", was: "2027-02-17", date: "2027-02-18", same: true }); expect(h("الغي موعدي يوم الاربعاء").act).toBe("cancel"); });
+  it("a question only the clinic can answer is handed over", () => { expect(h("كم سعر تعقيم القطط وهل يحتاج صيام قبله؟").odd).toContain("صيام"); expect(h("هل عندكم موعد بكره؟").odd).toBeUndefined(); });
+});
