@@ -30,9 +30,13 @@
   /* money in another currency: [code, how it is written, riyals for one, given only where both are held to the dollar at a fixed rate] */
   var CURS = [
     ['QAR', /\bqar\b|ريال قطري/, 1.0302], ['OMR', /\bomr\b|ريال عماني/, 9.7529], ['BHD', /\bbhd\b|دينار بحريني/, 9.9734], ['KWD', /\bkwd\b|دينار كويتي/], ['USD', /\busd\b|\$|\bdollars?\b|دولار|ڈالر/, 3.75], ['AED', /\baed\b|\bdhs?\b|درهم|درہم/, 1.0211],
-    ['EUR', /\beur\b|€|\beuros?\b|يورو|یورو/], ['GBP', /\bgbp\b|£|استرليني/], ['CNY', /\b(cny|rmb|yuan)\b|¥|يوان|یوآن/], ['EGP', /\begp\b|جنيه مصري/], ['TRY', /₺|ليره تركيه/], ['INR', /\binr\b|₹|روبيه هندي/], ['PKR', /\bpkr\b|روبيه باكستاني|پاکستانی روپ/]
+    ['EUR', /\beur\b|€|\beuros?\b|يورو|یورو/], ['GBP', /\bgbp\b|£|استرليني/], ['CNY', /\b(cny|rmb|yuan)\b|¥|يوان|یوآن/], ['EGP', /\begp\b|جنيه مصري/], ['TRY', /₺|ليره تركيه/], ['INR', /\binr\b|₹|روبيه هندي/], ['PKR', /\bpkr\b|روبيه باكستاني|پاکستانی روپ/],
+    ['JOD', /\bjod\b|دينار اردني/], ['DIN', /دينار|دنانير|\bdinars?\b/], ['PND', /جنيه/], ['LIR', /ليره|ليرات|\bliras?\b/]
   ], HOME = /\bsar\b|\bsr\b|ريال|ریال|ر\.? ?س|﷼/;
-  function curOf(t) { var w = String(t || '').toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/[\u064b-\u0652]/g, ''); for (var i = 0; i < CURS.length; i++) if (CURS[i][1].test(w)) return CURS[i]; return HOME.test(w) ? ['SAR', null, 1] : null; }
+  /** «920 د.إ», «3,200 ر.ق»: the short signs of the Gulf, Jordan and Egypt put into their codes, so they are seen like any other. */
+  var SHORT = [['AED', 'د', '[إا]'], ['JOD', 'د', 'أ'], ['KWD', 'د', 'ك'], ['BHD', 'د', 'ب'], ['QAR', 'ر', 'ق'], ['OMR', 'ر', 'ع'], ['EGP', 'ج', 'م']].map(function (x) { return [new RegExp('(^|[^\\u0621-\\u064a])' + x[1] + '\\s?\\.\\s?' + x[2] + '(?![\\u0621-\\u064a])\\.?', 'g'), '$1 ' + x[0] + ' ']; });
+  function shortSigns(t) { t = String(t || ''); SHORT.forEach(function (x) { t = t.replace(x[0], x[1]); }); return t; }
+  function curOf(t) { var w = shortSigns(t).toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/[\u064b-\u0652]/g, ''); for (var i = 0; i < CURS.length; i++) if (CURS[i][1].test(w)) return CURS[i]; return HOME.test(w) ? ['SAR', null, 1] : null; }
   /** How many months a heading says its count covers: «last 90 days» is 3, «أسبوعي» about a quarter; null when it says nothing. */
   function spanOf(h) {
     var w = ' ' + DK.norm(DK.latinDigits(String(h || ''))).replace(/[^0-9a-z\u0600-\u06ff]+/g, ' ') + ' ', m, day = function (n) { return n % 30 === 0 ? n / 30 : n >= 364 && n <= 366 ? 12 : n * 12 / 365; };
@@ -121,7 +125,7 @@
     R = R.filter(function (r) { var nm = r.c[map.name] || '', w = r.c.filter(function (c) { return /\p{L}/u.test(c); }); if (TOTAL.test(DK.norm(nm).trim()) || w.length === 1 && TOTAL.test(DK.norm(w[0]).trim())) { res.out.push({ row: r.at, why: 'total', name: nm || w[0] }); return false; } return true; });
     // «Cost (USD)» beside a price in riyals: each amount is turned into riyals before anything else is read
     var CU = {}; Object.keys(KIND).concat('list').forEach(function (f) {
-      if (map[f] === undefined || (KIND[f] || 'money') !== 'money') return; var hc = curOf(res.heads[f]); CU[f] = R.map(function (q) { var t = q.c[map[f]] || '', c = t && curOf(t); if (c && c[0] !== 'SAR') q.c[map[f]] = t.replace(/[^\d.,٫٬٠-٩۰-۹()\-−–]/g, ''); return c || (t ? hc : null); });
+      if (map[f] === undefined || (KIND[f] || 'money') !== 'money') return; var hc = curOf(res.heads[f]); CU[f] = R.map(function (q) { var t = q.c[map[f]] || '', c = t && curOf(t); if (c && c[0] !== 'SAR') q.c[map[f]] = shortSigns(t).replace(/[^\d.,٫٬٠-٩۰-۹()\-−–]/g, ''); return c || (t ? hc : null); });
     });
     var F = Object.keys(KIND).filter(function (f) { return map[f] !== undefined; }), col = function (f) { return R.map(function (r) { return r.c[map[f]] === undefined ? '' : r.c[map[f]]; }); };
     var money = F.filter(function (f) { return KIND[f] === 'money'; }), fs = DK.fileStyle(money.map(col)), V = {}, amb = null, clash = null, style = picks.style;
