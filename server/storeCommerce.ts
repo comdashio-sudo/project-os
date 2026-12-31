@@ -74,6 +74,19 @@ async function offers(runner: Runner, forUpdateId?: string) {
     o.show_seats_left, o.active, (SELECT count(*)::int FROM store_offer_redemptions r WHERE r.offer_id = o.id) AS used FROM store_offers o${lock}`))
     .map(row => ({ ...row, starts_at: new Date(row.starts_at), ends_at: new Date(row.ends_at), used: Number(row.used) }));
 }
+/** The launch prices still open (drizzle/0094): seats are counted from the service orders really paid at the launch price, never from orders not yet paid. */
+async function launchSeats(runner: Runner) {
+  const rows = rowsOf<{ sku: string; launch_total_halalas: number; launch_seats: number; launch_only: boolean; paid: number }>(await runner.execute(sql`SELECT p.sku, p.launch_total_halalas, p.launch_seats, p.launch_only,
+    (SELECT count(*)::int FROM store_service_orders o WHERE o.sku = p.sku AND o.launch AND o.status = 'paid') AS paid FROM store_prices p WHERE p.launch_total_halalas IS NOT NULL`));
+  const open = new Map<string, { totalHalalas: number; seats: number; seatsLeft: number }>();
+  const only = new Set<string>();
+  for (const row of rows) {
+    if (row.launch_only) only.add(row.sku);
+    const left = Number(row.launch_seats) - Number(row.paid);
+    if (left > 0) open.set(row.sku, { totalHalalas: Number(row.launch_total_halalas), seats: Number(row.launch_seats), seatsLeft: left });
+  }
+  return { open, only };
+}
 const live = (offer: OfferRow, now: Date) => offer.active && offer.starts_at.getTime() <= now.getTime() && now.getTime() < offer.ends_at.getTime()
   && (offer.max_people === null || offer.used < offer.max_people);
 const seatsLeft = (offer: OfferRow) => (offer.max_people === null ? null : Math.max(0, offer.max_people - offer.used));
@@ -90,7 +103,7 @@ const buyerPrice = (row: PriceRow) => ({ ...priceOut(row), name: SALE_NAMES[row.
 export async function storefront(clock: Clock = serverClock) {
   const db = await database();
   const now = clock();
-  const [rows, all] = await Promise.all([prices(db), offers(db)]);
+  const [rows, all, launches] = await Promise.all([prices(db), offers(db), launchSeats(db)]);
   const open = all.filter(offer => offer.code === null && live(offer, now));
   return {
     vatPercent: VAT_RATE_PERCENT,
@@ -101,7 +114,11 @@ export async function storefront(clock: Clock = serverClock) {
       const net = row.amount_halalas === null ? null : row.amount_halalas - (best?.discount ?? 0);
       return { ...buyerPrice(row), vatHalalas: row.amount_halalas === null ? null : vatOf(row.amount_halalas),
         offer: best ? { id: best.offer.id, title: { ar: best.offer.title_ar, en: best.offer.title_en }, kind: best.offer.kind, value: best.offer.value, endsAt: best.offer.ends_at.toISOString(),
-          netHalalas: net, netVatHalalas: vatOf(net as number), seatsLeft: best.offer.show_seats_left ? seatsLeft(best.offer) : null } : null };
+          netHalalas: net, netVatHalalas: vatOf(net as number), seatsLeft: best.offer.show_seats_left ? seatsLeft(best.offer) : null } : null,
+        // a launch price (drizzle/0094): its total with the VAT, for real paid orders only; gone by itself once those seats are paid for
+        launch: launches.open.get(row.sku) ?? null,
+        // sold only at its launch price (drizzle/0095): closed once launch is null
+        launchOnly: launches.only.has(row.sku) };
     }),
   };
 }

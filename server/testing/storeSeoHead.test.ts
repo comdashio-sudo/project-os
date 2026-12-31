@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { inLanguage, languagePageFile, robotsTxt, seoHead, sitemapXml, withSeoHead } from "../../scripts/lib/storePages.mjs";
-import { DEFAULT_OG_IMAGE, OG_IMAGE_SIZE, SEO_LANGUAGES, SITE_NAME, SITE_ORIGIN, pageUrl } from "../../shared/storeSeo";
+import { DEFAULT_OG_IMAGE, OG_IMAGE_SIZE, SEO_LANGUAGES, SITE_NAME, SITE_ORIGIN, PAGE_CHANGED, pageUrl } from "../../shared/storeSeo";
+import { FLAT_PAGES } from "../../shared/storeServices";
 
 const options = { origin: SITE_ORIGIN, siteName: SITE_NAME, image: DEFAULT_OG_IMAGE, imageSize: OG_IMAGE_SIZE, languages: SEO_LANGUAGES, pageUrl };
 const words = (text: string) => ({ ar: `${text} عربي`, en: `${text} English`, ur: `${text} اردو` });
@@ -52,6 +53,9 @@ describe("a store page's <head> for search and link previews", () => {
     const xml = sitemapXml(["/", "/products/x"], SEO_LANGUAGES, pageUrl);
     expect(xml.match(/<url>/g)?.length).toBe(6);
     expect(xml).toContain("<loc>https://dashio.tasleemsa.com/products/x?lang=ur</loc>");
+    // a date only where a page really changed, and only a page the store has
+    const dated = sitemapXml(["/", "/products/x"], SEO_LANGUAGES, pageUrl, ["/free/cv"], { "/": "2026-12-31", "/free/cv": "2026-12-31" }); expect(dated.match(/<lastmod>2026-12-31<\/lastmod>/g)).toHaveLength(4);
+    for (const [path, day] of Object.entries(PAGE_CHANGED)) { expect(day, path).toMatch(/^20\d\d-\d\d-\d\d$/); expect(["/", "/services", "/free/cv", "/free/vat-invoice-check", ...FLAT_PAGES.map(page => page.path)], path).toContain(path); }
     const robots = robotsTxt(SITE_ORIGIN);
     expect(robots).toMatch(/^User-agent: \*\nAllow: \//);
     expect(robots).toContain("Sitemap: https://dashio.tasleemsa.com/sitemap.xml");

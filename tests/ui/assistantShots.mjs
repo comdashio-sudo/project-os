@@ -73,8 +73,8 @@ for (const lang of ["ar", "en", "ur"]) for (const width of [360, 1440]) {
   await page.screenshot({ path: path.join(OUT, `${lang}-${width}-5-eighty-one-layout.png`) });
   await page.locator('[data-cta="assistant-order"]').click(); await settle();
   const form = page.locator('.sa-order form');
-  await form.locator("input[autocomplete=name]").fill("اختبار داشيو"); // the number stays empty: it is optional
-  await form.locator("input[type=email]").fill("buyer@example.com");
+  await form.locator("input[autocomplete=name]").fill("اختبار داشيو"); // an e-mail alone is enough
+  await form.locator("input[autocomplete=email]").fill("buyer@example.com");
   await form.locator("button[type=submit]").click(); await settle(); await look("6-sent");
   const sent = JSON.stringify(orders.at(-1) ?? null);
   if (!sent.includes(SAY[lang].own)) fail(at("6-sent"), `the order does not carry what they wrote: ${sent.slice(0, 200)}`);

@@ -7,12 +7,14 @@ import React, { useEffect, useState } from "react";
 import { Link } from "wouter";
 import { LeadForm } from "@/components/store/LeadForm";
 import { PathChooser } from "@/components/store/PathChooser";
-import { CustomTool, FrontHero, FrontMenu, NeedSections, NowStrip, availableNow, frontItems, usePriceRows, type FrontItem } from "@/components/store/StoreFront";
+import { LAUNCH_OPEN, launchOf } from "@shared/launchOffers";
+import { CustomTool, FrontHero, FrontMenu, NeedSections, NowStrip, StaffBlock, availableNow, frontItems, usePriceRows, type FrontItem } from "@/components/store/StoreFront";
 import type { StorePath } from "@shared/storePaths";
 import "./Products.store.css";
 import "@/components/store/liveShift.css";
 import { useDropFirstPaint } from "@/components/store/firstPaint";
 import { usePageSeo } from "@/components/store/pageSeo";
+import { STORE_MAIL } from "@/components/store/contact";
 import { PoliciesLink } from "@/components/store/PoliciesLink";
 import { RESTORE_FLAG, readPlace, rememberPlace } from "@/components/store/storeNav";
 
@@ -34,9 +36,11 @@ export default function Products() {
     en: { home: "Home", myWorkspace: "My workspace", signIn: "Sign in", whyTitle: "Why DASHIO?", why2: "Pay only for what you need, and see the example before you pay.", why3: "Made for this market: your files and your market, in Arabic, English or Urdu.", companiesTitle: "A full platform for your company: DASHIO and TASLEEM", companiesLine: "Projects, portfolio, deliverables and valuations for contractors and developers, with a quote sized to your projects and a demo on your data.", companiesCta: "See it and request a quote", startTitle: "Start free", startLine: "The VAT invoice check template is free, and your e-mail is all we need to tell you when the tool you want opens to your file.", leaveNumber: "Leave your e-mail", freeTemplate: "Free VAT invoice check template", orderService: "Order a service", foot: "DASHIO. Every example on this page is synthetic data.", platform: "The DASHIO platform for companies" },
     ur: { home: "ہوم", myWorkspace: "میرا ورک اسپیس", signIn: "سائن ان", whyTitle: "داشیو کیوں؟", why2: "صرف ضرورت کی ادائیگی، اور ادائیگی سے پہلے مثال دیکھیں۔", why3: "اس مارکیٹ کے لیے بنا: آپ کی فائلیں اور آپ کی مارکیٹ، عربی، انگریزی یا اردو میں۔", companiesTitle: "آپ کی کمپنی کے لیے مکمل پلیٹ فارم: داشیو اور تسلیم", companiesLine: "ٹھیکیداروں اور ڈیولپرز کے لیے پروجیکٹس، پورٹ فولیو، ڈیلیوریبلز اور بل، آپ کے پروجیکٹس کے مطابق قیمت کے ساتھ۔", companiesCta: "دیکھیں اور قیمت مانگیں", startTitle: "مفت شروع کریں", startLine: "VAT انوائس جانچ ٹیمپلیٹ مفت ہے، اور اپنی ای میل چھوڑیں تاکہ جب آپ کا ٹول آپ کی فائل پر کھلے تو ہم بتا دیں۔", leaveNumber: "اپنی ای میل چھوڑیں", freeTemplate: "مفت VAT انوائس جانچ ٹیمپلیٹ", orderService: "سروس منگوائیں", foot: "داشیو۔ اس صفحے کی تمام مثالیں فرضی ڈیٹا ہیں۔", platform: "کمپنیوں کے لیے داشیو پلیٹ فارم" },
   });
-  const items = React.useMemo(frontItems, []);
-  const counts = React.useMemo(() => pathCounts(items), [items]);
   const rows = usePriceRows();
+  // the list is built again only when a launch price ends (launchOffers.ts), not at every drawing
+  const launches = LAUNCH_OPEN.filter(id => launchOf(id, rows)).join();
+  const items = React.useMemo(() => frontItems(rows), [launches]);
+  const counts = React.useMemo(() => pathCounts(items), [items]);
   const [path, setPath] = useState<StorePath | "all">("all");
 
   // the mobile bar appears once the first call to action has scrolled away, so the first screen never shows the same button twice
@@ -83,6 +87,7 @@ export default function Products() {
         {/* owner's review 2026-12-25: the title, what we sell, the search that understands the problem, the three ways, the nine sections, then what can be
             ordered or tried today. No live demo here: those are on each product's page */}
         <FrontHero items={items} rows={rows} />
+        <StaffBlock rows={rows} />
         <section className="sl-sec sf-paths" data-section="paths"><div className="sl-wrap"><PathChooser counts={counts} onPick={setPath} /></div></section>
         <NeedSections items={items} rows={rows} path={path} setPath={setPath} />
         <NowStrip items={items} rows={rows} />
@@ -108,7 +113,7 @@ export default function Products() {
           </div>
         </div></section>
         <div className="sl-wrap"><section id="store-lead" className="sl-sec" data-section="lead"><LeadForm product="STORE" forTool /></section></div>
-        <footer className="sl-foot"><div className="sl-wrap">{t.foot} <Link href="/dashio" data-cta="platform-page">{t.platform}</Link> · <PoliciesLink /></div></footer>
+        <footer className="sl-foot"><div className="sl-wrap">{t.foot} <Link href="/dashio" data-cta="platform-page">{t.platform}</Link> · <PoliciesLink /> · {{ ar: "الطلبات:", en: "Orders:", ur: "آرڈرز:" }[language]} <a href={`mailto:${STORE_MAIL}`} data-cta="foot-mail" dir="ltr"><bdi>{STORE_MAIL}</bdi></a></div></footer>
         <div className="sl-mbar" data-shown={barShown ? "" : undefined}><a href="#now" className="sl-btn sl-btn-main" data-cta="bar-order">{t.orderService}</a></div>
       </main>
     </DirectionProvider>

@@ -145,8 +145,24 @@ export const DRAWN_PAGES = [
   ...[
     { of: "AI_ADS", path: "/services/video-ad", page: "src/pages/ServiceVideoAd.tsx", file: "store-pages/_services-video-ad.html" },
     { of: "COMPANY_PROFILES", path: "/services/company-profile", page: "src/pages/ServiceProfile.tsx", file: "store-pages/_services-company-profile.html" },
+    { of: "PRESENTATIONS", path: "/services/presentations", page: "src/pages/ServiceDeck.tsx", file: "store-pages/_services-presentations.html" },
+    { of: "PRODUCT_PICTURES", path: "/services/product-pictures", page: "src/pages/ServiceProductPictures.tsx", file: "store-pages/_services-product-pictures.html" },
+    { of: "AI_SUPPORT", path: "/services/shop-assistant", page: "src/pages/ServiceShopAssistant.tsx", file: "store-pages/_services-shop-assistant.html" },
+    { of: "AI_REPLIES", path: "/services/ai-agent", page: "src/pages/ServiceAgent.tsx", file: "store-pages/_services-ai-agent.html" },
+    { of: "AI_VISIBILITY", path: "/services/ai-reading", page: "src/pages/ServiceReading.tsx", file: "store-pages/_services-ai-reading.html" },
+    { of: "AI_APPS", path: "/services/booking-app", page: "src/pages/ServiceBookingApp.tsx", file: "store-pages/_services-booking-app.html" },
     { of: "CV_WRITING", path: "/services/cv", page: "src/pages/ServiceCv.tsx", file: "store-pages/_services-cv.html" },
+    { of: "MONTHLY_CONTENT", path: "/services/month-content", page: "src/pages/ServiceMonth.tsx", file: "store-pages/_services-month-content.html" },
+    { of: "SHOP_SITE", path: "/services/shop-website", page: "src/pages/ServiceSite.tsx", file: "store-pages/_services-shop-website.html" },
+    { of: "MOTION_VIDEO", path: "/services/motion-video", page: "src/pages/ServiceMotion.tsx", file: "store-pages/_services-motion-video.html" },
+    { of: "MADE_FOR_YOU", path: "/services/made-for-you", page: "src/pages/ServiceMadeForYou.tsx", file: "store-pages/_services-made-for-you.html" },
+    { of: "MENU_DESIGN", path: "/services/menu", page: "src/pages/ServiceMenu.tsx", file: "store-pages/_services-menu.html" },
+    { of: "SMALL_TABLE", path: "/services/invoices-to-table", page: "src/pages/ServiceOffer.tsx", file: "store-pages/_services-invoices-to-table.html" },
+    { of: "SALES_ANSWER", path: "/services/sales-analysis", page: "src/pages/ServiceOffer.tsx", file: "store-pages/_services-sales-analysis.html" },
+    { of: "SMALL_CLAIM", path: "/services/contractor-bill", page: "src/pages/ServiceOffer.tsx", file: "store-pages/_services-contractor-bill.html" },
   ].filter(page => FLAT_OPEN.includes(page.of)).map(({ of: _, ...page }) => page),
+  // «موظفك الرقمي»: three of them as a team of three, drawn while each of the three can be ordered (shared/storeServices.ts TEAM_OPEN)
+  ...(["AI_REPLIES", "SMALL_TABLE", "MENU_DESIGN"].every(of => FLAT_OPEN.includes(of)) ? [{ path: "/services/digital-team", page: "src/pages/ServiceTeam.tsx", file: "store-pages/_services-digital-team.html" }] : []),
 ];
 
 /** What the browser-only code of the pages reads while they are drawn at build time: an empty storage, no stored language, no motion preference. */
@@ -243,10 +259,20 @@ export function withSeoHead(html, head) {
   return html.replace(/[ \t]*<title>[^<]*<\/title>/, head.replace(/\$/g, "$$$$"));
 }
 
-/** sitemap.xml: every store page in its three languages, each with its language siblings. */
-export function sitemapXml(paths, languages, pageUrl) {
-  const entry = path => languages.map(language => `  <url>\n    <loc>${attr(pageUrl(path, language))}</loc>\n${languages.map(other => `    <xhtml:link rel="alternate" hreflang="${other}" href="${attr(pageUrl(path, other))}" />`).join("\n")}\n    <xhtml:link rel="alternate" hreflang="x-default" href="${attr(pageUrl(path, "ar"))}" />\n  </url>`).join("\n");
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${paths.map(entry).join("\n")}\n</urlset>\n`;
+/** sitemap.xml: every store page in its three languages, each with its language siblings; `alone` are pages with one address (the free CV). `changed` holds the day a page's
+ *  own words or pictures last really changed (shared/storeSeo.ts); a page without one says no date. */
+export function sitemapXml(paths, languages, pageUrl, alone = [], changed = {}) {
+  const day = path => (changed[path] ? `\n    <lastmod>${changed[path]}</lastmod>` : "");
+  const entry = path => languages.map(language => `  <url>\n    <loc>${attr(pageUrl(path, language))}</loc>${day(path)}\n${languages.map(other => `    <xhtml:link rel="alternate" hreflang="${other}" href="${attr(pageUrl(path, other))}" />`).join("\n")}\n    <xhtml:link rel="alternate" hreflang="x-default" href="${attr(pageUrl(path, "ar"))}" />\n  </url>`).join("\n");
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${[...paths.map(entry), ...alone.map(path => `  <url>\n    <loc>${attr(pageUrl(path, "ar"))}</loc>${day(path)}\n  </url>`)].join("\n")}\n</urlset>\n`;
+}
+
+/** The free CV page (client/public/free/cv, owner 2026-12-27) is a small page of its own, not the app. It is written with the paid CV service closed; the build names that
+ *  service on it only while its sale is open (shared/flatOpen.ts). */
+export const FREE_CV = { path: "/free/cv", file: "free/cv/index.html", short: "/cv" };
+export function freeCvHtml(html, serviceOpen) {
+  if (!/<html [^>]*data-cv-service="closed"/.test(html)) throw new Error("storePages: free/cv/index.html must be written with data-cv-service=\"closed\"; the build opens it");
+  return serviceOpen ? html.replace('data-cv-service="closed"', 'data-cv-service="open"') : html;
 }
 
 /** robots.txt: the store is open to search engines; the signed-in app and the API are not pages to index. */

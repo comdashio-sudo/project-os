@@ -13,8 +13,8 @@ import { spawnSync } from "node:child_process";
 import { toolWayStrip } from "./lib/toolWay.mjs";
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { DRAWN_PAGES, STORE_PAGES, manifestKey, withAssets, fetchStoreSeed, installDrawingGlobals, languagePageFile, offerPageFile, offerSlugs, pageAssets, inLanguage, languageFonts, robotsTxt, seoHead, sitemapXml, storePageHtml, withSeoHead } from "./lib/storePages.mjs";
-import { DEFAULT_OG_IMAGE, OG_IMAGE_SIZE, SEO_LANGUAGES, SITE_NAME, SITE_ORIGIN, STORE_PAGE_SEO, pageUrl } from "../shared/storeSeo.ts";
+import { DRAWN_PAGES, FREE_CV, STORE_PAGES, freeCvHtml, manifestKey, withAssets, fetchStoreSeed, installDrawingGlobals, languagePageFile, offerPageFile, offerSlugs, pageAssets, inLanguage, languageFonts, robotsTxt, seoHead, sitemapXml, storePageHtml, withSeoHead } from "./lib/storePages.mjs";
+import { DEFAULT_OG_IMAGE, OG_IMAGE_SIZE, PAGE_CHANGED, SEO_LANGUAGES, SITE_NAME, SITE_ORIGIN, STORE_PAGE_SEO, pageUrl } from "../shared/storeSeo.ts";
 import { pathToFileURL } from "node:url";
 import superjson from "superjson";
 import { payPageSecurityHeaders, responseSecurityHeaders } from "../server/_core/securityHeaders.ts";
@@ -52,7 +52,7 @@ for (const store of STORE_PAGES) writeFileSync(join(output, "static", store.file
 const ssr = spawnSync("pnpm", ["exec", "vite", "build", "--ssr", "src/ssr/storeEntry.tsx", "--outDir", join(root, "dist", "ssr"), "--emptyOutDir"], { cwd: root, stdio: "inherit" });
 if (ssr.status !== 0) process.exit(ssr.status ?? 1);
 installDrawingGlobals();
-const { renderStorePage, allOfferPaths, ownFileOpenSlug, saleOpenSlug, storeSeoPages, servicePageMoves, sceneFileFor } = await import(pathToFileURL(join(root, "dist", "ssr", "storeEntry.js")).href);
+const { renderStorePage, allOfferPaths, ownFileOpenSlug, saleOpenSlug, storeSeoPages, servicePageMoves, sceneFileFor, FLAT_OPEN } = await import(pathToFileURL(join(root, "dist", "ssr", "storeEntry.js")).href);
 // which browser-only tools take the buyer's own file: every page is committed closed, and only a tool out of the one setting (shared/storeCatalog.ts
 // OWN_FILE_CLOSED) is opened here, so a page the build does not reach stays closed
 for (const slug of readdirSync(join(output, "static", "tools")).filter(name => name !== "kit")) {
@@ -64,6 +64,10 @@ for (const slug of readdirSync(join(output, "static", "tools")).filter(name => n
   if (!/<body[^>]*>/.test(html)) throw new Error(`build-vercel: tools/${slug}/index.html has no <body> for the way back`);
   html = html.replace(/<body[^>]*>/, open => `${open}${toolWayStrip(allOfferPaths().includes(`/products/${slug}`) ? `/products/${slug}` : "/products")}`);
   writeFileSync(page, html);
+}
+{
+  const page = join(output, "static", FREE_CV.file);
+  writeFileSync(page, freeCvHtml(readFileSync(page, "utf8"), FLAT_OPEN.includes("CV_WRITING")));
 }
 // the store's prices and payment mode as the live server gives them now (a public read), drawn into the pages and handed to the app; without an answer
 // the pages are drawn as before, the prices showing their placeholder until the app has asked
@@ -120,7 +124,7 @@ for (const page of seoPages) {
     for (const src of paths) languageRoutes.push({ src, has: [{ type: "query", key: "lang", value: language }], dest: `/${target}`, headers: { "Cache-Control": NO_CACHE } });
   }
 }
-writeFileSync(join(output, "static", "sitemap.xml"), sitemapXml(seoPages.filter(page => !page.unlisted).map(page => page.path), SEO_LANGUAGES, pageUrl));
+writeFileSync(join(output, "static", "sitemap.xml"), sitemapXml(seoPages.filter(page => !page.unlisted).map(page => page.path), SEO_LANGUAGES, pageUrl, [FREE_CV.path], PAGE_CHANGED));
 writeFileSync(join(output, "static", "robots.txt"), robotsTxt(SITE_ORIGIN));
 console.log(JSON.stringify({ seoPages: seoPages.length, withPrice: seoPages.filter(page => page.prices.length).map(page => page.path) }));
 
@@ -169,6 +173,9 @@ writeFileSync(join(output, "config.json"), JSON.stringify({
     { src: "/healthz", dest: "/api" },
     // a done-for-you service has one address: its place on the services pages (owner, 2026-12-24)
     ...servicePageMoves().map(move => ({ src: `^${move.from}/?$`, status: 308, headers: { Location: move.to } })),
+    // the free CV page and the short address a video can say aloud (owner, 2026-12-27)
+    { src: `^${FREE_CV.short}/?$`, status: 307, headers: { Location: FREE_CV.path } },
+    { src: `^${FREE_CV.path}/?$`, dest: `/${FREE_CV.file}`, headers: { "Cache-Control": NO_CACHE } },
     // the site's root is the store for a visitor (client/src/App.tsx Root), so it opens on the store's drawn page (before the filesystem, which would answer "/" with index.html); a signed-in person moves on to the workspace
     // ?lang=en and ?lang=ur get the copy of the page whose <head> is in that language (search and link previews, above), before the Arabic page
     ...languageRoutes,

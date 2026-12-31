@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { OutgoingMail } from "./_core/auth/mailer";
 import { useMailerForTests } from "./emailNotifications";
-import { buildLeadEmail, noteCompanyIntent, normalizeLeadPhone, resetStoreLeadLimitsForTests, storeLeadInput, submitCompanyQuote, submitRating, submitStoreLead } from "./storeLeads";
+import { buildLeadEmail, noteCompanyIntent, normalizeLeadPhone, resetStoreLeadLimitsForTests, storeLeadInput, submitCompanyQuote, submitCvRating, submitRating, submitStoreLead } from "./storeLeads";
 
 const sent: OutgoingMail[] = [];
 const env = { OWNER_EMAIL: "Owner@Example.com" } as NodeJS.ProcessEnv;
@@ -56,7 +56,7 @@ describe("store leads (coordinator's order 2026-12-23): name and number go to th
 
   it("names a done-for-you service (owner, 2026-12-24) with its price and days, not its code alone, and keeps the subject the mail searches look for", () => {
     const mail = buildLeadEmail({ name: "أحمد", phone: "966551234567", product: "CLAIM_REVIEW", message: "", language: "ar", page: "/services/cost" }, "o@example.com", new Date(0));
-    expect(mail.subject).toMatch(/^مهتم جديد في متجر داشيو: عادي — خدمة: مراجعة مستخلص مقاول \(CLAIM_REVIEW\)/);
+    expect(mail.subject).toMatch(/^مهتم جديد في متجر داشيو: عادي — خدمة: اكتشف أخطاء المستخلصات والكميات قبل اعتماد الدفعة \(CLAIM_REVIEW\)/);
     expect(mail.text).toContain("السعر المعتمد: 599 ريال قبل الضريبة، و688.85 ريال شامل الضريبة، والمدة 3 أيام عمل");
     expect(mail.text).toContain("الصفحة: /services/cost");
     // a tool's request has no such line
@@ -66,7 +66,7 @@ describe("store leads (coordinator's order 2026-12-23): name and number go to th
   it("puts the chosen speed first, with the price and the days of that speed worked out on the server (owner, 2026-12-24 «اعتمدها»)", () => {
     const order = { name: "أحمد", phone: "966551234567", message: "", language: "ar", speed: "urgent" as const };
     const mail = buildLeadEmail({ ...order, product: "CLAIM_REVIEW" }, "o@example.com", new Date(0));
-    expect(mail.subject).toMatch(/^مهتم جديد في متجر داشيو: مستعجل — خدمة: مراجعة مستخلص مقاول/);
+    expect(mail.subject).toMatch(/^مهتم جديد في متجر داشيو: مستعجل — خدمة: اكتشف أخطاء المستخلصات والكميات قبل اعتماد الدفعة/);
     expect(mail.text).toContain("السرعة: مستعجل");
     expect(mail.text).toContain("السعر المعتمد: 709 ريال قبل الضريبة، و815.35 ريال شامل الضريبة، والمدة يوم عمل واحد");
     // the store's live price of a service that has one, not the table's
@@ -77,10 +77,10 @@ describe("store leads (coordinator's order 2026-12-23): name and number go to th
 
   it("an AI service on quote states no price, and one in development asks only to be told", () => {
     const order = { name: "أحمد", phone: "966551234567", message: "", language: "ar" };
-    const quote = buildLeadEmail({ ...order, product: "AI_SITE_TEST", speed: "urgent" }, "o@example.com", new Date(0)), soon = buildLeadEmail({ ...order, product: "AI_SUPPORT" }, "o@example.com", new Date(0));
-    expect(quote.subject).toMatch(/^مهتم جديد في متجر داشيو: عرض سعر، مستعجل — خدمة: اختبار موقعك أو تطبيقك/);
+    const quote = buildLeadEmail({ ...order, product: "AI_SITE_TEST", speed: "urgent" }, "o@example.com", new Date(0)), soon = buildLeadEmail({ ...order, product: "SALES_FILE" }, "o@example.com", new Date(0));
+    expect(quote.subject).toMatch(/^مهتم جديد في متجر داشيو: عرض سعر، مستعجل — خدمة: نجرّب موقعك كأننا زبون/);
     expect(buildLeadEmail({ ...order, product: "POWER_BI" }, "o@example.com", new Date(0)).text).toContain("في الفحص الأخير");
-    expect(soon.subject).toMatch(/^مهتم جديد في متجر داشيو: تنبيه عند الفتح — خدمة: روبوت خدمة العملاء/);
+    expect(soon.subject).toMatch(/^مهتم جديد في متجر داشيو: تنبيه عند الفتح — خدمة: لوحة مبيعاتك الجاهزة/);
     for (const mail of [quote, soon]) expect(mail.text).not.toMatch(/ريال/);
   });
 
@@ -161,5 +161,28 @@ describe("companies and ratings (owner's orders 2026-12-23)", () => {
     expect(sent[1].subject).toBe("تنبيه: تقييم داشيو 2/5 — ZERO_DATA_ENTRY");
     expect(sent[1].text).toContain("ما لم يعجبه: بطيء، غير دقيق");
     await expect(submitRating({ product: "ZERO_DATA_ENTRY", stars: 6 } as never, "203.0.113.5", env)).rejects.toBeTruthy();
+  });
+
+  it("takes the free CV's yes or no with an optional comment, and nothing from the CV", async () => {
+    const vote = { liked: false, profession: "nurse" as const, cvLanguage: "ar" as const, design: "soft" as const };
+    await submitCvRating({ ...vote, note: "أريد <b>لوناً</b> أخضر، جوالي ٠٥٠٠٠٠٠١٠١ وبريدي a@example.com" }, "203.0.113.6", env);
+    expect(sent[0].subject).toBe("تقييم السيرة المجانية: لم تعجبه");
+    expect(sent[0].text).toContain("المهنة: ممرض");
+    expect(sent[0].text).toContain("[رقم محذوف]");
+    expect(sent[0].text).not.toMatch(/0500000101|a@example/);
+    expect(sent[0].html).not.toContain("<b>لوناً");
+    await expect(submitCvRating({ ...vote, name: "نورة" } as never, "203.0.113.6", env)).rejects.toBeTruthy(); // a field from the CV is refused
+    await submitCvRating({ ...vote, website: "x" }, "203.0.113.6", env); // a bot
+    expect(sent).toHaveLength(1);
+  });
+
+  it("NEGATIVE: a flood of CV ratings never eats the mail the orders need, and a comment that is not kept is not thanked for", async () => {
+    const vote = { liked: true, profession: "other" as const, cvLanguage: "en" as const, design: "band" as const };
+    for (let i = 0; i < 40; i++) await submitCvRating(vote, `203.0.113.${100 + i}`, env);
+    expect(sent).toHaveLength(20);
+    await expect(submitCvRating({ ...vote, note: "x" }, "203.0.113.200", env)).rejects.toBeTruthy();
+    resetStoreLeadLimitsForTests();
+    for (let i = 0; i < 10; i++) await submitCvRating(vote, "203.0.113.7", env);
+    await expect(submitCvRating(vote, "203.0.113.7", env)).rejects.toBeTruthy();
   });
 });

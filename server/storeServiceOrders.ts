@@ -37,6 +37,7 @@ const assertEnabled = (env: NodeJS.ProcessEnv) => { if (!serviceOrdersEnabled(en
 export type ServiceSpeed = "normal" | "urgent";
 // The urgent price (owner, 2026-12-24 «اعتمدها»): the store's own table and rule, shared/storeServices.ts, so an order is priced exactly as its page.
 export { urgentHalalas } from "@shared/storeServices";
+import { oneLaunchEach } from "@shared/launchOffers";
 import { FLAT_PRICES, flatBefore, urgentHalalas } from "@shared/storeServices";
 
 /** The largest quote the owner can type for one order: 100,000 SAR before VAT (a typing error of a digit too many is refused, not charged). */
@@ -52,6 +53,9 @@ const riyadhDay = (moment: Date) => new Date(moment.getTime() + 3 * 3600_000).to
 
 export type ServiceOrderInput = { buyerEmail: string; sku: string; speed: ServiceSpeed; scope: string; deliverBy: string; quoteHalalas?: number | null };
 
+/** The part before the VAT of a launch total that holds it (drizzle/0094), to the halala: 29 → 25.22 + 3.78. */
+const launchBefore = (totalHalalas: number) => Math.round((totalHalalas * 100) / 115);
+
 /** The owner fixes one agreed service order. Returns the buyer's payment link (inside their own account). Nothing is charged here. */
 export async function createServiceOrder(adminId: number, input: ServiceOrderInput, env: NodeJS.ProcessEnv = process.env, clock: Clock = serverClock) {
   assertEnabled(env);
@@ -63,7 +67,8 @@ export async function createServiceOrder(adminId: number, input: ServiceOrderInp
   if (!/^\d{4}-\d{2}-\d{2}$/.test(input.deliverBy) || Number.isNaN(Date.parse(`${input.deliverBy}T00:00:00Z`)) || input.deliverBy < riyadhDay(clock())) {
     throw refuse("BAD_REQUEST", "PROJECT_OS_SERVICE_DELIVERY_DATE_INVALID");
   }
-  const [price] = rowsOf<{ sku: string; unit: string; amount_halalas: number | null }>(await db.execute(sql`SELECT sku, unit, amount_halalas FROM store_prices WHERE sku = ${input.sku}`));
+  const [price] = rowsOf<{ sku: string; unit: string; amount_halalas: number | null; launch_total_halalas: number | null; launch_seats: number | null; launch_only: boolean }>(await db.execute(
+    sql`SELECT sku, unit, amount_halalas, launch_total_halalas, launch_seats, launch_only FROM store_prices WHERE sku = ${input.sku}`));
   if (!price || price.unit !== "service") throw refuse("BAD_REQUEST", "PROJECT_OS_SERVICE_NOT_FOUND");
   // a one-price service (shared/storeServices.ts FLAT_PRICES: the approved figure is the total the buyer pays) has one speed and no urgent price
   const flat = FLAT_PRICES.find(service => service.id === price.sku) ?? null;
@@ -84,13 +89,29 @@ export async function createServiceOrder(adminId: number, input: ServiceOrderInp
   const id = randomUUID();
   // its total is the approved figure: the VAT is that total less the part before it (79 → 68.70 + 10.30), so the page, the order and the invoice show the
   // same 79; rounded from the net alone (vatOf) it would be 79.01. A price the owner changes in the admin is not the approved one, and takes vatOf.
-  const vat = flat && net === flatBefore(flat) ? flat.totalHalalas - net : vatOf(net);
+  let vat = flat && net === flatBefore(flat) ? flat.totalHalalas - net : vatOf(net);
+  let launch = false;
   await db.transaction(async tx => {
-    await tx.execute(sql`INSERT INTO store_service_orders (id, user_id, sku, speed, scope, deliver_by, net_halalas, vat_halalas, total_halalas, created_by_user_id)
-      VALUES (${id}, ${buyer.id}, ${price.sku}, ${input.speed}, ${scope}, ${input.deliverBy}::date, ${net}, ${vat}, ${net + vat}, ${adminId})`);
-    await log(tx, adminId, id, "create", { sku: price.sku, speed: input.speed, deliverBy: input.deliverBy, netHalalas: net, quoted: price.amount_halalas === null });
+    // a launch price (drizzle/0094): the owner's launch total, VAT included, for the first `launch_seats` PAID orders at normal speed. The row is locked so two
+    // orders fixed at once count the same seats; the seats are counted from paid orders only, so a refunded order frees its place and a cancelled one never took it.
+    if (price.launch_total_halalas !== null && price.launch_seats !== null && input.speed === "normal" && price.amount_halalas !== null) {
+      await tx.execute(sql`SELECT sku FROM store_prices WHERE sku = ${price.sku} FOR UPDATE`);
+      const [taken] = rowsOf<{ n: number }>(await tx.execute(sql`SELECT count(*)::int AS n FROM store_service_orders WHERE sku = ${price.sku} AND launch AND status = 'paid'`));
+      // the ad's launch price is for a buyer's first video alone, waiting or paid; a cancelled order never took it, and the next one is the service's own price
+      const [had] = oneLaunchEach(price.sku) ? rowsOf<{ n: number }>(await tx.execute(sql`SELECT count(*)::int AS n FROM store_service_orders WHERE sku = ${price.sku} AND launch AND user_id = ${buyer.id} AND status IN ('awaiting_payment', 'paid')`)) : [];
+      if (Number(taken?.n ?? 0) < price.launch_seats && Number(had?.n ?? 0) === 0) {
+        launch = true;
+        net = launchBefore(price.launch_total_halalas);
+        vat = price.launch_total_halalas - net;
+      }
+    }
+    // a service sold only at its launch price (drizzle/0095 launch_only): once its seats are paid for it is closed, and it is never urgent
+    if (price.launch_only && !launch) throw refuse("BAD_REQUEST", input.speed === "urgent" ? "PROJECT_OS_SERVICE_NO_URGENT" : "PROJECT_OS_SERVICE_LAUNCH_ENDED");
+    await tx.execute(sql`INSERT INTO store_service_orders (id, user_id, sku, speed, scope, deliver_by, net_halalas, vat_halalas, total_halalas, created_by_user_id, launch)
+      VALUES (${id}, ${buyer.id}, ${price.sku}, ${input.speed}, ${scope}, ${input.deliverBy}::date, ${net}, ${vat}, ${net + vat}, ${adminId}, ${launch})`);
+    await log(tx, adminId, id, "create", { sku: price.sku, speed: input.speed, deliverBy: input.deliverBy, netHalalas: net, quoted: price.amount_halalas === null, launch });
   });
-  return { orderId: id, netHalalas: net, vatHalalas: vat, totalHalalas: net + vat, payPath: `/pay/order/${id}` };
+  return { orderId: id, netHalalas: net, vatHalalas: vat, totalHalalas: net + vat, launch, payPath: `/pay/order/${id}` };
 }
 
 /** The owner stops an order nobody has paid yet. A paid order is refunded from Moyasar's dashboard, which the webhook records. */

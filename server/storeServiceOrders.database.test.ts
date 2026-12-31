@@ -21,6 +21,8 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("a service or
   const PRICED = `${base}P`;
   const QUOTED = `${base}Q`;
   const TOOL = `${base}T`;
+  const LAUNCHED = `${base}L`;
+  const ONLY = `${base}O`;
   const SECRET = `whsec-${stamp}-${"y".repeat(24)}`;
   const names = ["buyer", "other", "admin"] as const;
   type Name = (typeof names)[number];
@@ -41,6 +43,7 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("a service or
   const notice = (type: string, intentId: string, paymentId: string, amount: number, data: Record<string, unknown> = {}, over: Record<string, unknown> = {}) => ({ type, secret_token: SECRET,
     live: false, data: { id: paymentId, status: type === "payment_paid" ? "paid" : type === "payment_failed" ? "failed" : "refunded", amount, currency: "SAR",
       metadata: { platform: "dashio", intent_id: intentId }, ...data }, ...over });
+  const one_ = async <T>(query: ReturnType<typeof sql>) => one<T>(query);
   const one = async <T>(query: ReturnType<typeof sql>) => (((await (await getDb())!.execute(query)) as unknown as { rows: T[] }).rows)[0];
   const order = (id: string) => one<{ status: string; total_halalas: number; paid_at: Date | null }>(sql`SELECT status, total_halalas, paid_at FROM store_service_orders WHERE id = ${id}`);
   const intent = (id: string) => one<{ status: string; review_reason: string | null; total_halalas: number; service_order_id: string | null }>(sql`SELECT status, review_reason, total_halalas, service_order_id FROM store_payment_intents WHERE id = ${id}`);
@@ -64,6 +67,12 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("a service or
     await db.execute(sql`INSERT INTO store_prices (sku, name_ar, name_en, unit, amount_halalas, tools, sort_order) VALUES
       (${PRICED}, 'خدمة مسعّرة', 'Priced service', 'service', 41900, ARRAY[]::text[], 9300), (${QUOTED}, 'خدمة بعرض سعر', 'Quoted service', 'service', NULL, ARRAY[]::text[], 9301),
       (${TOOL}, 'أداة', 'A tool', 'month', 9900, ARRAY['AUTOPILOT']::text[], 9302)`);
+    // a launch price like drizzle/0094's: 49 with the VAT for the first 2 paid orders, then the row's own 86.09 before the VAT
+    await db.execute(sql`INSERT INTO store_prices (sku, name_ar, name_en, unit, amount_halalas, tools, sort_order, launch_total_halalas, launch_seats) VALUES
+      (${LAUNCHED}, 'خدمة بسعر إطلاق', 'Launch-priced service', 'service', 8609, ARRAY[]::text[], 9303, 4900, 2)`);
+    // sold only at its launch price, like drizzle/0095's luxury video: 9 with the VAT for the first paid order, then closed
+    await db.execute(sql`INSERT INTO store_prices (sku, name_ar, name_en, unit, amount_halalas, tools, sort_order, launch_total_halalas, launch_seats, launch_only) VALUES
+      (${ONLY}, 'خدمة بسعر إطلاق فقط', 'Launch-only service', 'service', 783, ARRAY[]::text[], 9304, 900, 1, true)`);
   });
 
   afterAll(async () => {
@@ -105,7 +114,12 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("a service or
     expect((await create("admin", { sku: "DOCS_TO_EXCEL_100" })).totalHalalas).toBe(22885);
     expect((await create("admin", { sku: "EXCEL_DASHBOARD" })).netHalalas).toBe(83900);
     expect((await create("admin", { sku: "APPS_SCRIPT_TASK" })).netHalalas).toBe(41900);
-    expect((await create("admin", { sku: "VIDEO_AD_ONE" })).totalHalalas).toBe(9900);
+    // one video ad has a launch price (drizzle/0094): 79 with the VAT while its seats last; the row stays 99
+    const ad = await create("admin", { sku: "VIDEO_AD_ONE" }); expect(ad.totalHalalas).toBe(7900);
+    // one video per shop at 79: the same buyer's next one is 99, and only a cancelled order gives the launch price back (coordinator, 2026-12-31)
+    const next = await create("admin", { sku: "VIDEO_AD_ONE" }); expect([next.launch, next.totalHalalas]).toEqual([false, 9900]);
+    expect(await code(caller("admin").storeCommerce.serviceOrderCancel({ id: ad.orderId }))).toBe("no error");
+    expect((await create("admin", { sku: "VIDEO_AD_ONE" })).totalHalalas).toBe(7900);
     expect((await create("admin", { sku: "VIDEO_AD_THREE" })).totalHalalas).toBe(24900);
     // every approved service of shared/storeServices.ts has a 'service' row whose price is the page's price
     for (const service of STORE_SERVICES) {
@@ -118,22 +132,24 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("a service or
   it("a one-price service (FLAT_PRICES) has no urgent speed, and its order totals exactly the approved figure: 79 is 68.70 + 10.30, not 79.01", async () => {
     expect(await code(create("admin", { sku: "VIDEO_AD_ONE", speed: "urgent" }))).toBe("PROJECT_OS_SERVICE_NO_URGENT");
     expect(await code(create("admin", { sku: "VIDEO_AD_THREE", speed: "urgent" }))).toBe("PROJECT_OS_SERVICE_NO_URGENT");
-    // a service of 79 with VAT has no row in 0091 (its sale is closed); this test gives it one at flatBefore, as a later migration would
+    // three pictures of one product, without its launch price (drizzle/0094) for a while: its row is flatBefore(79); the row is put back at the end
     const db = await getDb();
-    await db!.execute(sql`INSERT INTO store_prices (sku, name_ar, name_en, unit, amount_halalas, tools, sort_order) VALUES ('CV_ONE_LANGUAGE', 'سيرة ذاتية بلغة واحدة', 'CV in one language', 'service', 6870, ARRAY[]::text[], 900) ON CONFLICT (sku) DO NOTHING`);
-    const cv = await create("admin", { sku: "CV_ONE_LANGUAGE" });
-    expect([cv.netHalalas, cv.vatHalalas, cv.totalHalalas]).toEqual([6870, 1030, 7900]);
+    await db!.execute(sql`UPDATE store_prices SET launch_total_halalas = NULL, launch_seats = NULL WHERE sku = 'PRODUCT_PICTURE_ONE'`);
+    const one = await create("admin", { sku: "PRODUCT_PICTURE_ONE" });
+    expect([one.netHalalas, one.vatHalalas, one.totalHalalas]).toEqual([6870, 1030, 7900]);
     // a price the owner changes in the admin is not the approved figure, and its VAT is rounded from the net as everywhere else
-    await db!.execute(sql`UPDATE store_prices SET amount_halalas = 7000 WHERE sku = 'CV_ONE_LANGUAGE'`);
-    const changed = await create("admin", { sku: "CV_ONE_LANGUAGE" });
+    await db!.execute(sql`UPDATE store_prices SET amount_halalas = 7000 WHERE sku = 'PRODUCT_PICTURE_ONE'`);
+    const changed = await create("admin", { sku: "PRODUCT_PICTURE_ONE" });
     expect([changed.netHalalas, changed.vatHalalas, changed.totalHalalas]).toEqual([7000, 1050, 8050]);
-    await db!.execute(sql`DELETE FROM store_service_orders WHERE sku = 'CV_ONE_LANGUAGE'`);
-    await db!.execute(sql`DELETE FROM store_prices WHERE sku = 'CV_ONE_LANGUAGE'`);
+    await db!.execute(sql`DELETE FROM store_service_orders WHERE sku = 'PRODUCT_PICTURE_ONE'`);
+    await db!.execute(sql`UPDATE store_prices SET amount_halalas = 6870, launch_total_halalas = 3900, launch_seats = 50 WHERE sku = 'PRODUCT_PICTURE_ONE'`);
   });
 
   it("drizzle/0092: product pictures cost 79 and 249 with VAT at one speed, and the claim review 599 before VAT (owner, 2026-12-27 «اكمل وطور موافق»)", async () => {
+    // three pictures of one product: 39 with the VAT while its launch seats last (drizzle/0094); the row stays 68.70, so 79 after them
     const one = await create("admin", { sku: "PRODUCT_PICTURE_ONE" });
-    expect([one.netHalalas, one.vatHalalas, one.totalHalalas]).toEqual([6870, 1030, 7900]);
+    expect([one.netHalalas, one.vatHalalas, one.totalHalalas]).toEqual([3391, 509, 3900]);
+    expect((await one_<{ amount_halalas: number }>(sql`SELECT amount_halalas FROM store_prices WHERE sku = 'PRODUCT_PICTURE_ONE'`))?.amount_halalas).toBe(6870);
     const four = await create("admin", { sku: "PRODUCT_PICTURES_FOUR" });
     expect([four.netHalalas, four.vatHalalas, four.totalHalalas]).toEqual([21652, 3248, 24900]);
     expect(await code(create("admin", { sku: "PRODUCT_PICTURE_ONE", speed: "urgent" }))).toBe("PROJECT_OS_SERVICE_NO_URGENT");
@@ -144,6 +160,116 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("a service or
     for (const [sku, total] of [["SHOP_ASSISTANT", 128685], ["SHOP_ASSISTANT_URGENT", 153985], ["BOOKING_APP", 256335]] as const) expect([sku, (await create("admin", { sku })).totalHalalas]).toEqual([sku, total]);
     const db = await getDb();
     await db!.execute(sql`DELETE FROM store_service_orders WHERE sku IN ('PRODUCT_PICTURE_ONE', 'PRODUCT_PICTURES_FOUR', 'CLAIM_REVIEW', 'SHOP_ASSISTANT', 'SHOP_ASSISTANT_URGENT', 'BOOKING_APP')`);
+  });
+
+  it("drizzle/0094: the five launch offers he approved, the company profile, the CV and the monthly packages are on their rows (the other four are held apart), VAT included, and no service's own price changed; a launch half set is refused", async () => {
+    const rows = (((await (await getDb())!.execute(sql`SELECT sku, amount_halalas, launch_total_halalas, launch_seats FROM store_prices WHERE launch_total_halalas IS NOT NULL
+      AND sort_order < 9000 AND sku NOT IN ('VIDEO_MINUTE', 'DECK_SMALL', 'VIDEO_LUXURY', 'SHOP_REPLY_AGENT', 'AI_READABLE_SITE') ORDER BY sku`)) as unknown as { rows: { sku: string; amount_halalas: number; launch_total_halalas: number; launch_seats: number }[] }).rows);
+    expect(rows.map(row => [row.sku, row.amount_halalas, row.launch_total_halalas, row.launch_seats])).toEqual([
+      ["CLAIM_REVIEW_SMALL", 26000, 14900, 10], ["INVOICES_TO_EXCEL_30", 8609, 4900, 50], ["PRODUCT_PICTURE_ONE", 6870, 3900, 50], ["SALES_FILE_ANALYSIS", 41900, 19900, 10],
+      ["VIDEO_AD_ONE", 8609, 7900, 10]]);
+    expect(await one<{ n: number }>(sql`SELECT count(*)::int AS n FROM store_prices WHERE sku IN ('AD_TEMPLATE', 'READY_SALES_DASHBOARD', 'READY_REPORT_TEMPLATE')`)).toEqual({ n: 0 });
+    // the price after the launch, with the VAT: 99, 481.85, 299 for the new rows (net + vatOf(net))
+    for (const [sku, after] of [["INVOICES_TO_EXCEL_30", 9900], ["SALES_FILE_ANALYSIS", 48185], ["CLAIM_REVIEW_SMALL", 29900]] as const) {
+      const net = rows.find(row => row.sku === sku)!.amount_halalas;
+      expect([sku, net + Math.round(net * 0.15)]).toEqual([sku, after]);
+    }
+    // the company profile (owner, 2026-12-28): 344 with the VAT, exactly, at one speed, no launch price; the CV rows are not added
+    const profile = await create("admin", { sku: "COMPANY_PROFILE" });
+    expect([profile.netHalalas, profile.vatHalalas, profile.totalHalalas, profile.launch]).toEqual([29913, 4487, 34400, false]);
+    expect(await code(create("admin", { sku: "COMPANY_PROFILE", speed: "urgent" }))).toBe("PROJECT_OS_SERVICE_NO_URGENT");
+    // the CV in one language (owner, 2026-12-30: «خليها ٤٩ ... بهذا سعر فقط»): 49 with the VAT, one fixed price, no launch; the CV in two languages has no row
+    const cv = await create("admin", { sku: "CV_ONE_LANGUAGE" });
+    expect([cv.netHalalas, cv.vatHalalas, cv.totalHalalas, cv.launch]).toEqual([4261, 639, 4900, false]);
+    expect(await one<{ n: number }>(sql`SELECT count(*)::int AS n FROM store_prices WHERE sku IN ('CV_TWO_LANGUAGES', 'LINKEDIN_PROFILE')`)).toEqual({ n: 0 });
+    // the three monthly shop packages (owner, 2026-12-30 «نعم، أضف الباقات»): 319, 799 and 1,179 with the VAT, exactly, no launch price
+    for (const [sku, total] of [["MONTHLY_VIDEOS_START", 31900], ["MONTHLY_VIDEOS_GROWTH", 79900], ["MONTHLY_VIDEOS_PRO", 117900]] as const) {
+      const fixed = await create("admin", { sku });
+      expect([sku, fixed.totalHalalas, fixed.launch]).toEqual([sku, total, false]);
+    }
+    await (await getDb())!.execute(sql`DELETE FROM store_service_orders WHERE sku LIKE 'MONTHLY_VIDEOS_%'`);
+    await (await getDb())!.execute(sql`DELETE FROM store_service_orders WHERE sku = 'CV_ONE_LANGUAGE'`);
+    await (await getDb())!.execute(sql`DELETE FROM store_service_orders WHERE sku = 'COMPANY_PROFILE'`);
+    expect(await code((await getDb())!.execute(sql`UPDATE store_prices SET launch_seats = NULL WHERE sku = ${LAUNCHED}`))).not.toBe("no error");
+    expect(await code((await getDb())!.execute(sql`UPDATE store_prices SET launch_total_halalas = 0 WHERE sku = ${LAUNCHED}`))).not.toBe("no error");
+  });
+
+  it("a launch price: the first paid orders pay it exactly (order = invoice), a cancelled one takes no seat, a refunded one frees it, then the row's price comes back by itself", async () => {
+    const launchOf = async () => (await caller("buyer").storeCommerce.storefront()).items.find(item => item.sku === LAUNCHED)?.launch ?? null;
+    expect(await launchOf()).toEqual({ totalHalalas: 4900, seats: 2, seatsLeft: 2 });
+    // urgent never takes the launch price
+    const urgent = await create("admin", { sku: LAUNCHED, speed: "urgent" });
+    expect([urgent.launch, urgent.netHalalas]).toEqual([false, 16609]);
+    const first = await create("admin", { sku: LAUNCHED });
+    expect([first.launch, first.netHalalas, first.vatHalalas, first.totalHalalas]).toEqual([true, 4261, 639, 4900]);
+    expect(await code(caller("admin").storeCommerce.serviceTransferRecord({ id: first.orderId, bankRef: "LAUNCH01" }))).toBe("no error");
+    const invoice = (((await (await getDb())!.execute(sql`SELECT net_halalas, vat_halalas, total_halalas FROM store_invoices WHERE service_order_id = ${first.orderId}`)) as unknown as { rows: Record<string, number>[] }).rows);
+    expect(invoice).toEqual([{ net_halalas: 4261, vat_halalas: 639, total_halalas: 4900 }]);
+    expect(await launchOf()).toEqual({ totalHalalas: 4900, seats: 2, seatsLeft: 1 });
+    // fixed but never paid, then cancelled: it never held a seat
+    const dropped = await create("admin", { sku: LAUNCHED });
+    expect(dropped.launch).toBe(true);
+    expect(await code(caller("admin").storeCommerce.serviceOrderCancel({ id: dropped.orderId }))).toBe("no error");
+    expect((await launchOf())?.seatsLeft).toBe(1);
+    // the last seat, paid by card
+    const second = await create("admin", { sku: LAUNCHED });
+    expect([second.launch, second.totalHalalas]).toEqual([true, 4900]);
+    const pay = await caller("buyer").storeCommerce.serviceOrderPay({ id: second.orderId, consent: false });
+    expect(await hook(notice("payment_paid", pay.intentId, `pay_${stamp}_l`, 4900))).toMatchObject({ outcome: "paid" });
+    // full: the launch is gone from the storefront and a new order takes the row's own price (86.09 + 12.91 = 99)
+    expect(await launchOf()).toBeNull();
+    const full = await create("admin", { sku: LAUNCHED });
+    expect([full.launch, full.netHalalas, full.totalHalalas]).toEqual([false, 8609, 9900]);
+    // a refund frees its seat; the next order takes the launch price again, and the orders already fixed keep their own amounts
+    expect(await hook(notice("payment_refunded", pay.intentId, `pay_${stamp}_l`, 4900, { refunded: 4900 }))).toMatchObject({ outcome: "refunded" });
+    expect((await launchOf())?.seatsLeft).toBe(1);
+    expect((await create("admin", { sku: LAUNCHED })).totalHalalas).toBe(4900);
+    expect([(await order(first.orderId))?.total_halalas, (await order(full.orderId))?.total_halalas, (await order(second.orderId))?.status]).toEqual([4900, 9900, "refunded"]);
+    // the row's own price never moved
+    expect((await one<{ amount_halalas: number }>(sql`SELECT amount_halalas FROM store_prices WHERE sku = ${LAUNCHED}`))?.amount_halalas).toBe(8609);
+  });
+
+  it("drizzle/0095: the six new services he approved, at their figures with the VAT, and nothing existing changed", async () => {
+    for (const [sku, total, launch] of [["VIDEO_MINUTE", 9900, true], ["DECK_SMALL", 4900, true], ["MENU_TWO_SIDES", 9900, false], ["BROCHURE_THREE_FOLD", 14900, false],
+      ["POSTS_THREE", 7900, false], ["VIDEO_LUXURY", 900, true]] as const) {
+      const fixed = await create("admin", { sku });
+      expect([sku, fixed.totalHalalas, fixed.launch]).toEqual([sku, total, launch]);
+    }
+    // the price after the launch: 199 and 79
+    const rows = (((await (await getDb())!.execute(sql`SELECT sku, amount_halalas, launch_total_halalas, launch_seats, launch_only FROM store_prices
+      WHERE sku IN ('VIDEO_MINUTE', 'DECK_SMALL', 'VIDEO_LUXURY') ORDER BY sku`)) as unknown as { rows: Record<string, unknown>[] }).rows);
+    expect(rows).toEqual([{ sku: "DECK_SMALL", amount_halalas: 6870, launch_total_halalas: 4900, launch_seats: 10, launch_only: false },
+      { sku: "VIDEO_LUXURY", amount_halalas: 783, launch_total_halalas: 900, launch_seats: 20, launch_only: true },
+      { sku: "VIDEO_MINUTE", amount_halalas: 17304, launch_total_halalas: 9900, launch_seats: 10, launch_only: false }]);
+    expect(await code((await getDb())!.execute(sql`UPDATE store_prices SET launch_total_halalas = NULL, launch_seats = NULL WHERE sku = 'VIDEO_LUXURY'`))).not.toBe("no error");
+    await (await getDb())!.execute(sql`DELETE FROM store_service_orders WHERE sku IN ('VIDEO_MINUTE', 'DECK_SMALL', 'MENU_TWO_SIDES', 'BROCHURE_THREE_FOLD', 'POSTS_THREE', 'VIDEO_LUXURY')`);
+  });
+
+  it("drizzle/0096: the three AI services he approved, at their figures with the VAT, and nothing existing changed", async () => {
+    for (const [sku, total, launch, after] of [["SHOP_REPLY_AGENT", 19900, true, 30348], ["DECK_FROM_FILES", 34400, false, 29913], ["AI_READABLE_SITE", 19900, true, 30348]] as const) {
+      const fixed = await create("admin", { sku });
+      expect([sku, fixed.totalHalalas, fixed.launch]).toEqual([sku, total, launch]);
+      const row = await one<{ amount_halalas: number; launch_seats: number | null }>(sql`SELECT amount_halalas, launch_seats FROM store_prices WHERE sku = ${sku}`);
+      // the price after the launch: 349 = 303.48 + 45.52; the deck 344 = 299.13 + 44.87
+      expect([sku, row?.amount_halalas, row?.amount_halalas! + Math.round(row!.amount_halalas * 0.15), row?.launch_seats]).toEqual([sku, after, after === 30348 ? 34900 : 34400, launch ? 10 : null]);
+    }
+    await (await getDb())!.execute(sql`DELETE FROM store_service_orders WHERE sku IN ('SHOP_REPLY_AGENT', 'DECK_FROM_FILES', 'AI_READABLE_SITE')`);
+  });
+
+  it("a service sold only at its launch price is closed once its seats are paid for, never urgent, and opens again if a paid order is refunded", async () => {
+    const itemOf = async () => (await caller("buyer").storeCommerce.storefront()).items.find(item => item.sku === ONLY);
+    expect(await itemOf()).toMatchObject({ launch: { totalHalalas: 900, seats: 1, seatsLeft: 1 }, launchOnly: true });
+    expect(await code(create("admin", { sku: ONLY, speed: "urgent" }))).toBe("PROJECT_OS_SERVICE_NO_URGENT");
+    const first = await create("admin", { sku: ONLY });
+    expect([first.launch, first.netHalalas, first.vatHalalas, first.totalHalalas]).toEqual([true, 783, 117, 900]);
+    const pay = await caller("buyer").storeCommerce.serviceOrderPay({ id: first.orderId, consent: false });
+    expect(await hook(notice("payment_paid", pay.intentId, `pay_${stamp}_o`, 900))).toMatchObject({ outcome: "paid" });
+    expect(await itemOf()).toMatchObject({ launch: null, launchOnly: true });
+    expect(await code(create("admin", { sku: ONLY }))).toBe("PROJECT_OS_SERVICE_LAUNCH_ENDED");
+    expect(await hook(notice("payment_refunded", pay.intentId, `pay_${stamp}_o`, 900, { refunded: 900 }))).toMatchObject({ outcome: "refunded" });
+    expect((await create("admin", { sku: ONLY })).totalHalalas).toBe(900);
+    // an ordinary row says launchOnly: false
+    expect((await caller("buyer").storeCommerce.storefront()).items.find(item => item.sku === LAUNCHED)?.launchOnly).toBe(false);
   });
 
   it("the buyer sees their own order only, and pays exactly its amount; the webhook turns it paid with its invoice, opens no tool, and a repeated notice records nothing", async () => {

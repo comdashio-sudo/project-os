@@ -181,6 +181,18 @@ export const REQUIRED_SCHEMA = [
   { migration: "0091_store_service_rows", kind: "price-row", table: "store_prices", column: "VIDEO_AD_THREE" },
   // 0092 adds five prices and moves one: ready when the last of them is there
   { migration: "0092_store_pictures_claim_review", kind: "price-row", table: "store_prices", column: "BOOKING_APP" },
+  { migration: "0093_store_cv_ratings", kind: "table", table: "store_cv_ratings" },
+  // 0094 adds the launch columns and eight service rows: ready when the last rows and the order column are there
+  { migration: "0094_store_launch_offers", kind: "price-row", table: "store_prices", column: "CLAIM_REVIEW_SMALL" },
+  { migration: "0094_store_launch_offers", kind: "price-row", table: "store_prices", column: "COMPANY_PROFILE" },
+  { migration: "0094_store_launch_offers", kind: "price-row", table: "store_prices", column: "CV_ONE_LANGUAGE" },
+  { migration: "0094_store_launch_offers", kind: "price-row", table: "store_prices", column: "MONTHLY_VIDEOS_PRO" },
+  // 0095 adds launch_only and six service rows: ready when the column and the last row are there
+  { migration: "0095_store_six_more_rows", kind: "column", table: "store_prices", column: "launch_only" },
+  { migration: "0095_store_six_more_rows", kind: "price-row", table: "store_prices", column: "VIDEO_LUXURY" },
+  // 0096 adds three service rows: ready when the last is there
+  { migration: "0096_store_three_ai_rows", kind: "price-row", table: "store_prices", column: "AI_READABLE_SITE" },
+  { migration: "0094_store_launch_offers", kind: "column", table: "store_service_orders", column: "launch" },
   // 0012 takes UPDATE on the immutable columns away from the application role: applied when the role (the one running this query) can no longer update tenant_id
   { migration: "0012_wo20_column_level_update", kind: "immutable-column-locked", table: "projects", column: "tenant_id" },
 ] as const;

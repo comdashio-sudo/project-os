@@ -1,3 +1,4 @@
+import { oneLaunchEach } from "@shared/launchOffers";
 import type { Language } from "@/lib/language";
 import { pickLanguage } from "@/lib/language";
 import { formatMoney } from "@/lib/profitabilityView";
@@ -24,3 +25,14 @@ export const withVatAndBefore = (halalas: number, language: Language) => pickLan
   en: (money: string) => `with VAT, ${money} before it`,
   ur: (money: string) => `ٹیکس سمیت، ${money} اس سے پہلے`,
 })(storeMoney(halalas, language));
+/** While a launch price stands: for how many paid orders, and what the price is after them. No count of places left is shown. */
+/** The ad's launch price is for one video a shop (coordinator, 2026-12-31): four videos one by one cost more than the package of four, so the line says it. */
+export const launchLine = (first: number, after: string, language: Language, id = "") => oneLaunchEach(id) ? pickLanguage(language, {
+  ar: `سعر البداية لأول ${first} طلبات مدفوعة، فيديو واحد لكل محل، ثم ${after}.`,
+  en: `Launch price for the first ${first} paid orders, one video per shop, then ${after}.`,
+  ur: `پہلے ${first} ادا شدہ آرڈرز کے لیے ابتدائی قیمت، ہر دکان کے لیے ایک ویڈیو، پھر ${after}۔`,
+}) : pickLanguage(language, {
+  ar: `سعر البداية لأول ${first} ${first <= 10 ? "طلبات مدفوعة" : first % 100 === 0 ? "طلب مدفوع" : "طلباً مدفوعاً"}، ثم ${after}.`,
+  en: `Launch price for the first ${first} paid orders, then ${after}.`,
+  ur: `پہلے ${first} ادا شدہ آرڈرز کے لیے ابتدائی قیمت، پھر ${after}۔`,
+});

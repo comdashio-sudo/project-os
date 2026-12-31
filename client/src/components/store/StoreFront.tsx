@@ -9,13 +9,16 @@ import { pathOf, PATH_WORDS, STORE_PATHS, type StorePath } from "@shared/storePa
 import { searchStore } from "@shared/storeSearch";
 import { urduWord } from "@shared/storeUrdu";
 import { WayBack, WayHome } from "./StoreWay";
-import { AI_SERVICES, aiServicePath, flatBefore, flatsOf, SAMPLE_PATHS, servicePath, STORE_SERVICES, underCheck, workingDays, type AiState } from "@shared/storeServices";
+import { launchOf, totalNow, type LaunchRow } from "@shared/launchOffers";
+import { TEAM } from "@shared/staffTeam";
+import { AI_SERVICES, aiServicePath, flatBefore, flatById, flatsNow, OFFER_SERVICES, SAMPLE_PATHS, serviceById, serviceHalalas, servicePath, STAFF_LEADS, STORE_SERVICES, TEAM_OPEN, TEAM_PATH, underCheck, flatDays, type AiState } from "@shared/storeServices";
 import { serviceWords } from "./serviceWords";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
 import { LeadForm } from "./LeadForm";
-import { storeMoney, storeVat } from "./money";
-import { SALES_ORDER, buildOffers, offerPath, shownInStore, stateOf, type OfferState } from "./offers";
+import { TeamFace, TeamTerms } from "./TeamFaces";
+import { launchLine, storeMoney, storeVat } from "./money";
+import { salesPlace, buildOffers, offerPath, shownInStore, stateOf, type OfferState } from "./offers";
 import "./storeFront.css";
 
 // Owner's review 2026-12-25 («خطة رفع متجر DASHIO إلى 10/10», with the three ways of section 2 of his MASTER EXECUTION ORDER): the front is for shopping and
@@ -25,7 +28,7 @@ import "./storeFront.css";
 type W = { ar: string; en: string; ur?: string };
 type Kind = "tool" | "agent" | "platform" | "service" | "ai";
 /** One thing a buyer can reach from the front: a tool, a digital employee, a company platform or a done-for-you service. */
-export type FrontItem = { id: string; kind: Kind; path: StorePath; name: W; line: W | null; href: (language: Language) => string; state: OfferState | AiState | "check"; halalas?: number; /** The total with VAT where the approved price is the total itself (FLAT_SERVICES). */ total?: number; days?: number; skus?: readonly string[] };
+export type FrontItem = { id: string; kind: Kind; path: StorePath; name: W; line: W | null; href: (language: Language) => string; state: OfferState | AiState | "check"; halalas?: number; /** The total with VAT where the approved price is the total itself (FLAT_SERVICES). */ total?: number; days?: number; batches?: true; skus?: readonly string[] };
 
 /** A text in the page's language. An Urdu page with no Urdu line reads the English one: an Urdu reader reads Arabic letters, not Arabic (live check, 2026-12-26). */
 /** A text in the page's language. An Urdu page reads the line's own Urdu, else the store's Urdu dictionary (the same lookup as say(), storeMarketing.ts), and
@@ -38,15 +41,15 @@ const shortName = (text: W, language: Language) => {
 };
 
 /** Every item the front can show, built once from the same lists the store's pages use. */
-export function frontItems(): FrontItem[] {
+export function frontItems(rows: readonly LaunchRow[] = []): FrontItem[] {
   const offers = buildOffers().filter(shownInStore).map((offer): FrontItem => ({
     id: offer.id, kind: offer.kind === "package" || offer.kind === "product" ? "platform" : pathOf(offer) === "auto" ? "agent" : "tool", path: pathOf(offer),
     name: offer.name ?? offer.pitch.outcome, line: offer.pitch.outcome, href: language => offerPath(offer, language), state: stateOf(offer), skus: offer.pitch.priceSkus,
   }));
   const services = STORE_SERVICES.map((service): FrontItem => ({ id: service.id, kind: "service", path: "done", name: service.name, line: null, href: () => servicePath(service), ...(underCheck(service.id) ? { state: "check" as const } : { state: "request" as const, halalas: service.halalas, days: service.days }) })); // under its final check: its state only, no price and no days
-  const ai = AI_SERVICES.map((service): FrontItem => {
-    const flat = [...flatsOf(service.id)].sort((a, b) => a.totalHalalas - b.totalHalalas)[0];
-    return { id: service.id, kind: "ai", path: "done", name: service.name, line: null, href: () => (flat ? SAMPLE_PATHS[service.id] : undefined) ?? aiServicePath(service), state: service.state, ...(flat ? { halalas: flatBefore(flat), total: flat.totalHalalas, days: flat.days } : {}) };
+  const ai = [...AI_SERVICES, ...OFFER_SERVICES.filter(service => service.state === "open")].map((service): FrontItem => {
+    const flat = flatsNow(service.id, rows).map(item => ({ ...item, totalHalalas: totalNow(item, rows) })).sort((a, b) => a.totalHalalas - b.totalHalalas)[0];
+    return { id: service.id, kind: "ai", path: "done", name: flat?.batches ? flat.name : service.name /* the least total beside what it buys: 319 is four videos, no designs */, line: null, href: () => (flat ? SAMPLE_PATHS[service.id] : undefined) ?? aiServicePath(service), state: service.state, ...(flat ? { halalas: flatBefore(flat), total: flat.totalHalalas, days: flat.days, ...(flat.batches ? { batches: true as const } : {}) } : {}) };
   });
   return [...offers, ...services, ...ai];
 }
@@ -55,7 +58,7 @@ const notYet = (item: FrontItem) => item.state === "soon";
  *  only (trial, choices) or still being tested is counted in the total, never as available (coordinator's review, 2026-12-25). */
 export const availableNow = (item: FrontItem) => item.state === "ready" || item.state === "open" || item.state === "request";
 
-type Row = { sku: string; amountHalalas: number | null; unit?: string; offer?: { netHalalas?: number } | null };
+type Row = LaunchRow & { amountHalalas: number | null; unit?: string; offer?: { netHalalas?: number } | null };
 type PriceUnit = "month" | "once";
 function usePriceRows(): Row[] {
   const prices = trpc.storeCommerce.storefront.useQuery(undefined, { staleTime: 60_000 });
@@ -76,36 +79,36 @@ function unitOf(item: FrontItem, rows: readonly Row[]): PriceUnit | undefined {
 
 const words = (language: Language) => pickLanguage(language, {
   ar: {
-    title: "أنجز أكثر. في وقت أقل.", line: "لأصحاب المحلات والمحاسبين والمهندسين: فواتير تُفحص، وملفات تتحول إلى Excel، وتقارير وجداول تُنجز لك، بسعر واضح.",
-    ask: "ماذا تريد أن تنجز اليوم؟", askHint: "مثلاً: فواتير، راتب، ملف PDF…", discover: "اكتشف الحلول", order: "اطلب خدمة",
+    title: "موقع وإعلان ومنيو لمحلك، وردود بأسعارك", line: "ترسل ما عندك، وتستلمه جاهزاً. السعر مكتوب ويشمل الضريبة.",
+    ask: "ماذا تريد أن تنجز اليوم؟", askHint: "مثلاً: فواتير، راتب، ملف PDF…", freeCv: "أو اكتب سيرتك بنفسك، مجاناً", freeCvGo: "ابدأ", toStaff: ["صاحب عمل؟ موظفك الرقمي بالذكاء", "شاهد"], discover: "اكتشف الحلول", order: "اطلب خدمة",
     results: (n: number) => (n === 1 ? "حل واحد يطابق بحثك" : n === 2 ? "حلان يطابقان بحثك" : `${n} ${n <= 10 ? "حلول تطابق" : "حلاً يطابق"} بحثك`), none: "لم نجد حلاً بهذا الاسم بعد.", noneAsk: "اطلب أداتك", all: "كل النتائج",
     needsTitle: "تسوق حسب احتياجك", needsLine: "اختر القسم الذي يخص عملك. العدد هو ما فيه اليوم فعلاً.", count: (n: number) => (n === 1 ? "حل واحد" : n === 2 ? "حلان" : `${n} ${n <= 10 ? "حلول" : "حلاً"}`), held: (open: number, all: number) => (open === 0 ? `${all} على مثال` : (open === 1 ? "واحد مفتوح الآن" : `${open} مفتوحة الآن`)), more: (n: number) => `و${n} غيرها`,
     every: "كل الطرق", close: "إغلاق القسم",
-    customTitle: "اطلب أداتك", customLine: "لا تجد ما تحتاجه؟ صِف لنا عملك، فنبني أداتك ونراجعها بأنفسنا قبل أن نسلّمها لك.", nowTitle: "اطلبها أو جرّبها الآن", illustrative: "تصميم توضيحي", proofAlt: "عينة من تنفيذنا على بيانات مختلقة: ورقة ممسوحة، وبجانبها الجدول نفسه في Excel", sampleOf: (name: string) => `عينة من تنفيذنا على بيانات مختلقة: ${name}`, orderToday: "خدمة تُطلب اليوم", nowServices: "خدمات تُطلب اليوم", nowTools: "أدوات مفتوحة للتجربة", allServices: "كل الخدمات", allTools: "كل الأدوات",
+    customTitle: "اطلب أداتك", customLine: "لا تجد ما تحتاجه؟ صِف لنا عملك، فنبني أداتك ونراجعها بأنفسنا قبل أن نسلّمها لك.", nowTitle: "اطلبها أو جرّبها الآن", illustrative: "تصميم توضيحي", sampleOf: (name: string) => `عينة من تنفيذنا على بيانات مختلقة: ${name}`, leads: ["موقع من صفحة واحدة لمحلك", "وكيل ذكاء يحسب السعر ويكتب ردودك", "فيديو إعلاني لمنتجك أو خدمتك", "منيو من وجهين، للطباعة والجوال", "سيرتك الذاتية، نكتبها للوظيفة التي تريدها"], team: "تعرّف على الثلاثة، واختر واحداً أو كلهم", staff: ["موظفك الرقمي", "لصاحب العمل: وكيل ذكاء اصطناعي يكتب ردودك بأسعارك، وعمل متكرر ننجزه لك وتستلمه جاهزاً.", "جرّبناها على بيانات مختلقة، ولم تعمل بعد داخل حساب Google حقيقي."], seeIt: "شاهد واطلب", nowServices: "خدمات تُطلب اليوم", nowTools: "أدوات مفتوحة للتجربة", allServices: "كل الخدمات", allTools: "كل الأدوات",
     withVat: "شامل الضريبة", beforeVat: (money: string) => `${money} قبل الضريبة`, request: "اطلب الخدمة", tryIt: "جرّبها مجاناً", tryOwn: "جرّب على ملفك", tryNumbers: "جرّب على أرقامك", signTry: "سجّل وجرّب", seeExample: "شاهد المثال", details: "التفاصيل", whenOpen: "سعرها عند فتح البيع", per: { month: "شهرياً", once: "مرة واحدة" },
     states: { ready: "جاهز", open: "مفتوح للتجربة", trial: "تجريبي", choices: "تجريبي", testing: "قيد الاختبار", request: "يُطلب اليوم", preview: "معاينة", soon: "قيد التطوير", check: "في الفحص الأخير", quote: "بعرض سعر" } as Record<string, string>,
     kinds: { tool: "أداة", agent: "موظف رقمي", platform: "منصة شركات", service: "خدمة", ai: "خدمة ذكاء" } as Record<Kind, string>,
     lang: "اللغة", menu: { solutions: "الحلول", services: "الخدمات", companies: "للشركات", open: "القائمة" },
   },
   en: {
-    title: "Get more done. In less time.", line: "For shop owners, accountants and engineers: invoices checked, files turned into Excel, reports and schedules done for you, at a clear price.",
-    ask: "What do you want to get done today?", askHint: "e.g. invoices, salary, a PDF file…", discover: "Explore solutions", order: "Order a service",
+    title: "A website, an ad and a menu for your shop, and replies with your prices", line: "Send what you have and get it ready to use. The price is written and holds the VAT.",
+    ask: "What do you want to get done today?", askHint: "e.g. invoices, salary, a PDF file…", freeCv: "Or write your own CV, free", freeCvGo: "Start", toStaff: ["Own a business? Your AI digital worker", "See"], discover: "Explore solutions", order: "Order a service",
     results: (n: number) => `${n} ${n === 1 ? "solution matches" : "solutions match"} your search`, none: "No solution by that name yet.", noneAsk: "Ask for your tool", all: "All results",
     needsTitle: "Shop by what you need", needsLine: "Pick the section for your work. The count is what it really holds today.", count: (n: number) => `${n} ${n === 1 ? "solution" : "solutions"}`, held: (open: number, all: number) => (open === 0 ? `${all} on examples` : `${open} open now`), more: (n: number) => `and ${n} more`,
     every: "Every way", close: "Close section",
-    customTitle: "Ask for your tool", customLine: "Not finding what you need? Describe your work, and we build your tool and check it ourselves before we hand it over.", nowTitle: "Order or try today", illustrative: "Illustrative design", proofAlt: "A sample of our work on made-up data: a scanned page, and the same table in Excel beside it", sampleOf: (name: string) => `A sample of our work on made-up data: ${name}`, orderToday: "A service to order today", nowServices: "Services you can order today", nowTools: "Tools open to try", allServices: "All services", allTools: "All tools",
+    customTitle: "Ask for your tool", customLine: "Not finding what you need? Describe your work, and we build your tool and check it ourselves before we hand it over.", nowTitle: "Order or try today", illustrative: "Illustrative design", sampleOf: (name: string) => `A sample of our work on made-up data: ${name}`, leads: ["A one-page website for your shop", "An AI agent that works out the price and writes your replies", "A video ad for your product or service", "A two-sided menu, to print and to share", "Your CV, written for the job you want"], team: "Meet the three, and take one or all", staff: ["Your digital worker", "For a business owner: an AI agent that writes your replies with your prices, and repeating work that we do for you and hand over ready.", "We tried it on made-up data; it has not yet run inside a real Google account."], seeIt: "See and order", nowServices: "Services you can order today", nowTools: "Tools open to try", allServices: "All services", allTools: "All tools",
     withVat: "with VAT", beforeVat: (money: string) => `${money} before VAT`, request: "Order the service", tryIt: "Try it free", tryOwn: "Try it on your file", tryNumbers: "Try it on your numbers", signTry: "Sign up and try", seeExample: "See the example", details: "Details", whenOpen: "Price when sale opens", per: { month: "a month", once: "once" },
     states: { ready: "Ready", open: "Open to try", trial: "On trial", choices: "On trial", testing: "Being tested", request: "Order today", preview: "Preview", soon: "In development", check: "Under final checks", quote: "On quote" } as Record<string, string>,
     kinds: { tool: "Tool", agent: "Digital employee", platform: "Company platform", service: "Service", ai: "AI service" } as Record<Kind, string>,
     lang: "Language", menu: { solutions: "Solutions", services: "Services", companies: "For companies", open: "Menu" },
   },
   ur: {
-    title: "زیادہ کام، کم وقت میں۔", line: "دکان داروں، اکاؤنٹنٹس اور انجینئرز کے لیے: انوائسز کی جانچ، فائلیں Excel میں، رپورٹس اور شیڈول تیار، واضح قیمت پر۔",
-    ask: "آج آپ کیا مکمل کرنا چاہتے ہیں؟", askHint: "مثلاً: انوائسز، تنخواہ، PDF فائل…", discover: "حل دیکھیں", order: "سروس منگوائیں",
+    title: "آپ کی دکان کے لیے ویب سائٹ، اشتہار اور مینو، اور آپ کی قیمتوں والے جواب", line: "جو ہے بھیجیں، تیار کام لیں۔ قیمت لکھی ہوئی ہے، ٹیکس سمیت۔",
+    ask: "آج آپ کیا مکمل کرنا چاہتے ہیں؟", askHint: "مثلاً: انوائسز، تنخواہ، PDF فائل…", freeCv: "یا اپنی سی وی خود لکھیں، مفت", freeCvGo: "شروع کریں", toStaff: ["کاروبار ہے؟ آپ کا AI ڈیجیٹل ملازم", "دیکھیں"], discover: "حل دیکھیں", order: "سروس منگوائیں",
     results: (n: number) => `${n} حل آپ کی تلاش سے ملتے ہیں`, none: "اس نام سے ابھی کوئی حل نہیں۔", noneAsk: "اپنا ٹول منگوائیں", all: "تمام نتائج",
     needsTitle: "اپنی ضرورت کے مطابق خریدیں", needsLine: "اپنے کام کا حصہ چنیں۔ تعداد وہ ہے جو آج واقعی اس میں ہے۔", count: (n: number) => `${n} حل`, held: (open: number, all: number) => (open === 0 ? `${all} مثال پر` : `${open} ابھی کھلے`), more: (n: number) => `اور ${n} مزید`,
     every: "تمام طریقے", close: "حصہ بند کریں",
-    customTitle: "اپنا ٹول منگوائیں", customLine: "جو چاہیے نہیں مل رہا؟ اپنا کام بتائیں، ہم آپ کا ٹول بنائیں گے اور حوالے کرنے سے پہلے خود جانچیں گے۔", nowTitle: "آج منگوائیں یا آزمائیں", illustrative: "وضاحتی ڈیزائن", proofAlt: "فرضی ڈیٹا پر ہمارے کام کا نمونہ: اسکین شدہ صفحہ، اور ساتھ وہی جدول Excel میں", sampleOf: (name: string) => `فرضی ڈیٹا پر ہمارے کام کا نمونہ: ${name}`, orderToday: "آج منگوائی جانے والی سروس", nowServices: "آج منگوائی جانے والی خدمات", nowTools: "آزمانے کے لیے کھلے ٹولز", allServices: "تمام خدمات", allTools: "تمام ٹولز",
+    customTitle: "اپنا ٹول منگوائیں", customLine: "جو چاہیے نہیں مل رہا؟ اپنا کام بتائیں، ہم آپ کا ٹول بنائیں گے اور حوالے کرنے سے پہلے خود جانچیں گے۔", nowTitle: "آج منگوائیں یا آزمائیں", illustrative: "وضاحتی ڈیزائن", sampleOf: (name: string) => `فرضی ڈیٹا پر ہمارے کام کا نمونہ: ${name}`, leads: ["آپ کی دکان کی ایک صفحے کی ویب سائٹ", "AI ایجنٹ جو قیمت نکال کر جواب لکھتا ہے", "آپ کی پروڈکٹ یا سروس کا ویڈیو اشتہار", "دو طرفہ مینو، پرنٹ اور موبائل کے لیے", "آپ کی سی وی، آپ کی مطلوبہ ملازمت کے لیے"], team: "تینوں سے ملیں، ایک لیں یا سب", staff: ["آپ کا ڈیجیٹل ملازم", "کاروبار کے مالک کے لیے: AI ایجنٹ جو آپ کی قیمتوں کے ساتھ جواب لکھتا ہے، اور بار بار آنے والا کام جو ہم کر کے تیار دیتے ہیں۔", "ہم نے اسے فرضی ڈیٹا پر آزمایا، یہ ابھی کسی اصل Google اکاؤنٹ میں نہیں چلا۔"], seeIt: "دیکھیں اور منگوائیں", nowServices: "آج منگوائی جانے والی خدمات", nowTools: "آزمانے کے لیے کھلے ٹولز", allServices: "تمام خدمات", allTools: "تمام ٹولز",
     withVat: "ٹیکس سمیت", beforeVat: (money: string) => `${money} ٹیکس سے پہلے`, request: "سروس منگوائیں", tryIt: "مفت آزمائیں", tryOwn: "اپنی فائل پر آزمائیں", tryNumbers: "اپنے اعداد پر آزمائیں", signTry: "سائن اپ کر کے آزمائیں", seeExample: "مثال دیکھیں", details: "تفصیل", whenOpen: "فروخت کھلنے پر قیمت", per: { month: "ماہانہ", once: "ایک بار" },
     states: { ready: "تیار", open: "آزمانے کے لیے کھلا", trial: "آزمائشی", choices: "آزمائشی", testing: "زیرِ جانچ", request: "آج منگوائیں", preview: "پیش نظارہ", soon: "زیرِ تیاری", check: "آخری جانچ میں", quote: "قیمت کی پیشکش پر" } as Record<string, string>,
     kinds: { tool: "ٹول", agent: "ڈیجیٹل ملازم", platform: "کمپنی پلیٹ فارم", service: "سروس", ai: "AI سروس" } as Record<Kind, string>,
@@ -280,27 +283,63 @@ export function FrontMenu({ account, home }: { account: React.ReactNode; home: s
   );
 }
 
-/** One offer that can be ordered today, with its price, on the phone's first screen (coordinator, 2026-12-25: «الصورة لا تبيع شيئاً قبل النزول»). */
-const HERO_OFFER = "DOCS_TO_EXCEL_100";
-function HeroOffer({ items }: { items: readonly FrontItem[] }) {
+/** The offers that lead the store, each with its picture and its total (coordinator, 2026-12-31: a business's offers first, the CV last): a website, the reply agent, one video ad, a menu
+ *  and a CV. Each total is today's own (shared/launchOffers.ts). */
+const HERO_LEADS = [
+  { of: "SHOP_SITE", id: "SHOP_SITE_ONE", picture: () => "/store/samples/thumbs/lead-site.webp" },
+  { of: "AI_REPLIES", id: "SHOP_REPLY_AGENT", picture: () => "/store/samples/thumbs/lead-agent.webp" },
+  { of: "AI_ADS", id: "VIDEO_AD_ONE", picture: () => "/store/samples/thumbs/lead-ad.webp" },
+  { of: "MENU_DESIGN", id: "MENU_TWO_SIDES", picture: () => "/store/samples/thumbs/lead-menu.webp" },
+  { of: "CV_WRITING", id: "CV_ONE_LANGUAGE", picture: (language: Language) => `/store/samples/thumbs/lead-cv-${language === "ar" ? "ar" : "en"}.webp` },
+] as const;
+function HeroLeads({ rows }: { rows: readonly LaunchRow[] }) {
   const { language } = useLanguage();
   const t = words(language);
-  const item = items.find(candidate => candidate.id === HERO_OFFER);
-  if (!item?.halalas) return null;
   return (
-    <div className="sf-hero-offer" data-path="done" data-item={item.id}>
-      <span className="sf-hero-proof"><img src="/store/samples/thumbs/documents-to-excel.webp" alt={t.proofAlt} width={480} height={200} fetchPriority="high" /></span>
-      <div className="sf-hero-offer-text">
-        <span className="sf-item-kind">{t.orderToday}{item.days ? ` · ${workingDays(item.days, language)}` : ""}</span>
-        <b>{word(item.name, language)}</b>
-        <Price halalas={item.halalas} language={language} />
-      </div>
-      <Link href={item.href(language)} className="sf-go" data-cta="hero-offer">{t.request}</Link>
-    </div>
+    <ul className="sf-leads" data-hero-leads="">{HERO_LEADS.map((entry, index) => {
+      const flats = flatsNow(entry.of, rows), flat = flats.find(item => item.id === entry.id), path = SAMPLE_PATHS[entry.of];
+      if (!flat || !path) return null;
+      const launch = launchOf(flat.id, rows);
+      return (
+        <li key={entry.of}><Link href={path} className="sf-lead-card" data-item={entry.of} data-cta={`hero-${entry.of}`}>
+          <img src={entry.picture(language)} alt={t.sampleOf(flat.name[language])} width={440} height={330} fetchPriority={index === 0 ? "high" : undefined} />
+          <span className="sf-lead-text">
+            <b>{t.leads[index]}</b>
+            <span className="sf-lead-price"><strong>{storeMoney(totalNow(flat, rows), language)}</strong> <small>{t.withVat}</small></span>
+            <small>{launch ? launchLine(launch.first, storeMoney(flat.totalHalalas, language), language, flat.id) : flatDays(flat, language)}</small>
+          </span>
+          <span className="sf-lead-go" aria-hidden="true">{t.seeIt}</span>
+        </Link></li>
+      );
+    })}</ul>
   );
 }
 
-/** The first screen: the title, what we sell, the search, the two ways in, and one offer to order now. */
+/** «موظفك الرقمي»: one repeating task of a business, done for it (STAFF_LEADS). A total that has a launch price says for how many orders and what comes after; the others say «from» where they hold more than one service. */
+export function StaffBlock({ rows }: { rows: readonly Row[] }) {
+  const { language } = useLanguage();
+  const t = words(language), from = serviceWords(language).from;
+  return (
+    <section className="sl-sec sf-staff" data-section="digital-worker" aria-labelledby="sf-staff-title"><div className="sl-wrap">
+      <h2 id="sf-staff-title" className="sl-h2">{t.staff[0]}</h2>
+      <p className="sl-h2-line">{t.staff[1]}</p>
+      {/* the three that a small shop orders first, as a team with a page of its own (shared/staffTeam.ts); the rest stand under them as before */}
+      {TEAM_OPEN ? <div className="sf-team"><ol>{TEAM.map(({ key, sku, name, job }) => <li key={key}><Link href={TEAM_PATH} data-member={key} data-cta={`team-${key}`}><TeamFace of={key} /><b>{name[language]}</b><span>{job[language]}</span><strong>{storeMoney(totalNow(flatById(sku)!, rows), language)}</strong></Link></li>)}</ol>
+        <TeamTerms className="sf-team-terms" rows={rows} vat={t.withVat} />
+        <Link href={TEAM_PATH} className="sl-btn sl-btn-main" data-cta="team">{t.team}</Link></div> : null}
+      <ul>{STAFF_LEADS.filter(lead => !TEAM_OPEN || !TEAM.some(member => member.of === lead.ai)).map(lead => {
+        const flat = flatsNow(lead.ai, rows)[0], launch = flat ? launchOf(flat.id, rows) : null, prices = (lead.from ?? []).map(id => { const halalas = serviceHalalas(serviceById(id)!, rows as Parameters<typeof serviceHalalas>[1]); return halalas + storeVat(halalas); });
+        const total = storeMoney(flat ? totalNow(flat, rows) : Math.min(...prices), language), many = prices.length > 1;
+        return <li key={lead.id}><Link href={lead.path} data-staff={lead.id} data-cta={`staff-${lead.id}`}>
+          <b>{lead.name[language]}</b><span>{lead.line[language]}{lead.id === "automation" ? ` ${t.staff[2]}` : ""}</span>
+          <strong>{many ? (language === "ur" ? `${total} ${from}` : `${from} ${total}`) : total} <small>{t.withVat}{launch ? `. ${launchLine(launch.first, storeMoney(flat.totalHalalas, language), language, flat.id)}` : ""}</small></strong>
+        </Link></li>;
+      })}</ul>
+    </div></section>
+  );
+}
+
+/** The first screen: the title, what we sell, the lead offers; then the free CV, the search and the two ways in. */
 export function FrontHero({ items, rows, children }: { items: readonly FrontItem[]; rows: readonly Row[]; children?: React.ReactNode }) {
   const { language } = useLanguage();
   const t = words(language);
@@ -310,9 +349,12 @@ export function FrontHero({ items, rows, children }: { items: readonly FrontItem
         <p className="sf-brandline" dir="ltr">{BRAND}</p>
         <h1 className="sl-h1 sf-h1">{t.title}</h1>
         <p className="sl-lead sf-lead">{t.line}</p>
+        <HeroLeads rows={rows} />
+        {/* owner 2026-12-27: whoever comes from TikTok or Instagram with only the store's address finds the free CV on the first screens (client/public/free/cv: a page of its own, so a plain link); since 2026-12-30 it stands under the offers, as the one you write yourself */}
+        <a className="sf-free" href={language === "ar" ? "/free/cv" : "/free/cv?lang=en"} data-cta="free-cv"><b>{t.freeCv}</b><span>{t.freeCvGo}</span></a>
+        <a className="sf-free" href="#sf-staff-title" data-cta="to-staff"><b>{t.toStaff[0]}</b><span>{t.toStaff[1]}</span></a>
         <FrontSearch items={items} rows={rows} />
         <div className="sl-ctas sf-ctas"><a href="#needs" className="sl-btn sl-btn-main" data-cta="hero-discover">{t.discover}</a><a href="#now" className="sl-btn sl-btn-ghost" data-cta="hero-order">{t.order}</a></div>
-        <HeroOffer items={items} />
       </div>
       {children}
     </div></section>
@@ -354,7 +396,7 @@ export function NeedSections({ items, rows, path, setPath }: { items: readonly F
   const inPath = items.filter(item => path === "all" || item.path === path);
   const sections = STORE_CATEGORIES.map(category => {
     const held = inPath.filter(item => category.items.includes(item.id));
-    const order = (item: FrontItem) => (notYet(item) ? 1000 : 0) + (SALES_ORDER.includes(item.id) ? SALES_ORDER.indexOf(item.id) : 50);
+    const order = (item: FrontItem) => (notYet(item) ? 1000 : 0) + salesPlace(item.id);
     return { category, held: held.sort((a, b) => order(a) - order(b)), count: held.filter(item => !notYet(item)).length, open: held.filter(availableNow).length };
   }).filter(section => section.count > 0);
   const opened = sections.find(section => section.category.id === open) ?? null;
@@ -395,8 +437,20 @@ export function NeedSections({ items, rows, path, setPath }: { items: readonly F
 /** A service under its final check is left out and comes back by itself once it passes (UNDER_CHECK).
  *  Each service here shows a small picture of its own real sample (the files of /services' «عينة التسليم»), loaded only as it nears the screen. */
 const NOW_SERVICES: readonly { id: string; picture: (language: Language) => string; size: readonly [number, number]; illustrative?: true }[] = [
-  { id: "DOCS_TO_EXCEL_100", picture: () => "/store/samples/thumbs/documents-to-excel.webp", size: [480, 200] },
+  { id: "MONTHLY_CONTENT", picture: () => "/store/samples/thumbs/month-content.webp", size: [480, 200] },
   { id: "AI_ADS", picture: () => "/store/samples/thumbs/video-ad.webp", size: [480, 200] },
+  { id: "SHOP_SITE", picture: () => "/store/samples/thumbs/shop-website.webp", size: [480, 200] },
+  { id: "MOTION_VIDEO", picture: () => "/store/samples/thumbs/motion-video.webp", size: [480, 200] },
+  { id: "MADE_FOR_YOU", picture: () => "/store/samples/thumbs/made-for-you.webp", size: [480, 200] },
+  { id: "MENU_DESIGN", picture: () => "/store/samples/thumbs/menu.webp", size: [480, 200] },
+  { id: "PRESENTATIONS", picture: () => "/store/samples/thumbs/deck-from-files.webp", size: [480, 200] },
+  { id: "AI_REPLIES", picture: () => "/store/samples/thumbs/ai-agent.webp", size: [480, 200] },
+  { id: "AI_VISIBILITY", picture: () => "/store/samples/thumbs/ai-reading.webp", size: [480, 200] },
+  { id: "SMALL_TABLE", picture: () => "/store/samples/thumbs/documents-to-excel.webp", size: [480, 200] },
+  { id: "COMPANY_PROFILES", picture: () => "/store/samples/thumbs/company-profile.webp", size: [480, 200] },
+  { id: "PRODUCT_PICTURES", picture: () => "/store/samples/thumbs/product-pictures.webp", size: [480, 200] },
+  { id: "AI_SUPPORT", picture: () => "/store/samples/thumbs/shop-assistant.webp", size: [480, 200] },
+  { id: "AI_APPS", picture: () => "/store/samples/thumbs/booking-app.webp", size: [480, 200] },
   { id: "EXCEL_DASHBOARD", picture: () => "/store/samples/thumbs/excel-dashboard.webp", size: [480, 200] },
   { id: "SCHEDULE_CHECK", picture: language => `/store/samples/thumbs/schedule-check-${language === "ar" ? "ar" : "en"}.webp`, size: [480, 320] },
   { id: "POWER_BI_ONE_PAGE", picture: language => `/store/samples/thumbs/power-bi-one-page-${language === "ar" ? "ar" : "en"}.webp`, size: [480, 270], illustrative: true },
@@ -410,7 +464,7 @@ export function NowStrip({ items, rows }: { items: readonly FrontItem[]; rows: r
   const services = NOW_SERVICES.flatMap(entry => { const item = items.find(candidate => candidate.id === entry.id); return item?.state === "request" || item?.state === "open" ? [{ item, entry }] : []; });
   // only what passed its accuracy check and opens on the visitor's own data (coordinator, 2026-12-25): never a tool on its example only
   const tools = items.filter(item => item.kind !== "service" && item.kind !== "ai" && (item.state === "open" || item.state === "ready"))
-    .sort((a, b) => (SALES_ORDER.includes(a.id) ? SALES_ORDER.indexOf(a.id) : 50) - (SALES_ORDER.includes(b.id) ? SALES_ORDER.indexOf(b.id) : 50)).slice(0, 6);
+    .sort((a, b) => salesPlace(a.id) - salesPlace(b.id)).slice(0, 6);
   return (
     <section id="now" className="sl-sec sf-now" data-section="now" aria-labelledby="now-title"><div className="sl-wrap">
       <h2 id="now-title" className="sl-h2">{t.nowTitle}</h2>
@@ -420,7 +474,7 @@ export function NowStrip({ items, rows }: { items: readonly FrontItem[]; rows: r
           <li key={item.id} className="sf-card" data-path="done" data-item={item.id}>
             <span className="sf-thumb"><img src={entry.picture(language)} alt={entry.illustrative ? t.illustrative : t.sampleOf(word(item.name, language))} width={entry.size[0]} height={entry.size[1]} loading="lazy" decoding="async" />{entry.illustrative ? <em className="sf-thumb-note">{t.illustrative}</em> : null}</span>
             <b>{word(item.name, language)}</b>
-            <span className="sf-card-price">{item.halalas ? <Price halalas={item.halalas} total={item.total} language={language} /> : null}{item.days ? <span className="sf-days">{workingDays(item.days, language)}</span> : null}</span>
+            <span className="sf-card-price">{item.halalas ? <Price halalas={item.halalas} total={item.total} language={language} /> : null}{item.days ? <span className="sf-days">{flatDays({ days: item.days, batches: item.batches }, language)}</span> : null}</span>
             <Link href={item.href(language)} className="sl-btn sl-btn-main sf-card-go" data-cta={`now-${item.id}`}>{stepOf(item, language).label}</Link>
           </li>
         ))}</ul>

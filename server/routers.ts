@@ -149,7 +149,7 @@ import { sessionStore } from "./_core/sessionStore";
 import { systemRouter } from "./_core/systemRouter";
 import { mfaProcedure, protectedProcedure, publicProcedure, router } from "./_core/trpc";
 import { POST_CODE_HEADER } from "../shared/postCode";
-import { companyIntentInput, companyQuoteInput, noteCompanyIntent, ratingInput, storeLeadInput, submitCompanyQuote, submitRating, submitStoreLead } from "./storeLeads";
+import { companyIntentInput, companyQuoteInput, noteCompanyIntent, cvRatingInput, ratingInput, storeLeadInput, submitCompanyQuote, submitCvRating, submitRating, submitStoreLead } from "./storeLeads";
 import { logInfo, logWarn, safePath } from "./_core/logger";
 import { createCompanyLogoUpload, getCompanyProfile, updateCompanyProfile } from "./companyProfile";
 import { listPmcQcHistory, pmcQcCounters, pmcVillaStates, updatePmcQcReceipts, pmcQcMap } from "./pmcQcReceipts";
@@ -412,6 +412,8 @@ export const appRouter = router({
     companyIntent: publicProcedure.input(companyIntentInput).mutation(({ ctx, input }) => noteCompanyIntent(input, ctx.req.ip ?? "")),
     // a rating after a use: one tap for the stars, the reasons optional; 3 or below also goes to the alert addresses
     rate: publicProcedure.input(ratingInput).mutation(({ ctx, input }) => submitRating(input, ctx.req.ip ?? "")),
+    // the free CV page's yes or no with an optional comment; nothing from the CV is taken
+    rateFreeCv: publicProcedure.input(cvRatingInput).mutation(({ ctx, input }) => submitCvRating(input, ctx.req.ip ?? "")),
     adminOverview: protectedProcedure.query(({ ctx }) => storeAdminOverview(ctx.user.id)),
     setPrice: protectedProcedure.input(z.object({ sku: z.string().regex(/^[A-Z0-9_]{2,40}$/), amountHalalas: z.number().int().positive().max(100_000_000).nullable() }).strict()).mutation(({ ctx, input }) => setStorePrice(ctx.user.id, input)),
     createOffer: protectedProcedure.input(storeOfferInput).mutation(({ ctx, input }) => createStoreOffer(ctx.user.id, input)),

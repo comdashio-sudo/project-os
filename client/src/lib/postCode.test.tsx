@@ -16,6 +16,7 @@ describe("a post's code reaches the request and the payment (coordinator, 2026-1
     expect(postCodeOf(link("instagram", "mp", "21"))).toBe("ig-mp-21");
     expect(postCodeOf(link("TikTok", "MP", "21"))).toBe("tt-mp-21");
     expect(postCodeOf(link("instagram", "18-menu-profit"))).toBe("ig-18-menu-profit");
+    expect(postCodeOf("?utm_source=free-tool&utm_campaign=menu-profit")).toBe("fr-menu-profit");
     expect(postCodeOf(link("youtube", "bio-youtube"))).toBe("yt-bio-youtube");
   });
 
