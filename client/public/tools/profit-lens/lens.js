@@ -10,7 +10,7 @@
    - a platform with a minimum fee (noon, Amazon: 1 SAR per item before VAT) charges max(rate x price, minimum);
    - a tiered rate (Amazon beauty, grocery) follows the price, also for the price step and the break-even price, unless the seller typed the rate;
    - returns: the sale and the commission are refunded, the product goes back to stock; shipping, packaging, ads, the fixed
-     payment fee and the extra loss are lost.
+     payment fee and the extra loss are lost (the loss, like every amount, is typed with its VAT and reclaimed when registered).
    Full precision everywhere; the page rounds only what it shows. */
 (function (root) {
   'use strict';
@@ -33,7 +33,7 @@
     var comm = st.min ? { key: 'commission', kind: 'fixed', value: minFee(I) * (1 + V), vatable: true, refunded: true }
       : { key: 'commission', kind: 'percent', value: st.rate, base: 'gross', vatable: true };
     return {
-      price: P, vatRate: V, vatRegistered: !!I.reg, returnsRate: (+I.ret || 0) / 100, returnLoss: +I.retLoss || 0,
+      price: P, vatRate: V, vatRegistered: !!I.reg, returnsRate: (+I.ret || 0) / 100, returnLoss: (+I.retLoss || 0) / (I.reg ? 1 + V : 1),
       costs: [
         { key: 'product', kind: 'fixed', value: +I.product || 0, vatable: true, isProduct: true },
         { key: 'shipping', kind: 'fixed', value: +I.ship || 0, vatable: true },

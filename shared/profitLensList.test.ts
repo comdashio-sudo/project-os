@@ -13,7 +13,7 @@ ctx.module = { exports: {} }; load("kit.js"); ctx.DK = (ctx.module as { exports:
 const L = ctx.ProfitList as List, PF = (ctx.DashioPlatforms as { list: { id: string; comm: number; pay: number; payFixed: number; minFee?: number; tier?: object }[] }).list;
 const base = { comm: 0, pay: 2.2, payFixed: 1, ship: 20, pack: 3, ads: 17, ret: 5, retLoss: 10, target: 20, reg: false, preset: null, custom: false };
 const read = (t: string, p = {}) => JSON.parse(JSON.stringify(L.read(L.cells(t), p))) as Read;
-const profit = (P: number, c: number, b: typeof base) => { const v = b.reg ? 1 : 1.15, u = b.reg ? 1.15 : 1, lost = (b.ship + b.pack + b.ads) / u + b.payFixed * v, r = b.ret / 100; return (1 - r) * (P / u - c / u - lost - P * (b.comm + b.pay) / 100 * v) - r * (lost + b.retLoss); };
+const profit = (P: number, c: number, b: typeof base) => { const v = b.reg ? 1 : 1.15, u = b.reg ? 1.15 : 1, lost = (b.ship + b.pack + b.ads) / u + b.payFixed * v, r = b.ret / 100; return (1 - r) * (P / u - c / u - lost - P * (b.comm + b.pay) / 100 * v) - r * (lost + b.retLoss / u); };
 describe("figures", () => {
   it("agree with a second formula on 2,000 made-up products, registered and not", () => {
     let s = 7; const rnd = (a: number, z: number) => { s = (s * 1103515245 + 12345) % 2147483648; return a + (z - a) * s / 2147483648; };
@@ -117,7 +117,7 @@ describe("returns in pieces, a cost before VAT, fees kept on a return, the price
   });
   it("the month matches a hand reckoning: refund in full, fee and shipping lost, piece back on the shelf", () => {
     const it0 = again(rows(), { "ret?": "count", "unit:4": "pack" }).items, S = L.run(it0, { ...mine, costVat: 1.15, payLost: true }, 1);
-    const hand = (p: number, c: number, q: number, x: number) => { const costs = p * 0.022 + 1 + 22 / 1.15 + 4 / 1.15; return (q - x) * (p / 1.15 - c - costs) - x * (costs + 22); };
+    const hand = (p: number, c: number, q: number, x: number) => { const costs = p * 0.022 + 1 + 22 / 1.15 + 4 / 1.15; return (q - x) * (p / 1.15 - c - costs) - x * (costs + 22 / 1.15); };
     const want = hand(1250, 610, 9, 1) + hand(89, 71, 15, 4) + hand(18, 9.6, 120, 0); expect(S.month).toBeCloseTo(want, 6);
     for (const x of S.rows) if (x.breakEven) expect(L.run([{ ...it0.find(i => i.name === x.name)!, price: x.breakEven }], { ...mine, costVat: 1.15, payLost: true }, 1).rows[0].perOrder).toBeCloseTo(0, 6);
   });
