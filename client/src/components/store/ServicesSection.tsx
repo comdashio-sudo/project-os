@@ -114,6 +114,8 @@ export function ServiceGroups({ except }: { except?: ServiceGroupId }) {
 // one still line drawing per leading service, in its group's colour
 const LEAD_ART: Record<string, string> = {
   "month-content": "M4 5h18v17H4zM4 10h18M9 3v4M17 3v4M11 13l5 3-5 3z",
+  "shop-website": "M3 4h20v17H3zM3 9h20M6 6.500h1M9 6.500h1M7 13h6M7 17h4M16 13h4v4h-4z",
+  "motion-video": "M3 5h20v14H3zM11 9v6l5-3zM6 22h3M12 22h3M18 22h3",
   "made-for-you": "M4 4h18v13H4zM9 22h8M13 17v5M11 8l5 2.6-5 2.6z",
   menu: "M5 3h16v20H5zM9 8h8M9 12h8M9 16h5",
   "deck-from-files": "M3 4h20v13H3zM13 17v5M9 22h8M8 13V9M13 13V7M18 13v-3",
@@ -132,7 +134,7 @@ const LEAD_ART: Record<string, string> = {
   cv: "M6 2h14v22H6zM10 8a3 3 0 1 0 6 0 3 3 0 1 0-6 0M10 15h6M10 19h6",
 };
 /** The leading services that show a picture of their own sample. */
-const LEAD_PICTURES: Record<string, string> = { cv: "/store/samples/cv/card.webp", "ad-videos": "/store/samples/ads/card.webp", "made-for-you": "/store/samples/decks/card.webp", menu: "/store/samples/made/menu-card.webp", "ai-agent": "/store/samples/agent/card.webp", "ai-reading": "/store/samples/reading/card.webp", "deck-from-files": "/store/samples/decks/cafe-card.webp", "month-content": "/store/samples/month/card.webp", documents: "/store/services/documents-before-after.webp" };
+const LEAD_PICTURES: Record<string, string> = { cv: "/store/samples/cv/card.webp", "ad-videos": "/store/samples/ads/card.webp", "shop-website": "/store/samples/site/card.webp", "motion-video": "/store/samples/motion/card.webp", "made-for-you": "/store/samples/decks/card.webp", menu: "/store/samples/made/menu-card.webp", "ai-agent": "/store/samples/agent/card.webp", "ai-reading": "/store/samples/reading/card.webp", "deck-from-files": "/store/samples/decks/cafe-card.webp", "month-content": "/store/samples/month/card.webp", documents: "/store/services/documents-before-after.webp" };
 /** The services the store leads with: what comes out of each, and its lowest price with and before VAT. `soon`: those in development, lower on the page, with
  *  their state and no price. */
 export function LeadServices({ soon = false }: { soon?: boolean }) {

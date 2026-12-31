@@ -115,6 +115,10 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("a service or
     expect((await create("admin", { sku: "EXCEL_DASHBOARD" })).netHalalas).toBe(83900);
     expect((await create("admin", { sku: "APPS_SCRIPT_TASK" })).netHalalas).toBe(41900);
     // one video ad has a launch price (drizzle/0094): 79 with the VAT while its seats last; the row stays 99
+    const ad = await create("admin", { sku: "VIDEO_AD_ONE" }); expect(ad.totalHalalas).toBe(7900);
+    // one video per shop at 79: the same buyer's next one is 99, and only a cancelled order gives the launch price back (coordinator, 2026-12-31)
+    const next = await create("admin", { sku: "VIDEO_AD_ONE" }); expect([next.launch, next.totalHalalas]).toEqual([false, 9900]);
+    expect(await code(caller("admin").storeCommerce.serviceOrderCancel({ id: ad.orderId }))).toBe("no error");
     expect((await create("admin", { sku: "VIDEO_AD_ONE" })).totalHalalas).toBe(7900);
     expect((await create("admin", { sku: "VIDEO_AD_THREE" })).totalHalalas).toBe(24900);
     // every approved service of shared/storeServices.ts has a 'service' row whose price is the page's price
