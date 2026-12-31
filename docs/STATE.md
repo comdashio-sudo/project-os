@@ -7,6 +7,11 @@
 
 > لا تعني نتيجة بناء أخضر أو ظهور واجهة قبولًا نهائيًا. لا توجد حالة `COMPLETE` أو `GO` في هذا الملف؛ يلزم قبل أي حكم قبول نهائي جولات أدوار يدوية كاملة بحسابات حقيقية، بلا SQL مباشر أو لوحة تحكم قاعدة بيانات.
 
+## تدقيق فاتورة المقاول: «قبل وبعد» مشهد حي من المثال نفسه (2026-12-31؛ روتين التطوير اليومي) — `WRITTEN` على الفرع `dev/claim-check-round-1231`، لا دمج
+
+- قسم «قبل وبعد» في `/services/contractor-bill` كان جدولاً بلا عناوين لأربعة بنود من اثني عشر، وصورة لمراجعة لا تربط الأسباب ببنودها. صار مشهداً (`client/src/components/store/ClaimCheck.tsx`): المطالبة 537,956 والصحيح 515,100 والفرق 22,856 في 4 بنود من 12، وشريط يقسم الفرق على البنود الأربعة (7,440 و7,200 و6,760 و1,456)، وجدول بعناوين لكل البنود الاثني عشر، ولكل بند فيه فرق: الحساب كما طُلب، والسبب بأرقامه، والحساب الصحيح، وما يُطلب من المقاول. باللغات الثلاث، والحركة مرة واحدة ولا تعمل مع تقليل الحركة.
+- الأرقام من `shared/storeClaimSample.ts` بمعادلات ملف Excel نفسه، و`shared/storeClaimSample.test.ts` يقرأ ملفي العينة (عربي وإنجليزي) ويفشل إن ابتعد رقم. لم يُغيَّر السعر ولا النطاق ولا نص الصفحة الآخر.
+
 ## Smart Compare currency and Profit Lens returns (2026-12-31; thirty-products thread) — `WRITTEN`
 
 - Smart Compare turns a quote in another currency into riyals, or asks about it, before it compares (`client/public/tools/smart-compare/engine.js`, `shared/smartCompareCurrency.test.ts`).
