@@ -1,17 +1,20 @@
 /* Profit Lens, the whole product list at once (31 Dec 2026): a sheet of products read into rows, and every row put through lens.js with the
    fees and costs of the page's own boxes. No page code. Numbers are read by the kit's shared column reader only.
-   Rules: a cost that is missing or 0 is never taken as free: the product is named and left out of every total; a row that can't be read is named with its
+   Rules: a missing cost is never taken as free: the product is named and left out of every total; a cost written as 0 is asked about; a column that
+   is not used is named; a row that can't be read is named with its
    row number; a quantity column that may be stock, and a sales column that may be money, are asked about. */
 (function (root) {
   'use strict';
   var node = typeof module !== 'undefined' && module.exports;
   var DK = node ? require('./kit.js') : root.DK, PL = node ? require('./lens.js') : root.ProfitLens;
-  var KIND = { price: 'money', sale: 'money', cost: 'money', orders: 'count', ship: 'money', pack: 'money', ads: 'money', ret: 'pct', comm: 'pct' };
+  var KIND = { price: 'money', sale: 'money', cost: 'money', orders: 'count', ship: 'money', pack: 'money', ads: 'money', ret: 'pct', comm: 'pct', disc: 'pct' };
   // [field, what its header says]. The first that fits a header wins, so the narrower ones stand first.
   var HEAD = [
     ['skip', /مخزون|متوفر|المتاح|stock|inventory|available|on hand|اسٹاک|باركود|barcode|وزن|weight|رابط|url|link|صوره|image|وصف|description|تاريخ|date|حاله|status|تصنيف|category|قسم|ماركه|brand/],
     ['comm', /عموله|commission|کمیشن/], ['ret', /مرتجع|ارجاع|استرجاع|return|refund|واپسی/],
-    ['sale', /(سعر|price).*(مخفض|بعد خصم|بعد الخصم|العرض|discount|sale|offer|special)|(discounted|sale|offer|special) price|رعایتی قیمت/],
+    ['disc', /(نسبه|معدل) (ال)?(خصم|تخفيض)|discount (percent|rate)|percent (off|discount)/],
+    ['list', /قبل (ال)?(خصم|تخفيض|عرض)|(سعر|السعر) (ال)?(اصلي|اساسي)|(original|regular|compare.at|list|before discount) ?(price)?|اصل قیمت/],
+    ['sale', /(سعر|price).*(مخفض|تخفيض|خصم|(^| )(ال)?عرض( |$)|(^| )(ال)?عروض|discount|sale|offer|special|promo)|(discounted|sale|offer|special|promo\w*) price|رعایتی قیمت/],
     ['ship', /شحن|توصيل|shipping|delivery|شپنگ|ڈیلیوری/], ['pack', /تغليف|تعبئه|packag|packing|پیکنگ/], ['ads', /اعلان|تسويق|\bads?\b|advert|marketing|اشتہار/],
     ['cost', /تكلف|كلفه|سعر (ال)?شراء|سعر (ال)?جمله|سعر (ال)?مورد|cost|purchase price|buying price|wholesale|لاگت|خرید/],
     ['orders', /طلبات|عدد طلب|مباع|مبيعه|مرات (ال)?شراء|orders?\b|units? sold|sold|qty sold|آرڈر|ارڈر|فروخت شده/],
@@ -21,7 +24,7 @@
   var ORDER = ['name', 'price', 'cost', 'orders'];
   var TOTAL = /^(ال)?(اجمالي|مجموع)( كلي| الكلي)?$|^(grand |sub ?)?totals?$|^sum$|^(کل|مجموعی|ٹوٹل)$/;
   function str(c) { return c === null || c === undefined ? '' : typeof c === 'number' ? String(+c.toPrecision(12)) : String(c).trim(); }
-  function fieldOf(h) { var w = DK.norm(h).trim(); if (!w) return null; for (var i = 0; i < HEAD.length; i++) if (HEAD[i][1].test(w)) return HEAD[i][0]; return null; }
+  function fieldOf(h) { var w = DK.norm(h).trim(); if (!w) return null; if (/[%٪]/.test(h) && /خصم|تخفيض|discount|رعایت/.test(w)) return 'disc'; for (var i = 0; i < HEAD.length; i++) if (HEAD[i][1].test(w)) return HEAD[i][0]; return null; }
 
   /** Splits pasted text into rows: tabs (a sheet), else semicolons, else commas; quoted cells kept whole. */
   function cells(text) {
@@ -44,14 +47,21 @@
     // the header is the first row, in the first ten, whose cells name at least two different columns and hold no number of their own
     var hi = -1, hf = null;
     R.slice(0, 10).some(function (r, i) { var f = r.c.map(fieldOf), n = f.filter(function (x, k) { return x && x !== 'skip' && f.indexOf(x) === k; }).length; if (n >= 2 && r.c.filter(function (c) { return !DK.readings(c).text; }).length === 0) { hi = i; hf = f; return true; } return false; });
+    var HR = hi >= 0 ? R[hi].c : [];
     if (hi >= 0) { res.header = true; hf.forEach(function (f, k) { if (f && f !== 'skip' && map[f] === undefined) { map[f] = k; res.heads[f] = R[hi].c[k]; } }); R = R.slice(hi + 1); }
     else ORDER.forEach(function (f, k) { if (k < R[0].c.length) map[f] = k; });
     if (map.name === undefined && map.sku !== undefined) map.name = map.sku;
+    // «السعر الأصلي» alone is the price; beside a price it is only what stood before the discount
+    if (map.price === undefined && map.list !== undefined) { map.price = map.list; res.heads.price = res.heads.list; }
     // a quantity may be what was sold or what is on the shelf; «sales» may be pieces or riyals
     if (map.orders === undefined && map['sales?'] !== undefined) { if (!picks['sales?']) res.asks.push({ key: 'sales?', head: res.heads['sales?'] }); map.orders = map['sales?']; }
     else if (map.orders === undefined && map['qty?'] !== undefined) { if (!picks['qty?']) res.asks.push({ key: 'qty?', head: res.heads['qty?'] }); else if (picks['qty?'] === 'orders') map.orders = map['qty?']; }
     if (map.orders !== undefined && res.heads.orders === undefined) res.heads.orders = res.heads[map.orders === map['sales?'] ? 'sales?' : 'qty?'];
-    if (map.price === undefined && map.sale !== undefined) { map.price = map.sale; delete map.sale; }
+    if (map.price === undefined && map.sale !== undefined) { map.price = map.sale; res.heads.price = res.heads.sale; delete map.sale; }
+    if (map.disc !== undefined && map.sale !== undefined) delete map.disc; // the price after it is written: the percent adds nothing
+    if (hi >= 0) { var on = {}; Object.keys(map).forEach(function (f) { if (KIND[f] || f === 'name' || f === 'list') on[map[f]] = 1; }); if (map['sales?'] !== undefined) on[map['sales?']] = 1; if (map['qty?'] !== undefined && !picks['qty?']) on[map['qty?']] = 1;
+      if (map.sku !== undefined && R.some(function (r) { return !r.c[map.name] && r.c[map.sku]; })) on[map.sku] = 1;
+      res.unused = HR.filter(function (h, k) { return h && !on[k]; }); }
     var need = ['name', 'price', 'cost'].filter(function (f) { return map[f] === undefined; }); if (need.length) { res.need = need; return res; }
     R = R.filter(function (r) { var nm = r.c[map.name] || '', w = r.c.filter(function (c) { return /\p{L}/u.test(c); }); if (TOTAL.test(DK.norm(nm).trim()) || w.length === 1 && TOTAL.test(DK.norm(w[0]).trim())) { res.out.push({ row: r.at, why: 'total', name: nm || w[0] }); return false; } return true; });
     var F = Object.keys(KIND).filter(function (f) { return map[f] !== undefined; }), col = function (f) { return R.map(function (r) { return r.c[map[f]] === undefined ? '' : r.c[map[f]]; }); };
@@ -65,23 +75,26 @@
       else if (rc.ambiguous) amb = amb || { key: 'style', head: res.heads[f] || f, raw: rc.example.raw, dot: rc.example.dot, comma: rc.example.comma };
     });
     if (clash || amb) res.asks.push(clash || amb);
-    ['ret', 'comm'].forEach(function (f) {
+    ['ret', 'comm', 'disc'].forEach(function (f) {
       if (!V[f]) return; var raw = col(f), bare = [];
       raw.forEach(function (x, k) { var v = V[f][k]; if (v === null) return; if (DK.readings(x).pct) V[f][k] = Math.round(v * 1e11) / 1e9; else if (v > 0 && v < 1) bare.push(k); });
       if (!bare.length) return; var k0 = bare[0], pk = f + ':pct';
       if (picks[pk] === 'frac') bare.forEach(function (k) { V[f][k] = Math.round(V[f][k] * 1e11) / 1e9; }); else if (picks[pk] !== 'pct') res.asks.push({ key: pk, head: res.heads[f], raw: raw[k0], frac: Math.round(V[f][k0] * 1e11) / 1e9, pct: V[f][k0] });
     });
+    if (map.disc !== undefined && !picks.disc && V.disc.some(function (v) { return v > 0; })) { var kd = V.disc.findIndex(function (v) { return v > 0; }); res.asks.push({ key: 'disc', head: res.heads.price || '', raw: V.price[kd], pct: V.disc[kd] }); }
     if (res.asks.length) return res;
+    res.zero = []; res.odd = [];
     var asMoney = map.orders !== undefined && map.orders === map['sales?'] && picks['sales?'] === 'money';
     R.forEach(function (r, k) {
       var g = function (f) { return V[f] ? V[f][k] : null; }, name = r.c[map.name] || '', bad = null, it = { row: r.at, name: name };
       F.forEach(function (f) { var raw = r.c[map[f]] || '', d = DK.readings(raw); if (bad) return; if (d.text && !d.empty) bad = { why: 'text', f: f, raw: raw }; else if (g(f) !== null && g(f) < 0) bad = { why: 'neg', f: f, raw: raw }; else if (KIND[f] === 'pct' && g(f) > 100) bad = { why: 'pct', f: f, raw: raw }; else if (KIND[f] !== 'pct' && d.pct) bad = { why: 'text', f: f, raw: raw }; });
       if (!name && g('price') === null) return; // a stray note beside the table holds no product
-      it.name = name || '#' + r.at;
+      it.name = name || (map.sku !== undefined && r.c[map.sku]) || '#' + r.at;
       if (bad) { res.out.push({ row: r.at, why: bad.why, f: bad.f, raw: bad.raw, name: it.name }); return; }
-      it.price = g('price'); it.list = null; if (g('sale') > 0 && (!it.price || g('sale') < it.price)) { it.list = it.price; it.price = g('sale'); }
+      it.price = g('price'); it.list = null; if (g('sale') > 0 && (!it.price || g('sale') < it.price)) { it.list = it.price; it.price = g('sale'); } else if (g('sale') > it.price) res.odd.push({ name: it.name, price: it.price, sale: g('sale') });
+      if (picks.disc === 'before' && g('disc') > 0 && g('disc') < 100 && it.price > 0) { it.list = it.price; it.price = Math.round(it.price * (100 - g('disc'))) / 100; }
       if (!(it.price > 0)) { res.out.push({ row: r.at, why: 'price', name: it.name }); return; }
-      it.cost = g('cost') > 0 ? g('cost') : null; it.orders = g('orders'); if (asMoney && it.orders !== null) it.orders = it.orders / it.price;
+      it.cost = g('cost') > 0 ? g('cost') : null; if (g('cost') === 0) { res.zero.push(it.name); if (picks.zero === 'free') it.cost = 0; } it.orders = g('orders'); if (asMoney && it.orders !== null) it.orders = it.orders / it.price;
       ['ship', 'pack', 'ads', 'ret', 'comm'].forEach(function (f) { if (g(f) !== null) it[f] = g(f); });
       res.items.push(it);
     });
@@ -101,7 +114,7 @@
   /** Every product with the page's fees, worst month first, and what the whole list comes to. months: how many months the orders cover. */
   function run(items, base, months, per) {
     per = per > 1 ? per : 1;
-    var div = months > 0 ? months : 1, rows = [], S = { month: 0, loss: 0, losers: 0, thin: 0, sales: 0, sold: 0, noCost: [], noOrders: [], fix: 0, reach: 0, regMonth: 0, orders: false }, t = (+base.target || 0) / 100;
+    var div = months > 0 ? months : 1, rows = [], S = { month: 0, loss: 0, losers: 0, thin: 0, sales: 0, sold: 0, noCost: [], noOrders: [], fix: 0, reach: 0, regMonth: 0, regNoInv: 0, noInv: 0, orders: false }, t = (+base.target || 0) / 100;
     items.forEach(function (it) {
       var J = {}; for (var k in it) J[k] = it[k]; J.orders = it.orders === null || it.orders === undefined ? null : it.orders / div;
       if (J.orders !== null) { S.sales += J.price * J.orders; S.orders = true; }
@@ -116,7 +129,8 @@
         var up = function (p) { return p === null ? null : Math.ceil(p * 100 - 1e-6) / 100; }, be = up(r.breakEven), tp = up(r.targetPrice);
         if (x.state === 'loss' && be !== null) S.fix += (PL.profitAt(I, be) - r.perOrder) * J.orders;
         if (x.state !== 'ok' && tp !== null) S.reach += (PL.profitAt(I, tp) - r.perOrder) * J.orders;
-        if (!base.reg) { var K = inputOf(J, base, per); K.reg = true; S.regMonth += PL.profitAt(K, J.price) * J.orders; }
+        if (!base.reg) { var K = inputOf(J, base, per); K.reg = true; S.regMonth += PL.profitAt(K, J.price) * J.orders; K.product *= 1 + PL.VAT; S.regNoInv += PL.profitAt(K, J.price) * J.orders; }
+        else { var N = inputOf(J, base, per); N.product *= 1 + PL.VAT; S.noInv += PL.profitAt(N, J.price) * J.orders; } // no tax invoice from the supplier: that VAT does not come back
       }
       rows.push(x);
     });

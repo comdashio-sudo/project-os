@@ -62,3 +62,32 @@ describe("reading the seller's table", () => {
   it("no heading: name, price, cost, orders; a heading without a cost says so", () => { expect(read("ماج\t59\t22\t140").items[0]).toMatchObject({ name: "ماج", price: 59, cost: 22, orders: 140 }); expect(read("المنتج\tالسعر\nماج\t59").need).toEqual(["cost"]); });
   it.each([["سعر الشراء", "cost"], ["Cost price", "cost"], ["سعر الجملة", "cost"], ["سعر البيع", "price"], ["Selling price", "price"], ["السعر بعد الخصم", "sale"], ["الكمية المباعة", "orders"], ["Units sold", "orders"], ["عدد الطلبات", "orders"], ["الكمية المتوفرة", "skip"], ["تكلفة الشحن", "ship"], ["مصاريف التغليف", "pack"], ["تكلفة الإعلان", "ads"], ["نسبة المرتجعات", "ret"], ["عمولة المنصة", "comm"], ["رمز المنتج", "sku"]])("the heading «%s»", (h, f) => expect((L as unknown as { fieldOf: (h: string) => string }).fieldOf(h)).toBe(f));
 });
+
+// quality's table of 31 Dec 2026: every fault was a figure or a column passed over in silence
+describe("what the table says that the list does not take as it stands", () => {
+  type More = Read & { unused: string[]; zero: string[]; odd: { name: string; sale: number }[] };
+  const more = (t: string, p = {}) => read(t, p) as More;
+  it.each(["سعر التخفيض", "السعر بعد التخفيض", "سعر الخصم", "السعر المخفض", "سعر العرض", "Sale price", "Discounted price", "Promo price"])("«%s» is what the customer pays", h => {
+    const r = more(`المنتج,السعر,${h},التكلفة,عدد الطلبات\nعطر,220,199,120,55\nدهن,95,110,48,80\nبخور,180,,70,30`);
+    expect(r.items.map(i => i.price)).toEqual([199, 95, 180]); expect(r.items[0]!.list).toBe(220); expect(r.odd).toEqual([{ name: "دهن", price: 95, sale: 110 }]);
+  });
+  it.each(["السعر قبل الخصم", "السعر الأصلي", "Compare at price", "Regular price"])("«%s» beside a price is not the price; alone with a sale price it is", h => {
+    expect(more(`المنتج,${h},السعر,التكلفة\nعطر,220,199,120`).items[0]!.price).toBe(199); expect(more(`المنتج,${h},التكلفة\nعطر,220,120`).items[0]!.price).toBe(220); expect(more(`المنتج,${h},سعر التخفيض,التكلفة\nعطر,220,199,120`).items[0]!.price).toBe(199);
+  });
+  it("a percent of discount: asked whether the price is before it or after it", () => {
+    const t = "المنتج,السعر,نسبة الخصم,التكلفة\nعطر,200,10%,120\nبخور,100,0%,40"; expect(more(t).asks).toMatchObject([{ key: "disc" }]);
+    expect(more(t, { disc: "before" }).items.map(i => i.price)).toEqual([180, 100]); expect(more(t, { disc: "after" }).items.map(i => i.price)).toEqual([200, 100]);
+  });
+  it("a cost written as 0 is asked about; free on the seller's word only", () => {
+    const t = "المنتج,السعر,التكلفة,عدد الطلبات\nمعطر,45,0,120\nعطر,200,,10"; expect(more(t).zero).toEqual(["معطر"]); expect(more(t).items.map(i => i.cost)).toEqual([null, null]); expect(more(t, { zero: "free" }).items.map(i => i.cost)).toEqual([0, null]); expect(more(t, { zero: "missing" }).items[0]!.cost).toBeNull();
+    const r = L.run(more(t, { zero: "free" }).items, base, 1); expect(r.month).toBeCloseTo(profit(45, 0, base) * 120, 8); expect(r.noCost).toEqual(["عطر"]);
+  });
+  it("a product without a name takes its code, and every column left out is named", () => {
+    const r = more("المنتج,SKU,السعر,التكلفة,المخزون,ملاحظات\nعطر,A1,200,120,5,\n,A2,240,135,7,علبة"); expect(r.items.map(i => i.name)).toEqual(["عطر", "A2"]); expect(r.unused).toEqual(["المخزون", "ملاحظات"]);
+    expect(more("المنتج,SKU,السعر,التكلفة\nعطر,A1,200,120").unused).toEqual(["SKU"]);
+  });
+  it("VAT registration: what comes back when the suppliers give a tax invoice, and when they don't", () => {
+    const i = [{ row: 1, name: "a", price: 200, cost: 115, orders: 10 }], r = L.run(i, base, 1) as Sum & { regNoInv: number }, q = L.run(i, { ...base, reg: true }, 1) as Sum & { noInv: number };
+    expect(r.regNoInv).toBeCloseTo(profit(200, 115 * 1.15, { ...base, reg: true }) * 10, 8); expect(q.noInv).toBeCloseTo(r.regNoInv, 8); expect(q.month).toBeCloseTo(r.regMonth, 8); expect(q.noInv).toBeLessThan(q.month);
+  });
+});
