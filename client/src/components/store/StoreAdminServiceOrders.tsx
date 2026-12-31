@@ -6,6 +6,7 @@ import { getLocalizedProjectError } from "@/lib/projectErrors";
 import { trpc } from "@/lib/trpc";
 import React, { useState } from "react";
 import { storeMoney } from "./money";
+import { TOOL_SKU, saleOpen } from "@shared/storeCatalog";
 
 // The store owner's service orders (server/storeServiceOrders.ts; owner, 2026-12-25): after agreeing a service with a buyer in writing, he fixes the order
 // here and the buyer pays it in their own account (/pay/order/<id>). Until Moyasar is live he also saves, himself, the account services are paid to, and
@@ -27,7 +28,9 @@ export function StoreAdminServiceOrders({ prices }: { prices: { sku: string; uni
   const utils = trpc.useUtils();
   const orders = trpc.storeCommerce.serviceOrders.useQuery(undefined, { retry: false });
   const account = trpc.storeCommerce.transferAccount.useQuery(undefined, { retry: false });
-  const services = prices.filter(price => price.unit === "service");
+  // a store tool open for sale (saleOpen) is ordered here too, at its own price: the recorded transfer opens it for the buyer (server/storeServiceOrders.ts)
+  const toolOpen = (sku: string) => Object.entries(TOOL_SKU).some(([tool, toolSku]) => toolSku === sku && saleOpen(tool));
+  const services = prices.filter(price => price.unit === "service" || (price.amountHalalas !== null && toolOpen(price.sku)));
   const [form, setForm] = useState({ buyerEmail: "", sku: services[0]?.sku ?? "", speed: "normal" as "normal" | "urgent", scope: "", deliverBy: "", quote: "" });
   const [bankForm, setBankForm] = useState({ holder: "", bank: "", iban: "" });
   const [refs, setRefs] = useState<Record<string, string>>({});

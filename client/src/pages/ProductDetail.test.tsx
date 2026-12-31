@@ -273,24 +273,29 @@ describe("product page (V4.0 §02)", () => {
       cleanup();
     }
   });
-  // coordinator, 2026-12-25: Menu Profit's dish part (2026-12-24f, 83 of 83 menus) takes the owner's typed figures, free, and is not sold yet (SALE_HELD)
-  it("Menu Profit is tried free on the owner's own figures and not sold: the price as the opening price, the form to leave a number, no payment panel", () => {
+  // quality passed Menu Profit and the coordinator opened its sale (2026-12-31): paid once by bank transfer, the free try on the owner's own figures beside it
+  it("Menu Profit is tried free on the owner's own figures and sold once by transfer: how to get the full version in three steps, one form, no word of a subscription", () => {
     for (const language of ["ar", "en", "ur"] as const) {
       state.language = language;
       state.code = "menu-profit";
       const { container } = render(<ProductDetail />);
       expect(container.querySelector('[data-section="trial"] [data-own-file="closed"]'), language).toBeNull();
-      expect(container.querySelector('[data-own-file="held"] [data-lead-form="MENU_PROFIT"]'), language).toBeTruthy();
-      expect(container.querySelector('[data-cta="sale-held-lead"]')?.getAttribute("href"), language).toBe("#lead");
-      expect(container.querySelector('[data-cta="subscribe"], #buy, [data-payment], [data-cta="have-code"]'), language).toBeNull();
+      expect(container.querySelector('[data-own-file="held"], [data-cta="sale-held-lead"], [data-cta="subscribe"], [data-cta="request-subscription"]'), language).toBeNull();
+      expect(container.querySelector('#buy [data-lead-form="MENU_PROFIT"]'), language).toBeTruthy();
+      expect(container.querySelectorAll('#buy [data-payment="transfer-once"] li'), language).toHaveLength(3);
+      expect(container.querySelector('#buy [data-no-refund]'), language).toBeTruthy();
+      expect(container.querySelector('[data-cta="buy-once"]')?.getAttribute("href"), language).toBe("#buy");
+      expect(container.querySelector('[data-section="after-pay"]')?.getAttribute("data-after-kind"), language).toBe("once");
+      // no bank account and nothing said to open by itself
+      expect(container.textContent, language).not.toMatch(/SA\d{2}|IBAN|آيبان|تفعيل تلقائي|automatic activation/i);
       expect(container.querySelectorAll("[data-lead-form]"), language).toHaveLength(1);
       // live check 2026-12-25 on Profit Lens: a held tool's FAQ said «we arrange your subscription with you»; while sale is held it says there is nothing to pay
       expect(container.textContent, language).not.toMatch(/ونرتّب اشتراكك|we arrange your subscription|سبسکرپشن طے کر دیں/);
       // live check 2026-12-25: the button and the facts said «on a ready example» beside «try it now on your own figures», and the form «when the tool opens»
-      expect(container.querySelector('[data-readiness]')?.getAttribute("data-readiness"), language).toBe("open");
+      expect(container.querySelector('[data-readiness]')?.getAttribute("data-readiness"), language).toBe("ready");
       expect(container.querySelector('[data-cta="try-tool"]')?.textContent, language).toBe({ ar: "جرّبه الآن على أرقامك", en: "Try it now on your own figures", ur: "ابھی اپنے اعداد پر آزمائیں" }[language]);
-      expect(container.querySelector('[data-section="hero-facts"]')?.textContent, language).toContain({ ar: "لا يُباع بعد", en: "Not on sale yet", ur: "ابھی فروخت نہیں" }[language]);
-      expect(container.textContent, language).not.toMatch(/بعد الشراء|after you buy|خریداری کے بعد|حين تُفتح الأداة|when the tool opens/i);
+      expect(container.querySelector('[data-section="hero-facts"]')?.textContent, language).toContain({ ar: "تدفعها مرة واحدة", en: "paid once", ur: "ایک بار" }[language]);
+      expect(container.textContent, language).not.toMatch(/لم يُفتح بعد|has not opened yet|ابھی شروع نہیں|حين تُفتح الأداة|when the tool opens|السعر عند الفتح/i);
       // live check 2026-12-25, 22:00: the price is paid once, so the page never speaks of a subscription
       expect(container.textContent, language).not.toMatch(/الاشتراك|subscription|سبسکرپشن/i);
       cleanup();
