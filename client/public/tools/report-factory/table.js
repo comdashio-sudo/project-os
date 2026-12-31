@@ -9,6 +9,8 @@
   var int = function (n) { return Math.round(n * K); };
   var TOTAL = /^(grand total|sub ?total|total|totals|sum|الاجمالي|اجمالي|المجموع|مجموع|الاجمالي العام|الاجمالي الكلي|المجموع الكلي)( |$)/, CUR = /(^| )(currency|curr|ccy|العمله|عمله)( |$)/, UNIT = /(^| )(unit|units|uom|الوحده|وحده|وحده القياس)$/;
 
+  /** Words a store writes on a sale that came to nothing, and the words that say it did not. */
+  var OFF = /(^| )(ال)?(ملغي|ملغى|ملغيه|ملغاه|ملغا|الغاء|الغي|الغيت|لاغي|مسترجع|مسترجعه|مسترد|مسترده|مرتجع|مرتجعه|مرجوع|استرجاع|استرداد|ارجاع|مرفوض|مرفوضه|فشل|فاشل|فاشله|منسوخ|منسوخه)( |$)|(^| )(cancel|canceled|cancelled|cancellation|void|voided|returned|return|refund|refunded|declined|failed|rejected)( |$)/, NOTOFF = /(^| )(غير|بدون|بلا|لم|ليس|not|non|no|never)( |$)/, YES = /^(نعم|اي|ايوه|صح|yes|y|true|1|x|✓|✔)$/;
   /** What makes two spellings one name without asking: spaces, case, marks and Arabic letter forms. Everything that can tell two names apart stays in it: a mark
       between two digits («1.5L», «15L»), signs («C», «C++», «C#») and letters of any other script. */
   function key(name) {
@@ -125,6 +127,18 @@
     if (unitCol && counts.length) { var kinds = {}, order = [], uk = function (x) { return full(x.g[unitCol.i]) ? key(shown(x.g[unitCol.i])) : ''; }; live().forEach(function (x) { if (x.wait) return; var k = uk(x); if (!kinds[k]) { kinds[k] = { key: k, name: full(x.g[unitCol.i]) ? shown(x.g[unitCol.i]) : '', n: 0 }; order.push(k); } kinds[k].n++; });
       var un = got('unit') || set.unit, other = un && un !== 'all' && order.some(function (k) { return k !== un; }); if (order.length > 1 && (!un || (un !== 'all' && !got('unit') && !kinds[un]))) ask('unit', 'unit', { name: unitCol.name, col: counts[0], from: order.map(function (k) { return kinds[k]; }).sort(function (a, b) { return b.n - a.n; }) }); else if (un === 'all') { learn.unit = 'all'; if (order.length > 1) learn.mixed = order.map(function (k) { return kinds[k].name; }).filter(Boolean); } else if (un) { learn.unit = un; if (other) live().forEach(function (x) { if (uk(x) !== un) drop(x, 'unit'); }); } }
 
+    /* ---- lines the sheet itself marks as cancelled or returned: never counted as a sale in silence. Asked once for each word, and remembered ----
+       A returned sale that also has a line of its own taking the amount back stays: the two make nothing together, and leaving one out would take it off twice. */
+    var alive = live().filter(function (x) { return !x.wait; }), taken = [day].concat(sums).filter(Boolean).map(function (c) { return at[c.key]; });
+    var idCols = cols.filter(function (c) { if (taken.indexOf(c.i) >= 0) return false; var v = {}, n = 0, off = OFF.test(c.key); alive.forEach(function (x) { if (full(x.g[c.i])) { v[key(shown(x.g[c.i]))] = 1; n++; off = off || OFF.test(fold(shown(x.g[c.i]))); } }); return !off && n > 3 && n >= alive.length * 0.6 && Object.keys(v).length >= n * 0.6; });
+    var backs = alive.filter(function (x) { return x.s[0] < 0; }), offset = function (x) { for (var i = 0; i < backs.length; i++) { var y = backs[i]; if (y.back || !x.s.every(function (v, k) { return y.s[k] === -v || (v === 0 && !y.s[k]) || (k && y.s[k] === v); })) continue; var same = idCols.length ? idCols.some(function (c) { var a = x.g[c.i], b = y.g[c.i]; return full(a) && full(b) && key(shown(a)) === key(shown(b)); }) : groups.length > 0 && groups.every(function (c) { return key(shown(cell(x, c))) === key(shown(cell(y, c))); }); if (same) { y.back = true; return true; } } return false; };
+    cols.forEach(function (c) {
+      if (taken.indexOf(c.i) >= 0 || idCols.indexOf(c) >= 0) return; var flag = OFF.test(c.key) && !NOTOFF.test(c.key), w = {}, list = [], known = (set.state || {})[c.key] || {}, met = 0;
+      alive.forEach(function (x) { if (x.out || !(x.s[0] > 0) || !full(x.g[c.i])) return; var v = shown(x.g[c.i]), f = fold(v); if (f.split(' ').length > 4 || NOTOFF.test(f) || !(flag ? YES.test(f) || OFF.test(f) : OFF.test(f))) return; if (x.pair === undefined) x.pair = offset(x); if (x.pair) { met++; return; } var k = key(v); if (!w[k]) { w[k] = { key: k, name: flag && YES.test(f) ? c.name : v, n: 0, s: 0, list: [] }; list.push(w[k]); } w[k].n++; w[k].s += x.s[0]; w[k].list.push(x); });
+      if (!list.length) return; var fresh = list.filter(function (q) { return !known[q.key]; }), a = got('state:' + c.key); if (fresh.length && a === undefined) { ask('state:' + c.key, 'state', { name: c.name, col: sums[0], words: fresh.map(function (q) { return { key: q.key, name: q.name, n: q.n, s: q.s }; }), pairs: met }); return; }
+      var mem = {}; list.forEach(function (q) { var how = known[q.key] || (a === 'out' || a === q.key ? 'out' : 'in'); mem[q.key] = how; if (how === 'out') q.list.forEach(function (x) { if (!x.out) drop(x, 'state', { show: q.name }); }); }); (learn.state = learn.state || {})[c.key] = mem;
+    });
+
     /* ---- blank cells under a filled one: a merged sheet, or really blank ---- */
     [day].concat(groups).forEach(function (c) {
       if (!c || at[c.key] < 0) return; var last = null, gap = [], list = live(); list.forEach(function (x) { var a = cell(x, c); if (full(a)) last = a; else if (!x.wait) gap.push({ x: x, above: last }); }); if (!gap.length) return;
@@ -172,7 +186,7 @@
   }
   /** The setup with what a file taught it (only after its report is closed). */
   function taught(set, learn) {
-    var s = JSON.parse(JSON.stringify(set)); ['mark', 'order', 'empty', 'twice', 'straight', 'unit'].forEach(function (k) { if (learn[k]) s[k] = learn[k]; }); if (learn.cur && !s.cur) s.cur = learn.cur; s.fill = Object.assign(s.fill || {}, learn.fill); s.apart = Object.assign(s.apart || {}, learn.apart);
+    var s = JSON.parse(JSON.stringify(set)); ['mark', 'order', 'empty', 'twice', 'straight', 'unit'].forEach(function (k) { if (learn[k]) s[k] = learn[k]; }); if (learn.cur && !s.cur) s.cur = learn.cur; s.fill = Object.assign(s.fill || {}, learn.fill); Object.keys(learn.state || {}).forEach(function (k) { s.state = s.state || {}; s.state[k] = Object.assign(s.state[k] || {}, learn.state[k]); }); s.apart = Object.assign(s.apart || {}, learn.apart);
     s.cols.forEach(function (c) { var n = (learn.renamed || {})[c.key]; if (n) { c.was = [c.key].concat(c.was || []).filter(function (k, i, l) { return k !== n.key && l.indexOf(k) === i; }); c.key = n.key; c.name = n.name; } }); (learn.added || []).forEach(function (c) { if (!s.cols.some(function (x) { return x.key === c.key; })) s.cols.push(c); }); s.alias = s.alias || []; (learn.alias || []).forEach(function (m, i) { s.alias[i] = Object.assign(s.alias[i] || {}, m); }); return s;
   }
   var api = { K: K, int: int, headOf: headOf, columns: columns, read: read, taught: taught, shown: shown, full: full, alike: alike, key: key }; root.ReportTable = api; if (typeof module !== 'undefined' && module.exports) module.exports = api;
