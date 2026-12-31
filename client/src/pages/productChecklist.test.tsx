@@ -95,7 +95,7 @@ describe("every product page for sale carries the owner's seven items (order V6,
 
   it("the after-payment block says the rule of its kind: a ready tool, a subscription, a done-for-you service", () => {
     const text = (code: string) => { state.code = code; const { container } = render(<ProductDetail />); const block = container.querySelector('[data-section="after-pay"]') as HTMLElement; const out = { kind: block.dataset.afterKind, text: block.textContent ?? "" }; cleanup(); return out; };
-    const once = text("instant-dashboard");
+    const once = text("profit-lens");
     expect(once.kind).toBe("once");
     expect(once.text).toContain("بالبريد الذي اشتريت به");
     expect(once.text).toContain("سبعة أيام");

@@ -45,7 +45,7 @@ export const stateOf = (offer: Offer): OfferState =>
     // by the gate the page's try runs under (pageGate): Zero Data Entry's page opens the e-invoice checker, so its badge is that checker's, not the closed reader's
     : offer.kind === "tool" && !saleOpen(pageGate(offer.id)) ? (READY_CHOICES.has(offer.id) ? "choices" : ownFileOpen(pageGate(offer.id)) ? "open" : "trial") : PLATFORMS_UNCHECKED.has(offer.id) ? "trial" : "ready";
 /** What sells first among what works today (coordinator's order for the owner, 2026-12-23); the rest follow in the store's own order. */
-export const SALES_ORDER: readonly string[] = ["INSTANT_DASHBOARD", "PROFIT_LENS", "SHOP_STOCK", "QUOTE_BUILDER", "CASHFLOW_SIMULATOR", "ZERO_DATA_ENTRY"];
+export const SALES_ORDER: readonly string[] = ["PROFIT_LENS", "SHOP_STOCK", "QUOTE_BUILDER", "CASHFLOW_SIMULATOR", "ZERO_DATA_ENTRY"];
 /** Open to try, and last among the tools that are: nobody has bought either (owner, 2026-12-28 17:46). */
 export const SALES_LAST: readonly string[] = ["COLLECTIONS", "MENU_PROFIT"];
 /** A tool's place among those that work: the best sellers, the rest, then the last two. */

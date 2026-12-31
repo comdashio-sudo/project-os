@@ -7,6 +7,12 @@
 
 > لا تعني نتيجة بناء أخضر أو ظهور واجهة قبولًا نهائيًا. لا توجد حالة `COMPLETE` أو `GO` في هذا الملف؛ يلزم قبل أي حكم قبول نهائي جولات أدوار يدوية كاملة بحسابات حقيقية، بلا SQL مباشر أو لوحة تحكم قاعدة بيانات.
 
+## Instant Dashboard off the store (2026-12-31; thirty-products thread) — `WRITTEN`
+
+- The owner's word of 2026-12-31. One setting, `STORE_REMOVED` in `shared/storeCatalog.ts`: the tool is in no list, section, search, sitemap or service card, takes no file, and the build ships none of its files. Its old addresses (`/products/`, `/try/`, `/tools/instant-dashboard…`) lead to `/products` with a 307, on Vercel (`scripts/build-vercel.mjs`), Express (`server/_core/vite.ts`) and in the app.
+- Kept as they were: its code and tests in the repo, its price row, its place in the trial layer. No database change. To bring it back: take its id out of `STORE_REMOVED` and put it back in `STORE_LISTED`.
+- The dashboards we make for the buyer (services) stay on sale; two of their cards lose the «do it yourself» line. The CI journey now checks that the tool is gone.
+
 ## Smart Compare currency and Profit Lens returns (2026-12-31; thirty-products thread) — `WRITTEN`
 
 - Smart Compare turns a quote in another currency into riyals, or asks about it, before it compares (`client/public/tools/smart-compare/engine.js`, `shared/smartCompareCurrency.test.ts`).

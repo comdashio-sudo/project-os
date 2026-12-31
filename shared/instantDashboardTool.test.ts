@@ -1,16 +1,31 @@
 // Instant Dashboard in the store (coordinator, 2026-12-25): version 7.9 passed 278 files and six months in a row with no wrong total, so the page takes the visitor's own sales file; it is
-// not sold yet (SALE_HELD), and the names screen says what the tool cannot see.
+// not sold yet (SALE_HELD), and the names screen says what the tool cannot see. 2026-12-31: the owner took it off the store (STORE_REMOVED); its files stay, so these checks of them stay too.
 import { readFileSync } from "node:fs";
 import { runInNewContext, runInThisContext } from "node:vm";
 import { describe, expect, it } from "vitest";
-import { ownFileOpen, saleOpen } from "./storeCatalog";
+import { DASHIO_TOOLS, ownFileOpen, REMOVED_PATHS, saleOpen, STORE_ITEMS, STORE_LISTED, storeRemoved, toolFromSlug, toolStaticPath, toolWorkPath } from "./storeCatalog";
+import { SERVICE_WAYS } from "./storeServiceWays";
 
 const dir = "client/public/tools/instant-dashboard";
 const read = (file: string) => readFileSync(`${dir}/${file}`, "utf8");
 
 describe("Instant Dashboard in the store", () => {
-  it("is open to the visitor's own file and not sold: its page is committed closed (the build opens it) and its full version leads to the form", () => {
-    expect(ownFileOpen("INSTANT_DASHBOARD")).toBe(true);
+  it("is off the store (owner, 2026-12-31): in no list, with no page and no try-out, and every address it had leads to the products", () => {
+    const id = "INSTANT_DASHBOARD";
+    expect(storeRemoved(id)).toBe(true);
+    expect(STORE_ITEMS.some(item => item.id === id)).toBe(false); expect(STORE_LISTED).not.toContain(id);
+    expect(toolFromSlug("instant-dashboard")).toBeNull(); expect(toolStaticPath(id)).toBeNull(); expect(toolWorkPath(id)).toBeNull();
+    const moved = (path: string) => REMOVED_PATHS.some(source => new RegExp(source).test(path));
+    for (const path of ["/products/instant-dashboard", "/products/instant-dashboard/", "/try/instant-dashboard", "/tools/instant-dashboard", "/tools/instant-dashboard/", "/tools/instant-dashboard/index.html", "/tools/instant-dashboard/vendor/a.js"]) expect(moved(path), path).toBe(true);
+    for (const path of ["/", "/products", "/products/instant-dashboard-2", "/products/profit-lens", "/services/sales-dashboard", "/services/dashboards", "/tools/profit-lens/index.html", "/tools/kit/kit.js"]) expect(moved(path), path).toBe(false);
+    // the dashboards we make for the buyer stay on sale, with the ways that remain
+    expect(SERVICE_WAYS.EXCEL_DASHBOARD.auto).toBeTruthy(); expect(SERVICE_WAYS.EXCEL_DASHBOARD.tool).toBeUndefined();
+    for (const way of Object.values(SERVICE_WAYS)) expect(way.tool ?? "").not.toBe(id);
+    // its place in the trial layer stays, so it can come back
+    expect(DASHIO_TOOLS.some(item => item.id === id)).toBe(true);
+  });
+  it("takes no file and is not sold: its page is committed closed and its full version leads to the form", () => {
+    expect(ownFileOpen("INSTANT_DASHBOARD")).toBe(false);
     expect(saleOpen("INSTANT_DASHBOARD")).toBe(false);
     expect(read("index.html")).toMatch(/<html [^>]*data-own="closed"/);
     expect(read("store-bridge.js")).toContain("var held = true, URL = '/products/instant-dashboard#lead';");

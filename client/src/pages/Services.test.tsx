@@ -175,12 +175,13 @@ describe("a group's page", () => {
       if (group.id === "dashboards") expect(container.querySelector("[data-service-item]")?.getAttribute("data-service-item")).toBe("EXCEL_DASHBOARD");
       for (const box of Array.from(container.querySelectorAll<HTMLElement>("[data-ways]"))) {
         const way = SERVICE_WAYS[box.getAttribute("data-ways")!];
-        expect(box.querySelectorAll("li")).toHaveLength(way.auto ? 3 : 2);
+        expect(box.querySelectorAll("li")).toHaveLength(1 + (way.tool ? 1 : 0) + (way.auto ? 1 : 0));
+        if (way.auto) expect(box.querySelector('[data-cta="way-auto"]')?.getAttribute("href")).toBe("/services/automation#small-automation");
+        if (!way.tool) { expect(box.querySelector('[data-way="self"]')).toBeNull(); continue; } // its tool was taken off the store (STORE_REMOVED)
         expect(box.querySelector('[data-cta="way-tool"]')?.getAttribute("href")).toBe(wayTool(way.tool).path);
         const tool = wayTool(way.tool), self = box.querySelector('[data-way="self"]')?.textContent;
         if (tool.xml && language === "en") { expect(self).toContain("XML"); expect(self).toContain("does not read scanned paper"); }
         else if (!tool.own && language === "en") expect(self).toContain("ready example");
-        if (way.auto) expect(box.querySelector('[data-cta="way-auto"]')?.getAttribute("href")).toBe("/services/automation#small-automation");
       }
       cleanup();
     }
