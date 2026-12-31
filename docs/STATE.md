@@ -7,6 +7,12 @@
 
 > لا تعني نتيجة بناء أخضر أو ظهور واجهة قبولًا نهائيًا. لا توجد حالة `COMPLETE` أو `GO` في هذا الملف؛ يلزم قبل أي حكم قبول نهائي جولات أدوار يدوية كاملة بحسابات حقيقية، بلا SQL مباشر أو لوحة تحكم قاعدة بيانات.
 
+## Booking Agent: fuller answers (2026-12-31) — `WRITTEN`
+
+- «At 4 or 5»: the first free one is offered and the other is said to be free too. «Can Mr. Adam teach it?» is answered from who does what. A length that is not the service's («half an hour only») is said back with the real one. Two children in one lesson are one visit for two: the page asks the owner its price, and the reply says it will be confirmed until they answer. «Maths or physics» is put to the customer. Two visits asked for at once are said.
+- An English reply gives a service its English name beside the owner's, only where every word is known.
+- Checked: `shared/bookingHear.test.ts` (128), `shared/bookingDiary.test.ts` (30), and five earlier weeks on the page: same bookings, same answers but for the English names. Sale stays closed.
+
 ## Instant Dashboard: earlier answers, returned orders and two years on two sheets (2026-12-31) — `WRITTEN`
 
 - Live 7.9 could count a row silently from an earlier month's answer although the other side was new. Now an answer is used again only on a row like the ones it was given for (name and other side); otherwise the row is asked about, with the reason. Whatever is counted from an earlier answer is named beside the total, with one tap that takes it out.
