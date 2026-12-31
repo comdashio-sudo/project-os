@@ -163,3 +163,13 @@ describe("a car wash: services whose names share words, cars counted like people
   it("now, when it is too late today, is the next opening", () => { const late = { date: "2027-01-28", min: 1430 }; expect(M.soon(W, { svc: [out], date: late.date, from: 1430, to: 1550 }, late)[0]).toMatchObject({ date: "2027-01-29", start: 480 }); });
   it("after a time: the first places from then on, an hour apart", () => { const a = M.ask(W, { svc: [out], date: "2027-01-29", from: 945, to: 2160, early: true }, w); expect([a.offer, ...a.more].map((p: Any) => p.start)).toEqual([945, 1005, 1065]); });
 });
+
+describe("a photo studio's words (31 Dec, quality's week 5)", () => {
+  const P = M.blank("Studio"); for (let d = 0; d < 5; d++) P.hours[d] = [[600, 780], [960, 1320]]; P.hours[6] = [[960, 1320]]; P.hours[5] = [];
+  const [self, family, newborn, product] = ([["صور شخصية", 30], ["صور عائلية", 60], ["صور مولود", 90], ["صور منتجات", 60]] as const).map(([n, m]) => M.addService(P, n, m, 0, 100).id); M.addStaff(P, "مازن\nLulu");
+  const at = { date: "2027-01-30", min: 1200 }, svc = (t: string) => [...scope.BookingHear(P, t, at).svc];
+  it.each([["newborn shoot for my baby, tuesday 11?", newborn], ["can i book personal photos at 11 tomorrow", self], ["how much is product photography", product], ["family pictures on monday", family], ["ابي تصوير عائلي بكره", family], ["حجزت مولود لولدي", newborn]])("«%s»", (t, want) => { expect(svc(t)).toEqual([want]); });
+  it("a word of another trade is not held up as a missing service", () => { expect(scope.BookingHear(T, "ابي صبغه بكره وبرسل لك صوره", now).unsure.map((u: Any) => u.k)).not.toContain("nosvc"); });
+  it("counts a family of eight", () => { expect(scope.BookingHear(P, "صور عائلية لنا ٨ اشخاص بكره ٥", at).unsure.find((u: Any) => u.k === "people")).toMatchObject({ n: 0, all: 8 }); });
+  it("too late today: the next opening's choices stand apart", () => { const l = M.soon(P, { svc: [self], date: "2027-02-04", from: 1300, to: 1420 }, { date: "2027-02-04", min: 1300 }); expect(l.map((x: Any) => [x.date, x.start])).toEqual([["2027-02-06", 960], ["2027-02-06", 1005], ["2027-02-06", 1050]]); });
+});

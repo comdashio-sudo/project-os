@@ -90,11 +90,11 @@
   }
   /** The soonest places from a time on, for someone who wants to come now: up to three, each with another person or a quarter of an hour later. */
   function soon(T, q, now) {
-    var l = soon1(T, q, now); if (l.length) return l; l = soon1(T, Object.assign({}, q, { to: 2 * DAY }), now); for (var k = 1; k < 8 && !l.length; k++) l = soon1(T, Object.assign({}, q, { date: add(q.date, k), from: 0, to: 2 * DAY }), now); return l; // too late today: from the next opening on
+    var l = soon1(T, q, now); if (l.length) return l; l = soon1(T, Object.assign({}, q, { to: 2 * DAY }), now); for (var k = 1; k < 8 && !l.length; k++) l = soon1(T, Object.assign({}, q, { date: add(q.date, k), from: 0, to: 2 * DAY }), now, 45); return l; // too late today: from the next opening on
   }
-  function soon1(T, q, now) {
+  function soon1(T, q, now, gap) { // gap: on another day the choices stand apart, whoever does them
     var w = world(T, now), day = num(q.date), l = [], ps = w.staff.filter(function (p) { return E.can(p, q.svc) && (!q.staff || p.id === q.staff); }).sort(function (a, b) { return a.does.length - b.does.length; });
-    for (var m = q.from; m <= q.to && l.length < 3 && (!l.length || m - l[0].start <= 60); m += 5) ps.forEach(function (p) { if (l.length < 3 && !l.some(function (x) { return x.staff === p.id && m - x.start < 15; }) && !E.blocked(w, p.id, day, q.svc, m)) l.push({ date: q.date, start: m, staff: p.id }); });
+    for (var m = q.from; m <= q.to && l.length < 3 && (!l.length || m - l[0].start <= (gap ? 240 : 60)); m += 5) ps.forEach(function (p) { if (l.length < 3 && !l.some(function (x) { return gap ? m - x.start < gap : x.staff === p.id && m - x.start < 15; }) && !E.blocked(w, p.id, day, q.svc, m)) l.push({ date: q.date, start: m, staff: p.id }); });
     return l;
   }
   /** Several people who come together, each for the same service: at one time where enough of the team is free, else one right after the other. {places, together} or null.
