@@ -184,7 +184,7 @@ Object.assign(ar, {
   rDrop: 'ليس صنفاً', rDone: 'تم', rFixed: 'عدّلتَه',
   mcLead: 'بطاقة لكل بند: ضغطة واحدة تؤكد أنه الصنف نفسه عند كل مورد، وبالتحويل الظاهر بين الوحدات. لا يدخل المقارنة إلا ما أكّدته.',
   pickT: n => (n === 2 ? 'العروض هنا لصنفين مختلفين. أيهما تريد؟' : 'العروض هنا لأصناف مختلفة. أيها تريد؟'), pickAny: n => (n === 2 ? 'كلاهما يناسبني، قارن بينهما' : 'كلها تناسبني، قارن بينها'), pickAll: 'أحتاجها كلها؟ اجعل كل صنف سطراً', pickVat: 'الأسعار قبل الضريبة.', altCell: (n, v) => 'بديل لم يُحسب: ' + n + ' بـ ' + v, altPill: 'بديل لم يُحسب',
-  mcWait: 'بانتظار تأكيدك', mcOk: 'مؤكد', mcConfirm: 'الصنف نفسه ✓', mcSplit: 'ليس الصنف نفسه؟ افصله', mcOne: (n, c) => n === 1 ? 'عند مورد واحد فقط' + (c ? ': ' + c : '') : (n === 2 ? 'عند موردَين' : 'عند ' + n + ' موردين') + (c ? ' · الأرخص ' + c : ''), mcUndo: 'تراجع', mcAllOk: 'أكّدتَ كل البطاقات',
+  mcWait: 'بانتظار تأكيدك', mcOk: 'مؤكد', mcConfirm: 'الصنف نفسه ✓', mcSplit: 'ليس الصنف نفسه؟ افصله', mcLink: 'اربطه ببند عند مورد آخر', mcAlone: 'اتركه وحده ✓', askT: 'فصلته عن غيره. هل تحتاجه أيضاً؟', askYes: 'نعم، احسبه مع الطلب', askNo: 'لا، اعرضه بديلاً فقط', twinT: (a, s) => 'هل هو نفسه «' + a + '» عند ' + s + '؟', twinYes: 'نعم، الصنف نفسه', twinElse: 'مختلفان، وأريد واحداً منهما:', altT: (a, s) => 'مواصفته غير «' + a + '» عند ' + s + '. أيهما تريد؟', twinNo: 'لا، أحتاج الاثنين', mcOne: (n, c) => n === 1 ? 'عند مورد واحد فقط' + (c ? ': ' + c : '') : (n === 2 ? 'عند موردَين' : 'عند ' + n + ' موردين') + (c ? ' · الأرخص ' + c : ''), mcUndo: 'تراجع', mcAllOk: 'أكّدتَ كل البطاقات',
   mcConv: (u, ref) => '1 ' + (u || 'وحدة') + ' = ', mcConvRef: ref => ref || 'وحدة', mcNeed: 'اكتب كم تساوي الوحدة قبل التأكيد',
   mcCount: (k, n) => 'أكّدت ' + k + ' من ' + n,
   tabLinks2: n => n ? 'طابِق البنود (' + n + ')' : 'طابِق البنود',
@@ -218,7 +218,7 @@ Object.assign(en, {
   rDrop: 'Not an item', rDone: 'Done', rFixed: 'edited by you',
   mcLead: 'One card per item: one tap confirms it is the same item at every supplier, with the unit conversion shown. Only what you confirm goes into the comparison.',
   pickT: n => (n === 2 ? 'These offers are for two different items. Which one do you want?' : 'These offers are for different items. Which one do you want?'), pickAny: n => (n === 2 ? 'Either suits me, compare them' : 'Any of them suits me, compare them'), pickAll: 'Need them all? Make each a line', pickVat: 'Prices before VAT.', altCell: (n, v) => 'Alternative, not counted: ' + n + ' at ' + v, altPill: 'Alternative, not counted',
-  mcWait: 'Waiting for you', mcOk: 'Confirmed', mcConfirm: 'Same item ✓', mcSplit: 'Not the same item? Split it', mcOne: (n, c) => n === 1 ? 'Only one supplier offers it' + (c ? ': ' + c : '') : n + ' suppliers' + (c ? ' · cheapest ' + c : ''), mcUndo: 'Undo', mcAllOk: 'All cards confirmed',
+  mcWait: 'Waiting for you', mcOk: 'Confirmed', mcConfirm: 'Same item ✓', mcSplit: 'Not the same item? Split it', mcLink: 'Link it to another supplier’s line', mcAlone: 'Leave it alone ✓', askT: 'You took it off the others. Do you need it too?', askYes: 'Yes, count it in the order', askNo: 'No, just show it as an alternative', twinT: (a, s) => 'Is it the same as “' + a + '” from ' + s + '?', twinYes: 'Yes, the same item', twinElse: 'They differ, and I want one of them:', altT: (a, s) => 'Its specification differs from “' + a + '” from ' + s + '. Which one do you want?', twinNo: 'No, I need both', mcOne: (n, c) => n === 1 ? 'Only one supplier offers it' + (c ? ': ' + c : '') : n + ' suppliers' + (c ? ' · cheapest ' + c : ''), mcUndo: 'Undo', mcAllOk: 'All cards confirmed',
   mcConv: (u) => '1 ' + (u || 'unit') + ' = ', mcConvRef: ref => ref || 'unit', mcNeed: 'Type what one unit holds before you confirm',
   mcCount: (k, n) => k + ' of ' + n + ' confirmed',
   tabLinks2: n => n ? 'Match lines (' + n + ')' : 'Match lines',
@@ -252,7 +252,7 @@ Object.assign(ur, {
   rDrop: 'آئٹم نہیں', rDone: 'ٹھیک ہے', rFixed: 'آپ نے بدلا',
   mcLead: 'ہر آئٹم کا ایک کارڈ: ایک ٹیپ تصدیق کرتا ہے کہ ہر سپلائر کے ہاں یہی آئٹم ہے، دکھائی گئی یونٹ تبدیلی کے ساتھ۔ موازنے میں صرف وہی جاتا ہے جس کی آپ تصدیق کریں۔',
   pickT: n => (n === 2 ? 'یہ آفرز دو مختلف چیزوں کی ہیں۔ آپ کو کون سی چاہیے؟' : 'یہ آفرز مختلف چیزوں کی ہیں۔ آپ کو کون سی چاہیے؟'), pickAny: n => (n === 2 ? 'دونوں مناسب ہیں، موازنہ کریں' : 'سب مناسب ہیں، موازنہ کریں'), pickAll: 'سب چاہییں؟ ہر ایک کو الگ لائن بنائیں', pickVat: 'قیمتیں VAT سے پہلے ہیں۔', altCell: (n, v) => 'متبادل، شامل نہیں: ' + n + '، ' + v, altPill: 'متبادل، شامل نہیں',
-  mcWait: 'آپ کی تصدیق باقی', mcOk: 'تصدیق شدہ', mcConfirm: 'یہی آئٹم ✓', mcSplit: 'یہ ایک آئٹم نہیں؟ الگ کریں', mcOne: (n, c) => n === 1 ? 'صرف ایک سپلائر کے پاس' + (c ? ': ' + c : '') : n + ' سپلائرز' + (c ? ' · سب سے سستا ' + c : ''), mcUndo: 'واپس', mcAllOk: 'تمام کارڈز کی تصدیق ہو گئی',
+  mcWait: 'آپ کی تصدیق باقی', mcOk: 'تصدیق شدہ', mcConfirm: 'یہی آئٹم ✓', mcSplit: 'یہ ایک آئٹم نہیں؟ الگ کریں', mcLink: 'اسے دوسرے سپلائر کی لائن سے جوڑیں', mcAlone: 'اسے الگ رہنے دیں ✓', askT: 'آپ نے اسے باقیوں سے الگ کیا۔ کیا یہ بھی چاہیے؟', askYes: 'ہاں، آرڈر میں شمار کریں', askNo: 'نہیں، صرف متبادل دکھائیں', twinT: (a, s) => 'کیا یہ وہی ہے جو ' + s + ' کے پاس «' + a + '» ہے؟', twinYes: 'ہاں، یہی آئٹم', twinElse: 'یہ مختلف ہیں، اور مجھے ان میں سے ایک چاہیے:', altT: (a, s) => 'اس کی تفصیل ' + s + ' کے «' + a + '» سے مختلف ہے۔ آپ کو کون سا چاہیے؟', twinNo: 'نہیں، دونوں چاہییں', mcOne: (n, c) => n === 1 ? 'صرف ایک سپلائر کے پاس' + (c ? ': ' + c : '') : n + ' سپلائرز' + (c ? ' · سب سے سستا ' + c : ''), mcUndo: 'واپس', mcAllOk: 'تمام کارڈز کی تصدیق ہو گئی',
   mcConv: (u) => '1 ' + (u || 'یونٹ') + ' = ', mcConvRef: ref => ref || 'یونٹ', mcNeed: 'تصدیق سے پہلے لکھیں کہ ایک یونٹ میں کتنا ہے',
   mcCount: (k, n) => n + ' میں سے ' + k + ' کی تصدیق',
   tabLinks2: n => n ? 'آئٹمز ملائیں (' + n + ')' : 'آئٹمز ملائیں',
@@ -357,17 +357,24 @@ function buildItems(s) {
 }
 const sig = g => { const all = Object.assign({}, g.alt, g.members); return Object.keys(all).map(s => s + ':' + ((st.sups[s] && st.sups[s].items[all[s]]) || {}).src).sort().join('|'); }, altOf = g => { const l = Object.keys(g.alt || {}).map(Number); return l.length ? l : null; };
 function keepOk(old, groups) {
-  const was = {}; (old || []).forEach(g => { if (g.ok) was[g._sig] = { fac: g.fac, alt: g._alt || altOf(g) }; });
+  const was = {}; (old || []).forEach(g => { if (g.ok && !g.auto) was[g._sig] = { fac: g.fac, alt: g._alt || altOf(g) }; });
   groups.forEach(g => { g._sig = sig(g); if (Object.prototype.hasOwnProperty.call(was, g._sig)) { const w = was[g._sig]; g.ok = true; if (w.fac) g.fac = w.fac; if (w.alt && !altOf(g)) { g.alt = {}; w.alt.forEach(k => { if (g.members[k] !== undefined) { g.alt[k] = g.members[k]; delete g.members[k]; delete g.conf[k]; } }); } } });
   return groups;
 }
 function realign() { const old = st.groups; st.groups = keepOk(old, E.align(st.sups.map(s => ({ items: s.items })))); st.edited = false; }
 let resAll = null;
+const kindBtn = (at, os) => '<button type="button" ' + at + '><b><bdi>' + esc(os[0].item.name) + '</bdi></b><small>' + os.map(o => esc(st.sups[o.s].name) + ' <span class="nw">' + esc(money(o.priceEx, 2)) + '</span>').join(' · ') + '</small></button>';
+function twinOf(l) {
+  const g = st.groups[l.gi]; if (g.ok || g.open || g.ask || (g.no || []).length > 1 || l.offers.length !== 1) return null;
+  const t = E.twinFor(l, resAll.lines.filter(z => { const h = st.groups[z.gi], has = (list, m) => (list || []).some(k => m[k.s] === k.i); return !has(g.no, h.members) && !has(h.no, g.members) && (z.offers.length > 1 || !h.ask); })); return t && !(t.line.offers.length === 1 && t.line.gi < l.gi && twinOf(t.line)) ? t : null;
+}
 function compute() {
   const o = { overhead: st.overhead, weights: st.weights };
   resAll = E.compare(st.sups, st.groups, o);
   // an item only one supplier offers has nothing to be matched with: it needs no «same item» tap
-  resAll.lines.forEach(l => { if (l.offers.length === 1 && !needsConv(l.offers[0]) && !l.alts.length) st.groups[l.gi].ok = true; });
+  // unless the buyer took it off a card or opened it, or another supplier's lone item may be the same thing under another name (31 Dec 2026)
+  st.groups.forEach(g => { if (g.auto) g.ok = g.auto = false; }); // decided afresh each time: the next quote may hold the other half of the pair
+  resAll.lines.forEach(l => { const g = st.groups[l.gi]; if (!g.ok && l.offers.length === 1 && !needsConv(l.offers[0]) && !l.alts.length && !g.ask && !g.open && !twinOf(l)) g.ok = g.auto = true; });
   res = E.compare(st.sups, st.groups, Object.assign({ confirmedOnly: true }, o));
   return res;
 }
@@ -377,6 +384,8 @@ function facOf(l, o) {
   if (g.fac && g.fac[o.s] > 0) return g.fac[o.s];
   // the same quantity at a price beside the others': a reading that makes it many times cheaper or dearer is not a conversion
   if (o.status === 'converted' && o.perRef > 0) { const x = l.offers.find(z => z !== o && z.status === 'same' && Math.abs(z.item.qty - o.item.qty) < 1e-9); if (x) { const r = o.perRef / x.perRef, w = o.priceEx / x.priceEx; if ((r > 4 || r < 0.25) && w > 0.5 && w < 2) return 1; } }
+  if (o.hint > 0) return Math.round(o.hint * 1e6) / 1e6; // the money of the two offers says so; the card shows it
+  if (l.offers.some(x => x !== o && E.otherSize(x, o))) return 1; // two machines of two sizes are one each
   if (o.status === 'converted' && o.perRef > 0) return Math.round(o.priceEx / o.perRef * 1e6) / 1e6;
   // a quote that writes no unit, beside one that sells the same quantity by its unit at a price of the same order: one is one. It is shown on the card
   if (o.status === 'assumed' && !o.item.unit && l.offers.some(x => x !== o && x.status === 'same' && Math.abs(x.item.qty - o.item.qty) < 1e-9)) return 1;
@@ -403,7 +412,7 @@ function confirmCard(gi, quiet) {
   if (!ok) { if (!quiet) DK.toast(T('mcNeed')); return false; }
   g.ok = true; g.fac = Object.keys(fac).length ? fac : null; return true;
 }
-function saveDraft() { if (!st.own) return; DK.save('draft', { v: 2, okSigs: (st.groups || []).filter(g => g.ok).map(g => [sig(g), g.fac || null, altOf(g)]), sups: st.sups.map(s => ({ name: s.name, text: s.text, mode: s.mode, meta: s.meta, touched: s.touched || {}, pick: s.pick || {}, drop: s.drop || {}, fix: s.fix || {}, xa: s.xa || {}, autoName: !!s.autoName, qtyFirst: s.qtyFirst, numStyle: s.numStyle })), overhead: st.overhead, weights: st.weights }); }
+function saveDraft() { if (!st.own) return; DK.save('draft', { v: 2, okSigs: (st.groups || []).filter(g => g.ok && !g.auto).map(g => [sig(g), g.fac || null, altOf(g)]), sups: st.sups.map(s => ({ name: s.name, text: s.text, mode: s.mode, meta: s.meta, touched: s.touched || {}, pick: s.pick || {}, drop: s.drop || {}, fix: s.fix || {}, xa: s.xa || {}, autoName: !!s.autoName, qtyFirst: s.qtyFirst, numStyle: s.numStyle })), overhead: st.overhead, weights: st.weights }); }
 
 /* ---------- supplier editor ---------- */
 function drawSupTabs() {
@@ -647,7 +656,7 @@ function statusPills(o, l) {
   if (o.flags.indexOf('conf') >= 0) p.push('<span class="pill warn">' + esc(T('pConf')) + ' ' + pct(o.conf) + '</span>');
   return p.join('');
 }
-const xNote = x => { const t = E.extrasNote(x, L()); return t ? ' · ' + esc(t) : ''; };
+const xNote = (x, inc) => { const t = E.extrasNote(x, L(), inc); return t ? ' · ' + esc(t) : ''; };
 function drawMatrix() {
   const r = res, n = st.sups.length;
   let h = '<thead><tr><th class="it">' + esc(T('colItem')) + '</th>' + st.sups.map((s, i) => '<th><span class="sh">' + dot(i) + esc(s.name) + '</span></th>').join('') + '<th class="n">' + esc(T('colGap')) + '</th></tr></thead><tbody>';
@@ -678,11 +687,13 @@ function drawLinks() {
   $('#mcCount').textContent = pend ? F('mcCount', st.groups.length - pend, st.groups.length) : T('mcAllOk');
   const clear = r.lines.filter(l => clearCard(l.gi));
   $('#okAll').hidden = clear.length < 2; $('#okAll').textContent = F('mcAll', clear.length);
-  $('#links').innerHTML = r.lines.map(l => {
-    const g = st.groups[l.gi], ok = !!g.ok, miss = {}, vr = ok ? null : E.variants(l.offers.map(o => o.item.name)); E.unlike(l.offers.map(o => o.item.name), true).forEach((w, i) => { if (w.length) miss[l.offers[i].s] = w; });
-    const cells = [];
+  // cards of several offers first: whether a lone item belongs to one of them is asked after what is on it is settled
+  $('#links').innerHTML = r.lines.slice().sort((a, b) => (a.offers.length < 2) - (b.offers.length < 2) || a.gi - b.gi).map(l => {
+    const g = st.groups[l.gi], ok = !!g.ok, miss = {}, vr = ok ? null : E.kinds(l.offers); E.unlike(l.offers.map(o => o.item.name), true).forEach((w, i) => { if (w.length) miss[l.offers[i].s] = w; });
+    const cells = [], tw = ok ? null : twinOf(l), two = (t, b) => '<div class="pick" role="group" aria-label="' + esc(t) + '"><p><b>' + esc(t) + '</b></p>' + b + '</div>';
     for (let s = 0; s < n; s++) {
       const cur = g.members[s], id = 'lk-' + l.gi + '-' + s, o = l.bySup[s];
+      if ((tw || g.ask && !ok) && !o) continue; // a question about one offer shows that offer alone
       let conv = '';
       if (o && needsConv(o) && !ok) { const f = facOf(l, o); conv = '<div class="cv"><span dir="auto">' + esc(F('mcConv', o.item.unit)) + '</span><input class="cell" inputmode="decimal" data-fac="' + l.gi + '-' + s + '" value="' + (f ? esc(fmtF(f)) : '') + '" aria-label="' + esc(F('mcConv', o.item.unit)) + '"><span dir="auto">' + esc(refDesc(l)) + '</span></div>'; }
       else if (o && ok && g.fac && g.fac[s] && Math.abs(g.fac[s] - 1) > 1e-9) conv = '<div class="cv done" dir="auto">' + esc(F('mcConv', o.item.unit)) + fmtF(g.fac[s]) + ' ' + esc(refDesc(l)) + '</div>';
@@ -697,10 +708,13 @@ function drawLinks() {
       return '<li class="ok one"><button type="button" class="mline" data-mopen="' + l.gi + '"><b dir="auto">' + esc(l.label) + '</b><small>' + esc(F('mcOne', l.offers.length, ch)) + '</small><span class="m" aria-hidden="true">✓</span></button></li>';
     }
     return '<li class="' + (ok ? 'ok' : 'wait') + '"><div class="lh"><b>' + esc(l.label) + '</b><span class="pill ' + (ok ? 'good' : 'warn') + '">' + esc(ok ? T('mcOk') : T('mcWait')) + '</span>' +
-      (ok ? '<button type="button" class="sm ghost" data-unok="' + l.gi + '">' + esc(T('mcUndo')) + '</button>' : '') + '</div><div class="ls">' + cells.join('') + '</div>' +
-      (ok ? '' : vr ? '<div class="pick" role="group" aria-label="' + esc(F('pickT', vr.length)) + '"><p><b>' + esc(F('pickT', vr.length)) + '</b></p>' + vr.map(v => { const os = v.map(i => l.offers[i]); return '<button type="button" data-kind="' + l.gi + '" data-keep="' + os.map(o => o.s).join(',') + '"><b dir="auto">' + esc(os[0].item.name) + '</b><small>' + os.map(o => esc(st.sups[o.s].name) + ' <span class="nw">' + esc(money(o.priceEx, 2)) + '</span>').join(' · ') + '</small></button>'; }).join('') +
-        '<button type="button" class="ghost" data-ok="' + l.gi + '">' + esc(F('pickAny', vr.length)) + '</button><small class="sub">' + esc(T('pickVat')) + '</small></div><button type="button" class="lnk" data-split="' + l.gi + '">' + esc(T('pickAll')) + '</button>'
-        : '<button type="button" class="primary mcb" data-ok="' + l.gi + '">' + esc(T('mcConfirm')) + '</button>' + (l.offers.length > 1 ? '<button type="button" class="lnk" data-split="' + l.gi + '">' + esc(T('mcSplit')) + '</button>' : '')) + '</li>';
+      (ok ? '<button type="button" class="sm ghost" data-unok="' + l.gi + '">' + esc(T(l.offers.length === 1 && !(l.alts || []).length ? 'mcLink' : 'mcUndo')) + '</button>' : '') + '</div><div class="ls">' + cells.join('') + '</div>' +
+      (ok ? '' : vr ? '<div class="pick" role="group" aria-label="' + esc(F('pickT', vr.length)) + '"><p><b>' + esc(F('pickT', vr.length)) + '</b></p>' + vr.map(v => { const os = v.map(i => l.offers[i]); return kindBtn('data-kind="' + l.gi + '" data-keep="' + os.map(o => o.s).join(',') + '"', os); }).join('') +
+        '<button type="button" class="ghost" data-ok="' + l.gi + '">' + esc(F('pickAny', vr.length)) + '</button><small class="sub">' + esc(T('pickVat')) + '</small></div><button type="button" class="lnk" data-all="1" data-split="' + l.gi + '">' + esc(T('pickAll')) + '</button>'
+        : g.ask ? two(T('askT'), '<button type="button" class="ghost" data-ok="' + l.gi + '">' + esc(T('askYes')) + '</button><button type="button" class="ghost" data-park="' + l.gi + '">' + esc(T('askNo')) + '</button>')
+        : tw && tw.other ? two(F('altT', tw.offer.item.name, st.sups[tw.offer.s].name), kindBtn('data-over="' + l.gi + '-' + tw.line.gi + '"', l.offers) + kindBtn('data-palt="' + l.gi + '-' + tw.line.gi + '"', tw.line.offers) + '<button type="button" class="ghost" data-twin="' + l.gi + '-' + tw.line.gi + '">' + esc(F('pickAny', 2)) + '</button><button type="button" class="ghost" data-apart="' + l.gi + '-' + tw.line.gi + '">' + esc(T('twinNo')) + '</button>')
+        : tw ? two(F('twinT', tw.offer.item.name, st.sups[tw.offer.s].name), '<button type="button" class="primary mcb" data-twin="' + l.gi + '-' + tw.line.gi + '">' + esc(T('twinYes')) + '</button>' + (tw.even ? '<p class="sub">' + esc(T('twinElse')) + '</p>' + kindBtn('data-over="' + l.gi + '-' + tw.line.gi + '"', l.offers) + kindBtn('data-palt="' + l.gi + '-' + tw.line.gi + '"', tw.line.offers) : '') + '<button type="button" class="ghost" data-apart="' + l.gi + '-' + tw.line.gi + '">' + esc(T('twinNo')) + '</button>')
+        : '<button type="button" class="primary mcb" data-ok="' + l.gi + '">' + esc(T(l.offers.length === 1 ? 'mcAlone' : 'mcConfirm')) + '</button>' + (l.offers.length > 1 ? '<button type="button" class="lnk" data-split="' + l.gi + '">' + esc(T('mcSplit')) + '</button>' : '')) + '</li>';
   }).join('');
 }
 $('#links').addEventListener('change', e => {
@@ -710,11 +724,19 @@ $('#links').addEventListener('change', e => {
 });
 $('#links').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.split !== undefined) { st.groups = keepOk(st.groups, E.split(st.groups, +b.dataset.split)); st.edited = true; return draw(); }
+  if (b.dataset.split !== undefined) { st.groups = keepOk(st.groups, E.split(st.groups, +b.dataset.split, b.dataset.all === '1')); st.edited = true; return draw(); }
   if (b.dataset.kind !== undefined) { // one kind is what the buyer wants; the rest stay as alternatives
     const gi = +b.dataset.kind; st.groups = keepOk(st.groups, E.prefer(st.groups, gi, b.dataset.keep.split(',').map(Number))); st.edited = true; compute(); confirmCard(gi, true); st.mOpen = null; draw(); const nx = DK.$('#links li.wait button'); if (nx) nx.focus({ preventScroll: true }); return; }
   if (b.dataset.ok !== undefined) { if (confirmCard(+b.dataset.ok)) { st.mOpen = null; draw(); const nx = DK.$('#links li.wait [data-ok]'); if (nx) nx.focus({ preventScroll: true }); } return; }
-  if (b.dataset.unok !== undefined) { const g = st.groups[+b.dataset.unok]; g.ok = false; g.fac = null; E.unprefer(g); st.mOpen = null; return draw(); }
+  if (b.dataset.over !== undefined) { const [a, z] = b.dataset.over.split('-').map(Number); E.takeOver(st.groups, a, z); st.edited = true; st.mOpen = null; return draw(); }
+  if (b.dataset.palt !== undefined) { const [a, z] = b.dataset.palt.split('-').map(Number), k = Object.keys(st.groups[z].members)[0]; st.groups[a].ask = { s: +k, i: st.groups[z].members[k] }; E.park(st.groups, a); st.edited = true; st.mOpen = null; return draw(); }
+  if (b.dataset.park !== undefined) { E.park(st.groups, +b.dataset.park); st.edited = true; st.mOpen = null; return draw(); }
+  if (b.dataset.twin !== undefined) { // the lone item joins the card it belongs to; a card already confirmed stays so when nothing needs converting
+    const [a, z] = b.dataset.twin.split('-').map(Number), s = +Object.keys(st.groups[a].members)[0], it = st.groups[a].members[s];
+    st.groups = keepOk(st.groups, E.relink(st.groups, z, s, it)); st.edited = true; compute();
+    const gi = st.groups.findIndex(g => g.members[s] === it), l = resAll.lines[gi]; if (gi >= 0 && !E.kinds(l.offers) && l.offers.every(o => !needsConv(o))) confirmCard(gi, true); st.mOpen = null; return draw(); }
+  if (b.dataset.apart !== undefined) { const [a, z] = b.dataset.apart.split('-').map(Number), m = st.groups[z].members; st.groups[a].no = (st.groups[a].no || []).concat(Object.keys(m).map(k => ({ s: +k, i: m[k] })).slice(0, 1)); st.mOpen = null; return draw(); }
+  if (b.dataset.unok !== undefined) { const g = st.groups[+b.dataset.unok]; g.ok = false; g.open = true; g.fac = null; E.unprefer(g); st.mOpen = null; return draw(); }
   if (b.dataset.mopen !== undefined) { st.mOpen = st.mOpen === +b.dataset.mopen ? null : +b.dataset.mopen; return drawLinks(); }
 });
 $('#okAll').addEventListener('click', () => { resAll.lines.forEach(l => { if (clearCard(l.gi)) confirmCard(l.gi, true); }); st.mOpen = null; draw(); });
@@ -749,9 +771,9 @@ function drawDecision() {
   const tile = (key, title, amt, who, sv, extra) => '<div class="plan' + (rec === key ? ' rec' : '') + '">' + (rec === key ? '<span class="tag">' + esc(T('recommended')) + '</span>' : '') + '<h3>' + esc(title) + '</h3><div class="amt">' + amt + '</div><div class="who">' + who + '</div>' + sv + (extra || '') + '</div>';
   let h = '';
   const terms = x => [x.deliveryDays !== null ? F('mDel', DK.fmt(x.deliveryDays)) : '', x.paymentDays !== null ? F('mPay', x.paymentDays, x.upfront ? discText({ pct: x.upfront }) : '') : '', x.warrantyMonths ? F('mWar', DK.fmt(x.warrantyMonths)) : '', x.validDays ? F('mVal', DK.fmt(x.validDays)) : ''].filter(Boolean).join(' · ');
-  h += base ? tile('s', T('planSingle'), esc(money(base.totalInc)), dot(base.s) + ' ' + esc(base.name) + ' · ' + esc(T('planInc')), '<div class="sv no">' + esc(F('planSups', 1)) + '</div><div class="sub">' + esc(terms(base)) + '</div>' + (xNote(base) ? '<div class="sub">' + xNote(base).slice(3) + '</div>' : ''), '')
+  h += base ? tile('s', T('planSingle'), esc(money(base.totalInc)), dot(base.s) + ' ' + esc(base.name) + ' · ' + esc(T('planInc')), '<div class="sv no">' + esc(F('planSups', 1)) + '</div><div class="sub">' + esc(terms(base)) + '</div>' + (xNote(base, true) ? '<div class="sub">' + xNote(base, true).slice(3) + '</div>' : ''), '')
     : tile('s', T('planSingle'), '—', esc(T('planNA')), '', '');
-  const lostNote = q => q.lostDisc && q.lostDisc.length && q.used.length > 1 ? '<div class="sub">' + esc(F('planLost', st.sups[q.lostDisc[0]].name)) + '</div>' : '', planNote = q => { const t = E.extrasNote({ covered: 1, discEx: q.discEx, shipEx: q.shipEx }, L()); return (t ? '<div class="sub">' + esc(t) + '</div>' : '') + lostNote(q); };
+  const lostNote = q => q.lostDisc && q.lostDisc.length && q.used.length > 1 ? '<div class="sub">' + esc(F('planLost', st.sups[q.lostDisc[0]].name)) + '</div>' : '', planNote = q => { const t = E.extrasNote({ covered: 1, discEx: q.discEx, shipEx: q.shipEx }, L(), true); return (t ? '<div class="sub">' + esc(t) + '</div>' : '') + lostNote(q); };
   if (p) {
     const same = p.used.length === 1;
     h += tile('p', T('planPractical'), esc(money(p.totalInc)), p.used.map(x => dot(x) + ' ' + esc(st.sups[x].name)).join(' + ') + ' · ' + esc(T('planInc')),

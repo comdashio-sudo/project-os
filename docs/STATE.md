@@ -7,6 +7,13 @@
 
 > لا تعني نتيجة بناء أخضر أو ظهور واجهة قبولًا نهائيًا. لا توجد حالة `COMPLETE` أو `GO` في هذا الملف؛ يلزم قبل أي حكم قبول نهائي جولات أدوار يدوية كاملة بحسابات حقيقية، بلا SQL مباشر أو لوحة تحكم قاعدة بيانات.
 
+## Smart Compare: one need is counted once (2026-12-31) — `WRITTEN`
+
+- An item left alone on its card was counted as a need of its own in silence, so an i7 beside an i5, or a printer one supplier names in English, doubled the order. Now it is asked about when another card may be the same thing (a shared main word; the same pattern of size; or, across two scripts, the same amount at a like price), with four answers: the same item, this one, that one, or both. Never joined without the buyer.
+- Codes and sizes tell kinds apart (i5/i7, A3/A4, 24/27 inch, size L/M, 60/80 litres at one quantity and price). Printing paper is counted in reams. A case beside bottles is converted by its money and shown to confirm.
+- Reading: «35.300» proven by the rows; goods named with a word of charges («دريل شحن»); «50% advance». Totals in the memo and the plans carry VAT; a quote for fewer than the need is named.
+- Tests: `shared/smartCompareKinds.test.ts`. Made-up orders on the page, three lists of goods: no wrong total in the last 225, and none in the first 150 of a list never seen before. Sale stays closed.
+
 ## Smart Compare: the discount and the delivery charge decide too (2026-12-31) — `WRITTEN`
 
 - Before: a discount or a delivery charge written in a quote stayed out of the comparison, so an ordinary order could name the wrong cheapest supplier. Now both are read, shown and editable. A plain or proven figure counts; one with a condition is asked with one tap. A discount counts only when the whole quote is bought; delivery is paid once per supplier used.

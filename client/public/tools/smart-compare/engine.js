@@ -118,8 +118,15 @@
   syn('راوتر', 'router|routers'); syn('بطاريه', 'battery|batteries|بطاريات'); syn('شاحن', 'charger|chargers|شواحن'); syn('هاتف', 'phone|phones|telephone|جوال|جوالات|هواتف');
   syn('مكيف', 'ac|aircon|airconditioner|conditioner|conditioners|مكيفات|تكييف'); syn('سبليت', 'split|اسبليت|سبلت'); syn('شباك', 'window|نافذه|شبابيك'); syn('مروحه', 'fan|fans|مراوح'); syn('ثلاجه', 'fridge|refrigerator|chiller|ثلاجات|براد'); syn('فريزر', 'freezer|freezers|مجمده_جهاز');
   syn('غساله', 'washer|washing|غسالات'); syn('فرن', 'oven|ovens|افران'); syn('باب', 'door|doors|ابواب'); syn('قفل', 'lock|locks|اقفال'); syn('مضخه', 'pump|pumps|مضخات|دينمو'); syn('خزان', 'tank|tanks|خزانات');
-  syn('منظف', 'cleaner|cleaning|detergent|منظفات|تنظيف'); syn('صابون', 'soap'); syn('معقم', 'sanitizer|disinfectant|معقمات|تعقيم'); syn('كمامه', 'mask|masks|كمامات'); syn('نفايات', 'garbage|trash|waste|زباله|قمامه');
+  syn('منظف', 'cleaner|detergent|منظفات'); syn('صابون', 'soap'); syn('معقم', 'sanitizer|disinfectant|معقمات|تعقيم'); syn('كمامه', 'mask|masks|كمامات'); syn('نفايات', 'garbage|trash|waste|زباله|قمامه');
   syn('قلم', 'pen|pens|اقلام'); syn('دفتر', 'notebooks|book|books|دفاتر'); syn('قميص', 'shirt|shirts|تيشيرت|tshirt|قمصان'); syn('حذاء', 'shoe|shoes|boot|boots|احذيه'); syn('خوذه', 'helmet|helmets|خوذ|خوذات'); syn('سلامه', 'safety');
+  syn('قهوه', 'coffee|بن|کافی'); syn('محمص', 'roasted|محمصه|تحميص'); syn('غطاء', 'lid|lids|اغطيه|غطيان|cover|covers|ڈھکن'); syn('شراب', 'syrup|syrups|سيرب|سيروب|شیرہ'); syn('شاي', 'tea|چائے'); syn('عصير', 'juice|عصائر|جوس'); syn('شوكه', 'fork|forks|شوك'); syn('ملعقه', 'spoon|spoons|ملاعق'); syn('صحن_اكل', 'plate|plates|اطباق|طبق');
+  syn('جاكيت', 'jacket|jackets|جاكيتات|جیکٹ'); syn('ستره', 'vest|vests|صديري|سترات|فيست'); syn('سلامه', 'سيفتي|حفاظتی'); syn('حذاء', 'جزمه|جزم|جوتے'); syn('بولو', 'polo'); syn('شعار', 'logo|لوقو|لوجو'); syn('تطريز', 'embroidery|embroidered|مطرز|مطرزه'); syn('شتوي', 'winter|شتويه'); syn('حراسه', 'security|guard|امن'); syn('عاكس', 'reflective|hivis|عاكسه|فسفوري|فسفوريه'); syn('قميص', 'بلوزه|بلايز|تيشيرتات');
+  syn('اطار', 'tyre|tyres|tire|tires|كفرات_سياره|اطارات'); syn('سياره', 'car|cars|سيارات|گاڑی'); syn('سماعه_طبيب', 'stethoscope'); syn('خيمه', 'tent|tents|خيام|خيم'); syn('كره', 'ball|balls|football|كرات'); syn('بروشور', 'brochure|brochures|بروشورات|flyer|flyers|فلاير'); syn('رول_اب', 'rollup|banner|بنر|بانر|ستاند'); syn('دريل', 'drill|drills|مثقاب'); syn('حفاض', 'diaper|diapers|حفاضات|حفائض'); syn('عسل', 'honey|شہد'); syn('تمر', 'dates|تمور|کھجور'); syn('شاش', 'gauze'); syn('كحول', 'alcohol'); syn('راوتر', 'روتر'); syn('برغي', 'screw|screws|براغي|مسمار|مسامير');
+  syn('حريق', 'fire|حرائق'); syn('بودره', 'powder|مسحوق'); syn('زي', 'uniform|uniforms|يونيفورم'); syn('سائل', 'liquid|سائله');
+  syn('مكنسه', 'vacuum|hoover|مكانس|ہوور'); syn('عربه', 'trolley|trolleys|cart|carts|عربات|عربيه|ٹرالی'); syn('تنظيف', 'cleaning|نظافه|janitor|janitorial|صفائی'); syn('ارضيات', 'floor|floors|flooring|ارضيه|فرش'); syn('ممسحه', 'mop|mops|مماسح|پوچا'); syn('سله', 'bin|bins|basket|سلال|سلات');
+  syn('سخان', 'heater|heaters|سخانات|geyser|گیزر'); syn('جدول', 'table_chart'); syn('سبوره', 'whiteboard|whiteboards|سبورات'); syn('بروجكتر', 'projector|projectors|بروجيكتور|بروجكتور|داتاشو|پروجیکٹر'); syn('طفايه', 'extinguisher|extinguishers|طفايات'); syn('سماعه', 'headset|headsets|headphone|headphones|speaker|speakers|سماعات');
+  syn('ليزر', 'laser|لیزر'); syn('نفث', 'inkjet'); syn('احادي', 'mono|monochrome'); syn('ملون', 'coloured|colored|ملونه|رنگین'); syn('رزمه', 'ream|reams|رزم|رزمات|ريم|ریم'); syn('جيجا', 'gb|gigabyte|جيجابايت|قيقا|گیگا');
   syn('كبير', 'large|big|كبيره'); syn('صغير', 'small|صغيره'); syn('وسط', 'medium|متوسط'); syn('بني', 'brown|بنيه'); syn('رمادي', 'grey|gray|رماديه'); syn('ازرق', 'blue|زرقاء');
   // Urdu spellings (2026-12-23): registered in folded form, the way tokens() reads them (ئ and آ fold in DK.norm)
   function synU(canon, list) { list.split('|').forEach(function (w) { SYN[DK.norm(w)] = canon; }); }
@@ -145,18 +152,25 @@
   var STOP = {}, STOP_SRC =   ('of|the|and|for|with|x|نوع|مقاس|size|type|grade|class|درجه|اولى|اول|first|1st|ممتاز|ممتازه|premium|quality|جوده|عاليه|high|' +
     'و|من|في|مع|على|ل|حجم|وزن|طول|عرض|model|brand|ماركه|اصلي|original|new|جديد|std|standard|قياسي|طازج|طازجه|fresh|' +
     'کا|کی|کے|اور|میں|سے|پر|والا|والی|والے|قسم|سائز|معیاری|اعلیٰ|اعلی|درجہ|تازہ|نیا|نئی|نئے|اصلی|برانڈ|ماڈل|فی|برائے|لیے|کیلئے|پہلا|اول|ہوئی|ہوا|ہوئے');
-  var CONTAINERS = { 'كيس': 1, 'كرتون': 1, 'علبه': 1, 'باكيت': 1, 'سطل': 1, 'لفه': 1, 'لوح': 1, 'حبه': 1, 'درزن': 1, 'صندوق': 1, 'طقم': 1, 'برميل': 1, 'صحن': 1 };
+  var CONTAINERS = { 'كيس': 1, 'كرتون': 1, 'علبه': 1, 'باكيت': 1, 'سطل': 1, 'لفه': 1, 'لوح': 1, 'حبه': 1, 'درزن': 1, 'صندوق': 1, 'طقم': 1, 'برميل': 1, 'صحن': 1, 'رزمه': 1 };
   var MEASURE = { 'كجم': ['kg', 1], 'جم': ['kg', 0.001], 'طن': ['kg', 1000], 'لتر': ['l', 1], 'مل': ['l', 0.001], 'متر': ['m', 1], 'مترمربع': ['m2', 1], 'مترمكعب': ['m3', 1] };
-  var SIZE_UNITS = { 'مم': 1, 'سم': 1, 'بوصه': 1, 'واط': 1, 'ملمربع': 1, 'سممربع': 1 };
+  var SIZE_UNITS = { 'مم': 1, 'سم': 1, 'بوصه': 1, 'واط': 1, 'ملمربع': 1, 'سممربع': 1, 'gsm': 1, 'جيجا': 1 };
   // what each unit measures: a spec number only matches the same number in the same dimension (4 mm, a length, is never 4 mm², an area)
-  var DIM = { 'مم': 'len', 'سم': 'len', 'بوصه': 'len', 'متر': 'len', 'ملمربع': 'area', 'سممربع': 'area', 'مترمربع': 'area', 'مترمكعب': 'vol', 'لتر': 'vol', 'مل': 'vol', 'كجم': 'mass', 'جم': 'mass', 'طن': 'mass', 'واط': 'power' };
+  var DIM = { 'مم': 'len', 'سم': 'len', 'بوصه': 'len', 'متر': 'len', 'ملمربع': 'area', 'سممربع': 'area', 'مترمربع': 'area', 'مترمكعب': 'vol', 'لتر': 'vol', 'مل': 'vol', 'كجم': 'mass', 'جم': 'mass', 'طن': 'mass', 'واط': 'power', 'gsm': 'gsm', 'جيجا': 'gb' };
   // to one base per dimension (mm, g, ml, mm²), so «2.4 متر» is «240 سم»
-  var BASE = { 'مم': 1, 'سم': 10, 'متر': 1000, 'بوصه': 25.4, 'جم': 1, 'كجم': 1000, 'طن': 1e6, 'مل': 1, 'لتر': 1000, 'ملمربع': 1, 'سممربع': 100, 'مترمربع': 1e6 };
+  var BASE = { 'مم': 1, 'سم': 10, 'متر': 1000, 'بوصه': 25.4, 'جم': 1, 'كجم': 1000, 'طن': 1e6, 'مل': 1, 'لتر': 1000, 'ملمربع': 1, 'سممربع': 100, 'مترمربع': 1e6, 'gsm': 1, 'جيجا': 1 };
   var AFTER_NUM = { 'م': 'متر', 'm': 'متر', 'ل': 'لتر', 'l': 'لتر', 't': 'طن', 'ط': 'طن', 'ك': 'كجم', 'غ': 'جم', 'ج': 'جم', 'g': 'جم', 'w': 'واط', 'و': 'واط' };
 
+  // printing paper: named by its sheet size, by «تصوير / copy», or by gsm; vine leaves and foil are «ورق» too, and are sold by weight
+  var PAPER = /(^|[^a-z\d])a\s?[345](?![\d])|gsm|ورق\s+(?:ال)?(?:تصوير|طباعة|طباعه|طابع)|(?:copy|printing|photocopy)\s*paper/i;
   function prep(s) {
     s = DK.latinDigits(String(s === null || s === undefined ? '' : s)).replace(/٫/g, '.').replace(/٬/g, ',').replace(/[\u200c-\u200f]/g, '').replace(/\u2060/g, ' '); // numreader-ok: item names only, for matching sizes in names; never an amount
     s = s.replace(/بي\s*في\s*سي|بى\s*فى\s*سى/g, ' pvc ').replace(/سبوت\s*لايت/g, ' سبوت ').replace(/دوار\s*(ال)?شمس/g, ' دوار ');
+    s = s.replace(/hi(?:gh)?\s*-?\s*vis(?:ibility)?(?![\p{L}])/giu, ' hivis ').replace(/vacuum\s+cleaners?/gi, ' vacuum ').replace(/photo\s*copiers?/gi, ' copier ');
+    // a printer or its ink in black alone; the weight of printing paper is a grade, never what a pack weighs; «آي 5» is i5
+    if (/طابع|printer|print|حبر|toner|\bink\b|پرنٹر/i.test(s)) s = s.replace(/(?:ال)?[أا]بيض\s*و\s*(?:ال)?[أا]?سود|(?:ال)?[أا]سود\s*و\s*(?:ال)?[أا]بيض|black\s*(?:and|&|\/)\s*white|white\s*(?:and|&|\/)\s*black|(?<![\p{L}])b\s*[\/&]\s*w(?![\p{L}])|[أا]حادي(?:ة)?\s*اللون/giu, ' mono ').replace(/(?<![\p{L}])colou?r(?![\p{L}])/giu, ' ملون ');
+    if (PAPER.test(s)) s = s.replace(/(\d)\s*(?:gsm|g\s*\/\s*m\s*[2²]|(?:grams?|gm|g|جم|غم|جرام|غرام|گرام)(?:\s*\/\s*م\s*[2²]?|\s+(?:لل|ل)?(?:متر|م)\s*(?:ال)?مربع)?)(?![\p{L}\d])/giu, '$1 gsm ');
+    s = s.replace(/(^|[^\p{L}])(?:[آأا]ي)\s?([3579])(?![\d.])/gu, '$1 i$2 ');
     // Urdu phrases written as two words
     s = s.replace(/پی\s*وی\s*سی/g, ' pvc ').replace(/ایل\s*ای\s*ڈی/g, ' led ').replace(/ایس\s*آر\s*سی/g, ' src ').replace(/(?:ڈاؤن|ڈاون|اسپاٹ|سپاٹ)\s*لائٹ(?:س|یں)?/g, ' سبوت ')
       .replace(/سورج\s*مکھی/g, ' sunflower ').replace(/واٹر\s*پروف(?:نگ)?/g, ' waterproofing ').replace(/کلو\s*گرام/g, ' كجم ').replace(/ملی\s*لیٹر/g, ' مل ');
@@ -218,7 +232,7 @@
     tk.forEach(function (x, i) {
       if (x.n !== undefined) {
         var next = tk[i + 1], prev = tk[i - 1];
-        var isPack = (next && next.t === 'حبه') || (prev && CONTAINERS[prev.t] && prev.t !== 'لفه' && !(next && (MEASURE[next.t] || SIZE_UNITS[next.t])));
+        var isPack = (next && (next.t === 'حبه' || next.t === 'رزمه')) || (prev && CONTAINERS[prev.t] && prev.t !== 'لفه' && !(next && (MEASURE[next.t] || SIZE_UNITS[next.t])));
         if (!isPack) nums.push({ n: x.n, d: x.u ? DIM[x.u] || '' : '', b: x.u && BASE[x.u] ? x.n * BASE[x.u] : null });
         return;
       }
@@ -229,9 +243,27 @@
     return { words: words, nums: nums };
   }
   // words that exclude each other: a leather chair is not the mesh one, black ink is not the blue
-  var EITHER = [['ابيض', 'احمر', 'اصفر', 'اخضر', 'اسود', 'بني', 'رمادي', 'ازرق'], ['شبكي', 'جلد', 'خشب', 'معدن', 'زجاج', 'نايلون'], ['داخلي', 'خارجي'], ['كبير', 'صغير', 'وسط'], ['بورسلين', 'سيراميك'], ['سبليت', 'شباك']];
+  var EITHER = [['ابيض', 'احمر', 'اصفر', 'اخضر', 'اسود', 'بني', 'رمادي', 'ازرق'], ['شبكي', 'جلد', 'خشب', 'معدن', 'زجاج', 'نايلون'], ['داخلي', 'خارجي'], ['كبير', 'صغير', 'وسط'], ['بورسلين', 'سيراميك'], ['سبليت', 'شباك'], ['احادي', 'ملون'], ['ليزر', 'نفث']];
   function clashing(A, B) {
     return EITHER.some(function (set) { var a = set.filter(function (w) { return A.words.indexOf(w) >= 0; }), b = set.filter(function (w) { return B.words.indexOf(w) >= 0; }); return a.length > 0 && b.length > 0 && !a.some(function (w) { return b.indexOf(w) >= 0; }); });
+  }
+  /** The codes and sizes that make two things different: «i5» and «i7», «A3» and «A4», «Cat5» and «Cat6», 24 and 27 inch, 256 and 512 GB. Each side
+   *  states one the other does not; a figure only one side gives says less, not otherwise. Weights and packs are converted, so they never count. */
+  function codes(name) {
+    var o = {}, src = DK.latinDigits(String(name || '')).toLowerCase().replace(/[آأا]ي\s?(?=[3579](?!\d))/g, 'i'), m, re = /(?<![\p{L}\d.])([a-z]{1,4})-?(\d{1,5})(?![\d.])/gu;
+    while ((m = re.exec(src))) { if (/^(x|no|qty|pcs|of|pack|box|set)$/.test(m[1])) continue; (o[m[1]] = o[m[1]] || []).push(+m[2]); }
+    return o;
+  }
+  // a letter size: «مقاس L», «size M», «XL»; a letter after a figure is a unit («60L» is litres)
+  function letters(name) { var t = ' ' + DK.latinDigits(String(name || '')).toLowerCase() + ' ', m = t.match(/(?:size|مقاس|قياس|سائز)\s*:?\s*(xxl|xl|xs|[sml])(?![a-z\d])/) || t.match(/(?<![a-z\d.])(?<!\d\s)(xxl|xl|xs|[sml])(?![a-z\d'’.²2³3])/); return m ? m[1] : ''; }
+  function otherSpec(a, b) {
+    var la = letters(a), lb = letters(b); if (la && lb && la !== lb) return true;
+    var A = codes(a), B = codes(b);
+    if (Object.keys(A).some(function (k) { return B[k] && !A[k].some(function (n) { return B[k].indexOf(n) >= 0; }); })) return true;
+    var X = features(a).nums, Y = features(b).nums, rest = function (P, Q) { return P.filter(function (p) { return !Q.some(function (q) { return sameNum(p, q) || p.b !== null && q.b !== null && p.d === q.d && Math.abs(p.b - q.b) <= 0.03 * p.b; }); }); };
+    var x = rest(X, Y), y = rest(Y, X), inCode = function (C, n) { return Object.keys(C).some(function (k) { return C[k].indexOf(n) >= 0; }); };
+    var SPEC = { len: 1, area: 1, power: 1, gsm: 1, gb: 1, '': 1 };
+    return x.some(function (p) { return SPEC[p.d] && !(p.d === '' && inCode(A, p.n)) && y.some(function (q) { return SPEC[q.d] && (p.d === q.d || !p.d || !q.d) && !(q.d === '' && inCode(B, q.n)); }); });
   }
   function sameNum(a, b) { return a.b !== null && b.b !== null && a.d === b.d ? Math.abs(a.b - b.b) <= 1e-6 * a.b : b.n === a.n && (a.d === b.d || !a.d || !b.d); }
   // words that say nothing about the item itself; every other word is something the quote states
@@ -261,7 +293,7 @@
    *  material, a colour, a brand or a «without», is one card and one tap (quality, 2026-12-31: a chair with a headrest is not the one that names none). */
   function clearMatch(a, b) {
     var A = features(a), B = features(b), u = unlike([a, b]);
-    if (u[0].length || u[1].length || stated(a).not || stated(b).not || matchScore(a, b) < 0.7 || clashing(A, B) || A.nums.length !== B.nums.length) return false;
+    if (u[0].length || u[1].length || stated(a).not || stated(b).not || matchScore(a, b) < 0.7 || clashing(A, B) || otherSpec(a, b) || A.nums.length !== B.nums.length) return false;
     var left = B.nums.slice();
     return A.nums.every(function (x) { var k = left.findIndex(function (y) { return sameNum(x, y); }); if (k < 0) return false; left.splice(k, 1); return true; });
   }
@@ -313,6 +345,9 @@
       } else if (x.t === 'درزن') count = 12;
       else if (CONTAINERS[x.t] && x.t !== 'حبه') container = container || x.t;
     });
+    // «1L x 12» and «12 x 500 ml»: so many bottles or bags of that much
+    var xm = DK.latinDigits(String(item.name || '')).match(/\d\s*(?:ltrs?|lit(?:er|re)s?|l|لتر|ل|لیٹر|ml|مل|ملل|kgs?|كجم|كيلو|کلو|gm?|جم|جرام|غرام|گرام)\s*[x×*]\s*(\d{1,3})(?![\d.]|\s*(?:cm|mm|m|سم|مم|م)(?![\p{L}]))/iu) || DK.latinDigits(String(item.name || '')).match(/(?:^|[^\d.x×*])(\d{1,3})\s*[x×*]\s*\d+(?:\.\d+)?\s*(?:ltrs?|lit(?:er|re)s?|l|لتر|ل|لیٹر|ml|مل|ملل|kgs?|كجم|كيلو|کلو|gm?|جم|جرام|غرام|گرام)(?![\p{L}])/iu);
+    if (xm && +xm[1] > 1) count = +xm[1];
     // the selling unit itself ("طن", "kg", "m", "كرتون"…)
     var su = null;
     uTk.forEach(function (x) { if (su || x.n !== undefined) return; var t = x.t; if (!MEASURE[t] && !CONTAINERS[t] && AFTER_NUM[x.w]) t = AFTER_NUM[x.w]; if (MEASURE[t] || CONTAINERS[t]) su = t; });
@@ -321,6 +356,13 @@
     if (su === 'درزن') count = 12;
     // a pack of N: the measures written on the name belong to each piece inside it
     Object.keys(meas).forEach(function (k) { c[k] = meas[k] * (count || 1); });
+    // printing paper is counted in reams: 5 reams a carton, 500 sheets a ream
+    if (PAPER.test(String(item.name || ''))) {
+      var nm = DK.latinDigits(String(item.name || '') + ' ' + (item.unit || '')), sh = nm.match(/(\d[\d,]*)\s*(?:ورقة|ورقه|ورقات|sheets?|شیٹ)/i), rm = nm.match(/(?<![a-z\d])(\d+)\s*(?:رزم|رزمة|رزمه|رزمات|reams?|ريم)(?![\p{L}])/iu), one = /(^|[^\p{L}])(?:رزمة|رزمه|ريم|ream|reams|رزم|ریم)(?![\p{L}])/iu.test(nm);
+      var nS = sh ? +sh[1].replace(/,/g, '') : 0, nR = rm && +rm[1] > 0 && +rm[1] <= 50 ? +rm[1] : nS >= 500 && nS % 500 === 0 ? nS / 500 : one ? 1 : null;
+      if (nR) return { c: { pc: nR }, explicit: true, container: su || container };
+      count = null;
+    }
     if (count) c.pc = count;
     else if (su === 'حبه' || su === 'لوح') c.pc = 1;
     var explicit = !!count || su === 'حبه' || su === 'لوح' || Object.keys(meas).length > 0;
@@ -366,6 +408,8 @@
     // a discount that ends in «عند / if / when» carries the next words as its condition
     cs.forEach(function (c) { var w = DK.norm(prep(c)), d = DISC_W.test(w); meta.offCond = d || off; if (readMeta1(c, meta)) hit = true; off = d && /(^|\s)(عند|اذا|مقابل|بشرط|علي|لل|if|when|for|on|with|upon|پر|اگر)$/.test(w); });
     delete meta.offCond;
+    // «50% advance, balance on delivery»: the rest is due the day it arrives
+    if (meta.upfront && (meta.paymentDays === null || meta.paymentDays === undefined) && /(مقدم|advance|upfront|down ?payment)/.test(DK.norm(line)) && /(استلام|تسليم|توريد|delivery)/.test(DK.norm(line))) meta.paymentDays = 0;
     return hit;
   }
   function war0(s) { return /(ضمان|كفاله|warranty|guarantee)/.test(s); }
@@ -388,7 +432,7 @@
     }
     // «50% مقدم والباقي عند التسليم»: the share paid in advance, said beside the payment terms
     var upM = raw.replace(/٪/g, '%').match(/(\d{1,3})\s*%/);
-    if (upM && +upM[1] > 0 && +upM[1] <= 100 && /(مقدم|advance|upfront|down ?payment|پیشگی|ایڈوانس)/.test(s)) meta.upfront = +upM[1] / 100;
+    if (upM && +upM[1] > 0 && +upM[1] <= 100 && /(مقدم|advance|upfront|down ?payment|پیشگی|ایڈوانس)/.test(s) && !DISC_W.test(s) && !meta.offCond) { meta.upfront = +upM[1] / 100; hit = true; }
     if (/(ساري|سارى|صالح|صلاحيه|valid)/.test(s) && !war0(s) && v !== null && unitM && /(يوم|ايام|day|دن|اسبوع|اسابيع|week|ہفت|شهر|اشهر|month)/.test(unitM[1])) { meta.validDays = Math.round(v * mult(1)); hit = true; }
     if ((/(دفع|سداد|payment|credit|اجل|تسهيلات|terms|الدفع)/.test(s) || UR_PAY.test(s)) && !meta.offCond) { // «3% off when paid in cash» is not the quote's payment term
       if (v !== null && unitM) { meta.paymentDays = Math.round(v * mult(1)); hit = true; }
@@ -643,7 +687,7 @@
     groups = tidy(groups);
     return groups;
   }
-  function cloneGroups(groups) { return groups.map(function (g) { return { members: Object.assign({}, g.members), conf: Object.assign({}, g.conf), manual: g.manual, alt: Object.assign({}, g.alt) }; }); }
+  function cloneGroups(groups) { return groups.map(function (g) { return { members: Object.assign({}, g.members), conf: Object.assign({}, g.conf), manual: g.manual, ask: g.ask, open: g.open, no: g.no, alt: Object.assign({}, g.alt) }; }); }
   function tidy(groups) {
     var out = groups.filter(function (g) { return Object.keys(g.members).length; });
     out.forEach(function (g) { var ks = Object.keys(g.members); g.conf.min = Math.min.apply(null, ks.map(function (k) { return g.conf[k] === undefined ? 1 : g.conf[k]; })); });
@@ -655,7 +699,7 @@
     var prev = g.members[s], was = (g.alt || {})[s];
     if (was !== undefined) { delete g.alt[s]; if (itemIdx === null || itemIdx === undefined || itemIdx === '') { var ng0 = { members: {}, conf: {}, manual: true, alt: {} }; ng0.members[s] = was; ng0.conf[s] = 1; gs.push(ng0); return tidy(gs); } if (+itemIdx !== was) { var ng1 = { members: {}, conf: {}, manual: true, alt: {} }; ng1.members[s] = was; ng1.conf[s] = 1; gs.push(ng1); } }
     if (itemIdx === null || itemIdx === undefined || itemIdx === '') {
-      if (prev !== undefined) { delete g.members[s]; delete g.conf[s]; var ng = { members: {}, conf: {}, manual: true }; ng.members[s] = prev; ng.conf[s] = 1; gs.push(ng); }
+      if (prev !== undefined) { delete g.members[s]; delete g.conf[s]; var ng = { members: {}, conf: {}, manual: true, ask: fromOf(g) }; ng.members[s] = prev; ng.conf[s] = 1; gs.push(ng); }
     } else {
       itemIdx = +itemIdx;
       gs.forEach(function (o, oi) { if (oi !== gi && o.members[s] === itemIdx) { delete o.members[s]; delete o.conf[s]; } if (oi !== gi && o.alt && o.alt[s] === itemIdx) delete o.alt[s]; });
@@ -664,11 +708,57 @@
     }
     return tidy(gs);
   }
+  // an offer taken off a card is not yet a second need: the buyer says so, or it stays beside the card as an alternative
+  function fromOf(g) { var k = Object.keys(g.members)[0]; return k === undefined ? null : { s: +k, i: g.members[k] }; }
+  /** «I don't need it»: the offer in card `gi` goes beside the card it was taken from, as an alternative that counts in no total. Works in place. */
+  function park(groups, gi) {
+    var g = groups[gi], s = +Object.keys(g.members)[0], free = function (o) { return o !== g && o.members[s] === undefined && (o.alt || {})[s] === undefined; };
+    var to = groups.filter(function (o) { return free(o) && g.ask && o.members[g.ask.s] === g.ask.i; })[0] || groups.filter(free)[0]; if (!to) return false;
+    to.alt = Object.assign({}, to.alt); to.alt[s] = g.members[s]; groups.splice(gi, 1); return true;
+  }
+  /** «I want this one»: what card `zi` holds goes beside card `gi` as alternatives. Works in place. */
+  function takeOver(groups, gi, zi) {
+    var g = groups[gi], z = groups[zi], all = Object.assign({}, z.alt, z.members), left = false; g.alt = Object.assign({}, g.alt);
+    Object.keys(all).forEach(function (k) { if (g.members[k] === undefined && g.alt[k] === undefined) g.alt[k] = all[k]; else left = true; });
+    if (!left) groups.splice(zi, 1); return !left;
+  }
+  /** An item that stands alone, and the card it may belong to under another name or in another language: a shared main word, or, where the two are not
+   *  written in one script, the same amount bought at a price of the same order. It is only ever a question to the buyer. */
+  // «205/55R16» and «225/45R17» are written to one pattern, so they are two of one kind of thing whatever each supplier calls it
+  function shape(name) { var m = DK.latinDigits(String(name || '')).match(/[a-z\d]*\d[\/\-.][a-z\d\/\-.]*[a-z][a-z\d\/\-.]*\d/i); return m && m[0].length >= 6 ? m[0].toLowerCase().replace(/\d+/g, '9') : ''; }
+  function twinFor(l, lines) {
+    var o = l.offers[0], n = o.item.name, best = null, ar = function (x) { return /[\u0600-\u06ff]/.test(x); };
+    var same = function (x, y) { return Math.abs(x - y) <= 0.02 * Math.max(x, y); };
+    lines.forEach(function (z) {
+      if (z === l || !z.offers.length || z.offers.some(function (q) { return q.s === o.s; }) || (z.alts || []).some(function (q) { return q.s === o.s; })) return;
+      z.offers.forEach(function (q) {
+        var m = q.item.name, w = maybeSame(n, m), p = Math.abs(Math.log(q.priceEx / o.priceEx)), qty = same(q.item.qty, o.item.qty), sum = false;
+        ['kg', 'l', 'm', 'pc'].forEach(function (d) { var a = o.cont.c[d], b = q.cont.c[d]; if (a && b && Math.abs(a / b - 1) > 0.02 && same(a * o.item.qty, b * q.item.qty)) { sum = true; p = Math.abs(Math.log(q.priceEx / b / (o.priceEx / a))); } });
+        if (w && p > 1.4) w = false; // four times the price is another thing
+        // the same kind of thing in another specification, for the same quantity: an alternative to it, or a need of its own?
+        var size = (w || ar(n) !== ar(m) && p < 0.7) && qty && o.cont.explicit && q.cont.explicit && ['kg', 'l', 'm'].some(function (d) { return o.cont.c[d] && q.cont.c[d] && !same(o.cont.c[d], q.cont.c[d]); }); if (size) w = false; // the same number of a bigger one
+        // written in two scripts, in no word the dictionary holds: the same amount at a like price is enough to ask, never to join
+        var cross = !w && ar(n) !== ar(m) && (qty || sum) && p < 0.7, differ = otherSpec(n, m) || clashing(features(n), features(m));
+        var both = qty && features(n).words.filter(function (x, i, l) { return l.indexOf(x) === i && features(m).words.indexOf(x) >= 0; }).length > 1; // «مكتب خشب» and «طاولة مكتب خشبية»
+        var other = !w && (size || cross && differ || (qty || sum) && p < 0.9 && shape(n) && shape(n) === shape(m) || both && p < 0.7 || p < 1.4 && (qty || sum) && maybeSame(n, m, true));
+        if (!w && !other && !cross) return;
+        var k = (w ? 0 : other ? 0.6 : 1) + (cross && differ && !size ? 0.5 : 0) + (qty || sum ? 0 : 0.5) + Math.min(p, 2) / 4; if (!best || k < best.k) best = { k: k, line: z, offer: q, other: other, even: qty || sum };
+      });
+    });
+    return best;
+  }
+  /** Two items that stand alone, each with another supplier, and may be one item under two names: the main word of each is in the other. */
+  function maybeSame(a, b, anySpec) {
+    if (!anySpec && otherSpec(a, b)) return false;
+    var A = features(a).words, B = features(b).words, main = function (n, w) { return /[\u0600-\u06ff]/.test(n) ? [w[0]] : [w[0], w[w.length - 1]]; };
+    return A.length > 0 && B.length > 0 && (anySpec || !clashing({ words: A }, { words: B })) && main(a, A).some(function (w) { return B.indexOf(w) >= 0; }) && main(b, B).some(function (w) { return A.indexOf(w) >= 0; });
+  }
   /** User split: every supplier in group gi gets its own line. */
-  function split(groups, gi) {
+  function split(groups, gi, all) {
     var gs = cloneGroups(groups), g = gs[gi]; if (!g) return gs;
     var ks = Object.keys(g.members);
-    ks.slice(1).forEach(function (k) { var ng = { members: {}, conf: {}, manual: true }; ng.members[k] = g.members[k]; ng.conf[k] = 1; delete g.members[k]; delete g.conf[k]; gs.push(ng); });
+    var from = all ? null : { s: +ks[0], i: g.members[ks[0]] };
+    ks.slice(1).forEach(function (k) { var ng = { members: {}, conf: {}, manual: true, ask: from }; ng.members[k] = g.members[k]; ng.conf[k] = 1; delete g.members[k]; delete g.conf[k]; gs.push(ng); });
     g.manual = true;
     return tidy(gs);
   }
@@ -682,9 +772,30 @@
       opts: {vat:0.15, overhead: extra cost per added supplier, weights:{price,delivery,payment,warranty}, cheapBelow:0.6, highAbove:1.25} */
   /** Labels put on one card that are not one thing: each states something the other does not («nitrile» and «latex», «fixed» and «electric»).
    *  Gives the kinds, each a list of positions, or null when one label only says less than another. */
-  function variants(names) {
-    var of = names.map(function (n, i) { return i; }), root = function (i) { while (of[i] !== i) i = of[i]; return i; }, i, j;
-    for (i = 0; i < names.length; i++) for (j = i + 1; j < names.length; j++) { var u = unlike([names[i], names[j]], true); if (!(u[0].length && u[1].length) && !clashing(features(names[i]), features(names[j]))) of[root(j)] = root(i); }
+  /** The same quantity of a bigger one, at a price that does not grow with it: a 60-litre vacuum and an 80-litre one are two machines, not 1 and 1.33. */
+  function otherSize(a, b) {
+    if (!a.cont || !b.cont || !a.cont.explicit || !b.cont.explicit || Math.abs(a.item.qty - b.item.qty) > 1e-9) return false;
+    return ['kg', 'l', 'm'].some(function (d) { var x = a.cont.c[d], y = b.cont.c[d]; if (!x || !y) return false; var c = Math.log(x / y); if (Math.abs(c) > 1.1) return false; var p = Math.log(a.priceEx / b.priceEx); return Math.abs(c) > 0.1 && (c * p <= 0 || Math.abs(p) < 0.4 * Math.abs(c)); });
+  }
+  function kinds(offers) { return variants(offers.map(function (o) { return o.item.name; }), function (i, j) { return otherSize(offers[i], offers[j]); }); }
+  /** An Arabic name and an English one that share a word by its sound: «سكري» and «Sukkari», «سوني» and «Sony». */
+  var SND = { 'ب': 'b', 'ت': 't', 'ث': 'th', 'ج': 'g', 'ح': 'h', 'خ': 'kh', 'د': 'd', 'ذ': 'd', 'ر': 'r', 'ز': 'z', 'س': 's', 'ش': 'sh', 'ص': 's', 'ض': 'd', 'ط': 't', 'ظ': 'z', 'غ': 'g', 'ف': 'f', 'ق': 'k', 'ك': 'k', 'ل': 'l', 'م': 'm', 'ن': 'n', 'ه': 'h', 'پ': 'b', 'چ': 'sh', 'ڤ': 'f', 'گ': 'g' };
+  function bones(w) {
+    var o = /[\u0600-\u06ff]/.test(w) ? w.replace(/^ال(?=.{3})/, '').split('').map(function (c) { return SND[c] || ''; }).join('') : w.toLowerCase().replace(/ph/g, 'f').replace(/ck/g, 'k').replace(/j/g, 'g').replace(/[cq]/g, 'k').replace(/p/g, 'b').replace(/v/g, 'f').replace(/x/g, 'ks').replace(/[aeiouwy]/g, '');
+    return o.replace(/(.)\1+/g, '$1');
+  }
+  function soundsLike(a, b) {
+    var W = function (n) { return String(n).split(/[^\p{L}]+/u).map(bones).filter(function (x) { return x.length >= 3; }); }, A = W(a), B = W(b);
+    return A.some(function (x) { return B.indexOf(x) >= 0; });
+  }
+  function variants(names, apart) {
+    var of, root = function (i) { while (of[i] !== i) i = of[i]; return i; }, i, j, ar = names.map(function (n) { return /[\u0600-\u06ff]/.test(n); }), off = [];
+    var differ = function (i, j) { var u = unlike([names[i], names[j]], true); return u[0].length && u[1].length || clashing(features(names[i]), features(names[j])) || otherSpec(names[i], names[j]) || apart && apart(i, j); };
+    var link = function (ok) { of = names.map(function (n, i) { return i; }); for (i = 0; i < names.length; i++) for (j = i + 1; j < names.length; j++) if (off.indexOf(i + '-' + j) < 0 && ok(i, j)) of[root(j)] = root(i); };
+    for (i = 0; i < names.length; i++) for (j = i + 1; j < names.length; j++) if (differ(i, j)) off.push(i + '-' + j);
+    link(function () { return true; });
+    // two Arabic names told apart are not one because an English name shows no difference from either: that one goes with the name it sounds like
+    if (off.some(function (p) { p = p.split('-'); return root(+p[0]) === root(+p[1]); })) link(function (i, j) { return ar[i] === ar[j] || soundsLike(names[i], names[j]); });
     var by = {}; names.forEach(function (n, k) { var r = root(k); (by[r] = by[r] || []).push(k); });
     var l = Object.keys(by).map(Number).sort(function (a, b) { return a - b; }).map(function (k) { return by[k]; }); return l.length > 1 ? l : null;
   }
@@ -756,6 +867,17 @@
         o.perRef = o.priceEx / best.f; o.qtyRef = o.item.qty * best.f;
         o.status = Math.abs(best.f - 1) < 1e-9 ? 'assumed' : 'assumedPack'; o.packF = best.f;
       });
+      // two offers that come to about the same money, one at 15 × 62 and the other at 180 × 5.25: one sells by the case and the other by the bottle, whatever
+      // the names say. The case is taken as 12 bottles, and the card shows it to the buyer to confirm (31 Dec 2026)
+      if (!g.fac && offers.length > 1) {
+        var fair = offers.filter(function (o) { return o.status === 'same' || o.status === 'converted'; }), near = function (a, b) { return Math.abs(Math.log(a.qtyRef / b.qtyRef)) < 0.7 && Math.abs(Math.log(a.perRef / b.perRef)) < 0.9; };
+        var base = null, most = 0; fair.forEach(function (a) { var n = fair.filter(function (b) { return near(a, b); }).length + (a === ref ? 0.5 : 0); if (n > most) { most = n; base = a; } });
+        if (base) fair.forEach(function (o) {
+          var K = base.qtyRef / o.qtyRef, R = o.perRef / base.perRef; if (o === base || !(K >= 2.9 || K <= 0.345) || !(Math.abs(Math.log(R / K)) < 0.5)) return;
+          var whole = K > 1 ? Math.abs(K - Math.round(K)) < 0.02 * K : Math.abs(1 / K - Math.round(1 / K)) < 0.02 / K;
+          o.hint = whole ? (K > 1 ? Math.round(K) : 1 / Math.round(1 / K)) * o.priceEx / o.perRef : null; o.perRef /= K; o.qtyRef *= K; o.status = 'assumedPack'; o.packF = K;
+        });
+      }
       var refQty = Math.max.apply(null, offers.filter(function (o) { return o.status !== 'unclear'; }).map(function (o) { return o.qtyRef; }).concat([0]));
       var qtyDiff = offers.some(function (o) { return o.status !== 'unclear' && refQty && Math.abs(o.qtyRef - refQty) / refQty > 0.05; });
       offers.forEach(function (o) { o.cost = o.perRef * refQty; });
@@ -778,7 +900,7 @@
       });
       var label = (ref && ref.item.name) || (offers[0] && offers[0].item.name) || '';
       var alts = Object.keys(g.alt || {}).map(Number).map(function (s) { var it = suppliers[s].items[g.alt[s]], inc = !!(suppliers[s].meta && suppliers[s].meta.vatIncluded); return it ? { s: s, item: it, priceEx: inc ? it.price / (1 + vat) : it.price } : null; }).filter(Boolean);
-      return { gi: gi, alts: alts, label: label, refUnit: ref ? (ref.item.unit || '') : '', refName: ref ? ref.item.name : '', refQty: refQty, qtyDiff: qtyDiff, dim: dim, offers: offers, bySup: offerMap(offers, S), min: min, max: max, median: med, cheapest: cheapest ? cheapest.s : null, conf: g.conf.min === undefined ? 1 : g.conf.min, manual: !!g.manual };
+      return { gi: gi, alts: alts, label: label, refUnit: ref ? (ref.item.unit || '') : '', refName: ref ? ref.item.name : '', refQty: refQty, qtyDiff: qtyDiff, dim: dim, offers: offers, bySup: offerMap(offers, S), min: min, max: max, median: med, cheapest: cheapest ? cheapest.s : null, conf: g.conf.min === undefined ? 1 : g.conf.min, manual: !!g.manual, ok: !!g.ok };
     });
     function offerMap(offers, n) { var m = []; for (var i = 0; i < n; i++) m.push(null); offers.forEach(function (o) { m[o.s] = o; }); return m; }
     var priced = lines.filter(function (l) { return l.offers.some(function (o) { return o.status !== 'unclear'; }); });
@@ -913,6 +1035,7 @@
       aSplitNo: 'اشترِ من مورد واحد، وضع جهدك في التفاوض معه.',
       tNeg: function (n) { return 'فاوض «' + n + '» على هذه البنود'; },
       bNeg: function (items, tot) { return items + '. لو طابق أفضل سعر لديك توفر ' + tot + ' قبل الضريبة.'; },
+      tQty: function (n) { return '«' + n + '» سعّر كمية أقل مما تحتاج'; }, bQty: function (l, has, want) { return l + ': ' + has + ' بدل ' + want; }, aQty: 'حسبت سعره على كميتك كاملة. اسأله هل يوفرها بالسعر نفسه.',
       aNeg: 'انسخ نقاط التفاوض الجاهزة من تبويب «التفاوض».',
       tMiss: function (n, k) { return '«' + n + '» لم يسعّر ' + TX.ar.linesAcc(k); },
       bMiss: function (list) { return 'الناقص: ' + list + '. عرضه يبدو أرخص لأنه أقصر.'; },
@@ -971,6 +1094,7 @@
       aSplitNo: 'Buy from one supplier and put the effort into negotiating.',
       tNeg: function (n) { return 'Negotiate these lines with ' + n; },
       bNeg: function (items, tot) { return items + '. Matching your best offer saves ' + tot + ' before VAT.'; },
+      tQty: function (n) { return n + ' quoted fewer than you need'; }, bQty: function (l, has, want) { return l + ': ' + has + ' instead of ' + want; }, aQty: 'I priced it at your full quantity. Ask whether they can supply it at the same price.',
       aNeg: 'Copy the ready talking points from the Negotiate tab.',
       tMiss: function (n, k) { return n + ' did not price ' + enN(k, 'line', 'lines'); },
       bMiss: function (list) { return 'Missing: ' + list + '. The quote looks cheaper because it is shorter.'; },
@@ -1029,6 +1153,7 @@
       aSplitNo: 'ایک ہی سپلائر سے خریدیں اور اپنی محنت اس سے قیمت کم کروانے پر لگائیں۔',
       tNeg: function (n) { return '"' + n + '" سے ان آئٹمز پر بات کریں'; },
       bNeg: function (items, tot) { return items + '۔ اگر وہ آپ کی بہترین آفر کے برابر آ جائے تو ' + tot + ' (VAT سے پہلے) بچیں گے۔'; },
+      tQty: function (n) { return '"' + n + '" نے ضرورت سے کم مقدار کی قیمت دی'; }, bQty: function (l, has, want) { return l + ': ' + want + ' کی جگہ ' + has; }, aQty: 'میں نے آپ کی پوری مقدار پر حساب کیا۔ پوچھیں کہ کیا وہ اسی قیمت پر دے سکتے ہیں۔',
       aNeg: '"مول تول" والے ٹیب سے تیار نکات کاپی کریں۔',
       tMiss: function (n, k) { return '"' + n + '" نے ' + k + ' ' + (k === 1 ? 'آئٹم' : 'آئٹمز') + ' کی قیمت نہیں دی'; },
       bMiss: function (list) { return 'رہ جانے والے: ' + list + '۔ کوٹیشن صرف اس لیے سستی لگتی ہے کہ چھوٹی ہے۔'; },
@@ -1077,7 +1202,8 @@
   function short(s, n) { s = String(s || ''); n = n || 34; return s.length > n ? s.slice(0, n - 1).trim() + '…' : s; }
   function listJoin(arr, L) { if (arr.length <= 1) return arr.join(''); return arr.slice(0, -1).join(L.sep) + L.and + arr[arr.length - 1]; }
   /** «بعد خصم 932.50 (5%)، مع توصيل 450»: what stands between a quote's items and its total, before VAT; '' when nothing does. */
-  function extrasNote(x, lang) {
+  function extrasNote(x, lang, inc) {
+    if (inc) x = Object.assign({}, x, { discEx: (x.discEx || 0) * (1 + VAT), shipEx: (x.shipEx || 0) * (1 + VAT) });
     lang = langOf(lang); var L = TX[lang], m = function (n) { return money(n, lang, Math.round(n * 100) % 100 ? 2 : 0); }, b = [];
     if (x.discEx > 0) b.push(L.xDisc(m(x.discEx), x.discPct ? pctW(x.discPct) : ''));
     if (x.shipEx > 0) b.push(L.xShip(m(x.shipEx))); else if (x.shipKnown && x.covered) b.push(L.xFree);
@@ -1111,7 +1237,9 @@
       var risk = 0;
       p.pick.forEach(function (k) { if (k.s === null) return; var o = res.lines[k.gi].bySup[k.s]; if (o && o.flags.indexOf('cheap') >= 0) { var alt = res.lines[k.gi].offers.filter(function (x) { return x !== o && x.status !== 'unclear'; }).map(function (x) { return x.cost; }); if (alt.length) risk += Math.min.apply(null, alt) - o.cost; } });
       slots.split = { tone: 'good', title: L.tSplit(p.used.length), body: L.bSplit(m(p.savingInc), pct(p.savingPct), nameOf(baseS), p.overheadTotal > 0 ? m(p.overheadTotal) : '', risk > 0.5 ? m(Math.min(risk, p.saving)) : '') + ' ' + L.splitTot(m(p.totalInc)),
-        action: p.used.indexOf(baseS) >= 0 ? L.aSplit(nameOf(to), movedTo.length, labels.join(L.sep) + (movedTo.length > 3 ? '…' : ''), baseS !== to ? nameOf(baseS) : '')
+        action: p.used.indexOf(baseS) >= 0 && p.used.length > 2 // every supplier of the split and what to take from each, the base last
+          ? p.used.filter(function (x) { return x !== baseS; }).concat([baseS]).map(function (x) { var mine = p.pick.filter(function (k) { return k.s === x; }); return L.fromSup(nameOf(x), mine.slice(0, 4).map(function (k) { return short(res.lines[k.gi].label, 26); }).join(L.sep) + (mine.length > 4 ? '…' : '')); }).join(' ')
+          : p.used.indexOf(baseS) >= 0 ? L.aSplit(nameOf(to), movedTo.length, labels.join(L.sep) + (movedTo.length > 3 ? '…' : ''), baseS !== to ? nameOf(baseS) : '')
           : p.used.map(function (u) { var k = p.pick.filter(function (x) { return x.s === u; }); return L.fromSup(nameOf(u), k.slice(0, 5).map(function (x) { return short(res.lines[x.gi].label, 26); }).join(L.sep) + (k.length > 5 ? '…' : '')); }).join(' ') }; // the single supplier has no part in the split: say who gives what
     } else if (p && p.used.length > 1 && single && single.complete && p.savingInc >= 1) {
       slots.splitNo = { tone: 'info', title: L.tSplitNo, body: L.bSplitSmall(listJoin(p.used.map(qn), L), m(p.savingInc), pct(p.savingPct)), action: L.aSplitNo };
@@ -1190,11 +1318,15 @@
       var why = ['delivery', 'payment', 'warranty'].filter(function (k) { return top.parts[k] >= 0.99 && (res.weights[k] || 0) > 0; }).map(function (k) { return k === 'delivery' ? L.why.delivery(fmtN(top.deliveryDays, 0)) : k === 'payment' ? L.why.payment(fmtN(top.paymentDays, 0)) : L.why.warranty(fmtN(top.warrantyMonths, 0)); });
       if (why.length) slots.score = { tone: 'info', title: L.tScore(top.name, top.score), body: L.bScore(listJoin(why, L)), action: L.aScore };
     }
-    var low = res.lines.filter(function (l) { return !l.manual && l.offers.length > 1 && l.conf < 0.62; });
+    // a quote for 8 where the others are for 10: the supplier who comes first is the one with most such lines (31 Dec 2026)
+    var few = {}; res.lines.forEach(function (l) { l.offers.forEach(function (o) { if (o.status === 'unclear' || !(l.refQty > 0) || o.qtyRef >= l.refQty * 0.95) return; var k = l.refQty / o.qtyRef * o.item.qty; if (Math.abs(k - Math.round(k)) > 0.011) return; (few[o.s] = few[o.s] || []).push(L.bQty(short(l.label, 28), fmtN(o.item.qty, 0), fmtN(Math.round(k), 0))); }); });
+    var fk = Object.keys(few).sort(function (a, b) { return few[b].length - few[a].length; })[0];
+    if (fk !== undefined) slots.qty = { tone: 'warn', title: L.tQty(nameOf(+fk)), body: few[fk].slice(0, 3).join(L.sep) + (few[fk].length > 3 ? '…' : '') + (lang === 'ur' ? '۔' : '.'), action: L.aQty };
+    var low = res.lines.filter(function (l) { return !l.manual && !l.ok && l.offers.length > 1 && l.conf < 0.62; });
     if (low.length) slots.conf = { tone: 'warn', title: L.tConf(low.length), body: L.bConf(low.slice(0, 3).map(function (l) { return l.offers.map(function (o) { return short(o.item.name, 20); }).join(' = '); }).join(L.sep)), action: L.aConf };
     // most useful first: the decision, what to negotiate, then risks, then the nice-to-know
     if (slots.close && slots.score) delete slots.score;
-    var order = ['single', 'split', 'spec', 'alt', slots.extra && slots.extra.strong ? 'extra' : '', 'close', 'neg', 'extra', slots.vat && slots.vat.strong ? 'vat' : '', 'miss', 'cheap', 'unit', 'conf', 'splitNo', 'high', 'vat', 'score', 'conv'];
+    var order = ['single', 'split', 'spec', 'alt', slots.extra && slots.extra.strong ? 'extra' : '', 'close', 'neg', 'extra', slots.vat && slots.vat.strong ? 'vat' : '', 'miss', 'qty', 'cheap', 'unit', 'conf', 'splitNo', 'high', 'vat', 'score', 'conv'];
     var out = [], seen = {};
     order.forEach(function (k) { if (k && slots[k] && !seen[k]) { seen[k] = 1; out.push(slots[k]); } });
     var dd = function (t) { return t ? String(t).replace(/\.\./g, '.').replace(/\.\s*\./g, '.') : t; };
@@ -1202,7 +1334,8 @@
   }
   function convText(u, lang) {
     var o = u.o, l = u.l, it = o.item;
-    var w = { ar: 'وحدة', en: 'unit', ur: 'یونٹ' }[lang] || 'وحدة', from = it.unit || w, to = l.refUnit || w;
+    var w = { ar: 'وحدة', en: 'unit', ur: 'یونٹ' }[lang] || 'وحدة', from = it.unit || w, to = l.refUnit || w, f = o.perRef > 0 ? o.priceEx / o.perRef : 0;
+    if (f > 0 && Math.abs(f - 1) > 1e-6) { from = '1 ' + from; to = String(+f.toFixed(3)) + ' ' + to; if (lang !== 'en') return (lang === 'ur' ? '"' : '«') + short(it.name, 22) + (lang === 'ur' ? '" (' : '» (') + from + ' = ' + to + ')'; return '"' + short(it.name, 22) + '" (' + from + ' = ' + to + ')'; }
     return lang === 'en' ? '"' + short(it.name, 22) + '" (' + from + ' → ' + to + ')' : lang === 'ur' ? '"' + short(it.name, 22) + '" (' + from + ' ← ' + to + ')' : '«' + short(it.name, 22) + '» (' + from + ' ← ' + to + ')';
   }
   /** Plain-text talking points the buyer can send to supplier s. */
@@ -1232,10 +1365,10 @@
     lang = langOf(lang); var r = insights(res, lang), m = function (n) { return money(n, lang); }, out = [];
     out.push(r.summary);
     res.sup.forEach(function (x) {
-      var xn = extrasNote(x, lang); xn = xn ? ' (' + xn + ')' : '';
-      out.push(lang === 'en' ? '• ' + x.name + ': ' + m(x.totalEx) + ' before VAT' + xn + ', ' + x.covered + '/' + x.lines + ' lines, score ' + x.score
-        : lang === 'ur' ? '• ' + x.name + ': ' + m(x.totalEx) + ' VAT سے پہلے' + xn + '، ' + x.lines + ' میں سے ' + x.covered + ' آئٹمز، اسکور ' + x.score
-          : '• ' + x.name + ': ' + m(x.totalEx) + ' قبل الضريبة' + xn + '، ' + x.covered + ' من ' + x.lines + ' بنود، التقييم ' + x.score);
+      var xn = extrasNote(x, lang, true); xn = xn ? ' (' + xn + ')' : '';
+      out.push(lang === 'en' ? '• ' + x.name + ': ' + m(x.totalInc) + ' incl. VAT' + xn + ', ' + m(x.totalEx) + ' before VAT' + ', ' + x.covered + '/' + x.lines + ' lines, score ' + x.score
+        : lang === 'ur' ? '• ' + x.name + ': ' + m(x.totalInc) + ' VAT سمیت' + xn + '، ' + m(x.totalEx) + ' VAT سے پہلے' + '، ' + x.lines + ' میں سے ' + x.covered + ' آئٹمز، اسکور ' + x.score
+          : '• ' + x.name + ': ' + m(x.totalInc) + ' شامل الضريبة' + xn + '، ' + m(x.totalEx) + ' قبلها' + '، ' + x.covered + ' من ' + x.lines + ' بنود، التقييم ' + x.score);
     });
     r.insights.forEach(function (i) { out.push('— ' + i.title + ': ' + (i.body || '') + (i.action ? ' ' + i.action : '')); });
     return out;
@@ -1607,6 +1740,14 @@
     if (res.needStyle) { res.settled = false; res.asks = res.lines.filter(function (l) { return l.kind === 'cand' && !l.settled && (res.priceless || []).indexOf(l.i) < 0; }).map(function (l) { return l.i; }); res.left = []; }
     return res;
   }
+  /** «دريل شحن 18 فولت», «بطاقات خصم», «Net bag»: goods whose name holds a word of charges. The row has to prove itself (quantity × price = total), and its
+   *  name may not start as a charge or a sum does; a discount or a net total never comes in twos. */
+  var CHARGE_1 = /^(?:رسوم|رسم|اجور|اجره|تكلفه|تكاليف|مصاريف|مصروفات|قيمه|مبلغ|سعر|بدل|خدمه|خدمات|شامل|غير|مع|بدون|fees?|charges?|costs?|less|plus|add|incl|including|excl|after|before|بعد|قبل|فیس|چارجز)(?=\s|$)/;
+  function goodsRow(w, n) {
+    if (n.length < 3 || !(n[0] > 0 && n[1] > 0) || Math.abs(n[0] * n[1] - n[2]) > Math.max(0.011, 0.0051 * n[0])) return false;
+    if (/(^|\s)(الاجمالي|اجمالي|المجموع|مجموع|الصافي|صافي|total|subtotal|grand|ضريبه|الضريبه|vat|tax|کل|ٹوٹل|ٹیکس)(?=\s|$)/.test(w) || CHARGE_1.test(w) || !/\s/.test(w)) return false;
+    var lead = w.split(' ')[0]; return NOT_ITEM.test(lead) ? /^(net|discount|خصم|sub)$/.test(lead) && n[0] >= 2 && n[1] !== 1 : true;
+  }
   function proveCore(raws, opts, style, by) {
     QSTYLE = style;
     var out = [], head = null, order = { known: false, by: null, qtyFirst: null }, ev = { qf: 0, pf: 0 }, amounts = [], cellRaws = { money: [], qty: [] };
@@ -1628,7 +1769,7 @@
         var cut = head ? Math.min(head.q, head.p, head.u >= 0 ? head.u : 99) : nums.length >= 3 ? nums[nums.length - 3].k : firstNum;
         var name = cs.slice(0, cut).filter(function (c) { return /\p{L}/u.test(c); }).join(' ').replace(/\s+/g, ' ').trim();
         line.name = name;
-        if (NOT_ITEM.test(DK.norm(name)) || TOTAL_RE.test(DK.norm(name))) { line.kind = 'meta'; if (nums.length) cellRaws.money.push(nums[nums.length - 1].v.raw); if (nums.length) amounts.push({ i: i, words: DK.norm(name), n: nums[nums.length - 1].v.n }); return; }
+        if ((NOT_ITEM.test(DK.norm(name)) || TOTAL_RE.test(DK.norm(name))) && !goodsRow(DK.norm(name), nums.slice(-3).map(function (z) { return z.v.n; }))) { line.kind = 'meta'; if (nums.length) cellRaws.money.push(nums[nums.length - 1].v.raw); if (nums.length) amounts.push({ i: i, words: DK.norm(name), n: nums[nums.length - 1].v.n }); return; }
         if (!name || nums.length < 2) { line.kind = name ? 'cand' : 'text'; return; }
         var q, p, t, how = null;
         if (head && head.t >= 0) {
@@ -1693,6 +1834,8 @@
     amounts.forEach(function (a) {
       if (/ضريبه|vat|tax|ٹیکس/.test(a.words) && !/اجمالي|مجموع|total|شامل|بعد|incl|کل/.test(a.words)) return; // the VAT amount alone
       if (/خصم|discount|تخفيض|رعایت|توصيل|delivery|shipping|نقل|شحن|کرایہ|ڈیلیوری/.test(a.words)) return;
+      // «35.300» under rows that add to 35,300: the rows prove that the dot parts thousands (31 Dec 2026)
+      if (sum > 0 && /(^|[^\d.,])\d{1,3}\.\d{3}(?![\d.,])/.test(DK.latinDigits(String((out.find(function (l) { return l.i === a.i; }) || {}).raw || ''))) && [1, 1 + VAT].some(function (k) { return Math.abs(sum * k - a.n * 1000) <= tol + 0.01; })) a.n = Math.round(a.n * 1000);
       // delivery and discount lines printed above the total count toward it (never as items)
       var adj = 0; amounts.forEach(function (x) { if (x.i >= a.i) return; if (/توصيل|delivery|shipping|نقل|شحن|کرایہ|ڈیلیوری/.test(x.words)) adj += x.n; else if (/خصم|discount|تخفيض|رعایت/.test(x.words)) adj -= Math.abs(x.n); });
       targets.push({ n: a.n, adj: adj, inc: /شامل|بعد|incl|with vat|سمیت/.test(a.words) });
@@ -1721,7 +1864,7 @@
     return sm.suppliers.map(function (sp) { var text = sp.text[L].join('\n'), q = parseQuote(text); return { name: sp.name[L], mode: sp.mode, text: text, items: q.items, meta: Object.assign({ vatIncluded: false }, q.meta), skipped: q.skipped }; });
   }
 
-  return { VAT: VAT, proveQuote: proveQuote, extrasOf: extrasOf, discAmount: discAmount, clearMatch: clearMatch, unlike: unlike, variants: variants, prefer: prefer, unprefer: unprefer, worthSplit: worthSplit, arDays: arDays, arMonths: arMonths, extrasNote: extrasNote, reachesTotal: reachesTotal, numCell: numCell, tokens: tokens, features: features, matchScore: matchScore, contents: contents, parseLine: parseLine, labelLine: labelLine, figures: figures, printedTotal: printedTotal, parseText: parseText, parseRows: parseRows, parseQuote: parseQuote,
+  return { VAT: VAT, proveQuote: proveQuote, extrasOf: extrasOf, discAmount: discAmount, clearMatch: clearMatch, otherSpec: otherSpec, unlike: unlike, variants: variants, kinds: kinds, otherSize: otherSize, twinFor: twinFor, prefer: prefer, park: park, takeOver: takeOver, maybeSame: maybeSame, unprefer: unprefer, worthSplit: worthSplit, arDays: arDays, arMonths: arMonths, extrasNote: extrasNote, reachesTotal: reachesTotal, numCell: numCell, tokens: tokens, features: features, matchScore: matchScore, contents: contents, parseLine: parseLine, labelLine: labelLine, figures: figures, printedTotal: printedTotal, parseText: parseText, parseRows: parseRows, parseQuote: parseQuote,
     align: align, relink: relink, split: split, compare: compare, negotiation: negotiation, negotiationText: negotiationText, insights: insights, memo: memo, money: money, median: median,
     SAMPLES: SAMPLES, sample: sample };
 });
