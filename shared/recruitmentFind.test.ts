@@ -25,6 +25,20 @@ describe("cv dates", () => {
 });
 
 describe("years in a kind of work", () => {
+  it("a table with a column for each end, a town between the employer and the dates, and dates written other ways", () => {
+    expect(F.look(cv("الخبرات", "المسمى الوظيفي\tالشركة\tمن\tإلى", "مندوب مبيعات\tشركة أ\t2018\t2020", "مشرف مبيعات\tشركة ب\t2020\t2024"), sales).months).toEqual([52, 84]);
+    const town = F.look(cv("Work History", "Sales Manager", "ABC Trading", "Riyadh, KSA", "Jan 2020 to Present", "• Led a team"), sales); expect([town.state, town.months, town.lines]).toEqual(["found", [84, 84], [1, 2, 3, 4]]);
+    const y = (a: string, b: string) => [`${a}-1 ${a}-12 ${b}-1 ${b}-12`]; for (const t of ["عام 2018 إلى عام 2020", "2018 ← 2020", "Q1 2018 - Q3 2020", "2018-20"]) expect(span(t), t).toEqual(y("2018", "2020"));
+    expect(span("03-2019 / 05-2021")).toEqual(["2019-3 2019-3 2021-5 2021-5"]); expect(span("من 01-02-2018 الى 30-06-2020")).toEqual(["2018-2 2018-2 2020-6 2020-6"]); expect(span("2018 – الوقت الحالي")).toEqual(["2018-1 2018-12 2026-12 2026-12"]); expect(span("2019-05 to 2020-06")).toEqual(["2019-5 2019-5 2020-6 2020-6"]);
+  });
+  it("volunteering and helping someone who does the work are asked about, never added", () => {
+    for (const t of ["Assistant to the Sales Manager, ABC\tJan 2018 - Dec 2023", "متطوع مبيعات خيرية، جمعية البر\tيناير 2015 - ديسمبر 2020", "Pre-Sales Engineer, ABC\tJan 2020 - Dec 2023"]) { const o = F.look(cv("الخبرات", t), sales); expect([o.state, o.why, o.months], t).toEqual(["unclear", "helps", [0, 0]]); expect(F.look(cv("الخبرات", t), sales, { jobs: { 0: true } }).state, t).not.toBe("unclear"); }
+  });
+  it("a thing not finished, not valid any more or marked low is never taken as held", () => {
+    const say = (w: string, l: string) => { const o = F.look(cv("سالم أحمد العتيبي", "المهارات", l), has("word", w)); return [o.state, o.why || ""]; };
+    expect([["PMP", "PMP expected June 2027"], ["PMP", "PMP (expired 2022)"], ["CMA", "CMA part 1 passed"], ["Excel", "Excel: 2/5"], ["Excel", "Excel ★★☆☆☆"], ["بكالوريوس", "طالب بكالوريوس سنة ثالثة"], ["بكالوريوس", "بكالوريوس محاسبة (لم يكتمل)"]].map(([w, l]) => say(w, l))).toEqual([["unclear", "hope"], ["unclear", "not"], ["unclear", "hope"], ["unclear", "weak"], ["unclear", "weak"], ["unclear", "hope"], ["unclear", "hope"]]);
+    expect([["Excel", "Excel: 4/5"], ["Excel", "Excel ★★★★☆"], ["PMP", "PMP® certified, 2021"], ["Excel", "Raised sales 30% with weekly Excel reports"]].map(([w, l]) => say(w, l)[0])).toEqual(["found", "found", "found", "found"]);
+  });
   it("adds only the jobs whose title says so, a shared month once", () => {
     const c = cv("الخبرة العملية", "مشرف مبيعات، شركة المثال\tيناير 2022 - ديسمبر 2024", "• متابعة الفريق", "مندوب مبيعات، مؤسسة العينة\tيناير 2021 - يونيو 2022", "أمين مستودع، شركة النموذج\tيناير 2015 - ديسمبر 2020"), o = F.look(c, sales);
     expect(o.months).toEqual([48, 48]); expect(o.state).toBe("found"); expect(o.lines).toEqual([1, 3]); expect(o.rows.map((r: any) => r.counts)).toEqual([true, true, false]);
