@@ -51,9 +51,9 @@ describe("the instant designed CV", () => {
     const { trip, sent, page } = await sheets(person);
     expect(trip.met.at(-1)).toBe("pay"); expect(sent.ar).toBeTruthy(); expect(sent.en).toBeTruthy();
     // few fields on a screen
-    const said = JSON.stringify(person) + JSON.stringify(person.twin);
+    const said = JSON.stringify(person) + JSON.stringify(person.twin) + (person.study.of ?? " 5 "); // 5 is what a GPA is out of unless the person says otherwise
     for (const lang of ["ar", "en"] as const) {
-      const k = lang === "en" ? 1 : 0, cv = sent[lang].cv, all = JSON.stringify([cv.name[k], cv.role[k], cv.summary[k], cv.jobs.map(j => [j.title[k], j.at[k], j.lines.map(l => l[k])]), cv.skills.map(s => s[k]), cv.figs.map(f => [f.n, f.t[k]])]);
+      const k = lang === "en" ? 1 : 0, cv = sent[lang].cv, all = JSON.stringify([cv.name[k], cv.role[k], cv.summary[k], cv.jobs.map(j => [j.title[k], j.at[k] || "—", j.lines.map(l => l[k])]), cv.skills.map(s => s[k]), cv.figs.map(f => [f.n, f.t[k]])]);
       expect(all).not.toMatch(/undefined|null|NaN|[{}]n|\{x|,""/); if (k) expect(all).not.toMatch(/[\u0621-\u064A]/);
       const digits = (s: string) => (s.replace(/[٠-٩]/g, c => String(c.charCodeAt(0) - 0x660)).replace(/(\d),(?=\d{3})/g, "$1").match(/\d+/g) ?? []); for (const n of digits(all)) expect(digits(said), `${person.id} ${lang}: ${n}`).toContain(n);
       for (const kind of ["pdf", "word"] as const) {
@@ -77,6 +77,14 @@ describe("the instant designed CV", () => {
     const page = await visit({ "storeCommerce.cvNowOpen": () => ({ open: false }) }); await walk(page.d, PEOPLE[1]);
     expect(await page.d.text(".soon")).toContain("يُفتح قريباً"); expect(page.$("#paynow, #getcode")).toBeNull(); expect(await page.d.text(".price b")).toBe("29");
     expect(saleOpen("CV_NOW")).toBe(false); expect(toolWorkPath("CV_NOW")).toBe("/cv-now?paid=1"); expect(PAGE_PRODUCTS.CV_NOW.file).toBe("cv-now/index.html");
+  }, 30_000);
+
+  it("counts the large figures as Arabic counts, keeps volunteering out of the training entry, and never asks to translate «Excel وWord»", async () => {
+    const M = (await visit()).w.CvNowMore; expect([3, 10, 11, 35, 99, 100, 103, 120, 300].map(n => M.noun(n, "زبائن|زبوناً|زبون"))).toEqual(["زبائن", "زبائن", "زبوناً", "زبوناً", "زبوناً", "زبون", "زبائن", "زبوناً", "زبون"]);
+    for (const [key, f] of Object.entries(M.FIG) as [string, any[]][]) if (f[0] === "n" && key !== "teacher.teach") { expect(f[1][0].split("|"), key).toHaveLength(3); expect(f[1][1], key).toBeTruthy(); expect(f[2], key).toBeTruthy(); }
+    const { sent, trip, page } = await sheets(PEOPLE[0]); expect(sent.ar.cv.jobs.map(j => j.title)).toEqual([["متدربة محاسبة", "Accounting Trainee"], ["عمل تطوعي", "Volunteer work"]]); expect(sent.ar.cv.jobs[0].lines.flat().join(" ")).not.toContain("التطوع");
+    expect(sent.ar.cv.figs.map(f => f.n)).toEqual(["4.6", "60"]); expect(sent.ar.cv.figs[1].t[0]).toBe("ساعة تطوعاً"); expect(page.state().jobs[0].ans["graduate.tools"].v.x).toEqual(["Excel وWord", "Excel and Word"]); expect(trip.met).toContain("twin");
+    const cashier = (await sheets(PEOPLE[1])).sent.ar.cv.figs.map(f => `${f.n} ${f.t[0]}`); expect(cashier).toEqual(["120 زبوناً في اليوم تقريباً", "110 عمليات بيع في اليوم تقريباً", "300 صنف في الجرد تقريباً"]);
   }, 30_000);
 
   it("gives one language alone when the other is skipped, and carries on from the free page's CV", async () => {

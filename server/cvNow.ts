@@ -61,6 +61,7 @@ export function visualRuns(line: string, rtl: boolean): Run[] {
   for (const [a, b] of bidi.getReorderSegments(line, levels)) order.splice(a, b - a + 1, ...order.slice(a, b + 1).reverse());
   const runs: Array<{ ix: number[]; f: "ar" | "la"; rtl: boolean }> = [];
   for (const i of order) {
+    if (line[i] === "\u200E") continue; // a direction mark: it has done its work above and has no shape
     const back = levels.levels[i] % 2 === 1, last = runs.at(-1);
     const f = ARABIC.test(line[i]) || (line[i] === " " && last?.f === "ar") ? "ar" as const : "la" as const;
     if (last && last.f === f && last.rtl === back) last.ix.push(i); else runs.push({ ix: [i], f, rtl: back });
@@ -73,7 +74,8 @@ export function visualRuns(line: string, rtl: boolean): Run[] {
 }
 
 // with a feature list, even an empty one, the font lays a run out whole; without it pdfkit takes it word by word from left to right and an Arabic phrase comes out reversed
-const WHOLE = { features: {} as unknown as PDFKit.Mixins.OpenTypeFeatures[] };
+// kerning stays off (and in the page's preview): a pair the font pushes apart («ري», «يو») is read by machines as two words
+const WHOLE = { features: { kern: false } as unknown as PDFKit.Mixins.OpenTypeFeatures[] };
 const NO_MARKS = /[\u064C-\u0652\u0670]/g; // a vowel mark is a shape of its own, and a machine that reads the PDF puts it in the wrong place; the Word file keeps what they wrote
 
 export async function cvNowPdf(input: CvNowSheet): Promise<Buffer> {
@@ -113,7 +115,7 @@ export function cvNowWord(input: CvNowSheet): Buffer {
   const load = cv.jobs.reduce((sum, job) => sum + 2 + job.lines.filter(some).length, 0) + cv.studies.length + cv.courses.length + Math.ceil(cv.summary[k].length / 95) * 1.2;
   const order = [...input.order]; for (const id of ["skills", "study", "courses", "tongues"] as const) if (!order.includes(id)) order.push(id);
   return Buffer.from(FreeCvWord.word({
-    lang: input.lang, color: input.color === "blue" ? "navy" : input.color, look: "classic", room: load < 13 ? 0 : load < 19 ? 1 : load < 26 ? 2 : 3, heads, order,
+    lang: input.lang, color: input.color === "blue" ? "navy" : input.color, look: "soft", room: load < 13 ? 0 : load < 19 ? 1 : load < 26 ? 2 : 3, heads, order,
     cv: { ...cv, jobs: cv.jobs.map(job => ({ ...job, from: job.from?.m ? job.from : null, to: job.now || !job.to?.m ? null : job.to })) },
   }));
 }

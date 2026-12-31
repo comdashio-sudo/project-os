@@ -12,7 +12,7 @@
     blue: { acc: '#1E4B8F', gold: '#C98A1B', lit: '#FFD37A', tint: '#EDF3FB' }, ink: { acc: '#2A2F38', gold: '#1F8A80', lit: '#7FE0D6', tint: '#F1F2F4' }
   };
   var DESIGNS = ['pillar', 'crown', 'calm'], INK = '#1F2937', SOFT = '#5B6676', DARK = '#111827';
-  var SCALES = [1.18, 1.12, 1.06, 1, .95, .9, .85, .8];
+  var SCALES = [1.32, 1.25, 1.18, 1.12, 1.06, 1, .95, .9, .85, .8];
   var one = function (s) { return String(s === undefined || s === null ? '' : s).replace(/\s+/g, ' ').trim(); };
 
   /** The CV in one language: pairs [ar, en] become plain text, and what is empty is left out. */
@@ -33,7 +33,7 @@
   /** o = {cv, lang: 'ar'|'en', design, color, heads: {summary, work, study, courses, skills, tongues, contact, figs: [ar, en]}, order: [...], measure(text, size, weight) → points}
       → {pages: [[step, …], …], scale}. A step: {k:'r', x, y, w, h, c, r} a filled area, or {k:'t', s, x, y, z, b, c, a} text with its baseline at y; a: 'l' | 'r' | 'c' says which side x is. */
   function layout(o) {
-    var best = null; for (var i = 0; i < SCALES.length; i++) { best = attempt(o, SCALES[i], 0); if (best.pages.length === 1) { if (best.free > 0 && best.gaps) { var air = Math.min(34, best.free * .85 / best.gaps), wide = air > 1 ? attempt(o, SCALES[i], air) : best; if (wide.pages.length === 1) best = wide; } return best; } }
+    var best = null; for (var i = 0; i < SCALES.length; i++) { best = attempt(o, SCALES[i], 0); if (best.pages.length === 1) { if (best.free > 0 && best.gaps) { for (var air = Math.min(34, best.free * .85 / best.gaps); air > 1; air *= .7) { var wide = attempt(o, SCALES[i], air); if (wide.pages.length === 1) { best = wide; break; } } } return best; } }
     return attempt(o, .92, 0); // longer than one page even at its smallest: two readable pages, not one page nobody can read
   }
   function attempt(o, z, air) {
@@ -41,7 +41,8 @@
     var base = 10.1 * z, lead = en ? 1.5 : 1.62, start = en ? 'l' : 'r';
     var on = function (n) { while (pages.length <= n) { var p = []; pages.push(p); ground(p, pages.length - 1); } return pages[n]; };
     var rect = function (p, x, y, w, h, col, r) { p.push({ k: 'r', x: en ? x : W - x - w, y: y, w: w, h: h, c: col, r: r || 0 }); }; // x is written as in an English page; an Arabic page is its mirror
-    var text = function (p, s, x, y, size, b, col, a) { p.push({ k: 't', s: s, x: en ? x : W - x, y: y, z: size, b: b, c: col, a: a || start }); };
+    // an Arabic line keeps «42%» written one way, the sign after the figure, as the large figures have it
+    var text = function (p, s, x, y, size, b, col, a) { p.push({ k: 't', s: en ? s : s.replace(/\d[\d.,]*%/g, '\u200E$&\u200E'), x: en ? x : W - x, y: y, z: size, b: b, c: col, a: a || start }); };
     var wrap = function (s, size, b, w) { var out = [], line = ''; s.split(' ').forEach(function (word) { var next = line ? line + ' ' + word : word; if (line && o.measure(next, size, b) > w) { out.push(line); line = word; } else line = next; }); if (line) out.push(line);
       // one unbroken word wider than its column (an e-mail address): cut where it still reads
       return out.reduce(function (all, l) { while (l.indexOf(' ') < 0 && l.length > 8 && o.measure(l, size, b) > w) { var n = l.length - 1; while (n > 4 && o.measure(l.slice(0, n), size, b) > w) n--; var at = Math.max(l.lastIndexOf('@', n), l.lastIndexOf('/', n), l.lastIndexOf('.', n)); if (at < n * .4) at = n; all.push(l.slice(0, at)); l = l.slice(at); } return all.concat(l); }, []); };
@@ -55,7 +56,7 @@
     function column(x, w, y, dark) {
       var col = { x: x, w: w, y: y, n: 0, first: true, gaps: 0 }, BOTTOM = H - 34, TOP = 44;
       col.need = function (h) { if (col.y + h > BOTTOM) { col.n++; col.y = TOP; on(col.n); return true; } return false; };
-      col.head = function (s, tail) { if (!col.first) { col.y += 15 * z + air; col.gaps++; } if (col.need((40 + (tail || 0)) * z)) col.y = TOP; col.first = false; var size = 12.6 * z, p = on(col.n); col.y += size; text(p, s, x, col.y, size, 600, dark ? C.lit : C.acc); col.y += 6.5 * z; rect(p, x, col.y, w, dark ? .5 : 1.1, dark ? C.lit : C.gold); col.y += 5 * z; };
+      col.head = function (s, tail) { if (!col.first) { col.y += 15 * z + air; col.gaps++; } if (col.need((40 + (tail || 0)) * z)) col.y = TOP; col.first = false; var size = 12.6 * z, p = on(col.n); while (size > 8 && o.measure(s, size, 600) > w) size -= .2; col.y += size; text(p, s, x, col.y, size, 600, dark ? C.lit : C.acc); col.y += 6.5 * z; rect(p, x, col.y, w, dark ? .5 : 1.1, dark ? C.lit : C.gold); col.y += 5 * z; };
       col.para = function (s, size, b, c2, x2, w2, l) { var h = size * (l || lead); wrap(s, size, b, w2 || w).forEach(function (line) { col.need(h); col.y += h; text(on(col.n), line, x + (x2 || 0), col.y - h * .28, size, b, c2); }); };
       col.dot = function (s, size, c2) { var h = size * lead; col.need(h); var p = on(col.n), y0 = col.y; col.para(s, size, 400, c2, 11 * z, w - 11 * z); if (col.y - y0 < h * 6) rect(on(col.n) === p ? p : on(col.n), x + 1, (col.y < y0 ? 44 : y0) + h * .5, 3 * z, 3 * z, dark ? C.lit : C.gold, 1.5 * z); };
       return col;
