@@ -7,6 +7,15 @@
 
 > لا تعني نتيجة بناء أخضر أو ظهور واجهة قبولًا نهائيًا. لا توجد حالة `COMPLETE` أو `GO` في هذا الملف؛ يلزم قبل أي حكم قبول نهائي جولات أدوار يدوية كاملة بحسابات حقيقية، بلا SQL مباشر أو لوحة تحكم قاعدة بيانات.
 
+## Instant Dashboard: earlier answers, returned orders and two years on two sheets (2026-12-31) — `WRITTEN`
+
+- Live 7.9 could count a row silently from an earlier month's answer although the other side was new. Now an answer is used again only on a row like the ones it was given for (name and other side); otherwise the row is asked about, with the reason. Whatever is counted from an earlier answer is named beside the total, with one tap that takes it out.
+- «مسترجع» in an order-status column was suggested as a subtraction, so an order whose sale is that very row came off twice. The tool now looks for the sale in another row (same order number, or same names and amount): found, it is subtracted; not found, it is left out; mixed, row by row. The question says why.
+- A marked sale whose refund already stands in a row of its own (1003 and 1003-R, R-1003, 1003/1, or the same names and amount later on) is suggested as counted, because that row takes it off. Leaving the sale out leaves its refund row out with it, for returned and for cancelled orders, so either answer gives the same total. The question names the refund's row. A word that holds both a returned sale and somebody else's refund is read row by row. The answer holds next month only while the case is the same.
+- Two sheets named for two years were both dated by the first one's year. Each sheet's own title or name gives its year. Sheets that are nothing but one month or one year each, with no month in two of them, are added up without a question.
+- New lines when the file supports them: what is still owed (paid and owed must agree with the amount on every row), and a full year against the one before. A month with few entries gets no month-end estimate.
+- Tests: `shared/instantDashboardOrdinaryFiles.test.ts`. Sale stays held.
+
 ## Store: a shorter order for six small fixed services (2026-12-31; services thread) — `WRITTEN`
 
 - `shared/quickOrder.ts`: the CV 49, deck 49, invoices 49, product pictures 39, ad video 79 and menu 99 show in the form what the buyer gets, when and how he pays; sending is his agreement, and the confirmation mail repeats the scope, price and time in writing with the next step. Larger and made-to-measure services keep the written agreement first. No account number on a page or in that mail; no policy text changed.
