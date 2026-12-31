@@ -4,6 +4,7 @@
    Inputs I = {price, product, orders, comm, pay, payFixed, ship, pack, ads, ret, retLoss, target, reg, preset, custom}
      price, product, ship, pack, ads, retLoss: SAR as the seller pays them (incl. VAT where charged)
      comm, pay, ret, target: percent numbers (15 = 15%); payFixed: SAR before VAT; orders: a month (an average may have a fraction)
+     gone: a returned product can't be sold again, so its cost is lost; commLost: the share (0 to 1) of the commission kept on a return;
      reg: VAT-registered; preset: the platform row of platforms.js (or null); custom: the seller typed the commission over the preset's.
    Rules (the page states each one):
    - % fees are charged on the price the customer pays, VAT 15% is added on top (reclaimed when registered);
@@ -30,10 +31,11 @@
   function model(I, P, st) {
     if (P === undefined || P === null) P = +I.price || 0;
     st = st || structureAt(I, P);
-    var comm = st.min ? { key: 'commission', kind: 'fixed', value: minFee(I) * (1 + V), vatable: true, refunded: true }
-      : { key: 'commission', kind: 'percent', value: st.rate, base: 'gross', vatable: true };
+    var kept = Math.min(Math.max(+I.commLost || 0, 0), 1); // the share of its commission the platform keeps on a returned order
+    var comm = st.min ? { key: 'commission', kind: 'fixed', value: minFee(I) * (1 + V), vatable: true, refunded: 1 - kept }
+      : { key: 'commission', kind: 'percent', value: st.rate, base: 'gross', vatable: true, keptOnReturn: kept };
     return {
-      price: P, vatRate: V, vatRegistered: !!I.reg, returnsRate: (+I.ret || 0) / 100, returnLoss: (+I.retLoss || 0) / (I.reg ? 1 + V : 1),
+      price: P, vatRate: V, vatRegistered: !!I.reg, returnsRate: (+I.ret || 0) / 100, returnLoss: ((+I.retLoss || 0) + (I.gone ? +I.product || 0 : 0)) / (I.reg ? 1 + V : 1),
       costs: [
         { key: 'product', kind: 'fixed', value: +I.product || 0, vatable: true, isProduct: true },
         { key: 'shipping', kind: 'fixed', value: +I.ship || 0, vatable: true },

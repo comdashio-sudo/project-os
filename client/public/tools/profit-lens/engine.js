@@ -20,9 +20,9 @@
   }
   function rate01(x) { return Math.min(Math.max(+x || 0, 0), 1); }
   // percent fees the gateway keeps on a returned order (keptOnReturn), as a share of the price
-  function keptPct(k) { var s = 0; k.lines.forEach(function (l) { if (l.kind === 'percent' && l.kept) s += -l.a; }); return s; }
+  function keptPct(k) { var s = 0; k.lines.forEach(function (l) { if (l.kind === 'percent' && l.kept) s += -l.a * l.kept; }); return s; }
   // fixed costs lost on a returned order (everything fixed except the product and refunded lines)
-  function lost(k) { var s = 0; k.lines.forEach(function (l) { if (l.kind === 'fixed' && !l.isProduct && !l.refunded) s += -l.b; }); return s; }
+  function lost(k) { var s = 0; k.lines.forEach(function (l) { if (l.kind === 'fixed' && !l.isProduct) s += -l.b * (1 - l.refunded); }); return s; }
 
   // Linear model: profit(P) = A*P + B, where P = gross selling price.
   function coefficients(o) {
@@ -39,7 +39,7 @@
         var unit = (c.vatable && reg) ? val / (1 + v) : val; // registered sellers reclaim input VAT
         b = -unit;
       }
-      lines.push({ key: c.key, a: a, b: b, kind: c.kind, isProduct: !!c.isProduct, refunded: !!c.refunded, kept: !!c.keptOnReturn });
+      lines.push({ key: c.key, a: a, b: b, kind: c.kind, isProduct: !!c.isProduct, refunded: Math.min(Math.max(+c.refunded || 0, 0), 1), kept: rate01(c.keptOnReturn) }); // true is all of it, 0.2 a fifth
       A += a; Bkeep += b;
     });
     return { A: A, Bkeep: Bkeep, lines: lines, netOfGross: netOfGross };
