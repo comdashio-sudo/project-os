@@ -24,18 +24,28 @@
   var OPEN = '(?:حتي الان|الي الان|لغايه الان|الي الوقت الحالي|حتي تاريخه|علي راس العمل|الان|حاليا|اليوم|to date|till now|until now|present|current|currently|today|now|ongoing)', DASH = ' ?(?:-|–|—|‑|~|to|until|till|حتي|الي) ?';
   var SPAN = new RegExp('(?:^|[^0-9a-z\\u0621-\\u064a])' + DAY + '(?:' + DASH + '(?:' + DAY + '|' + OPEN + ')|\\s+' + OPEN + ')', 'g'), SINCE = new RegExp('(?:منذ|من|since|from) ' + DAY + '(?! ?(?:-|–|—|to|until|till|حتي|الي))', 'g');
   var GLUED = new RegExp('([\\u0621-\\u064a])(' + MON.join('|').split('|').filter(function (n) { return n.length > 3 && /[\u0621-\u064a]/.test(n); }).join('|') + ')(?= ?(?:19|20)\\d\\d)', 'g'); // an employer's name that touches its date
+  var SHORT = new RegExp('(' + ANY + ')\\.? ?[\'’‘](\\d\\d)(?!\\d)', 'g'); // Sep '19
   function day(m, i) { // → {a: earliest month it can mean, b: latest}
     var y, k = null; if (m[i + 1]) { y = +m[i + 1]; k = monthOf(m[i]); } else if (m[i + 3]) { y = +m[i + 3]; k = +m[i + 2] - 1; } else if (m[i + 4]) { y = +m[i + 4]; k = +m[i + 5] - 1; } else if (m[i + 6]) y = +m[i + 6]; else return null;
     if (k !== null && (k < 0 || k > 11)) return null; return k === null ? { a: y * 12, b: y * 12 + 11, loose: true } : { a: y * 12 + k, b: y * 12 + k };
   }
+  /* Hijri years and months: a month there lies across two of ours, so both ends stay open. */
+  var HMON = ['محرم', 'صفر', 'ربيع الاول', 'ربيع الثاني|ربيع الاخر', 'جمادي الاولي|جمادي الاول', 'جمادي الثانيه|جمادي الاخره|جمادي الثاني', 'رجب', 'شعبان', 'رمضان', 'شوال', 'ذو القعده|ذي القعده', 'ذو الحجه|ذي الحجه'];
+  var HDAY = '(?:(?:\\d{1,2} )?(' + HMON.join('|') + ') ?(1[34]\\d\\d)|(?:\\d{1,2}[/.-])?(\\d{1,2})[/.-](1[34]\\d\\d)|(1[34]\\d\\d)[/.-](\\d{1,2})(?!\\d)|(1[34]\\d\\d))(?!\\d)(?: ?ه(?![\\u0621-\\u064a]))?';
+  var HSPAN = new RegExp('(?:^|[^0-9a-z\\u0621-\\u064a])' + HDAY + DASH + '(?:' + HDAY + '|' + OPEN + ')', 'g');
+  function moon(m, i) {
+    var y = +(m[i + 1] || m[i + 3] || m[i + 4] || m[i + 6] || 0), k = null; if (!y) return null; if (m[i]) k = HMON.map(function (h) { return h.split('|').indexOf(m[i]) >= 0; }).indexOf(true); else if (m[i + 2]) k = +m[i + 2] - 1; else if (m[i + 5]) k = +m[i + 5] - 1;
+    if (k !== null && (k < 0 || k > 11)) return null; var at = function (n) { return Math.floor((622.5452 + n * 29.530588 / 365.2425) * 12); }, n = (y - 1) * 12 + (k || 0); return { a: at(n), b: at(n + (k === null ? 12 : 1) - 0.1), loose: true };
+  }
   /** The spans of time written in a line. now = year * 12 + month. */
   function spans(line, now) {
-    var t = norm(String(line).replace(/([a-z.)])(?=(?:January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept?|Oct|Nov|Dec)\.? ?(?:19|20)\d\d)/g, '$1 ')).replace(GLUED, '$1 $2').replace(/ ?([-–—‑]) ?/g, ' $1 ').replace(/(\d) - (?=\d{1,2}(?!\d))(?!\d{4})/g, '$1-').replace(/\s+/g, ' '), out = [], m; SPAN.lastIndex = 0;
+    var t = norm(String(line).replace(/([a-z.)])(?=(?:January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept?|Oct|Nov|Dec)\.? ?(?:19|20)\d\d)/g, '$1 ')).replace(GLUED, '$1 $2').replace(/ ?([-–—‑]) ?/g, ' $1 ').replace(/(\d) - (?=\d{1,2}(?!\d))(?!\d{4})/g, '$1-').replace(/\s+/g, ' ').replace(SHORT, function (x, w, y) { return w + ' ' + (+y > Math.floor(now / 12) % 100 + 1 ? 19 : 20) + y; }), out = [], m; SPAN.lastIndex = 0;
     while ((m = SPAN.exec(t))) { var f = day(m, 1), open = !(m[9] || m[11] || m[12] || m[14]), e = open ? { a: now, b: now } : day(m, 8); if (f && e) out.push({ from: f, to: e, open: open, bad: f.a > e.b || f.a > now || e.a > now + 1 }); }
+    if (!out.length) { HSPAN.lastIndex = 0; while ((m = HSPAN.exec(t))) { var hf = moon(m, 1), ho = !(m[9] || m[11] || m[12] || m[14]), he = ho ? { a: now, b: now } : moon(m, 8); if (hf && he && (/\d ?ه(?![\u0621-\u064a])/.test(m[0]) || m[1] || m[3] || m[6] || (hf.a <= now && he.a <= now))) out.push({ from: hf, to: he, open: ho, moon: true, bad: hf.a > he.b || hf.a > now || he.a > now + 1 }); } }
     if (!out.length) { SINCE.lastIndex = 0; if ((m = SINCE.exec(t)) && /منذ|since/.test(m[0])) { f = day(m, 1); if (f) out.push({ from: f, to: { a: now, b: now }, open: true, bad: f.a > now }); } }
     return out;
   }
-  var rest = function (line) { return norm(line).replace(new RegExp(DAY, 'g'), ' ').replace(new RegExp(OPEN, 'g'), ' ').replace(/[^a-z\u0621-\u064a]+/g, ' ').replace(/(?:^| )(?:من|الي|حتي|منذ|م|to|from|since|until|and|و)(?= |$)/g, ' ').replace(/ +/g, ' ').trim(); };
+  var rest = function (line) { return norm(line).replace(HSPAN, ' ').replace(new RegExp(DAY, 'g'), ' ').replace(new RegExp(OPEN, 'g'), ' ').replace(/[^a-z\u0621-\u064a]+/g, ' ').replace(/(?:^| )(?:من|الي|حتي|منذ|م|to|from|since|until|and|و)(?= |$)/g, ' ').replace(/ +/g, ' ').trim(); };
 
   /* ---------- the parts of a CV ---------- */
   var HEADS = [
@@ -54,6 +64,7 @@
   var PRIVATE = /(?:الجنسيه|تاريخ الميلاد|مكان الميلاد|العمر|الحاله الاجتماعيه|الديانه|الجنس|رقم الهويه|رقم الاقامه|nationality|date of birth|place of birth|birth date|\bage\b|marital status|religion|gender|\bsex\b|national id|iqama)/;
 
   /** Lines of a CV to its parts: which section each line is in, the jobs with their dates, and the ways to reach the person (only to notice one person twice). */
+  var TITLED = /^(?:position|job title|title|role|designation|المسمي الوظيفي|المسمي|الوظيفه|المنصب) ?[:：]/;
   function open(lines, now) {
     var part = 'top', L = lines.map(function (l, i) { var h = head(l.t); if (h) part = h; return { i: i, t: l.t, page: l.page || 1, part: part, head: !!h, dot: bullet(l.t) }; }), jobs = [], mails = [], tels = [];
     var headed = L.some(function (l) { return l.head && l.part === 'work'; });
@@ -72,6 +83,11 @@
       if (!own || firm || own.split(' ').length < 2) { if (side === null || side === 'above') { if (above()) side = side || 'above'; else if (below()) side = side || 'below'; } else below(); } // a CV writes all its jobs one way: the first one, under its heading, shows which
       j.names = names;
     });
+    var plain = function (i, from) { var l = L[i]; return l && i > from && !l.head && !l.dot && l.t.length < 60 && !/\d/.test(l.t) && split(l.t).length <= 6 && !/[.؟!]\s*$/.test(l.t); };
+    if (jobs.length && L.some(function (l) { return TITLED.test(norm(l.t)); })) { // «Position: … / Company: … / Period: …», in one order all through
+      var seek = function (j, k, d) { var lim = d < 0 ? (k ? jobs[k - 1].at : -1) : (k + 1 < jobs.length ? jobs[k + 1].at : L.length); for (var i = j.at, n = 0; n < 5 && i !== lim && L[i] && !L[i].head; i += d, n++) if (TITLED.test(norm(L[i].t))) return i; return -1; }, way = seek(jobs[0], 0, -1) >= 0 ? -1 : 1;
+      jobs.forEach(function (j, k) { var i = seek(j, k, way); if (i < 0) return; j.names = []; for (var x = Math.min(i, j.at); x <= Math.max(i, j.at); x++) if (!L[x].dot) j.names.push(x); });
+    } else if (jobs.length && jobs.every(function (j, k) { return j.names.length === 1 && plain(j.at - 1, k ? jobs[k - 1].at : -1); }) && L[jobs[0].at - 2] && L[jobs[0].at - 2].head) jobs.forEach(function (j) { j.names.unshift(j.at - 1); }); // the title alone above «employer, dates»: nothing else can stand between the heading and the first job
     jobs.forEach(function (j, k) { var end = L.length; for (var i = j.at + 1; i < L.length; i++) if (L[i].head) { end = i; break; } if (k + 1 < jobs.length) end = Math.min(end, jobs[k + 1].names[0]); j.end = end; });
     return { lines: L, jobs: jobs, mails: mails, tels: tels, who: name(L) };
   }
@@ -81,26 +97,36 @@
   function months(jobs) {
     var least = {}, most = {}, m; jobs.forEach(function (j) { var s = j.span; if (s.bad) return; for (m = s.from.b; m <= s.to.a; m++) least[m] = 1; for (m = s.from.a; m <= s.to.b; m++) most[m] = 1; }); return [Object.keys(least).length, Object.keys(most).length];
   }
-  var NOT = /(?:^| )(?:لا اجيد|لا املك|لا يوجد|ليس لدي|بدون|دون|غير|no|not|without|never|lack)(?: |$)/, WEAK = /(?:^| )(?:مبتدي|مبتديه|ضعيف|ضعيفه|اساسيات|مبادي|مقبول|مقبوله|beginner|basic|basics|elementary|poor|fair)(?: |$)/, HOPE = /(?:^| )(?:ارغب|اطمح|اتعلم|ساتعلم|اسعي|ابحث|want to|hope to|looking for|seeking|learning|willing)(?: |$)/;
+  var NOT = /(?:^| )(?:لا اجيد|لا املك|لا يوجد|ليس لدي|بدون|دون|غير|no|not|without|never|lack)(?: |$)/, WEAK = /(?:^| )(?:مبتدي|مبتديه|ضعيف|ضعيفه|اساسيات|مبادي|مقبول|مقبوله|beginner|basic|basics|elementary|poor|fair)(?: |$)/, HOPE = /(?:^| )(?:ارغب|اطمح|اتعلم|ساتعلم|اسعي|ابحث|قيد الدراسه|قيد الاعداد|قيد الحصول|قيد التنفيذ|جاري الحصول|جاري العمل|in progress|pursuing|candidate|studying for|preparing for|want to|hope to|looking for|seeking|learning|willing)(?: |$)/;
   var flat = function (t) { return ' ' + split(t).join(' ') + ' '; };
   var SAYS = /(?:خبره|خبرتي|experience).{0,24}?(\d{1,2})|(\d{1,2})\+? ?(?:سنه|سنوات|سنين|عاما|اعوام|years?|yrs?)/;
+
+  var LOW = /(?:^| )(?:مبتدي|مبتديه|مبتدا|اساسيات|مبادي|beginner|basic|basics)(?: |$)/, TRAIN = /(?:^| )(?:متدرب|متدربه|تدريب|intern|internship|trainee|co op)(?: |$)/;
+  /** The piece of a line that holds the word: «Excel advanced, SAP (beginner)» says nothing low about Excel. */
+  function piece(t, W) { var p = t.split(/[,،;؛|/•\t]/).filter(function (x) { return any(x, W); }); return flat(p.length ? p.join(' ') : t); }
 
   /** One need against one CV. pick = what the person decided: {jobs: {index: true | false}, say: 'yes' | 'no'}. */
   function look(cv, need, pick) {
     pick = pick || {}; var L = cv.lines, W = need.words || [], out;
     if (need.kind === 'years') {
-      var rows = cv.jobs.map(function (j, k) { var hit = j.names.some(function (i) { return any(L[i].t, W); }), duty = false; if (!hit) for (var i = j.at; i < j.end; i++) if (!L[i].head && any(L[i].t, W)) duty = true; var p = (pick.jobs || {})[k]; return { k: k, job: j, hit: hit, duty: duty, counts: p === undefined ? hit : p, own: p !== undefined }; });
+      var own = W.some(function (w) { return TRAIN.test(flat(w)); }), rows = cv.jobs.map(function (j, k) { var hit = j.names.some(function (i) { return any(L[i].t, W); }), duty = false; if (!hit) for (var i = j.at; i < j.end; i++) if (!L[i].head && any(L[i].t, W)) duty = true; var p = (pick.jobs || {})[k], train = hit && !own && j.names.some(function (i) { return TRAIN.test(flat(L[i].t)); }); return { k: k, job: j, hit: hit, duty: duty, train: train, counts: p === undefined ? hit && !train : p, own: p !== undefined }; });
       var on = rows.filter(function (r) { return r.counts; }), sum = months(on.map(function (r) { return r.job; })), lines = [].concat.apply([], on.map(function (r) { return r.job.names; })), bad = on.some(function (r) { return r.job.span.bad; });
       out = { value: sum[0] / 12, most: sum[1] / 12, months: sum, rows: rows, lines: lines };
-      if (on.length) { out.state = bad || (sum[0] < need.want * 12 && sum[1] >= need.want * 12) ? 'unclear' : sum[0] >= need.want * 12 ? 'found' : 'less'; if (out.state === 'unclear') out.why = bad ? 'dates' : 'years'; }
+      if (on.length) { out.state = bad || (sum[0] < need.want * 12 && sum[1] >= need.want * 12) ? 'unclear' : sum[0] >= need.want * 12 ? 'found' : 'less'; if (out.state === 'unclear') out.why = bad ? 'dates' : 'years';
+        if (out.state === 'less') { // never «less» while a job of this kind stands unread, or training would fill the gap
+          var tr = rows.filter(function (r) { return r.train && !r.own; }), un = L.filter(function (l) { return !l.head && !l.dot && l.part === 'work' && l.t.length < 90 && any(l.t, W) && /\d\d/.test(norm(l.t)) && !spans(l.t, 1e6).length && !cv.jobs.some(function (j) { return j.names.indexOf(l.i) >= 0; }); });
+          if (un.length) { out.state = 'unclear'; out.why = 'nodate'; out.lines = [un[0].i]; } else if (tr.length && months(on.concat(tr).map(function (r) { return r.job; }))[1] >= need.want * 12) { out.state = 'unclear'; out.why = 'train'; out.lines = lines.concat(tr[0].job.names); }
+        } }
       else {
         var duty = rows.filter(function (r) { return r.duty && !r.own; }), says = L.filter(function (l) { return !l.head && l.part !== 'study' && any(l.t, W) && SAYS.test(norm(l.t)); }), bare = L.filter(function (l) { return !l.head && (l.part === 'work') && !l.dot && l.t.length < 60 && any(l.t, W) && !cv.jobs.some(function (j) { return l.i >= j.names[0] && l.i < j.end; }); });
+        var tr0 = rows.filter(function (r) { return r.train && !r.own; });
         if (rows.some(function (r) { return r.own; })) out.state = 'none', out.why = 'yours';
+        else if (tr0.length) { out.state = 'unclear'; out.why = 'train'; out.lines = tr0[0].job.names; }
         else if (duty.length) { out.state = 'unclear'; out.why = 'duty'; out.lines = []; duty.slice(0, 2).forEach(function (r) { for (var i = r.job.at; i < r.job.end; i++) if (any(L[i].t, W)) { out.lines.push(i); break; } }); }
         else if (says.length) { out.state = 'unclear'; out.why = 'says'; out.lines = [says[0].i]; } else if (bare.length) { out.state = 'unclear'; out.why = 'nodate'; out.lines = [bare[0].i]; } else out.state = 'none';
       }
     } else {
-      var all = L.filter(function (l) { return !l.head && l.i !== cv.who && any(l.t, W); }), top = function (l) { return l.part === 'top' || l.part === 'self'; }, sound = all.filter(function (l) { var f = flat(l.t); return !NOT.test(f) && !HOPE.test(f) && !(need.kind === 'tongue' && WEAK.test(f)) && !(need.kind === 'city' && !top(l)); });
+      var all = L.filter(function (l) { return !l.head && l.i !== cv.who && any(l.t, W); }), top = function (l) { return l.part === 'top' || l.part === 'self'; }, sound = all.filter(function (l) { var f = flat(l.t); return !NOT.test(f) && !HOPE.test(f) && !(need.kind === 'tongue' ? WEAK : LOW).test(piece(l.t, W)) && !(need.kind === 'city' && !top(l)); });
       out = { lines: (sound.length ? sound : all).map(function (l) { return l.i; }), value: sound.length ? 1 : null }; if (sound.length) out.state = 'found'; else if (all.length) { var f0 = flat(all[0].t); out.state = 'unclear'; out.why = NOT.test(f0) ? 'not' : HOPE.test(f0) ? 'hope' : need.kind === 'city' ? 'place' : 'weak'; } else out.state = 'none';
     }
     if (pick.say) { out.was = out.state; out.state = pick.say === 'yes' ? 'found' : 'no'; out.own = true; out.value = pick.say === 'yes' ? (need.kind === 'years' ? Math.max(out.value || 0, need.want) : 1) : 0; }

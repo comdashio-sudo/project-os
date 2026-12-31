@@ -95,3 +95,25 @@ describe("the example and Word files", () => {
     expect(T.paragraphs(xml)).toEqual(["محاسب عام في الرياض", "المهارات", "Excel", "SAP"]); expect(T.whole(xml, T.paragraphs(xml))).toBe(true); expect(T.whole(xml, ["SAP"])).toBe(false);
   });
 });
+
+describe("shapes people really write", () => {
+  const acc = { id: "n1", kind: "years", want: 4, weight: 5, words: ["محاسب", "accountant"] };
+  it("reads Hijri years and '19", () => {
+    expect(span("محاسب، شركة أفق | 1441 - 1444 هـ")).toEqual(["2019-9 2020-8 2022-7 2023-7"]); expect(span("Auditor Sep '19 - Aug '22")).toEqual(["2019-9 2019-9 2022-8 2022-8"]);
+    expect(span("مبيعات 1400 - 1450")).toEqual([]);
+  });
+  it("finds a labelled title, and one alone above «employer, dates»", () => {
+    const c = cv("Position: Chief Accountant", "Company: Rose Co.", "Period: 01.2020 - 06.2026", "Position: Clerk", "Company: Rose Co.", "Period: 05.2015 - 12.2019"), o = F.look(c, acc); expect(o.months).toEqual([78, 78]); expect(o.lines).toEqual([0, 1, 2]);
+    const d = cv("Experience", "Accountant", "Big Books LLP Sep 2019 - Aug 2022", "Office Manager", "Home Foods Sept 2022 to date"); expect(d.jobs.map((j: any) => j.names)).toEqual([[1, 2], [3, 4]]);
+  });
+  it("training is shown and asked about, never counted by itself", () => {
+    const o = F.look(cv("الخبرات", "محاسب، شركة المثال يناير 2023 - ديسمبر 2025", "متدرب محاسبة، مكتب العينة يناير 2021 - ديسمبر 2022"), acc); expect([o.months, o.state, o.why]).toEqual([[36, 36], "unclear", "train"]);
+  });
+  it("never says «less» while a job of this kind stands unread", () => {
+    const o = F.look(cv("الخبرات", "محاسب، شركة المثال يناير 2025 - ديسمبر 2025", "محاسب، مكتب العينة من 19 حتى 24"), acc); expect([o.state, o.why, o.lines]).toEqual(["unclear", "nodate", [2]]);
+  });
+  it("a certificate not finished and a beginner's level are asked about", () => {
+    expect(F.look(cv("Certifications", "SOCPA (in progress), CMA part 1"), has("word", "SOCPA")).why).toBe("hope");
+    const c = cv("اسم تجريبي", "المهارات", "إكسل متقدم، SAP (مبتدئ)"); expect([F.look(c, has("word", "SAP")).state, F.look(c, has("word", "إكسل")).state]).toEqual(["unclear", "found"]);
+  });
+});

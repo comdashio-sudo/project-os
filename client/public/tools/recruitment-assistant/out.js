@@ -17,6 +17,7 @@
     if (n.kind === 'years') {
       if (c.state === 'none' || !b) return L('ما الخبرة العملية في «' + N + '»، وأين كانت، ومن متى إلى متى؟', 'What work have you done in “' + N + '”, where, and from when to when?');
       if (c.why === 'years' || c.why === 'dates' || c.why === 'nodate') return L('في السيرة ' + b + '. في أي شهر بدأ هذا العمل، وفي أي شهر انتهى؟', 'The CV says ' + b + '. In which month did this work begin, and in which did it end?');
+      if (c.why === 'train') return L('في السيرة ' + b + '. ما الذي أنجزته بنفسك في هذا التدريب؟', 'The CV says ' + b + '. What did you do on your own in that training?');
       if (c.why === 'duty') return L('في السيرة ' + b + '. ما الذي كان تحت مسؤوليتك المباشرة من ذلك، وكم استمر؟', 'The CV says ' + b + '. How much of that was yours to do, and for how long?');
       if (c.why === 'says') return L('في السيرة ' + b + '. أين كانت هذه السنوات، ومن متى إلى متى؟', 'The CV says ' + b + '. Where were those years, and from when to when?');
       if (c.state === 'less') return L('الوظائف المؤرخة في السيرة تجمع ' + c.read + '، والمطلوب ' + n.wantText + '. ما الخبرة القريبة التي لم تُكتب؟', 'The dated jobs in the CV add up to ' + c.read + '; we want ' + n.wantText + '. What related work is not written there?');
