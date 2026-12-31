@@ -94,7 +94,11 @@ const walk = async size => {
     await page.locator("#trySix").click();
     check(`${v}: the button shows six months with the taps of each`, await waitFor(async () => (await page.locator("#six li b").allTextContents()).filter(text => /^\d+$/.test(text)).length === 6));
     await page.locator('#six [data-six="1"]').click();
-    check(`${v}: the second month needs no tap and has its total`, (await totalIs(page, JULY)) && (await page.locator("#six li b").nth(1).textContent()) === "0", await totalOf(page).catch(() => null));
+    // since 31 Dec 2026 an earlier answer counts a row only where the other side is one it was given for: July's croissant went to a customer who had not
+    // bought it in June, so that one row is shown (a look and a press, 2 taps). August holds nothing new and asks for nothing.
+    const taps = await page.locator("#six li b").allTextContents();
+    check(`${v}: the second month asks about its one new row only, and has its total`, (await totalIs(page, JULY)) && taps[1] === "2", { total: await totalOf(page).catch(() => null), taps });
+    check(`${v}: a month with nothing new needs no tap`, taps[2] === "0", taps);
     check(`${v}: the second month is compared with the first`, /يونيو 2026/.test(await page.locator("#since").textContent()));
     await fits("the six months"); await shot("six-months");
 
