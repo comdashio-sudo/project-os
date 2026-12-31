@@ -23,7 +23,7 @@ const ar = {
   metaRead: 'قرأت من العرض:', mDel: function (d) { return +d ? 'التوريد خلال ' + E.arDays(+d) : 'التوريد فوراً'; }, mPay: function (d, up) { return d ? 'الدفع بعد ' + E.arDays(+d) : up ? 'دفع ' + up + ' مقدماً' : 'الدفع نقداً'; }, mWar: function (m) { return 'ضمان ' + E.arMonths(+m); }, mVal: function (d) { return 'العرض صالح ' + E.arDays(+d); }, mVatY: 'شامل الضريبة', mVatN: 'غير شامل الضريبة',
   skipped: function (n) { return n + (n === 1 ? ' سطر لم أفهمه' : ' أسطر لم أفهمها'); },
   supCount: function (n) { return n + ' موردين'; },
-  trialNote: 'التجربة المجانية: كل شيء مفتوح على المثال، ويمكنك مقارنة حتى 3 موردين من بياناتك. التصدير والمذكرة وحفظ النسخ والموردون بلا حد في النسخة الكاملة.',
+  trialNote: 'التجربة المجانية: كل شيء مفتوح على المثال، ويمكنك مقارنة حتى 5 موردين من بياناتك. التصدير والمذكرة وحفظ النسخ والموردون بلا حد في النسخة الكاملة.',
   resTitle: 'المقارنة بنداً بنداً', resSub: function (n, s) { return n + ' بنداً · ' + s + ' موردين · الأسعار قبل الضريبة'; },
   tabCompare: 'المقارنة', tabLinks: 'مراجعة الربط', tabNeg: 'التفاوض', onlyFlags: 'أظهر البنود التي فيها ملاحظات فقط',
   colItem: 'البند', colGap: 'فرق الأعلى عن الأرخص', qty: 'الكمية', per: 'لكل', missing: 'لم يسعّره', forQty: 'للكمية',
@@ -44,7 +44,7 @@ const ar = {
   weights: 'أوزان التقييم (غيّرها حسب أولويتك)', wPrice: 'السعر', wDelivery: 'سرعة التوريد', wPayment: 'مهلة الدفع', wWarranty: 'الضمان',
   overhead: 'تكلفة التعامل مع كل مورد إضافي', overheadSub: 'متابعة وفاتورة إضافية. تدخل في حساب «التقسيم العملي». التوصيل المكتوب في العرض يُحسب وحده.', scoreTitle: 'التقييم الموزون من 100',
   export: 'صدّر Excel', memo: 'مذكرة التوصية PDF', saveV: 'احفظ نسخة', copySum: 'انسخ الخلاصة',
-  gExport: 'تصدير المقارنة إلى Excel', gMemo: 'مذكرة التوصية', gSave: 'حفظ نسخ المقارنة', gMore: 'أكثر من 3 موردين',
+  gExport: 'تصدير المقارنة إلى Excel', gMemo: 'مذكرة التوصية', gSave: 'حفظ نسخ المقارنة', gMore: 'أكثر من 5 موردين',
   howT: 'كيف يعمل', h1t: '1. يقرأ', h1b: 'نصاً أو خلايا Excel أو ملفاً، فيلتقط البند والكمية والوحدة والسعر، ومعها مدة التوريد والدفع والضمان والضريبة إن كتبها المورد.',
   h2t: '2. يطابق ويوحّد', h2b: 'يعرف أن «اسمنت مقاوم كيس50كغ» هو «Resistant cement 50kg»، ويحوّل الطن إلى كيلو والكرتون إلى حبات، ويخبرك بما لا يستطيع توحيده بدل أن يخمّن.',
   h3t: '3. يقرر', h3b: 'أفضل مورد واحد، أفضل تقسيم بعد تكلفة المورد الإضافي، تقييم موزون بأوزانك، وما الذي تفاوض عليه ومع مَن، مع رسالة جاهزة.',
@@ -73,7 +73,7 @@ const en = {
   metaRead: 'Read from the quote:', mDel: function (d) { return 'delivery ' + d + ' days'; }, mPay: function (d, up) { return d ? 'pay in ' + d + ' days' : up ? up + ' in advance' : 'cash payment'; }, mWar: function (m) { return m + '-month warranty'; }, mVal: function (d) { return 'valid ' + d + ' days'; }, mVatY: 'incl. VAT', mVatN: 'excl. VAT',
   skipped: function (n) { return n + (n === 1 ? ' line I could not read' : ' lines I could not read'); },
   supCount: function (n) { return n + ' suppliers'; },
-  trialNote: 'Free trial: everything is open on the example, and you can compare up to 3 suppliers of your own. Export, the memo, saved versions and any number of suppliers come with the full version.',
+  trialNote: 'Free trial: everything is open on the example, and you can compare up to 5 suppliers of your own. Export, the memo, saved versions and any number of suppliers come with the full version.',
   resTitle: 'Line-by-line comparison', resSub: function (n, s) { return n + ' lines · ' + s + ' suppliers · prices before VAT'; },
   tabCompare: 'Compare', tabLinks: 'Review matches', tabNeg: 'Negotiate', onlyFlags: 'Show only lines with notes',
   colItem: 'Item', colGap: 'Dearest vs cheapest', qty: 'Qty', per: 'per', missing: 'Not priced', forQty: 'for the qty',
@@ -94,7 +94,7 @@ const en = {
   weights: 'Scoring weights (set your priorities)', wPrice: 'Price', wDelivery: 'Delivery speed', wPayment: 'Payment terms', wWarranty: 'Warranty',
   overhead: 'Cost of handling each extra supplier', overheadSub: 'Follow-up and another invoice. Used by the practical split. A delivery charge written in a quote is counted by itself.', scoreTitle: 'Weighted score out of 100',
   export: 'Export Excel', memo: 'Recommendation memo PDF', saveV: 'Save a version', copySum: 'Copy the summary',
-  gExport: 'Excel export of the comparison', gMemo: 'Recommendation memo', gSave: 'Saved versions', gMore: 'More than 3 suppliers',
+  gExport: 'Excel export of the comparison', gMemo: 'Recommendation memo', gSave: 'Saved versions', gMore: 'More than 5 suppliers',
   howT: 'How it works', h1t: '1. Reads', h1b: 'Text, Excel cells or a file: it picks up item, quantity, unit and price, plus delivery, payment, warranty and VAT when the supplier wrote them.',
   h2t: '2. Matches and normalises', h2b: 'It knows that "SRC cement bag 50kg" in one quote and the Arabic or Urdu name for resistant cement in another are the same item, turns tons into kg and cartons into pieces, and tells you what it cannot normalise instead of guessing.',
   h3t: '3. Decides', h3b: 'Best single supplier, best split after the cost of an extra supplier, a score with your weights, and what to negotiate with whom, with a ready message.',
@@ -123,7 +123,7 @@ const ur = {
   metaRead: 'کوٹیشن سے پڑھا گیا:', mDel: function (d) { return 'ڈیلیوری ' + d + ' دن'; }, mPay: function (d, up) { return d ? 'ادائیگی ' + d + ' دن بعد' : up ? up + ' پیشگی' : 'نقد ادائیگی'; }, mVal: function (d) { return 'کوٹیشن ' + d + ' دن کے لیے کارآمد'; }, mWar: function (m) { return m + ' ماہ وارنٹی'; }, mVatY: 'VAT سمیت', mVatN: 'VAT کے بغیر',
   skipped: function (n) { return n + (n === 1 ? ' لائن سمجھ نہیں آئی' : ' لائنیں سمجھ نہیں آئیں'); },
   supCount: function (n) { return n + ' سپلائرز'; },
-  trialNote: 'مفت ٹرائل: مثال پر سب کچھ کھلا ہے، اور اپنے ڈیٹا سے 3 سپلائرز تک کا موازنہ کر سکتے ہیں۔ Excel ایکسپورٹ، سفارشی میمو، ورژن محفوظ کرنا اور لامحدود سپلائرز مکمل ورژن میں ہیں۔',
+  trialNote: 'مفت ٹرائل: مثال پر سب کچھ کھلا ہے، اور اپنے ڈیٹا سے 5 سپلائرز تک کا موازنہ کر سکتے ہیں۔ Excel ایکسپورٹ، سفارشی میمو، ورژن محفوظ کرنا اور لامحدود سپلائرز مکمل ورژن میں ہیں۔',
   resTitle: 'آئٹم بہ آئٹم موازنہ', resSub: function (n, s) { return n + ' آئٹمز · ' + s + ' سپلائرز · قیمتیں VAT سے پہلے'; },
   tabCompare: 'موازنہ', tabLinks: 'جوڑ کا جائزہ', tabNeg: 'مول تول', onlyFlags: 'صرف وہ آئٹمز دکھائیں جن پر نوٹس ہیں',
   colItem: 'آئٹم', colGap: 'مہنگے اور سستے کا فرق', qty: 'مقدار', per: 'فی', missing: 'قیمت نہیں دی', forQty: 'پوری مقدار',
@@ -144,7 +144,7 @@ const ur = {
   weights: 'اسکور کے وزن (اپنی ترجیح کے مطابق بدلیں)', wPrice: 'قیمت', wDelivery: 'ڈیلیوری کی رفتار', wPayment: 'ادائیگی کی مہلت', wWarranty: 'وارنٹی',
   overhead: 'ہر اضافی سپلائر سے نمٹنے کی لاگت', overheadSub: 'فالو اپ اور ایک اور انوائس۔ "عملی تقسیم" کے حساب میں شامل ہوتی ہے۔ کوٹیشن میں لکھی ڈیلیوری الگ شمار ہوتی ہے۔', scoreTitle: '100 میں سے وزنی اسکور',
   export: 'Excel ایکسپورٹ کریں', memo: 'سفارشی میمو PDF', saveV: 'ورژن محفوظ کریں', copySum: 'خلاصہ کاپی کریں',
-  gExport: 'موازنے کا Excel ایکسپورٹ', gMemo: 'سفارشی میمو', gSave: 'موازنے کے ورژن محفوظ کرنا', gMore: '3 سے زیادہ سپلائرز',
+  gExport: 'موازنے کا Excel ایکسپورٹ', gMemo: 'سفارشی میمو', gSave: 'موازنے کے ورژن محفوظ کرنا', gMore: '5 سے زیادہ سپلائرز',
   howT: 'یہ کیسے کام کرتا ہے', h1t: '1. پڑھتا ہے', h1b: 'متن، Excel سیل یا فائل: آئٹم، مقدار، یونٹ اور قیمت نکالتا ہے، اور اگر سپلائر نے لکھا ہو تو ڈیلیوری، ادائیگی، وارنٹی اور VAT بھی۔',
   h2t: '2. ملاتا اور یکساں کرتا ہے', h2b: 'وہ جانتا ہے کہ "ریزسٹنٹ سیمنٹ بوری 50 کلو" اور "Resistant cement 50kg" ایک ہی چیز ہیں، ٹن کو کلو اور کارٹن کو پیس میں بدلتا ہے، اور جو یکساں نہ کر سکے وہ بتا دیتا ہے، اندازہ نہیں لگاتا۔',
   h3t: '3. فیصلہ کرتا ہے', h3b: 'بہترین واحد سپلائر، اضافی سپلائر کی لاگت کے بعد بہترین تقسیم، آپ کے وزن کے مطابق اسکور، اور کس سے کس بات پر مول تول کرنا ہے، تیار پیغام کے ساتھ۔',
@@ -190,7 +190,8 @@ Object.assign(ar, {
   mcLead: 'بطاقة لكل بند: ضغطة واحدة تؤكد أنه الصنف نفسه عند كل مورد، وبالتحويل الظاهر بين الوحدات. لا يدخل المقارنة إلا ما أكّدته.',
   pickT: n => (n === 2 ? 'العروض هنا لصنفين مختلفين. أيهما تريد؟' : 'العروض هنا لأصناف مختلفة. أيها تريد؟'), pickAny: n => (n === 2 ? 'كلاهما يناسبني، قارن بينهما' : 'كلها تناسبني، قارن بينها'), pickSameT: 'أسماء مختلفة. هل هي صنف واحد؟', pickSame: 'نعم، قارن بينها', pickElse: 'لا، أريد هذا فقط:', cardsT: (a, s) => 'هل «' + a + '» عند ' + s + ' هو أحد هذه؟', cardsNo: 'لا، صنف آخر أحتاجه', cardsOut: 'لا أحتاجه، لا تحسبه', pickAll: 'أحتاجها كلها؟ اجعل كل صنف سطراً', pickVat: 'الأسعار قبل الضريبة.', altCell: (n, v) => 'بديل لم يُحسب: ' + n + ' بـ ' + v, altPill: 'بديل لم يُحسب',
   mcWait: 'بانتظار تأكيدك', mcOk: 'مؤكد', mcConfirm: 'الصنف نفسه ✓', mcSplit: 'ليس الصنف نفسه؟ افصله', mcLink: 'اربطه ببند عند مورد آخر', mcAlone: 'اتركه وحده ✓', askT: 'فصلته عن غيره. هل تحتاجه أيضاً؟', askSame: 'هو نفسه:', askYes: 'نعم، احسبه مع الطلب', askNo: 'لا، اعرضه بديلاً فقط', twinT: (a, s) => 'هل هو نفسه «' + a + '» عند ' + s + '؟', twinYes: 'نعم، الصنف نفسه', twinElse: 'مختلفان، وأريد واحداً منهما:', altT: (a, s) => 'مواصفته غير «' + a + '» عند ' + s + '. أيهما تريد؟', twinNo: 'لا، أحتاج الاثنين', mcOne: (n, c) => n === 1 ? 'عند مورد واحد فقط' + (c ? ': ' + c : '') : (n === 2 ? 'عند موردَين' : 'عند ' + n + ' موردين') + (c ? ' · الأرخص ' + c : ''), mcUndo: 'تراجع', mcAllOk: 'أكّدتَ كل البطاقات',
-  shipNoVat: (a, b) => 'أضاف العرض التوصيل بعد الضريبة، فحسبنا إجماليه كما كتبه: ' + a + '. والتوصيل تلزمه الضريبة عادةً، فقد يصير ' + b + '. اسأل المورد.', packW: 'عبوة', needT: 'ما تحتاجه (اختياري)', needHelp: 'سطر لكل صنف مع كميته، مثل: 30 لتر سائل جلي. نطابق العروض مع قائمتك ونحسب الكمية بالعبوات الكاملة.', needPh: '30 لتر سائل جلي\n12 لفة مناديل مطبخ\n4 مماسح أرضيات',
+  shipNoVat: (a, b) => 'أضاف العرض التوصيل بعد الضريبة، فحسبنا إجماليه كما كتبه: ' + a + '. والتوصيل تلزمه الضريبة عادةً، فقد يصير ' + b + '. اسأل المورد.', packW: 'عبوة', needT: 'ما تحتاجه (اختياري)', needHelp: 'سطر لكل صنف مع كميته، مثل: 30 لتر سائل جلي. واكتب شرطك إن وُجد، مثل: الصلاحية لا تقل عن 6/2027. نطابق العروض مع قائمتك ونحسب الكمية بالعبوات الكاملة.', needPh: '30 لتر سائل جلي\n12 لفة مناديل مطبخ\n4 مماسح أرضيات',
+  perQ: { day: 'كم يوماً تحتاج؟', week: 'كم أسبوعاً تحتاج؟', month: 'كم شهراً تحتاج؟', hour: 'كم ساعة تحتاج؟' }, perSub: { day: 'بعض الأسعار لليوم الواحد. نضربها في الأيام قبل المقارنة، ولا نحسبها قبل جوابك.', week: 'بعض الأسعار للأسبوع الواحد. نضربها في الأسابيع قبل المقارنة، ولا نحسبها قبل جوابك.', month: 'بعض الأسعار للشهر الواحد. نضربها في الأشهر قبل المقارنة، ولا نحسبها قبل جوابك.', hour: 'بعض الأسعار للساعة الواحدة. نضربها في الساعات قبل المقارنة، ولا نحسبها قبل جوابك.' }, perOk: 'احسب', perChange: 'تغيير', perSet: (u, n) => ({ day: 'السعر اليومي مضروب في عدد الأيام: ', week: 'السعر الأسبوعي مضروب في عدد الأسابيع: ', month: 'السعر الشهري مضروب في عدد الأشهر: ', hour: 'سعر الساعة مضروب في عدد الساعات: ' })[u] + n, barPill: (k, h) => k === 'exp' ? 'خارج شرطك: ينتهي ' + h : k === 'days' ? 'خارج شرطك: التسليم ' + h + ' يوم' : 'خارج شرطك: الضمان ' + h + ' شهر', noExpPill: 'لم يكتب الصلاحية', moqPill: n => 'أقل كمية ' + n, limRead: 'شروطك التي نطبقها:', limExp: d => 'الصلاحية لا تقل عن ' + d, limDays: n => 'التسليم خلال ' + n + ' يوم على الأكثر', limWar: n => 'ضمان ' + n + ' شهر على الأقل',
   needRead: n => 'قرأنا من قائمتك ' + n + (n > 2 && n < 11 ? ' أصناف' : ' صنفاً') + ': ', needMiss: x => 'لم نجد في أي عرض: ' + x, needQty: 'تحتاج', needFrom: x => 'من قائمتك: ' + x, needAsk: 'اكتب الكمية التي تحتاجها قبل التأكيد',
   buyN: (n, over) => 'تشتري ' + n + (over ? '، ويزيد عن حاجتك ' + over : ''), buyLine: (n, pr, t) => n + ' × ' + pr + ' = ' + t, overPill: x => 'يزيد ' + x,
   outT: (n, s) => '«' + n + '» من ' + s + ' ليس في قائمتك باسمه. هل هو أحد هذه الأصناف؟', outAs: 'هو نفسه', outNo: 'لا أحتاجه', outMine: 'أحتاجه أيضاً، أضفه', outLine: s => 'خارج قائمتك، لا يدخل في الحساب · ' + s,
@@ -233,7 +234,8 @@ Object.assign(en, {
   mcLead: 'One card per item: one tap confirms it is the same item at every supplier, with the unit conversion shown. Only what you confirm goes into the comparison.',
   pickT: n => (n === 2 ? 'These offers are for two different items. Which one do you want?' : 'These offers are for different items. Which one do you want?'), pickAny: n => (n === 2 ? 'Either suits me, compare them' : 'Any of them suits me, compare them'), pickSameT: 'Different names. Are they one item?', pickSame: 'Yes, compare them', pickElse: 'No, I want only:', cardsT: (a, s) => 'Is “' + a + '” from ' + s + ' one of these?', cardsNo: 'No, another item I need', cardsOut: 'I don’t need it, leave it out', pickAll: 'Need them all? Make each a line', pickVat: 'Prices before VAT.', altCell: (n, v) => 'Alternative, not counted: ' + n + ' at ' + v, altPill: 'Alternative, not counted',
   mcWait: 'Waiting for you', mcOk: 'Confirmed', mcConfirm: 'Same item ✓', mcSplit: 'Not the same item? Split it', mcLink: 'Link it to another supplier’s line', mcAlone: 'Leave it alone ✓', askT: 'You took it off the others. Do you need it too?', askSame: 'It is the same as:', askYes: 'Yes, count it in the order', askNo: 'No, just show it as an alternative', twinT: (a, s) => 'Is it the same as “' + a + '” from ' + s + '?', twinYes: 'Yes, the same item', twinElse: 'They differ, and I want one of them:', altT: (a, s) => 'Its specification differs from “' + a + '” from ' + s + '. Which one do you want?', twinNo: 'No, I need both', mcOne: (n, c) => n === 1 ? 'Only one supplier offers it' + (c ? ': ' + c : '') : n + ' suppliers' + (c ? ' · cheapest ' + c : ''), mcUndo: 'Undo', mcAllOk: 'All cards confirmed',
-  shipNoVat: (a, b) => 'The quote adds delivery after VAT, so we count its total as printed: ' + a + '. Delivery is normally taxed too, so it may come to ' + b + '. Ask the supplier.', packW: 'pack', needT: 'What you need (optional)', needHelp: 'One item per line with its quantity, like: 30 litres dish soap. We match the quotes to your list and count whole packs.', needPh: '30 litres dish soap\n12 rolls kitchen paper\n4 floor mops',
+  shipNoVat: (a, b) => 'The quote adds delivery after VAT, so we count its total as printed: ' + a + '. Delivery is normally taxed too, so it may come to ' + b + '. Ask the supplier.', packW: 'pack', needT: 'What you need (optional)', needHelp: 'One item per line with its quantity, like: 30 litres dish soap. Add your limit if you have one, like: expiry no earlier than 6/2027. We match the quotes to your list and count whole packs.', needPh: '30 litres dish soap\n12 rolls kitchen paper\n4 floor mops',
+  perQ: { day: 'How many days do you need?', week: 'How many weeks do you need?', month: 'How many months do you need?', hour: 'How many hours do you need?' }, perSub: { day: 'Some prices are for one day. We multiply them by the days before comparing, and count none of them until you answer.', week: 'Some prices are for one week. We multiply them by the weeks before comparing, and count none of them until you answer.', month: 'Some prices are for one month. We multiply them by the months before comparing, and count none of them until you answer.', hour: 'Some prices are for one hour. We multiply them by the hours before comparing, and count none of them until you answer.' }, perOk: 'Calculate', perChange: 'Change', perSet: (u, n) => ({ day: 'Prices per day, times the days: ', week: 'Prices per week, times the weeks: ', month: 'Prices per month, times the months: ', hour: 'Prices per hour, times the hours: ' })[u] + n, barPill: (k, h) => k === 'exp' ? 'Outside your limit: expires ' + h : k === 'days' ? 'Outside your limit: ' + h + ' days' : 'Outside your limit: ' + h + '-month warranty', noExpPill: 'No expiry given', moqPill: n => 'Minimum ' + n, limRead: 'Your limits we apply:', limExp: d => 'expiry no earlier than ' + d, limDays: n => 'delivery within ' + n + ' days', limWar: n => 'at least ' + n + ' months of warranty',
   needRead: n => 'Read ' + n + (n === 1 ? ' item' : ' items') + ' from your list: ', needMiss: x => 'Not found in any quote: ' + x, needQty: 'You need', needFrom: x => 'From your list: ' + x, needAsk: 'Type the quantity you need before you confirm',
   buyN: (n, over) => 'You buy ' + n + (over ? ', ' + over + ' more than you need' : ''), buyLine: (n, pr, t) => n + ' × ' + pr + ' = ' + t, overPill: x => x + ' extra',
   outT: (n, s) => '"' + n + '" from ' + s + ' is not on your list by that name. Is it one of these?', outAs: 'It is this', outNo: 'I don’t need it', outMine: 'I need it too, add it', outLine: s => 'Not on your list, not counted · ' + s,
@@ -276,7 +278,8 @@ Object.assign(ur, {
   mcLead: 'ہر آئٹم کا ایک کارڈ: ایک ٹیپ تصدیق کرتا ہے کہ ہر سپلائر کے ہاں یہی آئٹم ہے، دکھائی گئی یونٹ تبدیلی کے ساتھ۔ موازنے میں صرف وہی جاتا ہے جس کی آپ تصدیق کریں۔',
   pickT: n => (n === 2 ? 'یہ آفرز دو مختلف چیزوں کی ہیں۔ آپ کو کون سی چاہیے؟' : 'یہ آفرز مختلف چیزوں کی ہیں۔ آپ کو کون سی چاہیے؟'), pickAny: n => (n === 2 ? 'دونوں مناسب ہیں، موازنہ کریں' : 'سب مناسب ہیں، موازنہ کریں'), pickSameT: 'نام مختلف ہیں۔ کیا یہ ایک ہی چیز ہے؟', pickSame: 'ہاں، موازنہ کریں', pickElse: 'نہیں، مجھے صرف یہ چاہیے:', cardsT: (a, s) => 'کیا ' + s + ' کا «' + a + '» ان میں سے کوئی ہے؟', cardsNo: 'نہیں، یہ الگ چیز ہے جو چاہیے', cardsOut: 'یہ نہیں چاہیے، شمار نہ کریں', pickAll: 'سب چاہییں؟ ہر ایک کو الگ لائن بنائیں', pickVat: 'قیمتیں VAT سے پہلے ہیں۔', altCell: (n, v) => 'متبادل، شامل نہیں: ' + n + '، ' + v, altPill: 'متبادل، شامل نہیں',
   mcWait: 'آپ کی تصدیق باقی', mcOk: 'تصدیق شدہ', mcConfirm: 'یہی آئٹم ✓', mcSplit: 'یہ ایک آئٹم نہیں؟ الگ کریں', mcLink: 'اسے دوسرے سپلائر کی لائن سے جوڑیں', mcAlone: 'اسے الگ رہنے دیں ✓', askT: 'آپ نے اسے باقیوں سے الگ کیا۔ کیا یہ بھی چاہیے؟', askSame: 'یہ وہی ہے:', askYes: 'ہاں، آرڈر میں شمار کریں', askNo: 'نہیں، صرف متبادل دکھائیں', twinT: (a, s) => 'کیا یہ وہی ہے جو ' + s + ' کے پاس «' + a + '» ہے؟', twinYes: 'ہاں، یہی آئٹم', twinElse: 'یہ مختلف ہیں، اور مجھے ان میں سے ایک چاہیے:', altT: (a, s) => 'اس کی تفصیل ' + s + ' کے «' + a + '» سے مختلف ہے۔ آپ کو کون سا چاہیے؟', twinNo: 'نہیں، دونوں چاہییں', mcOne: (n, c) => n === 1 ? 'صرف ایک سپلائر کے پاس' + (c ? ': ' + c : '') : n + ' سپلائرز' + (c ? ' · سب سے سستا ' + c : ''), mcUndo: 'واپس', mcAllOk: 'تمام کارڈز کی تصدیق ہو گئی',
-  shipNoVat: (a, b) => 'کوٹیشن میں ڈیلیوری VAT کے بعد جوڑی گئی ہے، اس لیے ہم نے لکھی ہوئی کل رقم لی: ' + a + '۔ ڈیلیوری پر بھی عموماً VAT لگتا ہے، یوں یہ ' + b + ' ہو سکتی ہے۔ سپلائر سے پوچھیں۔', packW: 'پیک', needT: 'آپ کو کیا چاہیے (اختیاری)', needHelp: 'ہر آئٹم الگ لائن میں، مقدار کے ساتھ، جیسے: 30 لیٹر برتن دھونے کا صابن۔ ہم کوٹیشنز کو آپ کی فہرست سے ملاتے ہیں اور پورے پیک گنتے ہیں۔', needPh: '30 لیٹر dish soap\n12 kitchen paper rolls\n4 floor mops',
+  shipNoVat: (a, b) => 'کوٹیشن میں ڈیلیوری VAT کے بعد جوڑی گئی ہے، اس لیے ہم نے لکھی ہوئی کل رقم لی: ' + a + '۔ ڈیلیوری پر بھی عموماً VAT لگتا ہے، یوں یہ ' + b + ' ہو سکتی ہے۔ سپلائر سے پوچھیں۔', packW: 'پیک', needT: 'آپ کو کیا چاہیے (اختیاری)', needHelp: 'ہر آئٹم الگ لائن میں، مقدار کے ساتھ، جیسے: 30 لیٹر برتن دھونے کا صابن۔ کوئی شرط ہو تو لکھیں، جیسے: میعاد کم از کم 6/2027۔ ہم کوٹیشنز کو آپ کی فہرست سے ملاتے ہیں اور پورے پیک گنتے ہیں۔', needPh: '30 لیٹر dish soap\n12 kitchen paper rolls\n4 floor mops',
+  perQ: { day: 'آپ کو کتنے دن چاہییں؟', week: 'آپ کو کتنے ہفتے چاہییں؟', month: 'آپ کو کتنے مہینے چاہییں؟', hour: 'آپ کو کتنے گھنٹے چاہییں؟' }, perSub: { day: 'کچھ قیمتیں ایک دن کی ہیں۔ موازنے سے پہلے انہیں دنوں سے ضرب دیتے ہیں، اور آپ کے جواب تک شمار نہیں کرتے۔', week: 'کچھ قیمتیں ایک ہفتے کی ہیں۔ موازنے سے پہلے انہیں ہفتوں سے ضرب دیتے ہیں، اور آپ کے جواب تک شمار نہیں کرتے۔', month: 'کچھ قیمتیں ایک مہینے کی ہیں۔ موازنے سے پہلے انہیں مہینوں سے ضرب دیتے ہیں، اور آپ کے جواب تک شمار نہیں کرتے۔', hour: 'کچھ قیمتیں ایک گھنٹے کی ہیں۔ موازنے سے پہلے انہیں گھنٹوں سے ضرب دیتے ہیں، اور آپ کے جواب تک شمار نہیں کرتے۔' }, perOk: 'حساب کریں', perChange: 'تبدیل کریں', perSet: (u, n) => ({ day: 'یومیہ قیمت × دن: ', week: 'ہفتہ وار قیمت × ہفتے: ', month: 'ماہانہ قیمت × مہینے: ', hour: 'فی گھنٹہ قیمت × گھنٹے: ' })[u] + n, barPill: (k, h) => k === 'exp' ? 'آپ کی شرط سے باہر: میعاد ' + h : k === 'days' ? 'آپ کی شرط سے باہر: ' + h + ' دن' : 'آپ کی شرط سے باہر: ' + h + ' ماہ وارنٹی', noExpPill: 'میعاد نہیں لکھی', moqPill: n => 'کم از کم ' + n, limRead: 'آپ کی شرطیں جو لاگو ہیں:', limExp: d => 'میعاد کم از کم ' + d, limDays: n => 'زیادہ سے زیادہ ' + n + ' دن میں ڈیلیوری', limWar: n => 'کم از کم ' + n + ' ماہ وارنٹی',
   needRead: n => 'آپ کی فہرست سے ' + n + ' آئٹم پڑھے: ', needMiss: x => 'کسی کوٹیشن میں نہیں ملا: ' + x, needQty: 'آپ کو چاہیے', needFrom: x => 'آپ کی فہرست سے: ' + x, needAsk: 'تصدیق سے پہلے مطلوبہ مقدار لکھیں',
   buyN: (n, over) => 'آپ ' + n + ' خریدیں گے' + (over ? '، ضرورت سے ' + over + ' زیادہ' : ''), buyLine: (n, pr, t) => n + ' × ' + pr + ' = ' + t, overPill: x => x + ' زیادہ',
   outT: (n, s) => '"' + n + '" (' + s + ') اس نام سے آپ کی فہرست میں نہیں۔ کیا یہ ان میں سے ہے؟', outAs: 'یہی ہے', outNo: 'مجھے نہیں چاہیے', outMine: 'یہ بھی چاہیے، شامل کریں', outLine: s => 'فہرست سے باہر، حساب میں شامل نہیں · ' + s,
@@ -289,8 +292,8 @@ Object.assign(ur, {
 });
 DK.init(P, { ar: ar, en: en, ur: ur });
 const COLORS = ['#2ED3C6', '#7FB2FF', '#FFC857', '#FF9F7A', '#B8E986', '#9DB3C8', '#5AE0A8', '#4E7BA6'];
-const TRIAL_MAX = 3;
-const st = { preset: 'build', own: false, sups: [], groups: null, edited: false, active: 0, tab: 'compare', negSup: null, overhead: 250, weights: { price: 50, delivery: 20, payment: 15, warranty: 15 }, onlyFlags: false, needText: '', needs: [] };
+const TRIAL_MAX = 5; // three was fewer than the quotes a buyer often holds (quality, 31 Dec 2026)
+const st = { periods: {}, perAsk: [], preset: 'build', own: false, sups: [], groups: null, edited: false, active: 0, tab: 'compare', negSup: null, overhead: 250, weights: { price: 50, delivery: 20, payment: 15, warranty: 15 }, onlyFlags: false, needText: '', needs: [] };
 let res = null;
 const $ = DK.$, esc = DK.esc, T = DK.t;
 const DICT = { ar: ar, en: en, ur: ur };
@@ -376,21 +379,27 @@ function readOf(s, l) {
   return r;
 }
 function buildItems(s) {
-  s.items = []; s.noPrice = []; s.mismatch = []; s.xs = []; s.xAsk = [];
+  s.items = []; s.waitPer = 0; s.noPrice = []; s.mismatch = []; s.xs = []; s.xAsk = [];
   if (s.pv && s.pv.needStyle && !s.numStyle) return; // nothing of this quote counts until the buyer says how its numbers are written
   (s.pv ? s.pv.lines : []).forEach(l => {
     if (!((l.settled && !s.drop[l.i]) || s.pick[l.i])) return;
     const r = readOf(s, l);
     // an item has a price above 0, or it is not an item yet (critic 2026-12-26: a line confirmed with no price counted as 0 and was recommended)
     if (!(+r.price > 0) || !(+r.qty > 0)) { s.noPrice.push(l.i); return; }
+    if (l.per && st.perAsk.indexOf(l.per) >= 0) { s.waitPer = (s.waitPer || 0) + 1; return; } // a price for one day is not the price of the event: the days are asked first
     // where the line prints a total, quantity × price has to equal it, or the line stays open
     if (s.fix[l.i] || !ownProof(s, l)) { const t = E.printedTotal(l.raw, +r.qty, +r.price); if (t !== null && !(s.okMis || {})[l.i] && Math.abs(+r.qty * +r.price - t) > Math.max(0.011, 0.005 * +r.qty)) { s.mismatch.push(l.i); return; } }
-    s.items.push({ name: r.name, unit: r.unit || '', qty: +r.qty || 0, price: +r.price || 0, total: s.fix[l.i] ? (+r.qty || 0) * (+r.price || 0) : (l.settled ? l.read.total : (+r.qty || 0) * (+r.price || 0)), src: l.i, proven: !!l.settled && !s.fix[l.i] });
+    const by = E.periodBy(l, st.periods);
+    s.items.push({ name: r.name, unit: r.unit || '', qty: +r.qty || 0, price: (+r.price || 0) * by, total: (s.fix[l.i] ? (+r.qty || 0) * (+r.price || 0) : (l.settled ? l.read.total : (+r.qty || 0) * (+r.price || 0))) * by, src: l.i, proven: !!l.settled && !s.fix[l.i], moq: l.moq || 0, exp: l.exp || null, per: l.per || null });
   });
+  s.meta.minSum = s.pv && s.pv.minSum || null;
   readExtras(s);
 }
+// how long the hire is: asked once for all the quotes when some price a day and others the whole event, or when they count different days
+function askPeriods() { const a = E.periodsAsked(st.sups.map(s => s.pv), st.periods), same = a.join() === st.perAsk.join(); st.perAsk = a; if (!same) st.sups.forEach(s => { if (s.pv && s.pv.lines.some(l => l.per)) buildItems(s); }); }
 // the buyer's own list: the offers are matched to it, and what is on no line of it is asked about or left out, in view
 function setNeeds(t) { st.needText = t; st.needs = E.parseNeeds(t); const n = $('#needs'); if (n && n.value !== t) n.value = t; }
+const limText = () => { const m = st.needs.lim || {}, own = st.needs.filter(n => n.exp), x = []; if (m.exp) x.push(F('limExp', E.sayDate(m.exp))); own.forEach(n => x.push(n.name + ': ' + F('limExp', E.sayDate(n.exp)))); if (m.days) x.push(F('limDays', m.days)); if (m.war) x.push(F('limWar', m.war)); return x.length ? '<p class="pv info" data-lim>' + esc(T('limRead')) + ' ' + esc(x.join('، ')) + '</p>' : ''; };
 const listed = () => st.needs.length > 0, outsider = g => listed() && g.nk === undefined && !g.mine;
 const sig = g => { const all = Object.assign({}, g.alt, g.members); return Object.keys(all).map(s => s + ':' + ((st.sups[s] && st.sups[s].items[all[s]]) || {}).src).sort().join('|'); }, altOf = g => { const l = Object.keys(g.alt || {}).map(Number); return l.length ? l : null; };
 function keepOk(old, groups) {
@@ -398,7 +407,7 @@ function keepOk(old, groups) {
   groups.forEach(g => { g._sig = sig(g); if (Object.prototype.hasOwnProperty.call(was, g._sig)) { const w = was[g._sig]; if (w.ok) g.ok = true; if (w.q) g.q = w.q; if (w.mine) g.mine = true; if (w.nn) g.nn = true; if (w.as && g.nk === undefined) { const k = st.needs.findIndex(n => n.name === w.as); if (k >= 0) { g.nk = k; g.as = w.as; } } if (w.fac) g.fac = w.fac; if (w.alt && !altOf(g)) { g.alt = {}; w.alt.forEach(k => { if (g.members[k] !== undefined) { g.alt[k] = g.members[k]; delete g.members[k]; delete g.conf[k]; } }); } } });
   return groups;
 }
-function realign() { const old = st.groups; st.groups = keepOk(old, E.align(st.sups.map(s => ({ items: inRiyals(s).items })), undefined, listed() ? st.needs : undefined)); st.edited = false; }
+function realign() { askPeriods(); const old = st.groups; st.groups = keepOk(old, E.align(st.sups.map(s => ({ items: inRiyals(s).items })), undefined, listed() ? st.needs : undefined)); st.edited = false; }
 let resAll = null;
 // needs that no quote was matched to: an offer left off the list may be one of them under another name
 const unmetKs = () => { const seen = {}; (st.groups || []).forEach(g => { if (g.nk !== undefined) seen[g.nk] = true; }); return st.needs.map((n, k) => k).filter(k => !seen[k]); };
@@ -413,7 +422,7 @@ function twinOf(l) {
   const t = E.twinFor(l, resAll.lines.filter(z => { const h = st.groups[z.gi]; if (h.out) return false; const has = (list, m) => (list || []).some(k => m[k.s] === k.i); return !has(g.no, h.members) && !has(h.no, g.members) && (z.offers.length > 1 || !h.ask); })); return t && !(t.line.offers.length === 1 && t.line.gi < l.gi && twinOf(t.line)) ? t : null;
 }
 function compute() {
-  const o = { overhead: st.overhead, weights: st.weights, needs: listed() ? st.needs : null };
+  const o = { overhead: st.overhead, weights: st.weights, needs: listed() || Object.keys(st.needs.lim || {}).length ? st.needs : null };
   st.groups.forEach(g => { g.out = outsider(g); });
   const sups = st.sups.map(inRiyals); resAll = E.compare(sups, st.groups, o);
   // an item only one supplier offers has nothing to be matched with: it needs no «same item» tap
@@ -448,7 +457,7 @@ function refDesc(l) {
 }
 // the unit a price is said for: the one the quotes write, or what the pack holds («لكل 5 لتر»)
 const perName = l => { if (l.refUnit) return l.refUnit; const ref = l.offers.find(o => o.status === 'same'), u = l.dim && DIM_U[L()][l.dim]; return u && ref && ref.cont.explicit ? (l.refF === 1 ? u : fmtF(l.refF) + ' ' + u) : T('perUnit'); };
-const needsConv = o => o.status !== 'same' || (o.confirmed && o.status === 'converted');
+const needsConv = o => !o.bar && (o.status !== 'same' || (o.confirmed && o.status === 'converted'));
 // the clear cards: every quote names the item, its sizes and its quantity alike, and no unit needs converting
 function clearCard(gi) {
   const l = resAll.lines[gi], g = st.groups[gi], o = l.offers;
@@ -463,7 +472,7 @@ function confirmCard(gi, quiet) {
   if (!ok) { if (!quiet) DK.toast(T('mcNeed')); return false; }
   g.ok = true; g.fac = Object.keys(fac).length ? fac : null; return true;
 }
-function saveDraft() { if (!st.own) return; DK.save('draft', { v: 2, needText: st.needText, okSigs: (st.groups || []).filter(g => g.ok && !g.auto || g.q || g.mine || g.nn || g.as).map(g => [sig(g), g.fac || null, altOf(g), g.ok && !g.auto ? 1 : 0, g.q || null, g.mine ? 1 : 0, g.nn ? 1 : 0, g.as || null]), sups: st.sups.map(s => ({ name: s.name, text: s.text, mode: s.mode, meta: s.meta, touched: s.touched || {}, pick: s.pick || {}, drop: s.drop || {}, fix: s.fix || {}, xa: s.xa || {}, autoName: !!s.autoName, qtyFirst: s.qtyFirst, numStyle: s.numStyle, fx: s.fx, each: s.each, corr: s.corr, okMis: s.okMis })), overhead: st.overhead, weights: st.weights }); }
+function saveDraft() { if (!st.own) return; DK.save('draft', { v: 2, periods: st.periods, needText: st.needText, okSigs: (st.groups || []).filter(g => g.ok && !g.auto || g.q || g.mine || g.nn || g.as).map(g => [sig(g), g.fac || null, altOf(g), g.ok && !g.auto ? 1 : 0, g.q || null, g.mine ? 1 : 0, g.nn ? 1 : 0, g.as || null]), sups: st.sups.map(s => ({ name: s.name, text: s.text, mode: s.mode, meta: s.meta, touched: s.touched || {}, pick: s.pick || {}, drop: s.drop || {}, fix: s.fix || {}, xa: s.xa || {}, autoName: !!s.autoName, qtyFirst: s.qtyFirst, numStyle: s.numStyle, fx: s.fx, each: s.each, corr: s.corr, okMis: s.okMis })), overhead: st.overhead, weights: st.weights }); }
 
 /* ---------- supplier editor ---------- */
 function drawSupTabs() {
@@ -524,6 +533,8 @@ function drawReadout() {
   const corrL = i => pv.lines[i].corr, cv = (c, v) => c.what === 'q' ? DK.fmt(v) : DK.fmt(v, 2);
   (pv.corrs || []).forEach(i => { const c = corrL(i); h.push('<p class="pv info" data-corr-on>' + esc(F('corrOn', c.name, cv(c, c.from), cv(c, c.now))) + '</p>'); });
   (pv.corrAsk || []).forEach(i => { const c = corrL(i); h.push('<div class="pq warn" data-corr><b>' + esc(F(c.what === 'q' ? 'corrQq' : 'corrQ', c.name, cv(c, c.from), cv(c, c.now))) + '</b><span class="sub" dir="auto">' + esc(pv.lines[i].raw) + '</span><div class="row"><button type="button" data-cy="' + i + '">' + esc(F('corrY', cv(c, c.now))) + '</button><button type="button" class="ghost" data-cn="' + i + '">' + esc(F('corrN', cv(c, c.from))) + '</button></div></div>'); });
+  st.perAsk.forEach(u => { const hint = E.periodHint(st.sups.map(x => x.pv), u); h.push('<div class="pq warn" data-per><b>' + esc(T('perQ')[u]) + '</b><span class="sub">' + esc(T('perSub')[u]) + '</span><div class="row"><input class="cell" inputmode="decimal" data-perin="' + u + '" value="' + (hint || '') + '" aria-label="' + esc(T('perQ')[u]) + '" style="max-width:90px;border:1px solid currentColor;border-radius:10px;text-align:center"><button type="button" data-perok="' + u + '">' + esc(T('perOk')) + '</button></div></div>'); });
+  Object.keys(st.periods).filter(u => st.periods[u] > 0 && pv.lines.some(l => l.per === u)).forEach(u => h.push('<p class="pv info" data-perset>' + esc(F('perSet', u, st.periods[u])) + ' <button type="button" class="ghost sm" data-perx="' + u + '">' + esc(T('perChange')) + '</button></p>'));
   if (ne.length) {
     const z = i => pv.lines[i].two, calc = (t, u) => DK.fmt(t.q) + (t.unit ? ' ' + t.unit : '') + ' × ' + DK.fmt(u ? t.p : t.p / t.q, 2) + ' = ' + DK.fmt(u ? t.p * t.q : t.p, 2), ex = z(ne.find(i => z(i).q !== 1) === undefined ? ne[0] : ne.find(i => z(i).q !== 1));
     h.push('<div class="pq warn" data-each><b>' + esc(T('eachQ')) + '</b>' + ne.map(i => '<span class="sub" dir="auto">' + esc(pv.lines[i].raw) + '</span>').join('') + '<div class="row"><button type="button" data-re="unit">' + esc(F('eachU', calc(ex, true))) + '</button><button type="button" class="ghost" data-re="line">' + esc(F('eachL', calc(ex, false))) + '</button></div></div>');
@@ -545,9 +556,9 @@ function drawReadout() {
   const row = (l, open) => {
     const r = readOf(s, l), on = (l.settled && !s.drop[l.i]) || s.pick[l.i];
     if (open && on) {
-      const figs = E.figures(l.raw), chip = k => figs.length ? '<div class="rtap" data-tap="' + k + '"><span class="sub">' + esc(T(k === 'qty' ? 'rTapQty' : 'rTapPrice')) + '</span>' + figs.map(f => '<button type="button" class="sm ghost' + (+r[k] === f.n ? ' on' : '') + '" data-rnum="' + l.i + '" data-k="' + k + '" data-v="' + f.n + '">' + esc(f.raw) + '</button>').join('') + '</div>' : '';
+      const figs = E.figures(l.raw).filter(f => !f.size), chip = k => figs.length ? '<div class="rtap" data-tap="' + k + '"><span class="sub">' + esc(T(k === 'qty' ? 'rTapQty' : 'rTapPrice')) + '</span>' + figs.map(f => '<button type="button" class="sm ghost' + (+r[k] === f.n ? ' on' : '') + '" data-rnum="' + l.i + '" data-k="' + k + '" data-v="' + f.n + '">' + esc(f.raw) + '</button>').join('') + '</div>' : '';
       const mis = (s.mismatch || []).indexOf(l.i) >= 0 ? '<p class="pv warn" data-mis-line>' + esc(F('rMis', DK.fmt(E.printedTotal(l.raw, +r.qty, +r.price), 2), DK.fmt(+r.qty * +r.price, 2))) + '</p><div class="ra"><button type="button" class="ghost sm" data-rmis="' + l.i + '">' + esc(F('rMisOk', DK.fmt(+r.qty * +r.price, 2))) + '</button></div>' : '';
-      return '<div class="rl open"><p class="sub" dir="auto" data-line>' + esc(T('rLine')) + ' ' + esc(String(l.raw).replace(/\t/g, '  ').trim()) + '</p>' + chip('qty') + chip('price') + mis + '<div class="rf"><label class="nm"><span>' + esc(T('rName')) + '</span><input class="cell" data-rf="' + l.i + '" data-k="name" value="' + esc(r.name) + '"></label>' +
+      return '<div class="rl open"><p class="sub" dir="auto" data-line>' + esc(T('rLine')) + ' ' + esc(String(l.src || l.raw).replace(/\t/g, '  ').trim()) + '</p>' + chip('qty') + chip('price') + mis + '<div class="rf"><label class="nm"><span>' + esc(T('rName')) + '</span><input class="cell" data-rf="' + l.i + '" data-k="name" value="' + esc(r.name) + '"></label>' +
       '<label><span>' + esc(T('rQty')) + '</span><input class="cell" inputmode="decimal" data-rf="' + l.i + '" data-k="qty" value="' + esc(r.qty ? DK.fmt(r.qty) : '') + '"></label>' +
       '<label><span>' + esc(T('rUnit')) + '</span><input class="cell" data-rf="' + l.i + '" data-k="unit" value="' + esc(r.unit || '') + '"></label>' +
       '<label><span>' + esc(T('rPrice')) + '</span><input class="cell" inputmode="decimal" data-rf="' + l.i + '" data-k="price" value="' + esc(r.price ? DK.fmt(r.price, 2) : '') + '"></label></div>' +
@@ -576,6 +587,7 @@ function drawReadout() {
 }
 // a figure changed by the buyer: the item's card is asked again, and the line stays open to show what it now reads
 function refix(s, i) { const old = s.items.findIndex(it => it.src === i); buildItems(s); (st.groups || []).forEach(g => { if (g.members[st.active] === old) g.ok = false; }); realign(); drawSupTabs(); drawReadout(); draw(); saveDraft(); }
+function afterPeriod() { askPeriods(); st.sups.forEach(x => { if (x.pv && x.pv.lines.some(l => l.per)) buildItems(x); }); syncExtras(); realign(); drawSupTabs(); drawReadout(); draw(); saveDraft(); }
 function afterPick(s) { buildItems(s); syncExtras(); realign(); drawSupTabs(); drawReadout(); draw(); saveDraft(); }
 $('#readout').addEventListener('click', e => {
   const s = st.sups[st.active]; if (!s) return;
@@ -587,6 +599,8 @@ $('#readout').addEventListener('click', e => {
   if (b.dataset.rclose !== undefined) { st.open = null; return drawReadout(); }
   if (b.dataset.rdrop !== undefined) { const i = +b.dataset.rdrop, l = s.pv.lines[i]; if (l.settled || (s.pv.unread || []).indexOf(i) >= 0 || (s.pv.priceless || []).indexOf(i) >= 0) s.drop[i] = true; delete s.pick[i]; st.open = null; return afterPick(s); }
   if (b.dataset.rq !== undefined) { s.qtyFirst = b.dataset.rq === '1'; parseSup(s); return afterPick(s); }
+  if (b.dataset.perok !== undefined) { const u = b.dataset.perok, inp = $('#readout').querySelector('[data-perin="' + u + '"]'), v = DK.num(inp.value); if (!(v > 0)) { inp.focus(); return; } st.periods[u] = v; return afterPeriod(); }
+  if (b.dataset.perx !== undefined) { delete st.periods[b.dataset.perx]; return afterPeriod(); }
   if (b.dataset.re !== undefined) { s.each = b.dataset.re; parseSup(s); return afterPick(s); }
   if (b.dataset.cy !== undefined || b.dataset.cn !== undefined) { const yes = b.dataset.cy !== undefined; s.corr = Object.assign({}, s.corr, { [yes ? b.dataset.cy : b.dataset.cn]: yes }); parseSup(s); return afterPick(s); }
   if (b.dataset.rmis !== undefined) { const i = +b.dataset.rmis; s.okMis = Object.assign({}, s.okMis, { [i]: true }); return refix(s, i); }
@@ -625,7 +639,7 @@ $('#needs').addEventListener('input', () => { clearTimeout(ntm); ntm = setTimeou
 function drawNeeds() {
   st.unmet = st.sups.some(s => s.items.length) ? unmetKs().map(k => st.needs[k].name) : [];
   $('#needBox').hidden = !st.own; $('#needs').placeholder = T('needPh');
-  $('#needOut').innerHTML = !st.needs.length ? '' : '<p class="sub">' + esc(F('needRead', st.needs.length)) + st.needs.map(n => '<span class="nw">' + esc((n.n ? DK.fmt(n.n) + ' ' + (n.unit ? n.unit + ' ' : '') : '') + n.name) + '</span>').join('، ') + '</p>' + (st.unmet.length ? '<p class="pv warn" data-unmet>' + esc(F('needMiss', st.unmet.join('، '))) + '</p>' : '');
+  $('#needOut').innerHTML = !st.needs.length ? limText() : '<p class="sub">' + esc(F('needRead', st.needs.length)) + st.needs.map(n => '<span class="nw">' + esc((n.n ? DK.fmt(n.n) + ' ' + (n.unit ? n.unit + ' ' : '') : '') + n.name) + '</span>').join('، ') + '</p>' + limText() + (st.unmet.length ? '<p class="pv warn" data-unmet>' + esc(F('needMiss', st.unmet.join('، '))) + '</p>' : '');
 }
 $('#supName').addEventListener('input', () => { st.sups[st.active].name = $('#supName').value; { const s = st.sups[st.active]; s.touched = Object.assign(s.touched || {}, { name: true }); } st.own = true; drawSupTabs(); draw(); saveDraft(); });
 [['#mDel', 'deliveryDays'], ['#mPay', 'paymentDays'], ['#mWar', 'warrantyMonths']].forEach(([id, k]) => $(id).addEventListener('input', () => {
@@ -664,7 +678,7 @@ $('#rmSup').addEventListener('click', () => {
   st.sups.splice(st.active, 1); st.active = Math.max(0, st.active - 1); st.own = true; st.negSup = null; realign(); syncEditor(); draw(); saveDraft();
 });
 $('#startOwn').addEventListener('click', () => {
-  st.own = true; setNeeds(''); st.overhead = 0; st.sups = [0, 1].map(i => ({ name: F('newSup', i), text: '', mode: 'text', items: [], meta: { vatIncluded: false }, read: {}, skipped: [], fmt: 'text' }));
+  st.own = true; setNeeds(''); st.periods = {}; st.overhead = 0; st.sups = [0, 1].map(i => ({ name: F('newSup', i), text: '', mode: 'text', items: [], meta: { vatIncluded: false }, read: {}, skipped: [], fmt: 'text' }));
   st.active = 0; st.negSup = null; DK.$$('[data-sample]').forEach(el => el.hidden = true); realign(); syncEditor(); draw(); DK.toast(T('ownStarted')); $('#quote').focus();
 });
 $('#presets').addEventListener('click', e => { const b = e.target.closest('[data-preset]'); if (b) { DK.$$('[data-sample]').forEach(el => el.hidden = false); loadSample(b.dataset.preset); } });
@@ -738,7 +752,9 @@ function statusPills(o, l) {
   if (o.flags.indexOf('high') >= 0) p.push('<span class="pill bad">' + esc(T('pHigh')) + ' +' + pct(o.perRef / l.median - 1) + '</span>');
   if (o.status === 'converted') p.push('<span class="pill info" title="' + esc(F('convFrom', o.item.unit || '')) + '">' + esc(T('pConv')) + (o.item.unit ? ' · ' + esc(o.item.unit) : '') + '</span>');
   if (o.status === 'assumedPack') p.push('<span class="pill info">' + esc(F('assumedPack', o.packF)) + '</span>');
-  if (o.status === 'unclear') p.push('<span class="pill warn">' + esc(T('pUnclear')) + '</span>');
+  if (o.bar) p.push('<span class="pill bad">' + esc(F('barPill', o.bar.k, E.sayDate(o.bar.has))) + '</span>'); else if (o.noExp) p.push('<span class="pill warn">' + esc(T('noExpPill')) + '</span>');
+  if (o.moq) p.push('<span class="pill info">' + esc(F('moqPill', DK.fmt(o.moq))) + '</span>');
+  if (o.status === 'unclear' && !o.bar) p.push('<span class="pill warn">' + esc(T('pUnclear')) + '</span>');
   if (l.qtyDiff && l.refQty && Math.abs(o.qtyRef - l.refQty) / l.refQty > 0.05) p.push('<span class="pill warn" title="' + esc(T('qtyDiffT')) + '">' + esc(T('pQty')) + ' ' + esc(l.dim && !l.refUnit ? inBase(l, o.qtyRef) : DK.fmt(o.qtyRef)) + '</span>');
   if (o.over) p.push('<span class="pill info">' + esc(F('overPill', inBase(l, o.over))) + '</span>');
   if (o.flags.indexOf('conf') >= 0) p.push('<span class="pill warn">' + esc(T('pConf')) + ' ' + pct(o.conf) + '</span>');
@@ -930,7 +946,7 @@ document.addEventListener('dk:lang', () => {
 });
 const draft = DK.load('draft', null);
 if (draft && draft.sups && draft.sups.length >= 2) {
-  st.needs = E.parseNeeds(draft.needText || ''); // the quotes are read with the list in view
+  st.periods = Object.assign({}, draft.periods || {}); st.needs = E.parseNeeds(draft.needText || ''); // the quotes are read with the list in view
   st.own = true; st.overhead = draft.overhead || 0; st.weights = Object.assign(st.weights, draft.weights || {});
   st.sups = draft.sups.slice(0, DK.entitled() ? 99 : TRIAL_MAX).map(s => { const o = { name: s.name, text: s.text, mode: s.mode || 'text', meta: Object.assign({ vatIncluded: false }, s.meta), touched: s.touched || {}, items: [], read: {}, skipped: [], pick: s.pick || {}, drop: s.drop || {}, fix: s.fix || {}, xa: s.xa || {}, autoName: !!s.autoName }; if (s.qtyFirst !== undefined) o.qtyFirst = s.qtyFirst; if (s.numStyle === 'dot' || s.numStyle === 'comma') o.numStyle = s.numStyle; ['each', 'corr', 'okMis'].forEach(k => { if (s[k]) o[k] = s[k]; }); if (s.fx) o.fx = s.fx; parseSup(o); return o; });
   DK.$$('[data-sample]').forEach(el => el.hidden = true);
