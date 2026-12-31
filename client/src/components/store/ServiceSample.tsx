@@ -123,12 +123,12 @@ function Cost() {
 function RealEstate() {
   const { language } = useLanguage();
   const t = pickLanguage(language, {
-    ar: { title: "النقد المتراكم، بالمليون ريال", month: "شهر", back: "يعود مالك في الشهر", peak: "أعلى تمويل تحتاجه", profit: "الربح المتوقع", land: "أقصى ثمن للأرض", landNote: `بهامش ${VILLAS.margin}% على التكلفة`, unit: "مليون ريال" },
-    en: { title: "Cumulative cash, SAR million", month: "Month", back: "Your money is back in month", peak: "Most funding you need", profit: "Expected profit", land: "Most to pay for the land", landNote: `for a ${VILLAS.margin}% margin on cost`, unit: "SAR million" },
-    ur: { title: "مجموعی نقد، ملین ریال میں", month: "مہینہ", back: "رقم واپس آنے کا مہینہ", peak: "زیادہ سے زیادہ مالی ضرورت", profit: "متوقع منافع", land: "زمین کی زیادہ سے زیادہ قیمت", landNote: `لاگت پر ${VILLAS.margin}% منافع کے ساتھ`, unit: "ملین ریال" },
+    ar: { title: "النقد المتراكم، بالمليون ريال", month: "شهر", back: "يعود مالك في الشهر", peak: "أعلى تمويل تحتاجه", profit: "الربح قبل التمويل", land: "أقصى ثمن للأرض", landNote: `ويبقى العائد ${VILLAS.landReturn}% سنوياً`, unit: "مليون ريال" },
+    en: { title: "Cumulative cash, SAR million", month: "Month", back: "Your money is back in month", peak: "Most funding you need", profit: "Profit before finance", land: "Most to pay for the land", landNote: `and still return ${VILLAS.landReturn}% a year`, unit: "SAR million" },
+    ur: { title: "مجموعی نقد، ملین ریال میں", month: "مہینہ", back: "رقم واپس آنے کا مہینہ", peak: "زیادہ سے زیادہ مالی ضرورت", profit: "فنانسنگ سے پہلے منافع", land: "زمین کی زیادہ سے زیادہ قیمت", landNote: `اور سالانہ منافع ${VILLAS.landReturn}% رہے`, unit: "ملین ریال" },
   });
   const f = villaFigures();
-  const top = Math.max(...f.line) + 1300, bottom = -f.peak - 1700, at = (value: number) => Math.round(value * 10) / 10, X = (month: number) => at(14 + (month / VILLAS.months) * 372), Y = (value: number) => at(8 + ((top - value) / (top - bottom)) * 144);
+  const top = Math.max(...f.line) + 2400, bottom = -f.peak - 3600, at = (value: number) => Math.round(value * 10) / 10, X = (month: number) => at(14 + (month / VILLAS.months) * 372), Y = (value: number) => at(8 + ((top - value) / (top - bottom)) * 144);
   const path = f.line.map((value, month) => `${month ? "L" : "M"}${X(month)} ${Y(value)}`).join("");
   return (
     <div className="sv-skyline">
@@ -137,7 +137,7 @@ function RealEstate() {
         <path className="sv-city" d="M20 160V112h26v48M54 160V92h22v68M84 160v-40h30v40M124 160V74h24v86M156 160v-56h32v56M198 160V60h26v100M232 160v-46h28v46M268 160V84h24v76M300 160v-58h34v58M342 160V96h28v64" />
         <path className="sv-zero" d={`M14 ${Y(0)}H386`} /><path className="sv-cash" d={path} />
         <circle className="sv-low" cx={X(f.peakMonth)} cy={Y(-f.peak)} r="4.5" /><circle cx={X(f.payback)} cy={Y(f.line[f.payback])} r="6" />
-        {[0, 5, 10, 15, 20].map(month => <text key={month} x={X(month)} y="176" textAnchor="middle">{month}</text>)}
+        {[0, 7, 14, 21, 28].map(month => <text key={month} x={X(month)} y="176" textAnchor="middle">{month}</text>)}
       </svg>
       <p className="sv-axis">{t.month}</p>
       <dl><div data-main=""><dt>{t.back}</dt><dd>{n(f.payback)}</dd></div><div><dt>{t.peak}</dt><dd>{million(f.peak)} <small>{t.unit}</small></dd></div><div><dt>{t.profit}</dt><dd>{million(f.profit)} <small>{t.unit}</small></dd></div><div><dt>{t.land} <small>{t.landNote}</small></dt><dd>{million(f.maxLand)} <small>{t.unit}</small></dd></div></dl>

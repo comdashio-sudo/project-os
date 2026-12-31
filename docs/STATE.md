@@ -7,6 +7,11 @@
 
 > لا تعني نتيجة بناء أخضر أو ظهور واجهة قبولًا نهائيًا. لا توجد حالة `COMPLETE` أو `GO` في هذا الملف؛ يلزم قبل أي حكم قبول نهائي جولات أدوار يدوية كاملة بحسابات حقيقية، بلا SQL مباشر أو لوحة تحكم قاعدة بيانات.
 
+## Smart Compare currency and Profit Lens returns (2026-12-31; thirty-products thread) — `WRITTEN`
+
+- Smart Compare turns a quote in another currency into riyals, or asks about it, before it compares (`client/public/tools/smart-compare/engine.js`, `shared/smartCompareCurrency.test.ts`).
+- Profit Lens takes the VAT out of the loss on returned orders (`lens.js`, its three workbooks, `shared/profitLensReturns.test.ts`). Quality passed both on 2026-12-31 08:11. No database, price or sale change; both sales stay closed.
+
 ## Instant Dashboard: earlier answers, returned orders and two years on two sheets (2026-12-31) — `WRITTEN`
 
 - Live 7.9 could count a row silently from an earlier month's answer although the other side was new. Now an answer is used again only on a row like the ones it was given for (name and other side); otherwise the row is asked about, with the reason. Whatever is counted from an earlier answer is named beside the total, with one tap that takes it out.

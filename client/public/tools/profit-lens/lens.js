@@ -33,7 +33,7 @@
     var comm = st.min ? { key: 'commission', kind: 'fixed', value: minFee(I) * (1 + V), vatable: true, refunded: true }
       : { key: 'commission', kind: 'percent', value: st.rate, base: 'gross', vatable: true };
     return {
-      price: P, vatRate: V, vatRegistered: !!I.reg, returnsRate: (+I.ret || 0) / 100, returnLoss: +I.retLoss || 0,
+      price: P, vatRate: V, vatRegistered: !!I.reg, returnsRate: (+I.ret || 0) / 100, returnLoss: (+I.retLoss || 0) / (I.reg ? 1 + V : 1),
       costs: [
         { key: 'product', kind: 'fixed', value: +I.product || 0, vatable: true, isProduct: true },
         { key: 'shipping', kind: 'fixed', value: +I.ship || 0, vatable: true },

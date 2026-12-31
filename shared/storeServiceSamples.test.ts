@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import JSZip from "jszip";
 import { describe, expect, it } from "vitest";
 import { CLAIM, CONTRACTS, contractFigures, DASHBOARD, GANTT, REGISTER, VILLAS, claimTotals, dashboardTotals, percentOf, villaFigures } from "./storeServiceSamples";
 
@@ -28,15 +30,17 @@ describe("the drawn samples of the services pages", () => {
     expect(CLAIM).toHaveLength(3);
   });
 
-  it("the villas: the lowest point, the month the money is back, the profit and the most for the land", () => {
+  it("the villas: the chart draws the sample study a buyer opens under it, month by month", async () => {
     const f = villaFigures();
-    const cash = (month: number) => -8000 - 900 * Math.min(month, 14) + 2100 * Math.max(0, Math.min(month, 20) - 7);
-    expect(f.line).toEqual(Array.from({ length: 21 }, (_, month) => cash(month)));
-    expect([f.peak, f.peakMonth]).toEqual([14300, 7]);
-    expect(f.payback).toBe(17); expect(cash(16)).toBeLessThan(0); expect(cash(17)).toBeGreaterThanOrEqual(0);
-    expect(f.profit).toBe(13 * 2100 - 14 * 900 - 8000);
-    expect((f.maxLand + 14 * 900) * 1.2).toBeCloseTo(13 * 2100, 6);
-    expect(VILLAS.margin).toBe(20);
+    const zip = await JSZip.loadAsync(readFileSync("client/public/store/samples/delivery/feasibility-study-en.xlsx"));
+    const sheet = async (index: number) => zip.file(`xl/worksheets/sheet${index}.xml`)!.async("string");
+    const at = (xml: string, ref: string) => Number(new RegExp(`<c r="${ref}"[^>]*>(?:<f>[^<]*</f>)?<v>([^<]+)</v>`).exec(xml)![1]);
+    const [study, months] = [await sheet(1), await sheet(2)];
+    expect(f.line).toHaveLength(VILLAS.months + 1);
+    f.line.forEach((value, month) => expect(value * 1000, `month ${month}`).toBeCloseTo(at(months, `H${month + 2}`), 2));
+    expect([f.cost, f.income, f.profit, f.peak].map(value => Math.round(value * 1000))).toEqual([34360320, 45630000, 11269680, 31710720]);
+    for (const [ref, value] of [["F4", f.cost], ["F6", f.profit], ["F11", f.peak], ["F14", f.maxLand]] as const) expect(value * 1000, ref).toBeCloseTo(at(study, ref), 0);
+    expect(f.payback).toBe(at(study, "F12")); expect(f.peakMonth).toBe(16); expect(VILLAS.landReturn).toBe(at(study, "C20"));
   });
 
   it("the digital employee: every contract it read is ending soon, without a date, or needs nothing", () => {
