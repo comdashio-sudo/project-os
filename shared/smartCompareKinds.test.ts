@@ -1,4 +1,4 @@
-// Smart Compare (client/public/tools/smart-compare), 31 Dec 2026, after two sets of quotes the maker had not written and 450 made-up orders: one need is
+// Smart Compare (client/public/tools/smart-compare), 31 Dec 2026, after three sets of quotes the maker had not written and some 800 made-up orders: one need is
 // counted once. An item left alone on its card was taken as a need of its own in silence, so a laptop with another processor, or a printer named in
 // English by one supplier, doubled the order and the tool said that nobody priced it all.
 import { readFileSync } from "node:fs";
@@ -8,8 +8,9 @@ import { describe, expect, it } from "vitest";
 type Offer = { s: number; item: { name: string; qty: number }; perRef: number; qtyRef: number; status: string; hint?: number };
 type Line = { gi: number; offers: Offer[]; alts: object[]; refQty: number };
 type Group = { members: Record<number, number>; alt?: Record<number, number>; conf: object; ask?: object };
-type Twin = { line: Line; offer: Offer; other: boolean; even: boolean } | null;
+type Twin = { line: Line; offer: Offer; other: boolean; even: boolean; cards?: Line[] } | null;
 type Engine = {
+  hardKinds: (o: Offer[]) => boolean; cardsFor: (l: Line, lines: Line[]) => { line: Line; off: object | null }[];
   otherSpec: (a: string, b: string) => boolean; variants: (names: string[]) => number[][] | null; kinds: (o: Offer[]) => number[][] | null; twinFor: (l: Line, lines: Line[]) => Twin;
   contents: (x: { name: string; unit?: string }) => { c: Record<string, number> }; matchScore: (a: string, b: string) => number;
   proveQuote: (t: string) => { settled: boolean; total: { n: number } | null; lines: { raw: string; kind: string; settled?: boolean }[]; unread: number[] };
@@ -40,7 +41,7 @@ describe("one need is counted once", () => {
     expect(twin(["كفر 205/55R16", 16, 330], ["اطار 225/45R17", 16, 360])).toBe("other");
     expect(twin(["مصيدة حشرات ضوئية", 11, 64], ["UV insect killer lamp", 11, 70])).toBe("same?");
     expect(twin(["كرسي مكتب", 10, 300], ["طابعة ليزر", 2, 900])).toBeNull();
-    expect(twin(["كوب ورقي", 4, 145], ["غطاء بلاستيك", 4, 95])).toBeNull();
+    expect(E.twinFor(...(l => [l[0], l] as const)(alone([["كوب ورقي", 4, 145], ["غطاء بلاستيك", 4, 95]]).lines))?.cards).toHaveLength(1); // asked, with «no, another item I need» among the answers
   });
   it("two Arabic names told apart are not one because an English name fits both", () => expect(plain(E.variants(["تمر سكري 3 كيلو", "Khalas dates 3kg", "تمر خلاص 3 كيلو", "Sukkari dates 3kg"]))).toEqual([[0, 3], [1, 2]]));
   it("an offer taken off a card is asked about, and goes beside it when it is not needed", () => {
@@ -64,7 +65,22 @@ describe("what a unit holds", () => {
   });
 });
 
+describe("two names in one language that share no word (quality's third set)", () => {
+  const find = (a: [string, number, number], b: [string, number, number]) => { const { lines } = alone([a, b]); return E.twinFor(lines[0], lines); };
+  it.each([["دلو تنظيف 10 لتر بعصارة", 12, 24, "سطل بلاستيك 10 لتر مع عصارة", 12, 28], ["شفاط غبار", 4, 400, "مكنسة كهربائية", 4, 380], ["Pail with wringer 10 L", 12, 24, "Mop bucket 10L", 12, 28], ["كماشة حديد", 22, 27, "زرادية", 22, 25]] as [string, number, number, string, number, number][])("«%s» is asked about beside the card it may belong to", (n, q, p, m, r, v) => expect(find([n, q, p], [m, r, v])?.cards).toHaveLength(1));
+  it("another amount at another sum is not asked about", () => expect(find(["دلو تنظيف", 12, 24], ["لابتوب i5", 5, 2900])).toBeNull());
+  it("the 20-litre pail beside the 10-litre bucket is a choice between two, not one item", () => expect(find(["دلو 20 لتر", 12, 30], ["سطل 10 لتر", 12, 28])).toMatchObject({ other: true }));
+  it("the nearest card comes first", () => {
+    const { lines } = alone([["دلو تنظيف 10 لتر", 12, 24], ["ممسحة قطن", 12, 60], ["سطل بعصارة 10 لتر", 12, 27]]); expect(E.cardsFor(lines[0], lines).map(x => x.line.offers[0].item.name)[0]).toBe("سطل بعصارة 10 لتر");
+  });
+  it("wording alone doesn't make two kinds, a stated difference does", () => {
+    const h = (a: string, b: string) => E.hardKinds(alone([[a, 12, 20], [b, 12, 21]]).lines.map(l => l.offers[0]));
+    expect(h("ممسحة أرضيات قطن مع عصا", "مساحة أرض قطنية بعصا")).toBe(false); expect(h("مناديل ورقية علبة 200 منديل", "مناديل وجه 200 منديل")).toBe(false);
+    for (const [a, b] of [["قفازات نيتريل", "قفازات لاتكس"], ["Nitrile gloves", "Latex gloves"], ["سرير فحص ثابت", "سرير فحص كهربائي"], ["لابتوب i5", "لابتوب i7"], ["كرسي أسود", "كرسي أبيض"]]) expect(h(a, b)).toBe(true);
+  });
+});
 describe("reading a quote", () => {
+  it("«2,176» under whole prices that add to 2,176 is not asked about", () => expect(E.proveQuote("البند | الكمية | السعر | المجموع\nدلو | 12 | 24 | 288\nكرسي | 8 | 236 | 1888\nالإجمالي شامل الضريبة | 2,176\nرسوم التوصيل 75 ريال")).toMatchObject({ settled: true, total: { n: 2176 } }));
   it("«35.300» under rows that add to 35,300 is thirty-five thousand", () => expect(E.proveQuote("البند | العدد | السعر | المجموع\nلابتوب | 10 | 3,050 | 30,500\nشاشة | 10 | 480 | 4,800\nالمجموع | 35.300")).toMatchObject({ settled: true, total: { n: 35300 } }));
   it.each([["دريل شحن 18 فولت", 5, 410], ["بطاقات خصم مطبوعة", 500, 2], ["Net bag 5kg", 40, 3.5], ["Discount cards printed", 500, 2]])("goods whose name holds a word of charges stay goods: %s", (n, q, p) => {
     const r = E.proveQuote(`Item | Qty | Price | Total\n${n} | ${q} | ${p} | ${(q as number) * (p as number)}\nCup | 3 | 10 | 30\nSubtotal | ${(q as number) * (p as number) + 30}`); expect(r.settled).toBe(true); expect(r.lines.filter(l => l.settled)).toHaveLength(2); });

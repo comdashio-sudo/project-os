@@ -687,7 +687,7 @@
     groups = tidy(groups);
     return groups;
   }
-  function cloneGroups(groups) { return groups.map(function (g) { return { members: Object.assign({}, g.members), conf: Object.assign({}, g.conf), manual: g.manual, ask: g.ask, open: g.open, no: g.no, alt: Object.assign({}, g.alt) }; }); }
+  function cloneGroups(groups) { return groups.map(function (g) { return { members: Object.assign({}, g.members), conf: Object.assign({}, g.conf), manual: g.manual, seen: g.seen, ask: g.ask, open: g.open, no: g.no, alt: Object.assign({}, g.alt) }; }); }
   function tidy(groups) {
     var out = groups.filter(function (g) { return Object.keys(g.members).length; });
     out.forEach(function (g) { var ks = Object.keys(g.members); g.conf.min = Math.min.apply(null, ks.map(function (k) { return g.conf[k] === undefined ? 1 : g.conf[k]; })); });
@@ -726,6 +726,26 @@
    *  written in one script, the same amount bought at a price of the same order. It is only ever a question to the buyer. */
   // «205/55R16» and «225/45R17» are written to one pattern, so they are two of one kind of thing whatever each supplier calls it
   function shape(name) { var m = DK.latinDigits(String(name || '')).match(/[a-z\d]*\d[\/\-.][a-z\d\/\-.]*[a-z][a-z\d\/\-.]*\d/i); return m && m[0].length >= 6 ? m[0].toLowerCase().replace(/\d+/g, '9') : ''; }
+  /** An item alone on its card while other cards lack an offer from its supplier: names that share no word («سطل» and «دلو») are still often one
+   *  item, so the buyer is shown the cards it may belong to, nearest first: the same amount at a like price, or a like sum of money. */
+  function cardsFor(l, lines) {
+    var o = l.offers[0], same = function (x, y) { return Math.abs(x - y) <= 0.02 * Math.max(x, y); }, A = features(o.item.name), list = [];
+    lines.forEach(function (z) {
+      if (z === l || !z.offers.length || z.offers.concat(z.alts || []).some(function (q) { return q.s === o.s; })) return;
+      var k = null, off = null;
+      z.offers.forEach(function (q) {
+        var B = features(q.item.name), p = Math.abs(Math.log(q.priceEx / o.priceEx)), m = Math.abs(Math.log(q.priceEx * q.item.qty / (o.priceEx * o.item.qty))), qty = same(q.item.qty, o.item.qty);
+        ['kg', 'l', 'm', 'pc'].forEach(function (d) { var a = o.cont.c[d], b = q.cont.c[d]; if (a && b && same(a * o.item.qty, b * q.item.qty)) qty = true; });
+        if (!(qty && m < 1.4 || m < 0.5)) return;
+        // the same number of a 20-litre one, or of an 18-watt one: another make of the same thing, for the buyer to choose between
+        var dif = hard(o, q) || same(q.item.qty, o.item.qty) && o.cont.explicit && q.cont.explicit && ['kg', 'l', 'm'].some(function (d) { return o.cont.c[d] && q.cont.c[d] && !same(o.cont.c[d], q.cont.c[d]); });
+        if (dif && !(qty && p < 0.7)) return;
+        var sh = A.words.filter(function (w, i) { return A.words.indexOf(w) === i && B.words.indexOf(w) >= 0; }).length, v = m + (qty ? 0 : 0.6) + Math.min(p, 2) / 4 - 0.3 * Math.min(sh, 3); if (k === null || v < k) { k = v; off = dif ? q : null; }
+      });
+      if (k !== null) list.push({ line: z, k: k, off: off });
+    });
+    return list.sort(function (a, b) { return a.k - b.k; });
+  }
   function twinFor(l, lines) {
     var o = l.offers[0], n = o.item.name, best = null, ar = function (x) { return /[\u0600-\u06ff]/.test(x); };
     var same = function (x, y) { return Math.abs(x - y) <= 0.02 * Math.max(x, y); };
@@ -745,6 +765,7 @@
         var k = (w ? 0 : other ? 0.6 : 1) + (cross && differ && !size ? 0.5 : 0) + (qty || sum ? 0 : 0.5) + Math.min(p, 2) / 4; if (!best || k < best.k) best = { k: k, line: z, offer: q, other: other, even: qty || sum };
       });
     });
+    if (!best) { var cs = cardsFor(l, lines); if (cs.length) best = cs[0].off ? { line: cs[0].line, offer: cs[0].off, other: true, even: true } : { line: cs[0].line, offer: cs[0].line.offers[0], cards: cs.filter(function (x) { return !x.off; }).slice(0, 4).map(function (x) { return x.line; }) }; }
     return best;
   }
   /** Two items that stand alone, each with another supplier, and may be one item under two names: the main word of each is in the other. */
@@ -777,6 +798,16 @@
     if (!a.cont || !b.cont || !a.cont.explicit || !b.cont.explicit || Math.abs(a.item.qty - b.item.qty) > 1e-9) return false;
     return ['kg', 'l', 'm'].some(function (d) { var x = a.cont.c[d], y = b.cont.c[d]; if (!x || !y) return false; var c = Math.log(x / y); if (Math.abs(c) > 1.1) return false; var p = Math.log(a.priceEx / b.priceEx); return Math.abs(c) > 0.1 && (c * p <= 0 || Math.abs(p) < 0.4 * Math.abs(c)); });
   }
+  // words of make and working that exclude each other, though the matching may lay them on one card for the buyer to choose from
+  var APART = ['نيتريل لاتكس فينيل', 'كهربائي يدوي ثابت هيدروليكي', 'قطن بوليستر مايكروفايبر', 'لاسلكي سلكي', 'جديد مستعمل', 'سائل بودرة جل', 'ساخن بارد', 'مفرد مزدوج', 'nitrile latex vinyl', 'electric manual fixed hydraulic', 'cotton polyester microfiber', 'wireless wired', 'new used', 'liquid powder gel', 'hot cold', 'single double'].map(function (x) { return x.split(' '); });
+  /** Something stated on both sides and not alike, as against two ways of naming one thing. */
+  function hard(a, b) {
+    var n = a.item.name, m = b.item.name, W = function (x) { return DK.norm(x).split(/[^\p{L}\d]+/u).map(function (w) { return w.replace(/^ال(?=.{3})/, ''); }); }, A = W(n), B = W(m);
+    if (otherSpec(n, m) || clashing(features(n), features(m)) || otherSize(a, b)) return true;
+    return APART.some(function (set) { var f = function (L) { return set.map(DK.norm).filter(function (w) { return L.some(function (x) { return x === w || x === w + 'ه' || x === w + 'يه'; }); }); }, x = f(A), y = f(B); return x.length > 0 && y.length > 0 && !x.some(function (w) { return y.indexOf(w) >= 0; }); });
+  }
+  /** Are the kinds on a card told apart by a stated fact, or only by wording? */
+  function hardKinds(offers) { return offers.some(function (a, i) { return offers.some(function (b, j) { return j > i && hard(a, b); }); }); }
   function kinds(offers) { return variants(offers.map(function (o) { return o.item.name; }), function (i, j) { return otherSize(offers[i], offers[j]); }); }
   /** An Arabic name and an English one that share a word by its sound: «سكري» and «Sukkari», «سوني» and «Sony». */
   var SND = { 'ب': 'b', 'ت': 't', 'ث': 'th', 'ج': 'g', 'ح': 'h', 'خ': 'kh', 'د': 'd', 'ذ': 'd', 'ر': 'r', 'ز': 'z', 'س': 's', 'ش': 'sh', 'ص': 's', 'ض': 'd', 'ط': 't', 'ظ': 'z', 'غ': 'g', 'ف': 'f', 'ق': 'k', 'ك': 'k', 'ل': 'l', 'م': 'm', 'ن': 'n', 'ه': 'h', 'پ': 'b', 'چ': 'sh', 'ڤ': 'f', 'گ': 'g' };
@@ -1734,6 +1765,9 @@
         if (tots.some(function (t) { return /^\d{1,3}(,\d{3})+$/.test(t); }) && !all.some(function (t) { return /,\d{1,2}$/.test(t) || /\.\d{3}(\.|$)/.test(t); })) return proveCore(raws, opts, 'dot', 'grouping');
       }
     }
+    // rows of plain whole numbers under «2,176»: they add to it in one reading only, so the quote has answered the question itself
+    var fit = pre.lines.concat().some(function (l) { return l.proof; }) ? ['dot', 'comma'].map(function (st) { return st === 'dot' ? pre : proveCore(raws, opts, 'comma', null); }).filter(function (r) { return r.settled; }) : [];
+    if (!mc.conflict && fit.length === 1) return proveCore(raws, opts, fit[0] === pre ? 'dot' : 'comma', 'proof');
     var amb = money.concat(qty).map(function (t) { return DK.readTyped(t); }).filter(function (r) { return r.ambiguous; })[0];
     var res = proveCore(raws, opts, null, null);
     if (amb) res.needStyle = { raw: amb.raw, dot: amb.dot, comma: amb.comma, conflict: !!mc.conflict };
@@ -1864,7 +1898,7 @@
     return sm.suppliers.map(function (sp) { var text = sp.text[L].join('\n'), q = parseQuote(text); return { name: sp.name[L], mode: sp.mode, text: text, items: q.items, meta: Object.assign({ vatIncluded: false }, q.meta), skipped: q.skipped }; });
   }
 
-  return { VAT: VAT, proveQuote: proveQuote, extrasOf: extrasOf, discAmount: discAmount, clearMatch: clearMatch, otherSpec: otherSpec, unlike: unlike, variants: variants, kinds: kinds, otherSize: otherSize, twinFor: twinFor, prefer: prefer, park: park, takeOver: takeOver, maybeSame: maybeSame, unprefer: unprefer, worthSplit: worthSplit, arDays: arDays, arMonths: arMonths, extrasNote: extrasNote, reachesTotal: reachesTotal, numCell: numCell, tokens: tokens, features: features, matchScore: matchScore, contents: contents, parseLine: parseLine, labelLine: labelLine, figures: figures, printedTotal: printedTotal, parseText: parseText, parseRows: parseRows, parseQuote: parseQuote,
+  return { VAT: VAT, proveQuote: proveQuote, extrasOf: extrasOf, discAmount: discAmount, clearMatch: clearMatch, otherSpec: otherSpec, unlike: unlike, variants: variants, kinds: kinds, hardKinds: hardKinds, cardsFor: cardsFor, otherSize: otherSize, twinFor: twinFor, prefer: prefer, park: park, takeOver: takeOver, maybeSame: maybeSame, unprefer: unprefer, worthSplit: worthSplit, arDays: arDays, arMonths: arMonths, extrasNote: extrasNote, reachesTotal: reachesTotal, numCell: numCell, tokens: tokens, features: features, matchScore: matchScore, contents: contents, parseLine: parseLine, labelLine: labelLine, figures: figures, printedTotal: printedTotal, parseText: parseText, parseRows: parseRows, parseQuote: parseQuote,
     align: align, relink: relink, split: split, compare: compare, negotiation: negotiation, negotiationText: negotiationText, insights: insights, memo: memo, money: money, median: median,
     SAMPLES: SAMPLES, sample: sample };
 });
