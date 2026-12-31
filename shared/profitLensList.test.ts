@@ -123,3 +123,21 @@ describe("returns in pieces, a cost before VAT, fees kept on a return, the price
   });
   it("a heading that says the cost is before VAT is seen", () => { const f = (h: string) => again(L.cells(`المنتج,السعر,${h}\nا,10,5`), {}).exVat; expect(["التكلفة قبل الضريبة", "التكلفة (غير شاملة الضريبة)", "cost excl. VAT", "التكلفة", "التكلفة شاملة الضريبة", "cost incl. VAT"].map(f)).toEqual([true, true, true, false, false, false]); });
 });
+
+describe("money in another currency, and the time a count covers", () => {
+  const noon = "Title,SKU,Selling Price (SAR),Cost (USD),Units sold (last 90 days),Live\nCharger,C1,49,2.10,540,Yes\nCase,C2,35,1.20,—,Yes\nHolder,C3,45,8.20,96,Yes\nEarbuds,C4,149,21.00,45,No";
+  type Fx = Read & { fx: { cur: string; rate: number | null }[]; span: number | null; off: string[] };
+  it("a cost in dollars is turned into riyals, and freight and customs are added to each piece", () => {
+    const r = read(noon, { land: 1.5 }) as Fx; expect(r.fx.map(x => [x.cur, x.rate])).toEqual([["USD", 3.75]]); expect(r.span).toBe(3); expect(r.off).toEqual(["Earbuds"]);
+    expect(r.items.map(i => i.cost)).toEqual([9.375, 6, 32.25]); expect(r.items.map(i => i.price)).toEqual([49, 35, 45]); expect(r.items[1].orders).toBeNull();
+    const s = L.run(r.items, { ...base, pay: 0, payFixed: 0, ship: 9, pack: 0, ads: 0, ret: 0, retLoss: 0, comm: 10, feeInc: true, custom: true }, r.span!); expect(s.month).toBeCloseTo(25.725 * 180 - 0.75 * 32, 8);
+  });
+  it("a currency with no fixed rate is asked about, never guessed", () => {
+    const t = "المنتج\tالسعر\tالتكلفة (يوان)\nأ\t50\t20"; expect(read(t).asks.map(a => a.key)).toEqual(["fx:CNY"]); expect(read(t, { "fx:CNY": 0.52 }).items[0].cost).toBeCloseTo(10.4, 8);
+    expect(read("المنتج\tالسعر\tالتكلفة\nأ\t50\t$4\nب\t50\t15 ريال").items.map(i => i.cost)).toEqual([15, 15]); expect((read("المنتج\tالسعر (ر.س)\tالتكلفة\nأ\t50\t4") as Fx).fx).toEqual([]);
+  });
+  it("reads the time from the heading", () => {
+    const f = (L as unknown as { spanOf: (h: string) => number | null }).spanOf;
+    expect(["last 30 days", "آخر 90 يوم", "طلبات الشهر", "مبيعات آخر 3 أشهر", "Orders per year", "المباع في السنة", "Units sold", "عدد الطلبات", "Quarterly orders"].map(f)).toEqual([1, 3, 1, 3, 12, 12, null, null, 3]); expect(f("طلبات الأسبوع")).toBeCloseTo(84 / 365, 8);
+  });
+});
