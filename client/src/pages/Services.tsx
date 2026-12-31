@@ -158,8 +158,8 @@ function RefundRow() {
 export function HowAndTerms({ flat, listed }: { flat?: string; listed?: ServiceGroupId | "all" }) {
   const { language } = useLanguage();
   const t = usePageWords(), rows = useServiceRows(), own = flat ? flatWords(flat, language) : null;
-  // the page's first choice is a small fixed service: its shorter way (shared/quickOrder.ts); a larger choice beside it keeps its written scope, and the page says so
-  const kinds = flat ? flatsNow(flat, rows) : [], quick = quickOrder(kinds[0]?.id), q = QUICK_WORDS[language];
+  // the page has a small fixed service: its shorter way (shared/quickOrder.ts); a larger choice beside it keeps its written scope, and the page says so
+  const kinds = flat ? flatsNow(flat, rows) : [], quick = quickOrder(kinds.find(kind => quickOrder(kind.id))?.id), q = QUICK_WORDS[language];
   const short = own && quick ? [...q.steps(quick.bring[language], null), own.steps[2]].map((line, index) => index || kinds.every(kind => quickOrder(kind.id)) ? line : `${line} ${q.larger}`) : null;
   const steps = own ? (short ? q.names : t.flatSteps).map((name, index) => [name, (short ?? own.steps)[index]]) : t.steps;
   const rules = listed && oneRound(listed) ? t.rules.map(([name, line], index) => [name, index === 1 ? `${line} ${t.oneRound}` : line]) : t.rules;
@@ -177,7 +177,7 @@ export function FlatLimits({ of, honest }: { of: string; honest: readonly string
   const { language } = useLanguage();
   const t = usePageWords(), kinds = flatsNow(of, useServiceRows()), q = QUICK_WORDS[language], own = flatWords(of, language), outside = (AI_PAGES[of] ?? OFFER_PAGES[of]).outside;
   // a small fixed service is agreed by sending the order (shared/quickOrder.ts): its terms say the same as its steps and its form, not the longer way of a larger service
-  const pay = !quickOrder(kinds[0]?.id) ? undefined : kinds.every(kind => quickOrder(kind.id)) ? q.payRule : `${q.payRule} ${q.larger}`;
+  const pay = !kinds.some(kind => quickOrder(kind.id)) ? undefined : kinds.every(kind => quickOrder(kind.id)) ? q.payRule : `${q.payRule} ${q.larger}`;
   const mine = [pay, own.rounds, own.speeds ?? t.oneSpeed, own.clock];
   const rules = t.rules.map(([name, line], index) => [name, mine[index] ?? line]);
   return (

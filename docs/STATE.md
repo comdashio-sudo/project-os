@@ -13,6 +13,17 @@
 - Kept as they were: its code and tests in the repo, its price row, its place in the trial layer. No database change. To bring it back: take its id out of `STORE_REMOVED` and put it back in `STORE_LISTED`.
 - The dashboards we make for the buyer (services) stay on sale; two of their cards lose the «do it yourself» line. The CI journey now checks that the tool is gone.
 
+## Store: three wording fixes the owner approved (2026-12-31; release thread) — `WRITTEN`
+
+- Shop website (399): its later price says it holds the VAT, and its two limits stand apart; the first screen within two business days (`fix/site-limits`).
+- Order and delivery words: one or two revision rounds as each service says, the 49 deck's order terms match its form, and the owner's alert mail says to write «وصل» when the money arrives (`fix/order-to-delivery-words`, `server/storeLeads.ts`).
+- With the contractor bill's live before-and-after below. Owner's yes 2026-12-31 08:37 to the coordinator's question. No price, database or sale change.
+
+## تدقيق فاتورة المقاول: «قبل وبعد» مشهد حي من المثال نفسه (2026-12-31؛ روتين التطوير اليومي) — `WRITTEN`، يصدر مع «ثلاثة تحسينات» بموافقة المالك 2026-12-31
+
+- قسم «قبل وبعد» في `/services/contractor-bill` كان جدولاً بلا عناوين لأربعة بنود من اثني عشر، وصورة لمراجعة لا تربط الأسباب ببنودها. صار مشهداً (`client/src/components/store/ClaimCheck.tsx`): المطالبة 537,956 والصحيح 515,100 والفرق 22,856 في 4 بنود من 12، وشريط يقسم الفرق على البنود الأربعة (7,440 و7,200 و6,760 و1,456)، وجدول بعناوين لكل البنود الاثني عشر، ولكل بند فيه فرق: الحساب كما طُلب، والسبب بأرقامه، والحساب الصحيح، وما يُطلب من المقاول. باللغات الثلاث، والحركة مرة واحدة ولا تعمل مع تقليل الحركة.
+- الأرقام من `shared/storeClaimSample.ts` بمعادلات ملف Excel نفسه، و`shared/storeClaimSample.test.ts` يقرأ ملفي العينة (عربي وإنجليزي) ويفشل إن ابتعد رقم. لم يُغيَّر السعر ولا النطاق ولا نص الصفحة الآخر.
+
 ## Smart Compare currency and Profit Lens returns (2026-12-31; thirty-products thread) — `WRITTEN`
 
 - Smart Compare turns a quote in another currency into riyals, or asks about it, before it compares (`client/public/tools/smart-compare/engine.js`, `shared/smartCompareCurrency.test.ts`).

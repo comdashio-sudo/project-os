@@ -25,6 +25,8 @@ export const withVatAndBefore = (halalas: number, language: Language) => pickLan
   en: (money: string) => `with VAT, ${money} before it`,
   ur: (money: string) => `ٹیکس سمیت، ${money} اس سے پہلے`,
 })(storeMoney(halalas, language));
+/** The price that follows a launch price, said with its VAT on the service's own page («ثم 599 ريال شامل الضريبة»): both figures hold it, and a buyer compares them. */
+export const laterPrice = (totalHalalas: number, language: Language) => `${storeMoney(totalHalalas, language)} ${pickLanguage(language, { ar: "شامل الضريبة", en: "with VAT", ur: "ٹیکس سمیت" })}`;
 /** While a launch price stands: for how many paid orders, and what the price is after them. No count of places left is shown. */
 /** The ad's launch price is for one video a shop (coordinator, 2026-12-31): four videos one by one cost more than the package of four, so the line says it. */
 export const launchLine = (first: number, after: string, language: Language, id = "") => oneLaunchEach(id) ? pickLanguage(language, {
