@@ -79,13 +79,33 @@
   function at(T, date, min) { var h = open(T, date), inside = function (m) { return h.some(function (p) { return m >= p[0] && m < p[1]; }); }; return inside(min) ? min : inside(min + DAY) ? min + DAY : null; }
   /** q = {svc: [..], staff?, date, from?, to?, moves?} (no from: the whole day; moves: the booking that is being moved, which keeps its length). {offer, more, near} as places; why when nobody could ever do it. */
   function ask(T, q, now) {
-    var b = q.moves && find(T.bookings, q.moves), w = b ? apart(T, b, now) : world(T, now); if (b) q = Object.assign({}, q, { svc: ['_kept'] }); var h = w.hours(num(q.date)), from = q.from === undefined || q.from === null ? 0 : q.from, to = q.to === undefined || q.to === null ? 2 * DAY : q.to;
+    var b = q.moves && find(T.bookings, q.moves), w = b ? apart(T, b, now) : world(T, now); if (q.avoid && q.avoid.length) w.staff = w.staff.map(function (p) { return q.avoid.indexOf(p.id) < 0 ? p : { id: p.id, does: [] }; }); if (b) q = Object.assign({}, q, { svc: ['_kept'] }); var h = w.hours(num(q.date)), from = q.from === undefined || q.from === null ? 0 : q.from, to = q.to === undefined || q.to === null ? 2 * DAY : q.to;
     if (!q.svc.length) return { offer: null, more: [], near: [], why: 'none' }; if (!w.staff.some(function (p) { return E.can(p, q.svc); })) return { offer: null, more: [], near: [], why: 'skill' };
     var whole = to - from >= DAY, mid = whole && h.length ? (h[0][0] + h[h.length - 1][1]) / 2 : null, r = E.ask(w, { svc: q.svc, day: num(q.date), from: from, to: to, staff: q.staff || null }, null, 1);
     if (r.offer) return { offer: place(r.offer), more: r.more.map(place), near: [] };
     r = E.ask(w, { svc: q.svc, day: num(q.date), from: mid === null ? from : mid, to: mid === null ? (whole ? 1920 : to) : mid, staff: q.staff || null }, null, MAX.ahead);
     return { offer: null, more: [], near: (r.offer ? [r.offer].concat(r.more) : r.near).slice(0, 3).map(place) };
   }
+  /** The soonest places from a time on, for someone who wants to come now: up to three, each with another person or a quarter of an hour later. */
+  function soon(T, q, now) {
+    var w = world(T, now), day = num(q.date), l = [], ps = w.staff.filter(function (p) { return E.can(p, q.svc) && (!q.staff || p.id === q.staff); }).sort(function (a, b) { return a.does.length - b.does.length; });
+    for (var m = q.from; m <= q.to && l.length < 3; m += 5) ps.forEach(function (p) { if (l.length < 3 && !l.some(function (x) { return x.staff === p.id && m - x.start < 15; }) && !E.blocked(w, p.id, day, q.svc, m)) l.push({ date: q.date, start: m, staff: p.id }); });
+    return l;
+  }
+  /** Several people who come together, each for the same service: at one time where enough of the team is free, else one right after the other. {places, together} or null.
+      An exact time is kept when the first of them can start then and the last within two hours; if not, the nearest arrangement that day. */
+  function party(T, q, n, now) {
+    var w0 = world(T, now), day = num(q.date), from = q.from === undefined || q.from === null ? 0 : q.from, to = q.to === undefined || q.to === null ? 2 * DAY : q.to, exact = from === to, gridded = Math.max(5, T.step || 15);
+    var ps = w0.staff.filter(function (p) { return E.can(p, q.svc) && (!q.staff || p.id === q.staff); }).sort(function (a, b) { return a.does.length - b.does.length; }), H = w0.hours(day); if (!ps.length || !H.length) return null;
+    function from1(s) { var w = w0, l = []; for (var k = 0; k < n; k++) { var got = null; for (var m = s; m <= s + 120 && !got; m += 5) ps.some(function (p) { if (!k && m > s) return true; if (E.blocked(w, p.id, day, q.svc, m)) return false; got = { day: day, start: m, staff: p.id }; return true; }); if (!got) return null; l.push(got); w = E.book(w, got, q.svc, ''); if (!w) return null; } return l; }
+    function span1(l) { return l[l.length - 1].start - l[0].start; } function out(l) { return { places: l.map(place), together: !span1(l), moved: false }; }
+    if (exact) { var l0 = from1(from); if (l0) return out(l0); }
+    var best = null; H.forEach(function (h) { for (var s = h[0]; s < h[1]; s += gridded) { if (!exact && (s < from || s > to)) continue; var l = from1(s); if (!l) continue; var c = exact ? Math.abs(s - from) + span1(l) : span1(l) * 1000 + s; if (!best || c < best.c) best = { c: c, l: l }; } });
+    return best ? Object.assign(out(best.l), { moved: exact }) : null;
+  }
+  /** One more service on a visit they have, kept at its time and with its person: the visit as it would be, or null when that person does not do it or somebody comes right after. */
+  function longer(T, b, svc, now) { var all = kept(T, b).concat(svc.filter(function (s) { return b.svc.indexOf(s) < 0; })), w = world(T, now), p = find(T.staff, b.staff); if (all.length === b.svc.length || !p || !E.can(p, all) || E.blocked(w, b.staff, num(b.date), all, b.start, b.id)) return null; var s = E.size(w, all); return { svc: all, min: s.min, tidy: s.tidy, price: s.price }; }
+  function extend(T, bid, svc, now) { var b = find(T.bookings, bid), z = b && longer(T, b, svc, now); if (!z) return null; Object.assign(b, z); b.told = {}; return b; }
   /** Why a place cannot be taken, or ''. */
   function why(T, p, svc, now, skip, own) { return E.blocked(world(T, now), p.staff, num(p.date), svc, p.start, skip, own); }
   /** Books a place after checking it once more. who = {name, phone}. Returns the booking, or null when the place is no longer free. */
@@ -200,5 +220,5 @@
       for (var d = 0; d < 7; d++) if (!Array.isArray(T.hours[d])) return null; T.gone = T.gone || {}; if (T.freed && !list(T.freed, function (f) { return /^\d{4}-\d\d-\d\d$/.test(f.date) && isFinite(f.start) && f.min > 0; })) T.freed = []; T.name = clean(T.name); return T;
     } catch (e) { return null; }
   }
-  root.BookingDiary = { MAX: MAX, num: num, iso: iso, add: add, weekday: weekday, clean: clean, key: key, find: find, blank: blank, addService: addService, addStaff: addStaff, drop: drop, call: call, open: open, span: span, problems: problems, ready: ready, world: world, at: at, ask: ask, why: why, book: book, move: move, yes: yes, no: no, cancel: cancel, wait: wait, leave: leave, past: past, fits: fits, give: give, freed: freed, earlier: earlier, sooner: sooner, forget: forget, sweep: sweep, broken: broken, options: options, settle: settle, due: due, on: on, report: report, phone: phone, people: people, customers: customers, overdue: overdue, read: read };
+  root.BookingDiary = { MAX: MAX, num: num, iso: iso, add: add, weekday: weekday, clean: clean, key: key, find: find, blank: blank, soon: soon, party: party, longer: longer, extend: extend, addService: addService, addStaff: addStaff, drop: drop, call: call, open: open, span: span, problems: problems, ready: ready, world: world, at: at, ask: ask, why: why, book: book, move: move, yes: yes, no: no, cancel: cancel, wait: wait, leave: leave, past: past, fits: fits, give: give, freed: freed, earlier: earlier, sooner: sooner, forget: forget, sweep: sweep, broken: broken, options: options, settle: settle, due: due, on: on, report: report, phone: phone, people: people, customers: customers, overdue: overdue, read: read };
 })(typeof window !== 'undefined' ? window : globalThis);

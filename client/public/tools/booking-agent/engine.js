@@ -43,10 +43,11 @@
     (around || spans(w, staff, day, skip)).forEach(function (x) { if (x.to <= start) a = Math.max(a, x.to); if (x.from >= start + s.min) z = Math.min(z, x.from); });
     return Math.min(start - a, Math.max(0, z - (start + s.min + s.tidy)));
   }
-  var order = function (a, b) { return a.gap - b.gap || a.start - b.start || (a.staff < b.staff ? -1 : a.staff > b.staff ? 1 : 0); };
+  /** Where two people suit equally, the one who does fewer services goes first: whoever alone does a service stays free for it. */
+  function ordered(w) { var wide = {}; w.staff.forEach(function (p) { wide[p.id] = p.does.length; }); return function (a, b) { return a.gap - b.gap || a.start - b.start || wide[a.staff] - wide[b.staff] || (a.staff < b.staff ? -1 : a.staff > b.staff ? 1 : 0); }; }
   /** A customer's ask {svc, day, from, to, staff?}: the best start inside it and others inside it an hour or more apart, or the nearest ones outside it. ahead: how many days to look. */
   function ask(w, q, skip, ahead) {
-    var free = slots(w, q.day, q.svc, q.staff, skip);
+    var order = ordered(w), free = slots(w, q.day, q.svc, q.staff, skip);
     // one exact time is tried as it is, also when it falls between two starts of the grid
     if (q.from === q.to && !free.some(function (s) { return s.start === q.from; })) w.staff.forEach(function (p) { if ((!q.staff || q.staff === p.id) && size(w, q.svc).min && !blocked(w, p.id, q.day, q.svc, q.from, skip)) free.push({ day: q.day, start: q.from, staff: p.id, gap: gap(w, p.id, q.day, q.svc, q.from, skip) }); });
     var inside = free.filter(function (s) { return s.start >= q.from && s.start <= q.to; }).sort(order);
@@ -54,7 +55,7 @@
     var mid = (q.from + q.to) / 2, near = [], n = ahead === undefined ? 7 : ahead;
     var far = function (s) { return Math.abs(s.start - mid) + Math.abs(s.day - q.day) * 600 + (q.staff && s.staff !== q.staff ? 90 : 0); };
     for (var d = q.day; d < q.day + n; d++) near = near.concat(slots(w, d, q.svc, null, skip));
-    near.sort(function (a, b) { return far(a) - far(b) || a.gap - b.gap || a.day - b.day || a.start - b.start || (a.staff < b.staff ? -1 : 1); });
+    near.sort(function (a, b) { return far(a) - far(b) || a.day - b.day || order(a, b); });
     var once = {}; near = near.filter(function (s) { var k = s.day + ':' + Math.floor(s.start / 60); if (once[k]) return false; once[k] = 1; return true; });
     return { offer: null, more: [], near: near.slice(0, 3) };
   }

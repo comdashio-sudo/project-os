@@ -126,3 +126,28 @@ describe("messages copied out of WhatsApp", () => {
   it("«I am …» is a name only where a name can stand", () => { for (const t of ["انا بجي بكرة الساعة 5", "I'm available after 5 on Sunday", "I'm looking for a haircut", "انا ابي قص"]) expect(hear(t).name, t).toBe(""); expect(hear("قص بكرة، انا ريم").name).toBe("ريم"); expect(hear("معكم ابو سعد نبغى حجز").name).toBe("ابو سعد"); });
   it("nothing in it breaks the reading", () => { for (const t of ["", "   ", "؟", "9999999999999999", "[", "الساعة 99", "31/31", "<b>قص</b>", "a".repeat(9000)]) expect(() => hear(t)).not.toThrow(); });
 });
+
+describe("a women's salon: henna, people who come together, one more service, not with someone", () => {
+  const W = M.blank("Example"); for (let d = 0; d < 7; d++) W.hours[d] = [[660, 1380]]; W.hours[5] = [[960, 1380]];
+  const V: Record<string, string> = {}; for (const [k, name, min] of [["cut", "قص", 45], ["color", "صبغة", 120], ["mani", "مناكير", 40], ["pedi", "باديكير", 50], ["henna", "حناء", 60]] as const) V[k] = M.addService(W, name, min, 0, 100).id;
+  M.addStaff(W, "نورة\nLina\nهيا"); const [n, l, h] = W.staff.map((x: Any) => x.id); for (const x of W.staff) if (x.id !== h) x.does = x.does.filter((i: string) => i !== V.henna);
+  const at = (day: string, min: number) => ({ date: day, min }), read = (t: string, w: Any = at("2027-01-16", 725)) => scope.BookingHear(W, t, w), people = (t: string) => read(t).unsure.find((u: Any) => u.k === "people")?.n ?? 0;
+  it("«حنا» and henna are the service", () => { for (const t of ["ابغى حنا يوم الاحد", "ابي حنة الاحد", "Is henna available on Sunday?"]) expect([...read(t).svc], t).toEqual([V.henna]); });
+  it("a service done yesterday is not asked for again", () => { expect([...read("الحمدلله خلصنا الحنا امس شكرا. ابي احجز لبنتي قص الاحد").svc]).toEqual([V.cut]); });
+  it("counts who comes", () => { expect(["قص لي ولاختي واختي الثانية الساعة 6", "ابغى حنا لي وبنتي الاحد", "haircut for me and my sister", "قص لثلاثة اشخاص", "قص ل 4 اشخاص", "قص لشخصين بكرة", "ابي قص لبنتي", "ابي قص بكرة"].map(people)).toEqual([3, 2, 2, 3, 4, 2, 0, 0]); });
+  it("«٥ ونص بدال ٥» moves to 5:30", () => { expect(read("سوري تأخرت ممكن ٥ ونص بدال ٥؟")).toMatchObject({ act: "move", exact: 1050 }); expect(read("6 بدل 5 الا ربع")).toMatchObject({ act: "move", exact: 1080 }); });
+  it("«not with Lina» leaves her out and asks nothing", () => { const r = read("can I book a haircut sunday 3pm but not with lina pls"); expect([...r.avoid]).toEqual([l]); expect(r.unsure.length).toBe(0); expect(r.staff).toBeNull(); });
+  it("one more service on a visit they have", () => {
+    const X = JSON.parse(JSON.stringify(W)), w = at("2027-01-18", 555), b = M.book(X, { date: "2027-01-19", start: 1200, staff: l }, [V.mani], { name: "لمى" }, w); expect(read("حجزي يوم الثلاثاء 8 المسا مناكير مع لينا اضيفي عليه باديكير", w)).toMatchObject({ act: "about", adds: true });
+    expect(M.longer(X, b, [V.pedi], w)).toMatchObject({ min: 90, price: 200 }); expect(M.longer(X, b, [V.henna], w)).toBeNull(); expect(M.longer(X, b, [V.mani], w)).toBeNull();
+    M.book(X, { date: "2027-01-19", start: 1260, staff: l }, [V.cut], { name: "ب" }, w); expect(M.longer(X, b, [V.pedi], w)).toBeNull(); expect(M.extend(X, b.id, [V.pedi], w)).toBeNull(); expect(b.min).toBe(40);
+  });
+  it("three at one time, or one after the other, and never on top of a visit", () => {
+    const X = JSON.parse(JSON.stringify(W)), w = at("2027-01-21", 750), q = { svc: [V.cut], date: "2027-01-21", from: 1080, to: 1080 };
+    expect(JSON.parse(JSON.stringify(M.party(X, q, 3, w)))).toEqual({ places: [n, l, h].map(staff => ({ date: "2027-01-21", start: 1080, staff })), together: true, moved: false }); M.book(X, { date: "2027-01-21", start: 1080, staff: n }, [V.color], { name: "أ" }, w);
+    const r = M.party(X, q, 3, w); expect(r.together).toBe(false); expect(r.places.map((p: Any) => p.start)).toEqual([1080, 1080, 1125]); for (const p of r.places) expect(M.book(X, p, q.svc, { name: "ج" }, w)).not.toBeNull();
+    expect(M.party(X, { svc: [V.henna], date: "2027-01-24", from: 1170, to: 2160 }, 2, w).places.map((p: Any) => [p.start, p.staff])).toEqual([[1170, h], [1230, h]]); expect(M.party(X, { ...q, date: "2027-01-22", from: 1370, to: 1370 }, 3, w)).toMatchObject({ moved: true, together: true });
+  });
+  it("now means the soonest place", () => { const w = at("2027-01-17", 1245); expect(M.soon(W, { svc: [V.cut], date: "2027-01-17", from: 1245, to: 1365 }, w).map((p: Any) => [p.start, p.staff])).toEqual([[1245, n], [1245, l], [1245, h]]); });
+  it("the one who alone does henna is kept for it where two suit equally", () => { expect(M.ask(W, { svc: [V.color], date: "2027-01-18", from: 1060, to: 1060 }, at("2027-01-17", 700)).offer.staff).not.toBe(h); });
+});
