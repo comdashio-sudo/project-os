@@ -10,7 +10,9 @@
   var TOTAL = /^(grand total|sub ?total|total|totals|sum|الاجمالي|اجمالي|المجموع|مجموع|الاجمالي العام|الاجمالي الكلي|المجموع الكلي)( |$)/, CUR = /(^| )(currency|curr|ccy|العمله|عمله)( |$)/, UNIT = /(^| )(unit|units|uom|الوحده|وحده|وحده القياس)$/;
 
   /** Words a store writes on a sale that came to nothing, and the words that say it did not. */
-  var OFF = /(^| )(ال)?(ملغي|ملغى|ملغيه|ملغاه|ملغا|الغاء|الغي|الغيت|لاغي|مسترجع|مسترجعه|مسترد|مسترده|مرتجع|مرتجعه|مرجوع|استرجاع|استرداد|ارجاع|مرفوض|مرفوضه|فشل|فاشل|فاشله|منسوخ|منسوخه)( |$)|(^| )(cancel|canceled|cancelled|cancellation|void|voided|returned|return|refund|refunded|declined|failed|rejected)( |$)/, NOTOFF = /(^| )(غير|بدون|بلا|لم|ليس|not|non|no|never)( |$)/, YES = /^(نعم|اي|ايوه|صح|yes|y|true|1|x|✓|✔)$/;
+  var OFF = /(^| )(ال)?(ملغي|ملغى|ملغيه|ملغاه|ملغا|الغاء|الغي|الغيت|لاغي|مسترجع|مسترجعه|مسترد|مسترده|مرتجع|مرتجعه|مرجوع|استرجاع|استرداد|ارجاع|مرفوض|مرفوضه|فشل|فاشل|فاشله|منسوخ|منسوخه|ملغيات|ملغاة|مرتجعات|مرجع|مرجعه|معاد|معاده|اعيد|رجيع|رفض)( |$)|(^| )(cancel|canceled|cancelled|cancellation|void|voided|returned|return|refund|refunded|declined|failed|rejected)( |$)/, NOTOFF = /(^| )(غير|بدون|بلا|لم|ليس|not|non|no|never)( |$)/, CARRIED = /^((ال)?رصيد ((ال)?(سابق|افتتاحي|مرحل|منقول)|اول (ال)?(مده|شهر)|ما قبله)|ما قبله|(ال)?مرحل|(ال)?منقول|opening balance|balance (brought|carried) forward|brought forward|carried forward|previous balance|b f|c f)$/, // money of another period under a date of this one
+    STATE = /(^| )(ال)?(حاله|وضع|status|state|stage)( |$)/,
+    LATE = /(^| )(ال)?(معلق|معلقه|انتظار|تنفيذ|تجهيز|معالجه|مراجعه|مسوده|تجريبي|تجريبيه|متروك|متروكه|تعذر|راجع|محذوف|محذوفه)( |$)|عرض سعر|(^| )(لم|غير|لا) .*(استلام|تسليم|توصيل|شحن|مكتمل|مكتمله|موكد|موكده|منفذ|منفذه|يستلم|تسلم)|(^| )(pending|processing|in progress|on hold|hold|draft|quote|quotation|test|abandoned|expired|deleted|reversed|chargeback|charged back|disputed|rto|undelivered|unfulfilled|incomplete|unconfirmed|awaiting|open)( |$)|(^| )(not|non|un) ?(yet )?(delivered|received|completed?|confirmed|shipped|fulfilled)/, YES = /^(نعم|اي|ايوه|صح|yes|y|true|1|x|✓|✔)$/;
   /** What makes two spellings one name without asking: spaces, case, marks and Arabic letter forms. Everything that can tell two names apart stays in it: a mark
       between two digits («1.5L», «15L»), signs («C», «C++», «C#») and letters of any other script. */
   function key(name) {
@@ -94,15 +96,15 @@
 
     /* ---- total lines: proven by the sheet's own sums (with or without a line written twice), or asked ---- */
     var zero = function () { return sums.map(function () { return 0; }); }, parts = [zero(), zero(), zero(), zero()], some = 0, met = {}, claims = []; // since the last total and from the top; each as it is, and without repeated lines
-    var wordy = function (x) { return x.g.some(function (c) { return c && c.k === 's' && TOTAL.test(fold(c.v)); }); }, filled = function (x) { return x.g.filter(full).length; }, few = function (x) { return x.g.filter(full).map(shown).slice(0, 5).join(' · '); };
+    var wordy = function (x) { return x.g.some(function (c) { return c && c.k === 's' && TOTAL.test(fold(c.v)); }); }, carried = function (x) { return x.g.some(function (c) { return c && c.k === 's' && CARRIED.test(fold(c.v)); }); }, filled = function (x) { return x.g.filter(full).length; }, few = function (x) { return x.g.filter(full).map(shown).slice(0, 5).join(' · '); };
     if (mark) live().forEach(function (x) {
       var figs = x.s.filter(function (v) { return typeof v === 'number'; }).length, blank = (!day || !full(cell(x, day)) || TOTAL.test(fold(shown(cell(x, day))))) && groups.every(function (c) { return !full(cell(x, c)) || TOTAL.test(fold(shown(cell(x, c)))); });
       if (!figs && x.bad === undefined && (blank || filled(x) === 1)) { drop(x, 'note'); return; }
-      if (figs && (wordy(x) || (blank && (day || groups.length)))) {
+      if (figs && (wordy(x) || carried(x) || (blank && (day || groups.length)))) {
         var proven = some > 1 && parts.some(function (t) { return x.s.every(function (v, k) { return typeof v !== 'number' || Math.abs(v - t[k]) <= K * 0.011; }); });
         if (proven) { drop(x, 'total', { proven: true }); parts[0] = zero(); parts[1] = zero(); return; }
         if (wordy(x) && blank) { claims.push({ x: x, row: x.row, text: few(x), says: x.s.slice(), adds: parts[2].slice() }); parts[0] = zero(); parts[1] = zero(); return; }
-        var a = got('line:' + x.row); if (a === 'out') { drop(x, 'total'); return; } if (a !== 'in') { ask('line:' + x.row, 'line', { row: x.row, text: few(x) }); x.wait = true; return; }
+        var a = got('line:' + x.row); if (a === 'out') { drop(x, carried(x) ? 'moved' : 'total'); return; } if (a !== 'in') { ask('line:' + x.row, 'line', { row: x.row, text: few(x), moved: carried(x) }); x.wait = true; return; }
       }
       var k = x.g.map(shown).join('\u0001'), again = met[k]; met[k] = 1; x.s.forEach(function (v, k) { if (typeof v === 'number') { parts[0][k] += v; parts[2][k] += v; if (!again) { parts[1][k] += v; parts[3][k] += v; } } }); some++;
     });
@@ -132,11 +134,18 @@
     var alive = live().filter(function (x) { return !x.wait; }), taken = [day].concat(sums).filter(Boolean).map(function (c) { return at[c.key]; });
     var idCols = cols.filter(function (c) { if (taken.indexOf(c.i) >= 0) return false; var v = {}, n = 0, off = OFF.test(c.key); alive.forEach(function (x) { if (full(x.g[c.i])) { v[key(shown(x.g[c.i]))] = 1; n++; off = off || OFF.test(fold(shown(x.g[c.i]))); } }); return !off && n > 3 && n >= alive.length * 0.6 && Object.keys(v).length >= n * 0.6; });
     var backs = alive.filter(function (x) { return x.s[0] < 0; }), offset = function (x) { for (var i = 0; i < backs.length; i++) { var y = backs[i]; if (y.back || !x.s.every(function (v, k) { return y.s[k] === -v || (v === 0 && !y.s[k]) || (k && y.s[k] === v); })) continue; var same = idCols.length ? idCols.some(function (c) { var a = x.g[c.i], b = y.g[c.i]; return full(a) && full(b) && key(shown(a)) === key(shown(b)); }) : groups.length > 0 && groups.every(function (c) { return key(shown(cell(x, c))) === key(shown(cell(y, c))); }); if (same) { y.back = true; return true; } } return false; };
+    /* In a column that is about the state itself, whatever its length («لم يتم الاستلام من العميل لعدم الرد»), a line not finished yet is asked about too, apart from the cancelled ones: the two seldom get one answer. */
     cols.forEach(function (c) {
-      if (taken.indexOf(c.i) >= 0 || idCols.indexOf(c) >= 0) return; var flag = OFF.test(c.key) && !NOTOFF.test(c.key), w = {}, list = [], known = (set.state || {})[c.key] || {}, met = 0;
-      alive.forEach(function (x) { if (x.out || !(x.s[0] > 0) || !full(x.g[c.i])) return; var v = shown(x.g[c.i]), f = fold(v); if (f.split(' ').length > 4 || NOTOFF.test(f) || !(flag ? YES.test(f) || OFF.test(f) : OFF.test(f))) return; if (x.pair === undefined) x.pair = offset(x); if (x.pair) { met++; return; } var k = key(v); if (!w[k]) { w[k] = { key: k, name: flag && YES.test(f) ? c.name : v, n: 0, s: 0, list: [] }; list.push(w[k]); } w[k].n++; w[k].s += x.s[0]; w[k].list.push(x); });
-      if (!list.length) return; var fresh = list.filter(function (q) { return !known[q.key]; }), a = got('state:' + c.key); if (fresh.length && a === undefined) { ask('state:' + c.key, 'state', { name: c.name, col: sums[0], words: fresh.map(function (q) { return { key: q.key, name: q.name, n: q.n, s: q.s }; }), pairs: met }); return; }
-      var mem = {}; list.forEach(function (q) { var how = known[q.key] || (a === 'out' || a === q.key ? 'out' : 'in'); mem[q.key] = how; if (how === 'out') q.list.forEach(function (x) { if (!x.out) drop(x, 'state', { show: q.name }); }); }); (learn.state = learn.state || {})[c.key] = mem;
+      if (taken.indexOf(c.i) >= 0 || idCols.indexOf(c) >= 0) return; var flag = OFF.test(c.key) && !NOTOFF.test(c.key), state = STATE.test(c.key), known = (set.state || {})[c.key] || {}, met = 0, sets = [];
+      alive.forEach(function (x) {
+        if (x.out || !(x.s[0] > 0) || !full(x.g[c.i])) return; var v = shown(x.g[c.i]), f = fold(v), off = !(f.split(' ').length > (state ? 12 : 4) || NOTOFF.test(f)) && (flag ? YES.test(f) || OFF.test(f) : OFF.test(f)), late = !off && state && LATE.test(f); if (!off && !late) return;
+        if (off) { if (x.pair === undefined) x.pair = offset(x); if (x.pair) { met++; return; } }
+        var n = off ? 0 : 1, g = sets[n] = sets[n] || { w: {}, list: [] }, k = key(v); if (!g.w[k]) { g.w[k] = { key: k, name: flag && YES.test(f) ? c.name : v, n: 0, s: 0, list: [] }; g.list.push(g.w[k]); } g.w[k].n++; g.w[k].s += x.s[0]; g.w[k].list.push(x);
+      });
+      sets.forEach(function (g, n) {
+        var id = (n ? 'late:' : 'state:') + c.key, fresh = g.list.filter(function (q) { return !known[q.key]; }), a = got(id); if (fresh.length && a === undefined) { ask(id, 'state', { name: c.name, col: sums[0], late: !!n, words: fresh.map(function (q) { return { key: q.key, name: q.name, n: q.n, s: q.s }; }), pairs: n ? 0 : met }); return; }
+        var mem = (learn.state = learn.state || {})[c.key] = learn.state[c.key] || {}; g.list.forEach(function (q) { var how = known[q.key] || (a === 'out' || a === q.key ? 'out' : 'in'); mem[q.key] = how; if (how === 'out') q.list.forEach(function (x) { if (!x.out) drop(x, n ? 'late' : 'state', { show: q.name }); }); });
+      });
     });
 
     /* ---- blank cells under a filled one: a merged sheet, or really blank ---- */
@@ -151,6 +160,8 @@
     if (day) {
       var p = { dmy: 0, mdy: 0, ymd: 0 }, vague = [], real = [], words = [], junk = [];
       live().forEach(function (x) { if (x.wait) return; var a = val(x, day); if (!full(a)) return; if (a.k === 'd') { x.d = a.v; real.push(x); return; } var d = a.k === 's' ? C.dates(a.v) : a.k === 'n' && a.v > 32874 && a.v < 73051 && a.v % 1 === 0 ? { one: C.addDays('1899-12-30', a.v) } : null; if (!d) { junk.push(x); return; } if (d.one) { x.d = d.one; return; }
+        // «26-11-01»: read from the right it is 2001, twenty-five years back; the year stands first
+        if (d.ymd && today && [d.dmy, d.mdy].every(function (v) { return !v || Math.abs(+v.slice(0, 4) - +today.slice(0, 4)) > 8; }) && Math.abs(+d.ymd.slice(0, 4) - +today.slice(0, 4)) <= 8) { x.d = d.ymd; return; }
         x.o = d; words.push(x); var can = ['dmy', 'mdy'].filter(function (k) { return d[k]; }); if (can.length === 1) p[can[0]]++; else if (d.dmy !== d.mdy) vague.push(x); });
       // some real dates and some left as text: a sheet opened under the other order turns 3/4 into 4 March and leaves 25/4 as words
       // or, when every day is 12 or less, dates spread over many months that fall into a few days once turned
