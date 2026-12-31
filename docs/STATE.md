@@ -7,6 +7,11 @@
 
 > لا تعني نتيجة بناء أخضر أو ظهور واجهة قبولًا نهائيًا. لا توجد حالة `COMPLETE` أو `GO` في هذا الملف؛ يلزم قبل أي حكم قبول نهائي جولات أدوار يدوية كاملة بحسابات حقيقية، بلا SQL مباشر أو لوحة تحكم قاعدة بيانات.
 
+
+## 31 Dec 2026: Profit Lens reads the whole product list
+- `client/public/tools/profit-lens/list.js` (logic) and `list-ui.js` (page): a pasted table or an Excel/CSV file, each product through `lens.js` with the page's fee and cost boxes. Worst month first, the lowest price without a loss, the price for the target margin, VAT registration judged on the whole list, the same list on every platform, the result in Excel.
+- Never silent: a missing cost is named and left out of the totals; stock beside orders, pieces beside riyals, two ways of writing numbers and percents under 1 are asked; rows left out are named.
+- Tests: `shared/profitLensList.test.ts` (a second formula agrees on 2,000 products). Sale stays closed.
 ## Store: a shorter order for six small fixed services (2026-12-31; services thread) — `WRITTEN`
 
 - `shared/quickOrder.ts`: the CV 49, deck 49, invoices 49, product pictures 39, ad video 79 and menu 99 show in the form what the buyer gets, when and how he pays; sending is his agreement, and the confirmation mail repeats the scope, price and time in writing with the next step. Larger and made-to-measure services keep the written agreement first. No account number on a page or in that mail; no policy text changed.

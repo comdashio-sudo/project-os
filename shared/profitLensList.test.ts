@@ -1,0 +1,64 @@
+// Profit Lens (client/public/tools/profit-lens/list.js), 31 Dec 2026: the whole product list at once. The figures are worked out a second time here with a
+// formula of their own; the reading is tried on the tables sellers really have (stock beside orders, a discounted price, a missing cost, a total line).
+import { readFileSync } from "node:fs";
+import { runInNewContext } from "node:vm";
+import { describe, expect, it } from "vitest";
+type Item = { row: number; name: string; price: number; list?: number | null; cost: number | null; orders: number | null; [k: string]: unknown };
+type Read = { items: Item[]; asks: { key: string }[]; out: { row: number; why: string }[]; need?: string[]; map: Record<string, number> };
+type Row = { name: string; perOrder: number; margin: number; month: number | null; state: string; maxAds: number; breakEven: number | null; targetPrice: number | null; price: number };
+type Sum = { rows: Row[]; month: number; loss: number; losers: number; reach: number; fix: number; noCost: string[]; noOrders: string[]; vat: string | null; yearSales: number; regMonth: number };
+type List = { read: (r: unknown[][], p: object) => Read; cells: (t: string) => string[][]; run: (i: Item[], b: object, m: number, per?: number) => Sum; platforms: (i: Item[], b: object, m: number, l: object[]) => { p: { id: string }; month: number }[] };
+const ctx: Record<string, unknown> = {}; ctx.window = ctx; const dir = "client/public/tools/profit-lens/", load = (f: string) => runInNewContext(readFileSync(dir + f, "utf8"), ctx, { filename: f });
+ctx.module = { exports: {} }; load("kit.js"); ctx.DK = (ctx.module as { exports: unknown }).exports; delete ctx.module; for (const f of ["engine.js", "platforms.js", "lens.js", "list.js"]) load(f);
+const L = ctx.ProfitList as List, PF = (ctx.DashioPlatforms as { list: { id: string; comm: number; pay: number; payFixed: number; minFee?: number; tier?: object }[] }).list;
+const base = { comm: 0, pay: 2.2, payFixed: 1, ship: 20, pack: 3, ads: 17, ret: 5, retLoss: 10, target: 20, reg: false, preset: null, custom: false };
+const read = (t: string, p = {}) => JSON.parse(JSON.stringify(L.read(L.cells(t), p))) as Read;
+const profit = (P: number, c: number, b: typeof base) => { const v = b.reg ? 1 : 1.15, u = b.reg ? 1.15 : 1, lost = (b.ship + b.pack + b.ads) / u + b.payFixed * v, r = b.ret / 100; return (1 - r) * (P / u - c / u - lost - P * (b.comm + b.pay) / 100 * v) - r * (lost + b.retLoss); };
+describe("figures", () => {
+  it("agree with a second formula on 2,000 made-up products, registered and not", () => {
+    let s = 7; const rnd = (a: number, z: number) => { s = (s * 1103515245 + 12345) % 2147483648; return a + (z - a) * s / 2147483648; };
+    for (let k = 0; k < 200; k++) {
+      const b = { ...base, comm: Math.round(rnd(0, 20)), pay: rnd(0, 3), payFixed: rnd(0, 2), ship: rnd(0, 30), pack: rnd(0, 6), ads: rnd(0, 40), ret: rnd(0, 25), retLoss: rnd(0, 15), reg: rnd(0, 1) > 0.5 }, months = [1, 3, 12][k % 3];
+      const items = Array.from({ length: 10 }, (_, i) => ({ row: i + 1, name: "p" + i, price: Math.round(rnd(20, 500) * 100) / 100, cost: Math.round(rnd(5, 300) * 100) / 100, orders: Math.round(rnd(0, 400)) }));
+      const r = L.run(items, b, months); let month = 0, loss = 0;
+      for (const i of items) { const x = r.rows.find(o => o.name === i.name)!, p = profit(i.price, i.cost, b); expect(x.perOrder).toBeCloseTo(p, 8); expect(x.month).toBeCloseTo(p * i.orders / months, 6); month += p * i.orders / months; if (p < -0.005) loss += p * i.orders / months; if (x.breakEven !== null) expect(profit(x.breakEven, i.cost, b)).toBeCloseTo(0, 6); if (x.targetPrice !== null) expect(profit(x.targetPrice, i.cost, b) / x.targetPrice).toBeCloseTo(0.2, 8); }
+      expect(r.month).toBeCloseTo(month, 5); expect(r.loss).toBeCloseTo(loss, 5); expect(r.rows.map(x => x.month)).toEqual([...r.rows.map(x => x.month)].sort((a, z) => a! - z!));
+      if (!b.reg) expect(r.regMonth).toBeCloseTo(items.reduce((a, i) => a + profit(i.price, i.cost, { ...b, reg: true }) * i.orders / months, 0), 5);
+    }
+  });
+  it("VAT registration is judged on the whole list, not on one product", () => {
+    const one = (n: number) => Array.from({ length: n }, (_, i) => ({ row: i, name: "p" + i, price: 100, cost: 40, orders: 100 })); // 120,000 a year each
+    expect(L.run(one(1), base, 1).vat).toBeNull(); expect(L.run(one(2), base, 1).vat).toBe("may"); expect(L.run(one(4), base, 1).vat).toBe("must"); expect(L.run(one(4), { ...base, reg: true }, 1).vat).toBeNull(); expect(L.run(one(4), base, 12).vat).toBeNull();
+  });
+  it("a missing cost is never taken as free, a missing count never as none sold", () => {
+    const r = L.run([{ row: 1, name: "a", price: 100, cost: null, orders: 50 }, { row: 2, name: "b", price: 100, cost: 40, orders: null }, { row: 3, name: "c", price: 100, cost: 40, orders: 10 }], base, 1);
+    expect(r.noCost).toEqual(["a"]); expect(r.noOrders).toEqual(["b"]); expect(r.rows).toHaveLength(2); expect(r.month).toBeCloseTo(profit(100, 40, base) * 10, 8);
+  });
+  it("two pieces an order share its shipping, packaging, ads and fixed fee", () => {
+    const i = [{ row: 1, name: "a", price: 45, cost: 11, orders: 100 }], half = { ...base, ship: 10, pack: 1.5, ads: 8.5, payFixed: 0.5, retLoss: 5 }, r = L.run(i, base, 1, 2);
+    expect(r.month).toBeCloseTo(profit(45, 11, half) * 100, 8); expect(r.month).toBeGreaterThan(L.run(i, base, 1).month); expect(profit(45, 11, { ...half, ads: r.rows[0].maxAds / 2 })).toBeCloseTo(0, 8);
+  });
+  it("each platform's rate, minimum fee and tier are used", () => {
+    const items = [{ row: 1, name: "a", price: 90, cost: 30, orders: 10 }], r = L.platforms(items, base, 1, PF); expect(r).toHaveLength(PF.length - 1); expect(r[0].month).toBeGreaterThanOrEqual(r[r.length - 1].month);
+    for (const p of PF.filter(x => x.id !== "own" && !x.tier && !x.minFee)) expect(r.find(x => x.p.id === p.id)!.month).toBeCloseTo(profit(90, 30, { ...base, comm: p.comm * 100, pay: p.pay * 100, payFixed: p.payFixed }) * 10, 6);
+  });
+});
+describe("reading the seller's table", () => {
+  it("a store export: the discounted price is what the customer pays, the total line and a broken row are named", () => {
+    const r = read("تقرير المنتجات\nاسم المنتج\tالسعر\tالسعر المخفض\tسعر التكلفة\tعدد الطلبات\nماج\t59\t\t22\t140\nشاحن\t49\t45\t14\t120\nساعة\t239\t\t\t22\nخطأ\tabc\t\t5\t3\nالمجموع\t\t\t\t285");
+    expect(r.items.map(i => [i.name, i.price, i.list, i.cost, i.orders])).toEqual([["ماج", 59, null, 22, 140], ["شاحن", 45, 49, 14, 120], ["ساعة", 239, null, null, 22]]); expect(r.out.map(o => [o.row, o.why])).toEqual([[7, "total"], [6, "text"]]);
+  });
+  it("«quantity» may be stock: asked, and stock never counts as orders", () => {
+    const t = "Product Name,Price,Quantity,Cost\nMug,59,10,22"; expect(read(t).asks.map(a => a.key)).toEqual(["qty?"]); expect(read(t, { "qty?": "stock" }).items[0].orders).toBeNull(); expect(read(t, { "qty?": "orders" }).items[0].orders).toBe(10);
+    expect(read("المنتج,السعر,التكلفة,المخزون,الطلبات\nماج,59,22,900,14").items[0].orders).toBe(14);
+  });
+  it("«sales» may be riyals: asked, and turned into pieces", () => { const t = "المنتج,سعر البيع,التكلفة,المبيعات\nماج,59,22,\"8,260\""; expect(read(t).asks.map(a => a.key)).toContain("sales?"); expect(read(t, { "sales?": "money", style: "dot" }).items[0].orders).toBeCloseTo(140, 9); });
+  it("two ways of writing numbers and a percent under 1 are asked about", () => {
+    expect(read("المنتج\tالسعر\tالتكلفة\nماج\t1.250\t700").asks.map(a => a.key)).toEqual(["style"]); expect(read("المنتج\tالسعر\tالتكلفة\nماج\t1.250\t700", { style: "comma" }).items[0].price).toBe(1250);
+    const t = "Item;Price;Cost;Return rate\nMug;59,50;22,10;0,05"; expect(read(t).asks.map(a => a.key)).toEqual(["ret:pct"]); expect(read(t, { "ret:pct": "frac" }).items[0]).toMatchObject({ price: 59.5, cost: 22.1, ret: 5 });
+    expect(read("المنتج\tالسعر\tالتكلفة\tالمرتجع\nماج\t٥٩\t٢٢٫٥\t٨٪").items[0]).toMatchObject({ price: 59, cost: 22.5, ret: 8 });
+  });
+  it("«1,250» beside whole prices is twelve hundred and fifty", () => { const r = read('Item,Price,Cost\nMug,59,22\nOud,"SAR 1,250",300'); expect(r.asks).toEqual([]); expect(r.items.map(i => i.price)).toEqual([59, 1250]); expect(read("Item;Price;Cost\nMug;59,5;22\nOud;1.250;300").items.map(i => i.price)).toEqual([59.5, 1250]); });
+  it("no heading: name, price, cost, orders; a heading without a cost says so", () => { expect(read("ماج\t59\t22\t140").items[0]).toMatchObject({ name: "ماج", price: 59, cost: 22, orders: 140 }); expect(read("المنتج\tالسعر\nماج\t59").need).toEqual(["cost"]); });
+  it.each([["سعر الشراء", "cost"], ["Cost price", "cost"], ["سعر الجملة", "cost"], ["سعر البيع", "price"], ["Selling price", "price"], ["السعر بعد الخصم", "sale"], ["الكمية المباعة", "orders"], ["Units sold", "orders"], ["عدد الطلبات", "orders"], ["الكمية المتوفرة", "skip"], ["تكلفة الشحن", "ship"], ["مصاريف التغليف", "pack"], ["تكلفة الإعلان", "ads"], ["نسبة المرتجعات", "ret"], ["عمولة المنصة", "comm"], ["رمز المنتج", "sku"]])("the heading «%s»", (h, f) => expect((L as unknown as { fieldOf: (h: string) => string }).fieldOf(h)).toBe(f));
+});

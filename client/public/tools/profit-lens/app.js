@@ -5,6 +5,7 @@ if (document.documentElement.getAttribute('data-own') === 'closed' && typeof Das
     back: 'Back to the store', backShort: 'Store',
     h1: 'You sell a lot… but how much do you <em>actually keep</em>?',
     lead: 'Enter your price and costs. Profit Lens works out your net profit per order and per month, shows where your money leaks, and ranks steps you can take, each with what it earns you.',
+    many: 'More than one product? Paste your table and get them all',
     inTitle: 'Product details', gSale: 'Sale', price: 'Selling price to customer', product: 'What the product costs you', orders: 'Orders per month', ord: 'orders', sar: 'SAR',
     vatReg: 'My business is VAT-registered (15%)', gFees: 'Fees and commissions', commission: 'Platform commission', payment: 'Payment gateway fee', platform: 'Sales platform and payment method', payFixed: 'Fixed fee per transaction', sarEx: 'SAR before VAT',
     gOrder: 'Costs per order', shipping: 'Shipping you pay', packaging: 'Packaging', ads: 'Ads per order', gRet: 'Returns', returns: 'Return rate', retLoss: 'Extra loss per return',
@@ -26,6 +27,7 @@ if (document.documentElement.getAttribute('data-own') === 'closed' && typeof Das
     back: 'اسٹور پر واپس', backShort: 'اسٹور',
     h1: 'آپ بہت بیچتے ہیں… مگر آپ کے پاس <em>اصل میں کتنا بچتا</em> ہے؟',
     lead: 'اپنی قیمت اور لاگت لکھیں۔ Profit Lens فی آرڈر اور ماہانہ آپ کا خالص منافع نکالتا ہے، دکھاتا ہے کہ پیسہ کہاں ضائع ہو رہا ہے، اور وہ قدم ترتیب سے بتاتا ہے جو آپ اٹھا سکتے ہیں، ہر قدم کے فائدے کے ساتھ۔',
+    many: 'ایک سے زیادہ پروڈکٹس ہیں؟ فہرست پیسٹ کریں، سب کا حساب ہو جائے گا',
     inTitle: 'پروڈکٹ کی تفصیل', gSale: 'فروخت', price: 'گاہک کے لیے فروخت کی قیمت', product: 'پروڈکٹ آپ کو کتنے میں پڑتی ہے', orders: 'ماہانہ آرڈرز', ord: 'آرڈر', sar: 'SAR',
     vatReg: 'میرا کاروبار VAT میں رجسٹرڈ ہے (15%)', gFees: 'فیس اور کمیشن', commission: 'پلیٹ فارم کمیشن', payment: 'پیمنٹ گیٹ وے فیس', platform: 'سیلز پلیٹ فارم اور ادائیگی کا طریقہ', payFixed: 'فی ٹرانزیکشن مقررہ فیس', sarEx: 'SAR (VAT سے پہلے)',
     gOrder: 'فی آرڈر لاگت', shipping: 'شپنگ جو آپ ادا کرتے ہیں', packaging: 'پیکنگ', ads: 'فی آرڈر اشتہار', gRet: 'واپسیاں', returns: 'واپسی کی شرح', retLoss: 'ہر واپسی پر اضافی نقصان',
@@ -335,7 +337,8 @@ if (document.documentElement.getAttribute('data-own') === 'closed' && typeof Das
     });
   }
 
-  function render() {
+  function render() { renderPage(); document.dispatchEvent(new CustomEvent('pl:draw')); }
+  function renderPage() {
     const X = S[lang], F = readAll(), { I, bad, asks } = inputs(F), P = I.price;
     FIELDS.forEach(([id]) => showReading(id, F[id]));
     const blocked = bad.length > 0 || asks.length > 0 || !(P > 0) || !DKR;
@@ -578,5 +581,9 @@ if (document.documentElement.getAttribute('data-own') === 'closed' && typeof Das
   setLang(pickLang());
   if (closed) applyOwn();
   // for the tests: the numbers as the page understood them (field id -> number, or null when the field asks or is wrong)
-  window.ProfitLensPage = { read: () => { const F = readAll(), o = {}; FIELDS.forEach(([id]) => { o[id] = F[id].err || F[id].ask ? null : F[id].value; }); return o; }, picks: () => Object.assign({}, picks), warnings: () => { const F = readAll(), x = inputs(F); return x.bad.length || x.asks.length || !(x.I.price > 0) ? [] : PL.run(x.I).warnings.map((w) => w.key); }, steps: () => { const F = readAll(), x = inputs(F); return x.bad.length || x.asks.length || !(x.I.price > 0) ? [] : PL.run(x.I).levers.map((l) => ({ key: l.key, to: l.to, gain: l.gain, month: l.gainMonth })); } };
+  window.ProfitLensPage = { lang: () => lang, closed: () => closed, money, pct: pctN, pname, platforms: () => PD.list, num: (t) => { const r = DKR ? DKR.readTyped(t, {}) : {}; return r.text || r.empty || r.ambiguous || r.pct ? NaN : r.value; },
+    // for the product list (list-ui.js): the fee and cost boxes as read; its own price, cost and orders boxes don't count there
+    state: () => { const F = readAll(), x = inputs(F), mine = ['price', 'product', 'orders'], off = (id) => mine.indexOf(id) < 0; return { I: x.I, blocked: !DKR || x.bad.some((b) => off(b.id)) || x.asks.some(off) }; },
+    basis: () => { const { I } = inputs(readAll()), p = I.preset; return [[tx('platform'), p && p.id !== 'own' ? pname(p) : S[lang].own]].concat(FIELDS.filter((f) => ['price', 'product', 'orders'].indexOf(f[0]) < 0).map(([id, key, kind]) => [id === 'target' ? S[lang].tgtName : tx(id), kind === 'pct' ? I[key] + '%' : I[key]])); },
+    read: () => { const F = readAll(), o = {}; FIELDS.forEach(([id]) => { o[id] = F[id].err || F[id].ask ? null : F[id].value; }); return o; }, picks: () => Object.assign({}, picks), warnings: () => { const F = readAll(), x = inputs(F); return x.bad.length || x.asks.length || !(x.I.price > 0) ? [] : PL.run(x.I).warnings.map((w) => w.key); }, steps: () => { const F = readAll(), x = inputs(F); return x.bad.length || x.asks.length || !(x.I.price > 0) ? [] : PL.run(x.I).levers.map((l) => ({ key: l.key, to: l.to, gain: l.gain, month: l.gainMonth })); } };
 }

@@ -139,6 +139,14 @@ header .brand{min-width:0}header .brand span{overflow:hidden;text-overflow:ellip
 .presets td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
 .presets a{color:var(--tq)}
 .how ol{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+html{scroll-behavior:smooth}#plist{scroll-margin-top:12px}.many{margin:0}.many a{display:inline-flex;align-items:center;min-height:44px;color:var(--tq);font-weight:600}
+#plist .lead{font-size:16px}#plist .say{margin:16px 0 14px}#plist .pl b.neg,.plpf b.neg{color:var(--bad)}#plInfo{margin-top:12px;display:grid;gap:8px}#plInfo p{margin:0}.plw{color:var(--warn)}
+.plf{position:relative;display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border:1px solid var(--line);border-radius:999px;font-size:15px;color:var(--ink);cursor:pointer}.plf input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}.plf:focus-within{outline:3px solid var(--tq);outline-offset:2px}
+#plText{display:block;width:100%;margin-top:12px;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:var(--r-m);padding:12px}#plText[hidden],#plOut[hidden],#plDown[hidden],#plClear[hidden]{display:none}
+.plper{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px;color:var(--mut)}.plper button[aria-pressed=true]{border-color:var(--tq);color:var(--tq);font-weight:700}
+.plt{width:100%;border-collapse:collapse;margin-top:16px;font-size:14px;background:var(--bg);border-radius:var(--r-m)}.plt th,.plt td{padding:10px 12px;text-align:start;border-bottom:1px solid var(--line);vertical-align:top}.plt th{color:var(--mut);font-weight:500;font-size:13px}.plt td{font-variant-numeric:tabular-nums}.plt .v{font-weight:700}.plt .loss .v{color:var(--bad)}.plt .ok .v{color:var(--tq)}.plt .thin .v{color:var(--warn)}.plt td.do{min-width:15em}#plMore{margin-top:12px}
+@media(max-width:880px){.plt,.plt tbody{display:grid;gap:10px;background:none}.plt thead{display:none}.plt tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));background:var(--bg);border:1px solid var(--line);border-radius:var(--r-m);padding:12px 14px;gap:8px 14px}.plt td{border:0;padding:0}.plt td.nm,.plt td.do{grid-column:1/-1}.plt td.nm{font-size:16px}.plt td[data-l]::before{content:attr(data-l);display:block;font-size:12px;font-weight:400;color:var(--mut)}.plt tr.loss{border-color:var(--bad)}}
+.plpc{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:14px}.plpc label{color:var(--ink)}.plpc input{width:5em;min-height:44px;font:inherit;font-size:16px;text-align:center;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:var(--r-s)}.plpc input[aria-invalid=true]{border-color:var(--bad)}.plpc small{color:var(--mut);font-size:13px;flex:1 1 16em}.plpf{margin-top:16px}.plpf summary{cursor:pointer;color:var(--tq);font-weight:600;min-height:44px;display:flex;align-items:center}.plpf ol{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:4px}.plpf li{display:flex;justify-content:space-between;gap:12px;padding:8px 12px;background:var(--bg);border-radius:var(--r-s);font-size:14px}.plpf li.on{outline:1px solid var(--tq)}.plpf b{font-variant-numeric:tabular-nums;white-space:nowrap}
 input:disabled,select:disabled{opacity:.55;cursor:not-allowed}
 </style>
 </head>
@@ -153,6 +161,7 @@ input:disabled,select:disabled{opacity:.55;cursor:not-allowed}
   <section class="hero">
     <h1 data-t="h1">تبيع كثيراً… فكم <em>يبقى لك</em> فعلاً؟</h1>
     <p class="lead" data-t="lead">اكتب سعر منتجك وتكاليفه. يحسب Profit Lens ربحك الصافي من كل طلب ومن كل شهر، ويكشف أين تتسرب أموالك، ويرتّب لك خطوات تستطيع تنفيذها مع مكسب كل خطوة.</p>
+    <p class="many"><a href="#plist" data-t="many">عندك أكثر من منتج؟ الصق جدولك ونحسبها كلها</a></p>
   </section>
 
   <div class="grid">
@@ -242,6 +251,17 @@ input:disabled,select:disabled{opacity:.55;cursor:not-allowed}
     <span class="note" id="copied" role="status"></span>
   </div>
 
+  <section class="diag" id="plist">
+    <h2 id="plT">كل منتجاتك دفعة واحدة</h2>
+    <p class="lead" id="plLead"></p>
+    <div class="row"><button type="button" class="primary" id="plPaste">الصق جدولي</button><label class="plf"><input type="file" id="plFile" accept=".xlsx,.xls,.csv,.tsv,.txt"><span id="plFileT">اختر ملف Excel أو CSV</span></label><button type="button" id="plClear" hidden></button></div>
+    <textarea id="plText" rows="6" dir="auto" spellcheck="false" hidden></textarea>
+    <div class="plpc"><label for="plPcs" id="plPcsT">متوسط القطع في الطلب الواحد</label><input id="plPcs" inputmode="decimal" value="1"><small id="plPcsN"></small></div>
+    <div id="plInfo"></div>
+    <div id="plOut" aria-live="polite"></div>
+    <div class="row"><button type="button" id="plDown" hidden></button></div>
+  </section>
+
   <details class="card presets" id="presets"><summary data-t="presetsT">نسب المنصات الـ21 ومصادرها وتاريخ التحقق من كل منها</summary><div class="scroll"><table><thead><tr id="pHead"></tr></thead><tbody id="pBody"></tbody></table></div></details>
 
   <section class="how">
@@ -263,6 +283,8 @@ input:disabled,select:disabled{opacity:.55;cursor:not-allowed}
 <script src="lens.js"></script>
 <div class="pl-stick" id="stick" role="status" aria-live="polite"><span data-t="stickL">يبقى لك من كل طلب</span> <b id="stickV">—</b> <span id="stickM"></span></div>
 <script src="app.js"></script>
+<script src="list.js"></script>
+<script src="list-ui.js"></script>
 
 
 <script src="store-bridge.js"></script>
