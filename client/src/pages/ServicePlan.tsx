@@ -33,7 +33,7 @@ export default function ServicePlan() {
     <FlatPage of="MONTH_PLAN" words={t} picture={{ src: `${FROM}/laundry-month.webp`, ...SIZE }} peek={PEEK} aside={month && SAMPLE_PATHS.MONTHLY_CONTENT ? <Link href={SAMPLE_PATHS.MONTHLY_CONTENT} data-cta="month-content">{t.ready} {storeMoney(month.totalHalalas, language)}</Link> : undefined}>
       <h2 className="sl-h2">{t.sample}</h2>
       <p className="sl-h2-line">{t.made}</p>
-      <div className="dx-tabs fl-tabs" role="group" aria-label={t.pick}>{SHOPS.map(id => <button key={id} type="button" aria-pressed={id === at} onClick={() => setAt(id)}>{t.shops[id]}</button>)}</div>
+      <div className="dx-tabs fl-tabs" style={{ marginTop: 18 }} role="group" aria-label={t.pick}>{SHOPS.map(id => <button key={id} type="button" aria-pressed={id === at} onClick={() => setAt(id)}>{t.shops[id]}</button>)}</div>
       <div data-sample="plan" data-shop={at}>
         <div className="fl-ad-sent fl-plan-sent"><h3>{t.sent}</h3><blockquote>{t.asked[at]}</blockquote></div>
         <h3>{t.done}</h3>
