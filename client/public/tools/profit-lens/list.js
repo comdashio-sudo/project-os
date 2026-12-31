@@ -10,7 +10,8 @@
   var KIND = { price: 'money', sale: 'money', cost: 'money', orders: 'count', ship: 'money', pack: 'money', ads: 'money', ret: 'pct', comm: 'pct', disc: 'pct' };
   // [field, what its header says]. The first that fits a header wins, so the narrower ones stand first.
   var HEAD = [
-    ['skip', /مخزون|متوفر|المتاح|stock|inventory|available|on hand|اسٹاک|باركود|barcode|وزن|weight|رابط|url|link|صوره|image|وصف|description|تاريخ|date|حاله|status|تصنيف|category|قسم|ماركه|brand/],
+    ['skip', /مخزون|متوفر|المتاح|stock|inventory|available|on hand|اسٹاک|باركود|barcode|وزن|weight|رابط|url|link|صوره|image|وصف|description|تاريخ|date|تصنيف|category|قسم|ماركه|brand/],
+    ['status', /حاله|status|published|visibility|معروض|منشور|(^| )(is )?active( |$)|حالت/], ['variant', /^(ال)?(خيار|خيارات|مقاس|لون|حجم)( (ال)?منتج)?$|variant|option|^(size|colou?r)$|ویرینٹ|سائز|رنگ/],
     ['comm', /عموله|commission|کمیشن/], ['ret', /مرتجع|ارجاع|استرجاع|return|refund|واپسی/],
     ['disc', /(نسبه|معدل) (ال)?(خصم|تخفيض)|discount (percent|rate)|percent (off|discount)/],
     ['list', /قبل (ال)?(خصم|تخفيض|عرض)|(سعر|السعر) (ال)?(اصلي|اساسي)|(original|regular|compare.at|list|before discount) ?(price)?|اصل قیمت/],
@@ -21,6 +22,8 @@
     ['sales?', /^(ال)?مبيعات( شهر| شهريه| الشهر)?$|^(monthly )?sales$|^(ماہانہ )?فروخت$/], ['qty?', /كميه|عدد|quantity|qty|تعداد/],
     ['price', /سعر|price|قیمت/], ['sku', /sku|رمز|كود|\bcode\b|کوڈ/], ['name', /اسم|منتج|صنف|بند|product|item|name|title|پروڈکٹ|نام/]
   ];
+  // what stores write beside a product that no customer can buy now
+  var OFF = /^(draft|hidden|archived|inactive|disabled|unpublished|not published|private|false|no|مسوده|مخفي|مخفيه|موقوف|موقوفه|متوقف|متوقفه|معطل|معطله|غير (نشط|نشطه|مفعل|مفعله|منشور|منشوره|معروض|معروضه|متاح للبيع)|مورشف|مورشفه|ڈرافٹ|غیر فعال)$/;
   var ORDER = ['name', 'price', 'cost', 'orders'];
   var TOTAL = /^(ال)?(اجمالي|مجموع)( كلي| الكلي)?$|^(grand |sub ?)?totals?$|^sum$|^(کل|مجموعی|ٹوٹل)$/;
   function str(c) { return c === null || c === undefined ? '' : typeof c === 'number' ? String(+c.toPrecision(12)) : String(c).trim(); }
@@ -59,8 +62,8 @@
     if (map.orders !== undefined && res.heads.orders === undefined) res.heads.orders = res.heads[map.orders === map['sales?'] ? 'sales?' : 'qty?'];
     if (map.price === undefined && map.sale !== undefined) { map.price = map.sale; res.heads.price = res.heads.sale; delete map.sale; }
     if (map.disc !== undefined && map.sale !== undefined) delete map.disc; // the price after it is written: the percent adds nothing
-    if (hi >= 0) { var on = {}; Object.keys(map).forEach(function (f) { if (KIND[f] || f === 'name' || f === 'list') on[map[f]] = 1; }); if (map['sales?'] !== undefined) on[map['sales?']] = 1; if (map['qty?'] !== undefined && !picks['qty?']) on[map['qty?']] = 1;
-      if (map.sku !== undefined && R.some(function (r) { return !r.c[map.name] && r.c[map.sku]; })) on[map.sku] = 1;
+    if (hi >= 0) { var on = {}; Object.keys(map).forEach(function (f) { if (KIND[f] || f === 'name' || f === 'list' || f === 'status' || f === 'variant') on[map[f]] = 1; }); if (map['sales?'] !== undefined) on[map['sales?']] = 1; if (map['qty?'] !== undefined && !picks['qty?']) on[map['qty?']] = 1;
+      if (map.sku !== undefined && map.variant === undefined && R.some(function (r) { return !r.c[map.name] && r.c[map.sku]; })) on[map.sku] = 1;
       res.unused = HR.filter(function (h, k) { return h && !on[k]; }); }
     var need = ['name', 'price', 'cost'].filter(function (f) { return map[f] === undefined; }); if (need.length) { res.need = need; return res; }
     R = R.filter(function (r) { var nm = r.c[map.name] || '', w = r.c.filter(function (c) { return /\p{L}/u.test(c); }); if (TOTAL.test(DK.norm(nm).trim()) || w.length === 1 && TOTAL.test(DK.norm(w[0]).trim())) { res.out.push({ row: r.at, why: 'total', name: nm || w[0] }); return false; } return true; });
@@ -83,16 +86,19 @@
     });
     if (map.disc !== undefined && !picks.disc && V.disc.some(function (v) { return v > 0; })) { var kd = V.disc.findIndex(function (v) { return v > 0; }); res.asks.push({ key: 'disc', head: res.heads.price || '', raw: V.price[kd], pct: V.disc[kd] }); }
     if (res.asks.length) return res;
-    res.zero = []; res.odd = [];
+    res.zero = []; res.odd = []; res.off = []; var above = '';
     var asMoney = map.orders !== undefined && map.orders === map['sales?'] && picks['sales?'] === 'money';
     R.forEach(function (r, k) {
       var g = function (f) { return V[f] ? V[f][k] : null; }, name = r.c[map.name] || '', bad = null, it = { row: r.at, name: name };
       F.forEach(function (f) { var raw = r.c[map[f]] || '', d = DK.readings(raw); if (bad) return; if (d.text && !d.empty) bad = { why: 'text', f: f, raw: raw }; else if (g(f) !== null && g(f) < 0) bad = { why: 'neg', f: f, raw: raw }; else if (KIND[f] === 'pct' && g(f) > 100) bad = { why: 'pct', f: f, raw: raw }; else if (KIND[f] !== 'pct' && d.pct) bad = { why: 'text', f: f, raw: raw }; });
       if (!name && g('price') === null) return; // a stray note beside the table holds no product
-      it.name = name || (map.sku !== undefined && r.c[map.sku]) || '#' + r.at;
+      // a store writes the name once and leaves it empty beside the other sizes and colours
+      var kind = map.variant !== undefined ? r.c[map.variant] || '' : ''; if (name) above = name; if (!name && kind && above) name = above;
+      it.name = name ? name + (kind && DK.norm(kind) !== DK.norm(name) ? ' · ' + kind : '') : (map.sku !== undefined && r.c[map.sku]) || '#' + r.at;
       if (bad) { res.out.push({ row: r.at, why: bad.why, f: bad.f, raw: bad.raw, name: it.name }); return; }
       it.price = g('price'); it.list = null; if (g('sale') > 0 && (!it.price || g('sale') < it.price)) { it.list = it.price; it.price = g('sale'); } else if (g('sale') > it.price) res.odd.push({ name: it.name, price: it.price, sale: g('sale') });
       if (picks.disc === 'before' && g('disc') > 0 && g('disc') < 100 && it.price > 0) { it.list = it.price; it.price = Math.round(it.price * (100 - g('disc'))) / 100; }
+      if (map.status !== undefined && OFF.test(DK.norm(r.c[map.status] || ''))) { res.off.push(it.name); if (picks.off !== 'count') return; }
       if (!(it.price > 0)) { res.out.push({ row: r.at, why: 'price', name: it.name }); return; }
       it.cost = g('cost') > 0 ? g('cost') : null; if (g('cost') === 0) { res.zero.push(it.name); if (picks.zero === 'free') it.cost = 0; } it.orders = g('orders'); if (asMoney && it.orders !== null) it.orders = it.orders / it.price;
       ['ship', 'pack', 'ads', 'ret', 'comm'].forEach(function (f) { if (g(f) !== null) it[f] = g(f); });

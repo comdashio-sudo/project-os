@@ -90,4 +90,10 @@ describe("what the table says that the list does not take as it stands", () => {
     const i = [{ row: 1, name: "a", price: 200, cost: 115, orders: 10 }], r = L.run(i, base, 1) as Sum & { regNoInv: number }, q = L.run(i, { ...base, reg: true }, 1) as Sum & { noInv: number };
     expect(r.regNoInv).toBeCloseTo(profit(200, 115 * 1.15, { ...base, reg: true }) * 10, 8); expect(q.noInv).toBeCloseTo(r.regNoInv, 8); expect(q.month).toBeCloseTo(r.regMonth, 8); expect(q.noInv).toBeLessThan(q.month);
   });
+  it("sizes under one name carry it, and a product that is not on sale is left out by name", () => {
+    const t = "Product Name,Variant,SKU,Price (SAR),Cost per item,Qty sold last 30 days,Status\nAbaya,S,A-S,320,165,14,active\n,M,A-M,320,165,22,active\nNiqab,,N1,55,20,40,active\nPrayer set,,P1,120,97,8,draft", r = more(t) as More & { off: string[] };
+    expect(r.items.map(i => i.name)).toEqual(["Abaya · S", "Abaya · M", "Niqab"]); expect(r.off).toEqual(["Prayer set"]); expect(r.unused).toEqual(["SKU"]); expect(more(t, { off: "count" }).items).toHaveLength(4);
+  });
+  it.each(["مسودة", "مخفي", "غير نشط", "Draft", "archived", "غير معروض"])("status «%s» is not on sale", w => { expect(more(`المنتج,السعر,التكلفة,الحالة\nعطر,200,120,نشط\nدهن,95,48,${w}`).items.map(i => i.name)).toEqual(["عطر"]); });
+  it.each(["نشط", "متاح", "معروض", "active", "Published", "نفدت الكمية", ""])("status «%s» stays in", w => { expect(more(`المنتج,السعر,التكلفة,الحالة\nدهن,95,48,${w}`).items).toHaveLength(1); });
 });
