@@ -9,7 +9,7 @@
 // 2026-12-28 («أوافق على اعتماد الأسعار التسعة»): the small services of the launch (OFFER_SERVICES): the 30-row table, the sales analysis and the 30-item claim check. The two
 // ready files (SALES_FILE, REPORT_FILE) open here once they have opened in real Excel.
 // 2026-12-31: SHOP_SITE, a one-page website at 399 then 599, after both samples passed quality (coordinator). The page takes requests before its price row is live.
-// 2026-12-31: INVITATIONS, a video invitation with its picture at 49, after both samples passed and the owner liked the graduation one («أعجبتني، جهّزها للبيع»). Requests come in before its price row is live.
+// 2026-12-31: INVITATIONS, an invitation, a one-page digital brochure or a short ad as a moving design with its picture, at 39 (owner), after both samples passed and the owner liked the graduation one («أعجبتني، جهّزها للبيع»). Requests come in before its price row is live.
 // 2026-12-31: MOTION_VIDEO takes the video of up to a minute from MADE_FOR_YOU, which keeps the small deck: same price rows, one page each (coordinator).
 // 2026-12-30: MADE_FOR_YOU, a video of up to a minute and a presentation of 5 to 7 slides to the buyer's own request (owner: «نزل وانشر اعلان ليصلنا عمل»).
 // The same day: the CV in one language at 49 for everyone, after its last hidden check passed (owner: «خليها ٤٩ ... اجعلها بهذا سعر فقط»). Its price row goes live with this list.
