@@ -12,7 +12,7 @@
 - An item left alone on its card was counted as a need of its own in silence, so an i7 beside an i5, or a printer one supplier names in English, doubled the order. Now it is asked about when another card may be the same thing (a shared main word; the same pattern of size; or, across two scripts, the same amount at a like price), with four answers: the same item, this one, that one, or both. Never joined without the buyer.
 - Codes and sizes tell kinds apart (i5/i7, A3/A4, 24/27 inch, size L/M, 60/80 litres at one quantity and price). Printing paper is counted in reams. A case beside bottles is converted by its money and shown to confirm.
 - Reading: «35.300» proven by the rows; goods named with a word of charges («دريل شحن»); «50% advance». Totals in the memo and the plans carry VAT; a quote for fewer than the need is named.
-- Tests: `shared/smartCompareKinds.test.ts`. Made-up orders on the page, three lists of goods: four lists of goods, the last with two names for every item that share no word: no wrong total in the last 375 with an answer. Quality's first three sets were lost before these fixes. Sale stays closed.
+- Tests: `shared/smartCompareKinds.test.ts`. Made-up orders on the page, from four lists of goods, the last with two names for every item that share no word: no wrong total in the last 375 with an answer. Quality's first three sets were lost before these fixes. Sale stays closed.
 
 ## Smart Compare: the discount and the delivery charge decide too (2026-12-31) — `WRITTEN`
 
