@@ -83,6 +83,29 @@ describe("the customer's own days and hours, and more than one visit", () => {
   it("«its Lina» is a name, «its Sunday» is not", () => { expect(hear("hi its Lina, haircut Sunday 5pm").name).toBe("Lina"); expect(hear("its Sunday, I'm off at 5").name).toBe(""); });
 });
 
+// quality's unseen week for a men's barber, 31 Dec 2026: what it missed then
+describe("a barber who sells cut, beard, and the two together", () => {
+  const B = M.blank("Example Barber"); for (let d = 0; d < 7; d++) B.hours[d] = [[840, 1380]];
+  const P: Record<string, string> = {}; for (const [k, name] of [["cut", "قص شعر"], ["beard", "حلاقة ذقن"], ["both", "قص + ذقن"], ["kids", "قص أطفال"], ["color", "صبغة"], ["skin", "تنظيف بشرة"]] as const) P[k] = M.addService(B, name, 30, 5, 50).id;
+  M.addStaff(B, "أبو فهد\nسامي\nKarim"); const who = Object.fromEntries(B.staff.map((x: Any) => [x.id, x.name])), at = { date: "2027-01-03", min: 860 };
+  const say = (text: string, now: Any = at) => { const r = scope.BookingHear(B, text, now), name = (id: string) => Object.keys(P).find(k => P[k] === id); return [r.svc.map(name).join("+"), r.staff ? who[r.staff] : "", ...r.unsure.map((u: Any) => u.k + ":" + u.of.map((x: string) => name(x) ?? who[x] ?? x).join("/"))].filter(Boolean).join(" "); };
+  it.each([
+    ["قص بكرة الساعة 9 بالليل", "cut"], ["قص وذقن بكرا الساعه 6 المغرب مع ابو فهد", "both أبو فهد"], ["beard trim tomorrow at 7pm", "beard"], ["haircut + beard tomorrow at 9:30 pm with Sami", "both سامي"], ["تنظيف بشره بكرة ٨ بالليل مع كريم", "skin Karim"],
+    ["cut with kareem tomorrow at 8pm", "cut Karim"], ["cut and beard with Abu Fahd tomorrow at 8pm", "both أبو فهد"], ["احلق شعري ودقني بكرة ٩ بالليل", "both"], ["قص ذقن بكرة ٩ بالليل", "beard"], ["قص اطفال بكرة ٨ بالليل", "kids"],
+    ["قص اطفال لولدي 15 سنه بكرة ٨ بالليل", "staffless svc:cut/kids"], ["قص لولدي عمره 8 سنين بكرة ٨ بالليل", "kids"], ["cut with Sam tomorrow at 8pm", "cut staff:سامي/أبو فهد/Karim"], ["move my beard trim to Tuesday same time", "beard"],
+  ])("%s", (text, want) => { expect(say(text)).toBe(want.replace("staffless ", "")); });
+  it("«النهارده», «الحين», a slip of one letter", () => {
+    const r = scope.BookingHear(B, "عايز احجز قص النهارده بعد الماغرب", at); expect([r.date, r.range[0], r.unsure.length]).toEqual(["2027-01-03", 1065, 0]);
+    const n = scope.BookingHear(B, "عندكم مكان الحين؟", { date: "2027-01-07", min: 1358 }); expect([n.date, [...n.range]]).toEqual(["2027-01-07", [1360, 1478]]);
+    expect(scope.BookingHear(B, "في الجامعة بكرة", at).date).toBe("2027-01-04");
+  });
+  it("a Hijri date is read by the Umm al-Qura calendar, and asked about where the day does not agree", () => {
+    expect(scope.BookingHear(B, "قص يوم ١ رمضان الساعة ٩ مساء", at)).toMatchObject({ date: "2027-02-08", hijri: true, unsure: [] });
+    expect(scope.BookingHear(B, "قص بكره ٢٣ جماد الآخر الساعه ٩ مساء", { date: "2027-01-08", min: 1110 }).unsure).toMatchObject([{ k: "hijri", off: "2027-01-09" }]);
+  });
+  it("how long is not how much, and every week is said", () => { expect([...scope.BookingHear(B, "كم ياخذ الصبغة وقت؟", at).asks]).toEqual(["long"]); expect([...scope.BookingHear(B, "كم الصبغة؟", at).asks]).toEqual(["price"]); expect(say("قص كل خميس الساعة 9 مساء")).toBe("cut weekly:"); expect(say("قص لثلاث اشخاص بكرة الساعة 6")).toBe("cut people:"); });
+});
+
 describe("messages copied out of WhatsApp", () => {
   it("the sender, the number and the day it was sent are read from the copy", () => {
     expect(hear("[31/12/2026, 9:14:33 م] +966 55 123 4567: ابي اصبغ بكره")).toMatchObject({ phone: "+966551234567", date: "2027-01-01" }); expect(hear("[30/12, 9:14 AM] أم خالد: ابي اصبغ بعد بكره الساعه 5")).toMatchObject({ name: "أم خالد", date: "2027-01-01", exact: 1020 });
