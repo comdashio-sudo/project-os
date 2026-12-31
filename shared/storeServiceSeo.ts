@@ -71,6 +71,10 @@ export const SERVICE_PAGE_SEO: Readonly<Record<string, SeoEntry>> = {
     { ar: "تصميم موقع لمطعم أو عيادة أو محل، صفحة واحدة | DASHIO", en: "One-page website for a restaurant, clinic or shop | DASHIO", ur: "ریسٹورنٹ، کلینک یا دکان کی ایک صفحے کی ویب سائٹ | DASHIO" },
     { ar: "صفحة بالعربية والإنجليزية فيها أسعارك ودوامك وموقعك، والطلب يصلك رسالة جاهزة. 399 ريالاً لأول 10 طلبات مدفوعة، ثم 599. جرّب نموذجين.", en: "Your prices, hours and location on one page in Arabic and English, with orders as a ready message. 399 SAR for the first 10 paid orders, then 599.", ur: "ایک صفحے پر قیمتیں، اوقات اور مقام، عربی اور انگریزی میں۔ پہلے 10 ادا شدہ آرڈرز کے لیے 399 ریال، پھر 599۔" },
   ),
+  "/services/month-plan": e(
+    { ar: "خطة محتوى تيك توك لمحلك لشهر كامل | DASHIO", en: "A month's TikTok content plan for your shop | DASHIO", ur: "آپ کی دکان کے لیے TikTok کا ماہانہ مواد پلان | DASHIO" },
+    { ar: "12 منشوراً مكتوبة لمحلك: ماذا تصوّر بجوالك، وماذا تكتب، ومتى تنشر. 49 ريالاً شامل الضريبة. شاهد خطة مغسلة وخطة مقهى كاملتين.", en: "12 posts written for your shop: what to film on your phone, what to write and when to post. 49 SAR with VAT. See two complete plans.", ur: "آپ کی دکان کے لیے لکھی 12 پوسٹس: موبائل سے کیا فلمائیں، کیا لکھیں اور کب پوسٹ کریں۔ 49 ریال ٹیکس سمیت۔ دو مکمل پلان دیکھیں۔" },
+  ),
   "/services/motion-video": e(
     { ar: "تصميم فيديو موشن جرافيك يشرح خدمتك | DASHIO", en: "Motion graphics video that explains your service | DASHIO", ur: "آپ کی سروس سمجھانے والی موشن ویڈیو | DASHIO" },
     { ar: "فيديو حتى دقيقة، رسوم وكلام يتحركان بألوانك، بموسيقى وبلا تعليق صوتي. 99 ريالاً لأول 10 طلبات مدفوعة، ثم 199. شاهد ثلاثة نماذج.", en: "Up to a minute of moving drawings and words in your colours, with music and no voice-over. 99 SAR for the first 10 paid orders, then 199.", ur: "ایک منٹ تک حرکت کرتی ڈرائنگ اور الفاظ، آپ کے رنگوں میں، موسیقی کے ساتھ۔ پہلے 10 ادا شدہ آرڈرز کے لیے 99 ریال، پھر 199۔" },
