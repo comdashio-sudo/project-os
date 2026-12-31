@@ -34,7 +34,7 @@ function useWords() {
   return pickLanguage(language, {
     ar: {
       title: "قل لنا ماذا تحتاج", lead: "نريك الخدمة المناسبة وسعرها ونموذجها، ثم تطلبها إن أردت.", badge: "مساعد آلي", about: "يجيب من خدماتنا وأسعارنا المكتوبة، وليس شخصاً. لا يصلنا ما تكتبه حتى ترسل طلبك. لا تدفع شيئاً هنا، ولا نعطي رقم حساب في هذه الصفحة.",
-      box: "اكتب ما تحتاجه", hint: "مثلاً: فواتير الموردين إلى Excel", send: "أرسل", log: "المحادثة", again: "ابدأ من جديد", you: "أنت", me: "المساعد الآلي",
+      box: "اكتب ما تحتاجه", hint: "مثلاً: فيديو لمحلي، أو سيرة ذاتية", send: "أرسل", log: "المحادثة", again: "ابدأ من جديد", you: "أنت", me: "المساعد الآلي",
       mean: "اختر الأقرب لما كتبته", none: "لا، شيء آخر", lost: "اختر الأقرب، أو أرسل لنا ما كتبته كما هو.", asWritten: "أرسلوا لي رداً على ما كتبته", faq: "أسئلة شائعة",
       asks: { time: "كم تأخذون من الوقت؟", pay: "كيف أدفع؟", refund: "متى يعود مبلغي؟", revisions: "هل التعديل مشمول؟", files: "كيف أرسل ملفاتي؟", samples: "أريد أن أرى نموذجاً", privacy: "من يرى ملفاتي؟", discount: "هل يوجد خصم؟", price: "كيف أعرف السعر؟", free: "العينة المجانية", human: "أريد رداً من شخص", order: "أين طلبي؟", bot: "من يجيبني هنا؟" },
       yours: "هذه تناسبك", from: "ما تستلمه", needs: "ما نحتاجه منك", outside: "خارج السعر:", clock: "المدة من وصول الدفع وملفاتك كاملة.", sample: "شاهد نموذجاً", page: "كل التفاصيل", order: "اطلبها الآن", under: (name: string) => `تطلبها باسم «${name}».`, free: "اطلب العينة المجانية",
@@ -56,7 +56,7 @@ function useWords() {
     },
     en: {
       title: "Tell us what you need", lead: "We show you the service that fits, its price and a sample. Then you order it if you like.", badge: "Automatic assistant", about: "It answers from our written services and prices, and is not a person. Nothing you write reaches us until you send your order. Pay nothing here; we never give an account number on this page.",
-      box: "Write what you need", hint: "e.g. supplier invoices to Excel", send: "Send", log: "Conversation", again: "Start again", you: "You", me: "Automatic assistant",
+      box: "Write what you need", hint: "For example: a video for my shop, or a CV", send: "Send", log: "Conversation", again: "Start again", you: "You", me: "Automatic assistant",
       mean: "Pick the nearest to what you wrote", none: "No, something else", lost: "Pick the nearest, or send us what you wrote as it is.", asWritten: "Answer me on what I wrote", faq: "Common questions",
       asks: { time: "How long does it take?", pay: "How do I pay?", refund: "When do I get my money back?", revisions: "Are changes included?", files: "How do I send my files?", samples: "I want to see a sample", privacy: "Who sees my files?", discount: "Is there a discount?", price: "How do I know the price?", free: "The free sample", human: "I want a person to answer", order: "Where is my order?", bot: "Who answers me here?" },
       yours: "This one fits", from: "What you receive", needs: "What we need from you", outside: "Not in the price:", clock: "Counted from when your payment and all your files have arrived.", sample: "See a sample", page: "Every detail", order: "Order it now", under: (name: string) => `You order it under the name “${name}”.`, free: "Ask for the free sample",
@@ -78,7 +78,7 @@ function useWords() {
     },
     ur: {
       title: "بتائیں آپ کو کیا چاہیے", lead: "ہم مناسب سروس، اس کی قیمت اور نمونہ دکھاتے ہیں، پھر چاہیں تو منگوا لیں۔", badge: "خودکار معاون", about: "یہ ہماری لکھی ہوئی خدمات اور قیمتوں سے جواب دیتا ہے، کوئی شخص نہیں۔ آرڈر بھیجنے تک آپ کی لکھی بات ہم تک نہیں پہنچتی۔ یہاں کچھ ادا نہ کریں، ہم اس صفحے پر اکاؤنٹ نمبر نہیں دیتے۔",
-      box: "لکھیں آپ کو کیا چاہیے", hint: "مثلاً: سپلائر انوائس Excel میں", send: "بھیجیں", log: "گفتگو", again: "دوبارہ شروع کریں", you: "آپ", me: "خودکار معاون",
+      box: "لکھیں آپ کو کیا چاہیے", hint: "مثلاً: میری دکان کی ویڈیو، یا سی وی", send: "بھیجیں", log: "گفتگو", again: "دوبارہ شروع کریں", you: "آپ", me: "خودکار معاون",
       mean: "جو آپ نے لکھا، اس کے قریب ترین چنیں", none: "نہیں، کچھ اور", lost: "قریب ترین چنیں، یا جو لکھا ہے ویسے ہی ہمیں بھیج دیں۔", asWritten: "میری لکھی بات کا جواب بھیجیں", faq: "عام سوالات",
       asks: { time: "کتنا وقت لگتا ہے؟", pay: "ادائیگی کیسے کروں؟", refund: "میری رقم کب واپس ملتی ہے؟", revisions: "کیا ترمیم شامل ہے؟", files: "فائلیں کیسے بھیجوں؟", samples: "میں نمونہ دیکھنا چاہتا ہوں", privacy: "میری فائلیں کون دیکھتا ہے؟", discount: "کیا رعایت ہے؟", price: "قیمت کیسے معلوم ہو؟", free: "مفت نمونہ", human: "مجھے کسی شخص کا جواب چاہیے", order: "میرا آرڈر کہاں ہے؟", bot: "یہاں کون جواب دیتا ہے؟" },
       yours: "یہ آپ کے لیے مناسب ہے", from: "آپ کو کیا ملتا ہے", needs: "ہمیں آپ سے کیا چاہیے", outside: "قیمت میں شامل نہیں:", clock: "مدت ادائیگی اور تمام فائلیں پہنچنے سے گنی جاتی ہے۔", sample: "نمونہ دیکھیں", page: "تمام تفصیل", order: "ابھی منگوائیں", under: (name: string) => `یہ «${name}» کے نام سے منگوائی جاتی ہے۔`, free: "مفت نمونہ منگوائیں",
