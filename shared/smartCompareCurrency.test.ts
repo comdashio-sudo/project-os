@@ -25,6 +25,14 @@ describe("the currency of a quote", () => {
     expect(["الإجمالي 920 د.إ", "3,200 ر.ق", "500 ر.ع", "12 د. ب", "75 د.ك.", "40 د.أ", "15 ج.م", "200 دينار", "90 جنيه"].map(code)).toEqual([["AED", true], ["QAR", true], ["OMR", true], ["BHD", true], ["KWD", false], ["JOD", false], ["EGP", false], ["DIN", false], ["PND", false]]);
     expect(["السعر 100 ر.س", "د. كمال 05", "إعداد د.بدر", "مكتب ر.عمر"].map(code)).toEqual([null, null, null, null]); expect(E.noSign("كرسي 4 حبة × 230 د.إ = 920 د.إ").replace(/\s+/g, " ").trim()).toBe("كرسي 4 حبة × 230 = 920");
   });
+  it("another country's money of the same name is asked about, never taken at a neighbour's rate or as riyals", () => {
+    const code = (t: string) => { const c = E.currencyOf(t); return c && [c.cur, c.rate]; };
+    expect(["المبلغ 920 درهم مغربي", "الأسعار بالدرهم المغربي", "500 Moroccan dirhams", "920 د.م.", "الأسعار بالريال اليمني", "50 دولار كندي", "A$ 20", "500 روبية هندية", "20 د.ت"].map(code)).toEqual([["MAD", null], ["MAD", null], ["MAD", null], ["MAD", null], ["YER", null], ["CAD", null], ["AUD", null], ["INR", null], ["DIN", null]]);
+    expect(["الأسعار بالريال القطري", "200 ريالاً عمانياً", "500 dirhams", "920 درهماً إماراتياً", "الأسعار بالدينار البحريني"].map(code)).toEqual([["QAR", 1.0302], ["OMR", 9.7529], ["AED", 1.0211], ["AED", 1.0211], ["BHD", 9.9734]]);
+    expect(["د.م. سامي", "CAD drawings 2 sets", "RS485 cable", "DIN 912 bolt M8", "الأسعار بالريال السعودي"].map(code)).toEqual([null, null, null, null, null]); expect(code("USB type C $40")).toEqual(["USD", 3.75]);
+    expect(["920 درهم مغربي", "90 ريال يمني", "C$40", "40 US dollars"].map(t => E.noSign(t).trim())).toEqual(["920", "90", "40", "40"]);
+    for (const c of ["MAD", "YER", "IRR", "CAD", "AUD", "SGD", "HKD", "INR", "PKR", "RUP", "CHF", "JPY"]) expect(app.split(` ${c}: '`), c).toHaveLength(4);
+  });
   it("a sign after the figure stays in its own cell", () => { for (const c of ["د.إ", "$", "AED", "ر.ق"]) { const p = E.proveQuote(E.noSign(`الصنف \t الكمية \t السعر \t الإجمالي\nكرسي \t 10 \t 300 ${c} \t 3,000 ${c}\nالمجموع \t 3,000.00 ${c}`), {}); expect(p.lines.filter(l => l.settled).map(l => l.read!.price), c).toEqual([300]); } });
   it("everything compared goes through the conversion, and a quote with no answer holds the recommendation", () => {
     expect(app).toContain("st.sups.map(inRiyals)"); expect(app).not.toMatch(/E\.compare\(st\.sups/); expect(app).toContain("if (!fxOf(s) && s.items.length) out.push(F('holdFx', nm))");
