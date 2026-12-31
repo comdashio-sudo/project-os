@@ -22,13 +22,13 @@ describe("the contractor-bill check, item by item", () => {
   });
   it("ties each reason to its own item, with the figures it was cut by and what to ask for", () => {
     const box = view();
-    expect(plain(box.querySelector(".cc-why")!.textContent)).toMatch(/طالب بـ 64 م³ × 465 = 29,760.*تغطي 48 م³ فقط من 64.*الصحيح 48 م³ × 465 = 22,320.*اطلب: طلب فحص معتمد لـ16 م³/);
+    expect(plain(box.querySelector(".cc-why")!.textContent)).toMatch(/المطالبة: 64 م³ × 465 = 29,760.*تغطي 48 م³ فقط من 64.*الصحيح: 48 م³ × 465 = 22,320.*اطلب: طلب فحص معتمد لـ16 م³/);
     fireEvent.click(Array.from(box.querySelectorAll(".cc-bar button")).find(el => el.textContent!.includes("حديد"))!);
-    expect(plain(box.querySelector(".cc-why")!.textContent)).toMatch(/سعر المستخلص 3,480 وسعر العقد 3,350.*الصحيح 52 طن × 3,350 = 174,200.*تصحيح السعر/);
+    expect(plain(box.querySelector(".cc-why")!.textContent)).toMatch(/سعر المستخلص 3,480 وسعر العقد 3,350.*الصحيح: 52 طن × 3,350 = 174,200.*تصحيح السعر/);
     fireEvent.click(Array.from(box.querySelectorAll(".cc-table td button")).find(el => el.textContent!.includes("عزل"))!);
     expect(plain(box.querySelector(".cc-why")!.textContent)).toMatch(/612 م² وجدول الكميات 560 م².*أمر تغيير معتمد للزيادة \(52 م²\)/);
     fireEvent.click(Array.from(box.querySelectorAll(".cc-table td button")).find(el => el.textContent!.includes("10 سم"))!);
-    expect(plain(box.querySelector(".cc-why")!.textContent)).toMatch(/لا يوجد طلب فحص معتمد.*الصحيح 0 م² × 48 = 0/);
+    expect(plain(box.querySelector(".cc-why")!.textContent)).toMatch(/لا يوجد طلب فحص معتمد.*الصحيح: 0 م² × 48 = 0/);
     expect(box.querySelectorAll(".cc-open")).toHaveLength(1);
   });
   it("speaks English and Urdu to their readers", () => {

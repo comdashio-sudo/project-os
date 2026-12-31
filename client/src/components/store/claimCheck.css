@@ -22,7 +22,7 @@
 .cc-table td{padding:8px;border-bottom:1px solid #DCE3EB;line-height:1.5}
 .cc-table td small{color:#566273;font-size:12px;margin-inline-end:4px}
 .cc-table tr[data-cut]{background:#FFF6E0}
-.cc-table tr[data-cut] td:first-child{box-shadow:inset 4px 0 0 #F2B544}
+.cc-table tr[data-cut] td:first-child{border-inline-start:4px solid #F2B544}
 .cc-table tr[data-on]{background:#FFE9B5}
 .cc-table td button{display:block;width:100%;min-height:40px;padding:0;border:0;background:none;color:inherit;font:inherit;font-weight:700;text-align:start;cursor:pointer;text-decoration:underline dotted;text-underline-offset:4px}
 .cc-table td b{color:#8A4B00}
