@@ -1,0 +1,26 @@
+// A quote in another currency (31 Dec 2026): it was compared as if its figures were riyals, in silence. The currency is seen, a fixed rate is used only where
+// there is one, anything else is asked, and the signs never break a figure.
+import { readFileSync } from "node:fs";
+import { runInNewContext } from "node:vm";
+import { describe, expect, it } from "vitest";
+type Cur = { cur: string; rate: number | null; mixed: boolean } | null;
+type Proof = { total: { n: number } | null; lines: { settled?: boolean; read?: { price: number; qty: number } }[] };
+type Engine = { currencyOf: (t: string) => Cur; noSign: (t: string) => string; proveQuote: (t: string, o: object) => Proof };
+const ctx: Record<string, unknown> = {}; ctx.window = ctx; const load = (f: string) => runInNewContext(readFileSync("client/public/tools/smart-compare/" + f, "utf8"), ctx, { filename: f });
+ctx.module = { exports: {} }; load("kit.js"); ctx.DK = (ctx.module as { exports: unknown }).exports; delete ctx.module; load("engine.js");
+const E = ctx.SmartCompareEngine as Engine, app = readFileSync("client/public/tools/smart-compare/app.js", "utf8"), of = (t: string) => JSON.parse(JSON.stringify(E.currencyOf(t))) as Cur;
+describe("the currency of a quote", () => {
+  it("is seen in words, codes and signs", () => {
+    expect(of("Prices in USD\nChair | 10 | 92 | 920")).toEqual({ cur: "USD", rate: 3.75, mixed: false }); expect(of("كرسي | 10 | $92 | $920")).toMatchObject({ cur: "USD", mixed: false }); expect(of("الأسعار بالدولار الأمريكي")).toMatchObject({ cur: "USD", mixed: false });
+    expect(of("الأسعار باليوان")).toMatchObject({ cur: "CNY", rate: null }); expect(of("Total EUR 1,200")).toMatchObject({ cur: "EUR", rate: null }); expect(of("السعر 40 درهم")).toMatchObject({ cur: "AED", rate: 1.0211 });
+  });
+  it("is not made up", () => { for (const t of ["كرسي | 10 | 320 | 3200\nالإجمالي 3,200 ريال", "USB cable 1 m | 5 | 20 | 100 SAR", "Contact us for details\nChair | 1 | 2 | 2", "دهان درجة أولى 18 لتر", ""]) expect(of(t), t).toBeNull(); });
+  it("beside riyals it is asked about", () => { expect(of("Total USD 1,420 (SAR 5,325)")).toMatchObject({ cur: "USD", mixed: true }); expect(of("الإجمالي 1,420 دولار أي 5,325 ريال")).toMatchObject({ mixed: true }); });
+  it("a sign before a figure never eats its first digits", () => {
+    expect(E.noSign("Total | $1,420.00")).toBe("Total | 1,420.00"); expect(E.noSign("USD 92 each, 250 دولار")).toBe("92 each, 250");
+    const p = E.proveQuote(E.noSign("Item | Qty | Price | Total\nChair | 10 | $92.00 | $920.00\nPrinter | 2 | $250.00 | $500.00\nTotal | $1,420.00"), {}); expect(p.total!.n).toBe(1420); expect(p.lines.filter(l => l.settled).map(l => l.read!.price)).toEqual([92, 250]);
+  });
+  it("everything compared goes through the conversion, and a quote with no answer holds the recommendation", () => {
+    expect(app).toContain("st.sups.map(inRiyals)"); expect(app).not.toMatch(/E\.compare\(st\.sups/); expect(app).toContain("if (!fxOf(s) && s.items.length) out.push(F('holdFx', nm))");
+  });
+});
