@@ -25,5 +25,5 @@ ALTER TABLE "store_campaigns" DROP CONSTRAINT IF EXISTS "store_campaigns_audienc
 ALTER TABLE "store_campaigns" ADD CONSTRAINT "store_campaigns_audience_check" CHECK (cardinality("audience_tools") >= 1 AND "audience_tools" <@ ARRAY['ZERO_DATA_ENTRY', 'AUTOPILOT', 'INVEST', 'COLLECTIONS', 'PROFIT_LENS', 'MENU_PROFIT', 'SHOP_STOCK', 'INSTANT_DASHBOARD', 'REPORT_FACTORY', 'QUOTE_BUILDER', 'SMART_COMPARE', 'CASHFLOW_SIMULATOR', 'CV_NOW']::text[]);
 --> statement-breakpoint
 INSERT INTO "store_prices" ("sku", "name_ar", "name_en", "unit", "amount_halalas", "tools", "sort_order") VALUES
-  ('CV_NOW', 'سيرة ذاتية مصممة تنزّلها فوراً، بالعربية والإنجليزية', 'A designed CV you download at once, in Arabic and English', 'once', 2522, ARRAY['CV_NOW'], 48)
+  ('CV_NOW', 'سيرة ذاتية فورية', 'Instant designed CV', 'once', 2522, ARRAY['CV_NOW'], 48)
 ON CONFLICT ("sku") DO NOTHING;
