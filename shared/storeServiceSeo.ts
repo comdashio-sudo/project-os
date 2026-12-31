@@ -105,7 +105,7 @@ export const SERVICE_PAGE_SEO: Readonly<Record<string, SeoEntry>> = {
   ),
   "/services/cv": e(
     { ar: "كتابة سيرة ذاتية ATS بـ49 ريالاً، بالعربية أو الإنجليزية | DASHIO", en: "ATS CV writing for 49 SAR, Arabic or English | DASHIO", ur: "ATS سی وی 49 ریال میں، عربی یا انگریزی | DASHIO" },
-    { ar: "نسخة بعمود واحد لمواقع التوظيف ونسخة مصممة، بملفات Word وPDF خلال يومي عمل من وصول دفعك ومعلوماتك. نكتب خبرتك أنت، ولا نضيف ما لم تذكره.", en: "A one-column copy for job sites and a designed one, in Word and PDF, 2 working days after your payment and details arrive. Your own experience, nothing added.", ur: "نوکری کی سائٹس کے لیے ایک کالم والی کاپی اور ایک ڈیزائن شدہ، Word اور PDF میں، ادائیگی اور معلومات ملنے کے 2 کاروباری دن میں۔ صرف آپ کا اپنا تجربہ۔" },
+    { ar: "نسخة بعمود واحد لمواقع التوظيف ونسخة مصممة، بملفات Word وPDF خلال 24 ساعة من وصول دفعك وإجاباتك كاملة. نكتب خبرتك أنت، ولا نضيف ما لم تذكره.", en: "A one-column copy for job sites and a designed one, in Word and PDF, within 24 hours of your payment and full answers. Your own experience, nothing added.", ur: "نوکری کی سائٹس کے لیے ایک کالم والی کاپی اور ایک ڈیزائن شدہ، Word اور PDF میں، ادائیگی اور مکمل جوابات ملنے کے 24 گھنٹوں میں۔ صرف آپ کا اپنا تجربہ۔" },
   ),
   "/services/video-ad": e(
     { ar: "فيديو إعلاني لمنتجك من صور جوالك | DASHIO", en: "A video ad for your product from phone photos | DASHIO", ur: "موبائل کی تصاویر سے پروڈکٹ کا ویڈیو اشتہار | DASHIO" },

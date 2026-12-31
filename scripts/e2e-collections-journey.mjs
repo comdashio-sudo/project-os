@@ -203,7 +203,7 @@ for (const size of SIZES) {
   check(`${v}: three invoices are on the list`, await waitFor(async () => (await a.page.locator("#all .job").count()) === 3));
   await a.page.evaluate(() => { document.querySelector("#jobs button")?.click(); });
   const draft = await a.page.locator(".letter pre").first().innerText().catch(() => "");
-  check(`${v}: a reminder text is ready for the person to send themselves`, new Date().getUTCDay() >= 5 || (draft.length > 40 && /INV-101/.test(draft)), draft.slice(0, 160)); // no reminders on a Friday or a Saturday
+  check(`${v}: a reminder text is ready for the person to send themselves`, new Date(Date.now() + 3 * 3600_000).getUTCDay() >= 5 || (draft.length > 40 && /INV-101/.test(draft)), draft.slice(0, 160)); // no reminders on a Friday or a Saturday, by the clock in Riyadh as the tool reads it (UTC said Thursday until 3 in the morning of Friday, 2027-01-01)
   check(`${v}: nothing was sent to the debtors by the server`, (serverLog.match(/resend|sendMail|whatsapp/gi) ?? []).length === outboundBefore);
   const row = await one("SELECT first_result_at, expires_at FROM product_trials WHERE started_by_user_id = $1 AND product_code = 'COLLECTIONS'", [people[me].id]);
   check(`${v}: the first result started one week on the server's clock`, row && new Date(row.expires_at).getTime() - new Date(row.first_result_at).getTime() === 7 * 86_400_000, row);
