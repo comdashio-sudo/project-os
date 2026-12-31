@@ -7,11 +7,24 @@
 
 > لا تعني نتيجة بناء أخضر أو ظهور واجهة قبولًا نهائيًا. لا توجد حالة `COMPLETE` أو `GO` في هذا الملف؛ يلزم قبل أي حكم قبول نهائي جولات أدوار يدوية كاملة بحسابات حقيقية، بلا SQL مباشر أو لوحة تحكم قاعدة بيانات.
 
+## Instant Dashboard: earlier answers, returned orders and two years on two sheets (2026-12-31) — `WRITTEN`
+
+- Live 7.9 could count a row silently from an earlier month's answer although the other side was new. Now an answer is used again only on a row like the ones it was given for (name and other side); otherwise the row is asked about, with the reason. Whatever is counted from an earlier answer is named beside the total, with one tap that takes it out.
+- «مسترجع» in an order-status column was suggested as a subtraction, so an order whose sale is that very row came off twice. The tool now looks for the sale in another row (same order number, or same names and amount): found, it is subtracted; not found, it is left out; mixed, row by row. The question says why.
+- A marked sale whose refund already stands in a row of its own (1003 and 1003-R, R-1003, 1003/1, or the same names and amount later on) is suggested as counted, because that row takes it off. Leaving the sale out leaves its refund row out with it, for returned and for cancelled orders, so either answer gives the same total. The question names the refund's row. A word that holds both a returned sale and somebody else's refund is read row by row. The answer holds next month only while the case is the same.
+- Two sheets named for two years were both dated by the first one's year. Each sheet's own title or name gives its year. Sheets that are nothing but one month or one year each, with no month in two of them, are added up without a question.
+- New lines when the file supports them: what is still owed (paid and owed must agree with the amount on every row), and a full year against the one before. A month with few entries gets no month-end estimate.
+- Tests: `shared/instantDashboardOrdinaryFiles.test.ts`. Sale stays held.
+
+## Menu Profit: rows filled with the dish above are shown before importing (2026-12-31) — `WRITTEN`
+
+- A sheet that names a dish once, with blanks under it, was already read right but in silence. The page now lists which rows took which dish, above the check. Test: `shared/menuProfitBlankDish.test.ts`.
 ## Store: a shorter order for six small fixed services (2026-12-31; services thread) — `WRITTEN`
 
 - `shared/quickOrder.ts`: the CV 49, deck 49, invoices 49, product pictures 39, ad video 79 and menu 99 show in the form what the buyer gets, when and how he pays; sending is his agreement, and the confirmation mail repeats the scope, price and time in writing with the next step. Larger and made-to-measure services keep the written agreement first. No account number on a page or in that mail; no policy text changed.
 - Every CV order (49) also gets, free, the Arabic guide to the careers pages of 100 Riyadh employers, sent with the finished CV (`gift` in ServiceCv.tsx, `gets` in quickOrder.ts). The file is not in the repo. It promises no job. Three ads at 249 are on offer beside the 79, because 79 is one per shop.
 - `/services/shop-website` (SHOP_SITE, 2026-12-31): a one-page website, 399 for the first 10 paid orders, then 599. No row in `store_prices` yet (the owner's own yes): the page takes requests, an order can't be confirmed in the admin until the row `SHOP_SITE_ONE` is live. `SITE_PREVIEW_OPEN` (flatOpen.ts) goes to false after five requests. Samples: `client/public/store/samples/site/`.
+- `/services/month-plan` (MONTH_PLAN, 2026-12-31; branch `feat/month-plan`, waits for the owner's yes to its price): a TikTok plan of 12 posts written for one shop, 49 with the VAT, 2 working days, no launch price. Its row `MONTH_PLAN_ONE` (4261 before the VAT) is not in `store_prices` yet. Samples: `client/public/store/samples/plan/`.
 - `/services/motion-video` (MOTION_VIDEO, 2026-12-31) sells the row `VIDEO_MINUTE` (99, then 199), and «اطلب ما تحتاجه» (`/services/made-for-you`) offers the same row beside the deck (`also` in storeServices.ts). No price row changed.
 - `/free/cv` names our CV at 49 once under its title and once after the download, only while the build opens the service (`data-cv-service`).
 - The ad's 79 is for a buyer's first video: `oneEach` in `shared/launchOffers.ts`, checked in `createServiceOrder` inside the price row's lock. No database change.

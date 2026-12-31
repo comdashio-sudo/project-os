@@ -169,6 +169,7 @@ const X = {
     bookIng: 'المكوّن', bookPack: 'العبوة', bookPrice: 'سعر العبوة الآن', bookUses: 'يُستخدم في', bookPrev: 'السعر السابق', bookChg: 'التغيّر', bookTwo: 'سعران مختلفان، اكتب السعر الصحيح ليُطبّق على الكل',
     bookNew: 'احفظ الأسعار الحالية كأسعار الشهر السابق', bookSaved: (d) => 'الأسعار السابقة محفوظة من ' + d, bookNewDone: 'حُفظت الأسعار الحالية للمقارنة الشهر القادم',
     device: 'وصفاتك وأسعار مورديك وعقود التطبيقات محفوظة على هذا الجهاز فقط (هذا المتصفح)، ولا تُرسل لأي جهة.', forget: 'امسح بيانات مطعمي من هذا الجهاز', forgetQ: 'سيُمسح منيو مطعمك وأسعارك من هذا المتصفح. متابعة؟', forgot: 'مُسحت بياناتك من هذا الجهاز',
+    impFill: (l, more) => 'أسطر بلا اسم طبق أعطيتها اسم الطبق الذي فوقها: ' + l.map((x) => '«' + x.dish + '» ' + x.rows.join('، ')).join('؛ ') + (more ? '؛ و' + more + ' غيرها' : '') + '. إن كان سطر منها لطبق آخر، فاكتب اسمه في الجدول واقرأه من جديد.',
     impSkip: (r, x) => 'السطر ' + r + ' «' + x + '» مجموع وليس طبقاً، فتركته.',
     btnImport: 'الصق منيو كاملاً', impT: 'الصق جدول الوصفات أو ملف CSV', impLead: 'صف لكل مكوّن: الطبق، سعر الصالة، المبيعات الشهرية، التغليف، المكوّن، سعر العبوة، حجمها، وحدتها، الكمية في الطبق، وحدتها، الهدر. انسخه من Excel كما هو.',
     impRead: 'اقرأ الجدول', impGo: 'استبدل المنيو بالجدول', impTpl: 'نموذج CSV', impDone: (n, g) => 'استُورد ' + n + ' طبق و' + g + ' مكوّن. راجع ما هو معلَّم بالأحمر.', impCap: (n) => 'التجربة تستورد أول ' + n + ' أطباق؛ النسخة الكاملة تستورد المنيو كله.', impClose: 'أغلق',
@@ -195,6 +196,7 @@ const X = {
     bookIng: 'Ingredient', bookPack: 'Pack', bookPrice: 'Pack price now', bookUses: 'Used in', bookPrev: 'Previous price', bookChg: 'Change', bookTwo: 'Two different prices: type the right one to apply it everywhere',
     bookNew: 'Keep today’s prices as last month’s', bookSaved: (d) => 'Previous prices kept from ' + d, bookNewDone: 'Today’s prices kept for next month’s comparison',
     device: 'Your recipes, supplier prices and app contracts are stored only on this device (this browser) and sent nowhere.', forget: 'Erase my restaurant’s data from this device', forgetQ: 'Your menu and prices will be erased from this browser. Continue?', forgot: 'Your data was erased from this device',
+    impFill: (l, more) => 'Rows with no dish name were given the dish above them: ' + l.map((x) => '“' + x.dish + '” ' + x.rows.join(', ')).join('; ') + (more ? '; and ' + more + ' more' : '') + '. If one belongs to another dish, write its name in the table and read it again.',
     impSkip: (r, x) => 'Row ' + r + ' “' + x + '” is a total, not a dish, so it was left out.',
     btnImport: 'Paste a whole menu', impT: 'Paste a recipe table or a CSV file', impLead: 'One row per ingredient: dish, hall price, monthly sales, packaging, ingredient, pack price, pack size, pack unit, amount per dish, unit, waste. Copy it from Excel as it is.',
     impRead: 'Read the table', impGo: 'Replace the menu with the table', impTpl: 'CSV template', impDone: (n, g) => n + ' dishes and ' + g + ' ingredients imported. Check anything marked in red.', impCap: (n) => 'The trial imports the first ' + n + ' dishes; the full version imports the whole menu.', impClose: 'Close',
@@ -221,6 +223,7 @@ const X = {
     bookIng: 'جزو', bookPack: 'پیک', bookPrice: 'پیک کی موجودہ قیمت', bookUses: 'استعمال', bookPrev: 'پچھلی قیمت', bookChg: 'تبدیلی', bookTwo: 'دو مختلف قیمتیں: درست قیمت لکھیں تاکہ ہر جگہ لاگو ہو',
     bookNew: 'آج کی قیمتیں پچھلے مہینے کی قیمتوں کے طور پر رکھیں', bookSaved: (d) => 'پچھلی قیمتیں ' + d + ' سے محفوظ ہیں', bookNewDone: 'آج کی قیمتیں اگلے مہینے کے موازنے کے لیے محفوظ ہو گئیں',
     device: 'آپ کی ترکیبیں، سپلائر کی قیمتیں اور ایپس کے معاہدے صرف اسی ڈیوائس (اس براؤزر) میں محفوظ ہیں اور کہیں نہیں بھیجے جاتے۔', forget: 'میرے ریسٹورنٹ کا ڈیٹا اس ڈیوائس سے مٹا دیں', forgetQ: 'آپ کا مینو اور قیمتیں اس براؤزر سے مٹ جائیں گی۔ جاری رکھیں؟', forgot: 'آپ کا ڈیٹا اس ڈیوائس سے مٹ گیا',
+    impFill: (l, more) => 'جن قطاروں میں ڈش کا نام نہیں تھا انہیں اوپر والی ڈش کا نام دیا گیا: ' + l.map((x) => '«' + x.dish + '» ' + x.rows.join('، ')).join('؛ ') + (more ? '؛ اور ' + more + ' مزید' : '') + '۔ اگر کوئی قطار کسی اور ڈش کی ہو تو جدول میں اس کا نام لکھ کر دوبارہ پڑھیں۔',
     impSkip: (r, x) => 'قطار ' + r + ' «' + x + '» مجموعہ ہے، ڈش نہیں، اس لیے چھوڑ دی گئی۔',
     btnImport: 'پورا مینو پیسٹ کریں', impT: 'ترکیبوں کی جدول یا CSV فائل پیسٹ کریں', impLead: 'ہر جزو کی ایک قطار: ڈش، ہال کی قیمت، ماہانہ فروخت، پیکنگ، جزو، پیک کی قیمت، پیک کا سائز، پیک کی اکائی، ڈش میں مقدار، اکائی، ضیاع۔ Excel سے جوں کا توں کاپی کریں۔',
     impRead: 'جدول پڑھیں', impGo: 'مینو کو جدول سے بدل دیں', impTpl: 'CSV نمونہ', impDone: (n, g) => n + ' ڈشیں اور ' + g + ' اجزاء درآمد ہو گئے۔ سرخ نشان والی چیزیں دیکھیں۔', impCap: (n) => 'ٹرائل پہلی ' + n + ' ڈشیں درآمد کرتا ہے؛ مکمل ورژن پورا مینو۔', impClose: 'بند کریں',
@@ -706,6 +709,8 @@ function drawBook() {
 /* ---------- import a whole menu ---------- */
 function drawImport() {
   const res = imp.res, holder = $('#impCheck'), prob = $('#impProb'), go = $('#impGo');
+  const fill = $('#impFill'), fl = (res && res.dishes && res.filled) || [];
+  fill.hidden = !fl.length; fill.textContent = fl.length ? T('impFill', fl.slice(0, 12), Math.max(0, fl.length - 12)) : '';
   if (!res) { holder.hidden = true; prob.hidden = true; go.disabled = true; $('#impNote').textContent = ''; return; }
   const C = T('impCols'), colName = (c) => C[c] || c, P2 = T('impP');
   prob.hidden = !res.problems.length;

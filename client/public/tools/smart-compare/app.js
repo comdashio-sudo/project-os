@@ -279,8 +279,7 @@ function parseSup(s) {
   // v2: only lines proven by their own arithmetic, or tapped by the buyer, become items
   s.pick = s.pick || {}; s.drop = s.drop || {}; s.fix = s.fix || {};
   s.pv = E.proveQuote(s.text || '', { qtyFirst: s.qtyFirst, style: s.numStyle });
-  if (s.pv.total && s.pv.total.basis === 'vat' && !(s.touched && s.touched.vatIncluded)) s.meta.vatIncluded = false;
-  s.vatSrc = s.touched && s.touched.vatIncluded ? 'buyer' : s.pv.total && s.pv.total.basis === 'vat' ? 'total' : read.vatIncluded !== undefined ? 'text' : null;
+  const vb = E.vatBasis(s.pv, read.vatIncluded); s.vatSrc = s.touched && s.touched.vatIncluded ? 'buyer' : vb.src; if (s.vatSrc && s.vatSrc !== 'buyer') s.meta.vatIncluded = vb.inc;
   buildItems(s);
 }
 // A line whose own figures prove themselves (quantity × price = the total it prints) is read; any other line is never filled in and counted:
@@ -466,7 +465,7 @@ $('#supName').addEventListener('input', () => { st.sups[st.active].name = $('#su
   const s = st.sups[st.active], v = $(id).value.trim(); s.meta[k] = v === '' ? null : Math.max(0, DK.num(v)); s.touched = Object.assign(s.touched || {}, { [k]: true }); draw(); saveDraft();
 }));
 $('#mVat').addEventListener('change', () => { setVat(st.active, $('#mVat').checked); });
-function setVat(i, v) { const s = st.sups[i]; s.meta.vatIncluded = v; s.touched = Object.assign(s.touched || {}, { vatIncluded: true }); if (i === st.active) $('#mVat').checked = v; draw(); saveDraft(); }
+function setVat(i, v) { const s = st.sups[i]; setTimeout(() => { if (i === st.active) drawReadout(); }, 0); s.meta.vatIncluded = v; s.touched = Object.assign(s.touched || {}, { vatIncluded: true }); s.vatSrc = 'buyer'; if (i === st.active) $('#mVat').checked = v; draw(); saveDraft(); }
 $('#stabs').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.id === 'addSup') return addSup();
