@@ -125,7 +125,7 @@ async function placeServiceOrder(db: Awaited<ReturnType<typeof database>>, actor
       await tx.execute(sql`SELECT sku FROM store_prices WHERE sku = ${price.sku} FOR UPDATE`);
       const [taken] = rowsOf<{ n: number }>(await tx.execute(sql`SELECT count(*)::int AS n FROM store_service_orders WHERE sku = ${price.sku} AND launch AND status = 'paid'`));
       // the ad's launch price is for a buyer's first video alone, waiting or paid; a cancelled order never took it, and the next one is the service's own price
-      const [had] = oneLaunchEach(price.sku) ? rowsOf<{ n: number }>(await tx.execute(sql`SELECT count(*)::int AS n FROM store_service_orders WHERE sku = ${price.sku} AND launch AND user_id = ${buyer.id} AND status IN ('awaiting_payment', 'paid')`)) : [];
+      const [had] = oneLaunchEach(price.sku) ? rowsOf<{ n: number }>(await tx.execute(sql`SELECT count(*)::int AS n FROM store_service_orders WHERE sku = ${price.sku} AND launch AND user_id = ${buyerId} AND status IN ('awaiting_payment', 'paid')`)) : [];
       if (Number(taken?.n ?? 0) < price.launch_seats && Number(had?.n ?? 0) === 0) {
         launch = true;
         net = launchBefore(price.launch_total_halalas);
