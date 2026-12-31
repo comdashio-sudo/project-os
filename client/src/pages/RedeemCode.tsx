@@ -6,7 +6,7 @@ import { riyadhDate } from "@/components/store/accessLength";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
 import { trpc } from "@/lib/trpc";
-import { DASHIO_TOOLS, EXPERIMENTAL_WORDS } from "@shared/storeCatalog";
+import { DASHIO_TOOLS, EXPERIMENTAL_WORDS, PAGE_PRODUCTS, toolWorkPath } from "@shared/storeCatalog";
 import React, { useState } from "react";
 import { Link } from "wouter";
 import "./Products.store.css";
@@ -26,6 +26,8 @@ export default function RedeemCode() {
   const [code, setCode] = useState("");
   const redeem = trpc.storeAccess.redeem.useMutation({ onSuccess: result => { if (!result.opened) return; setCode(""); void utils.productTrials.access.invalidate(); } });
   const tool = redeem.data ? DASHIO_TOOLS.find(item => item.id === redeem.data?.product) : undefined;
+  const page = redeem.data && redeem.data.product in PAGE_PRODUCTS ? PAGE_PRODUCTS[redeem.data.product as keyof typeof PAGE_PRODUCTS] : undefined; // a bought page, not a tool of the catalogue (the instant CV)
+  const openName = (tool ?? page)?.name[lang] ?? "";
   const openClass = "inline-flex min-h-11 w-full items-center justify-center rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground ac-fit";
   return (
     <DirectionProvider direction="a">
@@ -39,7 +41,7 @@ export default function RedeemCode() {
           <PageIntro title={t.title} summary={t.summary} />
           {redeem.data && !redeem.data.opened ? (
             <div role="status" className="flex flex-col gap-3 rounded-[var(--radius)] bg-warning-soft p-4 text-warning-soft-foreground" data-not-open={redeem.data.product}>
-              <p className="text-base font-semibold">{t.notOpen(tool?.name[lang] ?? "")}</p>
+              <p className="text-base font-semibold">{t.notOpen(openName)}</p>
               <p className="text-sm">{t.notOpenLine}</p>
               {/* a full navigation: the tool's own page opens at its form, which tells the person when the tool opens (LeadForm, closed) */}
               {tool ? <a href={`${tool.pagePath(lang === "en" ? "en" : "ar")}#lead`} className={openClass} data-cta="tell-me">{t.tellMe}</a> : null}
@@ -47,10 +49,10 @@ export default function RedeemCode() {
           ) : null}
           {redeem.data?.opened ? (
             <Card as="section" className="flex flex-col gap-3 p-4" data-redeemed={redeem.data.product}>
-              <p role="status" className="text-base font-semibold">{t.done(tool?.name[lang] ?? "")}</p>
+              <p role="status" className="text-base font-semibold">{t.done(openName)}</p>
               {redeem.data.experimental ? <p role="note" className="rounded-[var(--radius)] bg-warning-soft p-3 text-sm font-semibold text-warning-soft-foreground" data-experimental>{EXPERIMENTAL_WORDS[lang]}</p> : null}
               <p className="text-sm">{t.until}: {riyadhDate(redeem.data.endsAt, language)}. {t.nothing}</p>
-              {tool?.staticPath ? <a href={tool.staticPath} className={openClass} data-cta="open-tool">{t.open}</a> : tool?.screenPath ? <Link href={tool.screenPath} className={openClass} data-cta="open-tool">{t.open}</Link> : null}
+              {page ? <a href={toolWorkPath(redeem.data.product) ?? page.path} className={openClass} data-cta="open-tool">{t.open}</a> : tool?.staticPath ? <a href={tool.staticPath} className={openClass} data-cta="open-tool">{t.open}</a> : tool?.screenPath ? <Link href={tool.screenPath} className={openClass} data-cta="open-tool">{t.open}</Link> : null}
             </Card>
           ) : (
             <Card as="section" className="p-4"><CheckedForm className="flex flex-col gap-4" serverError={redeem.error} aria-label={t.title} onSubmit={(event: React.FormEvent) => { event.preventDefault(); redeem.mutate({ code }); }}>

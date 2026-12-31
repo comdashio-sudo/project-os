@@ -193,6 +193,20 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("the owner's 
     expect(await caller("gala").storeAccess.redeem({ code: made.code })).toMatchObject({ opened: true });
   });
 
+  it("the instant CV, a page and not a tool of the list, takes a code too: closed, it opens for the owner alone and for a customer it waits", async () => {
+    closed.add("CV_NOW");
+    const all = await caller("admin").storeAccess.overview(); if (!all.allowed) throw new Error("not allowed");
+    expect(all.tools.find(item => item.id === "CV_NOW")).toMatchObject({ name: { ar: "سيرة ذاتية فورية" }, open: false });
+    const mine = await make({ product: "CV_NOW", maxPeople: 5 });
+    expect((await caller("admin").productTrials.access({ product: "CV_NOW" })).state).not.toBe("paid");
+    expect(await caller("hadi").storeAccess.redeem({ code: mine.code })).toMatchObject({ opened: false, product: "CV_NOW" });
+    expect((await caller("hadi").productTrials.access({ product: "CV_NOW" })).allowed.export).toBe(false);
+    expect(await caller("admin").storeAccess.redeem({ code: mine.code })).toMatchObject({ opened: true, product: "CV_NOW" });
+    expect(await caller("admin").productTrials.access({ product: "CV_NOW" })).toMatchObject({ state: "paid", allowed: { export: true } });
+    await expect(assertToolOperation(ids.admin, "CV_NOW", "export")).resolves.toMatchObject({ state: "paid" });
+    expect(await answer(assertToolOperation(ids.hadi, "CV_NOW", "export"))).not.toBe("ok");
+  });
+
   it("the owner's own code opens a closed tool on his own account only, marked as not yet checked; nobody else gets in, by the code or around it", async () => {
     closed.add("INVEST");
     const sample = { data: sampleInvestInput(), format: "csv" as const };

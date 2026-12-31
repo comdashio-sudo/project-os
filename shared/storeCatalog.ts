@@ -100,7 +100,8 @@ export const toolStaticPath = (id: string) => { const item = BROWSER_TOOLS().fin
 /** Bought files that have a page of their own and are not a tool of the catalogue: the trial layer knows their code (server/productTrials.ts TOOL_CODES), so a payment
  *  opens them like any tool, but they are in no list of tools. CV_NOW: the instant designed CV (owner, 2026-12-31, client/public/cv-now). */
 export const PAGE_PRODUCT_CODES = ["CV_NOW"] as const;
-export const PAGE_PRODUCTS: Readonly<Record<(typeof PAGE_PRODUCT_CODES)[number], { path: string; file: string }>> = { CV_NOW: { path: "/cv-now", file: "cv-now/index.html" } };
+export const PAGE_PRODUCTS: Readonly<Record<(typeof PAGE_PRODUCT_CODES)[number], { path: string; file: string; name: Record<CatalogLanguage, string> }>> =
+  { CV_NOW: { path: "/cv-now", file: "cv-now/index.html", name: { ar: "سيرة ذاتية فورية", en: "Instant designed CV", ur: "فوری ڈیزائن شدہ سی وی" } } };
 /** Where a bought tool is used: its page in the browser for a ready solution, its screen for the others (null for an id that is not a DASHIO tool). */
 export const toolWorkPath = (id: string) => { if (id in PAGE_PRODUCTS) return `${PAGE_PRODUCTS[id as keyof typeof PAGE_PRODUCTS].path}?paid=1`; const item = BROWSER_TOOLS().find(entry => entry.id === id); return item?.staticPath ?? item?.screenPath ?? null; };
 
