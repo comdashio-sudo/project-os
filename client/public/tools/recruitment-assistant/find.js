@@ -74,6 +74,7 @@
 
   /** Lines of a CV to its parts: which section each line is in, the jobs with their dates, and the ways to reach the person (only to notice one person twice). */
   var TITLED = /^(?:position|job title|title|role|designation|المسمي الوظيفي|المسمي|الوظيفه|المنصب) ?[:：]/;
+  var COLS = /^[^\d]*(?:المسمي|الوظيفه|المنصب|title|position|role)[^\d]*(?:شركه|جهه|company|employer|organi[sz]ation)[^\d]*(?:من|تاريخ|الفتره|from|dates?|period|start)[^\d]*$/; // the heading row of a table of jobs names nobody's job
   function open(lines, now) {
     var part = 'top', L = lines.map(function (l, i) { var h = head(l.t); if (h) part = h; return { i: i, t: l.t, page: l.page || 1, part: part, head: !!h, dot: bullet(l.t) }; }), jobs = [], mails = [], tels = [];
     var headed = L.some(function (l) { return l.head && l.part === 'work'; });
@@ -90,7 +91,7 @@
         if (!ok(j.at - 1)) return false; names.unshift(j.at - 1); if (!own && place(L[j.at - 1].t) && ok(j.at - 2)) { names.unshift(j.at - 2); if (alone(L[j.at - 2].t) && ok(j.at - 3) && !/\d/.test(L[j.at - 3].t) && split(L[j.at - 3].t).length <= 5) names.unshift(j.at - 3); return true; } if (!own && alone(L[j.at - 1].t) && ok(j.at - 2) && !/\d/.test(L[j.at - 2].t) && split(L[j.at - 2].t).length <= 5) names.unshift(j.at - 2); return true;
       }, below = function () { if (!ok(j.at + 1)) return false; names.push(j.at + 1); if (!own && ok(j.at + 2) && FIRM.test(norm(L[j.at + 1].t) + ' ' + norm(L[j.at + 2].t)) && !(FIRM.test(norm(L[j.at + 1].t)) && !alone(L[j.at + 1].t))) names.push(j.at + 2); return true; };
       if (!own || firm || own.split(' ').length < 2) { if (side === null || side === 'above') { if (above()) side = side || 'above'; else if (below()) side = side || 'below'; } else below(); } // a CV writes all its jobs one way: the first one, under its heading, shows which
-      j.names = names;
+      j.names = names.filter(function (i) { return i === j.at || !COLS.test(norm(L[i].t)); });
     });
     var plain = function (i, from) { var l = L[i]; return l && i > from && !l.head && !l.dot && l.t.length < 60 && !/\d/.test(l.t) && split(l.t).length <= 6 && !/[.؟!]\s*$/.test(l.t); };
     if (jobs.length && L.some(function (l) { return TITLED.test(norm(l.t)); })) { // «Position: … / Company: … / Period: …», in one order all through

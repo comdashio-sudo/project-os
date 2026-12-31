@@ -26,7 +26,7 @@ describe("cv dates", () => {
 
 describe("years in a kind of work", () => {
   it("a table with a column for each end, a town between the employer and the dates, and dates written other ways", () => {
-    expect(F.look(cv("الخبرات", "المسمى الوظيفي\tالشركة\tمن\tإلى", "مندوب مبيعات\tشركة أ\t2018\t2020", "مشرف مبيعات\tشركة ب\t2020\t2024"), sales).months).toEqual([52, 84]);
+    expect(F.look(cv("الخبرات", "المسمى الوظيفي\tالشركة\tمن\tإلى", "مندوب مبيعات\tشركة أ\t2018\t2020", "مشرف مبيعات\tشركة ب\t2020\t2024"), sales).months).toEqual([52, 84]); expect(F.look(cv("الخبرات", "المسمى الوظيفي\tالشركة\tمن\tإلى", "مندوب مبيعات\tشركة أ\t2018\t2020"), sales).lines).toEqual([2]);
     const town = F.look(cv("Work History", "Sales Manager", "ABC Trading", "Riyadh, KSA", "Jan 2020 to Present", "• Led a team"), sales); expect([town.state, town.months, town.lines]).toEqual(["found", [84, 84], [1, 2, 3, 4]]);
     const y = (a: string, b: string) => [`${a}-1 ${a}-12 ${b}-1 ${b}-12`]; for (const t of ["عام 2018 إلى عام 2020", "2018 ← 2020", "Q1 2018 - Q3 2020", "2018-20"]) expect(span(t), t).toEqual(y("2018", "2020"));
     expect(span("03-2019 / 05-2021")).toEqual(["2019-3 2019-3 2021-5 2021-5"]); expect(span("من 01-02-2018 الى 30-06-2020")).toEqual(["2018-2 2018-2 2020-6 2020-6"]); expect(span("2018 – الوقت الحالي")).toEqual(["2018-1 2018-12 2026-12 2026-12"]); expect(span("2019-05 to 2020-06")).toEqual(["2019-5 2019-5 2020-6 2020-6"]);
