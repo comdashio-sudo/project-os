@@ -7,6 +7,12 @@
 
 > لا تعني نتيجة بناء أخضر أو ظهور واجهة قبولًا نهائيًا. لا توجد حالة `COMPLETE` أو `GO` في هذا الملف؛ يلزم قبل أي حكم قبول نهائي جولات أدوار يدوية كاملة بحسابات حقيقية، بلا SQL مباشر أو لوحة تحكم قاعدة بيانات.
 
+## Store: two price rows (0097), the assistant's first offers, and wording fixes (2026-12-31; release thread) — `WRITTEN`
+
+- 0097 adds two store_prices rows, insert-only: SHOP_SITE_ONE (399 with VAT for the first 10 paid orders, then 599) and MONTH_PLAN_ONE (49 with VAT). Owner's «أضف السعرين» 2026-12-31 07:41Z (cmsg_01RjXmNNVfQcsj5T9q8jk2UgQsttV1pWC9bB5Y6YtCWyw9), answering the question that named the live database and both rows; undo in dashio/payments/0097-undo.sql (payment thread, `feat/store-two-rows-0097`).
+- The store's assistant offers a video, slides and a CV first (sales thread, `fix/assistant-front-services`).
+- «يومان من أيام العمل» everywhere, the month plan's complete-answers line, the real-estate chart drawn from its own sample study, 15 sample workbooks with saved results, and the late-row-in-red line on the repeated-work page (services thread, `fix/automation-red-rows`).
+
 ## Store: the Instagram link reads @dashio.sa (2026-12-31; release thread) — `WRITTEN`
 
 - The connected Instagram account (vidIQ, same account id) is now named dashio.sa; every store page linked the old @dashio0o. One constant (`client/src/components/store/contact.ts`) and its test now say @dashio.sa and https://www.instagram.com/dashio.sa. No other place in the code named the old handle.
