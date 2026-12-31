@@ -157,3 +157,29 @@ describe("one tap never joins two things that differ in a word (quality, 2026-12
     expect(app.match(/holdCards:/g)).toHaveLength(3);
   });
 });
+
+describe("smart compare: two kinds on one card, and what a total says about VAT", () => {
+  const X = E as unknown as { variants: (n: string[]) => number[][] | null; prefer: (g: object[], gi: number, keep: number[]) => { members: Record<string, number>; alt: Record<string, number> }[]; unprefer: (g: object) => { members: object; alt: object }; contents: (i: object) => { c: Record<string, number> }; parseQuote: (t: string) => { meta: Meta }; compare: Engine["compare"]; memo: (r: Result, l: string) => string[] };
+  it.each([
+    [["قفازات نيتريل بدون بودرة M علبة 100", "قفازات لاتكس مقاس M (100 قطعة)", "قفازات نيتريل بدون بودرة مقاس M علبة 100"], [[0, 2], [1]]],
+    [["سرير فحص طبي ثابت", "سرير فحص كهربائي"], [[0], [1]]],
+    [["شاش معقم 10×10 علبة 100", "شاش طبي معقم 10x10 سم (100)"], null], // one only says less than the other
+    [["كرسي مكتب", "Office chair black"], null],
+  ])("kinds of %j", (names, want) => { expect(plain(X.variants(names))).toEqual(want); });
+  it("keeps the other kind on the card with its price, in no total, and says so in three languages", () => {
+    const it1 = (name: string, qty: number, price: number): Item => ({ name, qty, price, total: qty * price }), sups = [
+      { name: "أ", items: [it1("سرير فحص ثابت", 2, 1850), it1("كمامة", 10, 14)], meta: { vatIncluded: false } }, { name: "ب", items: [it1("سرير فحص كهربائي", 2, 3900), it1("كمامة", 10, 15)], meta: { vatIncluded: false } }];
+    const g = [{ members: { 0: 0, 1: 0 }, conf: {} }, { members: { 0: 1, 1: 1 }, conf: {} }], one = X.prefer(g, 0, [0]), r = X.compare(sups, one, { overhead: 0 });
+    expect(plain(one[0].alt)).toEqual({ 1: 0 }); expect(r.sup[0].totalEx).toBe(3840); expect(r.sup[1].totalEx).toBe(150); expect(r.single.s).toBe(0);
+    for (const L of ["ar", "en", "ur"]) expect(X.memo(r, L).join(" ")).toContain("سرير فحص كهربائي");
+    expect(plain(X.unprefer(one[0]).members)).toEqual({ 0: 0, 1: 0 });
+  });
+  it("reads 70% as a strength and not as seventy litres", () => { expect(X.contents({ name: "معقم كحولي 70% لتر" }).c.l).toBeUndefined(); expect(X.contents({ name: "محلول كحولي 70% 1 لتر" }).c.l).toBe(1); });
+  it("a discount for paying in cash is not a payment term, and its whole line is shown", () => {
+    const t = "صنف | 10 | 100 | 1000\nخصم 3% عند الدفع نقداً"; expect(X.parseQuote(t).meta.paymentDays).toBeUndefined(); expect(X.parseQuote("الدفع نقداً").meta.paymentDays).toBe(0);
+    expect(E.extrasOf(E.proveQuote(t), 1000)[0]).toMatchObject({ kind: "disc", sure: false, say: "خصم 3% عند الدفع نقداً" });
+  });
+  it.each([["الإجمالي شامل الضريبة", true, false], ["الإجمالي بعد الضريبة", true, false], ["الإجمالي قبل الضريبة", false, true], ["Total excl. VAT", false, true], ["الإجمالي غير شامل الضريبة", false, true], ["المجموع", false, false], ["Total incl. VAT", true, false], ["Total before VAT", false, true]])("a total named «%s»", (w, inc, ex) => {
+    expect(E.proveQuote(`البيان | الكمية | سعر الوحدة | الإجمالي\nصنف | 10 | 100 | 1000\nثان | 2 | 50 | 100\n${w} | 1100`)).toMatchObject({ total: { basis: "same", inc, ex } });
+  });
+});

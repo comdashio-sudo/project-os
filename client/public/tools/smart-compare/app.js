@@ -177,13 +177,14 @@ Object.assign(ar, {
   pvNoTotalOk: (n, v) => 'العرض لا يذكر إجمالياً، لكن كل سطر ثبت بحسابه، ومجموعها ' + v + '.',
   disc: 'خصم على العرض (مبلغ أو %)', ship: 'التوصيل (0 = مجاني)', xWaitT: n => (n === 1 ? 'جواب واحد' : n === 2 ? 'جوابان' : n + ' أجوبة') + ' قبل الإجمالي',
   xAskDisc: v => 'هل ينطبق على طلبك خصم ' + v + '؟', xAskShip: v => 'هل تدفع أنت ' + v + ' للتوصيل؟', xAskFree: 'هل التوصيل مجاني لطلبك؟', xYes: 'نعم، احسبه', xNo: 'لا ينطبق', xAdd: 'الخصم والتوصيل في هذا العرض:', xDiscOn: (v, p) => 'خصم ' + v + (p ? ' (' + p + ')' : ''), xShipOn: v => 'توصيل ' + v, xShipFree: 'التوصيل مجاني', xPay: v => 'المستحق ' + v, xBasisEx: 'قبل الضريبة', xBasisInc: 'شامل الضريبة',
-  holdX: (n, k) => '«' + n + '»: ' + (k === 1 ? 'سؤال واحد عن الخصم أو التوصيل' : k === 2 ? 'سؤالان عن الخصم والتوصيل' : k + ' أسئلة عن الخصم والتوصيل') + ' ينتظر جوابك.', planLost: n => 'دون خصم «' + n + '»، لأنه على العرض كاملاً. اسأله هل يبقى.',
+  holdX: (n, k) => '«' + n + '»: ' + (k === 1 ? 'سؤال واحد عن الخصم أو التوصيل' : k === 2 ? 'سؤالان عن الخصم والتوصيل' : k + ' أسئلة عن الخصم والتوصيل') + (k === 1 ? ' ينتظر جوابك.' : k === 2 ? ' ينتظران جوابك.' : ' تنتظر جوابك.'), holdVat: n => '«' + n + '» لم يذكر هل أسعاره شاملة الضريبة، وغيره ذكر. أجب في بطاقة العرض، فالفرق 15%.', planLost: n => 'دون خصم «' + n + '»، لأنه على العرض كاملاً. اسأله هل يبقى.',
   pvVat: 'أسعار هذا العرض:', pvVatEx: 'قبل الضريبة', pvVatInc: 'شامل الضريبة',
   pvVatProven: 'الأسعار قبل الضريبة (يثبتها إجمالي العرض شاملاً الضريبة)',
   rName: 'الصنف', rQty: 'الكمية', rUnit: 'الوحدة', rPrice: 'السعر',
   rDrop: 'ليس صنفاً', rDone: 'تم', rFixed: 'عدّلتَه',
   mcLead: 'بطاقة لكل بند: ضغطة واحدة تؤكد أنه الصنف نفسه عند كل مورد، وبالتحويل الظاهر بين الوحدات. لا يدخل المقارنة إلا ما أكّدته.',
-  mcWait: 'بانتظار تأكيدك', mcOk: 'مؤكد', mcConfirm: 'الصنف نفسه ✓', mcSplit: 'ليس الصنف نفسه؟ افصله', mcOne: (n, c) => n + (n === 2 ? ' موردَين' : ' موردين') + (c ? ' · الأرخص ' + c : ''), mcUndo: 'تراجع', mcAllOk: 'أكّدتَ كل البطاقات',
+  pickT: n => (n === 2 ? 'العروض هنا لصنفين مختلفين. أيهما تريد؟' : 'العروض هنا لأصناف مختلفة. أيها تريد؟'), pickAny: n => (n === 2 ? 'كلاهما يناسبني، قارن بينهما' : 'كلها تناسبني، قارن بينها'), pickAll: 'أحتاجها كلها؟ اجعل كل صنف سطراً', pickVat: 'الأسعار قبل الضريبة.', altCell: (n, v) => 'بديل لم يُحسب: ' + n + ' بـ ' + v, altPill: 'بديل لم يُحسب',
+  mcWait: 'بانتظار تأكيدك', mcOk: 'مؤكد', mcConfirm: 'الصنف نفسه ✓', mcSplit: 'ليس الصنف نفسه؟ افصله', mcOne: (n, c) => n === 1 ? 'عند مورد واحد فقط' + (c ? ': ' + c : '') : (n === 2 ? 'عند موردَين' : 'عند ' + n + ' موردين') + (c ? ' · الأرخص ' + c : ''), mcUndo: 'تراجع', mcAllOk: 'أكّدتَ كل البطاقات',
   mcConv: (u, ref) => '1 ' + (u || 'وحدة') + ' = ', mcConvRef: ref => ref || 'وحدة', mcNeed: 'اكتب كم تساوي الوحدة قبل التأكيد',
   mcCount: (k, n) => 'أكّدت ' + k + ' من ' + n,
   tabLinks2: n => n ? 'طابِق البنود (' + n + ')' : 'طابِق البنود',
@@ -210,13 +211,14 @@ Object.assign(en, {
   pvNoTotalOk: (n, v) => 'The quote prints no total, but every line proves itself; together they make ' + v + '.',
   disc: 'Discount on the quote (amount or %)', ship: 'Delivery charge (0 = free)', xWaitT: n => (n === 1 ? 'One answer' : n + ' answers') + ' before the total',
   xAskDisc: v => 'Does the ' + v + ' discount apply to your order?', xAskShip: v => 'Do you pay ' + v + ' for delivery?', xAskFree: 'Is delivery free for your order?', xYes: 'Yes, count it', xNo: 'Does not apply', xAdd: 'Discount and delivery in this quote:', xDiscOn: (v, p) => 'discount ' + v + (p ? ' (' + p + ')' : ''), xShipOn: v => 'delivery ' + v, xShipFree: 'free delivery', xPay: v => 'to pay ' + v, xBasisEx: 'before VAT', xBasisInc: 'incl. VAT',
-  holdX: (n, k) => n + ': ' + (k === 1 ? 'one question about discount or delivery is' : k + ' questions about discount and delivery are') + ' waiting for you.', planLost: n => 'Without the discount from ' + n + ', which is for the whole quote. Ask whether it stays.',
+  holdX: (n, k) => n + ': ' + (k === 1 ? 'one question about discount or delivery is' : k + ' questions about discount and delivery are') + ' waiting for you.', holdVat: n => n + ' does not say whether its prices include VAT, and another quote does. Answer in its card: the difference is 15%.', planLost: n => 'Without the discount from ' + n + ', which is for the whole quote. Ask whether it stays.',
   pvVat: 'Prices in this quote are:', pvVatEx: 'before VAT', pvVatInc: 'incl. VAT',
   pvVatProven: 'Prices before VAT (proven by the quote total incl. VAT)',
   rName: 'Item', rQty: 'Qty', rUnit: 'Unit', rPrice: 'Price',
   rDrop: 'Not an item', rDone: 'Done', rFixed: 'edited by you',
   mcLead: 'One card per item: one tap confirms it is the same item at every supplier, with the unit conversion shown. Only what you confirm goes into the comparison.',
-  mcWait: 'Waiting for you', mcOk: 'Confirmed', mcConfirm: 'Same item ✓', mcSplit: 'Not the same item? Split it', mcOne: (n, c) => n + ' suppliers' + (c ? ' · cheapest ' + c : ''), mcUndo: 'Undo', mcAllOk: 'All cards confirmed',
+  pickT: n => (n === 2 ? 'These offers are for two different items. Which one do you want?' : 'These offers are for different items. Which one do you want?'), pickAny: n => (n === 2 ? 'Either suits me, compare them' : 'Any of them suits me, compare them'), pickAll: 'Need them all? Make each a line', pickVat: 'Prices before VAT.', altCell: (n, v) => 'Alternative, not counted: ' + n + ' at ' + v, altPill: 'Alternative, not counted',
+  mcWait: 'Waiting for you', mcOk: 'Confirmed', mcConfirm: 'Same item ✓', mcSplit: 'Not the same item? Split it', mcOne: (n, c) => n === 1 ? 'Only one supplier offers it' + (c ? ': ' + c : '') : n + ' suppliers' + (c ? ' · cheapest ' + c : ''), mcUndo: 'Undo', mcAllOk: 'All cards confirmed',
   mcConv: (u) => '1 ' + (u || 'unit') + ' = ', mcConvRef: ref => ref || 'unit', mcNeed: 'Type what one unit holds before you confirm',
   mcCount: (k, n) => k + ' of ' + n + ' confirmed',
   tabLinks2: n => n ? 'Match lines (' + n + ')' : 'Match lines',
@@ -243,13 +245,14 @@ Object.assign(ur, {
   pvNoTotalOk: (n, v) => 'کوٹیشن میں کل رقم نہیں، مگر ہر لائن اپنے حساب سے ثابت ہے؛ مجموعہ ' + v + ' ہے۔',
   disc: 'کوٹیشن پر رعایت (رقم یا %)', ship: 'ڈیلیوری چارجز (0 = مفت)', xWaitT: n => 'کل رقم سے پہلے ' + n + (n === 1 ? ' جواب' : ' جوابات'),
   xAskDisc: v => 'کیا ' + v + ' رعایت آپ کے آرڈر پر لاگو ہے؟', xAskShip: v => 'کیا ڈیلیوری کے ' + v + ' آپ ادا کریں گے؟', xAskFree: 'کیا آپ کے آرڈر پر ڈیلیوری مفت ہے؟', xYes: 'ہاں، شامل کریں', xNo: 'لاگو نہیں', xAdd: 'اس کوٹیشن میں رعایت اور ڈیلیوری:', xDiscOn: (v, p) => 'رعایت ' + v + (p ? ' (' + p + ')' : ''), xShipOn: v => 'ڈیلیوری ' + v, xShipFree: 'ڈیلیوری مفت', xPay: v => 'قابلِ ادا ' + v, xBasisEx: 'VAT سے پہلے', xBasisInc: 'VAT سمیت',
-  holdX: (n, k) => '"' + n + '": رعایت یا ڈیلیوری کے بارے میں ' + k + (k === 1 ? ' سوال' : ' سوالات') + ' آپ کے جواب کے منتظر ہیں۔', planLost: n => '"' + n + '" کی رعایت کے بغیر، کیونکہ وہ پوری کوٹیشن پر ہے۔ پوچھیں کہ رعایت باقی رہے گی یا نہیں۔',
+  holdX: (n, k) => '"' + n + '": رعایت یا ڈیلیوری کے بارے میں ' + k + (k === 1 ? ' سوال' : ' سوالات') + ' آپ کے جواب کے منتظر ہیں۔', holdVat: n => '"' + n + '" نے نہیں بتایا کہ قیمتوں میں VAT شامل ہے یا نہیں، جبکہ دوسری کوٹیشن نے بتایا ہے۔ اس کی کوٹیشن میں جواب دیں، فرق 15% ہے۔', planLost: n => '"' + n + '" کی رعایت کے بغیر، کیونکہ وہ پوری کوٹیشن پر ہے۔ پوچھیں کہ رعایت باقی رہے گی یا نہیں۔',
   pvVat: 'اس کوٹیشن کی قیمتیں:', pvVatEx: 'VAT سے پہلے', pvVatInc: 'VAT سمیت',
   pvVatProven: 'قیمتیں VAT سے پہلے ہیں (VAT سمیت کل سے ثابت)',
   rName: 'آئٹم', rQty: 'مقدار', rUnit: 'یونٹ', rPrice: 'قیمت',
   rDrop: 'آئٹم نہیں', rDone: 'ٹھیک ہے', rFixed: 'آپ نے بدلا',
   mcLead: 'ہر آئٹم کا ایک کارڈ: ایک ٹیپ تصدیق کرتا ہے کہ ہر سپلائر کے ہاں یہی آئٹم ہے، دکھائی گئی یونٹ تبدیلی کے ساتھ۔ موازنے میں صرف وہی جاتا ہے جس کی آپ تصدیق کریں۔',
-  mcWait: 'آپ کی تصدیق باقی', mcOk: 'تصدیق شدہ', mcConfirm: 'یہی آئٹم ✓', mcSplit: 'یہ ایک آئٹم نہیں؟ الگ کریں', mcOne: (n, c) => n + ' سپلائرز' + (c ? ' · سب سے سستا ' + c : ''), mcUndo: 'واپس', mcAllOk: 'تمام کارڈز کی تصدیق ہو گئی',
+  pickT: n => (n === 2 ? 'یہ آفرز دو مختلف چیزوں کی ہیں۔ آپ کو کون سی چاہیے؟' : 'یہ آفرز مختلف چیزوں کی ہیں۔ آپ کو کون سی چاہیے؟'), pickAny: n => (n === 2 ? 'دونوں مناسب ہیں، موازنہ کریں' : 'سب مناسب ہیں، موازنہ کریں'), pickAll: 'سب چاہییں؟ ہر ایک کو الگ لائن بنائیں', pickVat: 'قیمتیں VAT سے پہلے ہیں۔', altCell: (n, v) => 'متبادل، شامل نہیں: ' + n + '، ' + v, altPill: 'متبادل، شامل نہیں',
+  mcWait: 'آپ کی تصدیق باقی', mcOk: 'تصدیق شدہ', mcConfirm: 'یہی آئٹم ✓', mcSplit: 'یہ ایک آئٹم نہیں؟ الگ کریں', mcOne: (n, c) => n === 1 ? 'صرف ایک سپلائر کے پاس' + (c ? ': ' + c : '') : n + ' سپلائرز' + (c ? ' · سب سے سستا ' + c : ''), mcUndo: 'واپس', mcAllOk: 'تمام کارڈز کی تصدیق ہو گئی',
   mcConv: (u) => '1 ' + (u || 'یونٹ') + ' = ', mcConvRef: ref => ref || 'یونٹ', mcNeed: 'تصدیق سے پہلے لکھیں کہ ایک یونٹ میں کتنا ہے',
   mcCount: (k, n) => n + ' میں سے ' + k + ' کی تصدیق',
   tabLinks2: n => n ? 'آئٹمز ملائیں (' + n + ')' : 'آئٹمز ملائیں',
@@ -298,6 +301,8 @@ function parseSup(s) {
   s.pv = E.proveQuote(s.text || '', { qtyFirst: s.qtyFirst, style: s.numStyle });
   if (s.pv.total && s.pv.total.basis === 'vat' && !(s.touched && s.touched.vatIncluded)) s.meta.vatIncluded = false;
   s.vatSrc = s.touched && s.touched.vatIncluded ? 'buyer' : s.pv.total && s.pv.total.basis === 'vat' ? 'total' : read.vatIncluded !== undefined ? 'text' : null;
+  // the items add up to a total that says «incl. VAT» (or «excl.»): the prices are on that basis
+  if (s.pv.total && s.pv.total.basis === 'same' && !s.vatSrc && (s.pv.total.inc || s.pv.total.ex)) { s.meta.vatIncluded = !!s.pv.total.inc; s.vatSrc = s.pv.total.inc ? 'totalInc' : 'total'; }
   buildItems(s);
 }
 // the supplier's name when the quote opens with it («مؤسسة دار المكاتب»); a name the buyer typed is never replaced
@@ -315,6 +320,7 @@ function readExtras(s) {
   s.xa = s.xa || {}; const t = s.touched || {}, key = x => x.kind + ':' + x.i + ':' + x.raw;
   s.xs.forEach(x => { x.key = key(x); x.on = x.sure ? s.xa[x.key] !== false : s.xa[x.key] === true; });
   s.xAsk = s.xs.filter(x => !x.sure && s.xa[x.key] === undefined && !t[x.kind]);
+  s.meta.skip = t.disc ? [] : s.xs.filter(x => x.kind === 'disc' && !x.sure && s.xa[x.key] === false).map(x => ({ pct: x.pct, amt: x.amt, say: x.say || x.raw }));
   const on = k => s.xs.filter(x => x.kind === k && x.on);
   if (!t.disc) { const d = on('disc'); s.meta.disc = !d.length ? null : d.length === 1 && d[0].pct ? { pct: d[0].pct } : { amt: d.reduce((a, x) => a + (x.pct ? sum * x.pct : x.amt), 0) }; }
   // the quote's own totals say whether its prices hold VAT: items (less the discount) x 1.15 is a total it prints, or / 1.15 is
@@ -349,10 +355,10 @@ function buildItems(s) {
   });
   readExtras(s);
 }
-const sig = g => Object.keys(g.members).map(s => s + ':' + ((st.sups[s] && st.sups[s].items[g.members[s]]) || {}).src).sort().join('|');
+const sig = g => { const all = Object.assign({}, g.alt, g.members); return Object.keys(all).map(s => s + ':' + ((st.sups[s] && st.sups[s].items[all[s]]) || {}).src).sort().join('|'); }, altOf = g => { const l = Object.keys(g.alt || {}).map(Number); return l.length ? l : null; };
 function keepOk(old, groups) {
-  const was = {}; (old || []).forEach(g => { if (g.ok) was[g._sig] = g.fac; });
-  groups.forEach(g => { g._sig = sig(g); if (Object.prototype.hasOwnProperty.call(was, g._sig)) { g.ok = true; if (was[g._sig]) g.fac = was[g._sig]; } });
+  const was = {}; (old || []).forEach(g => { if (g.ok) was[g._sig] = { fac: g.fac, alt: g._alt || altOf(g) }; });
+  groups.forEach(g => { g._sig = sig(g); if (Object.prototype.hasOwnProperty.call(was, g._sig)) { const w = was[g._sig]; g.ok = true; if (w.fac) g.fac = w.fac; if (w.alt && !altOf(g)) { g.alt = {}; w.alt.forEach(k => { if (g.members[k] !== undefined) { g.alt[k] = g.members[k]; delete g.members[k]; delete g.conf[k]; } }); } } });
   return groups;
 }
 function realign() { const old = st.groups; st.groups = keepOk(old, E.align(st.sups.map(s => ({ items: s.items })))); st.edited = false; }
@@ -360,6 +366,8 @@ let resAll = null;
 function compute() {
   const o = { overhead: st.overhead, weights: st.weights };
   resAll = E.compare(st.sups, st.groups, o);
+  // an item only one supplier offers has nothing to be matched with: it needs no «same item» tap
+  resAll.lines.forEach(l => { if (l.offers.length === 1 && !needsConv(l.offers[0]) && !l.alts.length) st.groups[l.gi].ok = true; });
   res = E.compare(st.sups, st.groups, Object.assign({ confirmedOnly: true }, o));
   return res;
 }
@@ -367,6 +375,8 @@ function compute() {
 function facOf(l, o) {
   const g = st.groups[l.gi];
   if (g.fac && g.fac[o.s] > 0) return g.fac[o.s];
+  // the same quantity at a price beside the others': a reading that makes it many times cheaper or dearer is not a conversion
+  if (o.status === 'converted' && o.perRef > 0) { const x = l.offers.find(z => z !== o && z.status === 'same' && Math.abs(z.item.qty - o.item.qty) < 1e-9); if (x) { const r = o.perRef / x.perRef, w = o.priceEx / x.priceEx; if ((r > 4 || r < 0.25) && w > 0.5 && w < 2) return 1; } }
   if (o.status === 'converted' && o.perRef > 0) return Math.round(o.priceEx / o.perRef * 1e6) / 1e6;
   // a quote that writes no unit, beside one that sells the same quantity by its unit at a price of the same order: one is one. It is shown on the card
   if (o.status === 'assumed' && !o.item.unit && l.offers.some(x => x !== o && x.status === 'same' && Math.abs(x.item.qty - o.item.qty) < 1e-9)) return 1;
@@ -393,7 +403,7 @@ function confirmCard(gi, quiet) {
   if (!ok) { if (!quiet) DK.toast(T('mcNeed')); return false; }
   g.ok = true; g.fac = Object.keys(fac).length ? fac : null; return true;
 }
-function saveDraft() { if (!st.own) return; DK.save('draft', { v: 2, okSigs: (st.groups || []).filter(g => g.ok).map(g => [sig(g), g.fac || null]), sups: st.sups.map(s => ({ name: s.name, text: s.text, mode: s.mode, meta: s.meta, touched: s.touched || {}, pick: s.pick || {}, drop: s.drop || {}, fix: s.fix || {}, xa: s.xa || {}, autoName: !!s.autoName, qtyFirst: s.qtyFirst, numStyle: s.numStyle })), overhead: st.overhead, weights: st.weights }); }
+function saveDraft() { if (!st.own) return; DK.save('draft', { v: 2, okSigs: (st.groups || []).filter(g => g.ok).map(g => [sig(g), g.fac || null, altOf(g)]), sups: st.sups.map(s => ({ name: s.name, text: s.text, mode: s.mode, meta: s.meta, touched: s.touched || {}, pick: s.pick || {}, drop: s.drop || {}, fix: s.fix || {}, xa: s.xa || {}, autoName: !!s.autoName, qtyFirst: s.qtyFirst, numStyle: s.numStyle })), overhead: st.overhead, weights: st.weights }); }
 
 /* ---------- supplier editor ---------- */
 function drawSupTabs() {
@@ -446,7 +456,7 @@ function drawReadout() {
   else if (s.vatSrc === 'total') h.push('<p class="sub">' + esc(T('pvVatProven')) + '</p>');
   // 2b. the discount and the delivery charge: what is counted, and what waits for one tap
   const mx = n => money(n, Math.round(n * 100) % 100 ? 2 : 0);
-  (s.xAsk || []).forEach((x, k) => h.push('<div class="pq warn" data-xask><b>' + esc(x.kind === 'disc' ? F('xAskDisc', x.pct ? discText(x) : mx(x.amt)) : x.free ? T('xAskFree') : F('xAskShip', mx(x.amt))) + '</b><span class="sub" dir="auto">' + esc(x.raw) + '</span><div class="row"><button type="button" data-xy="' + k + '">' + esc(T('xYes')) + '</button><button type="button" class="ghost" data-xn="' + k + '">' + esc(T('xNo')) + '</button></div></div>'));
+  (s.xAsk || []).forEach((x, k) => h.push('<div class="pq warn" data-xask><b>' + esc(x.kind === 'disc' ? F('xAskDisc', x.pct ? discText(x) : mx(x.amt)) : x.free ? T('xAskFree') : F('xAskShip', mx(x.amt))) + '</b><span class="sub" dir="auto">' + esc(x.say || x.raw) + '</span><div class="row"><button type="button" data-xy="' + k + '">' + esc(T('xYes')) + '</button><button type="button" class="ghost" data-xn="' + k + '">' + esc(T('xNo')) + '</button></div></div>'));
   const dAmt = E.discAmount(s.meta.disc, sum), hasShip = s.meta.ship !== null && s.meta.ship !== undefined;
   if (s.items.length && (dAmt > 0 || hasShip)) h.push('<p class="pv good" data-extras>✓ ' + esc(T('xAdd')) + ' ' + esc([dAmt > 0 ? F('xDiscOn', mx(dAmt), s.meta.disc.pct ? discText(s.meta.disc) : '') : '', hasShip ? (s.meta.ship > 0 ? F('xShipOn', mx(s.meta.ship)) : T('xShipFree')) : '', F('xPay', mx(sum - dAmt + (hasShip ? +s.meta.ship : 0))) + ' ' + T(s.meta.vatIncluded ? 'xBasisInc' : 'xBasisEx')].filter(Boolean).join(' · ')) + '</p>');
   // 3. what is not proven comes first: each line one big button
@@ -580,17 +590,17 @@ function holds() {
   st.sups.forEach((s, i) => {
     const np = (s.noPrice || []).length, ur = ((s.pv && s.pv.unread) || []).filter(k => !s.pick[k] && !s.drop[k]).length, nm = s.name || F('newSup', i);
     const mm = (s.mismatch || []).length, pl = ((s.pv && s.pv.priceless) || []).filter(k => !s.pick[k] && !s.drop[k]).length;
-    if (np) out.push(F('holdPrice', nm, np)); if (ur) out.push(F('holdUnread', nm, ur)); if (mm) out.push(F('holdMis', nm, mm)); if (pl) out.push(F('holdPriceless', nm, pl)); if ((s.xAsk || []).length) out.push(F('holdX', nm, s.xAsk.length));
+    if (np) out.push(F('holdPrice', nm, np)); if (ur) out.push(F('holdUnread', nm, ur)); if (mm) out.push(F('holdMis', nm, mm)); if (pl) out.push(F('holdPriceless', nm, pl)); if ((s.xAsk || []).length) out.push(F('holdX', nm, s.xAsk.length)); if (!s.vatSrc && s.items.length && st.sups.some(x => x !== s && x.vatSrc && x.items.length)) out.push(F('holdVat', nm));
   });
   return out;
 }
 function draw() {
   compute();
-  const hold = holds();
+  const hold = holds(), ofQuotes = hold.length > 0;
   if (!hold.length && (!res.priced || !res.priced.length || !(res.sup || []).some(x => x.totalEx > 0))) hold.push(T('holdLinks'));
   else if (!hold.length && st.groups.some(g => !g.ok)) { const w = st.groups.filter(g => !g.ok).length; hold.push(F('holdCards', w)); } // «buy the whole order from …» is never said over a part of it
   if (hold.length) {
-    const box = '<div class="pq warn" data-hold><b>' + esc(T('holdT')) + '</b><ul>' + hold.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul><span class="sub">' + esc(T('holdSub')) + '</span>' + (st.groups.some(g => !g.ok) ? '<p style="margin:10px 0 0"><button type="button" class="primary sm" data-gotab="links">' + esc(T('holdGo')) + '</button></p>' : '') + '</div>';
+    const box = '<div class="pq warn" data-hold><b>' + esc(T('holdT')) + '</b><ul>' + hold.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul><span class="sub">' + esc(T('holdSub')) + '</span>' + (!ofQuotes && st.groups.some(g => !g.ok) ? '<p style="margin:10px 0 0"><button type="button" class="primary sm" data-gotab="links">' + esc(T('holdGo')) + '</button></p>' : '') + '</div>';
     $('#kpis').innerHTML = box; $('#plans').innerHTML = box; $('#ai').innerHTML = ''; holdDecision(true); drawTabs();
     DK.$$('#presets [data-preset]').forEach(b => b.setAttribute('aria-pressed', String(!st.own && b.dataset.preset === st.preset)));
     return;
@@ -649,7 +659,7 @@ function drawMatrix() {
     for (let s = 0; s < n; s++) {
       const o = l.bySup[s];
       const lab = ' data-s="' + esc(st.sups[s].name) + '" style="--c:' + COLORS[s % COLORS.length] + '"';
-      if (!o) { h += '<td class="sp none"' + lab + '><span class="pill bad">' + esc(T('missing')) + '</span></td>'; continue; }
+      if (!o) { const a = altAt(l, s); h += '<td class="sp none"' + lab + '>' + (a ? '<span class="pill warn">' + esc(T('altPill')) + '</span><span class="nm" dir="auto">' + esc(a.item.name) + '</span><small class="lc">' + esc(money(a.priceEx, 2)) + '</small>' : '<span class="pill bad">' + esc(T('missing')) + '</span>') + '</td>'; continue; }
       h += '<td class="sp' + (o.cheapest ? ' best' : '') + '"' + lab + '><span class="pr"><span class="p">' + unitP(o.perRef) + '</span> <small class="per">' + esc(T('per')) + ' ' + esc(l.refUnit || T('perUnit')) + '</small></span>' +
         '<small class="lc">' + esc(T('forQty')) + ': ' + esc(money(o.cost)) + '</small><span class="nm" dir="auto" title="' + esc(o.item.name) + '">' + esc(o.item.name) + '</span><span class="pl">' + statusPills(o, l) + '</span></td>';
     }
@@ -661,6 +671,7 @@ function drawMatrix() {
   if (pn) h = h.replace('<tbody>', '<tbody><tr class="pend"><td colspan="' + (n + 2) + '"><button type="button" class="sm" data-gotab="links">' + esc(F('pendRow', pn)) + '</button></td></tr>');
   $('#matrix').innerHTML = h;
 }
+const altAt = (l, s) => (l.alts || []).find(a => a.s === s) || null;
 function drawLinks() {
   const r = resAll, n = st.sups.length;
   const pend = st.groups.filter(g => !g.ok).length;
@@ -668,7 +679,7 @@ function drawLinks() {
   const clear = r.lines.filter(l => clearCard(l.gi));
   $('#okAll').hidden = clear.length < 2; $('#okAll').textContent = F('mcAll', clear.length);
   $('#links').innerHTML = r.lines.map(l => {
-    const g = st.groups[l.gi], ok = !!g.ok, miss = {}; E.unlike(l.offers.map(o => o.item.name), true).forEach((w, i) => { if (w.length) miss[l.offers[i].s] = w; });
+    const g = st.groups[l.gi], ok = !!g.ok, miss = {}, vr = ok ? null : E.variants(l.offers.map(o => o.item.name)); E.unlike(l.offers.map(o => o.item.name), true).forEach((w, i) => { if (w.length) miss[l.offers[i].s] = w; });
     const cells = [];
     for (let s = 0; s < n; s++) {
       const cur = g.members[s], id = 'lk-' + l.gi + '-' + s, o = l.bySup[s];
@@ -676,9 +687,9 @@ function drawLinks() {
       if (o && needsConv(o) && !ok) { const f = facOf(l, o); conv = '<div class="cv"><span dir="auto">' + esc(F('mcConv', o.item.unit)) + '</span><input class="cell" inputmode="decimal" data-fac="' + l.gi + '-' + s + '" value="' + (f ? esc(fmtF(f)) : '') + '" aria-label="' + esc(F('mcConv', o.item.unit)) + '"><span dir="auto">' + esc(refDesc(l)) + '</span></div>'; }
       else if (o && ok && g.fac && g.fac[s] && Math.abs(g.fac[s] - 1) > 1e-9) conv = '<div class="cv done" dir="auto">' + esc(F('mcConv', o.item.unit)) + fmtF(g.fac[s]) + ' ' + esc(refDesc(l)) + '</div>';
       const fig = o ? DK.fmt(o.item.qty) + (o.item.unit ? ' ' + o.item.unit : '') + ' × ' + DK.fmt(o.item.price, 2) : '';
-      cells.push('<div><label for="' + id + '">' + dot(s) + '<span>' + esc(st.sups[s].name) + '</span></label>' + (ok ? '<p class="ok" dir="auto">' + (o ? esc(o.item.name) + '<small>' + esc(fig) + '</small>' : '<small>' + esc(T('notThere')) + '</small>') + '</p>' :
+      cells.push('<div><label for="' + id + '">' + dot(s) + '<span>' + esc(st.sups[s].name) + '</span></label>' + (ok ? '<p class="ok" dir="auto">' + (o ? esc(o.item.name) + '<small>' + esc(fig) + '</small>' : '<small>' + esc(altAt(l, s) ? F('altCell', altAt(l, s).item.name, money(altAt(l, s).priceEx, 2)) : T('notThere')) + '</small>') + '</p>' :
         '<select class="plain" id="' + id + '" data-gi="' + l.gi + '" data-s="' + s + '"><option value="">' + esc(T('notThere')) + '</option>' +
-        st.sups[s].items.map((it, i) => '<option value="' + i + '"' + (cur === i ? ' selected' : '') + '>' + esc(it.name) + '</option>').join('') + '</select>' + (o ? '<small class="fg" dir="auto">' + esc(fig) + '</small>' : '')) + (miss[s] ? '<small class="ms" dir="auto">' + esc(F('mcMiss', miss[s].slice(0, 5).join(L() === 'en' ? ', ' : '، '))) + '</small>' : '') + conv + '</div>');
+        st.sups[s].items.map((it, i) => '<option value="' + i + '"' + (cur === i ? ' selected' : '') + '>' + esc(it.name) + '</option>').join('') + '</select>' + (o ? '<small class="fg" dir="auto">' + esc(fig) + '</small>' : '')) + (miss[s] && !vr ? '<small class="ms" dir="auto">' + esc(F('mcMiss', miss[s].slice(0, 5).join(L() === 'en' ? ', ' : '، '))) + '</small>' : '') + conv + '</div>');
     }
     // a confirmed card closes to one line, so the next one is in reach; a tap opens it again
     if (ok && st.mOpen !== l.gi) {
@@ -687,7 +698,9 @@ function drawLinks() {
     }
     return '<li class="' + (ok ? 'ok' : 'wait') + '"><div class="lh"><b>' + esc(l.label) + '</b><span class="pill ' + (ok ? 'good' : 'warn') + '">' + esc(ok ? T('mcOk') : T('mcWait')) + '</span>' +
       (ok ? '<button type="button" class="sm ghost" data-unok="' + l.gi + '">' + esc(T('mcUndo')) + '</button>' : '') + '</div><div class="ls">' + cells.join('') + '</div>' +
-      (ok ? '' : '<button type="button" class="primary mcb" data-ok="' + l.gi + '">' + esc(T('mcConfirm')) + '</button>' + (l.offers.length > 1 ? '<button type="button" class="lnk" data-split="' + l.gi + '">' + esc(T('mcSplit')) + '</button>' : '')) + '</li>';
+      (ok ? '' : vr ? '<div class="pick" role="group" aria-label="' + esc(F('pickT', vr.length)) + '"><p><b>' + esc(F('pickT', vr.length)) + '</b></p>' + vr.map(v => { const os = v.map(i => l.offers[i]); return '<button type="button" data-kind="' + l.gi + '" data-keep="' + os.map(o => o.s).join(',') + '"><b dir="auto">' + esc(os[0].item.name) + '</b><small>' + os.map(o => esc(st.sups[o.s].name) + ' <span class="nw">' + esc(money(o.priceEx, 2)) + '</span>').join(' · ') + '</small></button>'; }).join('') +
+        '<button type="button" class="ghost" data-ok="' + l.gi + '">' + esc(F('pickAny', vr.length)) + '</button><small class="sub">' + esc(T('pickVat')) + '</small></div><button type="button" class="lnk" data-split="' + l.gi + '">' + esc(T('pickAll')) + '</button>'
+        : '<button type="button" class="primary mcb" data-ok="' + l.gi + '">' + esc(T('mcConfirm')) + '</button>' + (l.offers.length > 1 ? '<button type="button" class="lnk" data-split="' + l.gi + '">' + esc(T('mcSplit')) + '</button>' : '')) + '</li>';
   }).join('');
 }
 $('#links').addEventListener('change', e => {
@@ -698,8 +711,10 @@ $('#links').addEventListener('change', e => {
 $('#links').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.split !== undefined) { st.groups = keepOk(st.groups, E.split(st.groups, +b.dataset.split)); st.edited = true; return draw(); }
+  if (b.dataset.kind !== undefined) { // one kind is what the buyer wants; the rest stay as alternatives
+    const gi = +b.dataset.kind; st.groups = keepOk(st.groups, E.prefer(st.groups, gi, b.dataset.keep.split(',').map(Number))); st.edited = true; compute(); confirmCard(gi, true); st.mOpen = null; draw(); const nx = DK.$('#links li.wait button'); if (nx) nx.focus({ preventScroll: true }); return; }
   if (b.dataset.ok !== undefined) { if (confirmCard(+b.dataset.ok)) { st.mOpen = null; draw(); const nx = DK.$('#links li.wait [data-ok]'); if (nx) nx.focus({ preventScroll: true }); } return; }
-  if (b.dataset.unok !== undefined) { const g = st.groups[+b.dataset.unok]; g.ok = false; g.fac = null; st.mOpen = null; return draw(); }
+  if (b.dataset.unok !== undefined) { const g = st.groups[+b.dataset.unok]; g.ok = false; g.fac = null; E.unprefer(g); st.mOpen = null; return draw(); }
   if (b.dataset.mopen !== undefined) { st.mOpen = st.mOpen === +b.dataset.mopen ? null : +b.dataset.mopen; return drawLinks(); }
 });
 $('#okAll').addEventListener('click', () => { resAll.lines.forEach(l => { if (clearCard(l.gi)) confirmCard(l.gi, true); }); st.mOpen = null; draw(); });
@@ -766,7 +781,7 @@ const FLAG = { cheap: 'pCheap', high: 'pHigh', unit: 'pUnclear', conf: 'pConf' }
 function exportRows() {
   const r = res, rows = [[T('colItem'), T('qty'), ''].concat(st.sups.map(s => s.name + ' · ' + T('colUnitP')), st.sups.map(s => s.name + ' · ' + T('colCost')), [T('colCheapest'), T('colStatus')])];
   r.lines.filter(l => !l.pending).forEach(l => rows.push([l.label, DK.r2(l.refQty), l.refUnit].concat(l.bySup.map(o => o ? DK.r2(o.perRef) : ''), l.bySup.map(o => o ? DK.r2(o.cost) : ''),
-    [l.cheapest !== null ? st.sups[l.cheapest].name : '', l.offers.filter(o => o.flags.length).map(o => st.sups[o.s].name + ': ' + o.flags.map(f => T(FLAG[f] || f)).join(' / ')).join(' · ')])));
+    [l.cheapest !== null ? st.sups[l.cheapest].name : '', l.offers.filter(o => o.flags.length).map(o => st.sups[o.s].name + ': ' + o.flags.map(f => T(FLAG[f] || f)).join(' / ')).concat((l.alts || []).map(a => st.sups[a.s].name + ': ' + F('altCell', a.item.name, money(a.priceEx, 2)))).join(' · ')])));
   return rows;
 }
 $('#export').addEventListener('click', () => {
@@ -799,6 +814,6 @@ if (draft && draft.sups && draft.sups.length >= 2) {
   st.own = true; st.overhead = draft.overhead || 0; st.weights = Object.assign(st.weights, draft.weights || {});
   st.sups = draft.sups.slice(0, DK.entitled() ? 99 : TRIAL_MAX).map(s => { const o = { name: s.name, text: s.text, mode: s.mode || 'text', meta: Object.assign({ vatIncluded: false }, s.meta), touched: s.touched || {}, items: [], read: {}, skipped: [], pick: s.pick || {}, drop: s.drop || {}, fix: s.fix || {}, xa: s.xa || {}, autoName: !!s.autoName }; if (s.qtyFirst !== undefined) o.qtyFirst = s.qtyFirst; if (s.numStyle === 'dot' || s.numStyle === 'comma') o.numStyle = s.numStyle; parseSup(o); return o; });
   DK.$$('[data-sample]').forEach(el => el.hidden = true);
-  st.groups = (draft.okSigs || []).map(x => ({ ok: true, _sig: x[0], fac: x[1] })); realign(); syncEditor(); draw(); DK.toast(T('restored'));
+  st.groups = (draft.okSigs || []).map(x => ({ ok: true, _sig: x[0], fac: x[1], _alt: x[2] || null })); realign(); syncEditor(); draw(); DK.toast(T('restored'));
 } else loadSample('build');
 }
