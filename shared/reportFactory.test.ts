@@ -84,4 +84,7 @@ describe("report factory", () => {
     const carried = [["2026-11-01", "5000", "رصيد سابق", ""], ["2026-11-02", "200", "ب", ""], ["2026-11-03", "50", "أ", ""]]; expect(go(carried).asks.map((a: any) => a.id)).toEqual(["line:2"]); expect(sum(go(carried, { "line:2": "out" }))).toBe(250); expect(go(carried, { "line:2": "out" }).left[0].why).toBe("moved");
     expect(go([["26-11-01", "100", "أ", ""], ["26-11-02", "300", "ب", ""]]).lines.map((x: any) => x.d)).toEqual(["2026-11-01", "2026-11-02"]);
   });
+  it("a heading that counts in thousands or millions is said in the figures", () => {
+    expect(["المبيعات (بالألف)", "المبيعات بالآلاف", "Sales (SAR '000)", "Sales in thousands", "الإيراد (بالمليون)", "Revenue (SAR mn)", "المبيعات", "ألفا للعطور", "Sales 1000 g"].map(x => W.scale(x))).toEqual(["k", "k", "k", "k", "m", "m", "", "", ""]);
+  });
 });
