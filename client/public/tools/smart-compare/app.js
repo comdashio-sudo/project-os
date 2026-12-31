@@ -179,6 +179,7 @@ Object.assign(ar, {
   xAskDisc: v => 'هل ينطبق على طلبك خصم ' + v + '؟', xAskShip: v => 'هل تدفع أنت ' + v + ' للتوصيل؟', xAskFree: 'هل التوصيل مجاني لطلبك؟', xYes: 'نعم، احسبه', xNo: 'لا ينطبق', xAdd: 'الخصم والتوصيل في هذا العرض:', xDiscOn: (v, p) => 'خصم ' + v + (p ? ' (' + p + ')' : ''), xShipOn: v => 'توصيل ' + v, xShipFree: 'التوصيل مجاني', xPay: v => 'المستحق ' + v, xBasisEx: 'قبل الضريبة', xBasisInc: 'شامل الضريبة',
   holdX: (n, k) => '«' + n + '»: ' + (k === 1 ? 'سؤال واحد عن الخصم أو التوصيل' : k === 2 ? 'سؤالان عن الخصم والتوصيل' : k + ' أسئلة عن الخصم والتوصيل') + (k === 1 ? ' ينتظر جوابك.' : k === 2 ? ' ينتظران جوابك.' : ' تنتظر جوابك.'), holdVat: n => '«' + n + '» لم يذكر هل أسعاره شاملة الضريبة، وغيره ذكر. أجب في بطاقة العرض، فالفرق 15%.', planLost: n => 'دون خصم «' + n + '»، لأنه على العرض كاملاً. اسأله هل يبقى.',
   pvVat: 'أسعار هذا العرض:', pvVatEx: 'قبل الضريبة', pvVatInc: 'شامل الضريبة',
+  pvVatClash: 'العرض يقول إن الأسعار شاملة الضريبة، لكن إجماليه يساوي البنود مضافاً إليها 15%. حسبناها قبل الضريبة، فتأكد من المورد.',
   pvVatProven: 'الأسعار قبل الضريبة (يثبتها إجمالي العرض شاملاً الضريبة)',
   rName: 'الصنف', rQty: 'الكمية', rUnit: 'الوحدة', rPrice: 'السعر',
   rDrop: 'ليس صنفاً', rDone: 'تم', rFixed: 'عدّلتَه',
@@ -213,6 +214,7 @@ Object.assign(en, {
   xAskDisc: v => 'Does the ' + v + ' discount apply to your order?', xAskShip: v => 'Do you pay ' + v + ' for delivery?', xAskFree: 'Is delivery free for your order?', xYes: 'Yes, count it', xNo: 'Does not apply', xAdd: 'Discount and delivery in this quote:', xDiscOn: (v, p) => 'discount ' + v + (p ? ' (' + p + ')' : ''), xShipOn: v => 'delivery ' + v, xShipFree: 'free delivery', xPay: v => 'to pay ' + v, xBasisEx: 'before VAT', xBasisInc: 'incl. VAT',
   holdX: (n, k) => n + ': ' + (k === 1 ? 'one question about discount or delivery is' : k + ' questions about discount and delivery are') + ' waiting for you.', holdVat: n => n + ' does not say whether its prices include VAT, and another quote does. Answer in its card: the difference is 15%.', planLost: n => 'Without the discount from ' + n + ', which is for the whole quote. Ask whether it stays.',
   pvVat: 'Prices in this quote are:', pvVatEx: 'before VAT', pvVatInc: 'incl. VAT',
+  pvVatClash: 'The quote says its prices include VAT, but its total is the items plus 15%. They were taken as before VAT; check with the supplier.',
   pvVatProven: 'Prices before VAT (proven by the quote total incl. VAT)',
   rName: 'Item', rQty: 'Qty', rUnit: 'Unit', rPrice: 'Price',
   rDrop: 'Not an item', rDone: 'Done', rFixed: 'edited by you',
@@ -247,6 +249,7 @@ Object.assign(ur, {
   xAskDisc: v => 'کیا ' + v + ' رعایت آپ کے آرڈر پر لاگو ہے؟', xAskShip: v => 'کیا ڈیلیوری کے ' + v + ' آپ ادا کریں گے؟', xAskFree: 'کیا آپ کے آرڈر پر ڈیلیوری مفت ہے؟', xYes: 'ہاں، شامل کریں', xNo: 'لاگو نہیں', xAdd: 'اس کوٹیشن میں رعایت اور ڈیلیوری:', xDiscOn: (v, p) => 'رعایت ' + v + (p ? ' (' + p + ')' : ''), xShipOn: v => 'ڈیلیوری ' + v, xShipFree: 'ڈیلیوری مفت', xPay: v => 'قابلِ ادا ' + v, xBasisEx: 'VAT سے پہلے', xBasisInc: 'VAT سمیت',
   holdX: (n, k) => '"' + n + '": رعایت یا ڈیلیوری کے بارے میں ' + k + (k === 1 ? ' سوال' : ' سوالات') + ' آپ کے جواب کے منتظر ہیں۔', holdVat: n => '"' + n + '" نے نہیں بتایا کہ قیمتوں میں VAT شامل ہے یا نہیں، جبکہ دوسری کوٹیشن نے بتایا ہے۔ اس کی کوٹیشن میں جواب دیں، فرق 15% ہے۔', planLost: n => '"' + n + '" کی رعایت کے بغیر، کیونکہ وہ پوری کوٹیشن پر ہے۔ پوچھیں کہ رعایت باقی رہے گی یا نہیں۔',
   pvVat: 'اس کوٹیشن کی قیمتیں:', pvVatEx: 'VAT سے پہلے', pvVatInc: 'VAT سمیت',
+  pvVatClash: 'کوٹیشن کہتی ہے قیمتوں میں VAT شامل ہے، مگر اس کا کل آئٹمز جمع 15% کے برابر ہے۔ انہیں VAT سے پہلے مانا گیا؛ سپلائر سے تصدیق کریں۔',
   pvVatProven: 'قیمتیں VAT سے پہلے ہیں (VAT سمیت کل سے ثابت)',
   rName: 'آئٹم', rQty: 'مقدار', rUnit: 'یونٹ', rPrice: 'قیمت',
   rDrop: 'آئٹم نہیں', rDone: 'ٹھیک ہے', rFixed: 'آپ نے بدلا',
@@ -299,7 +302,7 @@ function parseSup(s) {
   s.pick = s.pick || {}; s.drop = s.drop || {}; s.fix = s.fix || {};
   if (!(s.touched && s.touched.name) && (s.autoName || /^(مورد|supplier|سپلائر) /i.test(s.name || ''))) { const nm = headName(s.text); if (nm) { s.name = nm; s.autoName = true; } }
   s.pv = E.proveQuote(s.text || '', { qtyFirst: s.qtyFirst, style: s.numStyle });
-  const vb = E.vatBasis(s.pv, read.vatIncluded); s.vatSrc = s.touched && s.touched.vatIncluded ? 'buyer' : vb.src; if (s.vatSrc && s.vatSrc !== 'buyer') s.meta.vatIncluded = vb.inc;
+  const vb = E.vatBasis(s.pv, read.vatIncluded); s.vatClash = Boolean(vb.clash); s.vatSrc = s.touched && s.touched.vatIncluded ? 'buyer' : vb.src; if (s.vatSrc && s.vatSrc !== 'buyer') s.meta.vatIncluded = vb.inc;
   buildItems(s);
 }
 // the supplier's name when the quote opens with it («مؤسسة دار المكاتب»); a name the buyer typed is never replaced
@@ -461,7 +464,7 @@ function drawReadout() {
     h.push('<div class="pq"><b>' + esc(T('pvOrd')) + '</b><span class="sub" dir="auto">' + esc(String(ex.raw || '').replace(/\t/g, ' · ')) + '</span><div class="row"><button type="button" data-rq="1">' + esc(F('pvOrdQ', a, b)) + '</button><button type="button" data-rq="0">' + esc(F('pvOrdQ', b, a)) + '</button></div></div>');
   }
   if (!s.vatSrc && s.items.length) h.push('<div class="pq"><b>' + esc(T('pvVat')) + '</b><div class="row"><button type="button" data-rvat="0">' + esc(T('pvVatEx')) + '</button><button type="button" data-rvat="1">' + esc(T('pvVatInc')) + '</button></div></div>');
-  else if (s.vatSrc === 'total') h.push('<p class="sub">' + esc(T('pvVatProven')) + '</p>');
+  else if (s.vatSrc === 'total') h.push('<p class="sub' + (s.vatClash ? ' bad' : '') + '">' + esc(T(s.vatClash ? 'pvVatClash' : 'pvVatProven')) + '</p>');
   // 2b. the discount and the delivery charge: what is counted, and what waits for one tap
   const mx = n => money(n, Math.round(n * 100) % 100 ? 2 : 0);
   (s.xAsk || []).forEach((x, k) => h.push('<div class="pq warn" data-xask><b>' + esc(x.kind === 'disc' ? F('xAskDisc', x.pct ? discText(x) : mx(x.amt)) : x.free ? T('xAskFree') : F('xAskShip', mx(x.amt))) + '</b><span class="sub" dir="auto">' + esc(x.say || x.raw) + '</span><div class="row"><button type="button" data-xy="' + k + '">' + esc(T('xYes')) + '</button><button type="button" class="ghost" data-xn="' + k + '">' + esc(T('xNo')) + '</button></div></div>'));

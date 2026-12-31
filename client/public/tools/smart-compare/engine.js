@@ -421,7 +421,7 @@
     if (vatWord && TOTAL_SAID.test(s) && figures(noRate(DK.latinDigits(line))).length) { vatWord = false; hit = true; }
     if (vatWord) {
       if (/(غير شامل|لا تشمل|لا يشمل|بدون|قبل|excl|exclusive|excluding|without|not incl|before|plus|subject to|تضاف|يضاف|اضافه|extra|net of|added at|be added|on top|غير مشمول|غير مضمن|غير متضمن|علي (?:ال)?(?:مشتري|عميل)|تحتسب|exclude)/.test(s) || /^\s*(?:[-•*]\s*)?\+/.test(String(line)) || UR_EXCL.test(s)) { meta.vatIncluded = false; hit = true; }
-      else if (/(شامل|يشمل|تشمل|متضمن|مشمول|مضمن|محمل|بما فيها|incl|inclusive|including|included|with)/.test(s) || UR_INCL.test(s)) { meta.vatIncluded = true; hit = true; }
+      else if (/(مع (?:ال)?(?:ضريب|قيمه)|شامل|يشمل|تشمل|متضمن|مشمول|مضمن|محمل|بما فيها|incl|inclusive|including|included|with)/.test(s) || UR_INCL.test(s)) { meta.vatIncluded = true; hit = true; }
       else if (s.split(' ').length <= 6) hit = true;
     }
     var unitM = s.match(TIME_D), mult = function (dflt) { var u = unitM ? unitM[1] : ''; return /اسبوع|اسابيع|week|ہفت/.test(u) ? 7 : /ساع|hour|گھنٹ/.test(u) ? 1 / 24 : /شهر|اشهر|month|مہین|ماہ/.test(u) ? 30 : dflt; };
@@ -655,8 +655,10 @@
     return { items: items, meta: meta, skipped: skipped, format: 'text' };
   }
   /** Reads a quote: pasted text, pasted Excel cells (tab separated), or rows from a file. */
+  /** «ض.ق.م» is how invoices shorten «ضريبة القيمة المضافة». */
+  function vatShort(t) { return String(t).replace(/(^|[^\u0621-\u064A])(ال|وال|بال|لل|و)?ض\s?\.\s?ق\s?\.\s?م(?![\u0621-\u064A])\.?/g, function (x, a) { return a + 'ضريبة القيمة المضافة'; }); }
   function parseQuote(input) {
-    if (Array.isArray(input)) return parseRows(input);
+    if (Array.isArray(input)) return parseRows(input); input = vatShort(input || '');
     var lines = String(input || '').split(/\r?\n/).filter(function (l) { return l.trim(); });
     var tabbed = lines.filter(function (l) { return l.indexOf('\t') >= 0; }).length;
     if (tabbed >= 2 && tabbed >= lines.length * 0.5) {
@@ -1744,12 +1746,12 @@
   var EXC_WORD = /(غير شامل|لا يشمل|بدون|قبل|excl|without|before|net of|کے بغیر|سے پہلے)[^\d]*(ضريب|(?:ال)?قيمه (?:ال)?مضافه|vat|tax|ٹیکس|$)/, EXC_TOTAL = { test: function (w) { return EXC_WORD.test(noRate(w)); } }, INC_TOTAL = { test: function (w) { if (/(^|\s)شامل(ه)? (ال)?15(?=\s|$)/.test(w)) return true; w = noRate(w); return !EXC_WORD.test(w) && /(شامل|متضمن|بعد|مع|incl|including|with|after|سمیت|کے ساتھ)[^\d]*(ضريب|(?:ال)?قيمه (?:ال)?مضافه|vat|tax|ٹیکس)|(ٹیکس|vat|tax)[^\d]*(سمیت|کے ساتھ|incl)/.test(w); } };
   /** Whether a quote's prices hold VAT, and what says so: its printed total against the rows first, then its own words, then a total that names its basis; null is asked of the buyer. */
   function vatBasis(pv, said) {
-    var t = pv && pv.total; if (t && t.basis === 'vat') return { inc: false, src: 'total' }; if (said !== undefined && said !== null) return { inc: !!said, src: 'text' };
+    var t = pv && pv.total; if (t && t.basis === 'vat') return { inc: false, src: 'total', clash: said === true }; if (said !== undefined && said !== null) return { inc: !!said, src: 'text' };
     if (t && t.basis === 'same' && (t.inc || t.ex)) return { inc: !!t.inc, src: t.inc ? 'totalInc' : 'total' }; return { inc: false, src: null };
   }
   function proveQuote(input, opts) {
     opts = opts || {};
-    var raws = String(input || '').split(/\r?\n/);
+    var raws = vatShort(input || '').split(/\r?\n/);
     if (opts.style) return proveCore(raws, opts, opts.style, 'buyer');
     var pre = proveCore(raws, opts, 'dot', null), money = pre.cellRaws.money, qty = pre.cellRaws.qty;
     var mc = DK.readColumn(money);
@@ -1847,9 +1849,9 @@
       var lb = !m && labelLine(raw);
       if (lb && NOT_ITEM.test(DK.norm(lb.name))) lb = null;
       if (!lb && NOT_ITEM.test(normAll) && !(m && !NOT_ITEM.test(DK.norm(nameT)))) {
-        line.kind = 'meta'; var nn = tx.match(/(\d[\d.,٫٬]*)\s*(?:ر\.?\s?س\.?|ريال|ریال|SAR|SR)?\s*$/i), v = nn && strictNum(nn[1]); if (nn && !(DISC_W.test(normAll) || SHIP_W.test(normAll))) cellRaws.money.push(nn[1]);
+        line.kind = 'meta'; if (TOTAL_SAID.test(normAll) && /[%٪]|percent/.test(tx)) tx = noRate(tx); var nn = tx.match(/(\d[\d.,٫٬]*)\s*(?:ر\.?\s?س\.?|ريال|ریال|SAR|SR)?\s*$/i), v = nn && strictNum(nn[1]); if (nn && !(DISC_W.test(normAll) || SHIP_W.test(normAll))) cellRaws.money.push(nn[1]);
         // «Total 27,100 including VAT»: the one figure of a total line, wherever it stands
-        if (!nn && TOTAL_RE.test(normAll.replace(/\d.*$/, '').trim())) { var one = figures(raw); if (one.length === 1 && !/%/.test(raw)) { cellRaws.money.push(one[0].raw); v = strictNum(one[0].raw); } }
+        if (!nn && TOTAL_RE.test(normAll.replace(/\d.*$/, '').trim())) { var one = figures(tx); if (one.length === 1 && !/%/.test(tx)) { cellRaws.money.push(one[0].raw); v = strictNum(one[0].raw); } }
         if (v !== null && v !== undefined) amounts.push({ i: i, words: normAll, n: v }); return;
       }
       line.kind = !m && !lb && DOC_LINE.test(normAll) ? 'doc' : /\d/.test(raw) ? 'cand' : 'text';
@@ -1876,7 +1878,8 @@
     var tol = Math.max(PROOF_TOL, 0.0051 * nP), match = null, gap = null, targets = [];
     amounts.forEach(function (a) {
       if (/ضريبه|vat|tax|ٹیکس/.test(a.words) && !/اجمالي|مجموع|total|شامل|بعد|incl|کل/.test(a.words)) return; // the VAT amount alone
-      if (/خصم|discount|تخفيض|رعایت|توصيل|delivery|shipping|نقل|شحن|کرایہ|ڈیلیوری/.test(a.words)) return;
+      // «الإجمالي شامل التوصيل والضريبة 1,242» is a total, and not the delivery charge
+      if (/خصم|discount|تخفيض|رعایت|توصيل|delivery|shipping|نقل|شحن|کرایہ|ڈیلیوری/.test(a.words) && !(TOTAL_SAID.test(a.words) && /(شامل(ه)?|بعد|مع|incl\w*|including|with|after) (ال)?(خصم|discount|توصيل|delivery|shipping|نقل|شحن|ضريب|vat|tax)/.test(a.words))) return;
       // «35.300» under rows that add to 35,300: the rows prove that the dot parts thousands (31 Dec 2026)
       if (sum > 0 && /(^|[^\d.,])\d{1,3}\.\d{3}(?![\d.,])/.test(DK.latinDigits(String((out.find(function (l) { return l.i === a.i; }) || {}).raw || ''))) && [1, 1 + VAT].some(function (k) { return Math.abs(sum * k - a.n * 1000) <= tol + 0.01; })) a.n = Math.round(a.n * 1000);
       // delivery and discount lines printed above the total count toward it (never as items)

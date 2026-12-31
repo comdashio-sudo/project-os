@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import { describe, expect, it } from "vitest";
 
-type Engine = { parseQuote: (text: string) => { meta: { vatIncluded?: boolean } }; proveQuote: (text: string, opts: object) => object; vatBasis: (proof: object, said?: boolean) => { inc: boolean; src: string | null } };
+type Engine = { parseQuote: (text: string) => { meta: { vatIncluded?: boolean } }; proveQuote: (text: string, opts: object) => object; vatBasis: (proof: object, said?: boolean) => { inc: boolean; src: string | null; clash?: boolean } };
 const context: Record<string, unknown> = {}; context.window = context;
 const run = (file: string) => runInNewContext(readFileSync(`client/public/tools/smart-compare/${file}`, "utf8"), context, { filename: file });
 context.module = { exports: {} }; run("kit.js"); context.DK = (context.module as { exports: unknown }).exports; delete context.module; run("engine.js");
@@ -92,4 +92,19 @@ describe("the words a quote uses for VAT", () => {
 });
 describe("an answer the buyer gives is taken at once", () => {
   it("the answer is stored before the page is worked out again, so nothing waits for it", () => { const app = readFileSync("client/public/tools/smart-compare/app.js", "utf8"), at = app.indexOf("function setVat("); const body = app.slice(at, app.indexOf("\n", at)); expect(body.indexOf("s.vatSrc = 'buyer'")).toBeGreaterThan(0); expect(body.indexOf("s.vatSrc = 'buyer'")).toBeLessThan(body.indexOf(" draw();")); });
+});
+
+// quality's notes on 2026-12-31n: safe, but asked where the quote had said it
+describe("ways of saying it that were asked about without need", () => {
+  it.each([
+    ["المجموع 1,192 ريال\nض.ق.م 15% 178.80\nالإجمالي 1,370.80", "exc"], ["المجموع شامل ض.ق.م 1,192", "inc"], ["المجموع 1,192\nالأسعار شاملة ض.ق.م", "inc"], ["المجموع 1,192\nالأسعار غير شاملة ض.ق.م", "exc"],
+    ["المجموع 1,192 ريال شامل الضريبة", "inc"], ["Total 1,192 (VAT included)", "inc"], ["المجموع 1,192\nالأسعار مع الضريبة", "inc"], ["التوصيل 50\nالإجمالي شامل التوصيل والضريبة 1,242", "inc"], ["التوصيل 50\nالإجمالي شامل التوصيل والضريبة 1,428.30", "exc"],
+    ["الإجمالي 1,370.80 شامل ضريبة 15%", "exc"], ["الإجمالي 1,192 شامل ضريبة 15%", "inc"], ["Total 1,370.80 incl. 15% VAT", "exc"],
+    ["المجموع 1,192\nالمؤسسة غير مسجلة في الضريبة", "ask"], ["Not VAT registered\nTotal 1,192", "ask"], ["المجموع 1,192\nإجمالي التوصيل 50", "ask"],
+  ])("%s", (words, want) => { expect(basis(words)).toBe(want); });
+  it("«ض.ق.م» is never an item", () => { expect((E.parseQuote(ROWS + "ض.ق.م 15% 178.80") as unknown as { items: unknown[] }).items).toHaveLength(3); });
+  it("prices said to include VAT under a total that adds it: the arithmetic is taken, and the contradiction is said", () => {
+    const text = ROWS + "الأسعار شاملة الضريبة\nالإجمالي 1,370.80", b = E.vatBasis(E.proveQuote(text, { style: "dot" }), E.parseQuote(text).meta.vatIncluded); expect(b).toMatchObject({ inc: false, src: "total", clash: true });
+    const plain = ROWS + "الأسعار قبل الضريبة\nالإجمالي 1,370.80"; expect(E.vatBasis(E.proveQuote(plain, { style: "dot" }), E.parseQuote(plain).meta.vatIncluded).clash).toBe(false);
+  });
 });
