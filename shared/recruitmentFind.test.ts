@@ -114,6 +114,8 @@ describe("shapes people really write", () => {
   const acc = { id: "n1", kind: "years", want: 4, weight: 5, words: ["محاسب", "accountant"] };
   it("reads Hijri years and '19", () => {
     expect(span("محاسب، شركة أفق | 1441 - 1444 هـ")).toEqual(["2019-9 2020-8 2022-7 2023-7"]); expect(span("Auditor Sep '19 - Aug '22")).toEqual(["2019-9 2019-9 2022-8 2022-8"]);
+    expect(span("Nurse, Example Clinic, Mar 19 - Apr 21")).toEqual(["2019-3 2019-3 2021-4 2021-4"]); expect(span("Cashier 03/19 – 04/21")).toEqual(["2019-3 2019-3 2021-4 2021-4"]); expect(span("محاسب يناير 18 - مارس 20")).toEqual(["2018-1 2018-1 2020-3 2020-3"]); expect(span("Teacher Sep 98 - Jun 04")).toEqual(["1998-9 1998-9 2004-6 2004-6"]);
+    expect(span("Driver Jan 20 to present").length).toBe(1); expect(span("Course Mar 19 - Mar 21, 2020").every(x => !x.startsWith("2019"))).toBe(true); expect(span("Score 10/12 - 11/12")).toEqual([]);
     expect(span("مبيعات 1400 - 1450")).toEqual([]);
   });
   it("finds a labelled title, and one alone above «employer, dates»", () => {

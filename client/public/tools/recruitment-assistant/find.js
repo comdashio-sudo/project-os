@@ -40,10 +40,17 @@
   /** Ways of writing a date that the patterns above do not hold, put into one they do. For reading only: a season or a quarter becomes its year, so both ends stay open. */
   function plainDates(line, now) {
     var Y = '((?:19|20)\\d\\d)', two = Math.floor(now / 12) % 100;
-    return latin(line).replace(new RegExp(Y + '[ ]*(?:\\t|\\|)[ \\t|]*(?=[^\\t|]{0,12}(?:19|20)\\d\\d|' + '(?:present|now|current|الآن|الان|حالي|حتى|مستمر))', 'gi'), '$1 - ') // «2018 ⇥ 2020»: a table with a column for each end
+    return shortYears(latin(line), now).replace(new RegExp(Y + '[ ]*(?:\\t|\\|)[ \\t|]*(?=[^\\t|]{0,12}(?:19|20)\\d\\d|' + '(?:present|now|current|الآن|الان|حالي|حتى|مستمر))', 'gi'), '$1 - ') // «2018 ⇥ 2020»: a table with a column for each end
       .replace(new RegExp('(^|[^\\d/.-])(\\d{1,2})-(\\d{1,2})-' + Y, 'g'), '$1$2/$3/$4').replace(new RegExp('(^|[^\\d/.-])(\\d{1,2})-' + Y, 'g'), '$1$2/$3')
       .replace(new RegExp('(^|[^\\u0621-\\u064a])(?:عام|سنة|سنه|بداية|نهاية|أوائل|أواخر|الربع (?:الأول|الثاني|الثالث|الرابع)(?: من)?) (?=(?:عام |سنة )?' + Y + ')', 'g'), '$1').replace(new RegExp('\\b(?:Q[1-4]|early|late|mid|spring|summer|autumn|fall|winter)[ -]?(?=' + Y + ')', 'gi'), '')
       .replace(/(^|[^\d/.-])(20\d\d) ?([-–—]) ?(\d\d)(?![\d/.-])/g, function (m, a, y, d, z) { return +z > 12 && +z > +y.slice(2) && +z <= two ? a + y + ' - 20' + z : m; }); // «2019-20», never «2019-05»
+  }
+  /** «Mar 19 - Apr 21», «03/19 - 04/21», «Jan 20 to present»: years cut to two figures, only where both ends of a span are written so and no full year stands in the line. */
+  function shortYears(t, now) {
+    if (/(?:19|20)\d\d/.test(t)) return t; var top = Math.floor(now / 12) % 100, full = function (y) { return (+y > top + 1 ? 19 : 20) + y; }, W = '((?:' + ANY + ')\\.?)', TO = '( ?(?:-|–|—|to|until|till|حتى|إلى|الى) ?)', END = '(?![\\d/.-])';
+    return t.replace(new RegExp('(^|[^a-z\\u0621-\\u064a])' + W + ' (\\d\\d)' + TO + W + ' (\\d\\d)' + END, 'gi'), function (m, a, w, y, d, w2, z) { return a + w + ' ' + full(y) + d + w2 + ' ' + full(z); })
+      .replace(new RegExp('(^|[^a-z\\u0621-\\u064a])' + W + ' (\\d\\d)' + TO + '(?=present|now|current|today|الآن|الان|حالي|اليوم)', 'gi'), function (m, a, w, y, d) { return a + w + ' ' + full(y) + d; })
+      .replace(new RegExp('(^|[^\\d/.-])(0?[1-9]|1[0-2])/(\\d\\d)' + TO + '(0?[1-9]|1[0-2])/(\\d\\d)' + END, 'g'), function (m, a, k, y, d, k2, z) { return +y > 12 && +z > 12 ? a + k + '/' + full(y) + d + k2 + '/' + full(z) : m; });
   }
   function latin(s) { return String(s || '').replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); }).replace(/[۰-۹]/g, function (d) { return '۰۱۲۳۴۵۶۷۸۹'.indexOf(d); }); }
   /** The spans of time written in a line. now = year * 12 + month. */
