@@ -82,14 +82,19 @@
     var b = q.moves && find(T.bookings, q.moves), w = b ? apart(T, b, now) : world(T, now); if (q.avoid && q.avoid.length) w.staff = w.staff.map(function (p) { return q.avoid.indexOf(p.id) < 0 ? p : { id: p.id, does: [] }; }); if (b) q = Object.assign({}, q, { svc: ['_kept'] }); var h = w.hours(num(q.date)), from = q.from === undefined || q.from === null ? 0 : q.from, to = q.to === undefined || q.to === null ? 2 * DAY : q.to;
     if (!q.svc.length) return { offer: null, more: [], near: [], why: 'none' }; if (!w.staff.some(function (p) { return E.can(p, q.svc); })) return { offer: null, more: [], near: [], why: 'skill' };
     var whole = to - from >= DAY, mid = whole && h.length ? (h[0][0] + h[h.length - 1][1]) / 2 : null, r = E.ask(w, { svc: q.svc, day: num(q.date), from: from, to: to, staff: q.staff || null }, null, 1);
+    // «after four», «after asr»: the first places from then on, an hour apart, before the ones that pack the day best
+    if (r.offer && q.early) { var l = [], ps = w.staff.filter(function (p) { return E.can(p, q.svc) && (!q.staff || p.id === q.staff); }).sort(function (a, z) { return a.does.length - z.does.length; }); for (var m = from; m <= Math.min(to, 2160) && l.length < 3; m += 15) ps.some(function (p) { if (E.blocked(w, p.id, num(q.date), q.svc, m)) return false; l.push({ date: q.date, start: m, staff: p.id }); m += 45; return true; }); if (l.length) return { offer: l[0], more: l.slice(1), near: [] }; }
     if (r.offer) return { offer: place(r.offer), more: r.more.map(place), near: [] };
     r = E.ask(w, { svc: q.svc, day: num(q.date), from: mid === null ? from : mid, to: mid === null ? (whole ? 1920 : to) : mid, staff: q.staff || null }, null, MAX.ahead);
     return { offer: null, more: [], near: (r.offer ? [r.offer].concat(r.more) : r.near).slice(0, 3).map(place) };
   }
   /** The soonest places from a time on, for someone who wants to come now: up to three, each with another person or a quarter of an hour later. */
   function soon(T, q, now) {
+    var l = soon1(T, q, now); if (l.length) return l; l = soon1(T, Object.assign({}, q, { to: 2 * DAY }), now); for (var k = 1; k < 8 && !l.length; k++) l = soon1(T, Object.assign({}, q, { date: add(q.date, k), from: 0, to: 2 * DAY }), now); return l; // too late today: from the next opening on
+  }
+  function soon1(T, q, now) {
     var w = world(T, now), day = num(q.date), l = [], ps = w.staff.filter(function (p) { return E.can(p, q.svc) && (!q.staff || p.id === q.staff); }).sort(function (a, b) { return a.does.length - b.does.length; });
-    for (var m = q.from; m <= q.to && l.length < 3; m += 5) ps.forEach(function (p) { if (l.length < 3 && !l.some(function (x) { return x.staff === p.id && m - x.start < 15; }) && !E.blocked(w, p.id, day, q.svc, m)) l.push({ date: q.date, start: m, staff: p.id }); });
+    for (var m = q.from; m <= q.to && l.length < 3 && (!l.length || m - l[0].start <= 60); m += 5) ps.forEach(function (p) { if (l.length < 3 && !l.some(function (x) { return x.staff === p.id && m - x.start < 15; }) && !E.blocked(w, p.id, day, q.svc, m)) l.push({ date: q.date, start: m, staff: p.id }); });
     return l;
   }
   /** Several people who come together, each for the same service: at one time where enough of the team is free, else one right after the other. {places, together} or null.

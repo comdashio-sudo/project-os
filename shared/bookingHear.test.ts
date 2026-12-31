@@ -151,3 +151,15 @@ describe("a women's salon: henna, people who come together, one more service, no
   it("now means the soonest place", () => { const w = at("2027-01-17", 1245); expect(M.soon(W, { svc: [V.cut], date: "2027-01-17", from: 1245, to: 1365 }, w).map((p: Any) => [p.start, p.staff])).toEqual([[1245, n], [1245, l], [1245, h]]); });
   it("the one who alone does henna is kept for it where two suit equally", () => { expect(M.ask(W, { svc: [V.color], date: "2027-01-18", from: 1060, to: 1060 }, at("2027-01-17", 700)).offer.staff).not.toBe(h); });
 });
+
+describe("a car wash: services whose names share words, cars counted like people, English for Arabic names", () => {
+  const W = M.blank("Example wash"); for (let d = 0; d < 7; d++) W.hours[d] = [[480, 1440]];
+  const [out, full, polish, nano] = [["غسيل خارجي", 20], ["غسيل داخلي وخارجي", 40], ["تلميع", 120], ["نانو سيراميك", 240]].map(([n, m]) => M.addService(W, n, m, 0, 50).id); M.addStaff(W, "1\n2"); const w = { date: "2027-01-28", min: 450 }, svc = (t: string) => [...scope.BookingHear(W, t, w).svc];
+  it.each([["ابي غسيل داخلي وخارجي بعد ساعة", [full]], ["غسيل خارجي الحين", [out]], ["فاضين الحين؟ غسيل بس من برا", [out]], ["full wash inside out tomorrow", [full]], ["wash outside only", [out]], ["Need nano ceramic, how much and how long?", [nano]], ["كم تلميع وغسيل داخلي مع بعض؟", [full, polish]], ["ابي غسيل بكره", []]])("«%s»", (t, want) => { expect(svc(t).sort()).toEqual([...want].sort()); });
+  it("asks which wash when the message fits both", () => { expect(scope.BookingHear(W, "ابي غسيل بكره", w).unsure.map((u: Any) => [u.k, u.of.length])).toEqual([["svc", 2]]); });
+  it("counts cars", () => { expect(["عندي سيارتين ابي غسيل خارجي", "wash outside for 3 cars", "غسيل خارجي للسيارة"].map(t => scope.BookingHear(W, t, w).unsure.find((u: Any) => u.k === "people")?.n ?? 0)).toEqual([2, 3, 0]); });
+  it("«كم تلميع» asks the price", () => { expect([...scope.BookingHear(W, "كم تلميع وغسيل داخلي مع بعض؟", w).asks]).toContain("price"); });
+  it("«after asr» is the prayer", () => { expect([...scope.BookingHear(W, "polish tomorrow after asr", w).range]).toEqual([945, 2160]); });
+  it("now, when it is too late today, is the next opening", () => { const late = { date: "2027-01-28", min: 1430 }; expect(M.soon(W, { svc: [out], date: late.date, from: 1430, to: 1550 }, late)[0]).toMatchObject({ date: "2027-01-29", start: 480 }); });
+  it("after a time: the first places from then on, an hour apart", () => { const a = M.ask(W, { svc: [out], date: "2027-01-29", from: 945, to: 2160, early: true }, w); expect([a.offer, ...a.more].map((p: Any) => p.start)).toEqual([945, 1005, 1065]); });
+});

@@ -56,7 +56,7 @@
     var far = function (s) { return Math.abs(s.start - mid) + Math.abs(s.day - q.day) * 600 + (q.staff && s.staff !== q.staff ? 90 : 0); };
     for (var d = q.day; d < q.day + n; d++) near = near.concat(slots(w, d, q.svc, null, skip));
     near.sort(function (a, b) { return far(a) - far(b) || a.day - b.day || order(a, b); });
-    var once = {}; near = near.filter(function (s) { var k = s.day + ':' + Math.floor(s.start / 60); if (once[k]) return false; once[k] = 1; return true; });
+    var kept = []; near.forEach(function (s) { if (kept.length < 3 && !kept.some(function (o) { return o.day === s.day && Math.abs(o.start - s.start) < 45; })) kept.push(s); }); near = kept;
     return { offer: null, more: [], near: near.slice(0, 3) };
   }
   function book(w, s, svc, name) { var id = 'n' + (w.bookings.length + 1) + '-' + s.day + '-' + s.start; if (blocked(w, s.staff, s.day, svc, s.start)) return null; return Object.assign({}, w, { bookings: w.bookings.concat({ id: id, day: s.day, start: s.start, svc: svc, staff: s.staff, name: name, fresh: true }) }); }
