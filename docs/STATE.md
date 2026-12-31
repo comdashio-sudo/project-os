@@ -7,6 +7,13 @@
 
 > لا تعني نتيجة بناء أخضر أو ظهور واجهة قبولًا نهائيًا. لا توجد حالة `COMPLETE` أو `GO` في هذا الملف؛ يلزم قبل أي حكم قبول نهائي جولات أدوار يدوية كاملة بحسابات حقيقية، بلا SQL مباشر أو لوحة تحكم قاعدة بيانات.
 
+## Instant designed CV (2026-12-31; instant-CV thread) — `WRITTEN`, closed
+
+- Owner: pay by Moyasar and have the CV at once; price his «٢٩», VAT included, one payment. Page `/cv-now` (`client/public/cv-now`, `noindex`, linked from nowhere yet): short questions by profession, a marked preview of the whole page, then the card payment. A paid buyer downloads a two-column PDF and a one-column Word copy, in Arabic and English, made by `server/cvNow.ts`, changes and downloads again with no second payment. The free CV page is unchanged. No AI, no outside service; nothing of the CV is stored.
+- The preview and the PDF come from one layout (`layout.js`), so what is seen is what is downloaded. No file is made without a recorded purchase of `CV_NOW` (`server/storeCvNow.database.test.ts`: before payment, a failed payment, a forged notice, another account, again after payment).
+- Closed twice in `shared/storeCatalog.ts`: `OWN_FILE_CLOSED` until its quality card, then `SALE_HELD` until the owner's own yes. Migration 0098 (the four product lists widened, one price row, 2,522 halalas before VAT) is written and NOT applied to the live database; undo in dashio/payments/0098-undo.sql.
+- Three made-up people walk it in a browser on a phone (`scripts/e2e-cv-now-journey.mjs`).
+
 ## Store: two price rows (0097), the assistant's first offers, and wording fixes (2026-12-31; release thread) — `WRITTEN`
 
 - 0097 adds two store_prices rows, insert-only: SHOP_SITE_ONE (399 with VAT for the first 10 paid orders, then 599) and MONTH_PLAN_ONE (49 with VAT). Owner's «أضف السعرين» 2026-12-31 07:41Z (cmsg_01RjXmNNVfQcsj5T9q8jk2UgQsttV1pWC9bB5Y6YtCWyw9), answering the question that named the live database and both rows; undo in dashio/payments/0097-undo.sql (payment thread, `feat/store-two-rows-0097`).
