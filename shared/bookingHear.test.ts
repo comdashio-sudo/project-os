@@ -36,7 +36,7 @@ describe("what is not clear is asked", () => {
   it.each([
     ["قص شعر يوم الخميس الساعة 7", "cut 2026-12-31 19:00 date"], // today is Thursday: this one or the next
     ["موعد قص السبت 3 يناير الساعة 5", "cut 2027-01-03 17:00 date"], // the third is a Sunday
-    ["قص شعر بكرة ٤ أو ٥ العصر", "cut 2027-01-01 time"],
+    ["قص شعر بكرة ٤ أو ٥ العصر", "cut 2027-01-01 16:00"],
     ["الاحد او الاثنين العصر بشرة", "skin 2027-01-03 p2 date"],
     ["قص لحية السبت 9", "beard 2027-01-02 number"], // the ninth is a Saturday too
     ["قص لبنتي بكرة الساعة 4", "2027-01-01 16:00 svc"],
@@ -191,4 +191,15 @@ describe("six more trades of my own (31 Dec)", () => {
   it("the massage that lasts as long as they wrote", () => { expect(spa("مساج ٩٠ دقيقة بكره").names).toEqual(["مساج رياضي"]); expect(spa("relaxing massage tonight").names).toEqual(["مساج استرخاء"]); expect(spa("moroccan bath and mani pedi saturday").names).toEqual(["بدكير ومنكير", "حمام مغربي"]); expect(spa("couples massage friday 8pm").ks).toContain("people"); });
   it("what is cleaned tells the cleaning apart, and rooms are not an hour", () => { expect(clean("ابي تنظيف شقة وكنب نفس اليوم").names).toEqual(["تنظيف شقة", "تنظيف كنب"]); const r = clean("شقتي ٣ غرف ابي تنظيف الجمعة الصبح"); expect(r.names).toEqual(["تنظيف شقة"]); expect(r.ks).not.toContain("stray"); expect(clean("deep clean before we move in, thursday").act).toBe("new"); });
   it("two children, and twice a week", () => { expect(tutor("بنتي وولدي يبون انجليزي مع بعض").unsure.find((u: Any) => u.k === "people")?.n).toBe(2); expect(tutor("math twice a week from sunday").ks).toContain("weekly"); });
+});
+
+describe("two times, one lesson for two, the length they want, and who can do it", () => {
+  it("«at 4 or 5» is read as both, the first standing first", () => { const r = hear("haircut tomorrow at 4 or 5 pm"); expect([r.exact, [...r.alts], r.unsure.length]).toEqual([960, [960, 1020], 0]); });
+  it("two children in the same visit are one visit for two", () => {
+    for (const x of ["عندي ولدين ابي لهم قص شعر مع بعض في نفس الموعد بكرة ٥ العصر", "haircut for my twins in one visit tomorrow 5 pm"]) expect(hear(x).unsure.filter((u: Any) => u.k === "people")).toMatchObject([{ n: 2, one: true }]);
+    expect(hear("طفلين قص شعر بكرة ٥ العصر").unsure.filter((u: Any) => u.k === "people")[0].one).toBe(undefined);
+  });
+  it("a length is not a time of day", () => { for (const [x, n] of [["قص شعر بكرة ٥ العصر نص ساعة بس", 30], ["haircut tomorrow 5 pm, 20 min?", 20]] as [string, number][]) { const r = hear(x); expect([r.mins, r.exact, r.unsure.length]).toEqual([n, 1020, 0]); } expect(hear("بعد نص ساعة قص شعر").mins).toBe(undefined); expect(hear("بتأخر ١٠ دقايق").mins).toBe(undefined); });
+  it("«can Noura do it?» is a question that can be answered", () => { const r = hear("بكم الصبغة؟ وهل تقدر نورة؟"); expect([...r.asks]).toEqual(["price", "can"]); expect(r.odd).toBe(undefined); expect([...hear("can I book a haircut with نورة tomorrow at 5 pm").asks]).toEqual([]); });
+  it("two visits are said, and one of two services is asked", () => { expect(hear("ابي موعدين قص شعر بكرة ٥ العصر").unsure).toMatchObject([{ k: "pair" }]); expect(hear("قص لحية او صبغة بكرة ٥ العصر").unsure).toMatchObject([{ k: "svc" }]); });
 });
