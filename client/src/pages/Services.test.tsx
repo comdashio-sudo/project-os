@@ -94,7 +94,7 @@ describe("the services on the store's front (owner, 2026-12-24 «جهّز قسم
     const rows = Array.from(container.querySelectorAll("a[data-service]"));
     expect(rows.map(row => row.getAttribute("href"))).toEqual(SERVICE_GROUPS.flatMap(group => servicesOf(group.id).map(servicePath)));
     const check = container.querySelector('a[data-service="APPS_SCRIPT_TASK"]')?.textContent ?? "";
-    expect(check).toContain("419"); expect(check).toContain("481.85"); expect(check).toContain("يوما عمل");
+    expect(check).toContain("419"); expect(check).toContain("481.85"); expect(check).toContain("يومان من أيام العمل");
     const urgent = container.querySelector('a[data-service="APPS_SCRIPT_TASK"] [data-speed="urgent"]')?.textContent ?? "";
     for (const part of ["مستعجل", "499", "573.85", "يوم عمل واحد"]) expect(urgent).toContain(part);
     for (const id of UNDER_CHECK) { const row = container.querySelector(`a[data-service="${id}"]`)?.textContent ?? ""; expect(row, id).toMatch(/في الفحص الأخير.*اطلب عرض سعر/); expect(row, id).not.toMatch(/ريال|عمل/); } // no price and no days
