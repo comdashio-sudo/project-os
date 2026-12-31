@@ -8,10 +8,10 @@ describe("the owner's mail for a service at one price", () => {
     // one video ad says its launch price, 79, while the store's list says it stands or was not read (shared/launchOffers.ts), and its own 99 once the launch is over
     const over = buildLeadEmail({ name: "أحمد", phone: "966500000101", product: "VIDEO_AD_ONE", message: "", language: "ar", page: "/services/video-ad" }, "o@example.com", new Date(0), [{ sku: "VIDEO_AD_ONE", amountHalalas: 8609, launch: null }] as never);
     expect(over.text).toContain("السعر المعتمد: 99 ريال شامل الضريبة، والمدة يومان من أيام العمل");
-    for (const [product, total, days] of [["VIDEO_AD_ONE", 79, "يومان من أيام العمل"], ["VIDEO_AD_THREE", 249, "3 أيام عمل"], ["COMPANY_PROFILE", 344, "4 أيام عمل"], ["CV_ONE_LANGUAGE", 49, "يومان من أيام العمل"], ["CV_TWO_LANGUAGES", 129, "يومان من أيام العمل"]] as const) {
+    for (const [product, total, days] of [["VIDEO_AD_ONE", 79, "يومان من أيام العمل"], ["VIDEO_AD_THREE", 249, "3 أيام عمل"], ["COMPANY_PROFILE", 344, "4 أيام عمل"], ["CV_ONE_LANGUAGE", 49, "خلال 24 ساعة"], ["CV_TWO_LANGUAGES", 129, "يومان من أيام العمل"]] as const) {
       const mail = buildLeadEmail({ name: "أحمد", phone: "966500000101", product, message: "", language: "ar", page: "/services/video-ad" }, "o@example.com", new Date(0));
       expect(mail.subject, product).toContain(`(${product})`); expect(mail.subject).not.toMatch(/عادي|مستعجل|تنبيه|عرض سعر/);
-      expect(mail.text).toContain(`السعر المعتمد: ${total} ريال شامل الضريبة، والمدة ${days}`);
+      expect(mail.text).toContain(`السعر المعتمد: ${total} ريال شامل الضريبة، ${product === "CV_ONE_LANGUAGE" ? "و" : "والمدة "}${days}`);
       expect(mail.text).not.toMatch(/قبل الضريبة|السرعة:/);
     }
   });
