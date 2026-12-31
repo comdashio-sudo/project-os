@@ -239,7 +239,7 @@ if (document.documentElement.getAttribute('data-own') === 'closed' && typeof Das
   const TOP = { commission: ['pct', 100], payment: ['pct', 100], returns: ['ret', 100], target: ['tgt', 99.999999] };
   const sample = { price: '100', product: '44', orders: '300', commission: '0', payment: '2.2', payFixed: '1', shipping: '20', packaging: '3', ads: '17', returns: '5', retLoss: '10', target: '20' };
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let lang = 'ar', copyText = '', shown = 0, anim = 0, picks = {}, custom = false, touched = false, lastSaved = null, closed = false;
+  let lang = 'ar', copyText = '', shown = 0, anim = 0, picks = {}, custom = false, touched = false, lastSaved = null, closed = false, edited = {};
   const rtl = () => lang !== 'en';
   // Latin digits with 1,234.56 grouping in every language (the store's rule); a left-to-right isolate keeps a minus sign in place inside Arabic or Urdu text
   const iso = (s) => (rtl() && /^[-+]/.test(s) ? '\u2066' + s + '\u2069' : s);
@@ -458,7 +458,7 @@ if (document.documentElement.getAttribute('data-own') === 'closed' && typeof Das
   const KEY = 'pl-saved';
   function snapshot(perOrder) {
     const v = {}; FIELDS.forEach(([id]) => { v[id] = $(id).value; });
-    return { v: 1, fields: v, vatReg: $('vatReg').checked, platform: $('platform').value, custom, picks, perOrder };
+    return { v: 1, fields: v, vatReg: $('vatReg').checked, platform: $('platform').value, custom, picks, perOrder, edited };
   }
   function save(perOrder) { if (!touched || closed) return; try { localStorage.setItem(KEY, JSON.stringify(snapshot(perOrder))); } catch (e) { } }
   function restore() {
@@ -469,7 +469,7 @@ if (document.documentElement.getAttribute('data-own') === 'closed' && typeof Das
     if (PD.list.some((p) => p.id === s.platform)) $('platform').value = s.platform;
     custom = !!s.custom; picks = s.picks && typeof s.picks === 'object' ? s.picks : {};
     lastSaved = typeof s.perOrder === 'number' && isFinite(s.perOrder) ? s.perOrder : null;
-    touched = true;
+    touched = true; edited = s.edited && typeof s.edited === 'object' ? s.edited : {}; if (!s.edited) Object.keys(sample).forEach((k) => { edited[k] = 1; }); // numbers saved before this was kept are the seller's own
   }
   function paintLast() { $('last').hidden = lastSaved === null || closed; if (lastSaved !== null) $('lastTxt').textContent = S[lang].last(money(lastSaved)); }
 
@@ -553,11 +553,11 @@ if (document.documentElement.getAttribute('data-own') === 'closed' && typeof Das
     paintLast(); render();
   }
 
-  $('platform').addEventListener('change', () => { touched = true; applyPlatform(); platNote(); render(); });
+  $('platform').addEventListener('change', () => { touched = true; edited.platform = 1; applyPlatform(); platNote(); render(); });
   $('price').addEventListener('input', () => { const p = plat(); if (p && p.tier && !custom) { const v = readField('price', 'money').value; if (v !== undefined) $('commission').value = r100(PL.presetRate(p, v)); } });
   $('commission').addEventListener('input', () => { const p = plat(); if (p && p.id !== 'own') custom = true; });
   $('f').addEventListener('submit', (e) => e.preventDefault());
-  document.addEventListener('input', (e) => { if (e.target.id === 'lang') return; touched = true; if (e.target.id === 'commission' || e.target.id === 'price') platNote(); render(); });
+  document.addEventListener('input', (e) => { if (e.target.id === 'lang') return; touched = true; edited[e.target.id] = 1; if (e.target.id === 'commission' || e.target.id === 'price') platNote(); render(); });
   document.addEventListener('change', (e) => { if (e.target.id === 'vatReg') { touched = true; render(); } });
   document.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
@@ -566,7 +566,7 @@ if (document.documentElement.getAttribute('data-own') === 'closed' && typeof Das
     if (b.dataset.unpick) { delete picks[b.dataset.unpick]; touched = true; render(); }
   });
   $('lang').addEventListener('change', (e) => setLang(e.target.value, true));
-  $('reset').addEventListener('click', () => { Object.keys(sample).forEach((k) => { $(k).value = sample[k]; }); $('vatReg').checked = false; $('platform').value = 'salla-card'; picks = {}; custom = false; platNote(); $('copied').textContent = ''; render(); });
+  $('reset').addEventListener('click', () => { Object.keys(sample).forEach((k) => { $(k).value = sample[k]; }); $('vatReg').checked = false; $('platform').value = 'salla-card'; picks = {}; custom = false; edited = {}; platNote(); $('copied').textContent = ''; render(); });
   $('forget').addEventListener('click', () => { try { localStorage.removeItem(KEY); } catch (e) { } lastSaved = null; touched = false; paintLast(); $('reset').click(); });
   $('copy').addEventListener('click', () => {
     const done = () => { $('copied').textContent = S[lang].copied; }, fail = () => { $('copied').textContent = S[lang].copyFail; };
@@ -584,6 +584,9 @@ if (document.documentElement.getAttribute('data-own') === 'closed' && typeof Das
   window.ProfitLensPage = { lang: () => lang, closed: () => closed, money, pct: pctN, pname, platforms: () => PD.list, num: (t) => { const r = DKR ? DKR.readTyped(t, {}) : {}; return r.text || r.empty || r.ambiguous || r.pct ? NaN : r.value; },
     // for the product list (list-ui.js): the fee and cost boxes as read; its own price, cost and orders boxes don't count there
     state: () => { const F = readAll(), x = inputs(F), mine = ['price', 'product', 'orders'], off = (id) => mine.indexOf(id) < 0; return { I: x.I, blocked: !DKR || x.bad.some((b) => off(b.id)) || x.asks.some(off) }; },
-    basis: () => { const { I } = inputs(readAll()), p = I.preset; return [[tx('platform'), p && p.id !== 'own' ? pname(p) : S[lang].own]].concat(FIELDS.filter((f) => ['price', 'product', 'orders'].indexOf(f[0]) < 0).map(([id, key, kind]) => [id === 'target' ? S[lang].tgtName : tx(id), kind === 'pct' ? I[key] + '%' : I[key]])); },
+    // the boxes that still hold the example's figures and were never typed in, by their name in lens.js
+    sampled: () => FIELDS.filter(([id]) => (['shipping', 'packaging', 'ads', 'returns', 'retLoss'].indexOf(id) >= 0 || id === 'payment' && !edited.platform && !edited.payFixed && !edited.commission) && !edited[id] && $(id).value === sample[id]).map((f) => f[1]),
+    setReg: (on) => { if ($('vatReg').checked === !!on) return; $('vatReg').checked = !!on; render(); },
+    basis: (over) => { const I = Object.assign({}, inputs(readAll()).I, over || {}), p = I.preset; return [[tx('platform'), p && p.id !== 'own' ? pname(p) : S[lang].own]].concat(FIELDS.filter((f) => ['price', 'product', 'orders'].indexOf(f[0]) < 0).map(([id, key, kind]) => [id === 'target' ? S[lang].tgtName : tx(id), kind === 'pct' ? I[key] + '%' : I[key]])); },
     read: () => { const F = readAll(), o = {}; FIELDS.forEach(([id]) => { o[id] = F[id].err || F[id].ask ? null : F[id].value; }); return o; }, picks: () => Object.assign({}, picks), warnings: () => { const F = readAll(), x = inputs(F); return x.bad.length || x.asks.length || !(x.I.price > 0) ? [] : PL.run(x.I).warnings.map((w) => w.key); }, steps: () => { const F = readAll(), x = inputs(F); return x.bad.length || x.asks.length || !(x.I.price > 0) ? [] : PL.run(x.I).levers.map((l) => ({ key: l.key, to: l.to, gain: l.gain, month: l.gainMonth })); } };
 }

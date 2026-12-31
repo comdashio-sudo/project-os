@@ -8,6 +8,14 @@
 > لا تعني نتيجة بناء أخضر أو ظهور واجهة قبولًا نهائيًا. لا توجد حالة `COMPLETE` أو `GO` في هذا الملف؛ يلزم قبل أي حكم قبول نهائي جولات أدوار يدوية كاملة بحسابات حقيقية، بلا SQL مباشر أو لوحة تحكم قاعدة بيانات.
 
 
+## Profit Lens: notes, cartons, two files, monthly ads (2026-12-31) — `WRITTEN`
+- New `client/public/tools/profit-lens/list-notes.js`: a seller's notes written as messages become a table (prices, costs and counts in figures or words, weeks and days added up, delivery, packaging, fees, monthly ads, returns, a discount code, VAT status). What was read is shown in cells the seller can change, and nothing is worked out before they confirm it; a line not understood is shown.
+- A cost for a carton, a dozen or a batch is divided among what is sold out of it, with the number open to change. A column of yes and no is never an amount.
+- An export of order lines is added up by product; a second table or file (supplier prices) is joined by code or name, and a like name can be parted.
+- New boxes: the month's ads, fixed costs, a discount code and its share of orders; shipping, packaging and a missing cost for each product.
+- The page asks whether the seller is registered for VAT and whether boxes still on the example's figures are theirs. The registration note stands after the profit.
+- Checked: `shared/profitLensNotes.test.ts` (42, a formula of its own), `profitLensList` (104), the page at 360 and 1440 in Arabic, English and Urdu. Sale stays closed; no database change.
+
 ## Profit Lens: more of the ways sellers write a list (2026-12-31) — `WRITTEN`
 
 - Read now: a cost for one piece beside a dozen («1.60 للحبة»), a free gift (its costs are a loss), more returns than sales (the piece is worked out, the month is not), a cost as a share of the price, revenue beside a count, columns by week, rough counts («6-8», «~30»), and a product to a line in words.
