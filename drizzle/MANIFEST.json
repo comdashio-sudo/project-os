@@ -97,6 +97,7 @@
     "0094_store_launch_offers.sql": "8dabc649e7122324a58711cbe3d08bf089178eef205476aaf870fec2b7d5bf97",
     "0095_store_six_more_rows.sql": "cfd63f84eef5df7980eee7f72ab1f3df65cf2c7fc4472d778c75519a3ff9f56c",
     "0096_store_three_ai_rows.sql": "0de8b6aefb5f59a83a705fa42d9f94b0af53d253c6f34047404cef02b0eccf5c",
-    "0097_store_site_and_month_plan.sql": "c386f49a079439eaeb8cf10e42b7a93be5566d71dd2068d59d4045c672f0f9cb"
+    "0097_store_site_and_month_plan.sql": "c386f49a079439eaeb8cf10e42b7a93be5566d71dd2068d59d4045c672f0f9cb",
+    "0098_store_cv_now.sql": "c415d4537320136a5febecfee5a86bf580bbef69dd3f891865811a988f772ac8"
   }
 }
