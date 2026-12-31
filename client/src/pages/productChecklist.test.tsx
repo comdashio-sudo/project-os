@@ -121,7 +121,7 @@ describe("every product page for sale carries the owner's seven items (order V6,
       const where = `${offer.id} (${language})`;
       expect(container.querySelector('[data-section="after-pay"], [data-cta="subscribe"], [data-cta="request-subscription"], #buy'), where).toBeNull();
       expect(container.querySelector('[data-section="price"] h2')?.textContent, where).toBe(opening[language]);
-      for (const line of Array.from(container.querySelectorAll('[data-section="price"] [data-price-line="live"]'))) expect(line.textContent, where).toContain(opening[language]);
+      for (const line of Array.from(container.querySelectorAll('[data-price-line="live"]'))) expect(line.textContent, where).toContain(opening[language]);
       expect(container.textContent?.match(PAY)?.[0], where).toBeUndefined();
       expect(container.querySelector("#lead"), where).toBeTruthy();
       cleanup();

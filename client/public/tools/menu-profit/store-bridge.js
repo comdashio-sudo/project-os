@@ -1,10 +1,9 @@
-/* Menu Profit in the DASHIO store (/tools/menu-profit/). The dish part is open to the owner's own figures. While its
-   sale is held (shared/storeCatalog.ts SALE_HELD) the full version's box (Excel, print, saving, more dishes) says so and leads to the
-   product page's form; on sale the build writes data-sale="open" (scripts/build-vercel.mjs) and the box keeps the kit's own words, which
-   lead to how to buy on that page (#buy). Nothing here is a payment. */
+/* Menu Profit in the DASHIO store (/tools/menu-profit/). The dish part is open to the owner's own figures and not on sale yet
+   (shared/storeCatalog.ts SALE_HELD, coordinator 2026-12-25): the full version's box (Excel, print, saving, more dishes) says so and
+   leads to the product page's form to leave a number. Nothing here is a price or a payment. */
 (function () {
   'use strict';
-  var held = document.documentElement.getAttribute('data-sale') !== 'open';
+  var held = true;
   var W = {
     ar: { lead: 'أنت الآن في التجربة المجانية على أرقامك. حين يُفتح البيع تُفتح لك:', pay: 'البيع لم يُفتح بعد. اترك رقمك في صفحة المنتج ونخبرك حين يُفتح.', go: 'أخبرني حين يُفتح البيع' },
     en: { lead: 'You are in the free trial, on your own figures. When sale opens, the full version unlocks:', pay: 'Sale has not opened yet. Leave your number on the product page and we will tell you when it opens.', go: 'Tell me when sale opens' },
@@ -23,9 +22,9 @@
   // critic 2026-12-25: the price where the buyer is convinced, under the figures, from the store's own price list (storeCommerce.storefront) and never typed
   // here; while sale is held it says so. Nothing shows if the store does not answer.
   var P = {
-    ar: function (a, b) { return 'النسخة الكاملة ' + b + ' شامل الضريبة (' + a + ' قبل الضريبة)، تدفعها مرة واحدة: ملفات Excel، وأطباق بلا حد، وحفظ نسخ المنيو، وطباعة بطاقات الوصفات. ' + (held ? 'البيع لم يُفتح بعد، وتجربتها على أرقامك مجانية الآن.' : 'وتجربتها على أرقامك مجانية.'); },
-    en: function (a, b) { return 'The full version is ' + b + ' with VAT (' + a + ' before VAT), paid once: Excel files, unlimited dishes, saved menu versions and printed recipe cards. ' + (held ? 'Sale has not opened yet; trying it on your own figures is free now.' : 'Trying it on your own figures is free.'); },
-    ur: function (a, b) { return 'مکمل ورژن VAT سمیت ' + b + ' (VAT سے پہلے ' + a + ')، ایک بار ادائیگی: Excel فائلیں، لامحدود ڈشیں، مینو کے محفوظ ورژن اور ترکیب کارڈ پرنٹ۔ ' + (held ? 'فروخت ابھی شروع نہیں ہوئی؛ اپنے اعداد پر آزمانا ابھی مفت ہے۔' : 'اپنے اعداد پر آزمانا مفت ہے۔'); }
+    ar: function (a, b) { return 'النسخة الكاملة ' + b + ' شامل الضريبة (' + a + ' قبل الضريبة)، تدفعها مرة واحدة: ملفات Excel، وأطباق بلا حد، وحفظ نسخ المنيو، وطباعة بطاقات الوصفات. البيع لم يُفتح بعد، وتجربتها على أرقامك مجانية الآن.'; },
+    en: function (a, b) { return 'The full version is ' + b + ' with VAT (' + a + ' before VAT), paid once: Excel files, unlimited dishes, saved menu versions and printed recipe cards. Sale has not opened yet; trying it on your own figures is free now.'; },
+    ur: function (a, b) { return 'مکمل ورژن VAT سمیت ' + b + ' (VAT سے پہلے ' + a + ')، ایک بار ادائیگی: Excel فائلیں، لامحدود ڈشیں، مینو کے محفوظ ورژن اور ترکیب کارڈ پرنٹ۔ فروخت ابھی شروع نہیں ہوئی؛ اپنے اعداد پر آزمانا ابھی مفت ہے۔'; }
   };
   // coordinator, 2026-12-30: under his own figures, the paid work that finishes the job at today's prices from the same list: first the dishes that lose, on his real sales
   // file (its page and sample show profit by item, and it needs the cost of each), then the menu designed with the new prices. The figures above stay whole and free. The

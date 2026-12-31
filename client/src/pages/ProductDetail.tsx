@@ -42,7 +42,6 @@ import { sectionOf } from "@/components/store/storeSections";
 import { familyOf } from "@/components/store/storeNav";
 import { pageSeo } from "@/components/store/pageSeo";
 import { serviceWords } from "@/components/store/serviceWords";
-import { ONCE_BY_TRANSFER, ONCE_WORDS } from "@/components/store/onceSale";
 
 // V4.0 §02, and P0 of 2026-12-22 (the store from the customer's side): one page per offer. The business result first, then the product's name and brand,
 // the one action, the problem, the solution, what comes out, how it is used, a real preview where the product has been tested, the price, and how buying
@@ -86,8 +85,6 @@ export default function ProductDetail() {
   const trying = Boolean(tool && heldTrial(tool.id));
   // one of the newer try-outs, open and free with its files, with no price yet (Tryout.open)
   const free = Boolean(tool && tryoutOpen(tool.id));
-  // on sale, paid once by bank transfer (components/store/onceSale.ts): how to get the full version in three lines, and the same free try beside it
-  const once = Boolean(tool && !closed && !held && !trying && ONCE_BY_TRANSFER.includes(tool.id)), O = ONCE_WORDS[lang];
   const W = HELD_TRIAL_WORDS;
   const offers = useMemo(() => buildOffers(), []);
   // every offer has its page here: a DASHIO package or tool, a TASLEEM product, a done-for-you service, or what is coming
@@ -147,14 +144,14 @@ export default function ProductDetail() {
   const primary = !offer || !pitch ? null : product
     ? <button type="button" className={PRIMARY} data-cta="product-trial" onClick={() => { keep(product.code); toAccount(); }}>{t.start}</button>
     : tool && closed && !inBrowser ? <a className={PRIMARY} href="#lead" data-cta="own-file-lead">{t.leaveNumber}</a>
-    : tool ? (tryHref(tool.id) ? <a href={tryHref(tool.id)!} className={PRIMARY} data-cta="try-tool" onClick={appLink(() => actions.tryTool(tool.id))}>{PAGE_GATE[tool.id] ? XML_TRY_CTA[lang] : inBrowser ? (free ? FREE_TRY_WORDS.button[lang] : held || once ? t.tryOwn : t.tryExample) : pitch.readiness === "live" ? (weekTrial ? t.tryWeek : t.tryNow) : t.seePreview}</a> : <button type="button" className={PRIMARY} data-cta="try-tool" onClick={() => actions.tryTool(tool.id)}>{PAGE_GATE[tool.id] ? XML_TRY_CTA[lang] : inBrowser ? (free ? FREE_TRY_WORDS.button[lang] : held || once ? t.tryOwn : t.tryExample) : pitch.readiness === "live" ? (weekTrial ? t.tryWeek : t.tryNow) : t.seePreview}</button>)
+    : tool ? (tryHref(tool.id) ? <a href={tryHref(tool.id)!} className={PRIMARY} data-cta="try-tool" onClick={appLink(() => actions.tryTool(tool.id))}>{PAGE_GATE[tool.id] ? XML_TRY_CTA[lang] : inBrowser ? (free ? FREE_TRY_WORDS.button[lang] : held ? t.tryOwn : t.tryExample) : pitch.readiness === "live" ? (weekTrial ? t.tryWeek : t.tryNow) : t.seePreview}</a> : <button type="button" className={PRIMARY} data-cta="try-tool" onClick={() => actions.tryTool(tool.id)}>{PAGE_GATE[tool.id] ? XML_TRY_CTA[lang] : inBrowser ? (free ? FREE_TRY_WORDS.button[lang] : held ? t.tryOwn : t.tryExample) : pitch.readiness === "live" ? (weekTrial ? t.tryWeek : t.tryNow) : t.seePreview}</button>)
     : offer.kind !== "soon" ? <OfferActions offer={offer} language={language} actions={actions} primaryClass={PRIMARY} secondaryClass={SECONDARY} bare /> : null;
   const secondary = !offer || !pitch ? null : product
     ? <button type="button" className={SECONDARY} data-cta="custom-service" onClick={toAccount}>{t.service}</button>
     : tool && closed && inBrowser ? <a className={SECONDARY} href="#lead" data-cta="own-file-lead">{t.leaveNumber}</a>
     : tool && trying ? <a className={SECONDARY} href={tool.examplePath ?? "#lead"} data-cta="see-example">{t.tryExample}</a>
     : tool && held ? <a className={SECONDARY} href="#lead" data-cta="sale-held-lead">{t.leaveNumber}</a>
-    : tool && !closed && pitch.readiness !== "preview" ? <a className={SECONDARY} href="#buy" data-cta={once ? "buy-once" : "subscribe"}>{once ? O.buy : t.payNow}</a>
+    : tool && !closed && pitch.readiness !== "preview" ? <a className={SECONDARY} href="#buy" data-cta="subscribe">{t.payNow}</a>
     : service ? <Link href={servicePath(service)} className={SECONDARY} data-cta="service-page">{t.scope}</Link> : null;
   const ctas = primary ? <div className="sl-ctas">{primary}{secondary}</div> : null;
 
@@ -164,12 +161,12 @@ export default function ProductDetail() {
     : tool && closed ? (inBrowser ? [f.example, f.inBrowser, f.closedSoon] : [f.exampleOnly, f.noCard, f.closedSoon])
     : tool && trying ? [W.week[lang], f.noCard, W.device[lang]]
     : tool && PAGE_GATE[tool.id] ? [...XML_FACTS[lang]]
-    : tool ? (weekTrial ? [f.week, f.noCard, tool.id === "ZERO_DATA_ENTRY" ? f.bilingual : f.export] : inBrowser ? (held ? [free ? FREE_TRY_WORDS.fact[lang] : f.ownFigures, f.inBrowser, f.notSold] : once ? [f.ownFigures, f.inBrowser, O.fact] : [f.example, f.inBrowser, f.fullAfter]) : pitch.readiness === "live" ? [f.minutes, f.noCard, f.export] : [f.preview, f.noCard, f.export])
+    : tool ? (weekTrial ? [f.week, f.noCard, tool.id === "ZERO_DATA_ENTRY" ? f.bilingual : f.export] : inBrowser ? (held ? [free ? FREE_TRY_WORDS.fact[lang] : f.ownFigures, f.inBrowser, f.notSold] : [f.example, f.inBrowser, f.fullAfter]) : pitch.readiness === "live" ? [f.minutes, f.noCard, f.export] : [f.preview, f.noCard, f.export])
     : product ? [f.companyTrial, f.onQuote, f.activated]
     : offer.brand === "TASLEEM" ? pitch.preview === "money-screens" ? [f.onTasleem, f.notSold, f.synthetic] : [f.onTasleem, f.tasleemSub]
     : offer.kind === "service" ? [underCheck(offer.id) ? serviceWords(lang).check : f.expert, f.scope, f.approved] : [];
   const faq: { q: string; a: string }[] = !offer || !pitch ? [] : pitch.faq?.length ? pitch.faq.map(item => ({ q: say(item.q, lang), a: say(item.a, lang) }))
-    : (offer.kind === "soon" ? u.faqSoon : closed ? u.faqClosed : inBrowser ? u.faqBrowser.map(([q, a], index) => [q, index === 2 ? u.faqTool[2][1] : a] as [string, string]) : tool ? u.faqTool : product ? u.faqPackage : offer.brand === "TASLEEM" ? u.faqTasleem : u.faqService).map(([q, a], index) => ({ q, a: held && inBrowser && index === 1 ? u.exportHeld : trying && index === 1 ? W.faq.export[lang] : held && index === 2 ? u.payHeld : trying && index === 2 ? W.faq.pay[lang] : once && index === 2 ? O.pay : tool && index === 2 && !closed && !(payMode.isError || payMode.data?.mode === "contact") ? t.payLine : a }));
+    : (offer.kind === "soon" ? u.faqSoon : closed ? u.faqClosed : inBrowser ? u.faqBrowser.map(([q, a], index) => [q, index === 2 ? u.faqTool[2][1] : a] as [string, string]) : tool ? u.faqTool : product ? u.faqPackage : offer.brand === "TASLEEM" ? u.faqTasleem : u.faqService).map(([q, a], index) => ({ q, a: held && inBrowser && index === 1 ? u.exportHeld : trying && index === 1 ? W.faq.export[lang] : held && index === 2 ? u.payHeld : trying && index === 2 ? W.faq.pay[lang] : tool && index === 2 && !closed && !(payMode.isError || payMode.data?.mode === "contact") ? t.payLine : a }));
   const roles = pitch ? STORE_ROLES.filter(role => pitch.roles.includes(role.id)) : [];
   const sectors = pitch ? STORE_SECTORS.filter(sector => pitch.sectors.includes(sector.id)) : [];
   const steps = !pitch ? [] : page ? page.steps[lang] : pitch.how.map(step => say(step, lang));
@@ -252,7 +249,7 @@ export default function ProductDetail() {
               {tool ? (
                 <section className={`sl-panel pd-trial${inBrowser || closed ? " pd-trial-solo" : ""}`} aria-label={t.trialTitle} data-section="trial">
                   {inBrowser || closed || PAGE_GATE[tool.id] ? null : <TrialClock caption={weekTrial ? u.trialClock : u.trialMinutes} {...(weekTrial ? { daysLeft: 7 } : { minutesLeft: 30 })} />}
-                  <div><h2 className="sl-h2 pd-h2">{t.trialTitle}</h2>{closed ? <OwnFileClosed tool={tool.id} example={false} framed={false} /> : <><p className="sl-h2-line">{PAGE_GATE[tool.id] ? XML_FACTS[lang][0] : trying ? W.rules[lang] : free ? FREE_TRY_WORDS.line[lang] : held && inBrowser ? t.trialLineHeld : once ? O.trial : inBrowser ? t.trialLineBrowser : weekTrial ? t.trialLineWeek : t.trialLine}</p>{primary ? <div className="sl-ctas">{primary}</div> : null}</>}</div>
+                  <div><h2 className="sl-h2 pd-h2">{t.trialTitle}</h2>{closed ? <OwnFileClosed tool={tool.id} example={false} framed={false} /> : <><p className="sl-h2-line">{PAGE_GATE[tool.id] ? XML_FACTS[lang][0] : trying ? W.rules[lang] : free ? FREE_TRY_WORDS.line[lang] : held && inBrowser ? t.trialLineHeld : inBrowser ? t.trialLineBrowser : weekTrial ? t.trialLineWeek : t.trialLine}</p>{primary ? <div className="sl-ctas">{primary}</div> : null}</>}</div>
                 </section>
               ) : offer.kind === "service" ? <BeforeOrder action={primary} /> : null}
               {/* the price, and how buying works today, said plainly */}
@@ -272,8 +269,7 @@ export default function ProductDetail() {
               {tool && trying ? <section className="sl-panel" id="lead" data-sale="not-open" aria-label={W.title[lang]}><h2 className="sl-h2 pd-h2">{W.title[lang]}</h2><p className="sl-h2-line">{W.line[lang]}</p><LeadForm product={tool.id} compact heading="h3" saleClosed bare /></section> : null}
               {/* a tool closed to the buyer's own file (OWN_FILE_CLOSED) is not sold: no payment panel, only its example and the contact form above; the server refuses too */}
               {held && tool ? <OwnFileClosed tool={tool.id} held price={<OfferPrice vatFirst offer={offer} rows={rows} language={language} prices={prices.isError ? "failed" : prices.isPending ? "loading" : "ready"} />} /> : null}
-              {once && tool ? panel(O.title, <><ol className="pd-how" data-payment="transfer-once">{O.steps.map((step, index) => <li key={step}><span className="pd-step-n" aria-hidden="true">{index + 1}</span><small>{u.step} {index + 1}</small><span>{step}</span></li>)}</ol><div className="mt-3"><LeadForm product={tool.id} compact heading="h3" says={O.form} /></div><ToolRefundNote /></>, { id: "buy" }) : null}
-              {offer.brand === "DASHIO" && ((offer.kind === "tool" && pitch?.readiness !== "preview" && !closed && !held && !trying && !once)) ? panel(t.payNow, offer.kind === "tool" && (payMode.isError || payMode.data?.mode === "contact") ? <div className="mt-3"><ContactToBuy product={offer.id} /></div> : <><p className="sl-h2-line" data-payment={PAYMENT.online ? "online" : "on_request"}>{t.payLine}</p>{PAYMENT.online ? null : <><div className="mt-3"><LeadForm product={offer.id} heading="h3" /></div><div className="sl-ctas"><button type="button" className={SECONDARY} data-cta="request-subscription" onClick={toAccount}>{t.requestSub}</button></div></>}<ToolRefundNote /></>, { id: "buy" }) : null}
+              {offer.brand === "DASHIO" && ((offer.kind === "tool" && pitch?.readiness !== "preview" && !closed && !held && !trying)) ? panel(t.payNow, offer.kind === "tool" && (payMode.isError || payMode.data?.mode === "contact") ? <div className="mt-3"><ContactToBuy product={offer.id} /></div> : <><p className="sl-h2-line" data-payment={PAYMENT.online ? "online" : "on_request"}>{t.payLine}</p>{PAYMENT.online ? null : <><div className="mt-3"><LeadForm product={offer.id} heading="h3" /></div><div className="sl-ctas"><button type="button" className={SECONDARY} data-cta="request-subscription" onClick={toAccount}>{t.requestSub}</button></div></>}<ToolRefundNote /></>, { id: "buy" }) : null}
               {offer.kind === "service" ? panel(t.howPay, <><p className="sl-h2-line" data-payment="after-agreement">{u.faqService[2][1]}</p><div className="sl-ctas">{primary}</div><ServiceRefundNote /></>, { id: "buy" }) : null}
               {/* the owner's free-access codes (/redeem) open DASHIO tools only, never one closed to buyers' own files */}
               {offer.brand === "DASHIO" && offer.kind === "tool" && pitch?.readiness !== "preview" && !closed && !held ? <p className="sl-fine"><Link href="/redeem" data-cta="have-code" className="inline-flex min-h-11 items-center underline">{t.haveCode}</Link></p> : null}
