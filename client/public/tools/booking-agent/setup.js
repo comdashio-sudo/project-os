@@ -7,7 +7,9 @@
     function btn(text, on, cls, id) { var b = el('button', cls || '', text); b.type = 'button'; if (id) b.id = id; b.addEventListener('click', on); return b; }
     function add(p) { for (var i = 1; i < arguments.length; i++) if (arguments[i]) p.appendChild(arguments[i]); return p; }
     function field(label, input) { var l = el('label', 'f'); l.appendChild(el('span', '', label)); l.appendChild(input); return l; }
-    function quiet() { H.changed('quiet'); drawMissing(); }
+    function quiet() { read(H.place()); H.changed('quiet'); drawMissing(); drawRead(); }
+    /** The owner's conditions, read again whenever a name, a service or an hour they speak of changes. */
+    function read(T) { if (T.rules && T.rules.text) window.BookingRules.apply(T, T.rules.text); }
     function text(value, on, max) { var i = el('input', 'plain'); i.type = 'text'; i.maxLength = max || 60; i.value = value; i.addEventListener('input', function () { on(i.value); quiet(); }); return i; }
     /** A whole number typed in any digits. What cannot be read is marked and kept as missing, never as a guess. */
     function whole(value, on, max, empty) { var i = el('input', 'plain'); i.type = 'text'; i.inputMode = 'numeric'; i.dir = 'ltr'; i.value = value === null || isNaN(value) ? '' : String(value); i.addEventListener('input', function () { var v = DK.latinDigits(i.value).replace(/٫/g, '.').trim(), n = v === '' && empty ? null : /^\d{1,6}(\.\d{1,2})?$/.test(v) && (max > 1440 || v.indexOf('.') < 0) && +v <= max ? +v : NaN; i.dataset.bad = n !== null && isNaN(n) ? '1' : ''; on(n); quiet(); }); return i; }
@@ -42,7 +44,7 @@
       });
       if (T.services.length < M.MAX.services) c.appendChild(btn(L('أضف خدمة', 'Add a service'), function () { M.addService(T, '', NaN); H.changed(); var all = box.querySelectorAll('#sServices .svc input[maxlength]'); if (all.length) all[all.length - 1].focus(); }, 'sm', 'addService')); return c;
     }
-    function line(T, x) { var off = WEEK.filter(function (w) { return x.off.indexOf(w) >= 0; }).map(H.day), all = x.does.length === T.services.length, does = T.services.filter(function (s) { return x.does.indexOf(s.id) >= 0; }).map(function (s) { return M.clean(s.name); }); return [!T.services.length ? '' : all ? L('كل الخدمات', 'every service') : does.length ? does.slice(0, 3).join(L('، ', ', ')) + (does.length > 3 ? L(' و' + (does.length - 3) + ' غيرها', ' and ' + (does.length - 3) + ' more') : '') : L('بلا خدمة', 'no service'), off.length ? L('الإجازة: ', 'off ') + off.join(L(' و', ' and ')) : L('بلا إجازة ثابتة', 'no fixed day off')].filter(Boolean).join(L('، ', ', ')); }
+    function line(T, x) { var off = WEEK.filter(function (w) { return x.off.indexOf(w) >= 0; }).map(H.day), all = x.does.length === T.services.length, does = T.services.filter(function (s) { return x.does.indexOf(s.id) >= 0; }).map(function (s) { return M.clean(s.name); }); return [!T.services.length ? '' : all ? L('كل الخدمات', 'every service') : does.length ? does.slice(0, 3).join(L('، ', ', ')) + (does.length > 3 ? L(' و' + (does.length - 3) + ' غيرها', ' and ' + (does.length - 3) + ' more') : '') : L('بلا خدمة', 'no service'), x.whom ? L('يستقبل ', 'takes ') + x.whom.map(function (g) { return { m: L('الرجال', 'men'), w: L('النساء', 'women'), k: L('الأطفال', 'children') }[g]; }).join(L(' و', ' and ')) + L(' فقط', ' only') : '', off.length ? L('الإجازة: ', 'off ') + off.join(L(' و', ' and ')) : L('بلا إجازة ثابتة', 'no fixed day off')].filter(Boolean).join(L('، ', ', ')); }
     function sums() { var T = H.place(); T.staff.forEach(function (x) { box.querySelectorAll('[data-sum="' + x.id + '"]').forEach(function (e) { e.textContent = line(T, x); }); box.querySelectorAll('[data-who="' + x.id + '"]').forEach(function (e) { e.textContent = M.clean(x.name) || L('بلا اسم', 'No name'); }); }); }
     function staff(T) {
       var c = card(L('3. من يقدم الخدمات', '3. Who does the work') + (T.staff.length ? ' (' + T.staff.length + ')' : ''), L('اسم في كل سطر، ثم افتح كل اسم لتكتب خدماته وإجازته واستراحته. إن كنت تعمل وحدك فاكتب اسمك فقط.', 'One name on each line, then open each to set services, days off and breaks. If you work alone, write only your name.'), 'sStaff');
@@ -61,6 +63,17 @@
         f.appendChild(remove(x.id, function () { M.drop(T, 'staff', x.id); }, coming ? L('له ' + H.visits(coming) + ' قادمة ستحتاج مكاناً آخر.', 'Has ' + H.visits(coming) + ' ahead that will need another place.') : '')); c.appendChild(d);
       }); return c;
     }
+    var SHOW = [['آخر حجز قبل الإغلاق بنصف ساعة', 'The last booking is half an hour before closing'], ['الحجز قبل الموعد بساعتين على الأقل', 'Booking at least 2 hours in advance'], ['لا نقبل حجز لنفس اليوم', 'No same-day bookings']];
+    function rules(T) {
+      var c = card(L('4. شروطك، بكلامك', '4. Your conditions, in your words'), L('شرط في كل سطر، ونطبقه على كل حجز: من يستقبل الرجال أو النساء أو الأطفال، آخر حجز، الزيارة الأولى، الحصص بوقت ثابت ومقاعدها، الزيارات في بيت العميل وأحياؤها ووقت الطريق. إن لم يكن لك شروط فاترك هذا فارغاً.', 'One on each line, and it is kept on every booking: who takes men, women or children, the last booking, a first visit, classes at a fixed time and their places, visits at the customer’s home, the districts and the travel time. Leave this empty if you have none.'), 'sRules');
+      var a = el('textarea', 'plain'); a.id = 'rules'; a.rows = 5; a.maxLength = 4000; a.value = T.rules ? T.rules.text : ''; a.placeholder = L('أحمد للرجال وسارة للنساء والأطفال مع أي واحد\nيوغا الأحد والثلاثاء الساعة 6 مساءً مع سارة، 12 مقعد\nنخدم أحياء الملقا والنرجس والياسمين', 'Ahmad takes men, Sara takes women\nYoga on Sunday and Tuesday at 6 pm with Sara, 12 places\nWe serve Al Malqa, Al Narjis and Al Yasmin'); a.setAttribute('aria-label', L('شروطك', 'Your conditions')); a.addEventListener('input', function () { window.BookingRules.apply(T, a.value); H.changed('quiet'); drawMissing(); drawRead(); sums(); }); c.appendChild(a);
+      var row = el('div', 'row'); SHOW.forEach(function (x, i) { row.appendChild(btn('+ ' + L(x[0], x[1]), function () { a.value = (a.value.trim() ? a.value.trim() + '\n' : '') + L(x[0], x[1]); window.BookingRules.apply(T, a.value); H.changed(); }, 'sm quiet', 'rule' + i)); }); c.appendChild(row); var o = el('div'); o.id = 'rulesRead'; o.setAttribute('role', 'status'); c.appendChild(o); return c;
+    }
+    /** What was understood of each line, said again, so that the owner sees it before it decides a booking. */
+    function drawRead() {
+      var o = document.getElementById('rulesRead'), R = H.place().rules; if (!o) return; o.replaceChildren(); if (!R || !R.list.length) return; var ul = el('ul', 'read1');
+      R.list.forEach(function (x) { var li = el('li'); li.dataset.rule = x.ok ? 'on' : x.info ? 'info' : 'note'; li.appendChild(el('b', '', x.ok ? L('نطبقه: ', 'Kept: ') + L(x.say[0], x.say[1]) : x.info ? L('لا يخص وقت الحجز، فلا يغيّر المواعيد: ', 'Not about the time of a booking, so it changes nothing here: ') + x.text : L('لم نفهمه كاملاً، فنذكّرك به قبل كل حجز: ', 'Not fully understood, so you are reminded of it before each booking: ') + x.text)); if (x.ok) li.appendChild(el('small', '', x.text)); ul.appendChild(li); }); o.appendChild(ul); if (R.notes.length) o.appendChild(el('p', 'sub', L('جرّب أن تكتب كل شرط في سطر وحده، بأسماء خدماتك وفريقك كما كتبتها أعلاه.', 'Try each condition on a line of its own, with your services and team named as you wrote them above.')));
+    }
     function say(p) {
       var q = p.name ? '«' + M.clean(p.name) + '»' : '', day = p.day === undefined ? '' : H.day(p.day); return {
         hoursTime: L('أوقات ' + day + ' ينقصها وقت.', day + ' is missing a time.'), hoursOver: L('فترتا ' + day + ' متداخلتان.', day + '’s two periods overlap.'), hoursNext: L(day + ' يغلق بعد أن يفتح اليوم التالي.', day + ' closes after the next day has opened.'), noHours: L('افتح يوماً واحداً على الأقل.', 'Open on at least one day.'),
@@ -75,7 +88,7 @@
       list(L('بقي قبل أول موعد:', 'Left before the first booking:'), hard); list(L('انتبه:', 'Worth knowing:'), all.filter(function (p) { return p.soft; })); if (!all.length) m.appendChild(el('p', 'sub', L('كل شيء جاهز. تستطيع العودة وتعديل أي شيء متى شئت، والمواعيد المحجوزة تبقى بمدتها وسعرها.', 'Everything is ready. You can change anything later; visits already booked keep their length and price.')));
       document.getElementById('goDesk').disabled = hard.length > 0;
     }
-    function draw() { var T = H.place(), c = el('section', 'card go'), m = el('div'); box.replaceChildren(hours(T), services(T), staff(T)); m.id = 'missing'; c.appendChild(m); c.appendChild(btn(L('إلى دفتر المواعيد', 'To the booking desk'), H.desk, 'primary', 'goDesk')); box.appendChild(c); drawMissing(); }
+    function draw() { var T = H.place(), c = el('section', 'card go'), m = el('div'); read(T); box.replaceChildren(hours(T), services(T), staff(T), rules(T)); m.id = 'missing'; c.appendChild(m); c.appendChild(btn(L('إلى دفتر المواعيد', 'To the booking desk'), H.desk, 'primary', 'goDesk')); box.appendChild(c); drawMissing(); drawRead(); }
     return { draw: draw };
   };
 })();

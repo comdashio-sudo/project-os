@@ -29,6 +29,7 @@
 .lane{border-radius:12px;background:repeating-linear-gradient(to bottom,rgba(159,178,204,.16) 0 1px,transparent 1px var(--hr)),rgba(11,26,46,.45);border:1px solid var(--line);overflow:hidden}
 .lane[data-off]{opacity:.5;background:repeating-linear-gradient(45deg,rgba(159,178,204,.12) 0 6px,transparent 6px 12px)}
 .bk{position:absolute;inset-inline:3px;border-radius:8px;padding:3px 7px;min-height:0;display:block;text-align:start;font-size:12.5px;line-height:1.35;overflow:hidden;color:#0B1A2E;border:0;font-weight:600}
+.conds{margin-top:14px;display:grid;gap:14px}.read1{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}.read1 li{border:1px solid var(--line);border-inline-start:3px solid var(--fam);border-radius:8px;padding:8px 12px}.read1 li[data-rule=note]{border-inline-start-color:var(--bad)}.read1 li[data-rule=info]{border-inline-start-color:var(--line)}.read1 b{font-weight:600;font-size:15px}.read1 small{display:block;color:var(--mut);margin-top:2px}
 .bk small{display:block;font-weight:400;font-size:12px}
 .bk[data-fresh]{outline:2px solid #fff;outline-offset:-2px;animation:pop .45s ease}
 @keyframes pop{from{opacity:0}}
@@ -106,6 +107,7 @@ input[data-bad="1"]{border-color:var(--bad)}.sure{border-color:var(--bad);color:
 <script src="engine.js"></script>
 <script src="diary.js"></script>
 <script src="hear.js"></script>
+<script src="rules.js"></script>
 <script src="setup.js"></script>
 <script src="own.js"></script>
 <script src="app.js"></script>

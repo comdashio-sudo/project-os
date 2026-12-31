@@ -7,6 +7,13 @@
 
 > لا تعني نتيجة بناء أخضر أو ظهور واجهة قبولًا نهائيًا. لا توجد حالة `COMPLETE` أو `GO` في هذا الملف؛ يلزم قبل أي حكم قبول نهائي جولات أدوار يدوية كاملة بحسابات حقيقية، بلا SQL مباشر أو لوحة تحكم قاعدة بيانات.
 
+## Booking Agent: the owner's own conditions (2026-12-31) — `WRITTEN`
+
+- A fourth card in the set-up takes the owner's conditions in their words, one to a line (`rules.js`): who takes men, women or children, a women's day, the last visit before closing, notice, how far ahead, a first visit, classes at a fixed time with their places, visits at the customer's home with districts and travel time, a price for each piece, and hours of a person or a service. Each line is said back as it was understood. A line not wholly understood changes nothing and is shown before every booking.
+- The conditions are held in `engine.js` and `diary.js`, so an offer, a booking, a move, the waiting list and a sooner place all keep them. What the customer must say first (whom it is for, first visit, district, how many) is asked before any time shows, and the ready reply asks it too.
+- «3 split ACs» is three units of the service, with their time and price together. Two services that fit the same words are put as a choice. A visit to be moved is found by a close name, or by the day and service written, and the owner presses it.
+- Checked: `shared/bookingRules.test.ts` (7, with 2,000 random bookings judged by a second reading), `bookingHear` (128), `bookingDiary` (30), and five earlier weeks on the page: the same but for one visit that is now found. Sale stays closed.
+
 ## Booking Agent: fuller answers (2026-12-31) — `WRITTEN`
 
 - «At 4 or 5»: the first free one is offered and the other is said to be free too. «Can Mr. Adam teach it?» is answered from who does what. A length that is not the service's («half an hour only») is said back with the real one. Two children in one lesson are one visit for two: the page asks the owner its price, and the reply says it will be confirmed until they answer. «Maths or physics» is put to the customer. Two visits asked for at once are said.
