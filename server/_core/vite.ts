@@ -4,6 +4,7 @@ import { type Server } from "http";
 import { nanoid } from "nanoid";
 import path from "path";
 import { createServer as createViteServer } from "vite";
+import { REMOVED_PATHS } from "../../shared/storeCatalog";
 import viteConfig from "../../vite.config";
 import { cacheControlFor, NO_CACHE } from "./cacheRules";
 import { logError } from "./logger";
@@ -57,6 +58,10 @@ export function serveStatic(app: Express) {
   if (!fs.existsSync(distPath)) {
     logError("static.build_directory_missing", undefined, { distPath });
   }
+
+  // a tool taken off the store: its old addresses lead to the products (shared/storeCatalog.ts STORE_REMOVED), as on Vercel (scripts/build-vercel.mjs)
+  const removed = REMOVED_PATHS.map(source => new RegExp(source));
+  app.use((req, res, next) => { if (removed.some(address => address.test(req.path))) { res.setHeader("Cache-Control", NO_CACHE); res.redirect(307, "/products"); } else next(); });
 
   // the same cache table as the Vercel CDN routes (server/_core/cacheRules.ts)
   app.use(express.static(distPath, { setHeaders: (res, filePath) => { const control = cacheControlFor(`/${path.relative(distPath, filePath).split(path.sep).join("/")}`); if (control) res.setHeader("Cache-Control", control); } }));

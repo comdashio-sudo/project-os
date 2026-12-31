@@ -21,12 +21,12 @@ export function ServiceWays({ service }: { service: string }) {
   });
   const way = SERVICE_WAYS[service];
   if (!way) return null;
-  const tool = wayTool(way.tool), auto = serviceById(AUTO_SERVICE)!;
+  const tool = way.tool ? wayTool(way.tool) : null, auto = serviceById(AUTO_SERVICE)!;
   return (
     <div className="sv-ways" data-ways={service}>
       <h4>{t.title}</h4>
       <ul>
-        <li data-way="self"><b>{t.self}</b><span>{tool.own ? t.own : tool.xml ? t.xml : t.example}</span><Link href={tool.path} data-cta="way-tool">{tool.name[language]}</Link></li>
+        {tool ? <li data-way="self"><b>{t.self}</b><span>{tool.own ? t.own : tool.xml ? t.xml : t.example}</span><Link href={tool.path} data-cta="way-tool">{tool.name[language]}</Link></li> : null}
         <li data-way="us"><b>{t.us}</b><span>{underCheck(service) ? t.usQuote : t.usLine}</span></li>
         {way.auto ? <li data-way="auto"><b>{t.auto}</b><span>{way.auto[language]}</span><Link href={servicePath(auto)} data-cta="way-auto">{auto.name[language]}</Link></li> : null}
       </ul>

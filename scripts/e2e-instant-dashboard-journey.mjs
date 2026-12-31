@@ -8,13 +8,16 @@
 //
 // Every total is compared twice: with the figure written here, and with a plain sum over the rows of the file, made here and not by the tool's engine.
 //
+// While the tool is off the store (shared/storeCatalog.ts STORE_REMOVED; owner, 2026-12-31) the journey is the other one: it is on no page, and every address
+// it had leads to the products. Taking its id out of that list brings the walk above back.
+//
 //   . env as scripts/e2e-zde-journey.mjs   pnpm build   node --import tsx scripts/e2e-instant-dashboard-journey.mjs   OUT_DIR=./instant-dashboard-journey-out
 //   INSTANT_DASHBOARD_JOURNEY_URL=http://…  walks the tool's page alone on a server that is already up (client/public is enough), with no database
 import { spawn } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
-import { ownFileOpen, saleOpen } from "../shared/storeCatalog.ts";
+import { ownFileOpen, saleOpen, storeRemoved } from "../shared/storeCatalog.ts";
 
 const ALONE = process.env.INSTANT_DASHBOARD_JOURNEY_URL;
 const PORT = Number(process.env.INSTANT_DASHBOARD_JOURNEY_PORT ?? 3334);
@@ -130,7 +133,32 @@ const walk = async size => {
   await context.close();
 };
 
-for (const size of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) await walk(size);
+/** Off the store: no page names it, and its old addresses open the products. */
+const gone = async size => {
+  const v = `${size.width}`;
+  const context = await browser.newContext({ viewport: size, isMobile: size.width < 600, hasTouch: size.width < 600, locale: "ar-SA", timezoneId: "Asia/Riyadh" });
+  const page = await context.newPage(); page.setDefaultTimeout(15_000);
+  const errors = []; page.on("pageerror", error => errors.push(String(error.message).slice(0, 160)));
+  try {
+    for (const address of ["/products/instant-dashboard", "/products/instant-dashboard?lang=en", "/try/instant-dashboard", "/tools/instant-dashboard/", "/tools/instant-dashboard/index.html?lang=ar", "/tools/instant-dashboard/engine.js"]) {
+      await page.goto(`${BASE_URL}${address}`);
+      check(`${v}: ${address} leads to the products`, new URL(page.url()).pathname === "/products", page.url());
+    }
+    for (const address of ["/", "/products", "/services", "/services/dashboards", "/services/sales-dashboard", "/products/profit-lens", "/products/report-factory"]) {
+      await page.goto(`${BASE_URL}${address}`);
+      check(`${v}: ${address} opens`, await waitFor(() => page.locator("h1").first().isVisible()));
+      await page.waitForLoadState("networkidle").catch(() => {});
+      const left = await page.evaluate(() => [...document.querySelectorAll('[href*="instant-dashboard"]')].map(link => link.getAttribute("href")).concat(/الداشبورد الفوري|Instant Dashboard/.test(document.body.innerText) ? ["its name"] : []));
+      check(`${v}: ${address} neither names it nor links to it`, left.length === 0, left);
+    }
+    await page.screenshot({ path: path.join(OUT_DIR, `gone-${v}.png`) });
+    check(`${v}: no script error on the way`, errors.length === 0, errors);
+  } catch (error) { check(`${v}: the journey reached its end`, false, String(error.message).slice(0, 300)); }
+  await context.close();
+};
+
+// the tool's page alone (ALONE) is walked whether or not the store shows it
+for (const size of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) await (storeRemoved("INSTANT_DASHBOARD") && !ALONE ? gone : walk)(size);
 await browser.close();
 const failed = checks.filter(item => !item.ok).length;
 console.log(`${checks.length - failed} of ${checks.length} checks passed`);

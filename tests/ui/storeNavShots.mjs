@@ -13,7 +13,7 @@ const { chromium } = require("playwright");
 const BASE_URL = process.env.BASE_URL ?? "http://127.0.0.1:3200";
 const OUT = path.join(process.env.OUT_DIR ?? "./ui-audit-out", "store-nav");
 mkdirSync(OUT, { recursive: true });
-const FAMILIES = [["engineering", "tsl-valuations"], ["business", "profit-lens"], ["automation", "instant-dashboard"]];
+const FAMILIES = [["engineering", "tsl-valuations"], ["business", "profit-lens"], ["automation", "zero-data-entry"]];
 const VIEWPORTS = [{ width: 390, height: 844 }, { width: 1440, height: 900 }];
 const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM || undefined });
 const report = [];
@@ -99,7 +99,7 @@ for (const vp of VIEWPORTS) {
   }
   // every working scene (the contact sheet): the page's first screen as the buyer meets it, then the whole scene, still (reduced motion)
   await page.emulateMedia({ reducedMotion: "reduce" });
-  for (const slug of ["zero-data-entry", "collections", "shop-stock", "quote-builder", "cashflow-simulator", "instant-dashboard", "menu-profit"]) {
+  for (const slug of ["zero-data-entry", "collections", "shop-stock", "quote-builder", "cashflow-simulator", "menu-profit"]) {
     await page.goto(`${BASE_URL}/products/${slug}`, { waitUntil: "domcontentloaded" }); await settle();
     // Zero Data Entry's page shows the e-invoice checker's try-out month (#1014), whose scene is named for it
     const one = page.locator(`[data-scene="${slug === "zero-data-entry" ? "zero-data-entry-xml" : slug}"]`);

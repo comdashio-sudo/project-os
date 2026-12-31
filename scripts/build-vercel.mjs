@@ -15,6 +15,7 @@ import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, write
 import { join } from "node:path";
 import { DRAWN_PAGES, FREE_CV, STORE_PAGES, freeCvHtml, manifestKey, withAssets, fetchStoreSeed, installDrawingGlobals, languagePageFile, offerPageFile, offerSlugs, pageAssets, inLanguage, languageFonts, robotsTxt, seoHead, sitemapXml, storePageHtml, withSeoHead } from "./lib/storePages.mjs";
 import { DEFAULT_OG_IMAGE, OG_IMAGE_SIZE, PAGE_CHANGED, SEO_LANGUAGES, SITE_NAME, SITE_ORIGIN, STORE_PAGE_SEO, pageUrl } from "../shared/storeSeo.ts";
+import { REMOVED_PATHS, STORE_REMOVED, toolSlug } from "../shared/storeCatalog.ts";
 import { pathToFileURL } from "node:url";
 import superjson from "superjson";
 import { payPageSecurityHeaders, responseSecurityHeaders } from "../server/_core/securityHeaders.ts";
@@ -53,6 +54,8 @@ const ssr = spawnSync("pnpm", ["exec", "vite", "build", "--ssr", "src/ssr/storeE
 if (ssr.status !== 0) process.exit(ssr.status ?? 1);
 installDrawingGlobals();
 const { renderStorePage, allOfferPaths, ownFileOpenSlug, saleOpenSlug, storeSeoPages, servicePageMoves, sceneFileFor, FLAT_OPEN } = await import(pathToFileURL(join(root, "dist", "ssr", "storeEntry.js")).href);
+// a tool taken off the store ships no page and no file; its old addresses lead to the products (routes below)
+for (const slug of STORE_REMOVED.map(toolSlug)) { rmSync(join(output, "static", "tools", slug), { recursive: true, force: true }); rmSync(join(output, "static", "store", "og", `${slug}.png`), { force: true }); }
 // which browser-only tools take the buyer's own file: every page is committed closed, and only a tool out of the one setting (shared/storeCatalog.ts
 // OWN_FILE_CLOSED) is opened here, so a page the build does not reach stays closed
 for (const slug of readdirSync(join(output, "static", "tools")).filter(name => name !== "kit")) {
@@ -173,6 +176,8 @@ writeFileSync(join(output, "config.json"), JSON.stringify({
     { src: "/healthz", dest: "/api" },
     // a done-for-you service has one address: its place on the services pages (owner, 2026-12-24)
     ...servicePageMoves().map(move => ({ src: `^${move.from}/?$`, status: 308, headers: { Location: move.to } })),
+    // a tool taken off the store (shared/storeCatalog.ts STORE_REMOVED): 307, so no browser keeps the move if the tool comes back
+    ...REMOVED_PATHS.map(src => ({ src, status: 307, headers: { Location: "/products", "Cache-Control": NO_CACHE } })),
     // the free CV page and the short address a video can say aloud (owner, 2026-12-27)
     { src: `^${FREE_CV.short}/?$`, status: 307, headers: { Location: FREE_CV.path } },
     { src: `^${FREE_CV.path}/?$`, dest: `/${FREE_CV.file}`, headers: { "Cache-Control": NO_CACHE } },

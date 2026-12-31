@@ -10,6 +10,11 @@
 ## Store: the Instagram link reads @dashio.sa (2026-12-31; release thread) — `WRITTEN`
 
 - The connected Instagram account (vidIQ, same account id) is now named dashio.sa; every store page linked the old @dashio0o. One constant (`client/src/components/store/contact.ts`) and its test now say @dashio.sa and https://www.instagram.com/dashio.sa. No other place in the code named the old handle.
+## Instant Dashboard off the store (2026-12-31; thirty-products thread) — `WRITTEN`
+
+- The owner's word of 2026-12-31. One setting, `STORE_REMOVED` in `shared/storeCatalog.ts`: the tool is in no list, section, search, sitemap or service card, takes no file, and the build ships none of its files. Its old addresses (`/products/`, `/try/`, `/tools/instant-dashboard…`) lead to `/products` with a 307, on Vercel (`scripts/build-vercel.mjs`), Express (`server/_core/vite.ts`) and in the app.
+- Kept as they were: its code and tests in the repo, its price row, its place in the trial layer. No database change. To bring it back: take its id out of `STORE_REMOVED` and put it back in `STORE_LISTED`.
+- The dashboards we make for the buyer (services) stay on sale; two of their cards lose the «do it yourself» line. The CI journey now checks that the tool is gone.
 
 ## Store: three wording fixes the owner approved (2026-12-31; release thread) — `WRITTEN`
 

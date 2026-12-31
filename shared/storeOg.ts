@@ -12,7 +12,7 @@ const GATES = new Set(Object.values(PAGE_GATE).map(page => page.gate));
 
 export function ogJobs(): OgJob[] {
   return [
-    { file: "store.png", title: "متجر DASHIO", line: "أدوات عربية للأعمال: بياناتك إلى Excel، وربحك الحقيقي، وداشبورد من ملفك" },
+    { file: "store.png", title: "متجر DASHIO", line: "أدوات عربية للأعمال: بياناتك إلى Excel، وربحك الحقيقي، ومقارنة عروض مورديك" },
     // a gate's own words are drawn on the picture of the product whose page opens it, under that product's name
     ...Object.keys(STORE_SEO).filter(id => !GATES.has(id)).map(id => ({ file: `${slug(id)}.png`, title: head((STORE_SEO[pageGate(id)] ?? STORE_SEO[id]).title.ar), line: "" })),
   ];
