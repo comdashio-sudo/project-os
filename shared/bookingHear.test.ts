@@ -70,6 +70,19 @@ describe("messages that do not ask for a new visit", () => {
   it("a question about price, hours or the place is marked as one", () => { expect([...hear("بكم الصبغة؟ وتفتحون الجمعة؟ ووين موقعكم").asks]).toEqual(["price", "open", "where"]); expect([...hear("How much is a facial?").asks]).toEqual(["price"]); });
 });
 
+describe("the customer's own days and hours, and more than one visit", () => {
+  it.each([
+    ["عندي مناسبة السبت ابغى صبغة الجمعة الساعة 4", "color 2027-01-01 16:00"], ["قص اليوم الساعة 5 لاني مسافر بكرة", "cut 2026-12-31 17:00"], ["haircut tomorrow, I finish work at 5", "cut 2027-01-01 17:00-36:00"], ["دوامي يخلص ٥ ابي قص بكرة", "cut 2027-01-01 17:00-36:00"],
+    ["قص شعر الاحد ٦ إلا عشر", "cut 2027-01-03 17:50"], ["مناكير السبت بين المغرب والعشا", "nails 2027-01-02 17:45-19:30"], ["مناكير نفس اليوم الاثنين الساعة 5", "nails 2027-01-04 17:00"],
+    ["كنسلي موعد السبت وحطيني الاحد الساعة ٤", "move 2027-01-03 16:00"],
+  ])("%s", (text, want) => { expect(line(text)).toBe(want); });
+  it("a wedding on Saturday is not the day of the visit until the owner says so", () => { expect(hear("عندي زواج السبت ابي صبغة").unsure).toMatchObject([{ k: "date", of: ["2027-01-01", "2027-01-02"] }]); });
+  it("«the 10th or the 11th» is two days, not a day and an hour", () => { const r = hear("صبغة يوم 10 او 11"); expect(r.part).toBe("any"); expect(r.unsure).toMatchObject([{ k: "date", of: ["2027-01-10", "2027-01-11"] }]); });
+  it("two services on two days: the first is read, the words of the second are given back", () => { const r = hear("قص السبت الساعة ٤ وصبغة الأحد الساعة ٥"); expect(line("قص السبت الساعة ٤ وصبغة الأحد الساعة ٥")).toContain("cut 2027-01-02 16:00"); expect(r.unsure).toMatchObject([{ k: "visits" }]); expect(r.unsure[0].word).toBe("وصبغة الأحد الساعة 5"); });
+  it("a change from one service to another is said, not added up", () => { const r = hear("أبغى أغير الخدمة من قص إلى صبغة"); expect(r.act).toBe("move"); expect(r.unsure).toMatchObject([{ k: "swap" }]); expect(r.svc).toHaveLength(1); });
+  it("«its Lina» is a name, «its Sunday» is not", () => { expect(hear("hi its Lina, haircut Sunday 5pm").name).toBe("Lina"); expect(hear("its Sunday, I'm off at 5").name).toBe(""); });
+});
+
 describe("messages copied out of WhatsApp", () => {
   it("the sender, the number and the day it was sent are read from the copy", () => {
     expect(hear("[31/12/2026, 9:14:33 م] +966 55 123 4567: ابي اصبغ بكره")).toMatchObject({ phone: "+966551234567", date: "2027-01-01" }); expect(hear("[30/12, 9:14 AM] أم خالد: ابي اصبغ بعد بكره الساعه 5")).toMatchObject({ name: "أم خالد", date: "2027-01-01", exact: 1020 });
