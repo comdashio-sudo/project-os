@@ -6,10 +6,10 @@
   var W = 595.28, H = 841.89;
   var MONTHS = [['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'], ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']];
   var LEVEL = [['مبتدئ', 'Basic'], ['متوسط', 'Intermediate'], ['جيد جداً', 'Very good'], ['بطلاقة', 'Fluent'], ['اللغة الأم', 'Native']];
-  // acc: the filled area and the headings; gold: lines and marks; lit: the headings and figures on the filled area; tint: the pale area
+  // acc: the filled area and the headings; gold: lines and marks; dim: the same tone dark enough to read on white; lit: the headings and figures on the filled area; tint: the pale area
   var COLOR = {
-    navy: { acc: '#10233F', gold: '#B8893B', lit: '#E3C27E', tint: '#EEF3F8' }, green: { acc: '#17453A', gold: '#A98A3C', lit: '#E2CC8C', tint: '#EDF4F0' }, wine: { acc: '#651D36', gold: '#B07A4B', lit: '#EBC6A2', tint: '#F8EFF2' },
-    blue: { acc: '#1E4B8F', gold: '#C98A1B', lit: '#FFD37A', tint: '#EDF3FB' }, ink: { acc: '#2A2F38', gold: '#1F8A80', lit: '#7FE0D6', tint: '#F1F2F4' }
+    navy: { acc: '#10233F', gold: '#B8893B', dim: '#80591A', lit: '#E3C27E', tint: '#EEF3F8' }, green: { acc: '#17453A', gold: '#A98A3C', dim: '#6F5B1C', lit: '#E2CC8C', tint: '#EDF4F0' }, wine: { acc: '#651D36', gold: '#B07A4B', dim: '#83502A', lit: '#EBC6A2', tint: '#F8EFF2' },
+    blue: { acc: '#1E4B8F', gold: '#C98A1B', dim: '#855508', lit: '#FFD37A', tint: '#EDF3FB' }, ink: { acc: '#2A2F38', gold: '#1F8A80', dim: '#17665F', lit: '#7FE0D6', tint: '#F1F2F4' }
   };
   var DESIGNS = ['pillar', 'crown', 'calm'], INK = '#1F2937', SOFT = '#5B6676', DARK = '#111827';
   var SCALES = [1.32, 1.25, 1.18, 1.12, 1.06, 1, .95, .9, .85, .8];
@@ -64,14 +64,14 @@
     on(0);
     var heads = o.heads, title = function (id) { return one(heads[id][k]); }, LIGHT = '#FFFFFF', PALE = '#C9D3E0', dark = D === 'pillar', sideInk = dark ? LIGHT : INK, sideSoft = dark ? PALE : SOFT;
     var nameSize = function (max, w) { var s = max; while (s > 15 && o.measure(c.name, s, 700) > w) s -= .5; return s; };
-    var figs = function (col) { if (!c.figs.length) return; col.head(title('figs')); c.figs.forEach(function (f, i) { if (i) col.y += 5 * z; col.para(f.n, 21 * z, 700, dark ? C.lit : C.gold, 0, 0, 1.28); col.para(f.t, 9.3 * z, 400, sideSoft); }); };
+    var figs = function (col) { if (!c.figs.length) return; col.head(title('figs')); c.figs.forEach(function (f, i) { if (i) col.y += 5 * z; col.para(f.n, 21 * z, 700, dark ? C.lit : C.dim, 0, 0, 1.28); col.para(f.t, 9.3 * z, 400, sideSoft); }); };
     var contact = function (col) { if (!c.contact.length) return; col.head(title('contact')); c.contact.forEach(function (s) { var size = 9.6 * z; while (size > 7.4 && s.indexOf(' ') < 0 && o.measure(s, size, 400) > col.w) size -= .2; col.para(s, size, 400, sideInk, 0, 0, 1.75); }); };
     var skills = function (col) { if (!c.skills.length) return; col.head(title('skills')); c.skills.forEach(function (s) { col.dot(s, 9.7 * z, sideInk); }); };
     var tongues = function (col) { if (!c.tongues.length) return; col.head(title('tongues')); c.tongues.forEach(function (s) { col.para(s, 9.7 * z, 400, sideInk); }); };
     var learnt = function (col, id, list) { if (!list.length) return; col.head(title(id)); list.forEach(function (s, i) { if (i) col.y += 3 * z; col.para(s.t, base * 1.02, 600, DARK); if (s.s) col.para(s.s, 9.2 * z, 400, SOFT, 0, 0, 1.45); }); };
     var parts = {
       summary: function (col) { if (!c.summary) return; col.head(title('summary')); col.para(c.summary, base, 400, INK); },
-      work: function (col) { if (!c.jobs.length) return; col.head(title('work'), 20); c.jobs.forEach(function (j, i) { if (i) { col.y += 8 * z + air * .3; col.gaps += .3; } col.need(50 * z); col.para(j.t, base * 1.1, 600, DARK); if (j.at || j.time) { col.para([j.at, j.time].filter(Boolean).join('  ·  '), 9.4 * z, 400, C.gold, 0, 0, 1.5); } col.y += 1.5 * z; j.lines.forEach(function (l) { col.dot(l, base, INK); }); }); },
+      work: function (col) { if (!c.jobs.length) return; col.head(title('work'), 20); c.jobs.forEach(function (j, i) { if (i) { col.y += 8 * z + air * .3; col.gaps += .3; } col.need(50 * z); col.para(j.t, base * 1.1, 600, DARK); if (j.at || j.time) { col.para([j.at, j.time].filter(Boolean).join('  ·  '), 9.4 * z, 400, C.dim, 0, 0, 1.5); } col.y += 1.5 * z; j.lines.forEach(function (l) { col.dot(l, base, INK); }); }); },
       study: function (col) { learnt(col, 'study', c.studies); }, courses: function (col) { learnt(col, 'courses', c.courses); }
     };
     var main, side, order = (o.order || ['summary', 'work', 'study', 'courses']).filter(function (id) { return parts[id]; });
@@ -88,7 +88,7 @@
       pages.forEach(function (p, i) { var top = i ? 44 : from, end = Math.max(main.n === i ? main.y : main.n > i ? H - 34 : 0, side.n === i ? side.y : side.n > i ? H - 34 : 0); if (end > top) rect(p, W - PAD - SIDE - G / 2, top, .6, end - top, '#D5DCE5'); });
     } else {
       side = column(24, SIDE - 48, 40, dark); contact(side); figs(side); skills(side); tongues(side);
-      main = column(SIDE + G, W - SIDE - G - PAD, 40, false); var big = nameSize(27 * z, main.w); main.y += big * .82; text(on(0), c.name, main.x, main.y, big, 700, C.acc); main.y += 5 * z; if (c.role) main.para(c.role, 13 * z, 400, C.gold, 0, 0, 1.5); main.first = false;
+      main = column(SIDE + G, W - SIDE - G - PAD, 40, false); var big = nameSize(27 * z, main.w); main.y += big * .82; text(on(0), c.name, main.x, main.y, big, 700, C.acc); main.y += 5 * z; if (c.role) main.para(c.role, 13 * z, 400, C.dim, 0, 0, 1.5); main.first = false;
       order.forEach(function (id) { parts[id](main); });
     }
     return { pages: pages, scale: z, gaps: Math.max(main.gaps, side.gaps), free: H - 40 - Math.max(main.y, side.y) };
