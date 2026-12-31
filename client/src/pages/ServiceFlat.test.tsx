@@ -226,7 +226,7 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
   it("a website for a shop: 399 then 599, the opening screen before paying for the first five, two whole samples that open, and three fields to order", () => {
     state.at = "/services/shop-website";
     const { container } = render(<ServiceSite />), plain = (text?: string | null) => (text ?? "").replace(/[\u2066-\u2069]/g, "");
-    expect(container.querySelector("h1")?.textContent).toBe("اكتب اسم محلك وشوف موقعك قبل ما تدفع"); expect(container.querySelector(".sv-top-name")?.textContent).toContain("لأول خمسة محلات"); expect(container.querySelector('[data-contact="direct"]')?.textContent).toContain("واكتب «موقعي»");
+    expect(container.querySelector("h1")?.textContent).toBe("اكتب اسم محلك وشوف موقعك قبل ما تدفع"); expect(container.querySelector(".sv-top-name")?.textContent).toContain("لأول خمسة محلات"); expect(container.querySelector('[data-contact="direct"]')?.textContent).toContain("واكتب «موقعي»"); expect(container.querySelector(".sv-top [data-others]")).toBeNull(); expect(container.querySelector("[data-aside] a")?.getAttribute("href")).toBe("/services/booking-app");
     expect(Array.from(container.querySelectorAll(".sv-top [data-flat] b")).map(price => price.textContent?.replace(/\D/g, ""))).toEqual(["399"]);
     expect(plain(container.querySelector(".sv-top .sv-launch")?.textContent)).toMatch(/لأول 10 .*ثم 599/);
     for (const id of ["restaurant", "clinic"]) {
