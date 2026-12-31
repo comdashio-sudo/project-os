@@ -7,6 +7,14 @@
 
 > لا تعني نتيجة بناء أخضر أو ظهور واجهة قبولًا نهائيًا. لا توجد حالة `COMPLETE` أو `GO` في هذا الملف؛ يلزم قبل أي حكم قبول نهائي جولات أدوار يدوية كاملة بحسابات حقيقية، بلا SQL مباشر أو لوحة تحكم قاعدة بيانات.
 
+## Smart Compare: the buyer's own list and whole packs (2026-12-31) — `WRITTEN`
+
+- New box above the quotes, «ما تحتاجه (اختياري)»: one item to a line («30 لتر سائل جلي»). The quotes are matched to it, the quantity is counted in whole packs, and an offer that is on no line of it is asked about or left out in view. Without a list the quantity is the one most quotes were asked for, no longer the largest. The card has a box for another quantity.
+- Read now: «name × 6 = 207» (a count and a line total), labelled cells («Qty: 10 | Rate: 40»), quantity-first lines, «المبلغ المطلوب», delivery added after the tax (said on the page, with what it would be if taxed), free delivery from a sum up (never counted free under that sum).
+- Cleaning, gym, bakery, event and other trades: names in Arabic and English side by side. Nitrile, nylon, latex and vinyl are four materials.
+- The restaurant example opened on a question; it opens on its answer now.
+- Checked: `shared/smartCompareNeeds.test.ts` (35) and the five older files; the page at 360 and 1440. Sale stays closed.
+
 ## Smart Compare: one need is counted once (2026-12-31) — `WRITTEN`
 
 - An item left alone on its card was counted as a need of its own in silence, so an i7 beside an i5, or a printer one supplier names in English, doubled the order. Now it is asked about when another card may be the same thing (a shared main word; the same pattern of size; or, across two scripts, the same amount at a like price), with four answers: the same item, this one, that one, or both. Never joined without the buyer.

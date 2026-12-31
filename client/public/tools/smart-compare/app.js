@@ -27,7 +27,7 @@ const ar = {
   resTitle: 'المقارنة بنداً بنداً', resSub: function (n, s) { return n + ' بنداً · ' + s + ' موردين · الأسعار قبل الضريبة'; },
   tabCompare: 'المقارنة', tabLinks: 'مراجعة الربط', tabNeg: 'التفاوض', onlyFlags: 'أظهر البنود التي فيها ملاحظات فقط',
   colItem: 'البند', colGap: 'فرق الأعلى عن الأرخص', qty: 'الكمية', per: 'لكل', missing: 'لم يسعّره', forQty: 'للكمية',
-  pQty: 'سعّر كمية', qtyDiffT: 'الكميات مختلفة؛ المقارنة محسوبة على أكبر كمية مطلوبة', pBest: 'الأرخص', pCheap: 'منخفض جداً', pHigh: 'أعلى من السوق', pConv: 'وحدة محوّلة', pAssumed: 'وحدة مفترضة', pUnclear: 'وحدة غير واضحة', pConf: 'ربط غير مؤكد', pManual: 'ربط يدوي',
+  pQty: 'سعّر كمية', qtyDiffT: 'سعّر المورد كمية غير التي تحتاجها؛ حسبنا كميتك بسعره', pBest: 'الأرخص', pCheap: 'منخفض جداً', pHigh: 'أعلى من السوق', pConv: 'وحدة محوّلة', pAssumed: 'وحدة مفترضة', pUnclear: 'وحدة غير واضحة', pConf: 'ربط غير مؤكد', pManual: 'ربط يدوي',
   convFrom: function (u) { return 'من ' + u; }, assumedPack: function (f) { return f > 1 ? 'افترضته لكل ' + f : 'افترضته لكل 1/' + Math.round(1 / f); },
   totalRow: 'الإجمالي قبل الضريبة', covered: function (c, n) { return c + ' من ' + n + ' بنود'; },
   mxNote: 'السعر لكل وحدة البند (المكتوبة تحت اسمه) بعد توحيد الضريبة والوحدات. الخلية المضيئة أرخص عرض في السطر.',
@@ -77,7 +77,7 @@ const en = {
   resTitle: 'Line-by-line comparison', resSub: function (n, s) { return n + ' lines · ' + s + ' suppliers · prices before VAT'; },
   tabCompare: 'Compare', tabLinks: 'Review matches', tabNeg: 'Negotiate', onlyFlags: 'Show only lines with notes',
   colItem: 'Item', colGap: 'Dearest vs cheapest', qty: 'Qty', per: 'per', missing: 'Not priced', forQty: 'for the qty',
-  pQty: 'Quoted qty', qtyDiffT: 'Quantities differ; the comparison uses the largest quantity', pBest: 'Cheapest', pCheap: 'Very low', pHigh: 'Above market', pConv: 'Unit converted', pAssumed: 'Unit assumed', pUnclear: 'Unit unclear', pConf: 'Uncertain match', pManual: 'Manual link',
+  pQty: 'Quoted qty', qtyDiffT: 'Quoted for another quantity than you need; your quantity is counted at its price', pBest: 'Cheapest', pCheap: 'Very low', pHigh: 'Above market', pConv: 'Unit converted', pAssumed: 'Unit assumed', pUnclear: 'Unit unclear', pConf: 'Uncertain match', pManual: 'Manual link',
   convFrom: function (u) { return 'from ' + u; }, assumedPack: function (f) { return f > 1 ? 'read as per ' + f : 'read as per 1/' + Math.round(1 / f); },
   totalRow: 'Total before VAT', covered: function (c, n) { return c + ' of ' + n + ' lines'; },
   mxNote: 'Price per unit of the line (shown under its name) after VAT and units are normalised. The lit cell is the cheapest offer on the line.',
@@ -127,7 +127,7 @@ const ur = {
   resTitle: 'آئٹم بہ آئٹم موازنہ', resSub: function (n, s) { return n + ' آئٹمز · ' + s + ' سپلائرز · قیمتیں VAT سے پہلے'; },
   tabCompare: 'موازنہ', tabLinks: 'جوڑ کا جائزہ', tabNeg: 'مول تول', onlyFlags: 'صرف وہ آئٹمز دکھائیں جن پر نوٹس ہیں',
   colItem: 'آئٹم', colGap: 'مہنگے اور سستے کا فرق', qty: 'مقدار', per: 'فی', missing: 'قیمت نہیں دی', forQty: 'پوری مقدار',
-  pQty: 'دی گئی مقدار', qtyDiffT: 'مقداریں مختلف ہیں؛ موازنہ سب سے بڑی مقدار پر کیا گیا ہے', pBest: 'سب سے سستا', pCheap: 'بہت کم', pHigh: 'مارکیٹ سے زیادہ', pConv: 'یونٹ تبدیل', pAssumed: 'یونٹ فرض کیا', pUnclear: 'یونٹ غیر واضح', pConf: 'غیر یقینی جوڑ', pManual: 'دستی جوڑ',
+  pQty: 'دی گئی مقدار', qtyDiffT: 'سپلائر نے دوسری مقدار کی قیمت دی؛ ہم نے آپ کی مقدار اس کی قیمت پر گنی', pBest: 'سب سے سستا', pCheap: 'بہت کم', pHigh: 'مارکیٹ سے زیادہ', pConv: 'یونٹ تبدیل', pAssumed: 'یونٹ فرض کیا', pUnclear: 'یونٹ غیر واضح', pConf: 'غیر یقینی جوڑ', pManual: 'دستی جوڑ',
   convFrom: function (u) { return u + ' سے'; }, assumedPack: function (f) { return f > 1 ? 'فی ' + f + ' مانا گیا' : 'فی 1/' + Math.round(1 / f) + ' مانا گیا'; },
   totalRow: 'کل، VAT سے پہلے', covered: function (c, n) { return n + ' میں سے ' + c + ' آئٹمز'; },
   mxNote: 'قیمت آئٹم کے یونٹ (نام کے نیچے لکھا) کے حساب سے ہے، VAT اور یونٹ ایک جیسے کرنے کے بعد۔ روشن خانہ اس لائن کی سب سے سستی آفر ہے۔',
@@ -186,6 +186,10 @@ Object.assign(ar, {
   mcLead: 'بطاقة لكل بند: ضغطة واحدة تؤكد أنه الصنف نفسه عند كل مورد، وبالتحويل الظاهر بين الوحدات. لا يدخل المقارنة إلا ما أكّدته.',
   pickT: n => (n === 2 ? 'العروض هنا لصنفين مختلفين. أيهما تريد؟' : 'العروض هنا لأصناف مختلفة. أيها تريد؟'), pickAny: n => (n === 2 ? 'كلاهما يناسبني، قارن بينهما' : 'كلها تناسبني، قارن بينها'), pickSameT: 'أسماء مختلفة. هل هي صنف واحد؟', pickSame: 'نعم، قارن بينها', pickElse: 'لا، أريد هذا فقط:', cardsT: (a, s) => 'هل «' + a + '» عند ' + s + ' هو أحد هذه؟', cardsNo: 'لا، صنف آخر أحتاجه', cardsOut: 'لا أحتاجه، لا تحسبه', pickAll: 'أحتاجها كلها؟ اجعل كل صنف سطراً', pickVat: 'الأسعار قبل الضريبة.', altCell: (n, v) => 'بديل لم يُحسب: ' + n + ' بـ ' + v, altPill: 'بديل لم يُحسب',
   mcWait: 'بانتظار تأكيدك', mcOk: 'مؤكد', mcConfirm: 'الصنف نفسه ✓', mcSplit: 'ليس الصنف نفسه؟ افصله', mcLink: 'اربطه ببند عند مورد آخر', mcAlone: 'اتركه وحده ✓', askT: 'فصلته عن غيره. هل تحتاجه أيضاً؟', askSame: 'هو نفسه:', askYes: 'نعم، احسبه مع الطلب', askNo: 'لا، اعرضه بديلاً فقط', twinT: (a, s) => 'هل هو نفسه «' + a + '» عند ' + s + '؟', twinYes: 'نعم، الصنف نفسه', twinElse: 'مختلفان، وأريد واحداً منهما:', altT: (a, s) => 'مواصفته غير «' + a + '» عند ' + s + '. أيهما تريد؟', twinNo: 'لا، أحتاج الاثنين', mcOne: (n, c) => n === 1 ? 'عند مورد واحد فقط' + (c ? ': ' + c : '') : (n === 2 ? 'عند موردَين' : 'عند ' + n + ' موردين') + (c ? ' · الأرخص ' + c : ''), mcUndo: 'تراجع', mcAllOk: 'أكّدتَ كل البطاقات',
+  shipNoVat: (a, b) => 'أضاف العرض التوصيل بعد الضريبة، فحسبنا إجماليه كما كتبه: ' + a + '. والتوصيل تلزمه الضريبة عادةً، فقد يصير ' + b + '. اسأل المورد.', packW: 'عبوة', needT: 'ما تحتاجه (اختياري)', needHelp: 'سطر لكل صنف مع كميته، مثل: 30 لتر سائل جلي. نطابق العروض مع قائمتك ونحسب الكمية بالعبوات الكاملة.', needPh: '30 لتر سائل جلي\n12 لفة مناديل مطبخ\n4 مماسح أرضيات',
+  needRead: n => 'قرأنا من قائمتك ' + n + (n > 2 && n < 11 ? ' أصناف' : ' صنفاً') + ': ', needMiss: x => 'لم نجد في أي عرض: ' + x, needQty: 'تحتاج', needFrom: x => 'من قائمتك: ' + x, needAsk: 'اكتب الكمية التي تحتاجها قبل التأكيد',
+  buyN: (n, over) => 'تشتري ' + n + (over ? '، ويزيد عن حاجتك ' + over : ''), buyLine: (n, pr, t) => n + ' × ' + pr + ' = ' + t, overPill: x => 'يزيد ' + x,
+  outT: (n, s) => '«' + n + '» من ' + s + ' ليس في قائمتك باسمه. هل هو أحد هذه الأصناف؟', outAs: 'هو نفسه', outNo: 'لا أحتاجه', outMine: 'أحتاجه أيضاً، أضفه', outLine: s => 'خارج قائمتك، لا يدخل في الحساب · ' + s,
   mcConv: (u, ref) => '1 ' + (u || 'وحدة') + ' = ', mcConvRef: ref => ref || 'وحدة', mcNeed: 'اكتب كم تساوي الوحدة قبل التأكيد',
   mcCount: (k, n) => 'أكّدت ' + k + ' من ' + n,
   tabLinks2: n => n ? 'طابِق البنود (' + n + ')' : 'طابِق البنود',
@@ -221,6 +225,10 @@ Object.assign(en, {
   mcLead: 'One card per item: one tap confirms it is the same item at every supplier, with the unit conversion shown. Only what you confirm goes into the comparison.',
   pickT: n => (n === 2 ? 'These offers are for two different items. Which one do you want?' : 'These offers are for different items. Which one do you want?'), pickAny: n => (n === 2 ? 'Either suits me, compare them' : 'Any of them suits me, compare them'), pickSameT: 'Different names. Are they one item?', pickSame: 'Yes, compare them', pickElse: 'No, I want only:', cardsT: (a, s) => 'Is “' + a + '” from ' + s + ' one of these?', cardsNo: 'No, another item I need', cardsOut: 'I don’t need it, leave it out', pickAll: 'Need them all? Make each a line', pickVat: 'Prices before VAT.', altCell: (n, v) => 'Alternative, not counted: ' + n + ' at ' + v, altPill: 'Alternative, not counted',
   mcWait: 'Waiting for you', mcOk: 'Confirmed', mcConfirm: 'Same item ✓', mcSplit: 'Not the same item? Split it', mcLink: 'Link it to another supplier’s line', mcAlone: 'Leave it alone ✓', askT: 'You took it off the others. Do you need it too?', askSame: 'It is the same as:', askYes: 'Yes, count it in the order', askNo: 'No, just show it as an alternative', twinT: (a, s) => 'Is it the same as “' + a + '” from ' + s + '?', twinYes: 'Yes, the same item', twinElse: 'They differ, and I want one of them:', altT: (a, s) => 'Its specification differs from “' + a + '” from ' + s + '. Which one do you want?', twinNo: 'No, I need both', mcOne: (n, c) => n === 1 ? 'Only one supplier offers it' + (c ? ': ' + c : '') : n + ' suppliers' + (c ? ' · cheapest ' + c : ''), mcUndo: 'Undo', mcAllOk: 'All cards confirmed',
+  shipNoVat: (a, b) => 'The quote adds delivery after VAT, so we count its total as printed: ' + a + '. Delivery is normally taxed too, so it may come to ' + b + '. Ask the supplier.', packW: 'pack', needT: 'What you need (optional)', needHelp: 'One item per line with its quantity, like: 30 litres dish soap. We match the quotes to your list and count whole packs.', needPh: '30 litres dish soap\n12 rolls kitchen paper\n4 floor mops',
+  needRead: n => 'Read ' + n + (n === 1 ? ' item' : ' items') + ' from your list: ', needMiss: x => 'Not found in any quote: ' + x, needQty: 'You need', needFrom: x => 'From your list: ' + x, needAsk: 'Type the quantity you need before you confirm',
+  buyN: (n, over) => 'You buy ' + n + (over ? ', ' + over + ' more than you need' : ''), buyLine: (n, pr, t) => n + ' × ' + pr + ' = ' + t, overPill: x => x + ' extra',
+  outT: (n, s) => '"' + n + '" from ' + s + ' is not on your list by that name. Is it one of these?', outAs: 'It is this', outNo: 'I don’t need it', outMine: 'I need it too, add it', outLine: s => 'Not on your list, not counted · ' + s,
   mcConv: (u) => '1 ' + (u || 'unit') + ' = ', mcConvRef: ref => ref || 'unit', mcNeed: 'Type what one unit holds before you confirm',
   mcCount: (k, n) => k + ' of ' + n + ' confirmed',
   tabLinks2: n => n ? 'Match lines (' + n + ')' : 'Match lines',
@@ -256,6 +264,10 @@ Object.assign(ur, {
   mcLead: 'ہر آئٹم کا ایک کارڈ: ایک ٹیپ تصدیق کرتا ہے کہ ہر سپلائر کے ہاں یہی آئٹم ہے، دکھائی گئی یونٹ تبدیلی کے ساتھ۔ موازنے میں صرف وہی جاتا ہے جس کی آپ تصدیق کریں۔',
   pickT: n => (n === 2 ? 'یہ آفرز دو مختلف چیزوں کی ہیں۔ آپ کو کون سی چاہیے؟' : 'یہ آفرز مختلف چیزوں کی ہیں۔ آپ کو کون سی چاہیے؟'), pickAny: n => (n === 2 ? 'دونوں مناسب ہیں، موازنہ کریں' : 'سب مناسب ہیں، موازنہ کریں'), pickSameT: 'نام مختلف ہیں۔ کیا یہ ایک ہی چیز ہے؟', pickSame: 'ہاں، موازنہ کریں', pickElse: 'نہیں، مجھے صرف یہ چاہیے:', cardsT: (a, s) => 'کیا ' + s + ' کا «' + a + '» ان میں سے کوئی ہے؟', cardsNo: 'نہیں، یہ الگ چیز ہے جو چاہیے', cardsOut: 'یہ نہیں چاہیے، شمار نہ کریں', pickAll: 'سب چاہییں؟ ہر ایک کو الگ لائن بنائیں', pickVat: 'قیمتیں VAT سے پہلے ہیں۔', altCell: (n, v) => 'متبادل، شامل نہیں: ' + n + '، ' + v, altPill: 'متبادل، شامل نہیں',
   mcWait: 'آپ کی تصدیق باقی', mcOk: 'تصدیق شدہ', mcConfirm: 'یہی آئٹم ✓', mcSplit: 'یہ ایک آئٹم نہیں؟ الگ کریں', mcLink: 'اسے دوسرے سپلائر کی لائن سے جوڑیں', mcAlone: 'اسے الگ رہنے دیں ✓', askT: 'آپ نے اسے باقیوں سے الگ کیا۔ کیا یہ بھی چاہیے؟', askSame: 'یہ وہی ہے:', askYes: 'ہاں، آرڈر میں شمار کریں', askNo: 'نہیں، صرف متبادل دکھائیں', twinT: (a, s) => 'کیا یہ وہی ہے جو ' + s + ' کے پاس «' + a + '» ہے؟', twinYes: 'ہاں، یہی آئٹم', twinElse: 'یہ مختلف ہیں، اور مجھے ان میں سے ایک چاہیے:', altT: (a, s) => 'اس کی تفصیل ' + s + ' کے «' + a + '» سے مختلف ہے۔ آپ کو کون سا چاہیے؟', twinNo: 'نہیں، دونوں چاہییں', mcOne: (n, c) => n === 1 ? 'صرف ایک سپلائر کے پاس' + (c ? ': ' + c : '') : n + ' سپلائرز' + (c ? ' · سب سے سستا ' + c : ''), mcUndo: 'واپس', mcAllOk: 'تمام کارڈز کی تصدیق ہو گئی',
+  shipNoVat: (a, b) => 'کوٹیشن میں ڈیلیوری VAT کے بعد جوڑی گئی ہے، اس لیے ہم نے لکھی ہوئی کل رقم لی: ' + a + '۔ ڈیلیوری پر بھی عموماً VAT لگتا ہے، یوں یہ ' + b + ' ہو سکتی ہے۔ سپلائر سے پوچھیں۔', packW: 'پیک', needT: 'آپ کو کیا چاہیے (اختیاری)', needHelp: 'ہر آئٹم الگ لائن میں، مقدار کے ساتھ، جیسے: 30 لیٹر برتن دھونے کا صابن۔ ہم کوٹیشنز کو آپ کی فہرست سے ملاتے ہیں اور پورے پیک گنتے ہیں۔', needPh: '30 لیٹر dish soap\n12 kitchen paper rolls\n4 floor mops',
+  needRead: n => 'آپ کی فہرست سے ' + n + ' آئٹم پڑھے: ', needMiss: x => 'کسی کوٹیشن میں نہیں ملا: ' + x, needQty: 'آپ کو چاہیے', needFrom: x => 'آپ کی فہرست سے: ' + x, needAsk: 'تصدیق سے پہلے مطلوبہ مقدار لکھیں',
+  buyN: (n, over) => 'آپ ' + n + ' خریدیں گے' + (over ? '، ضرورت سے ' + over + ' زیادہ' : ''), buyLine: (n, pr, t) => n + ' × ' + pr + ' = ' + t, overPill: x => x + ' زیادہ',
+  outT: (n, s) => '"' + n + '" (' + s + ') اس نام سے آپ کی فہرست میں نہیں۔ کیا یہ ان میں سے ہے؟', outAs: 'یہی ہے', outNo: 'مجھے نہیں چاہیے', outMine: 'یہ بھی چاہیے، شامل کریں', outLine: s => 'فہرست سے باہر، حساب میں شامل نہیں · ' + s,
   mcConv: (u) => '1 ' + (u || 'یونٹ') + ' = ', mcConvRef: ref => ref || 'یونٹ', mcNeed: 'تصدیق سے پہلے لکھیں کہ ایک یونٹ میں کتنا ہے',
   mcCount: (k, n) => n + ' میں سے ' + k + ' کی تصدیق',
   tabLinks2: n => n ? 'آئٹمز ملائیں (' + n + ')' : 'آئٹمز ملائیں',
@@ -266,7 +278,7 @@ Object.assign(ur, {
 DK.init(P, { ar: ar, en: en, ur: ur });
 const COLORS = ['#2ED3C6', '#7FB2FF', '#FFC857', '#FF9F7A', '#B8E986', '#9DB3C8', '#5AE0A8', '#4E7BA6'];
 const TRIAL_MAX = 3;
-const st = { preset: 'build', own: false, sups: [], groups: null, edited: false, active: 0, tab: 'compare', negSup: null, overhead: 250, weights: { price: 50, delivery: 20, payment: 15, warranty: 15 }, onlyFlags: false };
+const st = { preset: 'build', own: false, sups: [], groups: null, edited: false, active: 0, tab: 'compare', negSup: null, overhead: 250, weights: { price: 50, delivery: 20, payment: 15, warranty: 15 }, onlyFlags: false, needText: '', needs: [] };
 let res = null;
 const $ = DK.$, esc = DK.esc, T = DK.t;
 const DICT = { ar: ar, en: en, ur: ur };
@@ -279,11 +291,12 @@ const dot = s => '<i class="sdot" style="background:' + COLORS[s % COLORS.length
 
 /* ---------- state ---------- */
 function loadSample(key) {
+  setNeeds('');
   st.preset = key; st.own = false; st.edited = false; st.active = Math.min(st.active, 2);
   st.sups = E.sample(key, L()).map(s => ({ name: s.name, text: s.text, mode: s.mode, items: s.items, meta: s.meta, read: Object.assign({}, s.meta), skipped: s.skipped, fmt: s.mode === 'cells' ? 'cells' : 'text' }));
   st.overhead = E.SAMPLES[key].overhead; st.negSup = null; st.weights = { price: 50, delivery: 20, payment: 15, warranty: 15 }; if ($('#weights')) $('#weights').dataset.lang = '';
   // our sample's own lines that are items (the old reading's items, by name) count as tapped
-  st.sups.forEach(s => { s.pick = {}; s.drop = {}; s.fix = {}; s.numStyle = 'dot'; /* our own samples are written «1,250.00» */ parseSup(s); const names = new Set(E.parseQuote(s.text).items.map(it => it.name)); s.pv.asks.forEach(i => { const it = E.parseLine(s.pv.lines[i].raw); if (it && names.has(it.name)) s.pick[i] = true; }); buildItems(s); });
+  st.sups.forEach(s => { s.pick = {}; s.drop = {}; s.fix = {}; s.numStyle = 'dot'; /* our own samples are written «1,250.00» */ parseSup(s); const names = new Set(E.parseQuote(s.text).items.map(it => it.name)); s.pv.asks.forEach(i => { const it = E.parseLine(s.pv.lines[i].raw); if (it && names.has(it.name)) s.pick[i] = true; }); buildItems(s); if (!s.vatSrc) { s.vatSrc = 'buyer'; s.touched = Object.assign(s.touched || {}, { vatIncluded: true }); } /* the example's own answer */ });
   st.groups = null; realign(); sampleDone(); syncEditor(); draw();
 }
 // the samples are our own fictional quotes: their taps and cards are done in advance, and the page says so
@@ -296,7 +309,7 @@ function sampleDone() {
 function fxOf(s) { const c = s.cur; if (!c || s.fx === 'SAR') return 1; if (+s.fx > 0) return +s.fx; return c.mixed && s.fx !== c.cur ? null : c.rate || null; }
 function inRiyals(s) {
   const f = fxOf(s); if (f === 1) return s; if (!f) return Object.assign({}, s, { items: s.items.map(it => Object.assign({}, it, { price: 0, total: 0 })) });
-  const m = Object.assign({}, s.meta); if (m.disc && m.disc.amt) m.disc = Object.assign({}, m.disc, { amt: m.disc.amt * f }); if (+m.ship > 0) m.ship = m.ship * f; if (m.skip) m.skip = m.skip.map(x => x.amt ? Object.assign({}, x, { amt: x.amt * f }) : x);
+  const m = Object.assign({}, s.meta); if (m.disc && m.disc.amt) m.disc = Object.assign({}, m.disc, { amt: m.disc.amt * f }); if (+m.ship > 0) m.ship = m.ship * f; if (m.shipMin) m.shipMin = m.shipMin * f; if (m.skip) m.skip = m.skip.map(x => x.amt ? Object.assign({}, x, { amt: x.amt * f }) : x);
   return Object.assign({}, s, { meta: m, items: s.items.map(it => Object.assign({}, it, { price: it.price * f, total: it.total * f })) });
 }
 function parseSup(s) {
@@ -317,7 +330,7 @@ function parseSup(s) {
 const HEAD_NAME = /^(?:مؤسسة|مؤسسه|شركة|شركه|مصنع|معرض|معارض|مجموعة|محلات|مستودعات|مستودع|متجر|مكتبة|ورشة|دار|مخازن|تجارة)\s+\S|\b(?:est\.?|establishment|company|co\.?|trading|factory|llc|ltd|group|stores?|supplies)\s*$/i;
 function headName(text) {
   const ls = String(text || '').split(/\r?\n/).map(x => x.replace(/[\t|]+/g, ' ').trim()).filter(Boolean).slice(0, 3);
-  return ls.find(x => x.length <= 60 && !/\d/.test(x) && HEAD_NAME.test(x)) || '';
+  return ls.map(x => x.replace(/\s*\([^()]*\)\s*$/, '')).find(x => x.length <= 60 && !/\d/.test(x) && HEAD_NAME.test(x)) || '';
 }
 // what the quote takes off (a discount) and adds (delivery): counted when it is plain or proven, asked when it carries a condition, and
 // always the buyer's own figure when they typed one
@@ -336,7 +349,7 @@ function readExtras(s) {
     const net = sum - E.discAmount(s.meta.disc, sum), hit = v => (s.pv.amounts || []).some(a => Math.abs(a.n - v) <= 0.06), up = hit(net * (1 + E.VAT)) || hit(sum * (1 + E.VAT)), down = hit(net / (1 + E.VAT)) || hit(sum / (1 + E.VAT));
     if (up !== down) { s.meta.vatIncluded = down; s.vatSrc = down ? 'totalInc' : 'total'; if (s === st.sups[st.active]) $('#mVat').checked = down; }
   }
-  if (!t.ship) { const d = on('ship'); s.meta.ship = !d.length ? null : d.reduce((a, x) => a + x.amt, 0); }
+  s.meta.shipInc = false; s.meta.shipMin = null; if (!t.ship) { const d = on('ship'); s.meta.shipInc = !!(d.length && s.pv.shipInc); s.meta.shipMin = d.length === 1 && d[0].min || null; s.meta.ship = !d.length ? null : d.reduce((a, x) => a + x.amt, 0); }
 }
 // A line whose own figures prove themselves (quantity × price = the total it prints) is read; any other line is never filled in and counted:
 // the buyer gives its quantity and price, by typing or by tapping the figures of the line. No reading of ours is offered for such a line:
@@ -363,28 +376,40 @@ function buildItems(s) {
   });
   readExtras(s);
 }
+// the buyer's own list: the offers are matched to it, and what is on no line of it is asked about or left out, in view
+function setNeeds(t) { st.needText = t; st.needs = E.parseNeeds(t); const n = $('#needs'); if (n && n.value !== t) n.value = t; }
+const listed = () => st.needs.length > 0, outsider = g => listed() && g.nk === undefined && !g.mine;
 const sig = g => { const all = Object.assign({}, g.alt, g.members); return Object.keys(all).map(s => s + ':' + ((st.sups[s] && st.sups[s].items[all[s]]) || {}).src).sort().join('|'); }, altOf = g => { const l = Object.keys(g.alt || {}).map(Number); return l.length ? l : null; };
 function keepOk(old, groups) {
-  const was = {}; (old || []).forEach(g => { if (g.ok && !g.auto) was[g._sig] = { fac: g.fac, alt: g._alt || altOf(g) }; });
-  groups.forEach(g => { g._sig = sig(g); if (Object.prototype.hasOwnProperty.call(was, g._sig)) { const w = was[g._sig]; g.ok = true; if (w.fac) g.fac = w.fac; if (w.alt && !altOf(g)) { g.alt = {}; w.alt.forEach(k => { if (g.members[k] !== undefined) { g.alt[k] = g.members[k]; delete g.members[k]; delete g.conf[k]; } }); } } });
+  const was = {}; (old || []).forEach(g => { if (g.ok && !g.auto || g.q || g.mine || g.nn || g.as) was[g._sig || sig(g)] = { ok: g.ok && !g.auto, fac: g.fac, alt: g._alt || altOf(g), q: g.q, mine: g.mine, nn: g.nn, as: g.as }; });
+  groups.forEach(g => { g._sig = sig(g); if (Object.prototype.hasOwnProperty.call(was, g._sig)) { const w = was[g._sig]; if (w.ok) g.ok = true; if (w.q) g.q = w.q; if (w.mine) g.mine = true; if (w.nn) g.nn = true; if (w.as && g.nk === undefined) { const k = st.needs.findIndex(n => n.name === w.as); if (k >= 0) { g.nk = k; g.as = w.as; } } if (w.fac) g.fac = w.fac; if (w.alt && !altOf(g)) { g.alt = {}; w.alt.forEach(k => { if (g.members[k] !== undefined) { g.alt[k] = g.members[k]; delete g.members[k]; delete g.conf[k]; } }); } } });
   return groups;
 }
-function realign() { const old = st.groups; st.groups = keepOk(old, E.align(st.sups.map(s => ({ items: s.items })))); st.edited = false; }
+function realign() { const old = st.groups; st.groups = keepOk(old, E.align(st.sups.map(s => ({ items: inRiyals(s).items })), undefined, listed() ? st.needs : undefined)); st.edited = false; }
 let resAll = null;
+// needs that no quote was matched to: an offer left off the list may be one of them under another name
+const unmetKs = () => { const seen = {}; (st.groups || []).forEach(g => { if (g.nk !== undefined) seen[g.nk] = true; }); return st.needs.map((n, k) => k).filter(k => !seen[k]); };
+const outFor = l => { const o = l.offers[0]; return o ? resAll.lines.filter(z => !st.groups[z.gi].out && !z.bySup[o.s] && !(z.alts || []).some(a => a.s === o.s)) : []; };
+// a quantity in the unit people say: 40 litres, 500 pieces
+const inBase = (l, q) => { const u = l.dim && DIM_U[L()][l.dim]; return fmtF(Math.round(q * (l.dim ? l.refF : 1) * 1000) / 1000) + ' ' + (u || l.refUnit || T('mcConvRef', '')); };
 const kindBtn = (at, os, lead) => '<button type="button" ' + at + '>' + (lead ? '<small>' + esc(lead) + '</small>' : '') + '<b><bdi>' + esc(os[0].item.name) + '</bdi></b><small>' + os.map(o => esc(st.sups[o.s].name) + ' <span class="nw">' + esc(money(o.priceEx, 2)) + (needsConv(o) && o.item.unit ? ' / ' + esc(o.item.unit) : '') + '</span>').join(' · ') + '</small></button>';
 // taken off one card, it may still belong to another: those are offered beside «yes, count it»
 const askCards = l => { const k = st.groups[l.gi].ask; return E.cardsFor(l, resAll.lines.filter(z => st.groups[z.gi].members[k.s] !== k.i)).filter(x => !x.off).slice(0, 3).map(x => x.line); };
 function twinOf(l) {
-  const g = st.groups[l.gi]; if (g.ok || g.open || g.ask || g.seen || (g.no || []).length > 1 || l.offers.length !== 1) return null;
-  const t = E.twinFor(l, resAll.lines.filter(z => { const h = st.groups[z.gi], has = (list, m) => (list || []).some(k => m[k.s] === k.i); return !has(g.no, h.members) && !has(h.no, g.members) && (z.offers.length > 1 || !h.ask); })); return t && !(t.line.offers.length === 1 && t.line.gi < l.gi && twinOf(t.line)) ? t : null;
+  const g = st.groups[l.gi]; if (g.out || g.ok || g.open || g.ask || g.seen || (g.no || []).length > 1 || l.offers.length !== 1) return null;
+  const t = E.twinFor(l, resAll.lines.filter(z => { const h = st.groups[z.gi]; if (h.out) return false; const has = (list, m) => (list || []).some(k => m[k.s] === k.i); return !has(g.no, h.members) && !has(h.no, g.members) && (z.offers.length > 1 || !h.ask); })); return t && !(t.line.offers.length === 1 && t.line.gi < l.gi && twinOf(t.line)) ? t : null;
 }
 function compute() {
-  const o = { overhead: st.overhead, weights: st.weights };
+  const o = { overhead: st.overhead, weights: st.weights, needs: listed() ? st.needs : null };
+  st.groups.forEach(g => { g.out = outsider(g); });
   const sups = st.sups.map(inRiyals); resAll = E.compare(sups, st.groups, o);
   // an item only one supplier offers has nothing to be matched with: it needs no «same item» tap
   // unless the buyer took it off a card or opened it, or another supplier's lone item may be the same thing under another name (31 Dec 2026)
   st.groups.forEach(g => { if (g.auto) g.ok = g.auto = false; }); // decided afresh each time: the next quote may hold the other half of the pair
-  resAll.lines.forEach(l => { const g = st.groups[l.gi]; if (!g.ok && l.offers.length === 1 && !needsConv(l.offers[0]) && !l.alts.length && !g.ask && !g.open && !twinOf(l)) g.ok = g.auto = true; });
+  // an offer that no line of the buyer's list matched: if its supplier priced the whole list it is simply more than they need, or else it may be the
+  // very thing its supplier seems to lack, and that is asked
+  resAll.lines.forEach(l => { const g = st.groups[l.gi]; if (g.out && !g.ok && !g.ask && (g.nn || !outFor(l).length && !unmetKs().length)) g.ok = g.auto = true; });
+  resAll.lines.forEach(l => { const g = st.groups[l.gi]; if (!g.out && l.wantBy !== 'ask' && !g.ok && l.offers.length === 1 && !needsConv(l.offers[0]) && !l.alts.length && !g.ask && !g.open && !twinOf(l)) g.ok = g.auto = true; });
   res = E.compare(sups, st.groups, Object.assign({ confirmedOnly: true }, o));
   return res;
 }
@@ -406,23 +431,26 @@ const DIM_U = { ar: { kg: 'كجم', l: 'لتر', m: 'م', m2: 'م2', m3: 'م3', 
 function refDesc(l) {
   const ref = l.offers.find(o => o.status === 'same' && (o.item.unit || '') === (l.refUnit || '')) || l.offers[0];
   const c = ref && ref.cont && ref.cont.explicit && l.dim ? ref.cont.c[l.dim] : null;
-  return (l.refUnit || T('mcConvRef', '')) + (c && !(c === 1 && l.dim === 'pc') && DIM_U[L()][l.dim] && (l.refUnit || '') !== DIM_U[L()][l.dim] ? ' (' + fmtF(c) + ' ' + DIM_U[L()][l.dim] + ')' : '');
+  return (l.refUnit || (c && c !== 1 ? T('packW') : T('mcConvRef', ''))) + (c && !(c === 1 && l.dim === 'pc') && DIM_U[L()][l.dim] && (l.refUnit || '') !== DIM_U[L()][l.dim] ? ' (' + fmtF(c) + ' ' + DIM_U[L()][l.dim] + ')' : '');
 }
+// the unit a price is said for: the one the quotes write, or what the pack holds («لكل 5 لتر»)
+const perName = l => { if (l.refUnit) return l.refUnit; const ref = l.offers.find(o => o.status === 'same'), u = l.dim && DIM_U[L()][l.dim]; return u && ref && ref.cont.explicit ? (l.refF === 1 ? u : fmtF(l.refF) + ' ' + u) : T('perUnit'); };
 const needsConv = o => o.status !== 'same' || (o.confirmed && o.status === 'converted');
 // the clear cards: every quote names the item, its sizes and its quantity alike, and no unit needs converting
 function clearCard(gi) {
   const l = resAll.lines[gi], g = st.groups[gi], o = l.offers;
-  if (g.ok || g.manual || o.length < 2) return false;
+  if (g.out || l.wantBy === 'ask' || g.ok || g.manual || o.length < 2) return false;
   return o.every((a, i) => (!needsConv(a) || facOf(l, a) === 1) && o.every((b, j) => j <= i || E.clearMatch(a.item.name, b.item.name) && Math.abs(a.item.qty - b.item.qty) < 1e-9));
 }
 function confirmCard(gi, quiet) {
   const l = resAll.lines[gi], g = st.groups[gi], fac = {};
-  let ok = true;
+  let ok = true; if (g.out) { g.mine = true; g.out = false; }
+  const qi = DK.$('[data-q="' + gi + '"]'); if (l.wantBy === 'ask' && !(g.q > 0)) { const v = qi ? DK.num(qi.value) : 0; if (!(v > 0)) { if (!quiet) DK.toast(T('needAsk')); return false; } g.q = v; }
   l.offers.forEach(o => { if (!needsConv(o)) return; const inp = DK.$('[data-fac="' + gi + '-' + o.s + '"]'), v = inp ? DK.num(inp.value) : facOf(l, o); if (!(v > 0)) ok = false; else fac[o.s] = v; });
   if (!ok) { if (!quiet) DK.toast(T('mcNeed')); return false; }
   g.ok = true; g.fac = Object.keys(fac).length ? fac : null; return true;
 }
-function saveDraft() { if (!st.own) return; DK.save('draft', { v: 2, okSigs: (st.groups || []).filter(g => g.ok && !g.auto).map(g => [sig(g), g.fac || null, altOf(g)]), sups: st.sups.map(s => ({ name: s.name, text: s.text, mode: s.mode, meta: s.meta, touched: s.touched || {}, pick: s.pick || {}, drop: s.drop || {}, fix: s.fix || {}, xa: s.xa || {}, autoName: !!s.autoName, qtyFirst: s.qtyFirst, numStyle: s.numStyle, fx: s.fx })), overhead: st.overhead, weights: st.weights }); }
+function saveDraft() { if (!st.own) return; DK.save('draft', { v: 2, needText: st.needText, okSigs: (st.groups || []).filter(g => g.ok && !g.auto || g.q || g.mine || g.nn || g.as).map(g => [sig(g), g.fac || null, altOf(g), g.ok && !g.auto ? 1 : 0, g.q || null, g.mine ? 1 : 0, g.nn ? 1 : 0, g.as || null]), sups: st.sups.map(s => ({ name: s.name, text: s.text, mode: s.mode, meta: s.meta, touched: s.touched || {}, pick: s.pick || {}, drop: s.drop || {}, fix: s.fix || {}, xa: s.xa || {}, autoName: !!s.autoName, qtyFirst: s.qtyFirst, numStyle: s.numStyle, fx: s.fx })), overhead: st.overhead, weights: st.weights }); }
 
 /* ---------- supplier editor ---------- */
 function drawSupTabs() {
@@ -483,7 +511,8 @@ function drawReadout() {
   const mx = n => money(n, Math.round(n * 100) % 100 ? 2 : 0);
   (s.xAsk || []).forEach((x, k) => h.push('<div class="pq warn" data-xask><b>' + esc(x.kind === 'disc' ? F('xAskDisc', x.pct ? discText(x) : mx(x.amt)) : x.free ? T('xAskFree') : F('xAskShip', mx(x.amt))) + '</b><span class="sub" dir="auto">' + esc(x.say || x.raw) + '</span><div class="row"><button type="button" data-xy="' + k + '">' + esc(T('xYes')) + '</button><button type="button" class="ghost" data-xn="' + k + '">' + esc(T('xNo')) + '</button></div></div>'));
   const dAmt = E.discAmount(s.meta.disc, sum), hasShip = s.meta.ship !== null && s.meta.ship !== undefined;
-  if (s.items.length && (dAmt > 0 || hasShip)) h.push('<p class="pv good" data-extras>✓ ' + esc(T('xAdd')) + ' ' + esc([dAmt > 0 ? F('xDiscOn', mx(dAmt), s.meta.disc.pct ? discText(s.meta.disc) : '') : '', hasShip ? (s.meta.ship > 0 ? F('xShipOn', mx(s.meta.ship)) : T('xShipFree')) : '', F('xPay', mx(sum - dAmt + (hasShip ? +s.meta.ship : 0))) + ' ' + T(s.meta.vatIncluded ? 'xBasisInc' : 'xBasisEx')].filter(Boolean).join(' · ')) + '</p>');
+  if (s.items.length && (dAmt > 0 || hasShip)) h.push('<p class="pv good" data-extras>✓ ' + esc(T('xAdd')) + ' ' + esc([dAmt > 0 ? F('xDiscOn', mx(dAmt), s.meta.disc.pct ? discText(s.meta.disc) : '') : '', hasShip ? (s.meta.ship > 0 ? F('xShipOn', mx(s.meta.ship)) : T('xShipFree')) : '', F('xPay', mx((sum - dAmt) * (hasShip && s.meta.shipInc && !s.meta.vatIncluded ? 1 + E.VAT : 1) + (hasShip ? +s.meta.ship : 0))) + ' ' + T(s.meta.vatIncluded || hasShip && s.meta.shipInc ? 'xBasisInc' : 'xBasisEx')].filter(Boolean).join(' · ')) + '</p>');
+  if (hasShip && s.meta.shipInc && !s.meta.vatIncluded && +s.meta.ship > 0) { const g0 = (sum - dAmt) * (1 + E.VAT) + +s.meta.ship; h.push('<p class="pv info" data-shipvat>' + esc(F('shipNoVat', mx(g0), mx(g0 + s.meta.ship * E.VAT))) + '</p>'); }
   // 3. what is not proven comes first: each line one big button
   const row = (l, open) => {
     const r = readOf(s, l), on = (l.settled && !s.drop[l.i]) || s.pick[l.i];
@@ -558,6 +587,14 @@ const discText = d => !d ? '' : d.pct ? DK.fmt(d.pct * 100, Math.round(d.pct * 1
 function syncExtras() { const s = st.sups[st.active], a = document.activeElement; if (a !== $('#mDisc')) $('#mDisc').value = discText(s.meta.disc); if (a !== $('#mShip')) $('#mShip').value = shipText(s.meta.ship); }
 function syncMetaInputs() { const s = st.sups[st.active]; $('#mDel').value = s.meta.deliveryDays ?? ''; $('#mPay').value = s.meta.paymentDays ?? ''; $('#mWar').value = s.meta.warrantyMonths ?? ''; $('#mVat').checked = !!s.meta.vatIncluded; syncExtras(); if (document.activeElement !== $('#supName')) $('#supName').value = s.name; }
 $('#quote').addEventListener('input', onQuoteChange);
+let ntm = null;
+$('#needs').addEventListener('input', () => { clearTimeout(ntm); ntm = setTimeout(() => { setNeeds($('#needs').value); st.own = true; realign(); draw(); saveDraft(); }, 250); });
+// what was read of the list, and what no quote offers
+function drawNeeds() {
+  st.unmet = st.sups.some(s => s.items.length) ? unmetKs().map(k => st.needs[k].name) : [];
+  $('#needBox').hidden = !st.own; $('#needs').placeholder = T('needPh');
+  $('#needOut').innerHTML = !st.needs.length ? '' : '<p class="sub">' + esc(F('needRead', st.needs.length)) + st.needs.map(n => '<span class="nw">' + esc((n.n ? DK.fmt(n.n) + ' ' + (n.unit ? n.unit + ' ' : '') : '') + n.name) + '</span>').join('، ') + '</p>' + (st.unmet.length ? '<p class="pv warn" data-unmet>' + esc(F('needMiss', st.unmet.join('، '))) + '</p>' : '');
+}
 $('#supName').addEventListener('input', () => { st.sups[st.active].name = $('#supName').value; { const s = st.sups[st.active]; s.touched = Object.assign(s.touched || {}, { name: true }); } st.own = true; drawSupTabs(); draw(); saveDraft(); });
 [['#mDel', 'deliveryDays'], ['#mPay', 'paymentDays'], ['#mWar', 'warrantyMonths']].forEach(([id, k]) => $(id).addEventListener('input', () => {
   const s = st.sups[st.active], v = $(id).value.trim(); s.meta[k] = v === '' ? null : Math.max(0, DK.num(v)); s.touched = Object.assign(s.touched || {}, { [k]: true }); draw(); saveDraft();
@@ -595,7 +632,7 @@ $('#rmSup').addEventListener('click', () => {
   st.sups.splice(st.active, 1); st.active = Math.max(0, st.active - 1); st.own = true; st.negSup = null; realign(); syncEditor(); draw(); saveDraft();
 });
 $('#startOwn').addEventListener('click', () => {
-  st.own = true; st.overhead = 0; st.sups = [0, 1].map(i => ({ name: F('newSup', i), text: '', mode: 'text', items: [], meta: { vatIncluded: false }, read: {}, skipped: [], fmt: 'text' }));
+  st.own = true; setNeeds(''); st.overhead = 0; st.sups = [0, 1].map(i => ({ name: F('newSup', i), text: '', mode: 'text', items: [], meta: { vatIncluded: false }, read: {}, skipped: [], fmt: 'text' }));
   st.active = 0; st.negSup = null; DK.$$('[data-sample]').forEach(el => el.hidden = true); realign(); syncEditor(); draw(); DK.toast(T('ownStarted')); $('#quote').focus();
 });
 $('#presets').addEventListener('click', e => { const b = e.target.closest('[data-preset]'); if (b) { DK.$$('[data-sample]').forEach(el => el.hidden = false); loadSample(b.dataset.preset); } });
@@ -622,7 +659,7 @@ function holds() {
   return out;
 }
 function draw() {
-  compute();
+  compute(); drawNeeds(); res.unmet = st.unmet;
   const hold = holds(), ofQuotes = hold.length > 0;
   if (!hold.length && (!res.priced || !res.priced.length || !(res.sup || []).some(x => x.totalEx > 0))) hold.push(T('holdLinks'));
   else if (!hold.length && st.groups.some(g => !g.ok)) { const w = st.groups.filter(g => !g.ok).length; hold.push(F('holdCards', w)); } // «buy the whole order from …» is never said over a part of it
@@ -640,7 +677,7 @@ function holdDecision(on) { DK.$$('.dgrid,.acts').forEach(el => { el.hidden = on
 function drawKpis() {
   const r = res, s = r.single, complete = r.sup.filter(x => x.complete);
   const dear = r.dearestComplete, p = r.practical;
-  const done = r.lines.filter(l => !l.pending), pend = r.lines.length - done.length;
+  const mine = r.lines.filter(l => !st.groups[l.gi].out), done = mine.filter(l => !l.pending), pend = mine.length - done.length;
   const flags = done.reduce((a, l) => a + l.offers.filter(o => o.flags.length).length + (l.offers.length < st.sups.filter(x => x.items.length).length ? 1 : 0), 0);
   const multi = done.filter(l => l.offers.length > 1), conf = multi.length ? multi.reduce((a, l) => a + l.conf, 0) / multi.length : 1;
   const useSplit = E.worthSplit(r);
@@ -649,7 +686,7 @@ function drawKpis() {
   const save = s && s.complete && dear && dear.s !== s.s ? dear.totalInc - s.totalInc : 0;
   k.push('<div class="kpi"><span>' + esc(T('kSave')) + '</span><b>' + (save > 0 ? esc(money(save)) : '—') + '</b><i class="up">' + (save > 0 ? esc(F('kSaveSub', pct((dear.totalEx - s.totalEx) / dear.totalEx))) : '&nbsp;') + '</i></div>');
   k.push('<div class="kpi"><span>' + esc(T('kSplit')) + '</span><b>' + (useSplit ? esc(money(p.savingInc)) : '—') + '</b><i class="up">' + esc(useSplit ? F('kSplitSub', p.used.length) : T('kSplitNo')) + '</i></div>');
-  k.push('<div class="kpi' + (pend ? ' warn' : '') + '"><span>' + esc(T('kConf')) + '</span><b>' + done.length + ' / ' + r.lines.length + '</b><i>' + esc(F('kConfSub', pend)) + (st.own ? '' : ' · ' + esc(T('sampleOk'))) + '</i></div>');
+  k.push('<div class="kpi' + (pend ? ' warn' : '') + '"><span>' + esc(T('kConf')) + '</span><b>' + done.length + ' / ' + mine.length + '</b><i>' + esc(F('kConfSub', pend)) + (st.own ? '' : ' · ' + esc(T('sampleOk'))) + '</i></div>');
   $('#kpis').innerHTML = k.join('');
 }
 function drawReading() { DK.analyst($('#ai'), E.insights(res, L())); }
@@ -667,10 +704,11 @@ function statusPills(o, l) {
   if (o.cheapest) p.push('<span class="pill good">' + esc(T('pBest')) + '</span>');
   if (o.flags.indexOf('cheap') >= 0) p.push('<span class="pill warn">' + esc(T('pCheap')) + '</span>');
   if (o.flags.indexOf('high') >= 0) p.push('<span class="pill bad">' + esc(T('pHigh')) + ' +' + pct(o.perRef / l.median - 1) + '</span>');
-  if (o.status === 'converted') p.push('<span class="pill info" title="' + esc(F('convFrom', o.item.unit || '')) + '">' + esc(T('pConv')) + ' · ' + esc(o.item.unit || '') + '</span>');
+  if (o.status === 'converted') p.push('<span class="pill info" title="' + esc(F('convFrom', o.item.unit || '')) + '">' + esc(T('pConv')) + (o.item.unit ? ' · ' + esc(o.item.unit) : '') + '</span>');
   if (o.status === 'assumedPack') p.push('<span class="pill info">' + esc(F('assumedPack', o.packF)) + '</span>');
   if (o.status === 'unclear') p.push('<span class="pill warn">' + esc(T('pUnclear')) + '</span>');
-  if (l.qtyDiff && l.refQty && Math.abs(o.qtyRef - l.refQty) / l.refQty > 0.05) p.push('<span class="pill warn" title="' + esc(T('qtyDiffT')) + '">' + esc(T('pQty')) + ' ' + DK.fmt(o.qtyRef) + '</span>');
+  if (l.qtyDiff && l.refQty && Math.abs(o.qtyRef - l.refQty) / l.refQty > 0.05) p.push('<span class="pill warn" title="' + esc(T('qtyDiffT')) + '">' + esc(T('pQty')) + ' ' + esc(l.dim && !l.refUnit ? inBase(l, o.qtyRef) : DK.fmt(o.qtyRef)) + '</span>');
+  if (o.over) p.push('<span class="pill info">' + esc(F('overPill', inBase(l, o.over))) + '</span>');
   if (o.flags.indexOf('conf') >= 0) p.push('<span class="pill warn">' + esc(T('pConf')) + ' ' + pct(o.conf) + '</span>');
   return p.join('');
 }
@@ -682,19 +720,19 @@ function drawMatrix() {
     if (l.pending) return;
     const noted = l.offers.some(o => o.flags.length || o.status !== 'same') || l.offers.length < st.sups.filter(x => x.items.length).length;
     if (st.onlyFlags && !noted) return;
-    h += '<tr><td class="it"><b>' + esc(l.label) + '</b><small>' + esc(T('qty')) + ': ' + DK.fmt(l.refQty) + ' ' + esc(l.refUnit) + (l.manual ? ' · ' + esc(T('pManual')) : '') + '</small></td>';
+    h += '<tr><td class="it"><b>' + esc(l.label) + '</b><small>' + esc(T('qty')) + ': ' + ((l.need || !l.refUnit) && l.dim ? esc(inBase(l, l.refQty)) : DK.fmt(l.refQty) + ' ' + esc(l.refUnit)) + (l.manual ? ' · ' + esc(T('pManual')) : '') + '</small></td>';
     for (let s = 0; s < n; s++) {
       const o = l.bySup[s];
       const lab = ' data-s="' + esc(st.sups[s].name) + '" style="--c:' + COLORS[s % COLORS.length] + '"';
       if (!o) { const a = altAt(l, s); h += '<td class="sp none"' + lab + '>' + (a ? '<span class="pill warn">' + esc(T('altPill')) + '</span><span class="nm" dir="auto">' + esc(a.item.name) + '</span><small class="lc">' + esc(money(a.priceEx, 2)) + '</small>' : '<span class="pill bad">' + esc(T('missing')) + '</span>') + '</td>'; continue; }
-      h += '<td class="sp' + (o.cheapest ? ' best' : '') + '"' + lab + '><span class="pr"><span class="p">' + unitP(o.perRef) + '</span> <small class="per">' + esc(T('per')) + ' ' + esc(l.refUnit || T('perUnit')) + '</small></span>' +
-        '<small class="lc">' + esc(T('forQty')) + ': ' + esc(money(o.cost)) + '</small><span class="nm" dir="auto" title="' + esc(o.item.name) + '">' + esc(o.item.name) + '</span><span class="pl">' + statusPills(o, l) + '</span></td>';
+      h += '<td class="sp' + (o.cheapest ? ' best' : '') + '"' + lab + '><span class="pr"><span class="p">' + unitP(o.perRef) + '</span> <small class="per">' + esc(T('per')) + ' ' + esc(perName(l)) + '</small></span>' +
+        '<small class="lc">' + esc(T('forQty')) + ': ' + (o.over || Math.abs(o.packs - l.refQty) > 1e-9 ? '<span class="nw">' + esc(F('buyLine', fmtF(o.packs), DK.fmt(o.priceEx, 2), money(o.cost, 2))) + '</span>' : esc(money(o.cost))) + '</small><span class="nm" dir="auto" title="' + esc(o.item.name) + '">' + esc(o.item.name) + '</span><span class="pl">' + statusPills(o, l) + '</span></td>';
     }
     const us = l.offers.filter(o => o.status !== 'unclear');
     h += '<td class="n gap" data-s="' + esc(T('colGap')) + '">' + (us.length > 1 ? esc(money((l.max - l.min) * l.refQty)) + '<small style="display:block;color:var(--mut)">' + pct(l.min ? (l.max - l.min) / l.min : 0) + '</small>' : '—') + '</td></tr>';
   });
   h += '</tbody><tfoot><tr><td class="it">' + esc(T('totalRow')) + '</td>' + r.sup.map(x => '<td class="ft" data-s="' + esc(x.name) + '" style="--c:' + COLORS[x.s % COLORS.length] + '">' + esc(money(x.totalEx)) + '<small style="display:block;color:var(--mut);font-weight:400">' + esc(F('covered', x.covered, x.lines)) + xNote(x) + '</small></td>').join('') + '<td></td></tr></tfoot>';
-  const pn = r.lines.filter(l => l.pending).length;
+  const pn = r.lines.filter(l => l.pending && !st.groups[l.gi].out).length;
   if (pn) h = h.replace('<tbody>', '<tbody><tr class="pend"><td colspan="' + (n + 2) + '"><button type="button" class="sm" data-gotab="links">' + esc(F('pendRow', pn)) + '</button></td></tr>');
   $('#matrix').innerHTML = h;
 }
@@ -718,15 +756,18 @@ function drawLinks() {
       const fig = o ? DK.fmt(o.item.qty) + (o.item.unit ? ' ' + o.item.unit : '') + ' × ' + DK.fmt(o.item.price, 2) : '';
       cells.push('<div><label for="' + id + '">' + dot(s) + '<span>' + esc(st.sups[s].name) + '</span></label>' + (ok ? '<p class="ok" dir="auto">' + (o ? esc(o.item.name) + '<small>' + esc(fig) + '</small>' : '<small>' + esc(altAt(l, s) ? F('altCell', altAt(l, s).item.name, money(altAt(l, s).priceEx, 2)) : T('notThere')) + '</small>') + '</p>' :
         '<select class="plain" id="' + id + '" data-gi="' + l.gi + '" data-s="' + s + '"><option value="">' + esc(T('notThere')) + '</option>' +
-        st.sups[s].items.map((it, i) => '<option value="' + i + '"' + (cur === i ? ' selected' : '') + '>' + esc(it.name) + '</option>').join('') + '</select>' + (o ? '<small class="fg" dir="auto">' + esc(fig) + '</small>' : '')) + (miss[s] && !vr ? '<small class="ms" dir="auto">' + esc(F('mcMiss', miss[s].slice(0, 5).join(L() === 'en' ? ', ' : '، '))) + '</small>' : '') + conv + '</div>');
+        st.sups[s].items.map((it, i) => '<option value="' + i + '"' + (cur === i ? ' selected' : '') + '>' + esc(it.name) + '</option>').join('') + '</select>' + (o ? '<small class="fg" dir="auto">' + esc(fig) + (l.wantBy !== 'ask' && (o.over || Math.abs(o.packs - o.item.qty) > 1e-9) && (!needsConv(o) || facOf(l, o)) ? ' · ' + esc(F('buyN', fmtF(o.packs), o.over ? inBase(l, o.over) : '')) : '') + '</small>' : '')) + (miss[s] && !vr ? '<small class="ms" dir="auto">' + esc(F('mcMiss', miss[s].slice(0, 5).join(L() === 'en' ? ', ' : '، '))) + '</small>' : '') + conv + '</div>');
     }
     // a confirmed card closes to one line, so the next one is in reach; a tap opens it again
     if (ok && st.mOpen !== l.gi) {
       const lc = res.lines[l.gi], ch = lc && lc.cheapest !== null && lc.cheapest !== undefined ? st.sups[lc.cheapest].name : '';
       return '<li class="ok one"><button type="button" class="mline" data-mopen="' + l.gi + '"><b dir="auto">' + esc(l.label) + '</b><small>' + esc(F('mcOne', l.offers.length, ch)) + '</small><span class="m" aria-hidden="true">✓</span></button></li>';
     }
+    const o1 = l.offers[0]; if (g.out && ok) return '<li class="ok one"><button type="button" class="mline" data-mine="' + l.gi + '"><b dir="auto">' + esc(l.label) + '</b><small>' + esc(F('outLine', st.sups[o1.s].name)) + '</small><span class="m" aria-hidden="true">+</span></button></li>';
+    if (g.out && !g.ask && o1) return '<li class="wait"><div class="lh"><b dir="auto">' + esc(l.label) + '</b><span class="pill warn">' + esc(T('mcWait')) + '</span></div>' + two(F('outT', l.label, st.sups[o1.s].name), outFor(l).map(z => ({ z: z, k: Math.max(z.need ? E.needScore(z.need, o1.item) : 0, ...z.offers.map(q => E.matchScore(q.item.name, o1.item.name))) })).sort((a, b2) => b2.k - a.k).slice(0, 4).map(x => '<button type="button" data-twin="' + l.gi + '-' + x.z.gi + '"><small>' + esc(T('outAs')) + '</small><b><bdi>' + esc(x.z.label) + '</bdi></b></button>').join('') + unmetKs().slice(0, 4).map(k => '<button type="button" data-asneed="' + l.gi + '-' + k + '"><small>' + esc(T('outAs')) + '</small><b><bdi>' + esc(st.needs[k].name) + '</bdi></b></button>').join('') + '<button type="button" class="ghost" data-nn="' + l.gi + '">' + esc(T('outNo')) + '</button><button type="button" class="ghost" data-mine="' + l.gi + '">' + esc(T('outMine')) + '</button>') + '</li>';
+    const qrow = l.offers.length && !tw && !g.ask ? '<div class="cv nq"><span>' + esc(T('needQty')) + '</span><input class="cell" inputmode="decimal" data-q="' + l.gi + '" value="' + (l.wantBy === 'ask' ? '' : esc(fmtF(Math.round(l.refQty * 1e4) / 1e4))) + '" aria-label="' + esc(T('needQty')) + '"><span dir="auto">' + esc(refDesc(l)) + '</span>' + (l.need && l.need.raw ? '<small class="sub">' + esc(F('needFrom', l.need.raw)) + '</small>' : '') + '</div>' : '';
     return '<li class="' + (ok ? 'ok' : 'wait') + '"><div class="lh"><b>' + esc(l.label) + '</b><span class="pill ' + (ok ? 'good' : 'warn') + '">' + esc(ok ? T('mcOk') : T('mcWait')) + '</span>' +
-      (ok ? '<button type="button" class="sm ghost" data-unok="' + l.gi + '">' + esc(T(l.offers.length === 1 && !(l.alts || []).length ? 'mcLink' : 'mcUndo')) + '</button>' : '') + '</div><div class="ls">' + cells.join('') + '</div>' +
+      (ok ? '<button type="button" class="sm ghost" data-unok="' + l.gi + '">' + esc(T(l.offers.length === 1 && !(l.alts || []).length ? 'mcLink' : 'mcUndo')) + '</button>' : '') + '</div>' + qrow + '<div class="ls">' + cells.join('') + '</div>' +
       (ok ? '' : vr ? '<div class="pick" role="group" aria-label="' + esc(vt) + '"><p><b>' + esc(vt) + '</b></p>' + (hd ? '' : '<button type="button" class="primary mcb" data-ok="' + l.gi + '">' + esc(T('pickSame')) + '</button><p class="sub">' + esc(T('pickElse')) + '</p>') + vr.map(v => { const os = v.map(i => l.offers[i]); return kindBtn('data-kind="' + l.gi + '" data-keep="' + os.map(o => o.s).join(',') + '"', os); }).join('') +
         (hd ? '<button type="button" class="ghost" data-ok="' + l.gi + '">' + esc(F('pickAny', vr.length)) + '</button>' : '') + '<small class="sub">' + esc(T('pickVat')) + '</small></div><button type="button" class="lnk" data-all="1" data-split="' + l.gi + '">' + esc(T('pickAll')) + '</button>'
         : g.ask ? two(T('askT'), askCards(l).map(z => kindBtn('data-twin="' + l.gi + '-' + z.gi + '"', z.offers, T('askSame'))).join('') + '<button type="button" class="ghost" data-ok="' + l.gi + '">' + esc(T('askYes')) + '</button><button type="button" class="ghost" data-park="' + l.gi + '">' + esc(T('askNo')) + '</button>')
@@ -737,6 +778,7 @@ function drawLinks() {
   }).join('');
 }
 $('#links').addEventListener('change', e => {
+  const qi = e.target.closest('[data-q]'); if (qi) { const g = st.groups[+qi.dataset.q], v = DK.num(qi.value); if (v > 0) g.q = v; else delete g.q; setTimeout(() => { draw(); saveDraft(); }, 0); return; }
   const sl = e.target.closest('select[data-gi]'); if (!sl) return;
   st.groups = keepOk(st.groups, E.relink(st.groups, +sl.dataset.gi, +sl.dataset.s, sl.value === '' ? null : +sl.value)); st.edited = true; draw();
   const again = DK.$('select[data-s="' + sl.dataset.s + '"][data-gi="' + sl.dataset.gi + '"]'); if (again) again.focus();
@@ -755,9 +797,13 @@ $('#links').addEventListener('click', e => {
     st.groups = keepOk(st.groups, E.relink(st.groups, z, s, it)); st.edited = true; compute();
     const gi = st.groups.findIndex(g => g.members[s] === it), l = resAll.lines[gi]; if (gi >= 0 && l.offers.every(o => !needsConv(o) || was && o.s !== s && was[o.s] > 0 && Math.abs(facOf(l, o) / was[o.s] - 1) < 1e-6) && (was || !E.kinds(l.offers))) confirmCard(gi, true); st.mOpen = null; return draw(); }
   if (b.dataset.apart !== undefined) { const [a, zs] = b.dataset.apart.split('-'), g = st.groups[+a], z = zs.split('.').map(Number); g.no = (g.no || []).concat(z.map(i => { const m = st.groups[i].members, k = Object.keys(m)[0]; return { s: +k, i: m[k] }; })); if (b.dataset.none) g.seen = true; st.mOpen = null; return draw(); }
+  if (b.dataset.asneed !== undefined) { const [a, k] = b.dataset.asneed.split('-').map(Number), g = st.groups[a]; g.nk = k; g.as = st.needs[k].name; g.out = false; g.ok = g.auto = false; st.mOpen = null; draw(); return saveDraft(); }
+  if (b.dataset.nn !== undefined) { const g = st.groups[+b.dataset.nn]; g.nn = true; st.mOpen = null; draw(); return saveDraft(); }
+  if (b.dataset.mine !== undefined) { const g = st.groups[+b.dataset.mine]; g.mine = true; g.nn = false; g.ok = g.auto = false; st.mOpen = null; draw(); return saveDraft(); }
   if (b.dataset.unok !== undefined) { const g = st.groups[+b.dataset.unok]; g.ok = false; g.open = true; g.fac = null; E.unprefer(g); st.mOpen = null; return draw(); }
   if (b.dataset.mopen !== undefined) { st.mOpen = st.mOpen === +b.dataset.mopen ? null : +b.dataset.mopen; return drawLinks(); }
 });
+['click', 'change'].forEach(ev => $('#links').addEventListener(ev, () => setTimeout(saveDraft, 0))); // what was confirmed is still confirmed after the page is opened again
 $('#okAll').addEventListener('click', () => { resAll.lines.forEach(l => { if (clearCard(l.gi)) confirmCard(l.gi, true); }); st.mOpen = null; draw(); });
 $('#relinkAll').addEventListener('click', () => { st.groups = null; realign(); draw(); });
 function drawNeg() {
@@ -855,6 +901,6 @@ if (draft && draft.sups && draft.sups.length >= 2) {
   st.own = true; st.overhead = draft.overhead || 0; st.weights = Object.assign(st.weights, draft.weights || {});
   st.sups = draft.sups.slice(0, DK.entitled() ? 99 : TRIAL_MAX).map(s => { const o = { name: s.name, text: s.text, mode: s.mode || 'text', meta: Object.assign({ vatIncluded: false }, s.meta), touched: s.touched || {}, items: [], read: {}, skipped: [], pick: s.pick || {}, drop: s.drop || {}, fix: s.fix || {}, xa: s.xa || {}, autoName: !!s.autoName }; if (s.qtyFirst !== undefined) o.qtyFirst = s.qtyFirst; if (s.numStyle === 'dot' || s.numStyle === 'comma') o.numStyle = s.numStyle; if (s.fx) o.fx = s.fx; parseSup(o); return o; });
   DK.$$('[data-sample]').forEach(el => el.hidden = true);
-  st.groups = (draft.okSigs || []).map(x => ({ ok: true, _sig: x[0], fac: x[1], _alt: x[2] || null })); realign(); syncEditor(); draw(); DK.toast(T('restored'));
+  setNeeds(draft.needText || ''); st.groups = (draft.okSigs || []).map(x => ({ ok: x[3] === undefined || !!x[3], _sig: x[0], fac: x[1], _alt: x[2] || null, q: x[4] || undefined, mine: !!x[5], nn: !!x[6], as: x[7] || undefined })); realign(); syncEditor(); draw(); DK.toast(T('restored'));
 } else loadSample('build');
 }

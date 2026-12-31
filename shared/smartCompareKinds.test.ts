@@ -67,7 +67,7 @@ describe("what a unit holds", () => {
 
 describe("two names in one language that share no word (quality's third set)", () => {
   const find = (a: [string, number, number], b: [string, number, number]) => { const { lines } = alone([a, b]); return E.twinFor(lines[0], lines); };
-  it.each([["دلو تنظيف 10 لتر بعصارة", 12, 24, "سطل بلاستيك 10 لتر مع عصارة", 12, 28], ["شفاط غبار", 4, 400, "مكنسة كهربائية", 4, 380], ["Pail with wringer 10 L", 12, 24, "Mop bucket 10L", 12, 28], ["كماشة حديد", 22, 27, "زرادية", 22, 25]] as [string, number, number, string, number, number][])("«%s» is asked about beside the card it may belong to", (n, q, p, m, r, v) => expect(find([n, q, p], [m, r, v])?.cards).toHaveLength(1));
+  it.each([["جردل مطبخ 10 لتر", 12, 24, "سطل بلاستيك 10 لتر", 12, 28], ["شفاط غبار", 4, 400, "مكنسة كهربائية", 4, 380], ["Wash tub 10 L", 12, 24, "Plastic basin 10L", 12, 28], ["كماشة حديد", 22, 27, "زرادية", 22, 25]] as [string, number, number, string, number, number][])("«%s» is asked about beside the card it may belong to", (n, q, p, m, r, v) => expect(find([n, q, p], [m, r, v])?.cards).toHaveLength(1));
   it("another amount at another sum is not asked about", () => expect(find(["دلو تنظيف", 12, 24], ["لابتوب i5", 5, 2900])).toBeNull());
   it("the 20-litre pail beside the 10-litre bucket is a choice between two, not one item", () => expect(find(["دلو 20 لتر", 12, 30], ["سطل 10 لتر", 12, 28])).toMatchObject({ other: true }));
   it("the nearest card comes first", () => {
