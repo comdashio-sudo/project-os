@@ -16,6 +16,7 @@ const allowedFrameworkExceptions = new Map([
   ["storeCommerce.companyQuote", "2026-12-23: طلب عرض سعر أو عرض توضيحي من شركة يُرسل بريداً إلى المالك وعناوين التنبيه، بلا قاعدة ولا قراءة؛ اختبار وحدة في server/storeLeads.test.ts."],
   ["storeCommerce.companyIntent", "2026-12-23: إشارة اهتمام بلا بيانات شخصية تُرسل بريداً واحداً للمالك ضمن حد صارم، بلا قاعدة ولا قراءة؛ اختبار وحدة في server/storeLeads.test.ts."],
   ["storeCommerce.rate", "2026-12-23: تقييم بعد الاستعمال يُرسل بريداً للمالك بعنوان ثابت قابل للبحث، بلا قاعدة ولا قراءة؛ اختبار وحدة في server/storeLeads.test.ts."],
+  ["storeCommerce.rateFreeCv", "2026-12-28: نعم أو لا بعد تنزيل السيرة المجانية مع تعليق اختياري، من زائر بلا حساب؛ يضيف صفاً واحداً في store_cv_ratings بحد يومي ولا يقرأ شيئاً للزائر؛ اختبار وحدة في server/storeLeads.test.ts واختبار حي للكتابة في server/cvRatings.database.test.ts."],
   ["storeCommerce.seller", "2026-12-23: بيانات البائع والتواصل العامة لصفحة /policies من إعدادات المالك فقط (ما لم يضعه null)، بلا قاعدة ولا كتابة؛ اختبار وحدة في server/storeSeller.test.ts."],
   ["mfa.verify", "الخطوة الثانية (MFA) أُزيلت من الدخول (D-81) والإجراء باقٍ لمن فعّلها؛ منطقه verifySecondStep مختبَر مباشرة على القاعدة في mfa.database.test.ts (الرمز الصحيح، ومنع إعادة الاستعمال في جلسة أخرى، والقفل)."],
 ]);

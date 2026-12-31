@@ -19,6 +19,7 @@ import ServiceAgent from "./ServiceAgent";
 import ServiceDeck from "./ServiceDeck";
 import ServiceReading from "./ServiceReading";
 import ServiceMenu from "./ServiceMenu";
+import ServiceTeam from "./ServiceTeam";
 import ServiceMonth from "./ServiceMonth";
 import ServiceOffer from "./ServiceOffer";
 import ServiceProductPictures from "./ServiceProductPictures";
@@ -205,6 +206,37 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
     fireEvent.change(order.getByLabelText(/وعن ماذا يسأل زبائنك/), { target: { value: "مغسلة، السعر والتوصيل" } });
     fireEvent.click(order.getByRole("button", { name: "أرسل الطلب" }));
     expect(state.mutate).toHaveBeenCalledWith({ name: "أحمد", email: "buyer@example.com", product: "SHOP_REPLY_AGENT", message: "مغسلة، السعر والتوصيل", language: "ar", page: "/services/ai-agent", website: "" });
+  });
+
+  it("the team of three (coordinator, 2026-12-31): a face, one job, what stays with the owner and a price each; nothing is chosen for the buyer; one is ordered as itself, all three at their sum with no discount", () => {
+    state.at = "/services/digital-team";
+    const { container } = render(<ServiceTeam />), plain = (text?: string | null) => (text ?? "").replace(/[\u2066-\u2069]/g, "");
+    const members = Array.from(container.querySelectorAll(".tm-cards [data-member]"));
+    expect(members.map(member => [member.getAttribute("data-flat"), /\d+/.exec(plain(member.querySelector(".tm-price strong")?.textContent))?.[0], member.querySelector('[data-cta^="see-"]')?.getAttribute("href")])).toEqual([["SHOP_REPLY_AGENT", "199", "/services/ai-agent"], ["INVOICES_TO_EXCEL_30", "49", "/services/invoices-to-table"], ["MENU_TWO_SIDES", "99", "/services/menu"]]);
+    // the reply writer's own card says that the shop's owner sends the reply, and where it runs
+    for (const part of ["وترسله أنت", "لا يرد على زبائنك وحده", "Gemini أو Claude", "لا في حساب ChatGPT الشخصي"]) expect(members[0].querySelector("[data-owner]")?.textContent).toContain(part);
+    expect(plain(members[0].textContent)).toMatch(/لأول 10 .*ثم 349/); expect(plain(members[1].textContent)).toMatch(/لأول 50 .*ثم 99/);
+    // the profit calculator is free and is offered as that, never as the paid job
+    expect(members[2].querySelector('[data-cta="free-menu-profit"]')?.textContent).toContain("مجاناً"); expect(members[2].querySelector("dl")?.textContent).not.toContain("ربح");
+    expect(plain(container.querySelector("[data-team=all]")?.textContent)).toContain(`${199 + 49 + 99} ريال`); expect(container.querySelector("[data-team=all]")?.textContent).toContain("بلا خصم"); expect(container.querySelector("[data-team=all]")?.textContent).toContain("وليس راتباً شهرياً");
+    expect(container.querySelector("[data-honest]")?.textContent).toContain("ليسوا أشخاصاً"); expect(container.querySelector("[data-honest]")?.textContent).toContain("ولم نجرّبه بعد داخل حساب مشترٍ"); expect(container.querySelectorAll("video, [data-scene]")).toHaveLength(0);
+    expect(container.querySelector("#order form")).toBeNull();
+    fireEvent.click(container.querySelector('[data-cta="order-invoices"]')!);
+    expect(plain(form(container).querySelector(".sv-chosen")?.textContent)).toMatch(/حتى 30 سطراً.*49 ريال/);
+    fireEvent.click(container.querySelector('[data-cta="order-all"]')!);
+    expect(plain(form(container).querySelector(".sv-chosen b")?.textContent)).toBe("الثلاثة معاً: 347 ريال شامل الضريبة"); expect(form(container).querySelectorAll("[data-in-set]")).toHaveLength(3);
+    expect(form(container).textContent).not.toMatch(/مستعجل/);
+    const order = within(form(container));
+    fireEvent.change(order.getByLabelText(/^الاسم/), { target: { value: "أحمد" } });
+    fireEvent.change(order.getByLabelText(/بريدك أو جوالك/), { target: { value: "buyer@example.com" } });
+    fireEvent.click(order.getByRole("button", { name: "أرسل الطلب" }));
+    expect(state.mutate).toHaveBeenCalledWith({ name: "أحمد", email: "buyer@example.com", product: "SHOP_REPLY_AGENT", also: ["INVOICES_TO_EXCEL_30", "MENU_TWO_SIDES"], message: "", language: "ar", page: "/services/digital-team", website: "" });
+  });
+
+  it("the team's sum follows the day's prices: once the launch prices are over it is 547, and no launch line stands", () => {
+    state.at = "/services/digital-team"; launchOver();
+    const { container } = render(<ServiceTeam />);
+    expect(container.querySelector("[data-team=all]")?.textContent).toContain(String(349 + 99 + 99)); expect(container.querySelector("[data-launch]")).toBeNull();
   });
 
   it("made to order: a video at 99 then 199 and a deck at 49 then 79, one line for the request, a sample of each made for made-up work, and says so", () => {
