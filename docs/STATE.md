@@ -8,6 +8,12 @@
 > لا تعني نتيجة بناء أخضر أو ظهور واجهة قبولًا نهائيًا. لا توجد حالة `COMPLETE` أو `GO` في هذا الملف؛ يلزم قبل أي حكم قبول نهائي جولات أدوار يدوية كاملة بحسابات حقيقية، بلا SQL مباشر أو لوحة تحكم قاعدة بيانات.
 
 
+## Profit Lens: more of the ways sellers write a list (2026-12-31) — `WRITTEN`
+
+- Read now: a cost for one piece beside a dozen («1.60 للحبة»), a free gift (its costs are a loss), more returns than sales (the piece is worked out, the month is not), a cost as a share of the price, revenue beside a count, columns by week, rough counts («6-8», «~30»), and a product to a line in words.
+- A period that a heading says is stated, no longer asked. A paused product that sold is shown beside the total, with the figure that includes it. A product with no cost gets the most it may cost before a loss. Two selling prices are asked about; an average line is no product.
+- Checked: `shared/profitLensList.test.ts` (104), and the page on two earlier files at 360 and 1440. Sale stays closed.
+
 ## 31 Dec 2026: Profit Lens reads the whole product list
 - `client/public/tools/profit-lens/list.js` (logic) and `list-ui.js` (page): a pasted table or an Excel/CSV file, each product through `lens.js` with the page's fee and cost boxes. Worst month first, the lowest price without a loss, the price for the target margin, VAT registration judged on the whole list, the same list on every platform, the result in Excel.
 - Never silent: a missing cost is named and left out of the totals; stock beside orders, pieces beside riyals, two ways of writing numbers and percents under 1 are asked; rows left out are named.

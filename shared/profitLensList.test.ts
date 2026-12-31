@@ -105,13 +105,13 @@ describe("returns in pieces, a cost before VAT, fees kept on a return, the price
   const mine = { comm: 0, pay: 2.2, payFixed: 1, ship: 22, pack: 4, ads: 0, ret: 0, retLoss: 22, target: 25, reg: true, preset: null, custom: true };
   it("whole numbers under «المرتجعات» are asked about, never taken as a percent", () => {
     const r = again(rows(), {}); expect(r.asks.map(a => a.key)).toEqual(["ret?"]); expect(r.items.length).toBe(0);
-    expect(again(rows(), { "ret?": "count" }).items.map(i => Math.round(i.ret * 100) / 100)).toEqual([11.11, 26.67]);
-    expect(again(rows(), { "ret?": "pct" }).items.map(i => i.ret)).toEqual([1, 4]);
+    expect(again(rows(), { "ret?": "count" }).items.map(i => Math.round(i.ret * 100) / 100)).toEqual([11.11, 26.67, 0]);
+    expect(again(rows(), { "ret?": "pct" }).items.map(i => i.ret)).toEqual([1, 4, 0]);
     expect(again(L.cells(T.replace("المرتجعات", "نسبة المرتجعات")), {}).asks).toEqual([]);
   });
   it("more returned than sold is left out and said", () => { const r = again(L.cells("المنتج,السعر,التكلفة,المباع,المرتجع\nا,10,5,3,4\nب,10,5,4,1"), { "ret?": "count" }); expect(r.items.length).toBe(1); expect(r.out.map(o => o.why)).toEqual(["pct"]); });
   it("the price of one is offered as the pack's cost and used only on a yes", () => {
-    const p = { "ret?": "count" }; const r = again(rows(), p); expect(r.units).toEqual([{ key: "unit:4", name: "فحم كرتون 24 قرص", raw: "0.40 للقرص", one: 0.4, n: 24, pack: 9.6 }]); expect(r.items.length).toBe(2);
+    const p = { "ret?": "count" }; const r = again(rows(), p); expect(r.units).toEqual([{ key: "unit:4", name: "فحم كرتون 24 قرص", raw: "0.40 للقرص", one: 0.4, n: 24, pack: 9.6, on: true }]); expect(r.items.length).toBe(3); expect(r.items[2].cost).toBe(9.6);
     expect(again(rows(), { ...p, "unit:4": "pack" }).items[2].cost).toBe(9.6); expect(again(rows(), { ...p, "unit:4": "whole" }).items[2].cost).toBe(0.4);
     expect(again(L.cells("المنتج,السعر,التكلفة\nفحم 24 حبة,18,0.40 للقرص"), {}).units).toEqual([]);
   });
@@ -169,4 +169,48 @@ describe("two sellers' sheets the page had never seen (31 Dec, quality's set 5)"
   it("a column for each month is added up", () => { const t = "المنتج,السعر,التكلفة,أكتوبر,نوفمبر,ديسمبر\nأ,100,40,5,6,7\nب,50,20,1,,3"; expect(asks(t)).toEqual(["sales?"]); const r = m(t, { "sales?": "units" }); expect(r.items.map(i => i.orders)).toEqual([18, 4]); expect(r.span).toBe(3); });
   it("shipping the customer pays is no cost, and a second table's headings are no product", () => { const r = m("Product,Price,Cost,Shipping paid by customer,Orders\nA,100,40,25,10\nProduct,Price,Cost,Shipping paid by customer,Orders\nB,60,20,25,7"); expect(r.items.map(i => [i.name, i.ship])).toEqual([["A", undefined], ["B", undefined]]); expect(r.out).toEqual([]); expect(r.unused).toEqual(["Shipping paid by customer"]); });
   it("dirhams, Qatari riyals and dinars by their short signs", () => { const r = read("المنتج,السعر,التكلفة,الطلبات\nأ,100,20 د.إ,5\nب,100,20 ر.ق,5") as Read & { fx: { cur: string }[] }; expect(r.fx.map(x => x.cur)).toEqual(["AED", "QAR"]); expect(r.items.map(i => i.cost)).toEqual([20.422, 20.604]); expect(read("المنتج,السعر,التكلفة\nأ,100,2 دينار").asks.map(a => a.key)).toEqual(["fx:DIN"]); for (const [m, c] of [["درهم مغربي", "MAD"], ["ريال يمني", "YER"], ["دولار كندي", "CAD"], ["روبية هندية", "INR"], ["KD", "KWD"], ["د.ع", "DIN"], ["Rs", "RUP"]]) expect(read(`المنتج,السعر,التكلفة\nأ,100,20 ${m}`).asks.map(a => a.key), m).toEqual(["fx:" + c]); });
+});
+
+describe("profit lens list: a free gift, a dozen at the price of one, and more returns than sales", () => {
+  type It = { name: string; price: number; cost: number | null; orders: number | null; free?: boolean; back?: number };
+  type Rd = { items: It[]; offItems: It[]; off: string[]; out: { name: string }[]; span: number | null; units: { on: boolean }[] };
+  type Rn = { month: number; losers: number; back: It[]; noCostMax: { name: string; max: number }[]; rows: { name: string; perOrder: number; month: number | null; state: string }[] };
+  const rd = (t: string, p: Record<string, string> = {}) => L.read(L.cells(t), p) as unknown as Rd, rn = (r: Rd, I: object, m = 1) => L.run(r.items as never, I as never, m) as unknown as Rn;
+  const own = { comm: 0, pay: 0, payFixed: 0, ship: 0, pack: 0, ads: 0, ret: 0, retLoss: 0, target: 20, reg: false, preset: null };
+  it("«1.60 للحبة» beside a dozen is twelve of them, and can be undone", () => {
+    const t = "المنتج,السعر,التكلفة,الطلبات هذا الأسبوع\nدزينة كوكيز,48,1.60 للحبة,35", r = rd(t); expect(r.items[0].cost).toBe(19.2); expect(r.span).toBeCloseTo(84 / 365, 9); expect(rd(t, { "unit:2": "whole" }).items[0].cost).toBe(1.6);
+    expect(rd("product,price,cost\nHalf a dozen cookies,30,1.5 per piece").items[0].cost).toBe(9); expect(rd("المنتج,السعر,التكلفة\nكرواسون,9,1.60 للحبة").items).toHaveLength(0);
+  });
+  it.each(["مجاناً", "هدية", "free", "مفت"])("«%s» is a price of nothing: all its costs are a loss", w => {
+    const r = rd(`المنتج,السعر,التكلفة,طلبات الشهر\nشمعة,${w},1.50,30\nكيك,50,20,10`), S = rn(r, { ...own, pack: 1.5 }); expect(r.items[0].free).toBe(true); expect(S.rows[0].name).toBe("شمعة"); expect(S.rows[0].month).toBeCloseTo(-90, 9); expect(S.losers).toBe(1); expect(S.month).toBeCloseTo(285 - 90, 9);
+  });
+  it("an empty price is still left out", () => { expect(rd("المنتج,السعر,التكلفة,طلبات الشهر\nشمعة,,1.50,30\nكيك,50,20,10").items).toHaveLength(1); });
+  it("more returned than sold: the piece is worked out, the month is not", () => {
+    const S = rn(rd("المنتج,السعر,التكلفة,الكمية المباعة (شهر)\nعباءة,245,132.5,38\nنقاب,29,26,-5"), { ...own, pack: 6 }); expect(S.rows[0].name).toBe("نقاب"); expect(S.rows[0].perOrder).toBeCloseTo(-3, 9); expect(S.rows[0].month).toBe(null); expect(S.losers).toBe(1); expect(S.back).toHaveLength(1); expect(S.month).toBeCloseTo(38 * 106.5, 9);
+  });
+  it("a paused product that sold is kept beside the total", () => {
+    const t = "المنتج,السعر,التكلفة,المباع,الحالة\nأ,100,40,3,نشط\nب,320,190,7,موقوف", r = rd(t); expect(r.items).toHaveLength(1); expect(r.offItems.map(i => i.orders)).toEqual([7]); expect(rd(t, { off: "count" }).items).toHaveLength(2);
+  });
+  it("without a cost, the most it may cost before a loss is said", () => { const S = rn(rd("المنتج,السعر,التكلفة,طلبات الشهر\nقهوة,14,,160\nكيك,50,20,10"), { ...own, pack: 1.5 }); expect(S.noCostMax).toEqual([{ name: "قهوة", max: 12.5 }]); });
+  it("cost as a share of the price, a day's orders, rough counts and words", () => {
+    expect(rd("الصنف,السعر,نسبة التكلفة,الطلبات/يوم\nبرجر,28,35%,40\nبيتزا,45,40%,20").items.map(i => i.cost)).toEqual([9.8, 18]);
+    const r = rd("Item,Retail,COGS,Units/week\nCandle set (4 pcs),120,18 each,14\nMug,45 SAR,17 SAR,~30\nLamp,199,95,6-8\nPen,5,1,none\nBook,40,20,sold out"); expect(r.items.map(i => [i.cost, i.orders])).toEqual([[72, 14], [17, 30], [95, 7], [1, 0], [20, null]]); expect(r.span).toBeCloseTo(84 / 365, 9);
+    expect(rd("الصنف,السعر,التكلفة,الطلبات/يوم\nبرجر,28,9,40").span).toBeCloseTo(12 / 365, 9);
+  });
+  it("what the sales brought in gives the price; the weeks of a month are added", () => {
+    const r = rd("المنتج;الإيراد;عدد القطع;التكلفة الإجمالية\nعود;12500;10;6000\nمسك;4500;50;2000", { "cost?": "all" }); expect(r.items.map(i => [i.price, i.cost, i.orders])).toEqual([[1250, 600, 10], [90, 40, 50]]);
+    const w = rd("المنتج,السعر,التكلفة,أسبوع 1,أسبوع 2,أسبوع 3,أسبوع 4\nأ,100,40,5,6,7,4\nب,50,20,1,2,3,0"); expect(w.items.map(i => i.orders)).toEqual([22, 6]); expect(w.span).toBeCloseTo(336 / 365, 9);
+  });
+  it("a product to a line, in words", () => {
+    const r = rd("عسل سدر: السعر 90، التكلفة 45، نبيع 20 بالشهر\nتمر سكري: السعر 60، التكلفة 30، نبيع 15 بالشهر"); expect(r.items.map(i => [i.name, i.price, i.cost, i.orders])).toEqual([["عسل سدر", 90, 45, 20], ["تمر سكري", 60, 30, 15]]); expect(r.span).toBe(1);
+    expect(rd("المنتج,السعر,التكلفة\nأ,10,4\nب,20,9").items).toHaveLength(2);
+  });
+  it("sentences with a title over them, and in English", () => {
+    const r = rd("عندي 3 منتجات:\n١- كيكة تمر سعرها ٨٥ ريال وتكلفني ٣٠ وأبيع منها ٢٥ في الشهر\n٢- معمول سعره ٧٠ تكلفته ٢٨ أبيع ٤٠ في الشهر\n٣- بسكويت، أبيعه بـ 25 ويكلفني 9، نبيع 60 في الشهر"); expect(r.items.map(i => [i.name, i.price, i.cost, i.orders])).toEqual([["كيكة تمر", 85, 30, 25], ["معمول", 70, 28, 40], ["بسكويت", 25, 9, 60]]);
+    expect(rd("Honey: I sell for 90, costs me 45, about 20 a week\nDates: price 60, cost 30, sold 15 a week").items.map(i => [i.name, i.price, i.cost, i.orders])).toEqual([["Honey", 90, 45, 20], ["Dates", 60, 30, 15]]);
+  });
+  it("two selling prices are asked about; an average line is no product; a year is twelve months", () => {
+    const t = "المنتج,السعر في الفرع,السعر في التطبيق,التكلفة,طلبات الشهر\nلاتيه,16,19,5,300"; expect((rd(t) as unknown as { asks: { key: string }[] }).asks.map(a => a.key)).toEqual(["price?"]); expect(rd(t, { "price?": "2" }).items[0].price).toBe(19);
+    expect(rd("المنتج,السعر,التكلفة,المباع\nأ,100,60,10\nالمتوسط,75,40,15").items).toHaveLength(1); expect(rd("Product,Unit price,Unit cost,Units sold 2025\nDesk,850,520,140").span).toBe(12);
+  });
 });
