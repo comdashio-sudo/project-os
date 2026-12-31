@@ -192,7 +192,7 @@ describe("the done-for-you services (owner, 2026-12-24)", () => {
       if (!listed[path]) { expect(text, path).not.toMatch(/\d ?(ريال|ریال|SAR)/); continue; }
       for (const total of totals) expect(text.split(/\D+/), `${path} ${language}`).toContain(total);
       for (const figure of text.match(/\d{2,}/g) ?? []) expect([...totals, ...(launch[path] ?? [])], `${path} ${language}: ${figure}`).toContain(figure);
-      if (launch[path] && !["/services/menu", "/services/presentations"].includes(path)) expect(entry.title[language], "a launch price does not stand in a title").not.toMatch(/\d/);
+      if (launch[path] && !["/services/cv", "/services/menu", "/services/presentations"].includes(path)) expect(entry.title[language], "a launch price does not stand in a title").not.toMatch(/\d/);
     }
   });
 

@@ -7,6 +7,11 @@
 
 > لا تعني نتيجة بناء أخضر أو ظهور واجهة قبولًا نهائيًا. لا توجد حالة `COMPLETE` أو `GO` في هذا الملف؛ يلزم قبل أي حكم قبول نهائي جولات أدوار يدوية كاملة بحسابات حقيقية، بلا SQL مباشر أو لوحة تحكم قاعدة بيانات.
 
+## Store: the written CV arrives within 24 hours (2026-12-31; services thread) — `WRITTEN`
+
+- The CV at 49 now promises delivery within 24 hours instead of two working days, on its page, its search text, the quick order and the order mails (owner agreed 2026-12-31, the advert already says so).
+- No database change. Tests that expected working days updated.
+
 ## Store: two price rows (0097), the assistant's first offers, and wording fixes (2026-12-31; release thread) — `WRITTEN`
 
 - 0097 adds two store_prices rows, insert-only: SHOP_SITE_ONE (399 with VAT for the first 10 paid orders, then 599) and MONTH_PLAN_ONE (49 with VAT). Owner's «أضف السعرين» 2026-12-31 07:41Z (cmsg_01RjXmNNVfQcsj5T9q8jk2UgQsttV1pWC9bB5Y6YtCWyw9), answering the question that named the live database and both rows; undo in dashio/payments/0097-undo.sql (payment thread, `feat/store-two-rows-0097`).

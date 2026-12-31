@@ -129,7 +129,7 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
       expect(container.querySelector('[data-section="service-how"] .sv-terms'), at).toBeNull(); expect(container.querySelector('[data-section="limits"] [data-outside]'), at).toBeTruthy();
       expect(container.textContent, at).not.toMatch(/لمشترٍ حقيقي/);
       // the days beside the price, and on a phone the samples before the price and the order button
-      expect(container.querySelector(".sv-top .sv-fig b + em")?.textContent, at).toMatch(/عمل/); expect(container.querySelector(".fl-peek img, .fl-talk"), at).toBeTruthy();
+      expect(container.querySelector(".sv-top .sv-fig b + em")?.textContent, at).toMatch(/عمل|24 ساعة/); expect(container.querySelector(".fl-peek img, .fl-talk"), at).toBeTruthy();
       cleanup();
     }
   });
