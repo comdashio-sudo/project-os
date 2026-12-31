@@ -299,10 +299,7 @@ function parseSup(s) {
   s.pick = s.pick || {}; s.drop = s.drop || {}; s.fix = s.fix || {};
   if (!(s.touched && s.touched.name) && (s.autoName || /^(مورد|supplier|سپلائر) /i.test(s.name || ''))) { const nm = headName(s.text); if (nm) { s.name = nm; s.autoName = true; } }
   s.pv = E.proveQuote(s.text || '', { qtyFirst: s.qtyFirst, style: s.numStyle });
-  if (s.pv.total && s.pv.total.basis === 'vat' && !(s.touched && s.touched.vatIncluded)) s.meta.vatIncluded = false;
-  s.vatSrc = s.touched && s.touched.vatIncluded ? 'buyer' : s.pv.total && s.pv.total.basis === 'vat' ? 'total' : read.vatIncluded !== undefined ? 'text' : null;
-  // the items add up to a total that says «incl. VAT» (or «excl.»): the prices are on that basis
-  if (s.pv.total && s.pv.total.basis === 'same' && !s.vatSrc && (s.pv.total.inc || s.pv.total.ex)) { s.meta.vatIncluded = !!s.pv.total.inc; s.vatSrc = s.pv.total.inc ? 'totalInc' : 'total'; }
+  const vb = E.vatBasis(s.pv, read.vatIncluded); s.vatSrc = s.touched && s.touched.vatIncluded ? 'buyer' : vb.src; if (s.vatSrc && s.vatSrc !== 'buyer') s.meta.vatIncluded = vb.inc;
   buildItems(s);
 }
 // the supplier's name when the quote opens with it («مؤسسة دار المكاتب»); a name the buyer typed is never replaced
@@ -556,7 +553,7 @@ $('#mShip').addEventListener('input', () => {
   readExtras(s); drawReadout(); draw(); saveDraft();
 });
 $('#mVat').addEventListener('change', () => { setVat(st.active, $('#mVat').checked); });
-function setVat(i, v) { const s = st.sups[i]; setTimeout(() => { if (i === st.active) drawReadout(); }, 0); s.meta.vatIncluded = v; s.touched = Object.assign(s.touched || {}, { vatIncluded: true }); if (i === st.active) $('#mVat').checked = v; draw(); saveDraft(); }
+function setVat(i, v) { const s = st.sups[i]; setTimeout(() => { if (i === st.active) drawReadout(); }, 0); s.meta.vatIncluded = v; s.touched = Object.assign(s.touched || {}, { vatIncluded: true }); s.vatSrc = 'buyer'; if (i === st.active) $('#mVat').checked = v; draw(); saveDraft(); }
 $('#stabs').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.id === 'addSup') return addSup();

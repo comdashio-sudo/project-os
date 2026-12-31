@@ -416,10 +416,12 @@
   function readMeta1(line, meta) {
     var s = DK.norm(prep(line)), raw = DK.latinDigits(line), n = (raw.match(/\d+(\.\d+)?/) || [])[0], v = n ? DK.num(n, null) : null;
     var hit = false, en = function (re) { return re.test(' ' + s + ' '); };
-    var vatWord = /(ضريب|vat\b|tax\b)/.test(s) || UR_VAT.test(s);
+    var vatWord = /(ضريب|(?:ال)?قيمه (?:ال)?مضافه|value added|vat\b|tax\b)/.test(s) || UR_VAT.test(s);
+    // a total that says «incl. 15% VAT» speaks of itself, not of the prices above it: proveQuote weighs it against the rows
+    if (vatWord && TOTAL_SAID.test(s) && figures(noRate(DK.latinDigits(line))).length) { vatWord = false; hit = true; }
     if (vatWord) {
-      if (/(غير شامل|لا تشمل|لا يشمل|بدون|قبل|excl|exclusive|excluding|without|not incl|before|plus|subject to|تضاف|يضاف|اضافه|extra)/.test(s) || UR_EXCL.test(s)) { meta.vatIncluded = false; hit = true; }
-      else if (/(شامل|يشمل|تشمل|متضمن|بما فيها|incl|inclusive|including|included|with)/.test(s) || UR_INCL.test(s)) { meta.vatIncluded = true; hit = true; }
+      if (/(غير شامل|لا تشمل|لا يشمل|بدون|قبل|excl|exclusive|excluding|without|not incl|before|plus|subject to|تضاف|يضاف|اضافه|extra|net of|added at|be added|on top|غير مشمول|غير مضمن|غير متضمن|علي (?:ال)?(?:مشتري|عميل)|تحتسب|exclude)/.test(s) || /^\s*(?:[-•*]\s*)?\+/.test(String(line)) || UR_EXCL.test(s)) { meta.vatIncluded = false; hit = true; }
+      else if (/(شامل|يشمل|تشمل|متضمن|مشمول|مضمن|محمل|بما فيها|incl|inclusive|including|included|with)/.test(s) || UR_INCL.test(s)) { meta.vatIncluded = true; hit = true; }
       else if (s.split(' ').length <= 6) hit = true;
     }
     var unitM = s.match(TIME_D), mult = function (dflt) { var u = unitM ? unitM[1] : ''; return /اسبوع|اسابيع|week|ہفت/.test(u) ? 7 : /ساع|hour|گھنٹ/.test(u) ? 1 / 24 : /شهر|اشهر|month|مہین|ماہ/.test(u) ? 30 : dflt; };
@@ -1628,7 +1630,7 @@
      Everything else is shown to the buyer to tap. Lines that name VAT, a total, a discount or delivery are never settled as items. */
   var PROOF_TOL = 0.011;
   var TERMS_T = /(يوم|ايام|يوما|اسبوع|اسابيع|شهر|اشهر|سنه|سنوات|عام|ساعه|ساعات|اجل|نقدا|نقد|day|days|week|weeks|month|months|year|years|hour|hours|credit|cash|net|دن|ہفتے|ہفتہ|ماہ|مہینے|سال|ادھار|نقد|valid|صالح|صلاحيه)/;
-  var NOT_ITEM = /(^|\s)(الاجمالي|اجمالي|المجموع|مجموع|الصافي|صافي|total|subtotal|sub|grand|net|ضريبه|الضريبه|القيمه المضافه|قيمه مضافه|vat|tax|خصم|الخصم|تخفيض|discount|توصيل|التوصيل|نقل|النقل|شحن|الشحن|delivery|shipping|freight|transport|کل|ٹوٹل|ٹیکس|رعایت|ڈسکاؤنٹ|ڈیلیوری|کرایہ)(?=\s|$)/;
+  var NOT_ITEM = /(^|\s)(الاجمالي|اجمالي|المجموع|مجموع|الصافي|صافي|total|subtotal|sub|grand|net|ضريبه|الضريبه|(?:ال)?قيمه (?:ال)?مضافه|قيمه مضافه|vat|tax|خصم|الخصم|تخفيض|discount|توصيل|التوصيل|نقل|النقل|شحن|الشحن|delivery|shipping|freight|transport|کل|ٹوٹل|ٹیکس|رعایت|ڈسکاؤنٹ|ڈیلیوری|کرایہ)(?=\s|$)/;
   var H_QTY = /^(الكميه|كميه|الكمية|كمية|العدد|عدد|qty|quantity|qnty|مقدار|تعداد)$/;
   var H_PRICE = /^(السعر|سعر|سعر الوحده|سعر وحده|السعر الافرادي|سعر افرادي|الافرادي|افرادي|سعر الافرادي|unit price|price|rate|unit rate|price each|قيمت|قیمت|فی یونٹ قیمت|ریٹ)$/;
   var H_TOTAL = /^(الاجمالي|اجمالي|الاجمالى|المجموع|مجموع|القيمه|قيمه|المبلغ|مبلغ|total|amount|line total|کل|کل رقم|رقم)$/;
@@ -1736,8 +1738,15 @@
   }
   /** The money a quote's discount takes off, on the quote's own basis. */
   function discAmount(disc, sum) { return !disc ? 0 : disc.pct ? sum * disc.pct : Math.min(sum, +disc.amt || 0); }
+  var TOTAL_SAID = /(^|\s)(الاجمالي|اجمالي|المجموع|مجموع|الصافي|total|grand total|subtotal|amount due|net payable|payable|المستحق)(?=\s|$)/;
   // a total that says itself whether it holds VAT: «الإجمالي شامل الضريبة», «total excl. VAT»
-  var EXC_TOTAL = /(غير شامل|لا يشمل|بدون|قبل|excl|without|before|net of|کے بغیر|سے پہلے)[^\d]*(ضريب|vat|tax|ٹیکس|$)/, INC_TOTAL = { test: function (w) { return !EXC_TOTAL.test(w) && /(شامل|متضمن|بعد|مع|incl|including|with|after|سمیت|کے ساتھ)[^\d]*(ضريب|vat|tax|ٹیکس)|(ٹیکس|vat|tax)[^\d]*(سمیت|کے ساتھ|incl)/.test(w); } };
+  var noRate = function (w) { return String(w).replace(/[%٪]\s*\d+(?:\.\d+)?|\d+(?:\.\d+)?\s*(?:[%٪]|percent|في الميه|بالميه|بالمئه|فيصد)/g, ' ').replace(/(^|\s)15(?=\s|$)/g, ' ').replace(/\s+/g, ' ').trim(); }; // «incl. 15% VAT»: the rate is not a figure of the line
+  var EXC_WORD = /(غير شامل|لا يشمل|بدون|قبل|excl|without|before|net of|کے بغیر|سے پہلے)[^\d]*(ضريب|(?:ال)?قيمه (?:ال)?مضافه|vat|tax|ٹیکس|$)/, EXC_TOTAL = { test: function (w) { return EXC_WORD.test(noRate(w)); } }, INC_TOTAL = { test: function (w) { if (/(^|\s)شامل(ه)? (ال)?15(?=\s|$)/.test(w)) return true; w = noRate(w); return !EXC_WORD.test(w) && /(شامل|متضمن|بعد|مع|incl|including|with|after|سمیت|کے ساتھ)[^\d]*(ضريب|(?:ال)?قيمه (?:ال)?مضافه|vat|tax|ٹیکس)|(ٹیکس|vat|tax)[^\d]*(سمیت|کے ساتھ|incl)/.test(w); } };
+  /** Whether a quote's prices hold VAT, and what says so: its printed total against the rows first, then its own words, then a total that names its basis; null is asked of the buyer. */
+  function vatBasis(pv, said) {
+    var t = pv && pv.total; if (t && t.basis === 'vat') return { inc: false, src: 'total' }; if (said !== undefined && said !== null) return { inc: !!said, src: 'text' };
+    if (t && t.basis === 'same' && (t.inc || t.ex)) return { inc: !!t.inc, src: t.inc ? 'totalInc' : 'total' }; return { inc: false, src: null };
+  }
   function proveQuote(input, opts) {
     opts = opts || {};
     var raws = String(input || '').split(/\r?\n/);
@@ -1874,6 +1883,8 @@
       var adj = 0; amounts.forEach(function (x) { if (x.i >= a.i) return; if (/توصيل|delivery|shipping|نقل|شحن|کرایہ|ڈیلیوری/.test(x.words)) adj += x.n; else if (/خصم|discount|تخفيض|رعایت/.test(x.words)) adj -= Math.abs(x.n); });
       targets.push({ n: a.n, adj: adj, inc: /شامل|بعد|incl|with vat|سمیت/.test(a.words) });
       [[1, 'same'], [1 + VAT, 'vat']].forEach(function (f) { if (!match && Math.abs(Math.round((sum + adj) * f[0] * 100) / 100 - a.n) <= tol + (f[0] > 1 ? 0.01 : 0)) match = { n: a.n, basis: f[1], i: a.i, adj: adj, inc: INC_TOTAL.test(a.words), ex: EXC_TOTAL.test(a.words) }; });
+      // «المجموع 1,192» then «الإجمالي شامل الضريبة 1,370.80»: the second says the rows are before VAT
+      if (match && match.basis === 'same' && !match.inc && a.i > match.i && Math.abs(Math.round((sum + adj) * (1 + VAT) * 100) / 100 - a.n) <= tol + 0.01) match = { n: match.n, basis: 'vat', i: match.i, adj: match.adj, inc: false, ex: true };
       if (gap === null || Math.abs(a.n - sum - adj) < Math.abs(gap)) gap = a.n - sum - adj;
     });
     // an item whose price comes later («السعر عند الطلب», «price on request», TBC) is listed as having no price, never dropped (quality 2026-12-26)
@@ -1898,7 +1909,7 @@
     return sm.suppliers.map(function (sp) { var text = sp.text[L].join('\n'), q = parseQuote(text); return { name: sp.name[L], mode: sp.mode, text: text, items: q.items, meta: Object.assign({ vatIncluded: false }, q.meta), skipped: q.skipped }; });
   }
 
-  return { VAT: VAT, proveQuote: proveQuote, extrasOf: extrasOf, discAmount: discAmount, clearMatch: clearMatch, otherSpec: otherSpec, unlike: unlike, variants: variants, kinds: kinds, hardKinds: hardKinds, cardsFor: cardsFor, otherSize: otherSize, twinFor: twinFor, prefer: prefer, park: park, takeOver: takeOver, maybeSame: maybeSame, unprefer: unprefer, worthSplit: worthSplit, arDays: arDays, arMonths: arMonths, extrasNote: extrasNote, reachesTotal: reachesTotal, numCell: numCell, tokens: tokens, features: features, matchScore: matchScore, contents: contents, parseLine: parseLine, labelLine: labelLine, figures: figures, printedTotal: printedTotal, parseText: parseText, parseRows: parseRows, parseQuote: parseQuote,
+  return { VAT: VAT, vatBasis: vatBasis, proveQuote: proveQuote, extrasOf: extrasOf, discAmount: discAmount, clearMatch: clearMatch, otherSpec: otherSpec, unlike: unlike, variants: variants, kinds: kinds, hardKinds: hardKinds, cardsFor: cardsFor, otherSize: otherSize, twinFor: twinFor, prefer: prefer, park: park, takeOver: takeOver, maybeSame: maybeSame, unprefer: unprefer, worthSplit: worthSplit, arDays: arDays, arMonths: arMonths, extrasNote: extrasNote, reachesTotal: reachesTotal, numCell: numCell, tokens: tokens, features: features, matchScore: matchScore, contents: contents, parseLine: parseLine, labelLine: labelLine, figures: figures, printedTotal: printedTotal, parseText: parseText, parseRows: parseRows, parseQuote: parseQuote,
     align: align, relink: relink, split: split, compare: compare, negotiation: negotiation, negotiationText: negotiationText, insights: insights, memo: memo, money: money, median: median,
     SAMPLES: SAMPLES, sample: sample };
 });
