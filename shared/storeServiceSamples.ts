@@ -42,21 +42,22 @@ export const claimTotals = () => {
   return { lines: lines.map(line => ({ ...line, difference: line.claimed - line.right })), claimed, right, difference: claimed - right };
 };
 
-/** Real estate, in thousands of riyals: the 24 villas of the sample study itself (client/public/store/samples/delivery/feasibility-study-*), so the chart
- *  and the file a buyer opens under it say the same. The land on day one, four months of design, fourteen of building, and two villas sold a month from month
- *  seventeen, after 2.5% for marketing. Every figure is before finance. `landReturn` is the yearly return the most to pay for the land keeps. */
-export const VILLAS = { months: 28, land: 14400, design: { total: 1413.12, from: 1, to: 4 }, build: { total: 18547.2, from: 5, to: 18 }, sales: { perMonth: 3802.5, from: 17, to: 28 }, landReturn: 20 } as const;
+/** Real estate, in thousands of riyals: the land on day one, a build of fourteen months, and sales from month eight. No finance cost in the sample. */
+export const VILLAS = { months: 20, land: 8000, build: { perMonth: 900, from: 1, to: 14 }, sales: { perMonth: 2100, from: 8, to: 20 }, margin: 20 } as const;
 export const villaFigures = () => {
-  const { months, land, design, build, sales, landReturn } = VILLAS;
-  const share = (part: { total: number; from: number; to: number }, month: number) => (month >= part.from && month <= part.to ? part.total / (part.to - part.from + 1) : 0);
-  const net = Array.from({ length: months + 1 }, (_, month) => (month >= sales.from && month <= sales.to ? sales.perMonth : 0) - share(design, month) - share(build, month));
+  const { months, land, build, sales, margin } = VILLAS;
   const line: number[] = [];
   let cash = -land;
-  for (const value of net) line.push(cash += value);
-  const income = sales.perMonth * (sales.to - sales.from + 1), cost = land + design.total + build.total, lowest = Math.min(...line);
+  for (let month = 0; month <= months; month += 1) {
+    if (month >= build.from && month <= build.to) cash -= build.perMonth;
+    if (month >= sales.from && month <= sales.to) cash += sales.perMonth;
+    line.push(cash);
+  }
+  const buildCost = build.perMonth * (build.to - build.from + 1), income = sales.perMonth * (sales.to - sales.from + 1);
+  const lowest = Math.min(...line);
   // back in the black for good: the month after the last one that is still below zero
   const payback = line.reduce((last, value, month) => (value < 0 ? month : last), 0) + 1;
-  return { line, income, cost, profit: income - cost, peak: -lowest, peakMonth: line.indexOf(lowest), payback, maxLand: net.reduce((sum, value, month) => sum + value / (1 + landReturn / 100) ** (month / 12), 0) };
+  return { line, buildCost, income, profit: income - buildCost - land, peak: -lowest, peakMonth: line.indexOf(lowest), payback, maxLand: income / (1 + margin / 100) - buildCost };
 };
 
 /** AI: one morning of a digital employee that follows a contracts sheet: what it read, what ends within thirty days, and the one line it cannot judge. */
