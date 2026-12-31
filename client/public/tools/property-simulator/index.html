@@ -50,6 +50,7 @@
 #formCard fieldset{border:0;margin:0;padding:0;min-width:0}
 #formCard fieldset+fieldset{border-top:1px solid var(--line);margin-top:18px;padding-top:16px}
 #formCard legend{font-weight:700;font-size:16px;padding:0;float:inline-start;width:100%;margin-bottom:10px}#formCard legend+*{clear:both}
+#adBox{margin:0 0 14px}#adBox summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}#adBox textarea{width:100%;box-sizing:border-box;font-family:inherit;font-size:16px;line-height:1.6;color:inherit;background:var(--field,rgba(5,14,30,.55));border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:6px 0 10px;resize:vertical}#adSaid{margin:0 0 14px;white-space:pre-line}
 .bxs{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:12px 14px;align-items:start}
 .bx label{display:block;font-size:14px;color:var(--ink2)}
 .bx .field select{padding-inline:8px}.bx .field input+select{flex:0 0 auto;width:auto;border-inline-start:1px solid var(--line);border-radius:0}
@@ -115,6 +116,7 @@
   <div class="top" id="homes"></div>
   <div class="row ht" id="homeTools" hidden><button type="button" id="addHome" class="sm"><span data-t="addHome"></span></button><button type="button" id="delHome" class="sm ghost" data-t="delHome"></button><button type="button" id="undoDel" class="sm" data-t="undoDel" hidden></button><button type="button" id="backEx" class="sm ghost" data-t="backEx"></button></div>
   <section class="card" id="formCard" hidden><h2 data-t="formT"></h2>
+    <details id="adBox"><summary data-t="adT"></summary><textarea id="adText" rows="4" maxlength="6000"></textarea><div class="row"><button type="button" class="sm" id="adRead" data-t="adGo"></button></div></details><p class="sub" id="adSaid" role="status" hidden></p>
     <fieldset><legend data-t="s1"></legend><div class="bxs" id="f1"></div></fieldset>
     <fieldset><legend data-t="s2"></legend><div class="segs" id="f2s"></div><div class="bxs" id="f2"></div><div class="outs" id="o2" hidden></div></fieldset>
     <fieldset><legend data-t="s3"></legend><div class="bxs" id="f3"></div></fieldset>

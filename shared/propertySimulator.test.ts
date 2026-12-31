@@ -60,3 +60,16 @@ describe("property simulator on the visitor's own figures", () => {
     expect(text).not.toMatch(/NaN|undefined|Infinity/);
   });
 });
+
+describe("figures in words and an advertisement", () => {
+  it.each([["750 ألف", 750000], ["1.2 مليون", 1200000], ["مليون و200 ألف", 1200000], ["مليون ونص", 1500000], ["نص مليون", 500000], ["مليونين", 2000000], ["85 الف ريال", 85000], ["750k", 750000], ["1.25 million", 1250000], ["٩٢٠ ألف", 920000]])("«%s» is %d", (t, n) => { expect(E.amount(t)).toBe(n); });
+  it.each(["ألف", "m", "مليون ومئتين", "750 ألف و", "2 3 ألف", "1.200 ألف مليون"])("«%s» is not guessed", t => { expect(E.amount(t)).toBeNull(); });
+  it.each([
+    ["شقة للبيع في حي النرجس\nالمساحة 145 متر\n3 غرف، الدور الثاني\nالسعر 850 ألف ريال\nمؤجرة بـ 48 ألف سنوياً\nرقم الترخيص 7200123456\nللتواصل 0551234567", { price: 850000, rent: 48000, rentKind: "year", kind: "flat", place: "حي النرجس" }],
+    ["فيلا للبيع بحي العارض، المطلوب مليون و٦٥٠ ألف، غير مؤجرة", { price: 1650000, kind: "villa", place: "حي العارض" }],
+    ["عمارة للبيع حي ظهرة لبن السعر 3.2 مليون الدخل 210 الف", { price: 3200000, rent: 210000, rentKind: "year", kind: "building", place: "حي ظهرة لبن" }],
+    ["Apartment for sale, 130 sqm, SAR 780,000, rented at 4,200 a month", { price: 780000, rent: 4200, rentKind: "month", kind: "flat" }],
+    ["شقة تمليك سعر المتر 5,500 المساحة 140 السعر 770,000 الدفعة الأولى 77,000 القسط 3,900 شهري", { price: 770000, kind: "flat" }],
+  ])("an advertisement gives what stands beside its word: %s", (t, want) => { expect(E.ad(t)).toEqual({ left: [], ...want }); });
+  it("two prices, or a rent with no period beside no price, are handed back and not chosen", () => { expect(E.ad("شقة للبيع السوم 600 الف والحد 650 الف مؤجرة 36000")).toEqual({ left: ["600 الف", "650 الف", "36000"], kind: "flat" }); expect(E.ad("دور للبيع بسعر 750 مؤجر 40")).toEqual({ left: [], kind: "floor" }); });
+});

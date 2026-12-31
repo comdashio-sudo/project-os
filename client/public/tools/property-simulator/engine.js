@@ -100,10 +100,45 @@
     return { price: price, down: down, buy: z('buy') / 100, extra: z('extra'), rate: rate, years: h.cash ? 1 : h.years, early: down < 1 ? z('early') : 0, rent: h.rentKind === 'year' ? h.rent / 12 : h.rent, every: h.rentEvery || 1, wait: z('wait'), empty: z('empty'), upkeep: z('upkeep') / 100, fees: z('fees'), rentUp: z('rentUp') / 100, hold: h.hold, priceUp: z('priceUp') / 100, sell: z('sell') / 100, alt: given(alt) ? alt / 100 : null };
   }
   function blank() { return { kind: 'flat', name: '', cash: false, downKind: 'pct', rateKind: 'rate', rentKind: 'month', rentEvery: 1, price: '', buy: '', extra: '', down: '', rate: '', pay: '', years: '', early: '', rent: '', wait: '', empty: '', upkeep: '', fees: '', rentUp: '', hold: '', priceUp: '', sell: '' }; }
+  /** «750 ألف», «1.2 مليون», «مليون و200 ألف», «نص مليون», «750k»; null when the words are not only that. */
+  function scaled(s) {
+    var t = String(s).trim().toLowerCase().replace(/[أإآ]/g, 'ا').replace(/\s+/g, ' '), K = '(?:الف|الاف|ك|k|thousand)', N = '(\\d{1,4}(?:[.,]\\d{1,3})?)', f = function (x) { return Number(String(x).replace(',', '.')); }, m, r = function (x) { return Math.round(x * 100) / 100; };
+    if (/^(?:نص|نصف) مليون$/.test(t)) return 500000; if (/^ربع مليون$/.test(t)) return 250000; if (/^(?:ثلاث|ثلاثه|3) ?(?:ارباع) مليون$/.test(t)) return 750000;
+    if ((m = new RegExp('^' + N + ' ?' + K + '$').exec(t))) return r(f(m[1]) * 1e3);
+    if ((m = new RegExp('^(?:' + N + ' ?)?(?:مليون|مليونين|million|mn|m)(?: و ?(نص|نصف|ربع)|(?: و ?| )' + N + ' ?' + K + '?)?$').exec(t))) {
+      var a = m[1] ? f(m[1]) : /مليونين/.test(t) ? 2 : 1; if (!m[1] && !/مليون/.test(t)) return null; if (m[1] && /مليونين/.test(t)) return null;
+      var b = m[2] ? (m[2] === 'ربع' ? 250000 : 500000) : m[3] ? f(m[3]) * 1e3 : 0; return b >= 1e6 ? null : r(a * 1e6 + b);
+    }
+    return null;
+  }
+  /** What an advertisement says of price, rent, kind and place: only figures that stand beside their word; the rest is handed back (left), never guessed. */
+  function ad(text) {
+    var t = String(text || '').slice(0, 6000).replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); }).replace(/[٬]/g, ',').replace(/٫/g, '.').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[\u064B-\u0652\u0640]/g, '').replace(/ؤ/g, 'و').toLowerCase(), out = { left: [] }, m;
+    var RENT = /(ايجار|موجر|موجره|دخل|مدخول|rent|rented|income|يوجر)/, PRICE = /(سعر|مطلوب|المطلوب|للبيع|بمبلغ|الحد|سوم|سومه|price|asking|for sale|قيمه)/, SKIP = /(متر|م2|م²|مساحه|جوال|هاتف|واتس|ترخيص|رخصه|رقم|قسط|دفعه|مقدم|عموله|سعي|رسوم|خدمات|area|sqm|phone|licen|deposit|instal|down payment|fees)/;
+    var re = /(?:نص|نصف|ربع) مليون|(?:\d[\d.,]*\s?)?(?:مليونين|مليون)(?:\s?و\s?(?:نصف|نص|ربع|\d{1,3}(?:\s?(?:الف|ك))?))?|\d[\d.,]*\s?(?:الف|الاف|k|m|million|thousand)(?![a-z\u0621-\u064a])|\d[\d.,]*\d|\d/g, seen = [];
+    while ((m = re.exec(t))) {
+      var raw = m[0].replace(/[.,]+$/, ''), v = amount(raw), from = Math.max(t.lastIndexOf('\n', m.index - 1) + 1, m.index - 40), end = t.indexOf('\n', m.index); if (end < 0) end = t.length; var a = t.slice(from, m.index), b = t.slice(m.index + m[0].length, Math.min(end, m.index + m[0].length + 22));
+      if (seen.length && seen[seen.length - 1].to > from) a = t.slice(seen[seen.length - 1].to, m.index).replace(/^\s?(متر( مربع)?|م2|م²|م(?=[\s،,.])|sqm|sq\.? ?m)/, ''); if (/^\s?(%|٪)/.test(b)) continue;
+      seen.push({ to: m.index + m[0].length }); if (v === null || v < 1000 || /^(05|9665|5\d{8}$)/.test(raw)) continue;
+      var last = function (q, s) { var i = -1, x, g = new RegExp(q.source, 'g'); while ((x = g.exec(s))) i = x.index; return i; }, r = last(RENT, a), p = last(PRICE, a), k = last(SKIP, a), after = b.split(/[،,.؛;|\-]/)[0], what = k > r && k > p ? 'skip' : r < 0 && p < 0 ? (RENT.test(after) ? 'rent' : /^\s?(متر|م2|م²|م\b|sqm)/.test(b) ? 'skip' : '') : r > p ? 'rent' : 'price';
+      if (/(سعر|قيمه) (ال)?متر/.test(a) || /^\s?(ريال |ر\.س )?(لل|\/)?\s?(متر|م2|sqm)/.test(b)) what = 'skip'; var near = a.slice(-22) + ' ' + b, per = /(سنوي|سنه|السنه|year|annual|yearly)/.test(near) ? 'year' : /(شهري|شهر|month)/.test(near) ? 'month' : '';
+      if (what === '' && per && !/(للبيع|سعر)/.test(near) && v < 400000) what = 'rent'; seen[seen.length - 1] = { to: m.index + m[0].length, v: v, what: what, per: per, raw: m[0].trim(), sure: /[^\d.,]/.test(raw) || v >= 100000 };
+    }
+    seen = seen.filter(function (x) { return x.what !== undefined && x.what !== 'skip'; }); var uniq = function (l) { return l.filter(function (x, i) { return l.findIndex(function (y) { return y.v === x.v && y.per === x.per; }) === i; }); };
+    var P = uniq(seen.filter(function (x) { return x.what === 'price' && x.v >= 50000; })), R = uniq(seen.filter(function (x) { return x.what === 'rent'; })), U = uniq(seen.filter(function (x) { return x.what === '' && x.v >= 100000; }));
+    if (!P.length && U.length === 1) P = U; if (P.length === 1) out.price = P[0].v; else P.forEach(function (x) { out.left.push(x.raw); });
+    if (R.length === 1) {
+      var x = R[0], ok = function (year) { return out.price && year / out.price >= 0.02 && year / out.price <= 0.16; }, per1 = x.per || (ok(x.v) !== ok(x.v * 12) ? ok(x.v) ? 'year' : 'month' : '');
+      if (per1) { out.rent = x.v; out.rentKind = per1; } else out.left.push(x.raw);
+    } else R.forEach(function (x) { out.left.push(x.raw); });
+    var K = [['building', /(عماره|building)/], ['villa', /(فيلا|فله|villa)/], ['shop', /(محل |محلات|معرض|مكتب |shop|office)/], ['floor', /(^|\s)(دور|floor for)/], ['flat', /(شقه|شقق|apartment|flat)/]].filter(function (x) { return x[1].test(t + ' '); }); if (K.length === 1) out.kind = K[0][0]; else if (K.length) { K.sort(function (a, b) { return t.search(a[1]) - t.search(b[1]); }); out.kind = K[0][0]; }
+    m = /(?:^|\s)ب?حي\s+([\u0621-\u064a]+)/.exec(t); if (m) { var o = String(text).replace(/[\u064B-\u0652\u0640]/g, ''), y = /(?:^|\s)ب?حي\s+((?:(?:ظهرة|أم|ام|أبو|ابو|بني|الملك|الأمير|الامير|غرب|شرق)\s+)?[\u0621-\u064a]+)/.exec(o); out.place = 'حي ' + (y || m)[1]; }
+    return out;
+  }
   /** A figure as people type it, or null when it can be read two ways or not at all: never a guess (the same reader as Feasibility Builder). */
   function amount(text) {
     var s = String(text).replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); }).replace(/٬/g, ',').replace(/٫/g, '.').replace(/ريال(اً|ات)?|ر\.\s?س\.?|SAR|SR|﷼|%|٪/gi, '').trim().replace(/[\u00A0\u202F]/g, ' ');
-    var m; if (/^\d{1,9}$/.test(s)) return Number(s);
+    var m, w = scaled(s); if (w !== null) return w; if (/^\d{1,9}$/.test(s)) return Number(s);
     if ((m = s.match(/^([1-9]\d{0,2}(?:([,. ])\d{3})(?:\2\d{3})*)(?:([.,])(\d{1,2}))?$/)) && m[2] !== m[3]) return Number(m[1].replace(/\D/g, '') + (m[4] ? '.' + m[4] : ''));
     if ((m = s.match(/^(\d{1,9})[.,](\d{1,2})$/))) return Number(m[1] + '.' + m[2]); return null;
   }
@@ -111,6 +146,6 @@
     var c = { buy: 0.05, rate: 0.045, years: 20, empty: 1, upkeep: 0.08, rentUp: 0.02, priceUp: 0.02, hold: 10, sell: 0.025, alt: 0.04 };
     return { flat: Object.assign({}, c, { price: 640000, down: 0.3, rent: 3900, fees: 3000 }), floor: Object.assign({}, c, { price: 980000, down: 0.3, rent: 5000, fees: 1500 }) };
   }
-  var api = { MAXY: MAXY, run: run, irr: irr, npv: npv, pmt: pmt, rateOf: rateOf, apply: apply, fears: fears, rank: rank, maxPrice: maxPrice, judge: judge, limits: limits, SHOCKS: Object.keys(SHOCKS), BOX: BOX, used: used, missing: missing, skipped: skipped, plan: plan, blank: blank, amount: amount, sample: sample };
+  var api = { MAXY: MAXY, run: run, irr: irr, npv: npv, pmt: pmt, rateOf: rateOf, apply: apply, fears: fears, rank: rank, maxPrice: maxPrice, judge: judge, limits: limits, SHOCKS: Object.keys(SHOCKS), BOX: BOX, used: used, missing: missing, skipped: skipped, plan: plan, blank: blank, amount: amount, ad: ad, sample: sample };
   root.PropertyEngine = api; if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
