@@ -7,6 +7,10 @@
 
 > لا تعني نتيجة بناء أخضر أو ظهور واجهة قبولًا نهائيًا. لا توجد حالة `COMPLETE` أو `GO` في هذا الملف؛ يلزم قبل أي حكم قبول نهائي جولات أدوار يدوية كاملة بحسابات حقيقية، بلا SQL مباشر أو لوحة تحكم قاعدة بيانات.
 
+## Store: the Instagram link reads @dashio.sa (2026-12-31; release thread) — `WRITTEN`
+
+- The connected Instagram account (vidIQ, same account id) is now named dashio.sa; every store page linked the old @dashio0o. One constant (`client/src/components/store/contact.ts`) and its test now say @dashio.sa and https://www.instagram.com/dashio.sa. No other place in the code named the old handle.
+
 ## Store: three wording fixes the owner approved (2026-12-31; release thread) — `WRITTEN`
 
 - Shop website (399): its later price says it holds the VAT, and its two limits stand apart; the first screen within two business days (`fix/site-limits`).
