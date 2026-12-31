@@ -106,6 +106,15 @@ describe("a barber who sells cut, beard, and the two together", () => {
   it("how long is not how much, and every week is said", () => { expect([...scope.BookingHear(B, "كم ياخذ الصبغة وقت؟", at).asks]).toEqual(["long"]); expect([...scope.BookingHear(B, "كم الصبغة؟", at).asks]).toEqual(["price"]); expect(say("قص كل خميس الساعة 9 مساء")).toBe("cut weekly:"); expect(say("قص لثلاث اشخاص بكرة الساعة 6")).toBe("cut people:"); });
 });
 
+// quality's second unseen week, a dental clinic
+describe("a clinic with two doctors", () => {
+  const C = M.blank("Example Clinic"); for (let d = 0; d < 7; d++) C.hours[d] = [[540, 1260]]; const fill = M.addService(C, "حشوة", 45, 5, 300).id, exam = M.addService(C, "كشف", 20, 5, 150).id; M.addStaff(C, "د. سارة\nDr. Omar"); const [sara2, omar] = C.staff.map((x: Any) => x.id), at = { date: "2027-01-14", min: 950 }, say = (t: string) => scope.BookingHear(C, t, at);
+  it("a title before the name, in either script", () => { expect(say("ابي اركب حشوه بكره الساعه 10 مع د عمر")).toMatchObject({ staff: omar, svc: [fill], date: "2027-01-15", unsure: [] }); expect(say("checkup with Dr Sara tomorrow at 5pm")).toMatchObject({ staff: sara2, svc: [exam], unsure: [] }); expect(say("كشف مع الدكتورة سارة بكرة ٥ مساء").staff).toBe(sara2); });
+  it("«مع دكتورة» is asked about, with the word they wrote", () => { expect(say("كشف مع دكتورة بكرة ٥ مساء").unsure).toMatchObject([{ k: "staff", title: "دكتوره" }]); });
+  it("«in like 20 min» and «خلال ساعة» are today, from about then", () => { const r = say("hi is there anything free in like 20 min? checkup"); expect([r.date, r.range[0]]).toEqual(["2027-01-14", 970]); const h = say("كشف خلال ساعة ممكن؟"); expect([h.date, ...h.range]).toEqual(["2027-01-14", 950, 1010]); });
+  it.each(["معليش غيري موعدي لبكرة نفس الوقت", "انقلي موعدي لبكرة", "اجليه لبكرة موعدي", "قدمي موعدي ساعة"])("«%s» is a move", t => { expect(say(t).act).toBe("move"); });
+});
+
 describe("messages copied out of WhatsApp", () => {
   it("the sender, the number and the day it was sent are read from the copy", () => {
     expect(hear("[31/12/2026, 9:14:33 م] +966 55 123 4567: ابي اصبغ بكره")).toMatchObject({ phone: "+966551234567", date: "2027-01-01" }); expect(hear("[30/12, 9:14 AM] أم خالد: ابي اصبغ بعد بكره الساعه 5")).toMatchObject({ name: "أم خالد", date: "2027-01-01", exact: 1020 });
