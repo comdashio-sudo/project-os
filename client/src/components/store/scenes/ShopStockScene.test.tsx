@@ -23,7 +23,7 @@ describe("Shop Stock at work on its offer page", () => {
     expect(container.querySelectorAll(".ss-slot").length).toBe(SHOP_STOCK_SCENE.shelves.flat().length);
     const result = plain(container.querySelector(".sc-result")!.textContent);
     expect(result).toContain("7,068 ريال محبوسة في 6 أصناف راكدة");
-    expect(result).toContain("10,174 ريال");
+    expect(result).toContain("10,226 ريال");
     expect(result).toContain("يكفي طلبية هذا الأسبوع كاملة: 8 أصناف بـ7,313 ريال");
     expect(plain(container.querySelector(".ss-slot[data-sku=P03] .ss-tag")!.textContent)).toContain("2,280 ريال");
     expect(plain(container.querySelector(".ss-slot[data-sku=D01] .ss-tag")!.textContent)).toContain("اطلب 76");

@@ -27,7 +27,7 @@
     if (typeof v === 'number') return isFinite(v) ? v : null;
     if (v === null || v === undefined) return null;
     var r = DK.readTyped(v, { integer: !!integer });
-    return r.value === null || r.value === undefined ? null : (r.pct ? r.value * 100 : r.value);
+    return r.value === null || r.value === undefined || r.pct ? null : r.value; // «30%» is not an amount, a count or a number of days
   }
   var NA_MARK = /^\s*(?:n\s*\/\s*a|#n\/a|na|n\.a\.?|null|none|nil|-+|—+|–+|\?+|x|لا\s*يوجد|لايوجد|غير\s*متوفر|غير\s*متاح|غير\s*معروف|بدون|لا\s*شيء|نہیں|دستیاب\s*نہیں|معلوم\s*نہیں)\s*$/i;
   function isBlank(v) { return v === null || v === undefined || String(v).trim() === ''; }
@@ -167,19 +167,24 @@
       // profit lost if it runs out before the next delivery arrives
       it.shortDays = it.status === 'out' ? it.lead : (it.status === 'risk' ? it.lead - it.cover : 0);
       it.lostProfit = it.unitMargin !== null ? Math.max(0, it.shortDays * it.daily * it.unitMargin) : 0;
-      it.lostWeek = it.orderQty > 0 && it.unitMargin !== null ? Math.max(0, it.lead + 7 - it.cover) * it.daily * Math.max(0, it.unitMargin) : 0;
+      // what one week of delay adds to that: the empty days after a late order less the empty days that come even when it is ordered today
+      it.lostNow = it.orderQty > 0 && it.unitMargin !== null ? Math.max(0, it.lead - it.cover) * it.daily * Math.max(0, it.unitMargin) : 0;
+      it.lostWeek = it.orderQty > 0 && it.unitMargin !== null ? Math.max(0, it.lead + 7 - it.cover) * it.daily * Math.max(0, it.unitMargin) - it.lostNow : 0;
       // pricing problems (both the cost and the price read)
       it.belowCost = it.price !== null && it.cost !== null && it.price < it.cost;
       it.thin = !it.belowCost && it.marginPct !== null && it.marginPct < s.minMargin;
-      // clearance offer for dead stock: deeper the longer it sleeps, never under cost until 180 days
+      // clearance offer for dead stock: deeper the longer it sleeps, never under a known cost. After 180 days a price under cost is
+      // shown only as a second step, with what it loses (quality 2026-12-30)
       if (it.dead && it.price !== null) {
-        var ds = it.daysSince;
-        var want = ds >= 180 ? 0.40 : ds >= 120 ? 0.30 : 0.20;
-        var floor = it.cost !== null ? (ds >= 180 ? it.cost * 0.85 : it.cost) : 0;
-        var np = shelfPrice(it.price * (1 - want));
-        if (np < floor) np = Math.ceil(floor * 2) / 2;
-        if (np > it.price) np = it.price;
-        it.clear = { pct: 1 - np / it.price, price: np, cashBack: np * it.qty, tied: it.stockCost, underCost: it.cost !== null && np < it.cost };
+        var ds = it.daysSince, want = ds >= 180 ? 0.40 : ds >= 120 ? 0.30 : 0.20, np = shelfPrice(it.price * (1 - want)), full = np, two = null;
+        if (it.belowCost) np = it.price;
+        else if (it.cost !== null && np < it.cost) np = Math.min(it.price, Math.ceil(it.cost * 2 - 1e-9) / 2);
+        if (ds >= 180 && it.cost !== null && !it.belowCost && full < it.cost) {
+          var p2 = Math.max(full, Math.ceil(it.cost * 0.85 * 2 - 1e-9) / 2);
+          if (p2 < it.cost && p2 < np * 0.95) two = { price: p2, unit: it.cost - p2, loss: (it.cost - p2) * it.qty, cashBack: p2 * it.qty };
+        }
+        if (!it.belowCost && np < it.price && 1 - np / it.price < 0.05) np = it.price; // a cut of a riyal or two sells nothing
+        it.clear = { pct: 1 - np / it.price, price: np, cashBack: np * it.qty, tied: it.stockCost, underCost: it.belowCost, noRoom: !it.belowCost && np >= it.price, noCost: it.cost === null, two: two };
       } else it.clear = null;
       return it;
     });
@@ -223,9 +228,11 @@
       i.fundCost = i.fundQty * i.cost;
     });
     var dead = read.filter(function (i) { return i.dead; }).sort(function (a, b) { return (b.stockCost || 0) - (a.stockCost || 0) || a.row - b.row; });
-    var pricing = read.filter(function (i) { return i.belowCost || i.thin; }).sort(function (a, b) { return (a.belowCost === b.belowCost ? 0 : a.belowCost ? -1 : 1) || (a.marginPct - b.marginPct) || a.row - b.row; });
+    // a sleeping item is in the clearance list: raising its price there would contradict its markdown
+    var pricing = read.filter(function (i) { return !i.dead && (i.belowCost || i.thin); }).sort(function (a, b) { return (a.belowCost === b.belowCost ? 0 : a.belowCost ? -1 : 1) || (a.marginPct - b.marginPct) || a.row - b.row; });
     pricing.forEach(function (i) { var m = Math.max(s.minMargin + 0.05, 0.15); i.fixPrice = Math.ceil(i.cost / (1 - m) * 2) / 2; i.fixGain = i.units90 !== null ? (i.fixPrice - i.price) * i.units90 : 0; });
-    var excess = read.filter(function (i) { return i.excessQty > 0 && i.excessCost !== null; }).sort(function (a, b) { return b.excessCost - a.excessCost || a.row - b.row; });
+    var over = read.filter(function (i) { return i.excessQty > 0; }).sort(function (a, b) { return (b.excessCost || 0) - (a.excessCost || 0) || a.row - b.row; });
+    var excess = over.filter(function (i) { return i.excessCost !== null; }).sort(function (a, b) { return b.excessCost - a.excessCost || a.row - b.row; });
 
     var sum = function (arr, f) { return arr.reduce(function (a, i) { var v = f(i); return a + (v === null || v === undefined || !isFinite(v) ? 0 : v); }, 0); };
     var cnt = function (arr, f) { return arr.filter(f).length; };
@@ -239,7 +246,8 @@
       reorderCount: reorder.length, reorderCost: sum(reorder, function (i) { return i.orderCost; }), reorderNoCost: cnt(reorder, function (i) { return i.cost === null; }), fundedCost: sum(reorder, function (i) { return i.fundCost; }),
       riskCount: read.filter(function (i) { return i.status === 'risk' || i.status === 'out'; }).length,
       lostProfit: sum(read, function (i) { return i.lostProfit; }),
-      belowCount: read.filter(function (i) { return i.belowCost; }).length, thinCount: read.filter(function (i) { return i.thin; }).length
+      belowCount: cnt(pricing, function (i) { return i.belowCost; }), thinCount: cnt(pricing, function (i) { return i.thin; }), fixGain: sum(pricing, function (i) { return Math.max(0, i.fixGain); }),
+      lostWeek: sum(reorder, function (i) { return i.lostWeek; }), lostNow: sum(reorder, function (i) { return i.lostNow; }), lostOpen: cnt(reorder, function (i) { return i.unitMargin === null; })
     };
     totals.potential = totals.stockRetail - totals.stockCost;
     totals.slowCash = totals.deadCost + totals.excessCost;
@@ -254,8 +262,22 @@
     var cover = { unread: unread.length, noSales: cnt(read, function (i) { return !i.salesKnown; }), noAge: cnt(read, function (i) { return (!i.salesKnown && !i.lastSale) || i.ageOpen; }),
       noCost: totals.noCost, noPrice: totals.noPrice, rest: s.trialRest, empty: !items.length };
 
+    // how fresh the file is: whole days with no sale at all between its newest sale and its date, and what the shop usually sells in them
+    var newest = null; read.forEach(function (i) { if (i.lastSale && !i.future && (!newest || i.lastSale > newest)) newest = i.lastSale; });
+    var fresh = null;
+    if (newest) {
+      var quiet = daysBetween(dayOf(newest), today) - 1, dayUnits = sum(read, function (i) { return i.daily; });
+      fresh = { newest: String(newest).slice(0, 10), quiet: quiet, units: quiet > 0 ? dayUnits * quiet : 0 }; fresh.old = quiet >= 2 && fresh.units >= 5;
+      // stocked items that used to sell and stopped: counted back from the file's newest sale, so an old file raises no false flag
+      read.forEach(function (i) { if (i.dead || !(i.qty > 0) || !i.lastSale || i.future || !(i.daily > 0)) return; var q = daysBetween(dayOf(i.lastSale), dayOf(newest)); if (q >= 14 && q * i.daily >= 2 && !(i.sold30 > 0 && i.daysSince > i.win.s30)) { i.quietDays = daysBetween(dayOf(i.lastSale), today); i.quietUnits = i.quietDays * i.daily; } });
+    }
+    var toCount = read.filter(function (i) { return i.quietUnits > 0; }).sort(function (a, b) { return b.quietUnits * (b.price || 0) - a.quietUnits * (a.price || 0) || a.row - b.row; });
+    // the whole shop against its own 90-day rate (only items with both windows read)
+    var both = read.filter(function (i) { return i.salesIn.s30 && i.salesIn.s90; }), r30 = sum(both, function (i) { return i.sold30 / i.win.s30; }), r90 = sum(both, function (i) { return i.sold90 / i.win.s90; });
+    totals.salesShift = r90 > 0 ? r30 / r90 - 1 : null;
+
     var P = problemsOf(items, read, unread, s);
-    return { settings: s, asOf: iso(today), items: items, read: read, unread: unread, totals: totals, cats: cats, abc: abc, reorder: reorder, dead: dead, pricing: pricing, excess: excess, problems: P, cover: cover,
+    return { over: over, fresh: fresh, toCount: toCount, settings: s, asOf: iso(today), items: items, read: read, unread: unread, totals: totals, cats: cats, abc: abc, reorder: reorder, dead: dead, pricing: pricing, excess: excess, problems: P, cover: cover,
       branches: Array.from(new Set(items.map(function (i) { return i.branch; }).filter(Boolean))) };
   }
 
@@ -266,9 +288,12 @@
     ['qtyText', 'qtyEmpty', 'qtyNeg', 's30Text', 's30Empty', 's90Text', 's90Empty', 'salesNeg', 'salesOrder'].forEach(function (w) { add(w, unread.filter(function (i) { return i.unread.indexOf(w) >= 0; })); });
     add('noCost', read.filter(function (i) { return i.cost === null; }));
     add('noPrice', read.filter(function (i) { return i.price === null; }));
+    add('pctCell', items.filter(function (i) { return NUMF.some(function (f) { return i.raw[f] !== undefined && /[%٪]/.test(i.raw[f]); }); }));
     // a cost 20 times the price or more, both read: most often a cost in halalas read as riyals. A warning with the rows, never a silent fix
     add('cost100', read.filter(function (i) { return i.cost !== null && i.price !== null && i.cost > i.price * 20; }));
     add('future', read.filter(function (i) { return i.future; }));
+    // a last sale older than a window that holds sales: the two can't both be right (the date is followed)
+    add('saleClash', read.filter(function (i) { return i.lastSale && !i.future && i.salesAge === 'rolling' && ((i.salesIn.s30 && i.sold30 > 0 && i.daysSince > i.win.s30) || (i.salesIn.s90 && i.sold90 > 0 && i.daysSince > i.win.s90)); }));
     add('fell90', read.filter(function (i) { return i.fell && i.fell.to === 's90'; }));
     add('fell30', read.filter(function (i) { return i.fell && i.fell.to === 's30'; }));
     add('leadDefault', read.filter(function (i) { return i.leadAssumed === 'default'; }), { days: s.defaultLead });
@@ -287,7 +312,7 @@
   }
   /** What the read check needs before the plan: rows read, the stock value, every problem with its rows (the plan comes after the yes). */
   function lightResult(items, read, unread, s, today) {
-    var R = { settings: s, asOf: iso(today), items: items, read: read, unread: unread, reorder: [], dead: [], pricing: [], excess: [], cats: [], abc: [], light: true,
+    var R = { settings: s, asOf: iso(today), items: items, read: read, unread: unread, reorder: [], dead: [], pricing: [], excess: [], over: [], toCount: [], fresh: null, cats: [], abc: [], light: true,
       branches: Array.from(new Set(items.map(function (i) { return i.branch; }).filter(Boolean))) };
     var st = 0, nc = 0; read.forEach(function (i) { if (i.stockCost !== null) st += i.stockCost; else nc++; });
     R.totals = { count: read.length, unreadCount: unread.length, stockCost: st, noCost: nc };
@@ -326,8 +351,8 @@
       reT: function (n, c, open) { return 'اطلب هذا الأسبوع ' + arN(n, AR.itemsAcc) + ' بتكلفة ' + money(c, 'ar') + (open ? ' (دون الأصناف التي بلا تكلفة)' : ''); },
       reLine: function (i, L) { return bi(i.name, L) + ': ' + arN(i.orderQty, AR.units) + ' (' + (i.status === 'out' ? 'نفد من الرف' : 'المتوفر يكفي ' + coverTxt(i.cover, 'ar')) + '، والتوريد يحتاج ' + arN(i.lead, AR.daysAcc) + ')'; },
       reAct: function (x, t, s) {
-        var a = x.week > 0 ? 'أرسل الطلبية اليوم؛ لو أجّلتها أسبوعاً ستفرغ هذه الأصناف من الرف وتخسر نحو ' + money(x.week, 'ar') + ' من الربح.' : 'أرسل الطلبية خلال يومين لتبقى الكميات فوق مخزون الأمان.';
-        if (x.shortN) a += ' ' + (x.shortN === 1 ? 'وصنف منها سينقطع' : arN(x.shortN, AR.itemsNom) + ' منها ستنقطع') + ' قبل الوصول حتى لو طلبت الآن، فاطلبها من أقرب مورد.';
+        var a = x.week > 0 ? 'أرسل الطلبية اليوم: تأخيرها أسبوعاً يكلفك نحو ' + money(x.week, 'ar') + ' من الربح' + (x.open ? ' (دون الأصناف التي لا أعرف تكلفتها أو سعرها)' : '') + '.' : 'أرسل الطلبية خلال يومين لتبقى الكميات فوق مخزون الأمان.';
+        if (x.shortN) a += ' ' + (x.shortN === 1 ? (x.n === 1 ? 'وسينقطع' : 'وصنف منها سينقطع') : x.shortN === 2 ? 'وصنفان منها سينقطعان' : arN(x.shortN, AR.itemsNom) + ' منها ستنقطع') + ' قبل الوصول حتى لو طلبت اليوم' + (x.now >= 10 ? '، ويضيع بذلك نحو ' + money(x.now, 'ar') + ' من الربح' : '') + '، ' + (x.shortN === 1 ? 'فاطلبه' : 'فاطلبها') + ' من أقرب مورد.';
         if (s.budget > 0 && t.fundedCost < t.reorderCost) a += ' ميزانيتك ' + money(s.budget, 'ar') + ' تغطي ' + money(t.fundedCost, 'ar') + ' من الطلبية كلها، ورتّبتها حسب الأولوية.';
         return a;
       },
@@ -335,31 +360,47 @@
       reOpen: 'الكمية المقترحة تُحسب من المبيعات والكمية المتوفرة لكل صنف، فلا أقول إن صنفاً لا يحتاج طلبية قبل أن أقرأهما. صحّح الصفوف المذكورة أو اربط عمود المبيعات.',
       reOkB: function (s) { return 'كل الأصناف التي تُباع فوق نقطة إعادة الطلب (مبيعات مدة التوريد + ' + arN(s.safetyDays, AR.daysAcc).replace('يوماً واحداً', 'يوم واحد') + ' أمان).'; },
       deadT: function (n, c) { return 'الراكد يحبس ' + money(c, 'ar') + ' في ' + arN(n, AR.itemsGen); },
-      deadLine: function (i, L) { return bi(i.name, L) + ': ' + (i.daysPlus ? 'لا بيع منذ أكثر من ' + int(i.daysSince - 1) + ' يوماً' : 'لا بيع منذ ' + int(i.daysSince) + ' يوماً') + '، خفّضه ' + pct(i.clear.pct) + ' إلى ' + price(i.clear.price, 'ar'); },
-      more2: function (n) { return '؛ و' + arN(n, AR.itemsNom) + ' ' + (n === 1 ? 'آخر' : n === 2 ? 'آخران' : 'أخرى') + ' في قائمة «اطلب الآن».'; },
-      more: function (n) { return '؛ و' + arN(n, AR.itemsNom) + ' ' + (n === 1 ? 'آخر' : n === 2 ? 'آخران' : 'أخرى') + ' في قائمة التصفية.'; },
-      deadAct: function (cash, re) { return 'هذه التخفيضات تسترد نحو ' + money(cash, 'ar') + ' نقداً' + (re > 0 ? (cash >= re ? '، وهذا يكفي لتمويل طلبية هذا الأسبوع كاملة.' : '، أي ' + pct(cash / re) + ' من طلبية هذا الأسبوع.') : '.') + ' ضعها عند الكاشير أو اعرضها مع الأصناف الأكثر بيعاً.'; },
+      deadLine: function (i, L) { return bi(i.name, L) + ': ' + (i.daysPlus ? 'لا بيع منذ أكثر من ' + int(i.daysSince - 1) + ' يوماً' : 'لا بيع منذ ' + int(i.daysSince) + ' يوماً') + '، '; },
+      clearTxt: function (c, i) {
+        if (!c) return 'ولا سعر بيع له في الملف، فلا أقترح سعراً';
+        var a = c.underCost ? 'وسعره ' + price(c.price, 'ar') + ' تحت تكلفته ' + price(i.cost, 'ar') + ' أصلاً: لا تخفّضه أكثر، بل اعرضه مع صنف رائج أو أعده إلى المورد'
+          : c.noRoom ? 'وسعره ' + price(c.price, 'ar') + ' يكاد يساوي تكلفته، فلا مجال لتخفيضه دون خسارة'
+          : 'خفّضه ' + pct(c.pct) + ' إلى ' + price(c.price, 'ar') + (c.noCost ? ' (تكلفته ليست في الملف، فتأكد أن هذا السعر فوقها)' : '');
+        return a + (c.two ? '. إن لم يُبع بعد شهر: ' + price(c.two.price, 'ar') + ' تحت التكلفة، بخسارة ' + price(DK.r2(c.two.unit), 'ar') + ' في الحبة و' + money(c.two.loss, 'ar') + ' في الكمية كلها' : '');
+      },
+      note: { noPrice: 'لا سعر بيع له في الملف', under: 'سعره الآن تحت التكلفة: لا تخفّضه أكثر', noRoom: 'لا مجال للتخفيض دون خسارة', noCost: 'تكلفته ليست في الملف: تأكد أن السعر فوقها',
+        two: function (t) { return 'إن لم يُبع بعد شهر: ' + price(t.price, 'ar') + ' بخسارة ' + money(t.loss, 'ar') + ' في الكمية كلها'; } },
+      also: function (names, n) { return 'ومعها: ' + names + (n ? '، و' + arN(n, AR.itemsNom) + ' ' + (n === 1 ? 'آخر' : n === 2 ? 'آخران' : 'أخرى') + ' في القائمة' : '') + '.'; },
+      shift: function (x) { return 'مبيعات المحل في آخر 30 يوماً أقل بـ' + pct(x) + ' من معدل آخر 90 يوماً، فلا تطلب أكثر من الكميات المقترحة.'; },
+      oldT: function (d) { return 'ملفك قديم: لا بيع فيه في آخر ' + arN(d, AR.daysAcc); },
+      oldB: function (a, b, n) { return 'آخر بيع في الملف يوم ' + a + '، وتاريخه ' + b + '. بمعدلك المعتاد تبيع في هذه المدة نحو ' + arN(n, AR.units) + ' لا يعرفها الملف، فالكميات على الرف قد تكون أقل مما كُتب.'; },
+      oldA: 'صدّر ملفاً أحدث قبل أن ترسل الطلبية. إن كان المحل مغلقاً في هذه الأيام فالأرقام صحيحة.',
+      cntT: function (n) { return 'عُدّ ' + arN(n, AR.itemsAcc) + ' على الرف: ' + (n === 1 ? 'كان يُباع ثم توقف' : n === 2 ? 'كانا يُباعان ثم توقفا' : 'كانت تُباع ثم توقفت'); },
+      cntLine: function (i, L) { return bi(i.name, L) + ': الملف يقول إن عندك ' + int(i.qty) + '، وآخر بيع قبل ' + arN(i.quietDays, AR.daysAcc) + '، والمعتاد في هذه المدة نحو ' + arN(i.quietUnits, AR.units); },
+      cntA: 'إن كان الرف فارغاً فصحّح الكمية في الجدول لتدخل الطلبية، وإن كان الصنف موجوداً فراجع مكانه وتاريخ صلاحيته.',
+      deadAct: function (cash, re) { return (cash > 0 ? 'إن بيعت كلها بهذه الأسعار تسترد نحو ' + money(cash, 'ar') + ' نقداً' + (re > 0 ? (cash >= re ? '، وهذا يكفي لتمويل طلبية هذا الأسبوع كاملة.' : '، أي ' + pct(cash / re) + ' من طلبية هذا الأسبوع.') : '.') + ' ' : '') + 'راجع تاريخ الصلاحية أولاً، ثم ضعها عند الكاشير أو اعرضها مع الأصناف الأكثر بيعاً.'; },
       deadOk: function (inp, s) { return DK.allClear(inp, 'لا يوجد صنف راكد منذ ' + int(s.deadDays) + ' يوماً'); },
       deadOpen: 'الراكد يُعرف من تاريخ آخر بيع أو من المبيعات، وما لم أقرأه لم أحكم عليه.',
       deadOkB: 'كل صنف على الرف بِيع منه شيء خلال المدة. جرّب مدة أقصر لترى الأصناف التي بدأت تتباطأ.',
       catT: function (c, L) { return 'أعلى ربح لكل ريال في المخزون: قسم «' + bi(c.label, L) + '»'; },
-      catB: function (best, worst, L) { return 'كل ريال في قسم «' + bi(best.label, L) + '» يدرّ ' + DK.fmt(best.gmroi, 1) + ' ريال ربحاً في السنة' + (worst && worst !== best ? '، مقابل ' + DK.fmt(worst.gmroi, 1) + ' فقط في قسم «' + bi(worst.label, L) + '» (مخزونه ' + money(worst.stockCost, 'ar') + ')' : '') + '.'; },
-      catA: function (best, worst, L) { return worst && worst !== best ? 'قلّل كميات قسم «' + bi(worst.label, L) + '» في الطلبية القادمة ووجّه الفرق إلى قسم «' + bi(best.label, L) + '».' : 'لا تترك قسم «' + bi(best.label, L) + '» ينقص أبداً.'; },
+      catB: function (best, worst, L) { return 'كل ريال في قسم «' + bi(best.label, L) + '» يدرّ ' + DK.fmt(best.gmroi, 1) + ' ريال ربحاً في السنة' + (worst && worst !== best ? (worst.gmroi < 0 ? '، بينما يخسر قسم «' : '، مقابل ' + DK.fmt(worst.gmroi, 1) + ' فقط في قسم «') + bi(worst.label, L) + '» (مخزونه ' + money(worst.stockCost, 'ar') + ')' : '') + '.'; },
+      catA: function (best, worst, L, n) { return (worst && worst !== best ? (n ? 'اطلب من قسم «' + bi(worst.label, L) + '» ما في قائمة الطلب فقط' : 'لا تطلب المزيد لقسم «' + bi(worst.label, L) + '» حتى تنزل كمياته') + '، و' : '') + 'أبقِ الأصناف الرائجة في قسم «' + bi(best.label, L) + '» متوفرة دائماً.'; },
       prT: function (b, th) { var n = b + th; return 'سعر ' + arN(n, AR.itemsGen) + ' يحتاج تعديلاً' + (b ? (n === 1 ? ': يُباع بخسارة' : b === 1 ? '، أحدها يُباع بخسارة' : '، منها ' + int(b) + ' تُباع بخسارة') : ''); },
-      prLine: function (i, L) { return bi(i.name, L) + ': تكلفته ' + price(i.cost, 'ar') + ' ويُباع بـ' + price(i.price, 'ar') + (i.belowCost ? ' (تخسر ' + price(Math.round((i.cost - i.price) * 100) / 100, 'ar') + ' في كل حبة)' : ' (هامش ' + pct(i.marginPct) + ' فقط)'); },
+      prLine: function (i, L) { return bi(i.name, L) + ': تكلفته ' + price(i.cost, 'ar') + ' ويُباع بـ' + price(i.price, 'ar') + (i.belowCost ? ' (تخسر ' + price(Math.round((i.cost - i.price) * 100) / 100, 'ar') + ' في كل حبة)' : ' (هامش ' + pct(i.marginPct) + ' فقط)') + (i.orderQty > 0 ? '، وهو في قائمة الطلب: عدّل سعره قبل أن تعيد طلبه' : ''); },
       prAct: function (i, g, L) { return 'ارفع سعر ' + bi(i.name, L) + ' إلى ' + price(i.fixPrice, 'ar') + (g > 0 ? '؛ بنفس المبيعات تكسب ' + money(g, 'ar') + ' إضافية كل 3 شهور' : '') + '، أو فاوض المورد على التكلفة.'; },
       abcT: function (n, tot, sh) { return arN(n, AR.itemsNom) + ' من أصل ' + int(tot) + ' ' + (n === 1 ? 'يصنع ' : n === 2 ? 'يصنعان ' : 'تصنع ') + pct(sh) + ' من ربحك'; },
       abcB: function (names, low) { return 'أهمها: ' + names + '.' + (low ? ' ' + (low === 1 ? 'واحد منها' : int(low) + ' منها') + ' تحت نقطة إعادة الطلب الآن.' : ''); },
       abcA: 'هذه أصناف الفئة A: أعطها أفضل مكان على الرف، وراجع كمياتها كل أسبوع، ولا تتركها تنفد.',
-      exT: function (c) { return 'كميات تزيد عن حاجة 3 شهور تحبس ' + money(c, 'ar'); },
-      exLine: function (i, L) { return bi(i.name, L) + ': عندك ' + int(i.qty) + ' وتبيع نحو ' + perMonth(i) + ' في الشهر'; },
+      exT: function (c, open) { return 'كميات تزيد عن حاجة 3 شهور تحبس ' + money(c, 'ar') + (open ? ' (دون الأصناف التي بلا تكلفة)' : ''); },
+      exLine: function (i, L) { return bi(i.name, L) + ': عندك ' + int(i.qty) + ' وتبيع نحو ' + perMonth(i) + ' في الشهر، فالزائد ' + int(i.excessQty) + (i.excessCost === null ? '' : ' بـ' + money(i.excessCost, 'ar')); },
       exA: 'لا تُعِد طلبها حتى تنزل كمياتها، واسأل المورد عن إرجاع الفائض أو استبداله.',
       upT: function (i, L) { return 'الطلب على ' + bi(i.name, L) + ' يرتفع'; },
       upB: function (i) { if (i.win && (i.win.s30 !== 30 || i.win.s90 !== 90)) return 'بعت ' + arN(i.sold30, AR.units) + ' في آخر ' + arN(i.win.s30, AR.daysAcc) + '، أي ' + pct(i.trend - 1) + ' فوق معدلك اليومي في آخر ' + arN(i.win.s90, AR.daysAcc) + '.'; return 'بعت ' + arN(i.sold30, AR.units) + ' في آخر 30 يوماً، أي ' + pct(i.trend - 1) + ' فوق متوسطك الشهري في آخر 3 شهور.'; },
-      upA: 'زِد كمية طلبيته القادمة ولا تكرر الكمية القديمة.',
+      upIn: function (i) { return 'الكمية المقترحة في قائمة الطلب (' + int(i.orderQty) + ') تحسب هذا الارتفاع، فلا تزد عليها.'; },
+      upOut: function (i) { return 'المتوفر يكفي ' + coverTxt(i.cover, 'ar') + '، فلا تطلبه الآن. اطلبه عندما تنزل كميته إلى ' + int(Math.ceil(i.rop)) + '.'; },
       downT: function (i, L) { return 'مبيعات ' + bi(i.name, L) + ' تتراجع'; },
       downB: function (i) { if (i.win && (i.win.s30 !== 30 || i.win.s90 !== 90)) return 'بعت ' + arN(i.sold30, AR.units) + ' فقط في آخر ' + arN(i.win.s30, AR.daysAcc) + '، من أصل ' + int(i.sold90) + ' خلال آخر ' + arN(i.win.s90, AR.daysAcc) + '.'; return 'بعت ' + arN(i.sold30, AR.units) + ' فقط في آخر 30 يوماً، من أصل ' + int(i.sold90) + ' خلال 3 شهور.'; },
-      downA: 'اطلب كمية أقل من المعتاد في المرة القادمة وراقبه أسبوعين.',
+      downIn: function (i) { return 'الكمية المقترحة في قائمة الطلب (' + int(i.orderQty) + ') تحسب هذا التراجع، فلا تزد عليها.'; },
       dataT: 'ملاحظات على بياناتك',
       data: function (R, L) { var ls = problemLines(R, null, 'ar'); return ls.slice(0, 3).map(function (x) { return x.text; }).join('؛ ') + (ls.length > 3 ? '؛ و' + arN(ls.length - 3, AR.notes) + ' ' + (ls.length - 3 === 1 ? 'أخرى' : 'أخرى') : '') + '. القائمة كاملة بأرقام الصفوف في «ما قرأته من ملفك».'; },
       dataA: 'صحّح هذه الخانات في الجدول لتصبح التوصيات أدق.'
@@ -385,8 +426,8 @@
       reT: function (n, c, open) { return 'Order ' + enN(n, 'item', 'items') + ' this week for ' + money(c, 'en') + (open ? ' (not counting items with no cost)' : ''); },
       reLine: function (i, L) { return bi(i.name, L) + ': ' + enN(i.orderQty, 'unit', 'units') + ' (' + (i.status === 'out' ? 'already out' : 'stock lasts ' + coverTxt(i.cover, 'en')) + ', delivery takes ' + enN(i.lead, 'day', 'days') + ')'; },
       reAct: function (x, t, s) {
-        var a = x.week > 0 ? 'Send the order today; wait a week and these shelves go empty, costing you about ' + money(x.week, 'en') + ' in profit.' : 'Place the order within two days to stay above safety stock.';
-        if (x.shortN) a += ' ' + enN(x.shortN, 'item', 'items') + ' will run short before delivery even if you order now, so use your nearest supplier.';
+        var a = x.week > 0 ? 'Send the order today: a week\'s delay costs you about ' + money(x.week, 'en') + ' in profit' + (x.open ? ' (not counting items whose cost or price I don’t know)' : '') + '.' : 'Place the order within two days to stay above safety stock.';
+        if (x.shortN) a += ' ' + (x.n === 1 ? 'It' : enN(x.shortN, 'item', 'items')) + ' will run out before delivery even if you order today' + (x.now >= 10 ? ', which loses about ' + money(x.now, 'en') + ' in profit' : '') + ', so use your nearest supplier.';
         if (s.budget > 0 && t.fundedCost < t.reorderCost) a += ' Your budget of ' + money(s.budget, 'en') + ' covers ' + money(t.fundedCost, 'en') + ' of the full order, ranked by priority.';
         return a;
       },
@@ -394,31 +435,47 @@
       reOpen: 'Order quantities come from each item’s sales and stock on hand, so I won’t say an item needs no order before I have read both. Fix the rows listed or map the sales column.',
       reOkB: function (s) { return 'Every item that sells is above its reorder point (sales during the lead time + ' + enN(s.safetyDays, 'safety day', 'safety days') + ').'; },
       deadT: function (n, c) { return 'Dead stock holds ' + money(c, 'en') + ' in ' + enN(n, 'item', 'items'); },
-      deadLine: function (i, L) { return bi(i.name, L) + ': ' + (i.daysPlus ? 'no sale in over ' + int(i.daysSince - 1) + ' days' : 'no sale in ' + int(i.daysSince) + ' days') + ', cut ' + pct(i.clear.pct) + ' to ' + price(i.clear.price, 'en'); },
-      more: function (n) { return '; and ' + enN(n, 'more item', 'more items') + ' in the clearance list.'; },
-      more2: function (n) { return '; and ' + enN(n, 'more item', 'more items') + ' in the Order now list.'; },
-      deadAct: function (cash, re) { return 'These markdowns bring back about ' + money(cash, 'en') + ' in cash' + (re > 0 ? (cash >= re ? ', enough to pay for this week\'s whole order.' : ', ' + pct(cash / re) + ' of this week\'s order.') : '.') + ' Put them by the till or bundle them with your best sellers.'; },
+      deadLine: function (i, L) { return bi(i.name, L) + ': ' + (i.daysPlus ? 'no sale in over ' + int(i.daysSince - 1) + ' days' : 'no sale in ' + int(i.daysSince) + ' days') + ', '; },
+      clearTxt: function (c, i) {
+        if (!c) return 'and the file has no selling price for it, so I suggest none';
+        var a = c.underCost ? 'and its price of ' + price(c.price, 'en') + ' is already under its cost of ' + price(i.cost, 'en') + ': don’t cut it further, bundle it with a best seller or return it to the supplier'
+          : c.noRoom ? 'and its price of ' + price(c.price, 'en') + ' is almost its cost, so there is no room to cut without a loss'
+          : 'cut ' + pct(c.pct) + ' to ' + price(c.price, 'en') + (c.noCost ? ' (its cost isn’t in the file, so check this price is above it)' : '');
+        return a + (c.two ? '. If it hasn’t sold after a month: ' + price(c.two.price, 'en') + ', under cost, losing ' + price(DK.r2(c.two.unit), 'en') + ' a unit and ' + money(c.two.loss, 'en') + ' on all of it' : '');
+      },
+      note: { noPrice: 'No selling price in the file', under: 'Its price is already under cost: don’t cut it further', noRoom: 'No room to cut without a loss', noCost: 'Its cost isn’t in the file: check the price is above it',
+        two: function (t) { return 'If unsold after a month: ' + price(t.price, 'en') + ', losing ' + money(t.loss, 'en') + ' on all of it'; } },
+      also: function (names, n) { return 'Also: ' + names + (n ? ', and ' + enN(n, 'more item', 'more items') + ' in the list' : '') + '.'; },
+      shift: function (x) { return 'The shop’s sales over the last 30 days are ' + pct(x) + ' below its 90-day rate, so don’t order more than the suggested quantities.'; },
+      oldT: function (d) { return 'Your file is old: no sale in its last ' + enN(d, 'day', 'days'); },
+      oldB: function (a, b, n) { return 'The newest sale in the file is ' + a + ' and the file is dated ' + b + '. At your usual rate you sell about ' + enN(n, 'unit', 'units') + ' in that time that the file doesn’t show, so the shelves may hold less than it says.'; },
+      oldA: 'Export a newer file before you send the order. If the shop was closed on those days, the figures are right.',
+      cntT: function (n) { return 'Count ' + enN(n, 'item', 'items') + ' on the shelf: ' + (n === 1 ? 'it was' : 'they were') + ' selling, then stopped'; },
+      cntLine: function (i, L) { return bi(i.name, L) + ': the file says ' + int(i.qty) + ' on hand, the last sale was ' + enN(i.quietDays, 'day', 'days') + ' ago, and about ' + enN(i.quietUnits, 'unit', 'units') + ' usually sell in that time'; },
+      cntA: 'If the shelf is empty, correct the quantity in the table so it joins the order. If the item is there, check where it sits and its expiry date.',
+      deadAct: function (cash, re) { return (cash > 0 ? 'If all of it sells at these prices you get back about ' + money(cash, 'en') + ' in cash' + (re > 0 ? (cash >= re ? ', enough to pay for this week\'s whole order.' : ', ' + pct(cash / re) + ' of this week\'s order.') : '.') + ' ' : '') + 'Check expiry dates first, then put them by the till or bundle them with your best sellers.'; },
       deadOk: function (inp, s) { return DK.allClear(inp, 'No item has gone ' + int(s.deadDays) + ' days unsold'); },
       deadOpen: 'Dead stock is found from the last sale date or the sales; what I could not read, I have not judged.',
       deadOkB: 'Everything on the shelf sold at least once in that time. Try a shorter window to spot items that are slowing down.',
       catT: function (c, L) { return 'Most profit per riyal of stock: ' + bi(c.label, L); },
-      catB: function (best, worst, L) { return 'Each riyal you keep in ' + bi(best.label, L) + ' earns ' + DK.fmt(best.gmroi, 1) + ' riyals of profit a year' + (worst && worst !== best ? ', against only ' + DK.fmt(worst.gmroi, 1) + ' in ' + bi(worst.label, L) + ' (' + money(worst.stockCost, 'en') + ' on the shelf)' : '') + '.'; },
-      catA: function (best, worst, L) { return worst && worst !== best ? 'Buy less ' + bi(worst.label, L) + ' next order and move the difference into ' + bi(best.label, L) + '.' : 'Never let ' + bi(best.label, L) + ' run short.'; },
+      catB: function (best, worst, L) { return 'Each riyal you keep in ' + bi(best.label, L) + ' earns ' + DK.fmt(best.gmroi, 1) + ' riyals of profit a year' + (worst && worst !== best ? (worst.gmroi < 0 ? ', while ' + bi(worst.label, L) + ' loses money (' : ', against only ' + DK.fmt(worst.gmroi, 1) + ' in ' + bi(worst.label, L) + ' (') + money(worst.stockCost, 'en') + ' on the shelf)' : '') + '.'; },
+      catA: function (best, worst, L, n) { return worst && worst !== best ? (n ? 'From ' + bi(worst.label, L) + ', order only what is in the order list' : 'Order nothing more for ' + bi(worst.label, L) + ' until its stock comes down') + ', and always keep the best sellers of ' + bi(best.label, L) + ' in stock.' : 'Always keep the best sellers of ' + bi(best.label, L) + ' in stock.'; },
       prT: function (b, th) { var n = b + th; return enN(n, 'price needs', 'prices need') + ' fixing' + (b ? (n === 1 ? ': it sells at a loss' : ', ' + DK.fmt(b) + ' selling at a loss') : ''); },
-      prLine: function (i, L) { return bi(i.name, L) + ': costs ' + price(i.cost, 'en') + ', sells at ' + price(i.price, 'en') + (i.belowCost ? ' (you lose ' + price(Math.round((i.cost - i.price) * 100) / 100, 'en') + ' a unit)' : ' (only ' + pct(i.marginPct) + ' margin)'); },
+      prLine: function (i, L) { return bi(i.name, L) + ': costs ' + price(i.cost, 'en') + ', sells at ' + price(i.price, 'en') + (i.belowCost ? ' (you lose ' + price(Math.round((i.cost - i.price) * 100) / 100, 'en') + ' a unit)' : ' (only ' + pct(i.marginPct) + ' margin)') + (i.orderQty > 0 ? '; it is in the order list, so fix its price before you reorder it' : ''); },
       prAct: function (i, g, L) { return 'Raise ' + bi(i.name, L) + ' to ' + price(i.fixPrice, 'en') + (g > 0 ? '; at the same volume that adds ' + money(g, 'en') + ' every 3 months' : '') + ', or renegotiate the cost with the supplier.'; },
       abcT: function (n, tot, sh) { return DK.fmt(n) + ' of your ' + DK.fmt(tot) + ' items make ' + pct(sh) + ' of your profit'; },
       abcB: function (names, low) { return 'The biggest: ' + names + '.' + (low ? ' ' + DK.fmt(low) + ' of them ' + (low === 1 ? 'is' : 'are') + ' below the reorder point right now.' : ''); },
       abcA: 'These are your A items: give them the best shelf space, check them every week and never let them run out.',
-      exT: function (c) { return 'Stock beyond 3 months of sales holds ' + money(c, 'en'); },
-      exLine: function (i, L) { return bi(i.name, L) + ': ' + int(i.qty) + ' on hand, selling about ' + perMonth(i) + ' a month'; },
+      exT: function (c, open) { return 'Stock beyond 3 months of sales holds ' + money(c, 'en') + (open ? ' (not counting items with no cost)' : ''); },
+      exLine: function (i, L) { return bi(i.name, L) + ': ' + int(i.qty) + ' on hand, selling about ' + perMonth(i) + ' a month, so ' + int(i.excessQty) + ' too many' + (i.excessCost === null ? '' : ' (' + money(i.excessCost, 'en') + ')'); },
       exA: 'Skip these in the next orders until they come down, and ask the supplier about returns or swaps.',
       upT: function (i, L) { return 'Demand for ' + bi(i.name, L) + ' is rising'; },
       upB: function (i) { if (i.win && (i.win.s30 !== 30 || i.win.s90 !== 90)) return 'You sold ' + enN(i.sold30, 'unit', 'units') + ' in the last ' + enN(i.win.s30, 'day', 'days') + ', ' + pct(i.trend - 1) + ' above your daily rate over the last ' + enN(i.win.s90, 'day', 'days') + '.'; return 'You sold ' + enN(i.sold30, 'unit', 'units') + ' in the last 30 days, ' + pct(i.trend - 1) + ' above your monthly average for the last 3 months.'; },
-      upA: 'Order more of it next time instead of repeating the old quantity.',
+      upIn: function (i) { return 'The suggested quantity in the order list (' + int(i.orderQty) + ') already counts this rise, so don’t add to it.'; },
+      upOut: function (i) { return 'Stock lasts ' + coverTxt(i.cover, 'en') + ', so don’t order it now. Order it when the quantity comes down to ' + int(Math.ceil(i.rop)) + '.'; },
       downT: function (i, L) { return 'Sales of ' + bi(i.name, L) + ' are slipping'; },
       downB: function (i) { if (i.win && (i.win.s30 !== 30 || i.win.s90 !== 90)) return 'Only ' + enN(i.sold30, 'unit', 'units') + ' sold in the last ' + enN(i.win.s30, 'day', 'days') + ', out of ' + int(i.sold90) + ' over the last ' + enN(i.win.s90, 'day', 'days') + '.'; return 'Only ' + enN(i.sold30, 'unit', 'units') + ' sold in the last 30 days, out of ' + int(i.sold90) + ' over 3 months.'; },
-      downA: 'Order less than usual next time and watch it for two weeks.',
+      downIn: function (i) { return 'The suggested quantity in the order list (' + int(i.orderQty) + ') already counts this drop, so don’t add to it.'; },
       dataT: 'Notes on your data',
       data: function (R, L) { var ls = problemLines(R, null, 'en'); return ls.slice(0, 3).map(function (x) { return x.text; }).join('; ') + (ls.length > 3 ? '; and ' + enN(ls.length - 3, 'more note', 'more notes') : '') + '. The full list with row numbers is under “What I read from your file”.'; },
       dataA: 'Fix these cells in the table to sharpen the advice.'
@@ -444,8 +501,8 @@
       reT: function (n, c, open) { return 'اس ہفتے ' + urN(n) + ' منگوائیں، لاگت ' + money(c, 'ur') + (open ? ' (لاگت کے بغیر آئٹمز شامل نہیں)' : ''); },
       reLine: function (i, L) { return bi(i.name, L) + ': ' + urU(i.orderQty) + ' (' + (i.status === 'out' ? 'شیلف سے ختم ہو چکا' : 'موجودہ اسٹاک ' + coverTxt(i.cover, 'ur') + ' چلے گا') + '، ڈیلیوری میں ' + urD(i.lead) + ' لگتے ہیں)'; },
       reAct: function (x, t, s) {
-        var a = x.week > 0 ? 'آرڈر آج ہی بھیجیں؛ ایک ہفتہ دیر ہوئی تو یہ شیلف خالی ہو جائیں گے اور تقریباً ' + money(x.week, 'ur') + ' کا منافع ہاتھ سے نکل جائے گا۔' : 'سیفٹی اسٹاک سے اوپر رہنے کے لیے دو دن کے اندر آرڈر دے دیں۔';
-        if (x.shortN) a += ' ' + urN(x.shortN) + (x.shortN === 1 ? ' ابھی آرڈر دینے پر بھی ڈیلیوری سے پہلے کم پڑ جائے گا' : ' ابھی آرڈر دینے پر بھی ڈیلیوری سے پہلے کم پڑ جائیں گے') + '، اس لیے قریب ترین سپلائر سے منگوائیں۔';
+        var a = x.week > 0 ? 'آرڈر آج ہی بھیجیں: ایک ہفتے کی دیر سے تقریباً ' + money(x.week, 'ur') + ' منافع کا نقصان ہو گا' + (x.open ? ' (وہ آئٹمز شامل نہیں جن کی لاگت یا قیمت معلوم نہیں)' : '') + '۔' : 'سیفٹی اسٹاک سے اوپر رہنے کے لیے دو دن کے اندر آرڈر دے دیں۔';
+        if (x.shortN) a += ' ' + urN(x.shortN) + (x.shortN === 1 ? ' آج آرڈر دینے پر بھی ڈیلیوری سے پہلے ختم ہو جائے گا' : ' آج آرڈر دینے پر بھی ڈیلیوری سے پہلے ختم ہو جائیں گے') + (x.now >= 10 ? '، جس سے تقریباً ' + money(x.now, 'ur') + ' منافع جائے گا' : '') + '، اس لیے قریب ترین سپلائر سے منگوائیں۔';
         if (s.budget > 0 && t.fundedCost < t.reorderCost) a += ' آپ کا بجٹ ' + money(s.budget, 'ur') + ' پورے آرڈر میں سے ' + money(t.fundedCost, 'ur') + ' پورا کرتا ہے، اور آرڈر ترجیح کے حساب سے ترتیب دیا گیا ہے۔';
         return a;
       },
@@ -453,31 +510,47 @@
       reOpen: 'منگوانے کی مقدار ہر آئٹم کی فروخت اور موجودہ اسٹاک سے نکلتی ہے، اس لیے دونوں پڑھے بغیر یہ نہیں کہا جا سکتا کہ کسی آئٹم کا آرڈر نہیں چاہیے۔ بتائی گئی قطاریں درست کریں یا فروخت کا کالم جوڑیں۔',
       reOkB: function (s) { return 'بکنے والا ہر آئٹم اپنے ری آرڈر پوائنٹ سے اوپر ہے (ڈیلیوری کی مدت کی فروخت + ' + urD(s.safetyDays) + ' کا سیفٹی اسٹاک)۔'; },
       deadT: function (n, c) { return urN(n) + ' کے بے حرکت اسٹاک میں ' + money(c, 'ur') + ' پھنسے ہیں'; },
-      deadLine: function (i, L) { return bi(i.name, L) + ': ' + (i.daysPlus ? int(i.daysSince - 1) + ' دن سے زیادہ عرصے سے کوئی فروخت نہیں' : int(i.daysSince) + ' دن سے کوئی فروخت نہیں') + '، ' + upct(i.clear.pct) + ' کم کر کے ' + price(i.clear.price, 'ur') + ' پر لائیں'; },
-      more: function (n) { return '؛ اور ' + urN(n) + ' مزید کلیئرنس کی فہرست میں۔'; },
-      more2: function (n) { return '؛ اور ' + urN(n) + ' مزید “ابھی منگوائیں” کی فہرست میں۔'; },
-      deadAct: function (cash, re) { return 'یہ رعایتیں تقریباً ' + money(cash, 'ur') + ' نقد واپس لاتی ہیں' + (re > 0 ? (cash >= re ? '، جو اس ہفتے کے پورے آرڈر کے لیے کافی ہے۔' : '، یعنی اس ہفتے کے آرڈر کا ' + upct(cash / re) + '۔') : '۔') + ' انہیں کاؤنٹر کے پاس رکھیں یا سب سے زیادہ بکنے والے آئٹمز کے ساتھ آفر میں دیں۔'; },
+      deadLine: function (i, L) { return bi(i.name, L) + ': ' + (i.daysPlus ? int(i.daysSince - 1) + ' دن سے زیادہ عرصے سے کوئی فروخت نہیں' : int(i.daysSince) + ' دن سے کوئی فروخت نہیں') + '، '; },
+      clearTxt: function (c, i) {
+        if (!c) return 'اور فائل میں اس کی قیمتِ فروخت نہیں، اس لیے کوئی قیمت تجویز نہیں کی گئی';
+        var a = c.underCost ? 'اور اس کی قیمت ' + price(c.price, 'ur') + ' پہلے ہی لاگت ' + price(i.cost, 'ur') + ' سے کم ہے: مزید رعایت نہ دیں، اسے زیادہ بکنے والے آئٹم کے ساتھ دیں یا سپلائر کو واپس کریں'
+          : c.noRoom ? 'اور اس کی قیمت ' + price(c.price, 'ur') + ' تقریباً لاگت کے برابر ہے، اس لیے نقصان کے بغیر رعایت کی گنجائش نہیں'
+          : upct(c.pct) + ' کم کر کے ' + price(c.price, 'ur') + ' پر لائیں' + (c.noCost ? ' (اس کی لاگت فائل میں نہیں، دیکھ لیں کہ یہ قیمت لاگت سے اوپر ہو)' : '');
+        return a + (c.two ? '۔ اگر ایک مہینے میں نہ بکے: ' + price(c.two.price, 'ur') + '، جو لاگت سے کم ہے، ہر پیس پر ' + price(DK.r2(c.two.unit), 'ur') + ' اور پوری مقدار پر ' + money(c.two.loss, 'ur') + ' کا نقصان' : '');
+      },
+      note: { noPrice: 'فائل میں قیمتِ فروخت نہیں', under: 'قیمت پہلے ہی لاگت سے کم ہے: مزید رعایت نہ دیں', noRoom: 'نقصان کے بغیر رعایت کی گنجائش نہیں', noCost: 'لاگت فائل میں نہیں: دیکھ لیں کہ قیمت اس سے اوپر ہو',
+        two: function (t) { return 'ایک مہینے میں نہ بکے تو ' + price(t.price, 'ur') + '، پوری مقدار پر ' + money(t.loss, 'ur') + ' کا نقصان'; } },
+      also: function (names, n) { return 'ان کے ساتھ: ' + names + (n ? '، اور ' + urN(n) + ' مزید فہرست میں' : '') + '۔'; },
+      shift: function (x) { return 'پچھلے 30 دنوں میں دکان کی فروخت 90 دن کی اوسط سے ' + upct(x) + ' کم ہے، اس لیے تجویز کردہ مقدار سے زیادہ نہ منگوائیں۔'; },
+      oldT: function (d) { return 'آپ کی فائل پرانی ہے: اس کے آخری ' + urD(d) + ' میں کوئی فروخت نہیں'; },
+      oldB: function (a, b, n) { return 'فائل میں آخری فروخت ' + a + ' کی ہے اور فائل کی تاریخ ' + b + ' ہے۔ آپ کی عام رفتار سے اس مدت میں تقریباً ' + urU(n) + ' بکتے ہیں جو فائل میں نہیں، اس لیے شیلف پر مقدار لکھی ہوئی سے کم ہو سکتی ہے۔'; },
+      oldA: 'آرڈر بھیجنے سے پہلے نئی فائل نکالیں۔ اگر ان دنوں دکان بند تھی تو نمبر درست ہیں۔',
+      cntT: function (n) { return 'شیلف پر ' + urN(n) + ' گنیں: ' + (n === 1 ? 'پہلے بک رہا تھا، پھر رک گیا' : 'پہلے بک رہے تھے، پھر رک گئے'); },
+      cntLine: function (i, L) { return bi(i.name, L) + ': فائل کے مطابق ' + int(i.qty) + ' موجود، آخری فروخت ' + urD(i.quietDays) + ' پہلے، جبکہ اس مدت میں عموماً تقریباً ' + urU(i.quietUnits) + ' بکتے ہیں'; },
+      cntA: 'اگر شیلف خالی ہے تو جدول میں مقدار درست کریں تاکہ یہ آرڈر میں آ جائے۔ اگر آئٹم موجود ہے تو اس کی جگہ اور میعاد کی تاریخ دیکھیں۔',
+      deadAct: function (cash, re) { return (cash > 0 ? 'اگر سب ان قیمتوں پر بک جائیں تو تقریباً ' + money(cash, 'ur') + ' نقد واپس آئیں گے' + (re > 0 ? (cash >= re ? '، جو اس ہفتے کے پورے آرڈر کے لیے کافی ہے۔' : '، یعنی اس ہفتے کے آرڈر کا ' + upct(cash / re) + '۔') : '۔') + ' ' : '') + 'پہلے میعاد کی تاریخ دیکھیں، پھر انہیں کاؤنٹر کے پاس رکھیں یا سب سے زیادہ بکنے والے آئٹمز کے ساتھ آفر میں دیں۔'; },
       deadOk: function (inp, s) { return DK.allClear(inp, 'کوئی آئٹم ' + int(s.deadDays) + ' دن سے بغیر بکے نہیں پڑا'); },
       deadOpen: 'بے حرکت اسٹاک آخری فروخت کی تاریخ یا فروخت سے پہچانا جاتا ہے؛ جو نہیں پڑھا گیا اس پر فیصلہ نہیں کیا گیا۔',
       deadOkB: 'شیلف پر موجود ہر آئٹم اس مدت میں کم از کم ایک بار بکا ہے۔ جو آئٹمز سست ہونے لگے ہیں انہیں دیکھنے کے لیے کم مدت منتخب کریں۔',
       catT: function (c, L) { return 'اسٹاک کے ہر ریال پر سب سے زیادہ منافع: ' + bi(c.label, L); },
-      catB: function (best, worst, L) { return bi(best.label, L) + ' میں لگا ہر ریال سال میں ' + DK.fmt(best.gmroi, 1) + ' ریال منافع دیتا ہے' + (worst && worst !== best ? '، جبکہ ' + bi(worst.label, L) + ' میں صرف ' + DK.fmt(worst.gmroi, 1) + ' (شیلف پر ' + money(worst.stockCost, 'ur') + ' کا مال)' : '') + '۔'; },
-      catA: function (best, worst, L) { return worst && worst !== best ? 'اگلے آرڈر میں ' + bi(worst.label, L) + ' کم منگوائیں اور بچنے والی رقم ' + bi(best.label, L) + ' میں لگائیں۔' : bi(best.label, L) + ' کو کبھی کم نہ ہونے دیں۔'; },
+      catB: function (best, worst, L) { return bi(best.label, L) + ' میں لگا ہر ریال سال میں ' + DK.fmt(best.gmroi, 1) + ' ریال منافع دیتا ہے' + (worst && worst !== best ? '، جبکہ ' + bi(worst.label, L) + (worst.gmroi < 0 ? ' نقصان میں ہے (شیلف پر ' : ' میں صرف ' + DK.fmt(worst.gmroi, 1) + ' (شیلف پر ') + money(worst.stockCost, 'ur') + ' کا مال)' : '') + '۔'; },
+      catA: function (best, worst, L, n) { return (worst && worst !== best ? bi(worst.label, L) + (n ? ' میں سے صرف وہی منگوائیں جو آرڈر کی فہرست میں ہے' : ' کے لیے مزید نہ منگوائیں جب تک اس کا اسٹاک کم نہ ہو') + '، اور ' : '') + bi(best.label, L) + ' کے زیادہ بکنے والے آئٹمز ہمیشہ موجود رکھیں۔'; },
       prT: function (b, th) { var n = b + th; return urN(n) + ' کی قیمت درست کرنے کی ضرورت ہے' + (b ? (n === 1 ? ': یہ نقصان پر بک رہا ہے' : '، جن میں سے ' + DK.fmt(b) + (b === 1 ? ' نقصان پر بک رہا ہے' : ' نقصان پر بک رہے ہیں')) : ''); },
-      prLine: function (i, L) { return bi(i.name, L) + ': لاگت ' + price(i.cost, 'ur') + '، فروخت ' + price(i.price, 'ur') + (i.belowCost ? ' (ہر پیس پر ' + price(Math.round((i.cost - i.price) * 100) / 100, 'ur') + ' کا نقصان)' : ' (صرف ' + upct(i.marginPct) + ' مارجن)'); },
+      prLine: function (i, L) { return bi(i.name, L) + ': لاگت ' + price(i.cost, 'ur') + '، فروخت ' + price(i.price, 'ur') + (i.belowCost ? ' (ہر پیس پر ' + price(Math.round((i.cost - i.price) * 100) / 100, 'ur') + ' کا نقصان)' : ' (صرف ' + upct(i.marginPct) + ' مارجن)') + (i.orderQty > 0 ? '، یہ آرڈر کی فہرست میں ہے: دوبارہ منگوانے سے پہلے قیمت درست کریں' : ''); },
       prAct: function (i, g, L) { return bi(i.name, L) + ' کی قیمت ' + price(i.fixPrice, 'ur') + ' کر دیں' + (g > 0 ? '؛ اتنی ہی فروخت پر ہر 3 ماہ ' + money(g, 'ur') + ' زیادہ منافع ہو گا' : '') + '، یا سپلائر سے لاگت پر دوبارہ بات کریں۔'; },
       abcT: function (n, tot, sh) { return 'آپ کے ' + DK.fmt(tot) + ' آئٹمز میں سے ' + DK.fmt(n) + (n === 1 ? ' آئٹم ' : ' آئٹمز ') + upct(sh) + ' منافع ' + (n === 1 ? 'دیتا ہے' : 'دیتے ہیں'); },
       abcB: function (names, low) { return 'سب سے اہم: ' + names + '۔' + (low ? ' ان میں سے ' + DK.fmt(low) + ' ابھی ری آرڈر پوائنٹ سے نیچے ' + (low === 1 ? 'ہے' : 'ہیں') + '۔' : ''); },
       abcA: 'یہ آپ کے A آئٹمز ہیں: انہیں شیلف کی بہترین جگہ دیں، ہر ہفتے ان کی مقدار دیکھیں اور کبھی ختم نہ ہونے دیں۔',
-      exT: function (c) { return '3 ماہ کی فروخت سے زیادہ اسٹاک میں ' + money(c, 'ur') + ' پھنسے ہیں'; },
-      exLine: function (i, L) { return bi(i.name, L) + ': ' + int(i.qty) + ' موجود، مہینے میں تقریباً ' + perMonth(i) + ' بکتے ہیں'; },
+      exT: function (c, open) { return '3 ماہ کی فروخت سے زیادہ اسٹاک میں ' + money(c, 'ur') + ' پھنسے ہیں' + (open ? ' (لاگت کے بغیر آئٹمز شامل نہیں)' : ''); },
+      exLine: function (i, L) { return bi(i.name, L) + ': ' + int(i.qty) + ' موجود، مہینے میں تقریباً ' + perMonth(i) + ' بکتے ہیں، یعنی ' + int(i.excessQty) + ' زائد' + (i.excessCost === null ? '' : ' (' + money(i.excessCost, 'ur') + ')'); },
       exA: 'جب تک ان کی مقدار کم نہ ہو، اگلے آرڈرز میں انہیں نہ منگوائیں، اور سپلائر سے واپسی یا تبادلے کی بات کریں۔',
       upT: function (i, L) { return bi(i.name, L) + ' کی مانگ بڑھ رہی ہے'; },
       upB: function (i) { if (i.win && (i.win.s30 !== 30 || i.win.s90 !== 90)) return 'پچھلے ' + urD(i.win.s30) + ' میں ' + urU(i.sold30) + ' بکے، جو پچھلے ' + urD(i.win.s90) + ' کی یومیہ اوسط سے ' + upct(i.trend - 1) + ' زیادہ ہے۔'; return 'پچھلے 30 دنوں میں ' + urU(i.sold30) + ' بکے، جو پچھلے 3 ماہ کی ماہانہ اوسط سے ' + upct(i.trend - 1) + ' زیادہ ہے۔'; },
-      upA: 'اگلی بار پرانی مقدار دہرانے کے بجائے زیادہ منگوائیں۔',
+      upIn: function (i) { return 'آرڈر کی فہرست میں تجویز کردہ مقدار (' + int(i.orderQty) + ') میں یہ اضافہ شامل ہے، اس لیے مزید نہ بڑھائیں۔'; },
+      upOut: function (i) { return 'موجودہ اسٹاک ' + coverTxt(i.cover, 'ur') + ' چلے گا، اس لیے ابھی نہ منگوائیں۔ جب مقدار ' + int(Math.ceil(i.rop)) + ' رہ جائے تب منگوائیں۔'; },
       downT: function (i, L) { return bi(i.name, L) + ' کی فروخت کم ہو رہی ہے'; },
       downB: function (i) { if (i.win && (i.win.s30 !== 30 || i.win.s90 !== 90)) return 'پچھلے ' + urD(i.win.s30) + ' میں صرف ' + urU(i.sold30) + ' بکے، جبکہ پچھلے ' + urD(i.win.s90) + ' میں ' + int(i.sold90) + ' بکے تھے۔'; return 'پچھلے 30 دنوں میں صرف ' + urU(i.sold30) + ' بکے، جبکہ 3 ماہ میں ' + int(i.sold90) + ' بکے تھے۔'; },
-      downA: 'اگلی بار معمول سے کم منگوائیں اور دو ہفتے اس پر نظر رکھیں۔',
+      downIn: function (i) { return 'آرڈر کی فہرست میں تجویز کردہ مقدار (' + int(i.orderQty) + ') میں یہ کمی شامل ہے، اس لیے مزید نہ بڑھائیں۔'; },
       dataT: 'آپ کے ڈیٹا کے بارے میں نوٹ',
       data: function (R, L) { var ls = problemLines(R, null, 'ur'); return ls.slice(0, 3).map(function (x) { return x.text; }).join('؛ ') + (ls.length > 3 ? '؛ اور ' + DK.fmt(ls.length - 3) + ' مزید نوٹ' : '') + '۔ قطار نمبروں کے ساتھ پوری فہرست «آپ کی فائل سے کیا پڑھا گیا» میں ہے۔'; },
       dataA: 'بہتر مشوروں کے لیے جدول میں یہ خانے درست کریں۔'
@@ -515,7 +588,7 @@
       futureDate: 'تاريخ آخر بيع بعد تاريخ الملف — لم يُحسب، والركود من المبيعات فقط', yyRead: function (x) { return '«' + x.column + '»: السنة بخانتين، فقرأت «' + x.raw + '» سنة ' + x.year + (x.hijri ? ' هـ' : ' م') + (x.by === 'memory' ? ' كما أجبت في ملف سابق بهذه الأعمدة' : ' كما أجبت'); },
       badDate: 'تاريخ آخر بيع غير مقروء — الركود من المبيعات فقط', hijriCell: 'تاريخ هجري — لم يُحسب', twinSame: function (c, a, b) { return 'العمود «' + c + '» مكرر (' + a + ' و' + b + ') بالقيم نفسها — قرأت واحداً'; },
       ex: function (v) { return ' (مثل «' + v + '»)'; },
-      cost100: 'التكلفة أكثر من 20 ضعف سعر البيع — راجع وحدة التكلفة: هل هي بالهللة؟ (1,250 هللة = 12.50 ر.س). لم أغيّر الرقم',
+      saleClash: 'تاريخ آخر بيع أقدم من مدة فيها مبيعات (رقمان لا يجتمعان): اعتمدت التاريخ، فراجعهما', pctCell: 'نسبة مئوية في خانة مبلغ أو كمية (مثل 30%): لم أحسبها رقماً', cost100: 'التكلفة أكثر من 20 ضعف سعر البيع — راجع وحدة التكلفة: هل هي بالهللة؟ (1,250 هللة = 12.50 ر.س). لم أغيّر الرقم',
       unitHalala: function (c, x) { return '«' + c + '» بالهللة: قسمت كل مبلغ على 100' + (x !== null ? ' (' + DK.fmt(x) + ' هللة = ' + DK.fmt(x / 100, 2) + ' ر.س)' : ''); },
       unitRiyalValues: function (c, x) { return '«' + c + '» لا يذكر العملة، لكن مبالغه فيها هللات بعد الفاصلة' + (x !== null ? ' (مثل ' + DK.fmt(x, 2) + ')' : '') + '، فهي بالريال'; },
       unitRiyalCells: function (c) { return '«' + c + '»: العملة مكتوبة في الخانات، فهي بالريال'; },
@@ -549,7 +622,7 @@
       futureDate: 'last sale date after the file’s date — not counted, dead stock judged from the sales only', yyRead: function (x) { return '“' + x.column + '”: two-digit years, so “' + x.raw + '” was read as the year ' + x.year + (x.hijri ? ' AH (Hijri)' : ' AD') + (x.by === 'memory' ? ', as you answered for an earlier file with these columns' : ', as you answered'); },
       badDate: 'last sale date not readable — dead stock judged from the sales only', hijriCell: 'Hijri date — not counted', twinSame: function (c, a, b) { return 'the column “' + c + '” appears twice (' + a + ' and ' + b + ') with the same values — read once'; },
       ex: function (v) { return ' (like “' + v + '”)'; },
-      cost100: 'cost more than 20 times the selling price — check the cost’s unit: is it in halalas? (1,250 halalas = SAR 12.50). The figure is left as it is',
+      saleClash: 'The last sale date is older than a period that has sales (the two can’t both be right): I went by the date, so check them', pctCell: 'A percentage in an amount or quantity cell (such as 30%): not counted as a number', cost100: 'cost more than 20 times the selling price — check the cost’s unit: is it in halalas? (1,250 halalas = SAR 12.50). The figure is left as it is',
       unitHalala: function (c, x) { return '“' + c + '” is in halalas: every amount divided by 100' + (x !== null ? ' (' + DK.fmt(x) + ' halalas = SAR ' + DK.fmt(x / 100, 2) + ')' : ''); },
       unitRiyalValues: function (c, x) { return '“' + c + '” names no currency, but its amounts carry halalas after the point' + (x !== null ? ' (like ' + DK.fmt(x, 2) + ')' : '') + ', so they are riyals'; },
       unitRiyalCells: function (c) { return '“' + c + '”: the currency is written in the cells, so riyals'; },
@@ -583,7 +656,7 @@
       futureDate: 'آخری فروخت کی تاریخ فائل کی تاریخ کے بعد ہے — شمار نہیں کی گئی، بے حرکت اسٹاک صرف فروخت سے دیکھا گیا', yyRead: function (x) { return '«' + x.column + '»: سال دو ہندسوں میں ہے، اس لیے «' + x.raw + '» کو سال ' + x.year + (x.hijri ? ' ہجری' : ' عیسوی') + ' پڑھا گیا' + (x.by === 'memory' ? '، جیسا آپ نے انہی کالموں والی پچھلی فائل کے لیے بتایا تھا' : '، جیسا آپ نے بتایا'); },
       badDate: 'آخری فروخت کی تاریخ نہیں پڑھی جا سکی — بے حرکت اسٹاک صرف فروخت سے دیکھا گیا', hijriCell: 'ہجری تاریخ — شمار نہیں کی گئی', twinSame: function (c, a, b) { return 'کالم «' + c + '» دو بار ہے (' + a + ' اور ' + b + ') اور قدریں ایک جیسی ہیں — ایک بار پڑھا گیا'; },
       ex: function (v) { return ' (جیسے «' + v + '»)'; },
-      cost100: 'لاگت قیمتِ فروخت کے 20 گنا سے زیادہ — لاگت کی اکائی دیکھ لیں: کیا یہ ہللہ میں ہے؟ (1,250 ہللہ = SAR 12.50)۔ رقم بدلی نہیں گئی',
+      saleClash: 'آخری فروخت کی تاریخ ایسی مدت سے پرانی ہے جس میں فروخت موجود ہے (دونوں درست نہیں ہو سکتے): تاریخ کو مانا گیا، دونوں دیکھ لیں', pctCell: 'رقم یا مقدار کے خانے میں فیصد (جیسے 30%): اسے نمبر نہیں مانا گیا', cost100: 'لاگت قیمتِ فروخت کے 20 گنا سے زیادہ — لاگت کی اکائی دیکھ لیں: کیا یہ ہللہ میں ہے؟ (1,250 ہللہ = SAR 12.50)۔ رقم بدلی نہیں گئی',
       unitHalala: function (c, x) { return '«' + c + '» ہللہ میں ہے: ہر رقم 100 سے تقسیم کی گئی' + (x !== null ? ' (' + DK.fmt(x) + ' ہللہ = SAR ' + DK.fmt(x / 100, 2) + ')' : ''); },
       unitRiyalValues: function (c, x) { return '«' + c + '» میں کرنسی نہیں لکھی، لیکن رقموں میں اعشاریہ کے بعد ہللے ہیں' + (x !== null ? ' (جیسے ' + DK.fmt(x, 2) + ')' : '') + '، اس لیے یہ ریال ہیں'; },
       unitRiyalCells: function (c) { return '«' + c + '»: کرنسی خانوں میں لکھی ہے، اس لیے ریال'; },
@@ -687,57 +760,59 @@
   function insights(R, lang) {
     var L = LL(lang), T = TX[L], t = R.totals, s = R.settings, out = [];
     if (!R.items.length) return { summary: T.empty, insights: [] };
-    var sep = L === 'en' ? '; ' : '؛ ', dot = L === 'ur' ? '۔' : '.';
+    var dot = L === 'ur' ? '۔' : '.';
     if (!R.read.length) return { summary: T.noneRead(R.unread.length), insights: [{ k: 'data', w: 99, tone: 'bad', title: T.dataT, body: T.data(R, L), action: T.dataA }] };
-    // 1. what to order this week
+    // every item is named: a full line for the first eight, the names of the rest after them
+    function every(list, fn) {
+      var rest = list.slice(8), nm = rest.slice(0, 30).map(function (i) { return bi(i.name, L); });
+      return list.slice(0, 8).map(function (i) { return (list.length > 1 ? '• ' : '') + fn(i, L) + dot; }).join('\n') + (rest.length ? '\n' + T.also(nm.join(L === 'en' ? ', ' : '، '), rest.length - nm.length) : '');
+    }
+    var fold = [];
+    // 0. an old file comes before any advice built on it
+    if (R.fresh && R.fresh.old) out.push({ k: 'old', w: 110, tone: 'bad', title: T.oldT(R.fresh.quiet), body: T.oldB(dayLabel(R.fresh.newest, L), dayLabel(R.asOf, L), R.fresh.units), action: T.oldA });
+    // 1. what to order this week: the whole list, not its first items
     if (R.reorder.length) {
-      var top = R.reorder.slice(0, 5), x = { week: top.reduce(function (a, i) { return a + i.lostWeek; }, 0), shortN: top.filter(function (i) { return i.shortDays > 0; }).length };
-      out.push({ k: 'reorder', w: t.riskCount ? 100 : 70, tone: t.riskCount ? 'bad' : 'warn', title: T.reT(top.length, top.reduce(function (a, i) { return a + (i.orderCost || 0); }, 0), top.some(function (i) { return i.cost === null; })), body: top.slice(0, 3).map(function (i) { return T.reLine(i, L); }).join(sep) + (top.length > 3 ? T.more2(top.length - 3) : dot), action: T.reAct(x, t, s) + (R.cover.unread || R.cover.noSales || R.cover.rest ? ' ' + said(DK.allClear(claimInputs(R, L, NEED.reorder), ''), L) : '') });
+      var x = { week: t.lostWeek, now: t.lostNow, open: t.lostOpen, shortN: R.reorder.filter(function (i) { return i.shortDays > 0; }).length, n: R.reorder.length };
+      out.push({ k: 'reorder', w: t.riskCount ? 100 : 95, tone: t.riskCount ? 'bad' : 'warn', title: T.reT(R.reorder.length, t.reorderCost, t.reorderNoCost > 0), body: every(R.reorder, T.reLine), action: T.reAct(x, t, s) + (R.cover.unread || R.cover.noSales || R.cover.rest ? ' ' + said(DK.allClear(claimInputs(R, L, NEED.reorder), ''), L) : '') });
     } else {
       var ok = T.reOk(claimInputs(R, L, NEED.reorder));
-      out.push({ k: 'reorder', w: ok.ok ? 20 : 98, tone: ok.ok ? 'good' : 'warn', title: said(ok, L), body: ok.ok ? T.reOkB(s) : T.reOpen });
+      out.push({ k: 'reorder', w: ok.ok ? 94 : 98, tone: ok.ok ? 'good' : 'warn', title: said(ok, L), body: ok.ok ? T.reOkB(s) : T.reOpen });
     }
-    // 2. dead stock to clear
-    if (R.dead.length) {
-      var dd = R.dead.slice(0, 3), reCost = R.reorder.slice(0, 5).reduce(function (a, i) { return a + (i.orderCost || 0); }, 0);
-      out.push({ k: 'dead', w: 90 + Math.min(9, t.deadCost / (t.stockCost || 1) * 30), tone: t.deadCost / (t.stockCost || 1) > 0.1 ? 'bad' : 'warn', title: T.deadT(R.dead.length, t.deadCost), body: dd.map(function (i) { return T.deadLine(i, L); }).join(sep) + (R.dead.length > 3 ? T.more(R.dead.length - 3) : dot), action: T.deadAct(t.clearCash, reCost) });
-    } else {
+    // 2 to 4. the cash actions, the largest amount first
+    var cash = [];
+    if (R.dead.length) cash.push({ v: t.clearCash, k: 'dead', tone: t.deadCost / (t.stockCost || 1) > 0.1 ? 'bad' : 'warn', title: T.deadT(R.dead.length, t.deadCost), body: every(R.dead, function (i) { return T.deadLine(i, L) + T.clearTxt(i.clear, i); }), action: T.deadAct(t.clearCash, t.reorderCost) });
+    if (R.pricing.length) { var p0 = R.pricing[0]; cash.push({ v: t.fixGain, k: 'pricing', tone: t.belowCount ? 'bad' : 'warn', title: T.prT(t.belowCount, t.thinCount), body: every(R.pricing, T.prLine), action: p0.fixPrice ? T.prAct(p0, p0.fixGain, L) : '' }); }
+    if (R.over.length) cash.push({ v: t.excessCost, k: 'excess', tone: 'warn', title: T.exT(t.excessCost, R.over.length > R.excess.length), body: every(R.over, T.exLine), action: T.exA });
+    cash.sort(function (a, b) { return b.v - a.v; }).forEach(function (c, i) { c.w = 90 - i; out.push(c); });
+    if (!R.dead.length) {
       var okd = T.deadOk(claimInputs(R, L, NEED.dead), s);
       out.push({ k: 'dead', w: okd.ok ? 25 : 60, tone: okd.ok ? 'good' : 'warn', title: said(okd, L), body: okd.ok ? T.deadOkB : T.deadOpen });
     }
-    // 3. below cost / thin margin
-    if (R.pricing.length) {
-      var p0 = R.pricing[0];
-      out.push({ k: 'pricing', w: t.belowCount ? 85 : 60, tone: t.belowCount ? 'bad' : 'warn', title: T.prT(t.belowCount, t.thinCount), body: R.pricing.slice(0, 3).map(function (i) { return T.prLine(i, L); }).join(sep) + dot, action: p0.fixPrice ? T.prAct(p0, p0.fixGain, L) : '' });
-    }
-    // 4. category earning most per riyal of stock
+    // 5. items the file says are on the shelf that stopped selling: count them
+    if (R.toCount.length) out.push({ k: 'count', w: 80, tone: 'warn', title: T.cntT(R.toCount.length), body: every(R.toCount, T.cntLine), action: T.cntA });
+    // 6. demand shifts, never against the order list or the overstock
+    var full = function (i) { return i.excessQty > 0 || i.cover > s.overDays; };
+    var up = R.read.filter(function (i) { return i.trend !== null && i.trend >= 1.5 && i.sold30 >= 5 && !i.dead && !full(i); }).sort(function (a, b) { return b.trend * (b.unitMargin || 0) - a.trend * (a.unitMargin || 0) || a.row - b.row; })[0];
+    if (up) out.push({ k: 'up', w: 48, tone: 'info', title: T.upT(up, L), body: T.upB(up), action: up.orderQty > 0 ? T.upIn(up) : T.upOut(up) });
+    var down = R.read.filter(function (i) { return i.trend !== null && i.trend <= 0.4 && i.sold90 >= 10 && !i.dead && i.sold30 > 0; }).sort(function (a, b) { return (b.stockCost || 0) - (a.stockCost || 0) || a.row - b.row; })[0];
+    if (down) out.push({ k: 'down', w: 46, tone: 'warn', title: T.downT(down, L), body: T.downB(down), action: down.orderQty > 0 ? T.downIn(down) : T.upOut(down) });
+    // 7. data quality (each problem is listed with its rows in the read check)
+    if (R.problems.length) out.push({ k: 'data', w: R.cover.unread || R.cover.noSales ? 97 : 40, tone: R.cover.unread ? 'bad' : 'info', title: T.dataT, body: T.data(R, L), action: T.dataA });
+    // under «more»: profit per riyal of stock, and the few items that make most of the profit
     var cs = R.cats.filter(function (c) { return c.gmroi !== null && c.stockCost > 0; });
     if (cs.length >= 1) {
-      var best = cs[0], worst = cs.length > 1 ? cs[cs.length - 1] : null;
-      out.push({ k: 'cat', w: 65, tone: 'good', title: T.catT(best, L), body: T.catB(best, worst, L), action: T.catA(best, worst, L) });
+      var best = cs[0], worst = cs.length > 1 ? cs[cs.length - 1] : null, wn = worst ? R.reorder.filter(function (i) { return key(i.cat) === worst.key; }).length : 0;
+      fold.push({ k: 'cat', tone: 'good', title: T.catT(best, L), body: T.catB(best, worst, L), action: T.catA(best, worst, L, wn) });
     }
-    // 5. the few items that make most of the profit
     var A = R.read.filter(function (i) { return i.abc === 'A'; }).sort(function (a, b) { return b.profit90 - a.profit90; });
     if (A.length && R.read.length >= 5) {
       var share = A.reduce(function (a, i) { return a + i.profit90; }, 0) / (R.abc.reduce(function (a, g) { return a + g.profit; }, 0) || 1);
       var low = A.filter(function (i) { return i.orderQty > 0 || i.status === 'out'; }).length;
-      var names = A.slice(0, 4).map(function (i) { return bi(i.name, L); });
-      out.push({ k: 'abc', w: low ? 62 : 45, tone: 'info', title: T.abcT(A.length, R.read.filter(function (i) { return i.abc; }).length, share), body: T.abcB(joinList(names, L), low), action: T.abcA });
+      fold.push({ k: 'abc', tone: 'info', title: T.abcT(A.length, R.read.filter(function (i) { return i.abc; }).length, share), body: T.abcB(joinList(A.map(function (i) { return bi(i.name, L); }), L), low), action: T.abcA });
     }
-    // 6. overstock on items that still sell
-    if (R.excess.length && t.excessCost > 0) {
-      out.push({ k: 'excess', w: 50 + Math.min(10, t.excessCost / (t.stockCost || 1) * 40), tone: 'warn', title: T.exT(t.excessCost), body: R.excess.slice(0, 3).map(function (i) { return T.exLine(i, L); }).join(sep) + dot, action: T.exA });
-    }
-    // 7. demand shifts
-    var up = R.read.filter(function (i) { return i.trend !== null && i.trend >= 1.5 && i.sold30 >= 5 && !i.dead; }).sort(function (a, b) { return b.trend * (b.unitMargin || 0) - a.trend * (a.unitMargin || 0) || a.row - b.row; })[0];
-    if (up) out.push({ k: 'up', w: 48, tone: 'info', title: T.upT(up, L), body: T.upB(up), action: T.upA });
-    var down = R.read.filter(function (i) { return i.trend !== null && i.trend <= 0.4 && i.sold90 >= 10 && !i.dead && i.sold30 > 0; }).sort(function (a, b) { return (b.stockCost || 0) - (a.stockCost || 0) || a.row - b.row; })[0];
-    if (down) out.push({ k: 'down', w: 46, tone: 'warn', title: T.downT(down, L), body: T.downB(down), action: T.downA });
-    // 8. data quality (each problem is listed with its rows in the read check)
-    if (R.problems.length) out.push({ k: 'data', w: R.cover.unread || R.cover.noSales ? 97 : 40, tone: R.cover.unread ? 'bad' : 'info', title: T.dataT, body: T.data(R, L), action: T.dataA });
     out.sort(function (a, b) { return b.w - a.w; });
     var sumDead = t.deadCount ? null : T.sumDeadOk(claimInputs(R, L, NEED.dead), s), sumRisk = t.riskCount ? null : T.sumRiskOk(claimInputs(R, L, NEED.risk));
-    return { summary: T.sum(t, s, sumDead, sumRisk), insights: out.slice(0, 6) };
+    return { summary: T.sum(t, s, sumDead, sumRisk) + (t.salesShift !== null && t.salesShift <= -0.2 ? ' ' + T.shift(-t.salesShift) : ''), insights: out.slice(0, 6), more: out.slice(6).concat(fold) };
   }
 
   /* ---------- reading the visitor's file ---------- */
@@ -1413,8 +1488,9 @@
       if (!it.supplier && it.sku && sup[it.sku]) { it.supplier = sup[it.sku]; it.supFrom = 'memory'; }
       NUMF.forEach(function (f) {
         if (!V[f]) { it[f] = null; return; }
-        it[f] = V[f][k];
-        var c0 = r.cells[CI[f]]; if (it[f] === null && !isBlank(c0)) it.raw[f] = String(c0);
+        var c0 = r.cells[CI[f]];
+        it[f] = typeof c0 === 'string' && /[%٪]/.test(c0) ? null : V[f][k]; // «30%» in a cost or quantity column is not 0.3: left out, listed with its row
+        if (it[f] === null && !isBlank(c0)) it.raw[f] = String(c0);
       });
       if (LEADV) { it.leadKey = LEADV; it.leadFile = it.lead; }
       if (MP && MP.use) monthItem(it, MP, V, k, r, CI, today);
@@ -1495,10 +1571,10 @@
     ['C04', 'منظف أرضيات 3 لتر', 'Floor cleaner 3 L', 'C', 11, 16, 90, 6, 27, 25, 6],
     ['C05', 'شامبو سجاد 5 لتر', 'Carpet shampoo 5 L', 'C', 38, 55, 32, 0, 0, 140, 10],
     ['C06', 'أكياس نفايات كبيرة', 'Large bin bags', 'C', 6, 9, 150, 66, 210, 1, 5],
-    ['C07', 'معطر جو', 'Air freshener', 'C', 7, 12, 68, 0, 3, 104, 7],
+    ['C07', 'معطر جو', 'Air freshener', 'C', 7, 12, 68, 0, 0, 104, 7],
     ['P01', 'شامبو 400 مل', 'Shampoo 400 ml', 'P', 14.5, 15.5, 84, 54, 156, 1, 5],
     ['P02', 'معجون أسنان', 'Toothpaste', 'P', 4.8, 7.5, 135, 78, 225, 0, 5],
-    ['P03', 'عطر رجالي 100 مل', "Men's perfume 100 ml", 'P', 95, 160, 24, 0, 3, 128, 14],
+    ['P03', 'عطر رجالي 100 مل', "Men's perfume 100 ml", 'P', 95, 160, 24, 0, 0, 128, 14],
     ['P04', 'صابون × 4 حبات', 'Soap bars × 4', 'P', 6, 9.5, 90, 57, 180, 2, 5],
     ['P05', 'مزيل عرق', 'Deodorant', 'P', 9, 14, 66, 33, 90, 3, 6],
     ['P06', 'كريم مرطب 200 مل', 'Moisturising cream 200 ml', 'P', 18, 29, 52, 0, 0, 210, 10],
@@ -1506,9 +1582,9 @@
     ['A01', 'شاحن سريع 20 واط', '20 W fast charger', 'A', 22, 59, 21, 102, 264, 0, 7],
     ['A02', 'كيبل Type-C متر', 'USB-C cable 1 m', 'A', 6, 25, 192, 120, 345, 0, 7],
     ['A03', 'سماعة لاسلكية', 'Wireless earbuds', 'A', 48, 99, 30, 45, 123, 2, 10],
-    ['A04', 'جراب آيفون 11', 'iPhone 11 case', 'A', 9, 35, 140, 0, 6, 160, 14],
+    ['A04', 'جراب آيفون 11', 'iPhone 11 case', 'A', 9, 35, 140, 0, 0, 160, 14],
     ['A05', 'حامي شاشة زجاجي', 'Tempered screen protector', 'A', 2.5, 20, 450, 135, 390, 0, 10],
-    ['A06', 'باور بانك 10000 مللي أمبير', '10,000 mAh power bank', 'A', 42, 85, 75, 9, 27, 37, 10],
+    ['A06', 'باور بانك 10000 مللي أمبير', '10,000 mAh power bank', 'A', 42, 85, 75, 0, 67, 37, 10],
     ['A07', 'حامل جوال للسيارة', 'Car phone holder', 'A', 15, 39, 60, 0, 0, 200, 14],
     ['A08', 'شاحن سيارة', 'Car charger', 'A', 14, 35, 54, 27, 90, 5, 10]
   ];
@@ -1534,9 +1610,12 @@
       reorder: { ar: ['الكود', 'الصنف', 'القسم', 'المورد', 'المتوفر', 'يكفي (يوم)', 'مدة التوريد', 'نقطة إعادة الطلب', 'الكمية المقترحة', 'التكلفة', 'المموّل من الميزانية', 'الحالة'],
         en: ['SKU', 'Item', 'Category', 'Supplier', 'On hand', 'Cover (days)', 'Lead time', 'Reorder point', 'Suggested qty', 'Cost', 'Funded qty', 'Status'],
         ur: ['کوڈ', 'آئٹم', 'کیٹیگری', 'سپلائر', 'موجود', 'کتنے دن چلے گا', 'ڈیلیوری کی مدت', 'ری آرڈر پوائنٹ', 'تجویز کردہ مقدار', 'لاگت', 'بجٹ میں شامل مقدار', 'حالت'] },
-      dead: { ar: ['الكود', 'الصنف', 'القسم', 'الكمية', 'أيام بلا بيع', 'المال المحبوس (تكلفة)', 'السعر الحالي', 'التخفيض المقترح', 'سعر التصفية', 'النقد المسترد'],
-        en: ['SKU', 'Item', 'Category', 'Qty', 'Days unsold', 'Cash tied (cost)', 'Current price', 'Suggested markdown', 'Clearance price', 'Cash back'],
-        ur: ['کوڈ', 'آئٹم', 'کیٹیگری', 'مقدار', 'بغیر فروخت کے دن', 'پھنسی رقم (لاگت)', 'موجودہ قیمت', 'تجویز کردہ رعایت', 'کلیئرنس قیمت', 'واپس آنے والی نقدی'] },
+      dead: { ar: ['الكود', 'الصنف', 'القسم', 'الكمية', 'أيام بلا بيع', 'المال المحبوس (تكلفة)', 'السعر الحالي', 'التخفيض المقترح', 'سعر التصفية', 'النقد المسترد', 'ملاحظة'],
+        en: ['SKU', 'Item', 'Category', 'Qty', 'Days unsold', 'Cash tied (cost)', 'Current price', 'Suggested markdown', 'Clearance price', 'Cash back', 'Note'],
+        ur: ['کوڈ', 'آئٹم', 'کیٹیگری', 'مقدار', 'بغیر فروخت کے دن', 'پھنسی رقم (لاگت)', 'موجودہ قیمت', 'تجویز کردہ رعایت', 'کلیئرنس قیمت', 'واپس آنے والی نقدی', 'نوٹ'] },
+      excess: { ar: ['الكود', 'الصنف', 'القسم', 'المتوفر', 'البيع اليومي', 'حاجة 90 يوماً', 'الفائض', 'المال في الفائض (تكلفة)'],
+        en: ['SKU', 'Item', 'Category', 'On hand', 'Daily sales', '90-day need', 'Excess', 'Cash in the excess (cost)'],
+        ur: ['کوڈ', 'آئٹم', 'کیٹیگری', 'موجود', 'روزانہ فروخت', '90 دن کی ضرورت', 'زائد', 'زائد میں رقم (لاگت)'] },
       all: { ar: ['الكود', 'الصنف', 'القسم', 'المورد', 'التكلفة', 'سعر البيع', 'الهامش', 'المتوفر', 'مبيعات 30 يوم', 'مبيعات 90 يوم', 'آخر بيع', 'مدة التوريد', 'البيع اليومي', 'يكفي (يوم)', 'نقطة إعادة الطلب', 'الكمية المقترحة', 'قيمة المخزون بالتكلفة', 'قيمة المخزون بسعر البيع', 'ربح 90 يوم', 'فئة ABC', 'الحالة'],
         en: ['SKU', 'Item', 'Category', 'Supplier', 'Cost', 'Price', 'Margin', 'On hand', 'Sold 30 days', 'Sold 90 days', 'Last sale', 'Lead time', 'Daily sales', 'Cover (days)', 'Reorder point', 'Suggested qty', 'Stock at cost', 'Stock at retail', '90-day profit', 'ABC', 'Status'],
         ur: ['کوڈ', 'آئٹم', 'کیٹیگری', 'سپلائر', 'لاگت', 'قیمتِ فروخت', 'مارجن', 'موجود', '30 دن کی فروخت', '90 دن کی فروخت', 'آخری فروخت', 'ڈیلیوری کی مدت', 'روزانہ فروخت', 'کتنے دن چلے گا', 'ری آرڈر پوائنٹ', 'تجویز کردہ مقدار', 'اسٹاک کی مالیت (لاگت)', 'اسٹاک کی مالیت (قیمتِ فروخت)', '90 دن کا منافع', 'ABC کلاس', 'حالت'] }
@@ -1546,9 +1625,19 @@
     if (kind === 'reorder') return [H.reorder[L].concat(SRC[L])]
       .concat(R.reorder.map(function (i) { return [i.sku, lbl(i.name, L), lbl(i.cat, L), i.supplier, i.qty, r2(i.cover), i.lead, Math.ceil(i.rop), i.orderQty, r2(i.orderCost), i.fundQty, S[i.status], srcOf(i)]; }));
     if (kind === 'dead') return [H.dead[L].concat(SRC[L])]
-      .concat(R.dead.map(function (i) { return [i.sku, lbl(i.name, L), lbl(i.cat, L), i.qty, i.daysSince === null ? '' : i.daysSince, r2(i.stockCost), v(i.price), r2(i.clear ? i.clear.pct : null), i.clear ? i.clear.price : '', r2(i.clear ? i.clear.cashBack : null), srcOf(i)]; }));
+      .concat(R.dead.map(function (i) { return [i.sku, lbl(i.name, L), lbl(i.cat, L), i.qty, i.daysSince === null ? '' : i.daysSince, r2(i.stockCost), v(i.price), r2(i.clear ? i.clear.pct : null), i.clear ? i.clear.price : '', r2(i.clear ? i.clear.cashBack : null), clearNote(i, L), srcOf(i)]; }));
+    if (kind === 'excess') return [H.excess[L].concat(SRC[L])]
+      .concat(R.over.map(function (i) { return [i.sku, lbl(i.name, L), lbl(i.cat, L), i.qty, r2(i.daily), i.qty - i.excessQty, i.excessQty, r2(i.excessCost), srcOf(i)]; }));
     return [H.all[L].concat(SRC[L])]
       .concat(R.items.map(function (i) { var u = !!i.unread; return [i.sku, lbl(i.name, L), lbl(i.cat, L), i.supplier, v(i.cost !== null ? i.cost : i.raw.cost), v(i.price !== null ? i.price : i.raw.price), u || i.marginPct === null ? '' : r2(i.marginPct), v(i.qty !== null ? i.qty : i.raw.qty), v(i.sold30 !== null ? i.sold30 : i.raw.sold30), v(i.sold90 !== null ? i.sold90 : i.raw.sold90), i.lastSale || '', u ? v(i.lead) : i.lead, u ? '' : r2(i.daily), u || !isFinite(i.cover) ? '' : r2(i.cover), u ? '' : r2(i.rop), i.orderQty, r2(i.stockCost), u ? '' : r2(i.stockRetail), u ? '' : r2(i.profit90), i.abc || '', S[i.status], srcOf(i)]; }));
+  }
+  /** What the clearance price needs beside it: already under cost, no room, cost or price not read, or the second step and its loss. '' when nothing. */
+  function clearNote(i, lang) {
+    var c = i.clear, L = LL(lang), N = TX[L].note, out = [];
+    if (!c) return N.noPrice;
+    if (c.underCost) out.push(N.under); else if (c.noRoom) out.push(N.noRoom); else if (c.noCost) out.push(N.noCost);
+    if (c.two) out.push(N.two(c.two));
+    return out.join(L === 'ur' ? '۔ ' : '. ');
   }
   /** Purchase orders: this week's order list grouped by supplier, one line per item code (several branches side by side).
       Returns [{supplier, branches, lines:[{sku, name, byBranch:{b:qty}, qty, unitCost, value, rows}], value, noCost}]. */
@@ -1582,26 +1671,29 @@
     });
   }
   /** Excel sheet names for the export, per language. */
-  var SHEETS = { ar: ['اطلب الآن', 'الراكد', 'كل الأصناف'], en: ['Order now', 'Dead stock', 'All items'], ur: ['ابھی منگوائیں', 'بے حرکت اسٹاک', 'تمام آئٹمز'] };
+  var SHEETS = { ar: ['اطلب الآن', 'الراكد', 'كل الأصناف', 'الفائض'], en: ['Order now', 'Dead stock', 'All items', 'Overstock'], ur: ['ابھی منگوائیں', 'بے حرکت اسٹاک', 'تمام آئٹمز', 'زائد اسٹاک'] };
   function sheetNames(lang) { return SHEETS[LL(lang)]; }
 
   /** The week's plan as plain text, for copying into WhatsApp or a note (free in the trial). */
   function planText(R, lang) {
     var L = LL(lang), lines = [];
-    var W = { ar: ['خطة المخزون لهذا الأسبوع — DASHIO', 'اطلب:', ' حبة', 'صرّف الراكد:', 'خصم ', 'صحّح السعر:', 'صف '],
-      en: ['This week\'s stock plan — DASHIO', 'Order:', ' units', 'Clear dead stock:', 'cut ', 'Fix the price:', 'row '],
-      ur: ['اس ہفتے کا اسٹاک پلان — DASHIO', 'منگوائیں:', ' پیس', 'بے حرکت اسٹاک نکالیں:', 'رعایت ', 'قیمت درست کریں:', 'قطار '] }[L];
-    var at = function (i) { return i.row ? ' (' + W[6] + srcOf(i) + ')' : ''; };
+    var W = { ar: ['خطة المخزون لهذا الأسبوع — DASHIO', 'اطلب:', ' حبة', 'صرّف الراكد (راجع الصلاحية أولاً):', 'خصم ', 'صحّح السعر:', 'صف ', 'لا تطلب الآن (فائض):', 'عُدّها على الرف:'],
+      en: ['This week\'s stock plan — DASHIO', 'Order:', ' units', 'Clear dead stock (check expiry first):', 'cut ', 'Fix the price:', 'row ', 'Don’t order now (overstock):', 'Count on the shelf:'],
+      ur: ['اس ہفتے کا اسٹاک پلان — DASHIO', 'منگوائیں:', ' پیس', 'بے حرکت اسٹاک نکالیں (پہلے میعاد دیکھیں):', 'رعایت ', 'قیمت درست کریں:', 'قطار ', 'ابھی نہ منگوائیں (زائد):', 'شیلف پر گنیں:'] }[L];
+    var at = function (i) { return i.row ? ' (' + W[6] + srcOf(i) + ')' : ''; }, T = TX[L];
+    var part = function (head, list, fn) { if (!list.length) return; lines.push(''); lines.push(head); list.forEach(function (i) { lines.push('• ' + bi(i.name, L) + fn(i) + at(i)); }); };
     lines.push(W[0]);
-    if (R.reorder.length) { lines.push(''); lines.push(W[1]); R.reorder.slice(0, 10).forEach(function (i) { lines.push('• ' + bi(i.name, L) + ' — ' + int(i.orderQty) + W[2] + at(i)); }); }
-    var dz = R.dead.filter(function (i) { return i.clear; });
-    if (dz.length) { lines.push(''); lines.push(W[3]); dz.slice(0, 10).forEach(function (i) { lines.push('• ' + bi(i.name, L) + ' — ' + W[4] + pct(i.clear.pct) + ' → ' + price(i.clear.price, L) + at(i)); }); }
-    if (R.pricing.length) { lines.push(''); lines.push(W[5]); R.pricing.slice(0, 10).forEach(function (i) { lines.push('• ' + bi(i.name, L) + ' — ' + price(i.price, L) + ' → ' + price(i.fixPrice, L) + at(i)); }); }
+    if (R.fresh && R.fresh.old) lines.push(T.oldT(R.fresh.quiet) + (L === 'ur' ? '۔ ' : '. ') + T.oldA);
+    part(W[1], R.reorder, function (i) { return ' — ' + int(i.orderQty) + W[2]; });
+    part(W[3], R.dead, function (i) { var c = i.clear, n = clearNote(i, L); return (c && c.pct > 0 ? ' — ' + W[4] + pct(c.pct) + ' → ' + price(c.price, L) : '') + (n ? ' — ' + n : ''); });
+    part(W[5], R.pricing, function (i) { return ' — ' + price(i.price, L) + ' → ' + price(i.fixPrice, L); });
+    part(W[7], R.over, function (i) { return ' — ' + int(i.excessQty) + W[2]; });
+    part(W[8], R.toCount, function (i) { return ' — ' + int(i.qty) + W[2]; });
     return lines.join('\n');
   }
 
   function daysText(n, lang) { return lang === 'en' ? enN(n, 'day', 'days') : lang === 'ur' ? urD(n) : arN(n, ['يوم واحد', 'يومان', 'أيام', 'يوماً']); }
   return { daysText: daysText, DEFAULTS: DEFAULTS, FIELDS: FIELDS, NUMF: NUMF, analyze: analyze, insights: insights, claimInputs: claimInputs, NEED: NEED, said: said,
     mapColumns: mapColumns, scoreHeader: scoreHeader, prepare: prepare, prepareAll: prepareAll, blocksOf: blocksOf, lastMonths: lastMonths, build: build, combine: combine, sample: sample, exportRows: exportRows, sheetNames: sheetNames,
-    purchaseOrders: purchaseOrders, poSheets: poSheets, monthLabel: monthLabel, monthOf: monthOf, titleCtx: titleCtx, hijriColumn: hijriColumn, problemLines: problemLines, rowsText: rowsText, planText: planText, label: lbl, catKey: key, coverText: coverTxt, iso: iso, rowList: rowList, srcOf: srcOf, letter: letter, statusText: function (s, l) { return ST[LL(l)][s]; } };
+    purchaseOrders: purchaseOrders, poSheets: poSheets, monthLabel: monthLabel, monthOf: monthOf, titleCtx: titleCtx, hijriColumn: hijriColumn, problemLines: problemLines, rowsText: rowsText, planText: planText, clearNote: clearNote, label: lbl, catKey: key, coverText: coverTxt, iso: iso, rowList: rowList, srcOf: srcOf, letter: letter, statusText: function (s, l) { return ST[LL(l)][s]; } };
 });

@@ -7,6 +7,13 @@
 
 > لا تعني نتيجة بناء أخضر أو ظهور واجهة قبولًا نهائيًا. لا توجد حالة `COMPLETE` أو `GO` في هذا الملف؛ يلزم قبل أي حكم قبول نهائي جولات أدوار يدوية كاملة بحسابات حقيقية، بلا SQL مباشر أو لوحة تحكم قاعدة بيانات.
 
+## Shop stock: advice that agrees with the plan (2026-12-31) — `WRITTEN`
+
+- The figures were right and the sentences were not (quality, 30 Dec). Now: a rising item with enough stock is not ordered again; the first clearance price is never under a known cost, and a lower one comes second with its loss; a week's delay counts only the days it adds, over the whole order list; every item is named; an old file and items that sold then stopped are said before anything built on them; an overstock tab adds up to its total.
+- A buyer's own file opens on the reading and the plan. Category profit, ABC and turnover are under «المزيد».
+- A «30%» in a cost or quantity cell is left out and listed with its row (it was read as 0.30).
+- Stock value, dead stock, overstock and order totals are the same as before on 4,000 random shops. Tests: `shared/shopStockAdvice.test.ts`.
+
 ## Store: samples fixed as a stranger saw them, the CV first, and free tools that lead to paid work (2026-12-30; services thread) — `WRITTEN`
 
 - Home opens on the CV 49 (written for the job's advert), then the month 799, the ad video, the deck and the menu; «موظفك الرقمي» stands below with five services already on sale. Prices unchanged.
