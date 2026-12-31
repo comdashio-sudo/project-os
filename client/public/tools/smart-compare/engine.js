@@ -234,10 +234,34 @@
     return EITHER.some(function (set) { var a = set.filter(function (w) { return A.words.indexOf(w) >= 0; }), b = set.filter(function (w) { return B.words.indexOf(w) >= 0; }); return a.length > 0 && b.length > 0 && !a.some(function (w) { return b.indexOf(w) >= 0; }); });
   }
   function sameNum(a, b) { return a.b !== null && b.b !== null && a.d === b.d ? Math.abs(a.b - b.b) <= 1e-6 * a.b : b.n === a.n && (a.d === b.d || !a.d || !b.d); }
-  /** Two labels that name the item, its sizes and its kind alike: the cards the buyer may confirm together. Anything less is one card, one tap. */
+  // words that say nothing about the item itself; every other word is something the quote states
+  var FILL = {}; ['و', 'من', 'في', 'علي', 'الي', 'مع', 'ذو', 'ذات', 'نوع', 'لون', 'مقاس', 'قياس', 'ابعاد', 'بمقاس', 'بقياس', 'بلون', 'حجم', 'عدد', 'صنف', 'مقعد', 'مقاعد', 'of', 'the', 'a', 'an', 'and', 'with', 'for', 'in', 'x', 'size', 'type', 'color', 'colour', 'item', 'seat', 'seats', 'seater', 'کا', 'کی', 'کے', 'اور', 'والا', 'والی', 'سائز', 'رنگ', 'قسم', 'میں'].forEach(function (w) { FILL[w] = FILL[DK.norm(w)] = 1; });
+  var NOTW = /^(بدون|بلا|بغير|غير|دون|لا|ليس|without|no|non|not|w\/o|بغیر|نہیں|سوائے)$/;
+  // one word in its everyday forms: «بمسند», «مسند»; «مكتبي», «مكتب»; «موظفين», «موظف»; and the three names of a headrest
+  var ONEWORD = {}; [['مسند', 'مساند|سناد|سناده|سنادات'], ['عجل', 'عجلات|عجله|كفرات']].forEach(function (x) { x[1].split('|').forEach(function (w) { ONEWORD[w] = x[0]; }); });
+  function plain(t) { if (/^[a-z0-9]/.test(t)) return t.length > 4 ? t.replace(/s$/, '') : t; var w = t.replace(/^(?:وال|بال|لل|ال)(?=.{3})/, ''); if (w.length > 4) w = w.replace(/^[بو](?=.{4})/, ''); if (ONEWORD[w]) return ONEWORD[w]; if (w.length > 4) w = w.replace(/(?:ين|ون|ات|يه|ي|ه)$/, ''); return ONEWORD[w] || w; }
+  /** What a label states besides its numbers: {canonical word: the word as the quote wrote it}; `not` when it says that something is absent. */
+  function stated(name) {
+    var o = {}, not = false, raw = String(name || '').split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+    tokens(name).forEach(function (x) { if (x.n !== undefined) return; if (NOTW.test(x.w)) not = true; if (FILL[x.t] || FILL[x.w] || MEASURE[x.t] || SIZE_UNITS[x.t] || CONTAINERS[x.t] || x.t === 'حبه') return; o[plain(x.t)] = raw.find(function (r) { return DK.norm(r) === x.w; }) || x.w; });
+    return { words: o, not: not };
+  }
+  // words that name a material, a colour, a grade or a feature: only these are worth a warning beside the recommendation («ألواح» is just the item's shape)
+  var ATTR = {}; ('حديد|معدن|معدني|خشب|ميلامين|زان|سنديان|mdf|المنيوم|نحاس|جلد|شبكي|شبك|قماش|زجاج|سيكوريت|رخام|جرانيت|بورسلين|سيراميك|بلاستيك|ستانلس|ستيل|استيل|مجلفن|' +
+    'ابيض|اسود|احمر|ازرق|اخضر|اصفر|بني|رمادي|بيج|ملون|ملونه|اول|اولي|ثاني|ثانيه|درجه|ممتاز|اصلي|متوافق|مقلد|مسند|سناده|راس|يد|عجلات|دوار|ثابت|متحرك|قابل|هيدروليك|كهربائي|يدوي|لاسلكي|سلكي|لمس|انفرتر|حار|بارد|' +
+    'لامع|مطفي|داخلي|خارجي|مقاوم|عازل|مضاد|فاخر|steel|metal|wood|wooden|melamine|mdf|aluminium|aluminum|copper|leather|mesh|fabric|glass|marble|granite|porcelain|ceramic|plastic|stainless|galvanized|white|black|red|blue|green|yellow|brown|grey|gray|color|mono|' +
+    'first|second|grade|premium|original|compatible|headrest|armrest|armrests|wheels|swivel|fixed|adjustable|hydraulic|electric|manual|wireless|wired|touch|inverter|dimmable|glossy|matt|matte|indoor|outdoor|resistant|waterproof').split('|').forEach(function (w) { ATTR[w] = ATTR[plain(DK.norm(w))] = 1; var c = SYN[DK.norm(w)]; if (c) ATTR[c] = ATTR[plain(c)] = 1; });
+  /** For labels put on one card: what the others state and this one does not, in their own words. A list for each label. `show` leaves out a label in
+   *  another script: an English name states nothing in Arabic, and that is not a missing feature. */
+  function unlike(names, show) {
+    var ar = names.map(function (n) { return /[\u0600-\u06ff]/.test(n || ''); });
+    var S = names.map(stated); return S.map(function (s, i) { var out = {}; S.forEach(function (z, j) { if (j !== i && (!show || ar[i] === ar[j])) Object.keys(z.words).forEach(function (w) { if (!s.words[w] && !out[w]) out[w] = z.words[w]; }); }); return Object.keys(out).map(function (w) { return out[w]; }); });
+  }
+  /** Two labels the buyer may confirm in one tap with others: every word and every size that one states, the other states too. Anything less, a feature, a
+   *  material, a colour, a brand or a «without», is one card and one tap (quality, 2026-12-31: a chair with a headrest is not the one that names none). */
   function clearMatch(a, b) {
-    var A = features(a), B = features(b);
-    if (matchScore(a, b) < 0.7 || clashing(A, B) || A.nums.length !== B.nums.length) return false;
+    var A = features(a), B = features(b), u = unlike([a, b]);
+    if (u[0].length || u[1].length || stated(a).not || stated(b).not || matchScore(a, b) < 0.7 || clashing(A, B) || A.nums.length !== B.nums.length) return false;
     var left = B.nums.slice();
     return A.nums.every(function (x) { var k = left.findIndex(function (y) { return sameNum(x, y); }); if (k < 0) return false; left.splice(k, 1); return true; });
   }
@@ -899,6 +923,7 @@
       xDisc: function (v, p) { return 'بعد خصم ' + v + (p ? ' (' + p + ')' : ''); }, xShip: function (v) { return 'مع توصيل ' + v; }, xFree: 'والتوصيل مجاني',
       tExtra: 'حسبتُ الخصم والتوصيل المكتوبين في العروض', tExtraFlip: function (a, b) { return 'الخصم والتوصيل غيّرا الأرخص: «' + a + '» بدل «' + b + '»'; },
       bExtra: function (n, goods, note, tot) { return '«' + n + '»: بنوده ' + goods + '، وإجماليه ' + tot + ' ' + note; },
+      tSpec: function (n) { return n === 1 ? 'تأكد من مواصفة قبل الطلب' : 'تأكد من مواصفات ' + (n === 2 ? 'بندين' : n + ' بنود') + ' قبل الطلب'; }, bSpec: function (l, s, w) { return '«' + l + '» عند ' + s + ' بلا ذكر «' + w + '»، وعرض آخر يذكر ذلك'; }, aSpec: 'اطلب من المورد كتابة المواصفة في العرض، فقد يكون السعر الأقل لصنف أقل.',
       aExtraShip: function (names) { return 'لم يذكر ' + names + ' تكلفة التوصيل، فاسأل عنها قبل أن تعتمد.'; }, aExtraDisc: 'الخصم محسوب على شراء العرض كاملاً. إن أخذت بعضه فاسأل المورد هل يبقى الخصم.', aExtra: 'كل المبالغ هنا قبل الضريبة.',
       tClose: function (n, gap) { return '«' + n + '» أغلى بـ ' + gap + ' فقط، وشروطه أفضل'; }, bClose: function (list) { return list + '.'; }, aClose: 'إن كانت هذه الشروط تهمك فقد تستحق الفرق. القرار لك.',
       cDel: function (a, b) { return 'يسلّم خلال ' + arDays(+a) + ' بدل ' + arDays(+b); }, cPay: function (a, b, up) { return 'يمهلك ' + arDays(+a) + ' للدفع بدل ' + (b ? arDays(+b) : up ? 'دفع ' + up + ' مقدماً' : 'الدفع نقداً'); }, cWar: function (a, b) { return 'ضمانه ' + arMonths(+a) + ' بدل ' + arMonths(+b); },
@@ -954,6 +979,7 @@
       xDisc: function (v, p) { return 'after a ' + v + ' discount' + (p ? ' (' + p + ')' : ''); }, xShip: function (v) { return 'with ' + v + ' delivery'; }, xFree: 'with free delivery',
       tExtra: 'The discounts and delivery charges in the quotes are counted', tExtraFlip: function (a, b) { return 'Discount and delivery change who is cheapest: ' + a + ', not ' + b; },
       bExtra: function (n, goods, note, tot) { return n + ': items ' + goods + ', total ' + tot + ' ' + note; },
+      tSpec: function (n) { return n === 1 ? 'Check one specification before you order' : 'Check the specifications of ' + n + ' lines before you order'; }, bSpec: function (l, s, w) { return '"' + l + '" from ' + s + ' doesn’t mention “' + w + '”, which another quote states'; }, aSpec: 'Ask the supplier to write it in the quote: a lower price can be for a lesser item.',
       aExtraShip: function (names) { return 'No delivery cost is written by ' + names + '; ask before you decide.'; }, aExtraDisc: 'A discount is counted only when the whole quote is bought. If you take part of it, ask whether the discount stays.', aExtra: 'All amounts here are before VAT.',
       tClose: function (n, gap) { return n + ' costs only ' + gap + ' more, on better terms'; }, bClose: function (list) { return 'It ' + list + '.'; }, aClose: 'If these terms matter to you, they may be worth the difference. The choice is yours.',
       cDel: function (a, b) { return 'delivers in ' + a + ' days instead of ' + b; }, cPay: function (a, b, up) { return 'gives ' + a + ' days to pay instead of ' + (b ? b : up ? 'paying ' + up + ' in advance' : 'cash'); }, cWar: function (a, b) { return 'has a ' + a + '-month warranty instead of ' + b; },
@@ -1009,6 +1035,7 @@
       xDisc: function (v, p) { return v + (p ? ' (' + p + ')' : '') + ' رعایت کے بعد'; }, xShip: function (v) { return v + ' ڈیلیوری سمیت'; }, xFree: 'ڈیلیوری مفت',
       tExtra: 'کوٹیشنز میں لکھی رعایت اور ڈیلیوری شامل کر لی گئی ہے', tExtraFlip: function (a, b) { return 'رعایت اور ڈیلیوری سے سب سے سستا بدل گیا: "' + b + '" کی جگہ "' + a + '"'; },
       bExtra: function (n, goods, note, tot) { return '"' + n + '": آئٹمز ' + goods + '، کل ' + tot + ' (' + note + ')'; },
+      tSpec: function (n) { return 'آرڈر سے پہلے ' + n + ' آئٹم کی تفصیل کی تصدیق کریں'; }, bSpec: function (l, s, w) { return '"' + l + '" (' + s + ') میں ”' + w + '“ کا ذکر نہیں، جبکہ دوسری کوٹیشن میں ہے'; }, aSpec: 'سپلائر سے کہیں کہ یہ تفصیل کوٹیشن میں لکھے؛ کم قیمت کم درجے کی چیز کی ہو سکتی ہے۔',
       aExtraShip: function (names) { return names + ' نے ڈیلیوری کی لاگت نہیں لکھی؛ فیصلہ کرنے سے پہلے پوچھ لیں۔'; }, aExtraDisc: 'رعایت صرف پوری کوٹیشن خریدنے پر شمار کی گئی ہے۔ کچھ حصہ لیں تو پوچھیں کہ رعایت باقی رہے گی یا نہیں۔', aExtra: 'یہاں تمام رقمیں VAT سے پہلے کی ہیں۔',
       tClose: function (n, gap) { return '"' + n + '" صرف ' + gap + ' مہنگا ہے، مگر شرائط بہتر ہیں'; }, bClose: function (list) { return 'یہ ' + list + '۔'; }, aClose: 'اگر یہ شرائط آپ کے لیے اہم ہیں تو فرق کے قابل ہو سکتی ہیں۔ فیصلہ آپ کا ہے۔',
       cDel: function (a, b) { return b + ' کے بجائے ' + a + ' دن میں ڈیلیوری دیتا ہے'; }, cPay: function (a, b, up) { return (b ? b + ' دن' : up ? up + ' پیشگی' : 'نقد') + ' کے بجائے ادائیگی کے لیے ' + a + ' دن دیتا ہے'; }, cWar: function (a, b) { return b + ' کے بجائے ' + a + ' ماہ کی وارنٹی دیتا ہے'; },
@@ -1081,6 +1108,10 @@
       if (second.deliveryDays !== null && single.deliveryDays !== null && second.deliveryDays <= single.deliveryDays - 3) bt.push(L.cDel(fmtN(second.deliveryDays, 0), fmtN(single.deliveryDays, 0)));
       if (bt.length) slots.close = { tone: 'info', title: L.tClose(second.name, m(second.totalInc - single.totalInc)), body: L.bClose(listJoin(bt, L)), action: L.aClose };
     }
+    // the recommended offer leaves out something that another quote states for the same line: the price may be for a lesser item
+    var chosen = useSplit ? p.pick.filter(function (k) { return k.s !== null; }) : single && single.complete ? res.lines.map(function (l) { return { gi: l.gi, s: single.s }; }) : [], specs = [];
+    chosen.forEach(function (k) { var l = res.lines[k.gi], i = l.offers.findIndex(function (o) { return o.s === k.s; }); if (i < 0 || l.offers.length < 2) return; var w = unlike(l.offers.map(function (o) { return o.item.name; }), true)[i]; if (w.some(function (x) { return ATTR[plain(DK.norm(x))]; })) specs.push({ label: l.offers[i].item.name, s: k.s, w: w }); });
+    if (specs.length) slots.spec = { tone: 'warn', title: L.tSpec(specs.length), body: specs.slice(0, 2).map(function (x) { return L.bSpec(short(x.label, 30), nameOf(x.s), x.w.slice(0, 4).join(' ')); }).join(lang === 'en' ? '; ' : '؛ '), action: L.aSpec };
     // negotiation with the supplier we recommend
     var target = single ? single.s : null;
     if (target !== null) {
@@ -1130,11 +1161,11 @@
     if (low.length) slots.conf = { tone: 'warn', title: L.tConf(low.length), body: L.bConf(low.slice(0, 3).map(function (l) { return l.offers.map(function (o) { return short(o.item.name, 20); }).join(' = '); }).join(L.sep)), action: L.aConf };
     // most useful first: the decision, what to negotiate, then risks, then the nice-to-know
     if (slots.close && slots.score) delete slots.score;
-    var order = ['single', 'split', slots.extra && slots.extra.strong ? 'extra' : '', 'close', 'neg', 'extra', slots.vat && slots.vat.strong ? 'vat' : '', 'miss', 'cheap', 'unit', 'conf', 'splitNo', 'high', 'vat', 'score', 'conv'];
+    var order = ['single', 'split', 'spec', slots.extra && slots.extra.strong ? 'extra' : '', 'close', 'neg', 'extra', slots.vat && slots.vat.strong ? 'vat' : '', 'miss', 'cheap', 'unit', 'conf', 'splitNo', 'high', 'vat', 'score', 'conv'];
     var out = [], seen = {};
     order.forEach(function (k) { if (k && slots[k] && !seen[k]) { seen[k] = 1; out.push(slots[k]); } });
     var dd = function (t) { return t ? String(t).replace(/\.\./g, '.').replace(/\.\s*\./g, '.') : t; };
-    return { summary: dd(sum), insights: out.slice(0, 6).map(function (i) { return { tone: i.tone, title: dd(i.title), body: dd(i.body), action: dd(i.action) }; }) };
+    return { summary: dd(sum), insights: out.slice(0, slots.spec ? 7 : 6).map(function (i) { return { tone: i.tone, title: dd(i.title), body: dd(i.body), action: dd(i.action) }; }) };
   }
   function convText(u, lang) {
     var o = u.o, l = u.l, it = o.item;
@@ -1652,7 +1683,7 @@
     return sm.suppliers.map(function (sp) { var text = sp.text[L].join('\n'), q = parseQuote(text); return { name: sp.name[L], mode: sp.mode, text: text, items: q.items, meta: Object.assign({ vatIncluded: false }, q.meta), skipped: q.skipped }; });
   }
 
-  return { VAT: VAT, proveQuote: proveQuote, extrasOf: extrasOf, discAmount: discAmount, clearMatch: clearMatch, worthSplit: worthSplit, arDays: arDays, arMonths: arMonths, extrasNote: extrasNote, reachesTotal: reachesTotal, numCell: numCell, tokens: tokens, features: features, matchScore: matchScore, contents: contents, parseLine: parseLine, labelLine: labelLine, figures: figures, printedTotal: printedTotal, parseText: parseText, parseRows: parseRows, parseQuote: parseQuote,
+  return { VAT: VAT, proveQuote: proveQuote, extrasOf: extrasOf, discAmount: discAmount, clearMatch: clearMatch, unlike: unlike, worthSplit: worthSplit, arDays: arDays, arMonths: arMonths, extrasNote: extrasNote, reachesTotal: reachesTotal, numCell: numCell, tokens: tokens, features: features, matchScore: matchScore, contents: contents, parseLine: parseLine, labelLine: labelLine, figures: figures, printedTotal: printedTotal, parseText: parseText, parseRows: parseRows, parseQuote: parseQuote,
     align: align, relink: relink, split: split, compare: compare, negotiation: negotiation, negotiationText: negotiationText, insights: insights, memo: memo, money: money, median: median,
     SAMPLES: SAMPLES, sample: sample };
 });

@@ -12,7 +12,7 @@ type Sup = { s: number; goodsEx: number; discEx: number; shipEx: number; totalEx
 type Result = { sup: Sup[]; single: Sup; practical: { totalEx: number; used: number[]; lostDisc: number[] } };
 type Engine = {
   proveQuote: (text: string) => Proof; extrasOf: (pv: Proof, sum: number) => Extra[];
-  matchScore: (a: string, b: string) => number; clearMatch: (a: string, b: string) => boolean; worthSplit: (r: Result) => boolean;
+  matchScore: (a: string, b: string) => number; clearMatch: (a: string, b: string) => boolean; unlike: (names: string[], show?: boolean) => string[][]; worthSplit: (r: Result) => boolean;
   align: (sups: { items: Item[] }[]) => object[]; compare: (sups: { name: string; items: Item[]; meta: Meta }[], groups: object[], o: { overhead: number }) => Result;
   insights: (r: Result, lang: string) => { summary: string; insights: { title: string; body: string }[] }; negotiationText: (r: Result, s: number, lang: string) => string;
 };
@@ -92,10 +92,68 @@ describe("smart compare: fewer questions, none of them guessed", () => {
 
 describe("smart compare: the same item in other words", () => {
   it("office goods, sizes in other units and numbers in words match", () => {
-    for (const [a, b] of [["طاولة اجتماعات 240 سم", "طاولة إجتماعات 2.4 متر"], ["خزانة ملفات 4 أدراج", "دولاب ملفات اربع دروج حديد"], ["كرسي انتظار ثلاثي", "كراسي انتظار 3 مقاعد"], ["شاشة 24 بوصة", "Monitor 24 inch"]]) expect(E.clearMatch(a, b), `${a} | ${b}`).toBe(true);
+    for (const [a, b] of [["طاولة اجتماعات 240 سم", "طاولة إجتماعات 2.4 متر"], ["خزانة ملفات 4 أدراج", "دولاب ملفات اربع دروج"], ["كرسي مكتب بمسند رأس", "كرسي مكتبي مع سنادة رأس"], ["كرسي انتظار ثلاثي", "كراسي انتظار 3 مقاعد"], ["شاشة 24 بوصة", "Monitor 24 inch"]]) expect(E.clearMatch(a, b), `${a} | ${b}`).toBe(true);
   });
   it("NEGATIVE: another size, colour or material is never confirmed with the clear ones", () => {
     for (const [a, b] of [["خزانة ملفات 4 أدراج", "خزانة ملفات 3 أدراج"], ["مكتب 140×70 سم", "مكتب 140×80 سم"], ["كرسي مكتب شبكي", "كرسي مكتب جلد"], ["حبر طابعة أسود", "حبر طابعة أزرق"], ["مكيف سبليت 18000", "مكيف سبليت 24000"], ["كرسي مكتب", "كرسي مكتب 2 متر"]]) { expect(E.clearMatch(a, b), `${a} | ${b}`).toBe(false); }
     expect(E.matchScore("كرسي مكتب شبكي", "كرسي مكتب جلد")).toBeLessThan(0.5);
+  });
+});
+
+describe("one tap never joins two things that differ in a word (quality, 2026-12-31)", () => {
+  it.each([
+    ["كرسي مكتب شبكي بمسند رأس", "كرسي مكتب شبكي"],
+    ["كرسي مكتب دوار", "كرسي مكتب ثابت"],
+    ["كرسي مكتب بمساند يد", "كرسي مكتب بدون مساند يد"],
+    ["طابعة ليزر ملونة", "طابعة ليزر أبيض وأسود"],
+    ["مكتب 140×70 خشب ميلامين", "مكتب 140×70 خشب طبيعي"],
+    ["سرير طبي كهربائي", "سرير طبي يدوي"],
+    ["دولاب ملفات 4 أدراج حديد", "خزانة ملفات 4 أدراج"],
+    ["مكيف سبليت 18000 بارد", "مكيف سبليت 18000 حار بارد"],
+    ["مكيف سبليت 18000 انفرتر", "مكيف سبليت 18000"],
+    ["لابتوب ديل i5 8 جيجا", "لابتوب ديل i7 8 جيجا"],
+    ["لابتوب ديل 15 بوصة", "لابتوب اتش بي 15 بوصة"],
+    ["اسمنت بورتلاندي 50 كجم", "اسمنت مقاوم 50 كجم"],
+    ["دهان داخلي 18 لتر", "دهان خارجي 18 لتر"],
+    ["دهان داخلي مطفي 18 لتر", "دهان داخلي لامع 18 لتر"],
+    ["بلاط 60×60 درجة أولى", "بلاط 60×60 درجة ثانية"],
+    ["بلاط 60×60 درجة أولى", "بلاط 60×60"],
+    ["طاولة قابلة للطي 180 سم", "طاولة 180 سم"],
+    ["كرسي بعجلات", "كرسي بدون عجلات"],
+    ["كيبل نحاس 4 مم2", "كيبل ألمنيوم 4 مم2"],
+    ["ورق A4 80 جرام", "ورق A4 70 جرام"],
+    ["ورق A4 80 جرام", "ورق A3 80 جرام"],
+    ["حبر أصلي HP 12A", "حبر متوافق HP 12A"],
+    ["باب خشب 90 سم مع إطار", "باب خشب 90 سم"],
+    ["شاشة 24 بوصة لمس", "شاشة 24 بوصة"],
+    ["كاميرا مراقبة لاسلكية 4 ميجا", "كاميرا مراقبة سلكية 4 ميجا"],
+    ["Office chair with armrests", "Office chair without armrests"],
+    ["Laser printer color", "Laser printer mono"],
+    ["Split AC 18000 BTU inverter", "Split AC 18000 BTU"],
+    ["Steel cabinet 4 drawers", "Wooden cabinet 4 drawers"],
+    ["LED light 12W dimmable", "LED light 12W"],
+    ["زيت محرك 5W30 4 لتر", "زيت محرك 5W40 4 لتر"],
+    ["ثلاجة 12 قدم", "ثلاجة 14 قدم"],
+    ["كرسي غير قابل للتعديل", "كرسي قابل للتعديل"],
+    ["دفتر 100 ورقة", "دفتر 200 ورقة"],
+    ["مروحة سقف", "مروحة عمودية"],
+    ["حليب كامل الدسم 1 لتر", "حليب خالي الدسم 1 لتر"],
+    ["كرسي بمسند", "كرسي بمساند يد"],
+    ["باب خارجي", "باب داخلي"],
+    ["كرسي طلابي", "كرسي طالب خشبي"],
+    ["طاولة بيضاء", "طاولة بيضاوية"],
+    ["مكتب مدير", "مكتب مديرين فاخر"],
+    ["خزانة حديدية", "خزانة خشبية"],
+    ["مضخة ماء 1 حصان", "مضخة هواء 1 حصان"],
+    ["كيبل كهرباء 4 مم2", "كيبل شبكة 4 مم2"],
+  ])("%s is not joined with %s", (a, b) => { expect(E.clearMatch(a, b)).toBe(false); expect(E.clearMatch(b, a)).toBe(false); });
+  it("says what each quote leaves out, in the other quote's words, and not across languages", () => {
+    expect(E.unlike(["كرسي مكتب شبكي بمسند رأس", "كرسي مكتب شبكي"])).toEqual([[], ["بمسند", "رأس"]]);
+    expect(E.unlike(["كرسي مكتب", "Office chair black"], true)).toEqual([[], []]);
+  });
+  it("recommends nothing while a card waits: the page holds the decision and the exports", () => {
+    const app = readFileSync("client/public/tools/smart-compare/app.js", "utf8");
+    expect(app).toContain("st.groups.some(g => !g.ok)) { const w = st.groups.filter(g => !g.ok).length; hold.push(F('holdCards', w)); }");
+    expect(app.match(/holdCards:/g)).toHaveLength(3);
   });
 });

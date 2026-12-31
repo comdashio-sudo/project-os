@@ -13,6 +13,8 @@
 - Fewer questions: a line's own arithmetic, or a total grouped with commas, settles how a quote writes its numbers; dots that read two ways are still asked. Clear cards (same name, sizes and quantity) are confirmed with one button. The supplier's name is taken from the quote.
 - Office, clinic and home goods are matched, sizes in other units (240 cm, 2.4 m) and numbers in words too. Another colour, material or size never counts as clear.
 - A split is recommended from 2% of the order. The runner-up with better terms is named when it costs up to 5% more. While something waits, the example's suppliers no longer show under the buyer's quotes.
+- One tap joins two lines only when every word and size that one quote states, the other states too. Anything else (a headrest, a material, a colour, a grade, a brand, a «without») is one card and one tap, and the card says what each quote leaves out. When the recommended offer leaves out a material, a colour, a grade or a feature that another quote states, the page and the memo say so.
+- No recommendation, export or memo while a card still waits: before, two confirmed cards of five could already say «buy the whole order from …» and name another supplier than the full order does.
 - Tests: `shared/smartCompareExtras.test.ts`. Sale stays closed.
 
 ## Store: «موظفك الرقمي» as a team of three (2026-12-31; AI services thread) — `WRITTEN`
