@@ -11,7 +11,7 @@ const ar = {
   presetLabel: 'مثال جاهز:', pBuild: 'تشطيب محل', pFood: 'مشتريات مطعم', own: 'ابدأ بعروضك',
   kSingle: 'الأفضل كمورد واحد', kSingleSub: function (v) { return v + ' شامل الضريبة'; }, kSingleNone: 'لا يوجد عرض كامل',
   kSave: 'توفيرك مقابل أغلى عرض كامل', kSaveSub: function (p) { return 'أقل بـ ' + p; },
-  kSplit: 'التقسيم الذكي يوفر فوقها', kSplitSub: function (n) { return n === 2 ? 'بين موردَين' : 'بين ' + n + ' موردين'; }, kSplitNo: 'مورد واحد يكفي',
+  kSplit: 'التقسيم الذكي يوفر فوقها', kSplit2: 'توفير التقسيم الموصى به', kSplitSub: function (n) { return n === 2 ? 'بين موردَين' : 'بين ' + n + ' موردين'; }, kSplitNo: 'مورد واحد يكفي',
   kLines: 'بنود طابقتها تلقائياً', kLinesSub: function (c, f) { return 'ثقة المطابقة ' + c + ' · ' + f + ' ملاحظة'; },
   inTitle: 'عروض الموردين', addSup: 'أضف مورداً', supName: 'اسم المورد', removeSup: 'احذف المورد',
   pasteLabel: 'ألصق العرض هنا', pasteHelp: 'سطر لكل بند، مثل: أسمنت 50 كجم 40 كيس × 21 = 840. وإن لم يكتب المورد إجمالي السطر نسألك عن كميته وسعره. أو انسخ الخلايا من Excel والصقها كما هي.',
@@ -61,7 +61,7 @@ const en = {
   presetLabel: 'Ready example:', pBuild: 'Shop fit-out', pFood: 'Restaurant supplies', own: 'Start with your quotes',
   kSingle: 'Best single supplier', kSingleSub: function (v) { return v + ' incl. VAT'; }, kSingleNone: 'No complete quote',
   kSave: 'You save vs the dearest full quote', kSaveSub: function (p) { return p + ' lower'; },
-  kSplit: 'A smart split saves on top', kSplitSub: function (n) { return 'across ' + n + ' suppliers'; }, kSplitNo: 'One supplier is enough',
+  kSplit: 'A smart split saves on top', kSplit2: 'Saved by the recommended split', kSplitSub: function (n) { return 'across ' + n + ' suppliers'; }, kSplitNo: 'One supplier is enough',
   kLines: 'Lines matched automatically', kLinesSub: function (c, f) { return 'match confidence ' + c + ' · ' + f + ' notes'; },
   inTitle: 'Supplier quotes', addSup: 'Add a supplier', supName: 'Supplier name', removeSup: 'Remove supplier',
   pasteLabel: 'Paste the quote here', pasteHelp: 'One line per item, such as: Cement 50 kg 40 bags × 21 = 840. If the supplier writes no total on a line, we ask you for its quantity and price. Or copy cells from Excel and paste them as they are.',
@@ -111,7 +111,7 @@ const ur = {
   presetLabel: 'تیار مثال:', pBuild: 'دکان کی فٹ آؤٹ', pFood: 'ریسٹورنٹ کی خریداری', own: 'اپنی کوٹیشنز سے شروع کریں',
   kSingle: 'بہترین واحد سپلائر', kSingleSub: function (v) { return v + ' (VAT سمیت)'; }, kSingleNone: 'کوئی مکمل کوٹیشن نہیں',
   kSave: 'سب سے مہنگی مکمل کوٹیشن کے مقابلے میں بچت', kSaveSub: function (p) { return p + ' کم'; },
-  kSplit: 'سمارٹ تقسیم سے مزید بچت', kSplitSub: function (n) { return n + ' سپلائرز میں'; }, kSplitNo: 'ایک سپلائر کافی ہے',
+  kSplit: 'سمارٹ تقسیم سے مزید بچت', kSplit2: 'تجویز کردہ تقسیم کی بچت', kSplitSub: function (n) { return n + ' سپلائرز میں'; }, kSplitNo: 'ایک سپلائر کافی ہے',
   kLines: 'خودکار طور پر ملائے گئے آئٹمز', kLinesSub: function (c, f) { return 'ملانے کا اعتماد ' + c + ' · ' + f + ' نوٹس'; },
   inTitle: 'سپلائرز کی کوٹیشنز', addSup: 'سپلائر شامل کریں', supName: 'سپلائر کا نام', removeSup: 'سپلائر ہٹائیں',
   pasteLabel: 'کوٹیشن یہاں پیسٹ کریں', pasteHelp: 'ہر آئٹم کی ایک لائن، جیسے: سیمنٹ 50 کلو 40 بوری × 21 = 840۔ اگر سپلائر نے لائن کا کل نہ لکھا ہو تو ہم آپ سے مقدار اور قیمت پوچھتے ہیں۔ یا Excel سے سیل کاپی کر کے جوں کے توں پیسٹ کریں۔',
@@ -173,7 +173,7 @@ Object.assign(ar, {
   pvStyleQ: (r) => '«' + r + '» في هذا العرض تعني:', pvStyleSub: 'جواب واحد يقرأ كل أرقام هذا العرض.', pvStyleWait: 'أرقام هذا العرض تُقرأ بطريقتين. أجب عن السؤال تحته، ثم نثبت البنود بحسابها.', pvStyleA: (r, v) => v,
   eachQ: 'هل السعر للوحدة الواحدة أم للكمية كلها؟', eachU: x => 'للوحدة: ' + x, eachL: x => 'للكمية كلها: ' + x, holdEach: n => '«' + n + '»: قل هل أسعاره للوحدة أم للكمية كلها.',
   corrQ: (n, a, b) => 'هل صار سعر «' + n + '» ' + b + ' بدل ' + a + '؟', corrQq: (n, a, b) => 'هل صارت كمية «' + n + '» ' + b + ' بدل ' + a + '؟', corrY: v => 'نعم، ' + v, corrN: v => 'لا، يبقى ' + v, corrOn: (n, a, b) => '«' + n + '»: حُسب ' + b + ' بدل ' + a + '، كما صُحّح في رسالة لاحقة.', holdCorr: n => '«' + n + '»: رسالة تغيّر سعراً تنتظر جوابك.',
-  askedQ: n => linesAr(n) + ' بسعر بلا كمية، فأخذنا الكمية من طلبك.', chatOthers: x => 'رسائل الطرف الآخر لم تُحسب: ' + x, rMisOk: x => 'لا، الإجمالي الصحيح ' + x + '، احسبه', xDiscMin: (v, m) => 'خصم ' + v + ' يبدأ من ' + m, xShipMin: (v, m) => 'توصيل ' + v + '، ومجاني من ' + m, xShipPart: v => 'التوصيل مجاني للطلب كاملاً، و' + v + ' إن أخذت جزءاً منه', xRule: 'نحسبه لكل خيار بحسب ما تشتريه من هذا المورد.',
+  feeEx: '+ الضريبة', feeInc: 'شامل الضريبة', askedQ: n => linesAr(n) + ' بسعر بلا كمية، فأخذنا الكمية من طلبك.', chatOthers: x => 'رسائل الطرف الآخر لم تُحسب: ' + x, rMisOk: x => 'لا، الإجمالي الصحيح ' + x + '، احسبه', xDiscMin: (v, m) => 'خصم ' + v + ' يبدأ من ' + m, xShipMin: (v, m) => 'توصيل ' + v + '، ومجاني من ' + m, xShipPart: v => 'التوصيل مجاني للطلب كاملاً، و' + v + ' إن أخذت جزءاً منه', xRule: 'نحسبه لكل خيار بحسب ما تشتريه من هذا المورد.',
   pvOrd: 'في هذا العرض، أي رقم هو الكمية؟',
   pvOrdQ: (q, p) => 'الكمية ' + q + ' والسعر ' + p,
   perUnit: 'وحدة', thGoods: 'البنود قبل الضريبة', thDisc: 'الخصم', thShip: 'التوصيل', mcMiss: w => 'لم يُذكر هنا: ' + w, mcAll: n => 'أكّد البطاقات الواضحة معاً (' + n + '): الاسم والمقاس والكمية متفقة',
@@ -216,7 +216,7 @@ Object.assign(en, {
   pvStyleQ: (r) => 'In this quote, “' + r + '” means:', pvStyleSub: 'One answer reads every number in this quote.', pvStyleWait: 'This quote’s numbers read two ways. Answer the question below, then its lines are proven by their arithmetic.', pvStyleA: (r, v) => v,
   eachQ: 'Is the price for one, or for the whole quantity?', eachU: x => 'For one: ' + x, eachL: x => 'For the whole quantity: ' + x, holdEach: n => n + ': say whether its prices are for one or for the whole quantity.',
   corrQ: (n, a, b) => 'Is the price of “' + n + '” now ' + b + ' instead of ' + a + '?', corrQq: (n, a, b) => 'Is the quantity of “' + n + '” now ' + b + ' instead of ' + a + '?', corrY: v => 'Yes, ' + v, corrN: v => 'No, keep ' + v, corrOn: (n, a, b) => '“' + n + '”: ' + b + ' is counted instead of ' + a + ', as a later message corrects it.', holdCorr: n => n + ': a message that changes a price is waiting for your answer.',
-  askedQ: n => n + (n === 1 ? ' line gives' : ' lines give') + ' a price and no quantity: the quantity is the one you asked for.', chatOthers: x => 'The other side’s messages are not counted: ' + x, rMisOk: x => 'No, the right total is ' + x + ', count it', xDiscMin: (v, m) => v + ' discount from ' + m, xShipMin: (v, m) => 'delivery ' + v + ', free from ' + m, xShipPart: v => 'delivery is free for the whole quote, and ' + v + ' for part of it', xRule: 'Each option is charged by what it buys from this supplier.',
+  feeEx: '+ VAT', feeInc: 'incl. VAT', askedQ: n => n + (n === 1 ? ' line gives' : ' lines give') + ' a price and no quantity: the quantity is the one you asked for.', chatOthers: x => 'The other side’s messages are not counted: ' + x, rMisOk: x => 'No, the right total is ' + x + ', count it', xDiscMin: (v, m) => v + ' discount from ' + m, xShipMin: (v, m) => 'delivery ' + v + ', free from ' + m, xShipPart: v => 'delivery is free for the whole quote, and ' + v + ' for part of it', xRule: 'Each option is charged by what it buys from this supplier.',
   pvOrd: 'In this quote, which number is the quantity?',
   pvOrdQ: (q, p) => 'Qty ' + q + ', price ' + p,
   perUnit: 'unit', thGoods: 'Items before VAT', thDisc: 'Discount', thShip: 'Delivery', mcMiss: w => 'Not stated here: ' + w, mcAll: n => 'Confirm the clear cards together (' + n + '): same name, size and quantity',
@@ -259,7 +259,7 @@ Object.assign(ur, {
   pvStyleQ: (r) => 'اس کوٹیشن میں «' + r + '» کا مطلب:', pvStyleSub: 'ایک جواب اس کوٹیشن کے سب نمبر پڑھتا ہے۔', pvStyleWait: 'اس کوٹیشن کے نمبر دو طرح پڑھے جاتے ہیں۔ نیچے کے سوال کا جواب دیں، پھر سطریں حساب سے ثابت ہوں گی۔', pvStyleA: (r, v) => v,
   eachQ: 'قیمت ایک یونٹ کی ہے یا پوری مقدار کی؟', eachU: x => 'ایک یونٹ: ' + x, eachL: x => 'پوری مقدار: ' + x, holdEach: n => '"' + n + '": بتائیں کہ قیمتیں ایک یونٹ کی ہیں یا پوری مقدار کی۔',
   corrQ: (n, a, b) => 'کیا "' + n + '" کی قیمت اب ' + a + ' کی جگہ ' + b + ' ہے؟', corrQq: (n, a, b) => 'کیا "' + n + '" کی مقدار اب ' + a + ' کی جگہ ' + b + ' ہے؟', corrY: v => 'ہاں، ' + v, corrN: v => 'نہیں، ' + v + ' ہی رہے', corrOn: (n, a, b) => '"' + n + '": ' + a + ' کی جگہ ' + b + ' شمار ہوا، جیسا بعد کے پیغام میں درست کیا گیا۔', holdCorr: n => '"' + n + '": قیمت بدلنے والا ایک پیغام آپ کے جواب کا منتظر ہے۔',
-  askedQ: n => n + ' لائنوں میں قیمت ہے مگر مقدار نہیں، اس لیے مقدار آپ کی مانگ سے لی گئی۔', chatOthers: x => 'دوسرے فریق کے پیغامات شمار نہیں: ' + x, rMisOk: x => 'نہیں، صحیح کل ' + x + ' ہے، شمار کریں', xDiscMin: (v, m) => v + ' رعایت ' + m + ' سے', xShipMin: (v, m) => 'ڈیلیوری ' + v + '، ' + m + ' سے مفت', xShipPart: v => 'پوری کوٹیشن پر ڈیلیوری مفت، حصے پر ' + v, xRule: 'ہر آپشن میں وہی لگتا ہے جو اس سپلائر سے خریدا جائے۔',
+  feeEx: '+ VAT', feeInc: 'VAT سمیت', askedQ: n => n + ' لائنوں میں قیمت ہے مگر مقدار نہیں، اس لیے مقدار آپ کی مانگ سے لی گئی۔', chatOthers: x => 'دوسرے فریق کے پیغامات شمار نہیں: ' + x, rMisOk: x => 'نہیں، صحیح کل ' + x + ' ہے، شمار کریں', xDiscMin: (v, m) => v + ' رعایت ' + m + ' سے', xShipMin: (v, m) => 'ڈیلیوری ' + v + '، ' + m + ' سے مفت', xShipPart: v => 'پوری کوٹیشن پر ڈیلیوری مفت، حصے پر ' + v, xRule: 'ہر آپشن میں وہی لگتا ہے جو اس سپلائر سے خریدا جائے۔',
   pvOrd: 'اس کوٹیشن میں مقدار کون سا نمبر ہے؟',
   pvOrdQ: (q, p) => 'مقدار ' + q + '، قیمت ' + p,
   perUnit: 'یونٹ', thGoods: 'آئٹمز، VAT سے پہلے', thDisc: 'رعایت', thShip: 'ڈیلیوری', mcMiss: w => 'یہاں ذکر نہیں: ' + w, mcAll: n => 'واضح کارڈز ایک ساتھ تصدیق کریں (' + n + '): نام، سائز اور مقدار ایک ہیں',
@@ -362,7 +362,7 @@ function readExtras(s) {
     const net = sum - E.discAmount(s.meta.disc, sum), hit = v => (s.pv.amounts || []).some(a => Math.abs(a.n - v) <= 0.06), up = hit(net * (1 + E.VAT)) || hit(sum * (1 + E.VAT)), down = hit(net / (1 + E.VAT)) || hit(sum / (1 + E.VAT));
     if (up !== down) { s.meta.vatIncluded = down; s.vatSrc = down ? 'totalInc' : 'total'; if (s === st.sups[st.active]) $('#mVat').checked = down; }
   }
-  s.meta.shipInc = false; s.meta.shipMin = null; s.meta.shipWhole = false; if (!t.ship) { let d = on('ship'); const r0 = s.xs.find(x => x.kind === 'ship' && x.fee && !x.on && s.xa[x.key] === false); if (r0) d = [{ amt: r0.fee }]; /* the free delivery is not for this buyer: the fee the line names is */ s.meta.shipWhole = d.length === 1 && !!d[0].whole; s.meta.shipInc = !!(d.length && s.pv.shipInc); s.meta.shipMin = d.length === 1 && d[0].min || null; s.meta.ship = !d.length ? null : d.reduce((a, x) => a + x.amt, 0); }
+  s.meta.shipInc = false; s.meta.shipMin = null; s.meta.shipWhole = false; s.meta.shipVat = s.meta.shipMinVat = null; if (!t.ship) { let d = on('ship'); const r0 = s.xs.find(x => x.kind === 'ship' && x.fee && !x.on && s.xa[x.key] === false); if (r0) d = [{ amt: r0.fee, vat: r0.vat }]; /* the free delivery is not for this buyer: the fee the line names is */ s.meta.shipWhole = d.length === 1 && !!d[0].whole; s.meta.shipInc = !!(d.length && s.pv.shipInc); s.meta.shipMin = d.length === 1 && d[0].min || null; if (d.length === 1) { s.meta.shipVat = d[0].vat || null; s.meta.shipMinVat = d[0].minVat || null; } s.meta.ship = !d.length ? null : d.reduce((a, x) => a + x.amt, 0); }
 }
 // A line whose own figures prove themselves (quantity × price = the total it prints) is read; any other line is never filled in and counted:
 // the buyer gives its quantity and price, by typing or by tapping the figures of the line. No reading of ours is offered for such a line:
@@ -537,7 +537,8 @@ function drawReadout() {
   (s.xAsk || []).forEach((x, k) => h.push('<div class="pq warn" data-xask><b>' + esc(x.kind === 'disc' ? F('xAskDisc', x.pct ? discText(x) : mx(x.amt)) : x.free ? T('xAskFree') : F('xAskShip', mx(x.amt))) + '</b><span class="sub" dir="auto">' + esc(x.say || x.raw) + '</span><div class="row"><button type="button" data-xy="' + k + '">' + esc(T('xYes')) + '</button><button type="button" class="ghost" data-xn="' + k + '">' + esc(T('xNo')) + '</button></div></div>'));
   const dAmt = E.discAmount(s.meta.disc, sum), hasShip = s.meta.ship !== null && s.meta.ship !== undefined, sNow = E.shipOf(s.meta, sum - dAmt);
   if (s.items.length && (dAmt > 0 || hasShip)) h.push('<p class="pv good" data-extras>✓ ' + esc(T('xAdd')) + ' ' + esc([dAmt > 0 ? F('xDiscOn', mx(dAmt), s.meta.disc.pct ? discText(s.meta.disc) : '') : '', hasShip && sNow !== null ? (sNow > 0 ? F('xShipOn', mx(sNow)) : T('xShipFree')) : '', F('xPay', mx((sum - dAmt) * (hasShip && s.meta.shipInc && !s.meta.vatIncluded ? 1 + E.VAT : 1) + (sNow || 0))) + ' ' + T(s.meta.vatIncluded || hasShip && s.meta.shipInc ? 'xBasisInc' : 'xBasisEx')].filter(Boolean).join(' · ')) + '</p>');
-  const rules = [s.meta.disc && s.meta.disc.min ? F('xDiscMin', discText(s.meta.disc), mx(s.meta.disc.min)) : '', hasShip && s.meta.ship > 0 && s.meta.shipMin ? F('xShipMin', mx(s.meta.ship), mx(s.meta.shipMin)) : '', hasShip && s.meta.ship > 0 && s.meta.shipWhole ? F('xShipPart', mx(s.meta.ship)) : ''].filter(Boolean);
+  const feeT = mx(s.meta.ship || 0) + (s.meta.shipVat === 'ex' ? ' ' + T('feeEx') : s.meta.shipVat === 'inc' ? ' ' + T('feeInc') : '');
+  const rules = [s.meta.disc && s.meta.disc.min ? F('xDiscMin', discText(s.meta.disc), mx(s.meta.disc.min)) : '', hasShip && s.meta.ship > 0 && s.meta.shipMin ? F('xShipMin', feeT, mx(s.meta.shipMin)) : '', hasShip && s.meta.ship > 0 && s.meta.shipWhole ? F('xShipPart', feeT) : ''].filter(Boolean);
   if (s.items.length && rules.length) h.push('<p class="pv info" data-xrule>' + esc(rules.join(' · ')) + '. ' + esc(T('xRule')) + '</p>');
   if (hasShip && s.meta.shipInc && !s.meta.vatIncluded && +s.meta.ship > 0) { const g0 = (sum - dAmt) * (1 + E.VAT) + +s.meta.ship; h.push('<p class="pv info" data-shipvat>' + esc(F('shipNoVat', mx(g0), mx(g0 + s.meta.ship * E.VAT))) + '</p>'); }
   // 3. what is not proven comes first: each line one big button
@@ -713,10 +714,10 @@ function drawKpis() {
   const multi = done.filter(l => l.offers.length > 1), conf = multi.length ? multi.reduce((a, l) => a + l.conf, 0) / multi.length : 1;
   const useSplit = E.worthSplit(r);
   const k = [];
-  k.push('<div class="kpi hl"><span>' + esc(T('kSingle')) + '</span><b class="name">' + esc(s && s.complete ? s.name : T('kSingleNone')) + '</b><i>' + (s && s.complete ? esc(F('kSingleSub', money(s.totalInc))) : '&nbsp;') + '</i></div>');
+  k.push('<div class="kpi' + (useSplit ? '' : ' hl') + '"><span>' + esc(T('kSingle')) + '</span><b class="name">' + esc(s && s.complete ? s.name : T('kSingleNone')) + '</b><i>' + (s && s.complete ? esc(F('kSingleSub', money(s.totalInc))) : '&nbsp;') + '</i></div>');
   const save = s && s.complete && dear && dear.s !== s.s ? dear.totalInc - s.totalInc : 0;
   k.push('<div class="kpi"><span>' + esc(T('kSave')) + '</span><b>' + (save > 0 ? esc(money(save)) : '—') + '</b><i class="up">' + (save > 0 ? esc(F('kSaveSub', pct((dear.totalEx - s.totalEx) / dear.totalEx))) : '&nbsp;') + '</i></div>');
-  k.push('<div class="kpi"><span>' + esc(T('kSplit')) + '</span><b>' + (useSplit ? esc(money(p.savingInc)) : '—') + '</b><i class="up">' + esc(useSplit ? F('kSplitSub', p.used.length) : T('kSplitNo')) + '</i></div>');
+  k[useSplit ? 'unshift' : 'push']('<div class="kpi' + (useSplit ? ' hl' : '') + '"><span>' + esc(T(useSplit ? 'kSplit2' : 'kSplit')) + '</span><b>' + (useSplit ? esc(money(p.savingInc)) : '—') + '</b><i class="up">' + esc(useSplit ? F('kSplitSub', p.used.length) : T('kSplitNo')) + '</i></div>');
   k.push('<div class="kpi' + (pend ? ' warn' : '') + '"><span>' + esc(T('kConf')) + '</span><b>' + done.length + ' / ' + mine.length + '</b><i>' + esc(F('kConfSub', pend)) + (st.own ? '' : ' · ' + esc(T('sampleOk'))) + '</i></div>');
   $('#kpis').innerHTML = k.join('');
 }
@@ -835,7 +836,7 @@ $('#links').addEventListener('click', e => {
   if (b.dataset.mopen !== undefined) { st.mOpen = st.mOpen === +b.dataset.mopen ? null : +b.dataset.mopen; return drawLinks(); }
 });
 ['click', 'change'].forEach(ev => $('#links').addEventListener(ev, () => setTimeout(saveDraft, 0))); // what was confirmed is still confirmed after the page is opened again
-$('#okAll').addEventListener('click', () => { resAll.lines.forEach(l => { if (clearCard(l.gi)) confirmCard(l.gi, true); }); st.mOpen = null; draw(); });
+$('#okAll').addEventListener('click', () => { resAll.lines.forEach(l => { if (clearCard(l.gi)) confirmCard(l.gi, true); }); st.mOpen = null; draw(); saveDraft(); });
 $('#relinkAll').addEventListener('click', () => { st.groups = null; realign(); draw(); });
 function drawNeg() {
   const r = res;
@@ -869,7 +870,7 @@ function drawDecision() {
   const terms = x => [x.deliveryDays !== null ? F('mDel', DK.fmt(x.deliveryDays)) : '', x.paymentDays !== null ? F('mPay', x.paymentDays, x.upfront ? discText({ pct: x.upfront }) : '') : '', x.warrantyMonths ? F('mWar', DK.fmt(x.warrantyMonths)) : '', x.validDays ? F('mVal', DK.fmt(x.validDays)) : ''].filter(Boolean).join(' · ');
   h += base ? tile('s', T('planSingle'), esc(money(base.totalInc)), dot(base.s) + ' ' + esc(base.name) + ' · ' + esc(T('planInc')), '<div class="sv no">' + esc(F('planSups', 1)) + '</div><div class="sub">' + esc(terms(base)) + '</div>' + (xNote(base, true) ? '<div class="sub">' + xNote(base, true).slice(3) + '</div>' : ''), '')
     : tile('s', T('planSingle'), '—', esc(T('planNA')), '', '');
-  const lostNote = q => q.lostDisc && q.lostDisc.length && q.used.length > 1 ? '<div class="sub">' + esc(F('planLost', st.sups[q.lostDisc[0]].name)) + '</div>' : '', planNote = q => { const t = E.extrasNote({ covered: 1, discEx: q.discEx, shipEx: q.shipEx }, L(), true); return (t ? '<div class="sub">' + esc(t) + '</div>' : '') + lostNote(q); };
+  const lostNote = q => q.lostDisc && q.lostDisc.length && q.used.length > 1 ? '<div class="sub">' + esc(F('planLost', st.sups[q.lostDisc[0]].name)) + '</div>' : '', planNote = q => { const t = E.extrasNote({ covered: 1, discEx: q.discEx * (1 + E.VAT), shipEx: q.shipEx * (1 + E.VAT) }, L(), true); return (t ? '<div class="sub">' + esc(t) + '</div>' : '') + lostNote(q); };
   if (p) {
     const same = p.used.length === 1;
     h += tile('p', T('planPractical'), esc(money(p.totalInc)), p.used.map(x => dot(x) + ' ' + esc(st.sups[x].name)).join(' + ') + ' · ' + esc(T('planInc')),

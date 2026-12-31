@@ -7,6 +7,13 @@
 
 > لا تعني نتيجة بناء أخضر أو ظهور واجهة قبولًا نهائيًا. لا توجد حالة `COMPLETE` أو `GO` في هذا الملف؛ يلزم قبل أي حكم قبول نهائي جولات أدوار يدوية كاملة بحسابات حقيقية، بلا SQL مباشر أو لوحة تحكم قاعدة بيانات.
 
+## Smart Compare: conditions read by their meaning (2026-12-31) — `WRITTEN`
+
+- A delivery fee under a threshold, or only on a part of the quote, is read from the whole statement (nouns of the order taken out, then above, below, free, otherwise), and each plan pays it by what it buys. The fee's own word on VAT stays with the fee and never decides the VAT of the prices. Discounts over a sum or for taking everything are read the same way.
+- Any other condition (cash, new customers, a date, one item, a smallest order, a range, no delivery) is asked, never counted.
+- The advice opens with the recommended plan; the single supplier follows as «if you want one supplier only». Halalas and spoken numbers are riyals wherever a figure is taken.
+- `shared/smartCompareFees.test.ts`. The whole suite has not run on this branch.
+
 ## Smart Compare: chats, prices for one, and conditions by the size of the order (2026-12-31) — `WRITTEN`
 - A quote written as a chat is read: names and times are taken off, the buyer's own messages are not counted (and are shown), two items in one message are parted, a later message that corrects a price or a quantity replaces it, and an unclear one is asked about.
 - A line that says its figures in words («500 حبة، الحبة بـ 0.48», "18.50 each", «6.90 للعلبة × 150») is read. Where nothing says whether a price is for one or for all, it is asked once for the quote. A price with no quantity takes the quantity the buyer asked for.
