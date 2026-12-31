@@ -71,5 +71,15 @@ describe("figures in words and an advertisement", () => {
     ["Apartment for sale, 130 sqm, SAR 780,000, rented at 4,200 a month", { price: 780000, rent: 4200, rentKind: "month", kind: "flat" }],
     ["شقة تمليك سعر المتر 5,500 المساحة 140 السعر 770,000 الدفعة الأولى 77,000 القسط 3,900 شهري", { price: 770000, kind: "flat" }],
   ])("an advertisement gives what stands beside its word: %s", (t, want) => { expect(E.ad(t)).toEqual({ left: [], ...want }); });
-  it("two prices, or a rent with no period beside no price, are handed back and not chosen", () => { expect(E.ad("شقة للبيع السوم 600 الف والحد 650 الف مؤجرة 36000")).toEqual({ left: ["600 الف", "650 الف", "36000"], kind: "flat" }); expect(E.ad("دور للبيع بسعر 750 مؤجر 40")).toEqual({ left: [], kind: "floor" }); });
+  it("a bid is not the asking price, a rent is not a price, and a metre's price needs one area", () => {
+    expect(E.ad("السوم وصل ٢ مليون و٣٥٠ الف\nالبيع على ٢ مليون و٤٠٠ الف")).toEqual({ left: [], price: 2400000, bid: 2350000 });
+    expect(E.ad("شقة السوم 600 الف")).toEqual({ left: ["600 الف"], kind: "flat" });
+    expect(E.ad("محل تجاري للبيع مؤجر بعقد 5 سنوات بمبلغ 85 ألف سنوي والبيع بـ 1.1 مليون")).toEqual({ left: [], price: 1100000, rent: 85000, rentKind: "year", kind: "shop" });
+    expect(E.ad("دور أرضي للبيع بحي طويق، 250 متر، سعر المتر 3,200 ريال")).toEqual({ left: [], price: 800000, by: [250, 3200], kind: "floor", place: "حي طويق" });
+    expect(E.ad("أرض وفيلا 300 متر و 420 متر سعر المتر 3,200").price).toBe(undefined);
+    expect(E.ad("السعر: 1,250,000\nكان 1,400,000\nمؤجرة 5,800 شهريا حتى 2027")).toEqual({ left: [], price: 1250000, rent: 5800, rentKind: "month" });
+    expect(E.ad("شقة للبيع 3 غرف. السعر من 650 الف الى 700 الف حسب الدور")).toEqual({ left: ["650 الف", "700 الف"], kind: "flat" });
+    expect(E.ad("شقة. قيمة التقييم 900 ألف. المطلوب 840 ألف")).toEqual({ left: [], price: 840000, kind: "flat" });
+  });
+  it("two prices, or a rent with no period beside no price, are handed back and not chosen", () => { expect(E.ad("شقة للبيع بسعر 600 الف والحد 650 الف مؤجرة 36000")).toEqual({ left: ["600 الف", "650 الف", "36000"], kind: "flat" }); expect(E.ad("دور للبيع بسعر 750 مؤجر 40")).toEqual({ left: [], kind: "floor" }); });
 });

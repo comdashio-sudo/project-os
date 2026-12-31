@@ -7,6 +7,11 @@
 
 > لا تعني نتيجة بناء أخضر أو ظهور واجهة قبولًا نهائيًا. لا توجد حالة `COMPLETE` أو `GO` في هذا الملف؛ يلزم قبل أي حكم قبول نهائي جولات أدوار يدوية كاملة بحسابات حقيقية، بلا SQL مباشر أو لوحة تحكم قاعدة بيانات.
 
+## Property Simulator: an advertisement's bid, rent and metre price (2026-12-31) — `WRITTEN`
+
+- A bid («السوم») was taken for the asking price, and a rent written «بمبلغ» for the price of a shop. Now the bid is told apart and named, the rent stays a rent, a valuation and an old price are left out, «650 to 700» is handed back, and where only a metre's price and one area are given the price is their product, shown as such.
+- Checked: `shared/propertySimulator.test.ts` (29) and 28 advertisements written for this. Closed to visitors until quality passes it.
+
 ## محاكي العقار على أرقام الزائر نفسه: حتى 4 عقارات، وExcel حيّ وWord (2026-12-27؛ المنسّق) — `WRITTEN`، مغلق حتى ينجح في فحص الجودة
 
 - «ابدأ بأرقامي»: خانات فارغة لا نملؤها، والناقص اللازم يُسأل عنه بالاسم، وما حُسب صفراً يُذكر بالاسم، والرقم الملتبس مرفوض. شراء نقدي أو بتمويل؛ والقسط من عرض البنك يعطي النسبة الفعلية.
