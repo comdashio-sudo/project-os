@@ -13,6 +13,10 @@
       unused: (l) => 'أعمدة لم أستعملها: ' + l + '.', odd: (l) => 'سعر التخفيض أعلى من السعر، فحسبت بالسعر: ' + l + '. تأكد منه.', oddOne: (o) => '«' + o.name + '» (' + n(o.sale) + ' فوق ' + n(o.price) + ')',
       off: (l) => 'غير معروضة للبيع الآن حسب الجدول، فلم تُحسب: ' + l + '.', offIn: (l) => 'محسوبة مع أنها غير معروضة للبيع الآن: ' + l + '.', offA: 'احسبها أيضاً', offB: 'أخرجها من الحساب',
       zero: (l) => 'التكلفة المكتوبة 0 لـ: ' + l + '. هل تصلك مجاناً؟', zeroA: 'نعم، احسبها بصفر', zeroB: 'لا، لم أكتب تكلفتها', disc: (h, r, d) => 'السعر «' + r + '» في الجدول قبل خصم ' + d + '% أم بعده؟', discA: 'قبله، اطرح الخصم', discB: 'بعده، هذا ما يدفعه العميل',
+      retq: (h, r, nm, o) => 'عمود «' + h + '»' + (nm ? '، أمام «' + nm + '»' : '') + ' كُتب ' + r + (o ? ' وبِيع ' + o : '') + '. هل هي قطع رجعت أم نسبة مئوية؟', retA: 'قطع رجعت', retB: 'نسبة %', retCount: 'المرتجع في جدولك عدد قطع، وحسبناه من ضمن المباع: القطعة المرتجعة يعود مبلغها للعميل وتبقى عليك مصاريفها.',
+      unit: (nm, t, k, p) => '«' + nm + '»: التكلفة «' + t + '». ضربناها في ' + k + ' فتصير ' + p + '. هل هذا صحيح؟', unitA: (p) => 'نعم، ' + p, unitB: (o) => 'لا، تكلفتها كلها ' + o,
+      cvA: 'شاملة ضريبة أستردها بفاتورة', cvB: 'قبل الضريبة، أو بلا فاتورة ضريبية', cvN: 'التكلفة في جدولك:', cvC: 'هذا ما أدفعه كله', cvD: 'قبل الضريبة، وأدفع فوقها 15%',
+      fk: 'رسوم الدفع حين يرجع الطلب:', fkA: 'تُرد لي', fkB: 'لا تُرد',
       feeVat: (a, b) => 'الرسوم تُحسب مع ضريبتها: ' + a + ' تصير ' + b + '. إن كانت رسومك شاملة الضريبة فاكتبها فوق قبل الضريبة.', noInv: (a) => 'حسبنا أن مشترياتك كلها بفواتير ضريبية، فتسترد ضريبتها. إن كان مورّدوك بلا فاتورة ضريبية يصير ربحك الشهري ' + a + '.', mustNo: (b) => ' وإن كان مورّدوك بلا فاتورة ضريبية يصير ' + b + '.',
       read: (l) => 'قرأت من جدولك: ' + l + '.', above: (l) => 'الباقي من الخانات فوق: ' + l + '.', q: (h) => '«' + h + '»', sep: '، ',
       need: (l) => 'لم أجد في الجدول: ' + l + '. اكتب اسم العمود فوقه ثم الصقه من جديد.', none: 'لم أجد صفاً فيه سعر. تأكد أن الجدول فيه الاسم والسعر والتكلفة.',
@@ -35,6 +39,10 @@
       unused: (l) => 'Columns not used: ' + l + '.', odd: (l) => 'The discounted price is above the price, so the price was used: ' + l + '. Please check it.', oddOne: (o) => '“' + o.name + '” (' + n(o.sale) + ' above ' + n(o.price) + ')',
       off: (l) => 'Not on sale now by the table, so not counted: ' + l + '.', offIn: (l) => 'Counted although not on sale now: ' + l + '.', offA: 'Count them too', offB: 'Leave them out',
       zero: (l) => 'The cost is written as 0 for: ' + l + '. Do you get it for free?', zeroA: 'Yes, count it as 0', zeroB: 'No, the cost is missing', disc: (h, r, d) => 'Is the price “' + r + '” in the table before the ' + d + '% discount, or after it?', discA: 'Before, take it off', discB: 'After, the customer pays this',
+      retq: (h, r, nm, o) => 'Column “' + h + '”' + (nm ? ' beside “' + nm + '”' : '') + ' says ' + r + (o ? ', with ' + o + ' sold' : '') + '. Is that pieces returned, or a percent?', retA: 'Pieces returned', retB: 'A percent', retCount: 'The returns in your table are pieces, counted as part of what was sold: a returned piece gives the customer the money back and leaves you its costs.',
+      unit: (nm, t, k, p) => '“' + nm + '”: the cost says “' + t + '”. Times ' + k + ', that makes ' + p + '. Is that right?', unitA: (p) => 'Yes, ' + p, unitB: (o) => 'No, all of it costs ' + o,
+      cvA: 'With VAT that I get back by a tax invoice', cvB: 'Before VAT, or without a tax invoice', cvN: 'The cost in your table is:', cvC: 'All that I pay', cvD: 'Before VAT, and I pay 15% on top',
+      fk: 'Payment fees when an order comes back:', fkA: 'Given back to me', fkB: 'Not given back',
       feeVat: (a, b) => 'Fees are counted with their VAT: ' + a + ' becomes ' + b + '. If your fees already include VAT, write them above without it.', noInv: (a) => 'This takes it that everything you buy comes with a tax invoice, so its VAT comes back to you. If your suppliers give no tax invoice, your monthly profit becomes ' + a + '.', mustNo: (b) => ' If your suppliers give no tax invoice, it becomes ' + b + '.',
       read: (l) => 'Read from your table: ' + l + '.', above: (l) => 'The rest comes from the boxes above: ' + l + '.', q: (h) => '“' + h + '”', sep: ', ',
       need: (l) => 'Not found in the table: ' + l + '. Write a heading over the column and paste it again.', none: 'No row with a price was found. Make sure the table holds the name, price and cost.',
@@ -56,6 +64,10 @@
       unused: (l) => 'یہ کالم استعمال نہیں ہوئے: ' + l + '۔', odd: (l) => 'رعایتی قیمت اصل قیمت سے زیادہ ہے، اس لیے اصل قیمت لی گئی: ' + l + '۔ اسے چیک کریں۔', oddOne: (o) => '«' + o.name + '» (' + n(o.sale) + ' > ' + n(o.price) + ')',
       off: (l) => 'فہرست کے مطابق ابھی فروخت پر نہیں، اس لیے شمار نہیں ہوئیں: ' + l + '۔', offIn: (l) => 'ابھی فروخت پر نہیں مگر شمار کی گئیں: ' + l + '۔', offA: 'انہیں بھی شمار کریں', offB: 'انہیں نکال دیں',
       zero: (l) => 'ان کی لاگت 0 لکھی ہے: ' + l + '۔ کیا یہ آپ کو مفت ملتی ہیں؟', zeroA: 'ہاں، 0 شمار کریں', zeroB: 'نہیں، لاگت لکھی نہیں', disc: (h, r, d) => 'فہرست کی قیمت «' + r + '» ' + d + '% رعایت سے پہلے کی ہے یا بعد کی؟', discA: 'پہلے کی، رعایت گھٹائیں', discB: 'بعد کی، گاہک یہی دیتا ہے',
+      retq: (h, r, nm, o) => 'کالم «' + h + '»' + (nm ? ' میں «' + nm + '» کے سامنے' : ' میں') + ' ' + r + ' لکھا ہے' + (o ? ' اور ' + o + ' بکے' : '') + '۔ یہ واپس آئے پیس ہیں یا فیصد؟', retA: 'واپس آئے پیس', retB: 'فیصد %', retCount: 'آپ کی فہرست میں واپسی پیس کی تعداد ہے، جو فروخت ہی میں شامل مانی گئی: واپس آئے پیس کی رقم گاہک کو جاتی ہے اور اس کے خرچے آپ پر رہتے ہیں۔',
+      unit: (nm, t, k, p) => '«' + nm + '»: لاگت «' + t + '» لکھی ہے۔ ' + k + ' سے ضرب دے کر ' + p + ' بنتی ہے۔ کیا یہ درست ہے؟', unitA: (p) => 'جی ہاں، ' + p, unitB: (o) => 'نہیں، پوری لاگت ' + o + ' ہے',
+      cvA: 'VAT سمیت، جو انوائس سے واپس ملتا ہے', cvB: 'VAT سے پہلے، یا ٹیکس انوائس کے بغیر', cvN: 'آپ کی فہرست میں لاگت:', cvC: 'یہی پوری رقم ہے', cvD: 'VAT سے پہلے، اوپر 15% دیتا ہوں',
+      fk: 'آرڈر واپس آنے پر پیمنٹ فیس:', fkA: 'واپس ملتی ہے', fkB: 'واپس نہیں ملتی',
       feeVat: (a, b) => 'فیس اپنے VAT کے ساتھ شمار ہوتی ہے: ' + a + ' بن کر ' + b + '۔ اگر آپ کی فیس میں VAT شامل ہے تو اوپر VAT کے بغیر لکھیں۔', noInv: (a) => 'یہ مان کر حساب ہوا کہ آپ کی ہر خریداری پر ٹیکس انوائس ہے اور اس کا VAT واپس ملتا ہے۔ اگر سپلائر ٹیکس انوائس نہ دیں تو ماہانہ منافع ' + a + ' ہوگا۔', mustNo: (b) => ' اگر سپلائر ٹیکس انوائس نہ دیں تو ' + b + ' ہوگا۔',
       read: (l) => 'آپ کی فہرست سے پڑھا: ' + l + '۔', above: (l) => 'باقی اوپر کے خانوں سے: ' + l + '۔', q: (h) => '«' + h + '»', sep: '، ',
       need: (l) => 'فہرست میں نہیں ملا: ' + l + '۔ کالم کے اوپر اس کا نام لکھ کر دوبارہ پیسٹ کریں۔', none: 'قیمت والی کوئی قطار نہیں ملی۔ دیکھیں کہ فہرست میں نام، قیمت اور لاگت ہے۔',
@@ -83,6 +95,7 @@
     if (a.key === 'qty?') return two(X.qty(a.head), a.key, [['orders', X.qtyA], ['stock', X.qtyB]]);
     if (a.key === 'sales?') return two(X.sal(a.head), a.key, [['units', X.salA], ['money', X.salB]]);
     if (a.key === 'style') return a.raw2 ? two(X.sty2(a.head, a.raw, a.raw2), 'style', [['dot', X.dot], ['comma', X.com]]) : two(X.sty(a.head, a.raw), 'style', [['dot', n(a.dot)], ['comma', n(a.comma)]]);
+    if (a.key === 'ret?') return two(X.retq(a.head, a.raw, a.name, a.of === null || a.of === undefined ? '' : n(a.of)), a.key, [['count', X.retA], ['pct', X.retB]]);
     if (a.key === 'disc') return two(X.disc(a.head, a.raw, n(a.pct)), 'disc', [['before', X.discA], ['after', X.discB]]);
     return two(X.pct(a.head, a.raw), a.key, [['frac', n(a.frac) + '%'], ['pct', n(a.pct) + '%']]);
   }
@@ -102,18 +115,26 @@
       if (r.odd && r.odd.length) info.push('<p class="note plw">' + esc(X.odd(r.odd.slice(0, 6).map(X.oddOne).join(X.sep) + (r.odd.length > 6 ? ' +' + (r.odd.length - 6) : ''))) + '</p>');
       if (r.off && r.off.length) info.push('<div class="ask"><p>' + esc(picks.off === 'count' ? X.offIn(names(r.off)) : X.off(names(r.off))) + '</p><div class="opts">' + btn('data-lk="off" data-lv="' + (picks.off === 'count' ? 'out' : 'count') + '"', picks.off === 'count' ? X.offB : X.offA) + '</div></div>');
       if (r.zero && r.zero.length && !picks.zero) info.push('<div class="ask"><p>' + esc(X.zero(names(r.zero))) + '</p><div class="opts">' + btn('data-lk="zero" data-lv="free"', X.zeroA) + btn('data-lk="zero" data-lv="missing"', X.zeroB) + '</div></div>');
+      (r.units || []).slice(0, 6).forEach((u) => info.push('<div class="ask"><p>' + esc(X.unit(u.name, u.raw, n(u.n), P.money(u.pack))) + '</p><div class="opts">' + btn('data-lk="' + u.key + '" data-lv="pack"', X.unitA(P.money(u.pack))) + btn('data-lk="' + u.key + '" data-lv="whole"', X.unitB(P.money(u.one))) + '</div></div>'));
+      if (r.retCount) info.push('<p class="note">' + esc(X.retCount) + '</p>');
       if (r.out.length) info.push('<p class="note plw">' + esc(X.out(r.out.slice(0, 8).map((o) => X.why[o.why](o, X.f[o.f])).join(l === 'en' ? '; ' : '؛ ') + (r.out.length > 8 ? ' +' + (r.out.length - 8) : ''))) + '</p>');
       if (r.map.orders !== undefined && !r.asks.length) info.push('<div class="plper"><span>' + esc(X.per) + '</span>' + [[1, X.p1], [3, X.p3], [12, X.p12]].map(([v, t]) => '<button type="button" data-lm="' + v + '" aria-pressed="' + (months === v) + '">' + esc(t) + '</button>').join('') + '</div>');
       if (!r.asks.length && !r.items.length) info.push('<p class="err">' + esc(X.none) + '</p>');
     }
+    if (own && !r.need && !r.asks.length && r.items.length && !st.blocked) {
+      const reg = st.I.reg, ex = picks.cvat ? picks.cvat === 'ex' : !!r.exVat, two = (t, k, o, on) => '<div class="plper"><span>' + esc(t) + '</span>' + o.map(([v, w]) => '<button type="button" data-lk="' + k + '" data-lv="' + v + '" aria-pressed="' + (on === v) + '">' + esc(w) + '</button>').join('') + '</div>';
+      if (reg || r.exVat) info.push(two(X.cvN, 'cvat', [['inc', reg ? X.cvA : X.cvC], ['ex', reg ? X.cvB : X.cvD]], ex ? 'ex' : 'inc'));
+      if (st.I.pay > 0 && (st.I.ret > 0 || r.map.ret !== undefined)) info.push(two(X.fk, 'fk', [['back', X.fkA], ['lost', X.fkB]], picks.fk === 'lost' ? 'lost' : 'back'));
+    }
     if (st.blocked) info.push('<p class="err">' + esc(X.wait) + '</p>');
     $('plInfo').innerHTML = info.join('');
+    const exV = own && (picks.cvat ? picks.cvat === 'ex' : !!r.exVat), I = Object.assign({}, st.I, own ? { costVat: exV ? 1.15 : 1, payLost: picks.fk === 'lost' } : {});
     const show = !st.blocked && !r.asks.length && r.items.length > 0; $('plOut').hidden = !show; if (!show) return;
-    const I = Object.assign({}, st.I), R = L.run(r.items, I, own ? months : 1, closed ? 1 : per), k = R.rows.length, sh = R.losers ? X.los(R.losers) : '', T = P.pct(I.target), worst = R.rows[0];
+    const R = L.run(r.items, I, own ? months : 1, closed ? 1 : per), k = R.rows.length, sh = R.losers ? X.los(R.losers) : '', T = P.pct(I.target), worst = R.rows[0];
     const head = k === 0 ? X.noCost(names(R.noCost)) : !R.orders ? X.hNo(sh) : R.month < 0 ? X.hLoss(M(-R.month, true), X.prod(k)) : X.h(M(R.month, true), X.prod(k), sh, M(-R.loss, true));
     const lines = []; if (worst && worst.state === 'loss' && worst.month !== null && worst.orders > 0) lines.push(X.bad(worst.name, M(-worst.month, true), X.ord(Math.round(worst.orders)))); if (R.best) lines.push(X.top(R.best.name, M(R.best.month, true)));
     const W2 = []; if (R.vat === 'must') W2.push(['bad', X.must(M(R.yearSales, true), M(R.month, true), M(R.regMonth, true)) + (R.regNoInv < R.regMonth - 1 ? X.mustNo(M(R.regNoInv, true)) : '')]); else if (R.vat === 'may') W2.push(['info', X.may(M(R.yearSales, true), M(R.month, true), M(R.regMonth, true)) + (R.regNoInv < R.regMonth - 1 ? X.mustNo(M(R.regNoInv, true)) : '')]); if (k && R.noCost.length) W2.push(['warn', X.noCost(names(R.noCost))]); if (R.orders && R.noOrders.length) W2.push(['warn', X.noOrd(names(R.noOrders))]);
-    if (k && I.reg && R.orders && R.noInv < R.month - 1) W2.push(['info', X.noInv(M(R.noInv, true))]); if (k && !I.reg && (I.pay > 0 || I.payFixed > 0 || I.comm > 0)) W2.push(['info', X.feeVat(fee(I, 1), fee(I, 1.15))]);
+    if (!own && k && I.reg && R.orders && R.noInv < R.month - 1) W2.push(['info', X.noInv(M(R.noInv, true))]); if (k && !I.reg && (I.pay > 0 || I.payFixed > 0 || I.comm > 0)) W2.push(['info', X.feeVat(fee(I, 1), fee(I, 1.15))]);
     const act = (x) => x.state === 'ok' ? X.ok : x.state === 'thin' ? (x.targetPrice === null ? '' : X.thin(M(up(x.targetPrice)), T)) : x.breakEven === null ? X.stop : X.loss(M(up(x.breakEven)), adsOf(x, I) > 0 && x.maxAds >= 0.01 ? X.orAds(M(Math.floor(x.maxAds * 100) / 100)) : '');
     const list = all ? R.rows : R.rows.slice(0, 12);
     $('plOut').innerHTML = '<p class="say">' + esc(head) + (lines.length ? '\n' + lines.map(esc).join(' ') : '') + '</p>' + (W2.length ? '<ul class="warns">' + W2.map(([c, t]) => '<li class="' + c + '">' + esc(t) + '</li>').join('') + '</ul>' : '') +
@@ -121,7 +142,7 @@
       (k ? '<table class="plt"><thead><tr>' + X.c.map((c) => '<th>' + esc(c) + '</th>').join('') + '</tr></thead><tbody>' + list.map((x) => '<tr class="' + x.state + '"><td class="nm" dir="auto"><b>' + esc(x.name) + '</b></td>' + [[M(x.price) + (x.list ? ' (' + X.was(M(x.list)) + ')' : ''), 1], [M(x.perOrder), 2, 'v'], [P.pct(x.margin * 100), 3], [x.month === null ? X.never : M(x.month, true), 4, 'v'], [x.breakEven === null ? X.never : M(up(x.breakEven)), 5], [act(x), 6, 'do']].map(([t, i, c]) => '<td data-l="' + esc(X.c[i]) + '"' + (c ? ' class="' + c + '"' : '') + '>' + esc(t) + '</td>').join('') + '</tr>').join('') + '</tbody></table>' + (R.rows.length > list.length ? btn('id="plMore"', X.more(R.rows.length - list.length)) : '') : '');
     const pf = R.orders && k ? L.platforms(r.items, I, own ? months : 1, P.platforms(), closed ? 1 : per) : [];
     if (pf.length) $('plOut').insertAdjacentHTML('beforeend', '<details class="plpf"><summary>' + esc(X.plat) + '</summary><p class="note">' + esc(X.platN) + '</p><ol>' + pf.map((x) => '<li' + (I.preset && I.preset.id === x.p.id && !I.custom ? ' class="on"' : '') + '><span>' + esc(P.pname(x.p)) + (I.preset && I.preset.id === x.p.id && !I.custom ? ' · ' + esc(X.now) : '') + '</span><b class="' + (x.month < 0 ? 'neg' : '') + '">' + esc(M(x.month, true)) + '</b></li>').join('') + '</ol></details>');
-    last = { R, X, l, act }; $('plDown').hidden = !k;
+    last = { R, X, l, act, set: [].concat(I.reg || r.exVat ? [[X.cvN.replace(/:$/, ''), exV ? (I.reg ? X.cvB : X.cvD) : I.reg ? X.cvA : X.cvC]] : [], I.pay > 0 && (I.ret > 0 || r.map.ret !== undefined) ? [[X.fk.replace(/:$/, ''), I.payLost ? X.fkB : X.fkA]] : []) }; $('plDown').hidden = !k;
   }
   const up = (p) => Math.ceil(p * 100 - 1e-6) / 100, adsOf = (x, I) => (x.it.ads !== undefined ? x.it.ads : I.ads);
   // SheetJS is asked for only when a file is read or written, as in the store's other tools
@@ -140,7 +161,7 @@
     const h = (v) => (v === null || v === undefined ? '' : Math.round(v * 100) / 100), XL = window.XLSX, wb = XL.utils.book_new(), rtl = P.lang() !== 'en';
     const a = XL.utils.aoa_to_sheet([[X.c[0], X.c[1], X.f.cost, X.f.orders, X.c[2], X.c[3], X.c[4], X.c[5], X.kt(n(st.target) + '%'), X.c[6]]].concat(R.rows.map((x) => [x.name, h(x.price), h(x.cost), h(x.orders), h(x.perOrder), Math.round(x.margin * 1000) / 1000, h(x.month), x.breakEven === null ? '' : up(x.breakEven), x.targetPrice === null ? '' : up(x.targetPrice), act(x).replace(/[\u2066-\u2069]/g, '')]), R.orders ? [[X.k1, '', '', '', '', '', h(R.month)]] : [], R.noCost.map((x) => [x, '', '', '', '', '', '', '', '', X.noCost(x)])));
     R.rows.forEach((x, i) => { const c = a['F' + (i + 2)]; if (c) c.z = '0.0%'; }); a['!cols'] = [28, 10, 10, 12, 14, 10, 12, 18, 18, 46].map((w) => ({ wch: w }));
-    const b = XL.utils.aoa_to_sheet([[X.note], [], ...P.basis(), [X.pcs, per]]); b['!cols'] = [{ wch: 44 }, { wch: 26 }]; [a, b].forEach((s) => { if (rtl) s['!views'] = [{ RTL: true }]; }); if (rtl) wb.Workbook = { Views: [{ RTL: true }] };
+    const b = XL.utils.aoa_to_sheet([[X.note], [], ...P.basis(), [X.pcs, per]].concat(last.set)); b['!cols'] = [{ wch: 44 }, { wch: 26 }]; [a, b].forEach((s) => { if (rtl) s['!views'] = [{ RTL: true }]; }); if (rtl) wb.Workbook = { Views: [{ RTL: true }] };
     XL.utils.book_append_sheet(wb, a, X.sheet); XL.utils.book_append_sheet(wb, b, X.set); XL.writeFile(wb, X.fn); }, () => { failed = true; draw(); }); });
   box.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.lk) { picks[b.dataset.lk] = b.dataset.lv; store(); draw(); } else if (b.dataset.lm) { months = +b.dataset.lm; store(); draw(); } else if (b.id === 'plMore') { all = true; draw(); } });
   document.addEventListener('pl:draw', draw); draw();

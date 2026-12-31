@@ -97,3 +97,29 @@ describe("what the table says that the list does not take as it stands", () => {
   it.each(["مسودة", "مخفي", "غير نشط", "Draft", "archived", "غير معروض"])("status «%s» is not on sale", w => { expect(more(`المنتج,السعر,التكلفة,الحالة\nعطر,200,120,نشط\nدهن,95,48,${w}`).items.map(i => i.name)).toEqual(["عطر"]); });
   it.each(["نشط", "متاح", "معروض", "active", "Published", "نفدت الكمية", ""])("status «%s» stays in", w => { expect(more(`المنتج,السعر,التكلفة,الحالة\nدهن,95,48,${w}`).items).toHaveLength(1); });
 });
+
+describe("returns in pieces, a cost before VAT, fees kept on a return, the price of one in a pack", () => {
+  const T = "اسم المنتج,السعر,التكلفة,الكمية المباعة 30 يوم,المرتجعات\nعود,1250,610,9,1\nمبخرة,89,71,15,4\nفحم كرتون 24 قرص,18,0.40 للقرص,120,0";
+  type Out = { items: (Item & { cost: number; ret: number })[]; asks: { key: string }[]; out: { why: string }[]; units: object[]; exVat: boolean };
+  const rows = () => L.cells(T), again = (r: string[][], p: object) => JSON.parse(JSON.stringify(L.read(r, p))) as Out;
+  const mine = { comm: 0, pay: 2.2, payFixed: 1, ship: 22, pack: 4, ads: 0, ret: 0, retLoss: 22, target: 25, reg: true, preset: null, custom: true };
+  it("whole numbers under «المرتجعات» are asked about, never taken as a percent", () => {
+    const r = again(rows(), {}); expect(r.asks.map(a => a.key)).toEqual(["ret?"]); expect(r.items.length).toBe(0);
+    expect(again(rows(), { "ret?": "count" }).items.map(i => Math.round(i.ret * 100) / 100)).toEqual([11.11, 26.67]);
+    expect(again(rows(), { "ret?": "pct" }).items.map(i => i.ret)).toEqual([1, 4]);
+    expect(again(L.cells(T.replace("المرتجعات", "نسبة المرتجعات")), {}).asks).toEqual([]);
+  });
+  it("more returned than sold is left out and said", () => { const r = again(L.cells("المنتج,السعر,التكلفة,المباع,المرتجع\nا,10,5,3,4\nب,10,5,4,1"), { "ret?": "count" }); expect(r.items.length).toBe(1); expect(r.out.map(o => o.why)).toEqual(["pct"]); });
+  it("the price of one is offered as the pack's cost and used only on a yes", () => {
+    const p = { "ret?": "count" }; const r = again(rows(), p); expect(r.units).toEqual([{ key: "unit:4", name: "فحم كرتون 24 قرص", raw: "0.40 للقرص", one: 0.4, n: 24, pack: 9.6 }]); expect(r.items.length).toBe(2);
+    expect(again(rows(), { ...p, "unit:4": "pack" }).items[2].cost).toBe(9.6); expect(again(rows(), { ...p, "unit:4": "whole" }).items[2].cost).toBe(0.4);
+    expect(again(L.cells("المنتج,السعر,التكلفة\nفحم 24 حبة,18,0.40 للقرص"), {}).units).toEqual([]);
+  });
+  it("the month matches a hand reckoning: refund in full, fee and shipping lost, piece back on the shelf", () => {
+    const it0 = again(rows(), { "ret?": "count", "unit:4": "pack" }).items, S = L.run(it0, { ...mine, costVat: 1.15, payLost: true }, 1);
+    const hand = (p: number, c: number, q: number, x: number) => { const costs = p * 0.022 + 1 + 22 / 1.15 + 4 / 1.15; return (q - x) * (p / 1.15 - c - costs) - x * (costs + 22); };
+    const want = hand(1250, 610, 9, 1) + hand(89, 71, 15, 4) + hand(18, 9.6, 120, 0); expect(S.month).toBeCloseTo(want, 6);
+    for (const x of S.rows) if (x.breakEven) expect(L.run([{ ...it0.find(i => i.name === x.name)!, price: x.breakEven }], { ...mine, costVat: 1.15, payLost: true }, 1).rows[0].perOrder).toBeCloseTo(0, 6);
+  });
+  it("a heading that says the cost is before VAT is seen", () => { const f = (h: string) => again(L.cells(`المنتج,السعر,${h}\nا,10,5`), {}).exVat; expect(["التكلفة قبل الضريبة", "التكلفة (غير شاملة الضريبة)", "cost excl. VAT", "التكلفة", "التكلفة شاملة الضريبة", "cost incl. VAT"].map(f)).toEqual([true, true, true, false, false, false]); });
+});

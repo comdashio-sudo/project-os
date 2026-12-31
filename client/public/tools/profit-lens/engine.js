@@ -19,6 +19,8 @@
     return (neg ? -1 : 1) * n / 100;
   }
   function rate01(x) { return Math.min(Math.max(+x || 0, 0), 1); }
+  // percent fees the gateway keeps on a returned order (keptOnReturn), as a share of the price
+  function keptPct(k) { var s = 0; k.lines.forEach(function (l) { if (l.kind === 'percent' && l.kept) s += -l.a; }); return s; }
   // fixed costs lost on a returned order (everything fixed except the product and refunded lines)
   function lost(k) { var s = 0; k.lines.forEach(function (l) { if (l.kind === 'fixed' && !l.isProduct && !l.refunded) s += -l.b; }); return s; }
 
@@ -37,7 +39,7 @@
         var unit = (c.vatable && reg) ? val / (1 + v) : val; // registered sellers reclaim input VAT
         b = -unit;
       }
-      lines.push({ key: c.key, a: a, b: b, kind: c.kind, isProduct: !!c.isProduct, refunded: !!c.refunded });
+      lines.push({ key: c.key, a: a, b: b, kind: c.kind, isProduct: !!c.isProduct, refunded: !!c.refunded, kept: !!c.keptOnReturn });
       A += a; Bkeep += b;
     });
     return { A: A, Bkeep: Bkeep, lines: lines, netOfGross: netOfGross };
@@ -49,7 +51,7 @@
     var keptProfit = k.A * P + k.Bkeep;
     // cost of a returned order: fixed costs other than the product, plus extra loss
     var lostFixed = lost(k);
-    var returnCost = lostFixed + (+o.returnLoss || 0);
+    var returnCost = lostFixed + (+o.returnLoss || 0) + keptPct(k) * P;
     var profit = (1 - rr) * keptProfit - rr * returnCost;
     var net = P * k.netOfGross;
     // Where each SAR of the price goes, averaged over all orders placed.
@@ -74,7 +76,7 @@
     var rr = rate01(o.returnsRate), k = coefficients(o);
     var rc = lost(k) + (+o.returnLoss || 0);
     // (1-rr)(A P + B) - rr rc = t P  ->  P = ((1-rr)(-B) + rr rc) / ((1-rr)A - t)
-    var den = (1 - rr) * k.A - (target || 0);
+    var den = (1 - rr) * k.A - rr * keptPct(k) - (target || 0);
     if (den <= 0) return null; // percent fees eat the whole price: no price works
     var p = ((1 - rr) * -k.Bkeep + rr * rc) / den;
     return p > 0 ? (raw ? p : r2(p)) : 0;

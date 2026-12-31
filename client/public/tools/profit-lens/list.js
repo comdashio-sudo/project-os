@@ -24,6 +24,8 @@
   ];
   // what stores write beside a product that no customer can buy now
   var OFF = /^(draft|hidden|archived|inactive|disabled|unpublished|not published|private|false|no|مسوده|مخفي|مخفيه|موقوف|موقوفه|متوقف|متوقفه|معطل|معطله|غير (نشط|نشطه|مفعل|مفعله|منشور|منشوره|معروض|معروضه|متاح للبيع)|مورشف|مورشفه|ڈرافٹ|غیر فعال)$/;
+  /* how a returns heading says a rate, and a cost heading says it stands before VAT */
+  var RATE = /نسبه|معدل|بالمئه|بالمايه|rate|percent|pct|شرح|فیصد/, EXVAT = /(قبل|بدون|بلا|غير شامله?|دون|excl?\.?|excluding|before|without|net of|بغیر|علاوه)[^)]*(ضريبه|vat|tax|ٹیکس)/;
   var ORDER = ['name', 'price', 'cost', 'orders'];
   var TOTAL = /^(ال)?(اجمالي|مجموع)( كلي| الكلي)?$|^(grand |sub ?)?totals?$|^sum$|^(کل|مجموعی|ٹوٹل)$/;
   function str(c) { return c === null || c === undefined ? '' : typeof c === 'number' ? String(+c.toPrecision(12)) : String(c).trim(); }
@@ -40,6 +42,13 @@
     });
   }
 
+  /** «0.40 للقرص» and a name with «24 قرص»: {one, n, pack}, or null when the name does not count that very thing. */
+  function unitOf(t, name) {
+    var m = /^\s*([\d.,٫]+)\s*(?:ر\.?\s?س\.?|ريال|sar|sr)?\s*(?:لل|\/|per\s+|each\s+|ل(?:كل\s+))\s*(\p{L}+)\s*$/iu.exec(DK.latinDigits(String(t || ''))); if (!m) return null;
+    var one = +m[1].replace('٫', '.'), w = DK.norm(m[2]).replace(/^ال/, ''), nm = DK.norm(DK.latinDigits(name)), got = []; if (!(one > 0) || w.length < 2) return null;
+    nm.replace(/(\d+)\s*(\p{L}+)/gu, function (_, n, u) { if (u.replace(/^ال/, '') === w || u === w + 's' || u + 's' === w) got.push(+n); return _; });
+    return got.length === 1 && got[0] > 1 ? { one: one, n: got[0], pack: Math.round(one * got[0] * 100) / 100 } : null;
+  }
   /** rows: arrays of cells. picks: answers {style, 'qty?': 'orders'|'stock', 'sales?': 'units'|'money', 'ret:pct', 'comm:pct': 'frac'|'pct'}.
       Returns {items, asks, map, heads, out (rows left out, with why), used}. asks not empty: nothing is worked out yet. */
   function read(rows, picks) {
@@ -84,6 +93,14 @@
       if (!bare.length) return; var k0 = bare[0], pk = f + ':pct';
       if (picks[pk] === 'frac') bare.forEach(function (k) { V[f][k] = Math.round(V[f][k] * 1e11) / 1e9; }); else if (picks[pk] !== 'pct') res.asks.push({ key: pk, head: res.heads[f], raw: raw[k0], frac: Math.round(V[f][k0] * 1e11) / 1e9, pct: V[f][k0] });
     });
+    // returns written as whole numbers beside what was sold are pieces or a percent: read wrong, 4 of 15 would count as 4%
+    if (V.ret && V.orders && !/[%٪]/.test(res.heads.ret || '') && !RATE.test(DK.norm(res.heads.ret || '')) && !col('ret').some(function (x) { return DK.readings(x).pct; }) && V.ret.every(function (v) { return v === null || v === Math.floor(v); }) && V.ret.some(function (v) { return v > 0; })) {
+      if (picks['ret?'] === 'count') { res.retCount = true; V.ret = V.ret.map(function (v, k) { var o = V.orders[k]; return v === null ? null : v === 0 ? 0 : o >= v && o > 0 ? v / o * 100 : 1e6; }); }
+      else if (picks['ret?'] !== 'pct') { var kr = V.ret.findIndex(function (v) { return v > 0; }); res.asks.push({ key: 'ret?', head: res.heads.ret, raw: col('ret')[kr], name: map.name === undefined ? '' : R[kr].c[map.name] || '', of: V.orders[kr] }); }
+    }
+    // «0.40 للقرص» beside a name that says 24 قرص: the price of one, offered as the cost of the pack
+    res.units = []; if (V.cost) col('cost').forEach(function (t, k) { var u = unitOf(t, R[k].c[map.name] || ''); if (!u) return; var p = picks['unit:' + R[k].at]; if (p === 'pack') { V.cost[k] = u.pack; R[k].c[map.cost] = String(u.pack); } else if (p === 'whole') { V.cost[k] = u.one; R[k].c[map.cost] = String(u.one); } else res.units.push({ key: 'unit:' + R[k].at, name: R[k].c[map.name], raw: t, one: u.one, n: u.n, pack: u.pack }); });
+    if (map.cost !== undefined) res.exVat = EXVAT.test(DK.norm(res.heads.cost || ''));
     if (map.disc !== undefined && !picks.disc && V.disc.some(function (v) { return v > 0; })) { var kd = V.disc.findIndex(function (v) { return v > 0; }); res.asks.push({ key: 'disc', head: res.heads.price || '', raw: V.price[kd], pct: V.disc[kd] }); }
     if (res.asks.length) return res;
     res.zero = []; res.odd = []; res.off = []; var above = '';
@@ -112,7 +129,7 @@
    *  each piece carries its share; a percent fee and a platform's minimum fee are paid on every piece. */
   function inputOf(it, base, per) {
     var I = {}; for (var k in base) I[k] = base[k];
-    I.price = it.price; I.product = it.cost || 0; I.orders = it.orders || 0;
+    I.price = it.price; I.product = (it.cost || 0) * (base.costVat || 1); I.orders = it.orders || 0;
     ['ship', 'pack', 'ads', 'ret'].forEach(function (f) { if (it[f] !== undefined) I[f] = it[f]; });
     if (it.comm !== undefined) { I.comm = it.comm; I.custom = true; }
     if (per > 1) ['ship', 'pack', 'ads', 'payFixed', 'retLoss'].forEach(function (f) { I[f] = (+I[f] || 0) / per; }); return I;

@@ -39,7 +39,7 @@
         { key: 'shipping', kind: 'fixed', value: +I.ship || 0, vatable: true },
         { key: 'packaging', kind: 'fixed', value: +I.pack || 0, vatable: true },
         comm,
-        { key: 'payment', kind: 'percent', value: (+I.pay || 0) / 100, base: 'gross', vatable: true },
+        { key: 'payment', kind: 'percent', value: (+I.pay || 0) / 100, base: 'gross', vatable: true, keptOnReturn: !!I.payLost },
         { key: 'payFixed', kind: 'fixed', value: (+I.payFixed || 0) * (1 + V), vatable: true },
         { key: 'ads', kind: 'fixed', value: +I.ads || 0, vatable: true }
       ]
