@@ -214,7 +214,7 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
     const honest = container.querySelector("[data-honest]")?.textContent ?? "";
     for (const part of ["في حسابك على Gemini أو Claude", "لا يرد على الزبائن وحده", "ولم نجرّبه بعد داخل حساب مشترٍ", "يعود مبلغك كاملاً", "لا نطلب كلمة سرك", "ولا نعد بمبيعات"]) expect(honest).toContain(part);
     expect((container.querySelector(".sv-top [data-launch]")?.textContent ?? "").replace(/[\u2066-\u2069]/g, "")).toMatch(/لأول 10 طلبات مدفوعة، ثم 349/); expect(container.textContent).toContain("مغسلة ملابس مختلقة");
-    expect(container.querySelector(".sl-lead")?.textContent).toContain("لا في حساب ChatGPT الشخصي");
+    expect(container.querySelector(".sl-lead")?.textContent).toContain("لا لحساب ChatGPT الشخصي، ونتأكد معك من عمله فيه عند التسليم");
     expect(container.querySelector('[data-cta="agent-prices"]')?.getAttribute("href")).toBe("/store/samples/agent/prices.csv");
     const order = within(form(container));
     fireEvent.change(order.getByLabelText(/^الاسم/), { target: { value: "أحمد" } });
@@ -274,7 +274,7 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
     const members = Array.from(container.querySelectorAll(".tm-cards [data-member]"));
     expect(members.map(member => [member.getAttribute("data-flat"), /\d+/.exec(plain(member.querySelector(".tm-price strong")?.textContent))?.[0], member.querySelector('[data-cta^="see-"]')?.getAttribute("href")])).toEqual([["SHOP_REPLY_AGENT", "199", "/services/ai-agent"], ["INVOICES_TO_EXCEL_30", "49", "/services/invoices-to-table"], ["MENU_TWO_SIDES", "99", "/services/menu"]]);
     // the reply writer's own card says that the shop's owner sends the reply, and where it runs
-    for (const part of ["وترسله أنت", "لا يرد على زبائنك وحده", "Gemini أو Claude", "لا في حساب ChatGPT الشخصي"]) expect(members[0].querySelector("[data-owner]")?.textContent).toContain(part);
+    for (const part of ["وترسله أنت", "لا يرد على زبائنك وحده", "Gemini أو Claude", "لا لحساب ChatGPT الشخصي"]) expect(members[0].querySelector("[data-owner]")?.textContent).toContain(part);
     expect(plain(members[0].textContent)).toMatch(/لأول 10 .*ثم 349/); expect(plain(members[1].textContent)).toMatch(/لأول 50 .*ثم 99/);
     // the profit calculator is free and is offered as that, never as the paid job
     expect(members[2].querySelector('[data-cta="free-menu-profit"]')?.textContent).toContain("مجاناً"); expect(members[2].querySelector("dl")?.textContent).not.toContain("ربح");
