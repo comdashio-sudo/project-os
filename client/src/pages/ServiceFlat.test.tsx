@@ -333,7 +333,7 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
     const chosen = plain(form(container).querySelector(".sv-chosen")?.textContent);
     for (const part of ["12 فيديو و12 تصميماً وخطة الشهر", "1,179", "شامل الضريبة", "الدفعة الأولى خلال 3 أيام عمل"]) expect(chosen).toContain(part);
     expect(container.querySelector("[data-honest]")?.textContent).toContain("ولا تجديد تلقائي"); expect(container.querySelector("[data-honest]")?.textContent).toContain("كامل المبلغ قبل بدء التنفيذ");
-    expect(container.querySelector("#sample")?.textContent).toContain("لثلاثة محلات مختلقة"); expect(container.querySelector("video")?.getAttribute("preload")).toBe("none"); expect(container.querySelectorAll(".fl-stills img")).toHaveLength(4);
+    expect(container.querySelector("#sample")?.textContent).toContain("لثلاثة محلات مختلقة"); expect(container.querySelector("video")?.getAttribute("preload")).toBe("none"); expect(container.querySelectorAll(".fl-stills img")).toHaveLength(4); expect(container.querySelector("[data-whole-month] img")?.getAttribute("src")).toBe("/store/samples/month/cafe-month.webp");
     cleanup(); state.at = "/services/video-ad"; const ad = render(<ServiceVideoAd />).container.querySelector('[data-cta="month-content"]');
     expect(ad?.getAttribute("href")).toBe("/services/month-content"); expect(plain(ad?.textContent)).toContain("799");
   });
