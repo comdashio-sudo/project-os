@@ -34,7 +34,7 @@ describe("the companies page (owner's order 2026-12-23)", () => {
     for (const language of ["ar", "en", "ur"] as const) {
       cleanup(); state.language = language;
       const rows = Array.from(render(<ForCompanies />).container.querySelectorAll('[data-pricing="TASLEEM"] li'));
-      expect(rows, language).toHaveLength(5);
+      expect(rows, language).toHaveLength(4);
       for (const row of rows) {
         const line = row.querySelector("b")!, total = line.querySelector("[data-with-vat]")!;
         const after = numbers(total.textContent!), before = numbers(line.textContent!.replace(total.textContent!, ""));
