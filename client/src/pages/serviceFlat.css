@@ -121,3 +121,7 @@
 .fl-hero:has(.fl-way) .fl-peek{height:92px;margin-top:10px}
 @media (max-width:999px){.fl-hero:has(.fl-way):has(.fl-peek) .sv-top-name{display:none}}
 @media (min-width:1000px){.fl-way{gap:8px;margin-top:16px}.fl-way li{font-size:17px}}
+.fl-promise{max-width:620px;margin:16px 0 0;padding:14px 16px;border-radius:12px;border:1px solid var(--sv);background:color-mix(in srgb,var(--sv) 12%,transparent)}
+.fl-promise b{display:block;color:#fff;font-size:clamp(18px,1.9vw,22px);line-height:1.6}
+.fl-promise small{display:block;margin-top:4px;color:var(--sl-soft);font-size:14.5px;line-height:1.7}
+.sl-h2+.fl-promise{margin:0 0 20px}

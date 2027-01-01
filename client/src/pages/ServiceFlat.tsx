@@ -18,7 +18,7 @@ import "./serviceFlat.css";
 
 // The page of a service sold at one price with the VAT in it (shared/storeServices.ts FLAT_SERVICES; owner, 2026-12-26): the total and the days on the first
 // screen, the sample, what is received and needed with each choice's own order button, what we do not do, how it goes, and an order form that holds this service only.
-export type FlatPageWords = { /** The first button, where it names the service. */ order?: string; title: string; name: string; lead: string; /** What this gives over the free tool of the same name in the store. */ versus?: string; /** What comes free with an order, sent with the finished work. */ gift?: string; see: string; price: string; /** What this service does and does not do, under its price with the terms (FlatLimits). */ honest: readonly string[]; /** Where one choice leads and the other is offered small under it: the words before and after the second one's total. */ more?: readonly [string, string]; back: string; foot: string };
+export type FlatPageWords = { /** The first button, where it names the service. */ order?: string; title: string; name: string; lead: string; /** What this gives over the free tool of the same name in the store. */ versus?: string; /** What comes free with an order, sent with the finished work. */ gift?: string; /** What we do when it goes wrong (owner, 2027-01-02: «موافق وبشدة ويجب توضيح ذلك»): large, by the price, with its limits under it. */ promise?: readonly [string, string?]; see: string; price: string; /** What this service does and does not do, under its price with the terms (FlatLimits). */ honest: readonly string[]; /** Where one choice leads and the other is offered small under it: the words before and after the second one's total. */ more?: readonly [string, string]; back: string; foot: string };
 
 type FlatPageProps = { /** How it works in three short steps, right under the title (owner, 2027-01-02: «وطريقة العمل يجب تكون سهلة»). */ way?: readonly [string, string, string]; /** The first choice alone (or the first `top` of them) leads the title; this line under it names the others and their totals. */ others?: React.ReactNode; /** The way to a larger or smaller service: under the buttons, so the price and the order button stay on a phone's first screen. */ aside?: React.ReactNode; top?: number; /** The form opens with the first choice already in it, though the title shows them all. */ first?: true; of: string; words: FlatPageWords; /** Beside the title on a wide screen; a phone goes straight to the price and does not load it. */ picture?: { src: string; width: number; height: number }; /** A conversation in place of pictures: the short one a phone shows before the price, and the whole one beside the title on a wide screen. */ talk?: readonly [React.ReactNode, React.ReactNode]; /** The samples a phone shows before the price, small, and the order button right after it; the lead comes below. */ peek?: readonly { src: string; width: number; height: number; film?: boolean }[]; children: React.ReactNode };
 
@@ -27,6 +27,8 @@ export function FlatPage(props: FlatPageProps) {
   const service = aiServiceById(props.of); // one that stands in no list while it is closed leads to the list itself
   return SAMPLE_PATHS[props.of] ? <OpenPage {...props} /> : <Redirect to={service ? aiServicePath(service) : SERVICES_PATH} replace />;
 }
+
+const Promised = ({ words }: { words: readonly [string, string?] }) => <p className="fl-promise" data-promise=""><b>{words[0]}</b>{words[1] ? <small>{words[1]}</small> : null}</p>;
 
 function OpenPage({ way, others, aside, top = 1, of, first, words: t, picture, peek, talk, children }: FlatPageProps) {
   const { language } = useLanguage();
@@ -61,6 +63,7 @@ function OpenPage({ way, others, aside, top = 1, of, first, words: t, picture, p
           {early ? null : <p className="sl-lead">{t.lead}</p>}
           {t.gift ? <p className="sv-top-note" data-gift="">{t.gift}</p> : null}
           <div className="sl-ctas"><a href="#order" className="sl-btn sl-btn-main" data-cta="order-service">{t.order ?? page.orderThis}</a><a href="#sample" className="sl-btn sl-btn-ghost" data-cta="see-sample">{t.see}</a></div>
+          {t.promise ? <Promised words={t.promise} /> : null}
           {aside ? <p className="sv-top-note" data-aside="">{aside}</p> : null}
           {t.versus ? <p className="sl-lead" data-versus="">{t.versus}</p> : null}
           {early ? <><p className="sl-lead">{t.lead}</p><p className="sv-top-note">{own.clock}</p></> : null}
@@ -72,6 +75,7 @@ function OpenPage({ way, others, aside, top = 1, of, first, words: t, picture, p
       <section id="sample" className="sl-sec sf-sample" data-section="sample"><div className="sl-wrap">{children}</div></section>
       <section id="prices" className="sl-sec" style={{ paddingTop: 0 }} data-section="service-list"><div className="sl-wrap">
         <h2 className="sl-h2">{t.price}</h2>
+        {t.promise ? <Promised words={t.promise} /> : null}
         <div className="sv-list"><AiItem service={aiServiceById(of)!} worked={false} limits={false} onOrder={setChosen} /></div>
         <FlatLimits of={of} honest={t.honest} />
       </div></section>
