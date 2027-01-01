@@ -33,7 +33,7 @@
   /** o = {cv, lang: 'ar'|'en', design, color, heads: {summary, work, study, courses, skills, tongues, contact, figs: [ar, en]}, order: [...], measure(text, size, weight) → points}
       → {pages: [[step, …], …], scale}. A step: {k:'r', x, y, w, h, c, r} a filled area, or {k:'t', s, x, y, z, b, c, a} text with its baseline at y; a: 'l' | 'r' | 'c' says which side x is. */
   function layout(o) {
-    var best = null; for (var i = 0; i < SCALES.length; i++) { best = attempt(o, SCALES[i], 0); if (best.pages.length === 1) { if (best.free > 0 && best.gaps) { for (var air = Math.min(34, best.free * .85 / best.gaps); air > 1; air *= .7) { var wide = attempt(o, SCALES[i], air); if (wide.pages.length === 1) { best = wide; break; } } } return best; } }
+    var best = null; for (var i = 0; i < SCALES.length; i++) { best = attempt(o, SCALES[i], 0); if (best.pages.length === 1) { if (best.free > 0 && best.gaps) { for (var air = Math.min(7, best.free * .85 / best.gaps); air > 1; air *= .7) { var wide = attempt(o, SCALES[i], air); if (wide.pages.length === 1) { best = wide; break; } } } return best; } }
     return attempt(o, .92, 0); // longer than one page even at its smallest: two readable pages, not one page nobody can read
   }
   function attempt(o, z, air) {

@@ -52,7 +52,7 @@ export async function walk(d, person, { twin = true, onScreen } = {}) {
     else if (id === "tongues") for (const [text] of person.tongues) await chip(text), await d.level(text, person.tongues.find(x => x[0] === text)[1]), taps++;
     else if (id === "sum") for (const [field, value] of Object.entries(person.sum)) await fill(`q-${field}`, value);
     else if (id === "look") { await tap(`[data-design="${person.design}"]`); await tap(`[data-color="${person.color}"]`); }
-    else if (id === "twin") { if (!twin) { await tap("#skip"); continue; } const asked = await d.texts(".pairbox b"); for (const [n, text] of asked.entries()) if (text && person.twin[text]) await fill(`twin${n}`, person.twin[text]); }
+    else if (id === "twin") { if (!twin) { await tap("#skip"); continue; } const asked = await d.texts(".pairbox b"); const offers = await d.texts(".ready[data-for]"); for (const [n, text] of asked.entries()) if (text && person.twin[text]) await fill(`twin${n}`, person.twin[text]); else if (person.picks?.includes(text) && offers.length) await tap(`[data-for="twin${n}"]`); }
     else if (id === "job:1") await fillAll(person.older);
     else if (person[id]) await fillAll(person[id]);
     await tap("#next");
