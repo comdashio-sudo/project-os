@@ -117,7 +117,7 @@ export function cvNowWord(input: CvNowSheet): Buffer {
   return Buffer.from(FreeCvWord.word({
     lang: input.lang, color: input.color === "blue" ? "navy" : input.color, look: "soft", room: load < 13 ? 0 : load < 19 ? 1 : load < 26 ? 2 : 3, heads, order,
     cv: { ...cv, skills: cv.skills.map(([ar, en]): Pair => [/[\u0600-\u06FF]/.test(ar) ? ar : `${ar}\u200F`, en]), // «Excel، Word» stays in the order it was chosen
-      studies: cv.studies.map(study => ({ ...study, year: study.year.map(year => (year.trim() ? `(${year})` : year)) as Pair })), jobs: cv.jobs.map(job => ({ ...job, from: job.from?.m ? job.from : null, to: job.now || !job.to?.m ? null : job.to })) },
+      studies: cv.studies.map(study => study.at.some(at => at.trim()) ? { ...study, at: study.at.map((at, i) => [at, study.extra?.[i] ?? ""].filter(x => x.trim()).join(i ? ", " : "، ") + (study.year[i]!.trim() ? ` (${study.year[i]})` : "")) as Pair, extra: ["", ""] as Pair, year: ["", ""] as Pair } : { ...study, year: study.year.map(year => (year.trim() ? `(${year})` : year)) as Pair }), jobs: cv.jobs.map(job => ({ ...job, from: job.from?.m ? job.from : null, to: job.now || !job.to?.m ? null : job.to })) },
   }));
 }
 
