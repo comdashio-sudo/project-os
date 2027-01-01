@@ -61,6 +61,13 @@ const WORDS = {
   },
 } as const;
 
+/** صنّارة: the requests in the buyer's speciality are counted first, and the way to pay comes only if the number suits them. */
+const COUNT_FIRST: Record<Language, readonly string[]> = {
+  ar: ["نعدّ طلبات تخصصك في مستقل، ونرسل لك العدد مع 10 أسئلة قصيرة على هذا البريد خلال يوم عمل واحد (الأحد إلى الخميس).", "إن ناسبك العدد نكتب لك الاتفاق وطريقة الدفع. وإن لم نجد طلبات فلا نأخذ منك اشتراكاً.", "بعد وصول الدفع وإجاباتك تصلك أول رسالة في اليوم التالي في ساعتك."],
+  en: ["We count the requests for your speciality on Mostaql, and send you the number with 10 short questions at this e-mail address within one business day (Sunday to Thursday).", "If the number suits you, we write you the agreement and how to pay. If we find no requests, we take no subscription from you.", "Once your payment and answers have arrived, the first mail comes the next day at your hour."],
+  ur: ["ہم Mostaql پر آپ کے شعبے کے کام گن کر تعداد اور 10 مختصر سوال ایک کاروباری دن (اتوار تا جمعرات) میں اسی ای میل پر بھیجتے ہیں۔", "تعداد مناسب لگے تو ہم اتفاق اور ادائیگی کا طریقہ لکھ دیتے ہیں۔ کام نہ ملیں تو ہم آپ سے سبسکرپشن نہیں لیتے۔", "ادائیگی اور آپ کے جوابات پہنچنے کے اگلے دن آپ کے وقت پر پہلی ای میل آتی ہے۔"],
+};
+
 /** Where a customer's reply goes: the store's own receiving address, on the sending domain. The customer watch reads it every two hours in the day (marked test mails arrived
  *  there on 2026-12-26, one with a 15 MB file). Setting STORE_REPLY_TO to another address changes it, and to «off» says that replies are not read. */
 export function replyAddress(env: NodeJS.ProcessEnv): string | null {
@@ -84,7 +91,7 @@ export function buildLeadConfirmation(lead: { ref: string; product: string; /** 
     [t.ref, lead.ref], [t.item, name], ...(quick ? [[q.gets, quick.gets[language]]] as [string, string][] : []),
     ...(free ? [[t.price, t.free], [t.days, `${workingDays(FREE_SAMPLE.days, language)} ${t.fromFiles}`]] as [string, string][] : checking ? [[t.speed, t.speeds[speed]], [t.state, t.checkState], [t.price, t.quote]] as [string, string][] : service ? [[t.speed, t.speeds[speed]], [t.price, t.money(amount(net + Math.round((net * 15) / 100)), amount(net))], [t.days, `${workingDays(speedDays(service, speed), language)} ${t.from}`]] as [string, string][] : flat ? [[t.price, t.money(amount(totalNow(flat, rows as readonly LaunchRow[])), amount(flatBefore({ totalHalalas: totalNow(flat, rows as readonly LaunchRow[]) })))], [t.days, `${flatDays(flat, language)} ${quick ? q.from : t.from}${flat.hours ? q.anyDay : ""}`]] as [string, string][] : ai?.state === "soon" ? [] : [[t.price, t.quote]] as [string, string][]),
   ];
-  const soon = ai?.state === "soon", steps: readonly string[] = free ? (replyTo ? t.sample : [t.sampleWait, ...t.sample.slice(1)]) : soon ? t.soon : checking ? t.check : quick ? [...q.steps(quick.bring[language], null), quick.asks ? `${quick.asks[language]} ${q.begin}` : q.begin] : t.steps, link = `${SITE_ORIGIN}/services`;
+  const soon = ai?.state === "soon", steps: readonly string[] = free ? (replyTo ? t.sample : [t.sampleWait, ...t.sample.slice(1)]) : soon ? t.soon : checking ? t.check : quick ? [...q.steps(quick.bring[language], null), quick.asks ? `${quick.asks[language]} ${q.begin}` : q.begin] : flat?.of === "SINNARA" ? COUNT_FIRST[language] : t.steps, link = `${SITE_ORIGIN}/services`;
   const change = replyTo ? t.reply : `${t.change}: ${link}`, money = soon || free ? "" : checking ? t.check0 : quick ? `${q.written}${oneLaunchEach(flat!.id) && totalNow(flat!, rows as readonly LaunchRow[]) < flat!.totalHalalas ? ` ${q.firstOnly(amount(totalNow(flat!, rows as readonly LaunchRow[])), amount(flat!.totalHalalas))}` : ""}` : t.money0, tail = [...(money ? [money] : []), change, ...(replyTo ? [] : [t.unread]), t.ignore];
   const text = [t.arrived, "", ...facts.map(([label, value]) => `${label}: ${value}`), "", `${t.next}:`, ...steps.map((step, at) => `${at + 1}. ${step}`), "", ...tail].join("\n");
   const rtl = language !== "en", p = (inner: string, style = "margin:0 0 10px") => `<p style="${style}">${inner}</p>`;
