@@ -7,6 +7,15 @@
 
 > لا تعني نتيجة بناء أخضر أو ظهور واجهة قبولًا نهائيًا. لا توجد حالة `COMPLETE` أو `GO` في هذا الملف؛ يلزم قبل أي حكم قبول نهائي جولات أدوار يدوية كاملة بحسابات حقيقية، بلا SQL مباشر أو لوحة تحكم قاعدة بيانات.
 
+## Instant designed CV (2026-12-31; instant-CV thread) — `WRITTEN`, closed
+
+- Owner: pay by Moyasar and have the CV at once; price his «٢٩», VAT included, one payment. Page `/cv-now` (`client/public/cv-now`, `noindex`, linked from nowhere yet): short questions by profession, a marked preview of the whole page, then the card payment. A paid buyer downloads a two-column PDF and a one-column Word copy, in Arabic and English, made by `server/cvNow.ts`, changes and downloads again with no second payment. The free CV page is unchanged. No AI, no outside service; nothing of the CV is stored.
+- The preview and the PDF come from one layout (`layout.js`), so what is seen is what is downloaded. No file is made without a recorded purchase of `CV_NOW` (`server/storeCvNow.database.test.ts`: before payment, a failed payment, a forged notice, another account, again after payment).
+- Closed twice in `shared/storeCatalog.ts`: `OWN_FILE_CLOSED` until its quality card, then `SALE_HELD` until the owner's own yes. Migration 0098 (the four product lists widened, one price row, 2,522 halalas before VAT) is written and NOT applied to the live database; undo in dashio/payments/0098-undo.sql.
+- Tapping is the main path: after the job title the page shows that job's ready duties (`duties.js`: 179 duties in 19 sets, each an Arabic and English pair written in advance, most with a figure to fill in). The buyer taps the true ones. A second reader read every pair. Free typing stays behind «أضف سطراً بكلماتك».
+- A line in the visitor's own words («أضف سطراً بكلماتك») goes into the Arabic copy and is never translated. For the English copy the page shows the four nearest ready lines, each beside its Arabic; the visitor picks one, writes their own English or leaves the line out, and left-out lines are named before payment. Job titles, diplomas, courses, skills and summary lines get English only from fixed lists (`say.js`), read line by line by a fresh reader: what was in doubt was removed, not reworded. This ends the tests on 100 typed phrases, because there is no translation left to test.
+- Three made-up people walk it in a browser on a phone (`scripts/e2e-cv-now-journey.mjs`). While it is closed, a code the owner issues for `CV_NOW` opens it on his own account only (`server/storeAccessCodes.ts`).
+
 ## Store: the written CV arrives within 24 hours (2026-12-31; services thread) — `WRITTEN`
 
 - The CV at 49 now promises delivery within 24 hours instead of two working days, on its page, its search text, the quick order and the order mails (owner agreed 2026-12-31, the advert already says so).

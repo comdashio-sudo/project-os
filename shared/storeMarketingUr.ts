@@ -379,6 +379,7 @@ export const UR: Record<string, string> = {
   "A PowerPoint deck from your files, up to 15 slides": "آپ کی فائلوں سے PowerPoint پریزنٹیشن، 15 سلائیڈز تک",
   "Your website fixed so AI reads it correctly, up to 10 pages": "آپ کی ویب سائٹ کی درستی تاکہ مصنوعی ذہانت اسے صحیح پڑھے، 10 صفحات تک",
   "One-page website for your business, in Arabic and English": "آپ کے کاروبار کی ایک صفحے کی ویب سائٹ، عربی اور انگریزی میں",
+  "Instant designed CV": "فوری ڈیزائن شدہ سی وی",
   "A month's TikTok plan for your shop, 12 posts": "آپ کی دکان کے لیے ٹک ٹاک کا ماہانہ پلان، 12 پوسٹس",
   "Company profile, up to 15 slides": "کمپنی پروفائل، 15 سلائیڈز تک",
   "Your invoices in one tidy table, up to 30 lines": "آپ کے انوائسز ایک صاف جدول میں، 30 سطروں تک",

@@ -3,7 +3,7 @@
 import nodemailer, { type Transporter } from "nodemailer";
 import { logWarn } from "../logger";
 
-export type OutgoingMail = { to: string; subject: string; text: string; html: string; /** where a reply goes for this mail alone; without it, EMAIL_REPLY_TO */ replyTo?: string };
+export type OutgoingMail = { to: string; subject: string; text: string; html: string; /** where a reply goes for this mail alone; without it, EMAIL_REPLY_TO */ replyTo?: string; /** files that go with this mail alone (the buyer's own CV, server/cvNow.ts) */ attachments?: { filename: string; content: Buffer; contentType: string }[] };
 export interface Mailer {
   send(mail: OutgoingMail): Promise<void>;
 }
@@ -60,7 +60,7 @@ export function createSmtpMailer(options: SmtpMailerOptions): Mailer {
   return {
     async send(mail: OutgoingMail) {
       try {
-        await transport.sendMail({ from: options.from, ...(mail.replyTo ?? options.replyTo ? { replyTo: mail.replyTo ?? options.replyTo } : {}), to: mail.to, subject: mail.subject, text: mail.text, html: mail.html });
+        await transport.sendMail({ from: options.from, ...(mail.replyTo ?? options.replyTo ? { replyTo: mail.replyTo ?? options.replyTo } : {}), to: mail.to, subject: mail.subject, text: mail.text, html: mail.html, ...(mail.attachments?.length ? { attachments: mail.attachments } : {}) });
       } catch (error) {
         throw mailFailureOf(error);
       }

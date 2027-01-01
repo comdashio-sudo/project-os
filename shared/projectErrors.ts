@@ -1822,6 +1822,17 @@ export const projectErrorMessages = {
     en: "Sale has not opened yet for this tool. Try it now, free, and leave your e-mail: we will tell you when it opens.",
     ur: "اس ٹول کی فروخت ابھی شروع نہیں ہوئی۔ اسے ابھی مفت آزمائیں، اور اپنی ای میل چھوڑیں، فروخت شروع ہونے پر ہم آپ کو بتائیں گے۔",
   },
+  // server/cvNow.ts: the instant designed CV
+  PROJECT_OS_CV_NAME_MISSING: {
+    ar: "اكتب اسمك أولاً بلغة هذه النسخة، ثم نزّل الملف.",
+    en: "Write your name in this copy's language first, then download the file.",
+    ur: "پہلے اس نسخے کی زبان میں اپنا نام لکھیں، پھر فائل ڈاؤن لوڈ کریں۔",
+  },
+  PROJECT_OS_CV_MAIL_OFF: {
+    ar: "تعذّر إرسال البريد الآن. نزّل ملفاتك من الصفحة نفسها.",
+    en: "The e-mail can't be sent right now. Download your files from the page itself.",
+    ur: "ای میل ابھی نہیں بھیجی جا سکتی۔ اپنی فائلیں اسی صفحے سے ڈاؤن لوڈ کریں۔",
+  },
   // server/experimentalExport.ts: a file kind that cannot carry the notice «تجريبي» is held back
   PROJECT_OS_EXPERIMENTAL_KIND_UNKNOWN: {
     ar: "هذا النوع من الملفات لا يُصدَّر من أداة تجريبية. اختر Excel أو PDF.",

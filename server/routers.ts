@@ -86,6 +86,7 @@ import { cancelServiceOrder, createServiceOrder, listServiceOrders, recordServic
 import { markExperimentalResult } from "./experimentalExport";
 import { ACCESS_LENGTH_UNITS, ACCESS_PEOPLE_MAX, accessCodesOverview, createAccessCode, endFreeAccess, ownerPreviewOpen, redeemAccessCode, revealAccessCode, setAccessCodeActive } from "./storeAccessCodes";
 import { mailerFromEnv } from "./emailNotifications";
+import { cvNowFileForBuyer, cvNowInput, cvNowMailToBuyer, cvNowOnSale, cvNowSheet } from "./cvNow";
 import { getAccountLanguage, setAccountLanguage } from "./userLanguage";
 import { EXTERNAL_MODULES } from "./externalImports";
 import { LEDGER_MODULES } from "@shared/ledgerImportColumns";
@@ -414,6 +415,10 @@ export const appRouter = router({
     rate: publicProcedure.input(ratingInput).mutation(({ ctx, input }) => submitRating(input, ctx.req.ip ?? "")),
     // the free CV page's yes or no with an optional comment; nothing from the CV is taken
     rateFreeCv: publicProcedure.input(cvRatingInput).mutation(({ ctx, input }) => submitCvRating(input, ctx.req.ip ?? "")),
+    // the instant designed CV (server/cvNow.ts): whether it is on sale here, and, for a recorded purchase only, its finished files made on the spot or sent to the buyer's own account e-mail
+    cvNowOpen: publicProcedure.query(() => ({ open: cvNowOnSale() })),
+    cvNowFile: protectedProcedure.input(cvNowInput).mutation(({ ctx, input }) => cvNowFileForBuyer(ctx.user.id, input)),
+    cvNowMail: protectedProcedure.input(z.object({ files: z.array(cvNowSheet).min(1).max(2) }).strict()).mutation(({ ctx, input }) => cvNowMailToBuyer(ctx.user, input.files, mailerFromEnv())),
     adminOverview: protectedProcedure.query(({ ctx }) => storeAdminOverview(ctx.user.id)),
     setPrice: protectedProcedure.input(z.object({ sku: z.string().regex(/^[A-Z0-9_]{2,40}$/), amountHalalas: z.number().int().positive().max(100_000_000).nullable() }).strict()).mutation(({ ctx, input }) => setStorePrice(ctx.user.id, input)),
     createOffer: protectedProcedure.input(storeOfferInput).mutation(({ ctx, input }) => createStoreOffer(ctx.user.id, input)),
