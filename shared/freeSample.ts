@@ -1,15 +1,16 @@
 // Owner, 2026-12-26 (agreed to the coordinator's limited offer «أول 5 فواتير مجاناً»): a shop sees its own five invoices in Excel before it pays for the rest of the
 // month at the service's normal price. One place holds the offer's code, its limits, its end and its words: the documents page, the order form, both mails
 // (server/storeLeads.ts, leadConfirmation.ts) and the store's assistant read it from here.
-// It ends by itself after January 4, 2027 (Riyadh). It is closed earlier, once ten shops have taken it, by FREE_SAMPLE_TAKEN here, or without a new build by
+// It was to end after January 4, 2027 (Riyadh). The owner ended it on January 2 («لا نقدم اي شي مجاني بدون اشتراك»): `ends` is the first moment of that day. A shop that asked
+// before it is honoured. It also closes by FREE_SAMPLE_TAKEN here, or without a new build by
 // STORE_FREE_SAMPLE=off on the server, which the store's price query carries to the page. No counter is shown: we state the limit, never how many are left.
 import { serviceById, type ServiceWords } from "./storeServices";
 
 export const FREE_SAMPLE_TAKEN = false;
 export const FREE_SAMPLE = {
   id: "DOCS_FREE_SAMPLE", service: "DOCS_TO_EXCEL_100", invoices: 5, shops: 10, days: 2,
-  /** the first moment it is over: January 5, 2027, midnight in Riyadh */
-  ends: Date.parse("2027-01-04T21:00:00Z"),
+  /** the first moment it is over: January 2, 2027, midnight in Riyadh */
+  ends: Date.parse("2027-01-01T21:00:00Z"),
   name: { ar: "عينة مجانية: أول 5 فواتير إلى Excel", en: "Free sample: your first 5 invoices in Excel", ur: "مفت نمونہ: آپ کی پہلی 5 انوائسز Excel میں" } satisfies ServiceWords,
 } as const;
 

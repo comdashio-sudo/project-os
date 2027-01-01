@@ -87,7 +87,7 @@ for (const lang of ["ar", "en", "ur"]) for (const width of [360, 1440]) {
   if (await page.locator('[data-cta="assistant-free-sample"]').count()) {
     await page.locator('[data-cta="assistant-free-sample"]').click(); await settle(); await look("12-free-sample");
     if (!(await page.locator("[data-sample-terms]").count()) || (await page.locator('.sa-order [data-speed]').count())) fail(at("12-free-sample"), "the sample's form has no conditions, or still has a price");
-  } else if (Date.now() < Date.parse("2027-01-04T21:00:00Z")) fail(at("12-free-sample"), "no free sample beside 80 invoices of one layout");
+  } else if (Date.now() < Date.parse("2027-01-01T21:00:00Z")) fail(at("12-free-sample"), "no free sample beside 80 invoices of one layout");
   await open(); await write(SAY[lang].branches); await near(); if (await page.locator('[data-choice="service-SMALL_AUTOMATION"]').count()) await page.locator('[data-choice="service-SMALL_AUTOMATION"]').first().click(); await tapOn(); await says("13-branches", "order"); await look("13-branches");
   if ((await page.locator('[data-cta="assistant-sample"]').getAttribute("href").catch(() => null)) !== "/services/branch-closing") fail(at("13-branches"), "no link to the branch closing page");
   await open(); await write(SAY[lang].check); await near(); await tapOn(); await look("14-final-check"); if (!(await page.locator("[data-under-check]").count())) fail(at("14-final-check"), "the final check is not said");

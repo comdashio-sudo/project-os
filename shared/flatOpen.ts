@@ -21,5 +21,3 @@ export const FLAT_OPEN: readonly string[] = ["AI_ADS", "COMPANY_PROFILES", "PROD
 /** Priced but held back inside an open service: the ad on a ready design, until one design can be refilled from a single photo and has been timed; the CV in two languages, until its price is written again (2026-12-30). */
 /** Since 2026-12-30 also the brochure and the three posts, until their samples pass quality (the menu passed that evening and has a page of its own, MENU_DESIGN), and the 9 SAR video, until its row and its limit of 20 paid orders are live. */
 export const FLAT_HELD: readonly string[] = ["AD_TEMPLATE", "CV_TWO_LANGUAGES", "BROCHURE_THREE_FOLD", "POSTS_THREE", "VIDEO_LUXURY"];
-/** The first five shops that ask for the one-page website see its opening screen with their own name before they pay (coordinator, 2026-12-31). Once five have asked, write false: the page then says nothing of it. One who asked before that is honoured. */
-export const SITE_PREVIEW_OPEN: boolean = true;
