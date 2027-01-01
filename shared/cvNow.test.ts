@@ -120,23 +120,18 @@ describe("the instant designed CV", () => {
     await expect(cvNowFile({ ...blank, kind: "pdf" })).rejects.toThrow("PROJECT_OS_CV_NAME_MISSING"); expect(cvNowSheet.safeParse({ ...sent.ar, idNumber: "1" }).success).toBe(false);
   }, 30_000);
 
-  it("puts the visitor's Arabic into English by its own lists, and says nothing when a word is not known", async () => {
+  it("gives English only to what stands in the fixed lists, and offers the nearest ready lines for a line in the visitor's own words", async () => {
     const page = await visit(), M = page.w.CvNowMore, pairs: [string, string, string][] = [
-      ["line", "ترتيب الرفوف وخدمة الزبائن على الصندوق", "Arranged shelves and served customers at the till."],
-      ["past", "ترتيب البضاعه على الرفوف ومتابعة النواقص", "arranged stock on shelves and followed up on shortages"], 
-      ["past", "كنت اشتغل كاشير واقفل الصندوق آخر اليوم", "worked as a cashier and closed the till at the end of the day"], ["ing", "مساء الخميس", "Thursday evenings"], 
-      ["ing", "وظيفة خدمة عملاء عن بعد", "a remote customer service representative role"], ["title", "مشرفة مستودع", "Warehouse Supervisor"], ["title", "فني تكييف وتبريد", "Air Conditioning and Refrigeration Technician"],
-      ["at", "شركة المثال للتجارة", "Example Trading Co."], ["at", "مكتبة جرير", "Jarir Bookstore"], ["at", "الكليه التقنيه بالدمام", "College of Technology, Dammam"], ["cap", "دورة الإسعافات الأولية", "First aid course"], ["cap", "رخصة قيادة رافعة شوكية", "Forklift driving licence"], ["ing", "ادارة المخازن", "warehouse management"], ["at", "فندق هيلتون جدة", "Hilton Jeddah"], ["at", "جامعة الأمير سطام بن عبدالعزيز", "Prince Sattam bin Abdulaziz University"], ];
+      ["title", "مشرفة مستودع", "Warehouse Supervisor"], ["title", "فني تكييف وتبريد", "Air Conditioning and Refrigeration Technician"], ["cap", "دورة الإسعافات الأولية", "First aid course"], ["cap", "رخصة قيادة رافعة شوكية", "Forklift driving licence"], ["cap", "رخصة هيئة التخصصات الصحية", "Saudi Commission for Health Specialties licence"],
+      ["at", "شركة المثال للتجارة", "Example Trading Co."], ["at", "مكتبة جرير", "Jarir Bookstore"], ["at", "الكليه التقنيه بالدمام", "College of Technology, Dammam"], ["at", "فندق هيلتون جدة", "Hilton Jeddah"], ["at", "جامعة الأمير سطام بن عبدالعزيز", "Prince Sattam bin Abdulaziz University"],
+      ["field", "خدمة العملاء", "customer service"], ["strong", "العمل تحت الضغط", "working under pressure"], ["job", "محاسب عام", "a general accountant role"], ["job", "وظيفة مهندس موقع", "a site engineer role"], ["skill", "نقاط البيع (POS)", "POS systems"]];
     for (const [form, ar, en] of pairs) expect(M.say(ar, form), ar).toBe(en);
-    for (const [form, ar, en] of [["cap", "رخصة هيئة التخصصات الصحية", "Saudi Commission for Health Specialties licence"], ["field", "المبيعات وخدمة العملاء", "sales and customer service"], ["strong", "اقنع الزباين", "persuading customers"], ["job", "محاسب عام", "a general accountant role"], ["line", "اصلح الجوالات واغير الشاشات", "Repaired mobile phones and replaced screens."], ["field", "تدريس الفيزياء للمرحلة الثانوية", "teaching physics to secondary school students"]]) expect(M.say(ar, form), ar).toBe(en);
-    // what could be read two ways, or says the opposite, gets no English at all
-    for (const ar of ["درست محاسبة في الجامعة", "حضرت دورات في المبيعات", "وصلت للمركز الأول في المبيعات", "لم احقق الهدف", "لا احب العمل تحت الضغط", "ايقاف الصيانة الدورية", "ركبت الباص مع الطلاب", "نقل العملاء", "غيرت وظيفتي", "استلمت الراتب"]) for (const form of ["line", "past", "field", "strong", "job"]) expect(M.say(ar, form), `${form} ${ar}`).toBe("");
-    // a line that is not made of whole known duties is never put together word by word
-    for (const ar of ["إدخال فواتير الموردين في النظام", "كتابة تقرير التدريب وعرضه", "قيادة الرافعة الشوكية وتحميل الشاحنات", "الإشراف على ١٢ عامل في موقع البناء", "الرد على اتصالات العملاء وحل مشاكلهم", "أول وظيفة في قسم المالية", "زيادة مبيعات الفرع 20% خلال سنة", "خدمة 120 زبون في اليوم", "استقبال الزباين ومحاسبتهم على الكاشير"]) expect(M.say(ar, "past"), ar).toBe("");
-    for (const ar of ["ترتيب الزعانف في الصندوق", "مسؤول عن كل شيء تقريباً هناك", "فقط"]) expect(M.say(ar, "past"), ar).toBe(""); // one unknown word and the page asks
-    expect(M.say("Excel", "ing")).toBe("");
+    // a line in the visitor's own words is never translated, however plain it looks
+    for (const ar of ["ترتيب الرفوف وخدمة الزبائن على الصندوق", "إدخال فواتير الموردين في النظام", "الرد على اتصالات العملاء وحل مشاكلهم", "استقبال الزباين ومحاسبتهم على الكاشير", "خدمة 120 زبون في اليوم", "حضرت دورات في المبيعات", "لم احقق الهدف", "لا احب العمل تحت الضغط", "استلمت الراتب"]) for (const form of ["line", "past", "ing", "field", "strong", "job", "skill", "cap", "title"]) expect(M.say(ar, form), `${form} ${ar}`).toBe("");
+    for (const ar of ["حديث التخرج", "متطوع", "عمل جزئي"]) expect(M.say(ar, "job"), ar).toBe(""); // a title that is not a role to look for
     expect([M.say("شركة المراعي", "at"), M.say("كافيه غيمة", "at"), M.spelling("كافيه غيمة"), M.known("محمد العتيبي"), M.known("فهد التجريبي")]).toEqual(["Almarai", "", "Gheemah Café", true, false]); // a name whose spelling is not settled is offered to its owner, never filled in
-    for (const prof of page.w.FreeCvWords.PROFESSIONS) for (const form of ["line", "field", "strong", "job"]) { const ready = M.ready(prof.id, form); expect(ready.length, `${prof.id} ${form}`).toBeGreaterThan(0); for (const [ar, en] of ready) expect(`${ar} ${en}`).toMatch(/^[\u0621-\u064A ]+ [A-Za-z’ -]+\.?$/); }
+    const pool = Object.values(M.DUTY as Record<string, { ask: { t: string[] } }>).map(q => q.ask.t); for (const [ar, near] of [["توصيل الطلبات للعملاء داخل الرياض", "توصيل الطلبات إلى العملاء"], ["صرف رواتب ١٢٠ موظف شهريا", "إعداد رواتب الموظفين"], ["تسجيل القيود اليوميه واعداد التسويات البنكيه", "تسجيل القيود المحاسبية اليومية"]]) expect(M.near(ar, pool)[0][0], ar).toContain(near);
+    for (const prof of page.w.FreeCvWords.PROFESSIONS) for (const form of ["field", "strong", "job"]) { const ready = M.ready(prof.id, form); expect(ready.length, `${prof.id} ${form}`).toBeGreaterThan(0); for (const [ar, en] of ready) { expect(`${ar} ${en}`).toMatch(/^[\u0621-\u064A ]+ [A-Za-z’ -]+$/); expect(M.say(ar, form), ar).toBe(en); } }
   }, 30_000);
 
   it("asks a cashier for nothing but the name in the English copy, keeps the draft in step with the Arabic, and leaves out a line nobody translated", async () => {

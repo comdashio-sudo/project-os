@@ -21,6 +21,9 @@
     skills: [['قراءة المخططات', 'Reading drawings'], ['AutoCAD', 'AutoCAD'], ['Revit', 'Revit'], ['Primavera P6', 'Primavera P6'], ['حصر الكميات', 'Quantity take-off'], ['ضبط الجودة', 'Quality control'], ['السلامة في الموقع', 'Site safety'], ['إدارة المقاولين', 'Managing subcontractors'], ['كتابة التقارير', 'Report writing'], ['Excel', 'Excel']],
     courses: [['عضوية الهيئة السعودية للمهندسين', 'Saudi Council of Engineers membership'], ['شهادة PMP', 'PMP certificate'], ['دورة السلامة OSHA', 'OSHA safety course']] };
   if (!W.PROFESSIONS.some(function (p) { return p.id === 'engineer'; })) W.PROFESSIONS.splice(4, 0, engineer);
+  // entries of the free page's lists whose English a strict reader doubted: this page doesn't offer them, and the free page keeps its own
+  var OUT = ['تصنيف الهيئة السعودية للتخصصات الصحية', 'التسجيل الإلكتروني للمرضى', 'مدخل بيانات مالية', 'قيود', 'إدارة المقاولين', 'الصيانة البسيطة', 'كتابة الخطابات', 'دورة التعامل مع العميل الغاضب', 'العمل وقت الزحام', 'فني صيانة عامة', 'شهادة مهنية في التخصص'];
+  W.PROFESSIONS.forEach(function (p) { ['titles', 'jobTitles', 'courses', 'skills'].forEach(function (k) { if (p[k]) p[k] = p[k].filter(function (x) { return OUT.indexOf(x[0]) < 0; }); }); });
 
   /** The line under a figure when it stands large on the page: [the blank it comes from, [the noun's forms, what follows], English, 'weak' when it should not be picked by itself]. */
   var FIG = {}; // filled by duties.js, a line for each duty that has a figure
