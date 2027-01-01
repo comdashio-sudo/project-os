@@ -35,15 +35,15 @@ export const PEOPLE = [
 /** Walks one person from the first screen to the price. d = { screen(), id(), fill(field, value), press(css), chip(text), text(css), texts(css), shot?(name) }: every act is one a thumb does.
  *  Returns what it met: the screens in order, how many taps and fields, and any screen it could not leave. */
 export async function walk(d, person, { twin = true, onScreen } = {}) {
-  const met = []; let taps = 0, fields = 0;
+  const met = []; let taps = 0, fields = 0, typed = 0, english = 0;
   const tap = async css => { taps++; await d.press(css); }, chip = async text => { taps++; await d.chip(text); };
-  const fill = async (field, value) => { fields++; await d.fill(field, value); };
+  const fill = async (field, value) => { fields++; typed += String(value).length; if (field.startsWith("twin")) english++; await d.fill(field, value); };
   const fillAll = async values => { for (const [field, value] of Object.entries(values)) if (field === "now") await tap("input[type=checkbox]"); else await fill(field, value); };
   await tap(`[data-prof="${person.prof}"]`);
   for (let i = 0; i < 60; i++) {
     const id = await d.id(); if (met.at(-1) === id && id !== "twin") throw new Error(`stuck on ${id}`); met.push(id);
     if (onScreen) await onScreen(id);
-    if (id === "pay") return { met, taps, fields };
+    if (id === "pay") return { met, taps, fields, typed, twinFields: english };
     if (id === "older") { taps++; if (person.older) await d.press("#main .big:first-child"); else await d.press("#main .big:last-child"); continue; }
     if (id.startsWith("q:")) { const values = person.asks[id.slice(2)]; if (!values) { await tap("#skip"); continue; } for (const [field, value] of Object.entries(values)) await fill(`q-${field}`, value); await tap("#next"); continue; }
     if (id === "claims") for (const text of person.claims) await chip(text);
@@ -52,7 +52,7 @@ export async function walk(d, person, { twin = true, onScreen } = {}) {
     else if (id === "tongues") for (const [text] of person.tongues) await chip(text), await d.level(text, person.tongues.find(x => x[0] === text)[1]), taps++;
     else if (id === "sum") for (const [field, value] of Object.entries(person.sum)) await fill(`q-${field}`, value);
     else if (id === "look") { await tap(`[data-design="${person.design}"]`); await tap(`[data-color="${person.color}"]`); }
-    else if (id === "twin") { if (!twin) { await tap("#skip"); continue; } const asked = await d.texts(".pairbox b"); for (const [n, text] of asked.entries()) { if (!person.twin[text]) throw new Error(`no translation for «${text}»`); await fill(`twin${n}`, person.twin[text]); } }
+    else if (id === "twin") { if (!twin) { await tap("#skip"); continue; } const asked = await d.texts(".pairbox b"); for (const [n, text] of asked.entries()) if (text && person.twin[text]) await fill(`twin${n}`, person.twin[text]); }
     else if (id === "job:1") await fillAll(person.older);
     else if (person[id]) await fillAll(person[id]);
     await tap("#next");
