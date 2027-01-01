@@ -15,12 +15,12 @@ import Services from "./Services";
 afterEach(cleanup);
 
 describe("the two agents", () => {
-  it("صنّارة: three steps under the title, 99 with a free week, one day's mail, and what it does not do", () => {
+  it("صنّارة: three steps under the title, 99 for one month, one day's mail, and what it does not do", () => {
     state.at = "/services/sinnara";
     const page = render(<ServiceSinnara />).container;
     expect(page.querySelector("h1")?.textContent).toBe("صنّارة: الطلبات المناسبة لتخصصك، مع السعر والعرض");
     expect(Array.from(page.querySelectorAll("[data-way] li")).map(step => step.textContent)).toEqual(["اختر تخصصك ووقتك", "تصلك الطلبات مع السعر ونص العرض", "انسخ وأرسل"]);
-    expect(page.querySelector(".sv-top [data-flat] b")?.textContent?.replace(/\D/g, "")).toBe("99"); expect(page.querySelector(".sv-top")?.textContent).toContain("أسبوع إضافي مجاناً");
+    expect(page.querySelector(".sv-top [data-flat] b")?.textContent?.replace(/\D/g, "")).toBe("99"); expect(page.querySelector(".sv-top")?.textContent).not.toContain("مجاناً");
     expect(page.querySelector('[data-sample="day"]')?.textContent).toContain("نص العرض"); expect(page.querySelector("#sample")?.textContent).toContain("المشتركة وأعمالها مختلقة");
     for (const part of ["لا نعدك بالفوز", "ولا ندخل حسابك", "ثمن الأيام الباقية", "وليست نسبة فوز"]) expect(page.querySelector("[data-honest]")?.textContent).toContain(part);
     expect(page.innerHTML).not.toMatch(/mostaql\.com/);
