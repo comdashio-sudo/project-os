@@ -81,7 +81,7 @@ export const SERVICE_PAGE_SEO: Readonly<Record<string, SeoEntry>> = {
   ),
   "/services/sinnara": e(
     { ar: "صنّارة: طلبات مستقل المناسبة لك، مع نص العرض | DASHIO", en: "Sinnara: the Mostaql requests that fit you, with the offer | DASHIO", ur: "صنّارہ: Mostaql کے مناسب کام، پیشکش کے ساتھ | DASHIO" },
-    { ar: "كل يوم على بريدك: الطلبات المناسبة لتخصصك من مستقل، ومع كل طلب السعر الذي تطلبه ونص العرض. تنسخه وترسله أنت. 99 ريالاً للشهر ومعه أسبوع. شاهد يوماً كاملاً.", en: "Every day by e-mail: the Mostaql requests that fit your speciality, each with the price to ask and the offer's text. You send it yourself. 99 SAR a month plus a week.", ur: "ہر روز ای میل پر: آپ کے شعبے کے مطابق Mostaql کے کام، قیمت اور پیشکش کے متن کے ساتھ۔ بھیجتے آپ خود ہیں۔ مہینہ اور ایک ہفتہ 99 ریال میں۔" },
+    { ar: "كل يوم على بريدك: الطلبات المناسبة لتخصصك من مستقل، ومع كل طلب السعر الذي تطلبه ونص العرض. تنسخه وترسله أنت. ونعدّ طلبات تخصصك قبل أن تدفع.", en: "Every day by e-mail: the Mostaql requests that fit your speciality, each with the price to ask and the offer's text. You send it yourself. We count first, then you pay.", ur: "ہر روز ای میل پر: آپ کے شعبے کے مطابق Mostaql کے کام، قیمت اور پیشکش کے متن کے ساتھ۔ بھیجتے آپ خود ہیں۔ ادائیگی سے پہلے ہم کام گنتے ہیں۔" },
   ),
   "/services/invitations": e(
     { ar: "دعوات وبروشورات وإعلانات قصيرة | DASHIO", en: "Arabic invitations, brochures and short ads | DASHIO", ur: "دعوتیں، بروشر اور مختصر اشتہار | DASHIO" },

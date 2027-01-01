@@ -19,10 +19,13 @@ describe("the two agents", () => {
     state.at = "/services/sinnara";
     const page = render(<ServiceSinnara />).container;
     expect(page.querySelector("h1")?.textContent).toBe("صنّارة: الطلبات المناسبة لتخصصك، مع السعر والعرض");
-    expect(Array.from(page.querySelectorAll("[data-way] li")).map(step => step.textContent)).toEqual(["اختر تخصصك ووقتك", "تصلك الطلبات مع السعر ونص العرض", "انسخ وأرسل"]);
+    expect(Array.from(page.querySelectorAll("[data-way] li")).map(step => step.textContent)).toEqual(["اكتب تخصصك، ونعدّ لك طلباته", "إن ناسبك العدد تدفع", "تصلك الطلبات بعروضها، تنسخ وترسل"]);
     expect(page.querySelector(".sv-top [data-flat] b")?.textContent?.replace(/\D/g, "")).toBe("99"); expect(page.querySelector(".sv-top")?.textContent).toContain("أسبوع إضافي مجاناً");
     expect(page.querySelector('[data-sample="day"]')?.textContent).toContain("نص العرض"); expect(page.querySelector("#sample")?.textContent).toContain("المشتركة وأعمالها مختلقة");
-    expect(page.querySelector("[data-fields]")?.textContent).toContain("اكتب تخصصك كما هو"); expect(page.textContent).not.toMatch(/كل المواقع|مواقع العالم|أفضل من|أذكى/);
+    expect(page.querySelector("[data-fields]")?.textContent).toContain("اكتب أي تخصص ومهاراتك بكلماتك");
+    for (const part of ["4 طلبات أو أكثر في الأسبوع", "لا نأخذ منك اشتراكاً", "أول 10 مشتركين"]) expect(page.querySelector("[data-fields]")?.textContent).toContain(part);
+    expect(page.querySelector('[data-cta="order-service"]')?.textContent).toBe("اطلب صنّارة"); expect(page.querySelector("#order")?.textContent).toContain("قبل أن تدفع");
+    expect(page.textContent).not.toMatch(/تلميحات|في الرسائل والتعليقات/); expect(page.textContent).not.toMatch(/كل المواقع|مواقع العالم|أفضل من|أذكى/);
     for (const part of ["لا نعدك بالفوز", "لا نعدك بعدد طلبات", "ولا يتجدد وحده", "ولا ندخل حسابك", "ثمن الأيام الباقية", "وليست نسبة فوز"]) expect(page.querySelector("[data-honest]")?.textContent).toContain(part);
     expect(page.innerHTML).not.toMatch(/mostaql\.com/);
   });

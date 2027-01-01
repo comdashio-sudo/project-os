@@ -112,6 +112,13 @@ describe("the automatic confirmation of a store request", () => {
     }
   });
 
+  it("صنّارة: the buyer's mail says that his requests are counted first, and that nothing is paid before the number and the agreement (owner, 2027-01-02)", () => {
+    for (const [language, count, none] of [["ar", "نعدّ طلبات تخصصك", "لا نأخذ منك اشتراكاً"], ["en", "We count the requests for your speciality", "take no subscription from you"], ["ur", "کام گن کر", "سبسکرپشن نہیں لیتے"]] as const) {
+      const text = buildLeadConfirmation({ ref: "D-270102-K7QX", product: "SINNARA_MONTH", language }, "a@example.com", [], "orders@example.com").text;
+      expect(text).toContain("99"); expect(text).toContain(count); expect(text).toContain(none); expect(text).not.toMatch(/mostaql\.com|IBAN/i);
+    }
+  });
+
   it("reads whole in each language, and says replies are not read only when they are not", () => {
     for (const language of ["ar", "en", "ur"] as const) {
       const mail = buildLeadConfirmation({ ref: "D-261226-K7QX", product: "P6_SMALL", language }, "a@example.com");

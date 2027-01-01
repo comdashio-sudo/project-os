@@ -246,7 +246,7 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
       for (const [, file] of Array.from(page.matchAll(/(?:src|href)="((?:img|fonts)\/[^"]+)"/g))) expect(existsSync(`client/public${from}/${file}`), file).toBe(true);
       for (const shown of ["ar", "en"]) expect(existsSync(`client/public${from}-${shown}.webp`)).toBe(true);
     }
-    for (const part of ["ولا نسلّم الموقع قبل الدفع", "حساب استضافة تفتحه أنت باسمك", "ولا دفع إلكتروني فيه", "لا نكتب وعداً بنتيجة", "كامل المبلغ قبل بدء التنفيذ"]) expect(container.querySelector("[data-honest]")?.textContent).toContain(part);
+    for (const part of ["لا نسلّم الموقع قبل الدفع", "حساب استضافة تفتحه أنت باسمك", "ولا دفع إلكتروني فيه", "لا نكتب وعداً بنتيجة", "كامل المبلغ قبل بدء التنفيذ"]) expect(container.querySelector("[data-honest]")?.textContent).toContain(part);
     expect(container.querySelector("#sample")?.textContent).toContain("وليسا عملاء");
     const order = within(form(container)); expect(form(container).querySelector("[role=combobox]")).toBeNull();
     fireEvent.change(order.getByLabelText(/^اسم محلك/), { target: { value: "مشاوي المثال" } });
