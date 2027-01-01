@@ -19,6 +19,7 @@ import { LAUNCH_OPEN, totalNow, type LaunchRow } from "../shared/launchOffers";
 import { quickOrder } from "../shared/quickOrder";
 import { aiServiceById, flatById, serviceById, speedDays, speedHalalas, underCheck, flatDays, workingDays, type ServiceSpeed } from "../shared/storeServices";
 import { orderedTogether, sumNow } from "../shared/staffTeam";
+import { PLAN_ON, planHalalas, planOf, planWords, type PostsPlan } from "../shared/postsPlan";
 import { validPostCode } from "../shared/postCode";
 
 export const STORE_LEAD_GENERAL = "STORE";
@@ -32,6 +33,7 @@ export const storeLeadInput = z.object({
   product: z.string().regex(/^[A-Z0-9_-]{2,40}$/),
   message: z.string().trim().max(3500).optional().default(""), // a job advert pasted with a CV order (2026-12-30); the forms ask for 500 elsewhere
   also: z.array(z.string().regex(/^[A-Z0-9_-]{2,40}$/)).max(4).optional().default([]), // other services at one price ordered with it (the team of three, shared/staffTeam.ts)
+  plan: z.object({ tiktok: z.enum(PLAN_ON).optional(), instagram: z.enum(PLAN_ON).optional() }).strict().optional(), // the posts calculator (shared/postsPlan.ts): the numbers only, its price is worked out here
   speed: z.enum(["normal", "urgent"]).optional(), // a done-for-you service's speed; its price is worked out here, never taken from the page
   language: z.enum(["ar", "en", "ur"]).default("ar"),
   page: z.string().max(200).regex(/^\/[A-Za-z0-9/_-]*$/).optional(),
@@ -65,7 +67,8 @@ type PriceRows = Parameters<typeof speedHalalas>[2];
 const riyals = (halalas: number) => `${halalas % 100 ? (halalas / 100).toFixed(2) : halalas / 100} ريال`;
 const SPEED_LABEL: Record<ServiceSpeed, string> = { normal: "عادي", urgent: "مستعجل" };
 
-export function buildLeadEmail(lead: { name: string; phone?: string | null; email?: string; product: string; message: string; language: string; page?: string; speed?: ServiceSpeed; post?: unknown; ref?: string; also?: readonly string[] }, to: string, at: Date, rows: PriceRows = []) {
+export function buildLeadEmail(lead: { name: string; phone?: string | null; email?: string; product: string; message: string; language: string; page?: string; speed?: ServiceSpeed; post?: unknown; ref?: string; also?: readonly string[]; plan?: PostsPlan }, to: string, at: Date, rows: PriceRows = []) {
+  const plan = planOf(lead.product, lead.plan);
   // the product's own Arabic name and its code (coordinator's buyer check 2026-12-23: a request from a try-out page arrived as «المتجر عموماً»)
   // a done-for-you service (owner, 2026-12-24, /services) by its Arabic name, the chosen speed first; the price and days of that speed follow, so the answer
   // can be written from the mail. An AI service on quote has no price to state, and one in development only wants to be told when it opens.
@@ -88,7 +91,8 @@ export function buildLeadEmail(lead: { name: string; phone?: string | null; emai
     service ? `السرعة: ${SPEED_LABEL[speed]}` : "",
     service ? `السعر المعتمد: ${riyals(price)} قبل الضريبة، و${riyals(price + Math.round((price * 15) / 100))} شامل الضريبة، والمدة ${workingDays(speedDays(service, speed), "ar")} من الدفع واكتمال الملفات` : "",
     service && underCheck(service.id) ? "الخدمة في الفحص الأخير: اكتب له هل نبدأ ومتى قبل أي اتفاق، ولا تطلب دفعاً قبل حكم الجودة." : "",
-    flat ? `السعر المعتمد: ${riyals(totalNow(flat, rows as readonly LaunchRow[]))} شامل الضريبة، ${flat.batches || flat.hours ? "و" : "والمدة "}${flatDays(flat, "ar")} من وصول الدفع وإجاباته كاملة${flat.hours ? "، في أي يوم من الأسبوع" : ""}. لا يوجد خيار مستعجل.` : "",
+    plan ? `اختار في الحاسبة: ${planWords(plan).ar}. هذا العدد بدل 12 منشوراً في الباقة الأساسية.` : "",
+    flat ? `السعر المعتمد: ${riyals(plan ? planHalalas(plan) : totalNow(flat, rows as readonly LaunchRow[]))} شامل الضريبة، ${flat.batches || flat.hours ? "و" : "والمدة "}${flatDays(flat, "ar")} من وصول الدفع وإجاباته كاملة${flat.hours ? "، في أي يوم من الأسبوع" : ""}. لا يوجد خيار مستعجل.` : "",
     flat && together.length === 1 && quickOrder(flat.id) ? "نطاق ثابت: وافق على النطاق والسعر حين أرسل الطلب، ووصله التأكيد إن ترك بريداً. الخطوة التالية: أرسل له بيانات التحويل خلال يوم عمل واحد، واكتب «وصل» حين يصل المبلغ. والباقي علينا: أسئلته والمسودة والتعديل والتسليم." : "",
     ...together.slice(1).map(item => `ومعها: ${item.name.ar} (${item.id})، ${riyals(totalNow(item, rows as readonly LaunchRow[]))} شامل الضريبة، ${flatDays(item, "ar")}`),
     together.length > 1 ? `المجموع: ${riyals(sumNow(together, rows as readonly LaunchRow[]))} شامل الضريبة، بلا خصم` : "",
@@ -130,9 +134,9 @@ export async function submitStoreLead(raw: StoreLeadInput, address: string, env:
   // a page left open past the offer's end, or after it was closed: said plainly, and nothing is promised by mail
   if (isFreeSample(input.product) && !freeSampleOpen(now, env as { STORE_FREE_SAMPLE?: string })) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_STORE_SAMPLE_CLOSED" });
   const together = orderedTogether(input.product, input.also), also = together.slice(1).map(item => item.id), rows = await priceRowsFor(input.product, ...also);
-  await sendToOwner(to => buildLeadEmail({ name: input.name, phone, email, product: input.product, message: input.message, language: input.language, page: input.page, speed: input.speed, post, ref, also }, to, now, rows), env, "lead");
+  await sendToOwner(to => buildLeadEmail({ name: input.name, phone, email, product: input.product, message: input.message, language: input.language, page: input.page, speed: input.speed, post, ref, also, plan: input.plan }, to, now, rows), env, "lead");
   // only after the request has reached the store: the visitor is never told «we received it» for one that did not arrive
-  const mailed = await sendLeadConfirmation({ ref, product: input.product, also, speed: input.speed, language: input.language, email }, key, mailerFromEnv(), rows, env);
+  const mailed = await sendLeadConfirmation({ ref, product: input.product, also, plan: input.plan, speed: input.speed, language: input.language, email }, key, mailerFromEnv(), rows, env);
   return { received: true, ref, mailed };
 }
 
