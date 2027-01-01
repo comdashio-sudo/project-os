@@ -23,7 +23,7 @@ export const DEFAULT_OG_IMAGE = "/store/og/store.png";
 export const OG_IMAGE_SIZE = { width: 1200, height: 630 } as const;
 
 /** The store's own pages. "/" and "/products" are the same page (the store's list); search engines are told "/" is the one to keep. */
-export const STORE_PAGE_SEO: Readonly<Record<"/" | "/policies" | "/assistant", SeoEntry>> = {
+export const STORE_PAGE_SEO: Readonly<Record<"/" | "/policies" | "/assistant" | "/free/vat-invoice-check", SeoEntry>> = {
   "/": {
     title: {
       ar: "متجر DASHIO | موقع وإعلان ومنيو لمحلك، ووكيل ذكاء لردودك",
@@ -58,6 +58,19 @@ export const STORE_PAGE_SEO: Readonly<Record<"/" | "/policies" | "/assistant", S
       ar: "أجب عن سؤالين أو ثلاثة، فيريك المساعد الآلي الخدمة المناسبة وسعرها شامل الضريبة ومدتها ونموذجها، ثم تطلبها إن أردت. ولا تدفع شيئاً قبل الاتفاق كتابةً.",
       en: "Answer two or three questions and the automatic assistant shows the service that fits, its price with VAT and a sample. Nothing to pay before a written agreement.",
       ur: "دو تین سوالوں کے جواب دیں، خودکار معاون مناسب سروس، ٹیکس سمیت قیمت، مدت اور نمونہ دکھاتا ہے۔ تحریری اتفاق سے پہلے کوئی ادائیگی نہیں۔",
+    },
+  },
+  // critic's note 22 of 2026-12-29 (owner 2027-01-01 «اغلق كل ملاحظات الناقد»): a search engine read this page as empty
+  "/free/vat-invoice-check": {
+    title: {
+      ar: "قالب Excel مجاني لفحص الفاتورة الضريبية 15% | DASHIO",
+      en: "Free Excel template to check a VAT invoice (15%) | DASHIO",
+      ur: "ٹیکس انوائس (15%) جانچنے کا مفت Excel سانچہ | DASHIO",
+    },
+    description: {
+      ar: "نزّل قالب Excel بلا تسجيل: تكتب فيه فواتيرك فيفحص كل سطر، الضريبة 15%، والإجمالي، وصيغة الرقم الضريبي للبائع، ويلخص ما يحتاج مراجعة.",
+      en: "Download an Excel template with no sign-up: type your invoices and it checks each row, the 15% VAT, the total and the seller's VAT number format.",
+      ur: "بغیر رجسٹریشن Excel سانچہ ڈاؤن لوڈ کریں: انوائسز لکھیں، یہ ہر سطر، 15% ٹیکس، کل رقم اور فروخت کنندہ کے ٹیکس نمبر کی شکل جانچتا ہے۔",
     },
   },
 };
@@ -253,6 +266,6 @@ export function offerSeo(input: { id: string; name: Words; outcome: Words; state
 /** The address of a store page in one language: Arabic is the plain address, English and Urdu add ?lang= (client/src/contexts/LanguageContext.tsx). */
 /** The day each page's words or pictures last really changed, for the sitemap's lastmod (coordinator, 2026-12-31). Write the day with the change itself; a page that is not here
  *  says no date, which is better than the day of a build that changed nothing on it. */
-export const PAGE_CHANGED: Readonly<Record<string, string>> = Object.fromEntries(["/", "/services", "/services/cv", "/services/month-content", "/services/video-ad", "/services/shop-website", "/services/month-plan", "/services/invitations", "/services/motion-video", "/services/made-for-you", "/services/menu", "/services/company-profile",
-  "/services/product-pictures", "/services/ai-agent", "/services/presentations", "/services/ai-reading", "/free/vat-invoice-check", "/free/cv"].map(path => [path, ["/services/cv", "/services/invitations"].includes(path) ? "2027-01-01" : "2026-12-31"]));
+export const PAGE_CHANGED: Readonly<Record<string, string>> = Object.fromEntries(["/", "/services", "/services/cv", "/services/month-content", "/services/video-ad", "/services/shop-website", "/services/month-plan", "/services/marketing-employee", "/services/invitations", "/services/motion-video", "/services/made-for-you", "/services/menu", "/services/company-profile",
+  "/services/product-pictures", "/services/ai-agent", "/services/presentations", "/services/ai-reading", "/free/vat-invoice-check", "/free/cv"].map(path => [path, ["/", "/services", "/services/cv", "/services/marketing-employee", "/services/invitations", "/free/vat-invoice-check", "/free/cv"].includes(path) ? "2027-01-01" : "2026-12-31"]));
 export const pageUrl = (path: string, language: SeoLanguage) => `${SITE_ORIGIN}${path}${language === "ar" ? "" : `?lang=${language}`}`;

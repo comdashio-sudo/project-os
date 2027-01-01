@@ -63,8 +63,8 @@ describe("the AI group's list (critic's lowest page score, 26 Dec 2026)", () => 
     state.group = "ai";
     const { container } = render(<Services />);
     const parts = Array.from(container.querySelectorAll("[data-stage]"));
-    expect(parts.map(part => [part.getAttribute("data-stage"), part.querySelectorAll("[data-service-item]").length])).toEqual([["open", 3], ["quote", 3], ["soon", 15]]);
-    expect(container.querySelector(".sv-hero-count")?.textContent).toContain("3 متاحة، 3 بعرض سعر، 15 قيد التطوير");
+    expect(parts.map(part => [part.getAttribute("data-stage"), part.querySelectorAll("[data-service-item]").length])).toEqual([["open", 3], ["quote", 3], ["soon", 16]]);
+    expect(container.querySelector(".sv-hero-count")?.textContent).toContain("3 متاحة، 3 بعرض سعر، 16 قيد التطوير");
     for (const link of Array.from(container.querySelectorAll(".sv-by a"))) expect(link.textContent).toMatch(link.getAttribute("data-service") === "POWER_BI_ONE_PAGE" ? /في الفحص الأخير$/ : /شامل الضريبة.*قبلها/);
   });
   it("the automation group shows the monthly match as a made-up example of one workflow, at its price, and one press orders it (coordinator, 2026-12-26)", () => {

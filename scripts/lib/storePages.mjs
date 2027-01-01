@@ -91,7 +91,7 @@ export function storePageHtml(indexHtml, { scripts, styles }, fonts = STORE_FONT
   const firstPicture = drawn ? (drawn.match(/<img\b[^>]*>/gi) ?? []).find(tag => /fetchpriority="high"/i.test(tag))?.match(/\ssrc="([^"]+)"/)?.[1] : null;
   const hints = [
     ...(firstPicture ? [`<link rel="preload" as="image" href="${firstPicture}" fetchpriority="high" />`] : []),
-    ...fonts.map(href => `<link rel="preload" href="${href}" as="font" type="font/woff2" crossorigin />`),
+    ...fonts.map(href => `<link rel="preload" href="${href}" as="font" type="font/woff2" crossorigin fetchpriority="high" />`),
     // with a drawn page the scripts are not needed for the first paint, so they wait behind its styles and font (measured live 2026-12-23: asked for at
     // full priority they slowed the first paint on a slow phone line from 1.0 s to 1.7 s)
     ...scripts.map(file => `<link rel="modulepreload" crossorigin href="/${file}"${drawn ? ' fetchpriority="low"' : ""} />`),
@@ -131,6 +131,8 @@ export const DRAWN_PAGES = [
   { path: "/policies", page: "src/pages/StorePolicies.tsx", file: "store-pages/_policies.html" },
   // the automatic sales assistant (owner, 2026-12-26): its first question and answers are links, so it works before the app has started
   { path: "/assistant", page: "src/pages/StoreAssistant.tsx", file: "store-pages/_assistant.html" },
+  // the free VAT invoice-check template (critic's note 21): drawn, so a search engine and a link preview read its words, not an empty page
+  { path: "/free/vat-invoice-check", page: "src/pages/FreeVatTemplate.tsx", file: "store-pages/_free-vat-invoice-check.html" },
   // the done-for-you services (owner, 2026-12-24): the seven groups, then a page for each (shared/storeServices.ts SERVICE_GROUPS; a test keeps them equal)
   { path: "/services", page: "src/pages/Services.tsx", file: "store-pages/_services.html" },
   ...["automation", "data", "dashboards", "ai", "planning", "cost", "real-estate"].map(group => ({ path: `/services/${group}`, page: "src/pages/Services.tsx", file: `store-pages/_services-${group}.html` })),
@@ -155,6 +157,7 @@ export const DRAWN_PAGES = [
     { of: "MONTHLY_CONTENT", path: "/services/month-content", page: "src/pages/ServiceMonth.tsx", file: "store-pages/_services-month-content.html" },
     { of: "SHOP_SITE", path: "/services/shop-website", page: "src/pages/ServiceSite.tsx", file: "store-pages/_services-shop-website.html" },
     { of: "MONTH_PLAN", path: "/services/month-plan", page: "src/pages/ServicePlan.tsx", file: "store-pages/_services-month-plan.html" },
+    { of: "MARKETING_STAFF", path: "/services/marketing-employee", page: "src/pages/ServiceStaff.tsx", file: "store-pages/_services-marketing-employee.html" },
     { of: "INVITATIONS", path: "/services/invitations", page: "src/pages/ServiceInvite.tsx", file: "store-pages/_services-invitations.html" },
     { of: "MOTION_VIDEO", path: "/services/motion-video", page: "src/pages/ServiceMotion.tsx", file: "store-pages/_services-motion-video.html" },
     { of: "MADE_FOR_YOU", path: "/services/made-for-you", page: "src/pages/ServiceMadeForYou.tsx", file: "store-pages/_services-made-for-you.html" },
@@ -272,6 +275,18 @@ export function sitemapXml(paths, languages, pageUrl, alone = [], changed = {}) 
 /** The free CV page (client/public/free/cv, owner 2026-12-27) is a small page of its own, not the app. It is written with the paid CV service closed; the build names that
  *  service on it only while its sale is open (shared/flatOpen.ts). */
 export const FREE_CV = { path: "/free/cv", file: "free/cv/index.html", short: "/cv" };
+/** Short addresses that a post or a video can say aloud (critic's note 22, owner 2027-01-01 «اغلق كل ملاحظات الناقد»): each sends the visitor to the service
+ *  page our posts name most. 307 and no caching, so a page can move later. None may shadow an app route (server/testing/storePages.test.ts checks). */
+export const SHORT_PAGES = [
+  { from: "/ad", to: "/services/video-ad" },
+  { from: "/custom", to: "/services/made-for-you" },
+  { from: "/site", to: "/services/shop-website" },
+  { from: "/menu", to: "/services/menu" },
+  { from: "/deck", to: "/services/presentations" },
+  { from: "/invite", to: "/services/invitations" },
+  { from: "/pics", to: "/services/product-pictures" },
+  { from: "/mycv", to: "/services/cv" },
+];
 export function freeCvHtml(html, serviceOpen) {
   if (!/<html [^>]*data-cv-service="closed"/.test(html)) throw new Error("storePages: free/cv/index.html must be written with data-cv-service=\"closed\"; the build opens it");
   return serviceOpen ? html.replace('data-cv-service="closed"', 'data-cv-service="open"') : html;

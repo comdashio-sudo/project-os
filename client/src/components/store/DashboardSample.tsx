@@ -37,7 +37,7 @@ export function DashboardSample() {
   const now = line[month], says = dashboardSays(month, branch);
   const top = Math.max(...line.map(item => Math.max(item.sales, item.target)));
   const costAt = (index: number) => { const value = line[index].cost / line[index].sales; return { x: ((index + 0.5) / MONTHS) * 660, y: 120 - ((value - COST.from) / (COST.to - COST.from)) * 120, value }; };
-  const tiles = [{ label: t.sales, value: riyals(now.sales), unit: t.riyal }, { label: t.ofTarget, value: share(now.sales / now.target), bad: now.sales / now.target < DASHBOARD_LIMITS.target }, { label: t.cost, value: share(now.cost / now.sales, 1), bad: now.cost / now.sales > DASHBOARD_LIMITS.cost }, { label: t.ticket, value: formatNumber(now.sales / now.orders / 100, 2), unit: t.riyal }];
+  const tiles = [{ label: `${t.sales} (${branch === null ? t.all : t.branches[branch]})`, value: riyals(now.sales), unit: t.riyal }, { label: t.ofTarget, value: share(now.sales / now.target), bad: now.sales / now.target < DASHBOARD_LIMITS.target }, { label: t.cost, value: share(now.cost / now.sales, 1), bad: now.cost / now.sales > DASHBOARD_LIMITS.cost }, { label: t.ticket, value: formatNumber(now.sales / now.orders / 100, 2), unit: t.riyal }];
   return (
     <figure className="sv-sample dx db" data-sample="dashboard">
       <div className="dx-tabs">{t.view.map((label, index) => <button key={label} type="button" aria-pressed={board === (index === 1)} onClick={() => setBoard(index === 1)}>{label}</button>)}</div>

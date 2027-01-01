@@ -2,8 +2,12 @@
    start-up stylesheet (scripts/perf-budget.json). DASHIO colours only (owner's choice 2026-12-22: navy + teal, in place of the indigo): a navy night ground, the logo's navy for raised planes, the aqua as the one signal
    that the AI is working. Contrast on --sl-night: white 17.5:1, --sl-soft 13.8:1, --sl-mute 9.7:1, aqua 9.4:1; ink on aqua 10.1:1; --sl-alert 8.1:1; --sl-mute on --sl-plane 7.1:1. Owner's review 2026-12-22: headline smaller, secondary text brighter, more air on phones, the mismatch mark clear but soft. TASLEEM's own navy (#0F172A) and sky
    (#38BDF8) never appear here: DASHIO's navy is bluer and its accent is its own teal. Display face: Alexandria (OFL, client/public/fonts/ALEXANDRIA-OFL.txt), self-hosted like the app's other fonts. */
-@font-face { font-family: 'Alexandria'; font-style: normal; font-weight: 600 900; font-display: swap; src: url('/fonts/alexandria-arabic-variable.woff2') format('woff2'); unicode-range: U+0600-06FF, U+200C-200F, U+2010-2011, U+25CC; }
-@font-face { font-family: 'Alexandria'; font-style: normal; font-weight: 600 900; font-display: swap; src: url('/fonts/alexandria-latin-variable.woff2') format('woff2'); unicode-range: U+0020-007E, U+00A0-00FF, U+2010-2027, U+2030-203A, U+2044, U+20AC, U+2122, U+2190-2194, U+2212, U+2215, U+FEFF, U+FFFD; }
+/* Alexandria is optional, not swap (critic's note and the live speed check, 2027-01-01): measured live, a phone on a slow line drew the store's title at
+   0.75 to 0.95 s in its fallback face, then drew it again in Alexandria at 3.7 to 4.1 s when the file arrived, and that second drawing was the page's largest
+   paint. Preloaded (scripts/lib/storePages.mjs), the file is in time on a good line and on every later visit; on a slow first visit the title stays in its
+   fallback face and is not drawn twice. */
+@font-face { font-family: 'Alexandria'; font-style: normal; font-weight: 600 900; font-display: optional; src: url('/fonts/alexandria-arabic-variable.woff2') format('woff2'); unicode-range: U+0600-06FF, U+200C-200F, U+2010-2011, U+25CC; }
+@font-face { font-family: 'Alexandria'; font-style: normal; font-weight: 600 900; font-display: optional; src: url('/fonts/alexandria-latin-variable.woff2') format('woff2'); unicode-range: U+0020-007E, U+00A0-00FF, U+2010-2027, U+2030-203A, U+2044, U+20AC, U+2122, U+2190-2194, U+2212, U+2215, U+FEFF, U+FFFD; }
 /* The fallbacks of the interface faces (index.css: --font-latin, --font-arabic, --font-urdu), shown until those files arrive, sized like them so the swap moves nothing (2026-12-24). Latin: the system's Arial (Liberation Sans on
    Linux), scaled to Inter's width measured over the store's English text with HarfBuzz (400: Inter is 6.95% wider, 700: 2.07%) and given Inter's
    ascent and descent. Arabic: the phone's own Arabic face with Plex's ascent and descent, so a line keeps its height; its width differs by phone

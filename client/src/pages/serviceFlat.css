@@ -91,7 +91,7 @@
 @media (min-width:1000px){.fl-peek{display:none}}
 /* the month's still designs, two beside each other on a phone (ServiceMonth.tsx) */
 .fl-stills{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-@media (min-width:760px){.fl-stills{grid-template-columns:repeat(4,minmax(0,1fr))}.fl-uses[data-goes]{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (min-width:760px){.fl-stills{grid-template-columns:repeat(4,minmax(0,1fr))}.fl-stills.fl-week{grid-template-columns:repeat(3,minmax(0,1fr))}.fl-uses[data-goes]{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .fl-film .fl-tabs{margin-bottom:16px}
 .fl-still figure{margin:0}.fl-still img{display:block;width:100%;max-width:320px;height:auto;margin-inline:auto;border-radius:14px;border:1px solid var(--sl-line)}
 .fl-lines>li>p{margin:0;color:var(--sl-soft);line-height:1.8;font-size:15.5px}

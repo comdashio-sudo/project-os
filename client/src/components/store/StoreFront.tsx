@@ -441,6 +441,7 @@ const NOW_SERVICES: readonly { id: string; picture: (language: Language) => stri
   { id: "AI_ADS", picture: () => "/store/samples/thumbs/video-ad.webp", size: [480, 200] },
   { id: "SHOP_SITE", picture: () => "/store/samples/thumbs/shop-website.webp", size: [480, 200] },
   { id: "MONTH_PLAN", picture: () => "/store/samples/thumbs/month-plan.webp", size: [480, 200] },
+  { id: "MARKETING_STAFF", picture: () => "/store/samples/thumbs/marketing-employee.webp", size: [480, 200] },
   { id: "MOTION_VIDEO", picture: () => "/store/samples/thumbs/motion-video.webp", size: [480, 200] },
   { id: "MADE_FOR_YOU", picture: () => "/store/samples/thumbs/made-for-you.webp", size: [480, 200] },
   { id: "INVITATIONS", picture: () => "/store/samples/thumbs/invitations.webp", size: [480, 200] },
