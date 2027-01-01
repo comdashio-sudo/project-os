@@ -1,0 +1,114 @@
+[
+ {
+  "tag": "cashier 360",
+  "screens": 15,
+  "taps": 39,
+  "fields": 23,
+  "secondCopyFields": 1,
+  "typedLetters": 168,
+  "firstLoadMs": 214,
+  "paymentToFilesMs": 2364,
+  "files": {
+   "pdf-ar": {
+    "name": "سيرة-فهد-ناصر-التجريبي.pdf",
+    "ms": 821
+   },
+   "pdf-en": {
+    "name": "CV-Fahad-Nasser-Altajribi.pdf",
+    "ms": 192
+   },
+   "word-ar": {
+    "name": "سيرة-فهد-ناصر-التجريبي-لمواقع-التوظيف.docx",
+    "ms": 45
+   },
+   "word-en": {
+    "name": "CV-Fahad-Nasser-Altajribi-job-sites.docx",
+    "ms": 48
+   }
+  }
+ },
+ {
+  "tag": "graduate 390",
+  "screens": 13,
+  "taps": 35,
+  "fields": 20,
+  "secondCopyFields": 2,
+  "typedLetters": 233,
+  "firstLoadMs": 152,
+  "paymentToFilesMs": 2358,
+  "files": {
+   "pdf-ar": {
+    "name": "سيرة-ليان-سعد-النموذجي.pdf",
+    "ms": 591
+   },
+   "pdf-en": {
+    "name": "CV-Layan-Saad-Alnamothaji.pdf",
+    "ms": 155
+   },
+   "word-ar": {
+    "name": "سيرة-ليان-سعد-النموذجي-لمواقع-التوظيف.docx",
+    "ms": 41
+   },
+   "word-en": {
+    "name": "CV-Layan-Saad-Alnamothaji-job-sites.docx",
+    "ms": 48
+   }
+  }
+ },
+ {
+  "tag": "engineer 390",
+  "screens": 16,
+  "taps": 42,
+  "fields": 32,
+  "secondCopyFields": 7,
+  "typedLetters": 431,
+  "firstLoadMs": 147,
+  "paymentToFilesMs": 2855,
+  "files": {
+   "pdf-ar": {
+    "name": "سيرة-عمر-خالد-المثالي.pdf",
+    "ms": 677
+   },
+   "pdf-en": {
+    "name": "CV-Omar-Khalid-Sample.pdf",
+    "ms": 183
+   },
+   "word-ar": {
+    "name": "سيرة-عمر-خالد-المثالي-لمواقع-التوظيف.docx",
+    "ms": 46
+   },
+   "word-en": {
+    "name": "CV-Omar-Khalid-Sample-job-sites.docx",
+    "ms": 49
+   }
+  }
+ },
+ {
+  "tag": "wide 1440",
+  "screens": 15,
+  "taps": 39,
+  "fields": 23,
+  "secondCopyFields": 1,
+  "typedLetters": 168,
+  "firstLoadMs": 178,
+  "paymentToFilesMs": 2354,
+  "files": {
+   "pdf-ar": {
+    "name": "سيرة-فهد-ناصر-التجريبي.pdf",
+    "ms": 704
+   },
+   "pdf-en": {
+    "name": "CV-Fahad-Nasser-Altajribi.pdf",
+    "ms": 161
+   },
+   "word-ar": {
+    "name": "سيرة-فهد-ناصر-التجريبي-لمواقع-التوظيف.docx",
+    "ms": 36
+   },
+   "word-en": {
+    "name": "CV-Fahad-Nasser-Altajribi-job-sites.docx",
+    "ms": 49
+   }
+  }
+ }
+]

@@ -1,0 +1,51 @@
+ok   cashier 360: a reload in the middle comes back to the same question with every word kept
+ok   cashier 360: the walk reaches the price
+ok   cashier 360: the price is 29 with the VAT, and no file is offered
+ok   cashier 360: a tap opens the CV large, marked as a preview
+ok   cashier 360: a wrong code says so and keeps the page
+ok   cashier 360: the card form asks for exactly 29.00
+ok   cashier 360: a payment that fails says so, opens nothing and loses nothing
+ok   cashier 360: the four files download right after the payment
+ok   cashier 360: from the payment to the open files in under eight seconds
+ok   cashier 360: a new device with the same account is told that the CV is already bought
+ok   cashier 360: the paid files open again on another device without paying
+ok   cashier 360: a change after paying downloads again with no second payment
+ok   cashier 360: every screen fits a thumb (width, 44 px buttons, at most 7 fields, no small text)
+ok   cashier 360: no error in the page
+ok   graduate 390: a reload in the middle comes back to the same question with every word kept
+ok   graduate 390: the walk reaches the price
+ok   graduate 390: the price is 29 with the VAT, and no file is offered
+ok   graduate 390: a tap opens the CV large, marked as a preview
+ok   graduate 390: a wrong code says so and keeps the page
+ok   graduate 390: the card form asks for exactly 29.00
+ok   graduate 390: a payment that fails says so, opens nothing and loses nothing
+ok   graduate 390: the four files download right after the payment
+ok   graduate 390: from the payment to the open files in under eight seconds
+ok   graduate 390: every screen fits a thumb (width, 44 px buttons, at most 7 fields, no small text)
+ok   graduate 390: no error in the page
+ok   engineer 390: a reload in the middle comes back to the same question with every word kept
+ok   engineer 390: the walk reaches the price
+ok   engineer 390: the price is 29 with the VAT, and no file is offered
+ok   engineer 390: a tap opens the CV large, marked as a preview
+ok   engineer 390: a wrong code says so and keeps the page
+ok   engineer 390: the card form asks for exactly 29.00
+ok   engineer 390: a payment that fails says so, opens nothing and loses nothing
+ok   engineer 390: the four files download right after the payment
+ok   engineer 390: from the payment to the open files in under eight seconds
+ok   engineer 390: every screen fits a thumb (width, 44 px buttons, at most 7 fields, no small text)
+ok   engineer 390: no error in the page
+ok   wide 1440: a reload in the middle comes back to the same question with every word kept
+ok   wide 1440: the walk reaches the price
+ok   wide 1440: the price is 29 with the VAT, and no file is offered
+ok   wide 1440: a tap opens the CV large, marked as a preview
+ok   wide 1440: a wrong code says so and keeps the page
+ok   wide 1440: the card form asks for exactly 29.00
+ok   wide 1440: a payment that fails says so, opens nothing and loses nothing
+ok   wide 1440: the four files download right after the payment
+ok   wide 1440: from the payment to the open files in under eight seconds
+ok   wide 1440: every screen fits a thumb (width, 44 px buttons, at most 7 fields, no small text)
+ok   wide 1440: no error in the page
+ok   held: the page says that card payment opens soon, and offers no payment
+ok   held: the free CV page is still there, free
+[{"tag":"cashier 360","screens":15,"taps":39,"fields":23,"secondCopyFields":1,"typedLetters":168,"firstLoadMs":214,"paymentToFilesMs":2364,"files":{"pdf-ar":{"name":"سيرة-فهد-ناصر-التجريبي.pdf","ms":821},"pdf-en":{"name":"CV-Fahad-Nasser-Altajribi.pdf","ms":192},"word-ar":{"name":"سيرة-فهد-ناصر-التجريبي-لمواقع-التوظيف.docx","ms":45},"word-en":{"name":"CV-Fahad-Nasser-Altajribi-job-sites.docx","ms":48}}},{"tag":"graduate 390","screens":13,"taps":35,"fields":20,"secondCopyFields":2,"typedLetters":233,"firstLoadMs":152,"paymentToFilesMs":2358,"files":{"pdf-ar":{"name":"سيرة-ليان-سعد-النموذجي.pdf","ms":591},"pdf-en":{"name":"CV-Layan-Saad-Alnamothaji.pdf","ms":155},"word-ar":{"name":"سيرة-ليان-سعد-النموذجي-لمواقع-التوظيف.docx","ms":41},"word-en":{"name":"CV-Layan-Saad-Alnamothaji-job-sites.docx","ms":48}}},{"tag":"engineer 390","screens":16,"taps":42,"fields":32,"secondCopyFields":7,"typedLetters":431,"firstLoadMs":147,"paymentToFilesMs":2855,"files":{"pdf-ar":{"name":"سيرة-عمر-خالد-المثالي.pdf","ms":677},"pdf-en":{"name":"CV-Omar-Khalid-Sample.pdf","ms":183},"word-ar":{"name":"سيرة-عمر-خالد-المثالي-لمواقع-التوظيف.docx","ms":46},"word-en":{"name":"CV-Omar-Khalid-Sample-job-sites.docx","ms":49}}},{"tag":"wide 1440","screens":15,"taps":39,"fields":23,"secondCopyFields":1,"typedLetters":168,"firstLoadMs":178,"paymentToFilesMs":2354,"files":{"pdf-ar":{"name":"سيرة-فهد-ناصر-التجريبي.pdf","ms":704},"pdf-en":{"name":"CV-Fahad-Nasser-Altajribi.pdf","ms":161},"word-ar":{"name":"سيرة-فهد-ناصر-التجريبي-لمواقع-التوظيف.docx","ms":36},"word-en":{"name":"CV-Fahad-Nasser-Altajribi-job-sites.docx","ms":49}}}]
+49 of 49 checks passed
