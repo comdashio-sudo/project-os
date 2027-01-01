@@ -140,12 +140,12 @@ const LEAD_ART: Record<string, string> = {
 const LEAD_PICTURES: Record<string, string> = { cv: "/store/samples/cv/card.webp", "ad-videos": "/store/samples/ads/card.webp", "shop-website": "/store/samples/site/card.webp", "month-plan": "/store/samples/plan/card.webp", "marketing-employee": "/store/samples/staff/card.webp", invitations: "/store/samples/invite/card.webp", "motion-video": "/store/samples/motion/card.webp", "made-for-you": "/store/samples/decks/card.webp", menu: "/store/samples/made/menu-card.webp", "ai-agent": "/store/samples/agent/card.webp", "ai-reading": "/store/samples/reading/card.webp", "deck-from-files": "/store/samples/decks/cafe-card.webp", "month-content": "/store/samples/month/card.webp", documents: "/store/services/documents-before-after.webp" };
 /** The services the store leads with: what comes out of each, and its lowest price with and before VAT. `soon`: those in development, lower on the page, with
  *  their state and no price. */
-export function LeadServices({ soon = false }: { soon?: boolean }) {
+export function LeadServices({ soon = false, without = [] }: { soon?: boolean; /** Services that stand in a section of their own on the same page (AgentCards.tsx). */ without?: readonly string[] }) {
   const { language } = useLanguage();
   const t = serviceWords(language);
   const rows = useServiceRows();
   return (
-    <ol className="sv-lead" data-soon={soon ? "" : undefined} aria-label={soon ? t.soonTitle : t.leadTitle}>{(soon ? LEAD_SOON : LEAD_SERVICES).map(lead => {
+    <ol className="sv-lead" data-soon={soon ? "" : undefined} aria-label={soon ? t.soonTitle : t.leadTitle}>{(soon ? LEAD_SOON : LEAD_SERVICES).filter(lead => !(lead.ai && without.includes(lead.ai))).map(lead => {
       const from = lead.from?.map(id => serviceById(id)!), flats = flatsNow(lead.ai, rows);
       return <li key={lead.id}><Link href={lead.path} data-lead={lead.id} data-service-group={lead.group}>
         {LEAD_PICTURES[lead.id] ? <img src={LEAD_PICTURES[lead.id]} alt={lead.id === "documents" ? t.leadPicture : ""} width={960} height={400} loading="lazy" decoding="async" /> : null}

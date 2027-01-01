@@ -4,6 +4,7 @@ import { FIRST_PAINT_ID, useDropFirstPaint } from "@/components/store/firstPaint
 import { StoreTitle } from "@/components/store/LiveStage";
 import { usePageSeo } from "@/components/store/pageSeo";
 import { PoliciesLink } from "@/components/store/PoliciesLink";
+import { AgentCards, agentsNow } from "@/components/store/AgentCards";
 import { DeliverySample } from "@/components/store/DeliverySample";
 import { MonthMatch } from "@/components/store/MonthMatch";
 import { ServiceOrderForm } from "@/components/store/ServiceOrderForm";
@@ -244,9 +245,10 @@ export default function Services() {
           {crumbs}
           <StoreTitle className="sl-h1">{words.title}</StoreTitle>
           <p className="sl-lead">{words.line}</p>
+          <AgentCards />
           <AssistantLink />
           <ServiceFacts />
-          <LeadServices />
+          <LeadServices without={agentsNow().map(agent => agent.of)} />
           <h2 className="sv-all">{words.everything}</h2>
           <ServiceGroups />
           <h2 className="sv-all">{words.soonTitle}</h2>
