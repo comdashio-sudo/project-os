@@ -10,6 +10,7 @@ import { storeMoney } from "@/components/store/money";
 import { serviceWords } from "@/components/store/serviceWords";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { aiServiceById, aiServicePath, flatsNow, offerById, SAMPLE_PATHS, serviceGroupPath, SERVICES_PATH, type ServiceSpeed } from "@shared/storeServices";
+import { PLAN_SKU, type PostsPlan } from "@shared/postsPlan";
 import React, { useEffect, useState } from "react";
 import { Link, Redirect } from "wouter";
 import { AiItem, FlatLimits, Frame, HowAndTerms, useAnchor, usePageWords } from "./Services";
@@ -20,7 +21,7 @@ import "./serviceFlat.css";
 // screen, the sample, what is received and needed with each choice's own order button, what we do not do, how it goes, and an order form that holds this service only.
 export type FlatPageWords = { /** The first button, where it names the service. */ order?: string; title: string; name: string; lead: string; /** What this gives over the free tool of the same name in the store. */ versus?: string; /** What comes free with an order, sent with the finished work. */ gift?: string; /** What we do when it goes wrong (owner, 2027-01-02: «موافق وبشدة ويجب توضيح ذلك»): large, by the price, with its limits under it. */ promise?: readonly [string, string?]; see: string; price: string; /** What this service does and does not do, under its price with the terms (FlatLimits). */ honest: readonly string[]; /** Where one choice leads and the other is offered small under it: the words before and after the second one's total. */ more?: readonly [string, string]; back: string; foot: string };
 
-type FlatPageProps = { /** How it works in three short steps, right under the title (owner, 2027-01-02: «وطريقة العمل يجب تكون سهلة»). */ way?: readonly [string, string, string]; /** The first choice alone (or the first `top` of them) leads the title; this line under it names the others and their totals. */ others?: React.ReactNode; /** The way to a larger or smaller service: under the buttons, so the price and the order button stay on a phone's first screen. */ aside?: React.ReactNode; top?: number; /** The form opens with the first choice already in it, though the title shows them all. */ first?: true; of: string; words: FlatPageWords; /** Beside the title on a wide screen; a phone goes straight to the price and does not load it. */ picture?: { src: string; width: number; height: number }; /** A conversation in place of pictures: the short one a phone shows before the price, and the whole one beside the title on a wide screen. */ talk?: readonly [React.ReactNode, React.ReactNode]; /** The samples a phone shows before the price, small, and the order button right after it; the lead comes below. */ peek?: readonly { src: string; width: number; height: number; film?: boolean }[]; children: React.ReactNode };
+type FlatPageProps = { /** How it works in three short steps, right under the title (owner, 2027-01-02: «وطريقة العمل يجب تكون سهلة»). */ way?: readonly [string, string, string]; /** The first choice alone (or the first `top` of them) leads the title; this line under it names the others and their totals. */ others?: React.ReactNode; /** The way to a larger or smaller service: under the buttons, so the price and the order button stay on a phone's first screen. */ aside?: React.ReactNode; top?: number; /** The form opens with the first choice already in it, though the title shows them all. */ first?: true; of: string; words: FlatPageWords; /** Beside the title on a wide screen; a phone goes straight to the price and does not load it. */ picture?: { src: string; width: number; height: number }; /** A conversation in place of pictures: the short one a phone shows before the price, and the whole one beside the title on a wide screen. */ talk?: readonly [React.ReactNode, React.ReactNode]; /** The samples a phone shows before the price, small, and the order button right after it; the lead comes below. */ peek?: readonly { src: string; width: number; height: number; film?: boolean }[]; /** A part under the title where the buyer builds his own order; its button opens the form with that order in it. */ build?: (order: (plan: PostsPlan) => void) => React.ReactNode; children: React.ReactNode };
 
 /** Until the service is opened (shared/flatOpen.ts) its address leads to its line in the list, which says what it waits for. */
 export function FlatPage(props: FlatPageProps) {
@@ -30,7 +31,7 @@ export function FlatPage(props: FlatPageProps) {
 
 const Promised = ({ words }: { words: readonly [string, string?] }) => <p className="fl-promise" data-promise=""><b>{words[0]}</b>{words[1] ? <small>{words[1]}</small> : null}</p>;
 
-function OpenPage({ way, others, aside, top = 1, of, first, words: t, picture, peek, talk, children }: FlatPageProps) {
+function OpenPage({ way, others, aside, top = 1, of, first, words: t, picture, peek, talk, build, children }: FlatPageProps) {
   const { language } = useLanguage();
   const page = usePageWords(), words = serviceWords(language), own = flatWords(of, language);
   const rows = useServiceRows();
@@ -39,6 +40,8 @@ function OpenPage({ way, others, aside, top = 1, of, first, words: t, picture, p
   const path = SAMPLE_PATHS[of], shown = flatsNow(of, rows), flats = shown.filter(flat => !t.more || !flat.several), several = t.more ? shown.find(flat => flat.several) : undefined, same = flats.every(flat => flat.totalHalalas === flats[0].totalHalalas);
   const [chosen, setChosen] = useState<string | null>(flats.length === 1 || t.more || first ? flats[0].id : null);
   const [speed, setSpeed] = useState<ServiceSpeed>("normal");
+  const [plan, setPlan] = useState<PostsPlan | null>(null);
+  const pick = (id: string) => { setChosen(id); setPlan(null); };
   const early = Boolean(peek || talk);
   useDropFirstPaint();
   useAnchor(path);
@@ -72,15 +75,16 @@ function OpenPage({ way, others, aside, top = 1, of, first, words: t, picture, p
         {picture ? <a href="#sample" className="fl-hero-picture" data-tall={picture.height > picture.width ? "" : undefined} tabIndex={-1} aria-hidden="true"><img src={picture.src} alt="" width={picture.width} height={picture.height} loading="lazy" decoding="async" /></a> : null}
         {talk ? <div className="fl-hero-picture fl-hero-talk" aria-hidden="true">{talk[1]}</div> : null}
       </div></section>
+      {build ? build(made => { setChosen(PLAN_SKU); setPlan(made); }) : null}
       <section id="sample" className="sl-sec sf-sample" data-section="sample"><div className="sl-wrap">{children}</div></section>
       <section id="prices" className="sl-sec" style={{ paddingTop: 0 }} data-section="service-list"><div className="sl-wrap">
         <h2 className="sl-h2">{t.price}</h2>
         {t.promise ? <Promised words={t.promise} /> : null}
-        <div className="sv-list"><AiItem service={aiServiceById(of)!} worked={false} limits={false} onOrder={setChosen} /></div>
+        <div className="sv-list"><AiItem service={aiServiceById(of)!} worked={false} limits={false} onOrder={pick} /></div>
         <FlatLimits of={of} honest={t.honest} />
       </div></section>
       <HowAndTerms flat={of} />
-      <div className="sl-wrap"><section id="order" className="sv-order" data-section="order"><ServiceOrderForm service={chosen} onService={setChosen} speed={speed} onSpeed={setSpeed} only={of} /></section></div>
+      <div className="sl-wrap"><section id="order" className="sv-order" data-section="order"><ServiceOrderForm service={chosen} onService={pick} speed={speed} onSpeed={setSpeed} only={of} plan={plan} /></section></div>
       <section className="sl-sec" data-section="other-services"><div className="sl-wrap"><h2 className="sl-h2" style={{ marginBottom: 22 }}>{words.all}</h2><ServiceGroups except={group} /></div></section>
       <footer className="sl-foot"><div className="sl-wrap">{t.foot} <PoliciesLink /></div></footer>
     </Frame>
