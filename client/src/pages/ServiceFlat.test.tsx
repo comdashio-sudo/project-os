@@ -303,6 +303,7 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
     const { container } = render(<ServiceMotion />), plain = (text?: string | null) => (text ?? "").replace(/[\u2066-\u2069]/g, "");
     expect(Array.from(container.querySelectorAll(".sv-top [data-flat] b")).map(price => price.textContent?.replace(/\D/g, ""))).toEqual(["99"]);
     expect(plain(container.querySelector(".sv-top .sv-launch")?.textContent)).toMatch(/لأول 10 .*ثم 199/); expect(container.querySelector("[data-others]")?.textContent).toContain("79");
+    const photos = container.querySelector("[data-aside] a"); expect(photos?.getAttribute("href")).toBe("/services/made-for-you"); expect(photos?.textContent).toMatch(/رسوم نرسمها لك، بلا صور.*من صورك، بالسعر نفسه/);
     for (const [index, film, music] of [[0, "motion/shop", "Start Menu Screen"], [1, "motion/estate", "Cat's-Eye Waltz"]] as const) {
       fireEvent.click(container.querySelectorAll(".dx-tabs button")[index]);
       const video = container.querySelector("video")!; expect(video.getAttribute("src")).toBe(`/store/samples/${film}.mp4`); expect(video.getAttribute("preload")).toBe("none");

@@ -41,7 +41,10 @@ describe("one repeated job, automated, on its own page (owner, 2026-12-25)", () 
     expect(container.querySelector("[data-sample] figcaption")?.textContent).toMatch(/مختلقة.*لم تصل رسالة إلى أحد/);
     expect(container.querySelector(".dx-honest")?.textContent).toContain("ولم نشغّلها بعد داخل Google نفسه");
     // not tried inside Google yet: the opening leads with Excel and says the buyer's own job is tried on a copy first
-    expect(container.querySelector(".sl-lead")?.textContent).toMatch(/^فواتير مورديك في ملف Excel.*نجرّبه على نسخة من ملفك قبل أن تستخدمه/);
+    expect(container.querySelector(".sl-lead")?.textContent).toMatch(/^فواتير مورديك في ملف Excel.*لم نشغّله بعد داخل حساب حقيقي.*نجرّبه على نسخة من ملفك قبل أن تستخدمه/);
+    // and on each of the two paid cards, before its own order button (critic 19, 2027-01-01)
+    const cards = Array.from(container.querySelectorAll("[data-service-item]")); expect(cards).toHaveLength(2);
+    for (const card of cards) expect(card.querySelector("[data-condition]")?.textContent).toContain("لم يعمل بعد داخل حساب Google حقيقي");
   });
 
   it("the suppliers' invoices come first after the opening: made-up files, what it was not tried on, who needs less, and one press orders the whole workflow", () => {

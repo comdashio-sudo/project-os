@@ -12,11 +12,11 @@ export const SERVICE_PAGE_SEO: Readonly<Record<string, SeoEntry>> = {
   ),
   "/services/planning": e(
     { ar: "جدول زمني Primavera P6 ومراجعته قبل التقديم | DASHIO", en: "Primavera P6 schedule, built or checked | DASHIO", ur: "Primavera P6 شیڈول بنوائیں یا جانچیں | DASHIO" },
-    { ar: "جدول أساسي على ترخيص P6 لديك، أو فحص جودة قبل التقديم للاستشاري، أو تحليل تأخير وقيمة مكتسبة، بسعر ومدة مكتوبين.", en: "A baseline schedule on your own P6 licence, a quality check before you submit it, or a delay and earned value analysis, at a written price and time.", ur: "آپ کے P6 لائسنس پر بنیادی شیڈول، جمع کرانے سے پہلے معیار کی جانچ، یا تاخیر اور حاصل شدہ قدر کا تجزیہ، لکھی ہوئی قیمت اور مدت کے ساتھ۔" },
+    { ar: "جدول أساسي على ترخيص P6 لديك، أو فحص جودة قبل التقديم للاستشاري، أو تحليل تأخير وقيمة مكتسبة، بعرض سعر نكتبه لك.", en: "A baseline schedule on your own P6 licence, a quality check before you submit it, or a delay and earned value analysis, on a written quote.", ur: "آپ کے P6 لائسنس پر بنیادی شیڈول، جمع کرانے سے پہلے معیار کی جانچ، یا تاخیر اور حاصل شدہ قدر کا تجزیہ، تحریری قیمت کی پیشکش پر۔" },
   ),
   "/services/dashboards": e(
     { ar: "تصميم لوحة Power BI أو Excel من ملفك | DASHIO", en: "Power BI or Excel dashboard from your file | DASHIO", ur: "آپ کی فائل سے Power BI یا Excel ڈیش بورڈ | DASHIO" },
-    { ar: "لوحة Power BI أو Excel تتحدث من ملفك، أو قالب تقرير أسبوعي وشهري لمشروعك. شاهد مثالاً والسعر والمدة قبل أن تطلب.", en: "A Power BI or Excel dashboard that refreshes from your file, or a weekly and monthly project report template. See a sample, the price and the time.", ur: "Power BI یا Excel ڈیش بورڈ جو آپ کی فائل سے تازہ ہوتا ہے، یا ہفتہ وار اور ماہانہ رپورٹ کا سانچہ۔ آرڈر سے پہلے مثال، قیمت اور مدت دیکھیں۔" },
+    { ar: "لوحة Excel تتحدث من ملفك أو قالب تقرير لمشروعك، بسعر ومدة مكتوبين، ولوحة Power BI بعرض سعر. شاهد مثالاً قبل أن تطلب.", en: "An Excel dashboard that refreshes from your file, or a project report template, at a written price and time. Power BI dashboards on quote. See a sample first.", ur: "Excel ڈیش بورڈ جو آپ کی فائل سے تازہ ہوتا ہے، یا پروجیکٹ رپورٹ کا سانچہ، لکھی قیمت اور مدت پر۔ Power BI ڈیش بورڈ قیمت کی پیشکش پر۔ پہلے مثال دیکھیں۔" },
   ),
   "/services/automation": e(
     { ar: "أتمتة العمل المتكرر: مطابقة وتقارير ونماذج | DASHIO", en: "Automate repeated work: matching, reports, forms | DASHIO", ur: "دہرائے جانے والے کام کی آٹومیشن: ملاپ، رپورٹ، فارم | DASHIO" },

@@ -16,7 +16,7 @@
 // The same day: a month of content for one shop at 319, 799 and 1,179 (owner: «نعم، أضف الباقات»), after its still designs passed quality. Its three rows go live with this list.
 // The same evening, each after quality's hidden checks: the agent that writes a shop's replies with its own prices (AI_REPLIES, 199), the deck from the buyer's own files
 // (PRESENTATIONS, 344) and the website put right for AI and customers (AI_VISIBILITY, 199). Their price rows go live with this list.
-// 2027-01-01: MARKETING_STAFF, three monthly packages at the prices the owner approved on 2026-12-31 and already in our posts; this opens its page, so it is merged only on his yes.
+// 2027-01-01: MARKETING_STAFF, three monthly packages at the prices the owner approved on 2026-12-31 and already in our posts; this opens its page. His orders of 2027-01-01 evening: close every note of the critic (64 is this page), and yes to its three price rows.
 export const FLAT_OPEN: readonly string[] = ["AI_ADS", "COMPANY_PROFILES", "PRODUCT_PICTURES", "AI_SUPPORT", "AI_APPS", "SMALL_TABLE", "SALES_ANSWER", "SMALL_CLAIM", "SHOP_SITE", "MONTH_PLAN", "MARKETING_STAFF", "MOTION_VIDEO", "MADE_FOR_YOU", "INVITATIONS", "MENU_DESIGN", "CV_WRITING", "MONTHLY_CONTENT", "AI_REPLIES", "PRESENTATIONS", "AI_VISIBILITY"];
 /** Priced but held back inside an open service: the ad on a ready design, until one design can be refilled from a single photo and has been timed; the CV in two languages, until its price is written again (2026-12-30). */
 /** Since 2026-12-30 also the brochure and the three posts, until their samples pass quality (the menu passed that evening and has a page of its own, MENU_DESIGN), and the 9 SAR video, until its row and its limit of 20 paid orders are live. */
