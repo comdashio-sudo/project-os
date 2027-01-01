@@ -44,7 +44,9 @@ async function visit(page, url) {
     window.__perf.shifts = [];
     const nameOf = node => { const el = node && node.nodeType === 1 ? node : node?.parentElement; if (!el) return "?"; const cls = typeof el.className === "string" ? el.className.trim().split(/\s+/).slice(0, 3).join(".") : ""; return `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ""}${cls ? `.${cls}` : ""}${el.dataset?.section ? `[data-section=${el.dataset.section}]` : ""}`; };
     new PerformanceObserver(list => { for (const entry of list.getEntries()) if (!entry.hadRecentInput) { window.__perf.cls += entry.value; window.__perf.shifts.push({ value: Math.round(entry.value * 1000) / 1000, at: Math.round(entry.startTime), moved: (entry.sources ?? []).map(source => `${nameOf(source.node)} ${Math.round(source.previousRect.y)}+${Math.round(source.previousRect.height)} → ${Math.round(source.currentRect.y)}+${Math.round(source.currentRect.height)}`) }); } }).observe({ type: "layout-shift", buffered: true });
-    new PerformanceObserver(list => { for (const entry of list.getEntries()) window.__perf.lcp = entry.startTime; }).observe({ type: "largest-contentful-paint", buffered: true });
+    // the largest paint keeps what it was (element, picture, size), so a slow one names its cause
+    window.__perf.lcps = [];
+    new PerformanceObserver(list => { for (const entry of list.getEntries()) { window.__perf.lcp = entry.startTime; window.__perf.lcps.push({ at: Math.round(entry.startTime), what: nameOf(entry.element), url: (entry.url || "").replace(location.origin, "").slice(0, 80), size: entry.size }); } }).observe({ type: "largest-contentful-paint", buffered: true });
     new PerformanceObserver(list => { for (const entry of list.getEntries()) window.__perf.tbt += Math.max(0, entry.duration - 50); }).observe({ type: "longtask", buffered: true });
   });
   const started = Date.now();
@@ -57,7 +59,7 @@ async function visit(page, url) {
     const nav = performance.getEntriesByType("navigation")[0];
     const fcp = performance.getEntriesByName("first-contentful-paint")[0];
     const api = performance.getEntriesByType("resource").filter(entry => entry.name.includes("/api/"));
-    return { ttfb: Math.round(nav?.responseStart ?? 0), fcp: Math.round(fcp?.startTime ?? 0), lcp: Math.round(window.__perf.lcp), tbt: Math.round(window.__perf.tbt), cls: Math.round(window.__perf.cls * 1000) / 1000, shifts: window.__perf.shifts.filter(shift => shift.value >= 0.01), prices: Math.round(Math.max(0, ...api.map(entry => entry.responseEnd))) };
+    return { ttfb: Math.round(nav?.responseStart ?? 0), fcp: Math.round(fcp?.startTime ?? 0), lcp: Math.round(window.__perf.lcp), tbt: Math.round(window.__perf.tbt), cls: Math.round(window.__perf.cls * 1000) / 1000, shifts: window.__perf.shifts.filter(shift => shift.value >= 0.01), lcps: window.__perf.lcps.slice(-3), prices: Math.round(Math.max(0, ...api.map(entry => entry.responseEnd))) };
   });
   const kb = Math.round(requests.reduce((sum, item) => sum + (item.bytes > 0 ? item.bytes : 0), 0) / 1024);
   return { ...metrics, ready, kb, requests };
@@ -77,6 +79,7 @@ for (const profile of PROFILES.filter(item => !item.tapOnly)) {
       const result = await visit(page, `${base}${path}`);
       rows.push({ profile: profile.name, path, round, ttfb: result.ttfb, fcp: result.fcp, lcp: result.lcp, ready: result.ready, prices: result.prices, tbt: result.tbt, cls: result.cls, kb: result.kb });
       if (result.shifts.length) console.log(JSON.stringify({ pageJump: { profile: profile.name, path, round, cls: result.cls, shifts: result.shifts } }));
+      if (round === "cold") console.log(JSON.stringify({ largestPaint: { profile: profile.name, path, lcp: result.lcp, last: result.lcps } }));
       if (round === "cold") details.push({ profile: profile.name, path, slowest: result.requests.sort((a, b) => b.ms - a.ms).slice(0, 10) });
       await page.close();
     }

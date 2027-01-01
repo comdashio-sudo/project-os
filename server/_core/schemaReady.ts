@@ -196,6 +196,8 @@ export const REQUIRED_SCHEMA = [
   { migration: "0097_store_site_and_month_plan", kind: "price-row", table: "store_prices", column: "MONTH_PLAN_ONE" },
   // 0098 lets the trial and purchase layer hold the instant designed CV and adds its price: ready when its row is there
   { migration: "0098_store_cv_now", kind: "price-row", table: "store_prices", column: "CV_NOW" },
+  // 0099 adds the three rows of the AI marketing worker: ready when the last is there
+  { migration: "0099_store_marketing_worker", kind: "price-row", table: "store_prices", column: "MARKETING_FULL" },
   { migration: "0094_store_launch_offers", kind: "column", table: "store_service_orders", column: "launch" },
   // 0012 takes UPDATE on the immutable columns away from the application role: applied when the role (the one running this query) can no longer update tenant_id
   { migration: "0012_wo20_column_level_update", kind: "immutable-column-locked", table: "projects", column: "tenant_id" },

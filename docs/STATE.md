@@ -7,25 +7,33 @@
 
 > لا تعني نتيجة بناء أخضر أو ظهور واجهة قبولًا نهائيًا. لا توجد حالة `COMPLETE` أو `GO` في هذا الملف؛ يلزم قبل أي حكم قبول نهائي جولات أدوار يدوية كاملة بحسابات حقيقية، بلا SQL مباشر أو لوحة تحكم قاعدة بيانات.
 
+## Store: the critic's notes 13, 21, 22 and 37, the live speed fix, and the AI marketing worker's three rows (2027-01-01; release thread) — `WRITTEN`
+
+- Owner 2027-01-01 «اغلق كل ملاحظات الناقد» (through the coordinator). 22: short addresses /ad, /custom, /site, /menu, /deck, /invite, /pics, /mycv, each a 307 to the service page our posts name (scripts/lib/storePages.mjs SHORT_PAGES; a test keeps them off the app's own routes). 13: the free CV page links to /services. 21: /free/vat-invoice-check is drawn at build time with its own title, description and sharing card in three languages, and is in the sitemap. 37: a database test orders every «حسب طلبك» choice through the page's own route with made-up details and checks the owner's mail and the buyer's confirmation (server/storeMadeForYouOrder.database.test.ts); no live order.
+- Live speed: measured live, a slow phone drew the store's title at 0.75 to 0.95 s, then drew it again in Alexandria at 3.7 to 4.1 s, and that second drawing was the largest paint (the check now names the largest paint). Alexandria is now `font-display: optional`, preloaded at high priority: on a slow first visit the title keeps its fallback face. The check has failed this way since before 2026-12-31.
+- 0099: MARKETING_BASIC 26000, MARKETING_GROWTH 39043, MARKETING_FULL 78174 halalas before VAT (299, 449, 899 with it), insert-only. Owner «موافق» 2027-01-01 20:35Z to the coordinator's question naming the live database. Goes out with the services thread's page.
+
 ## Instant designed CV (2026-12-31; instant-CV thread) — `WRITTEN`, closed
 
 - Owner: pay by Moyasar and have the CV at once; price his «٢٩», VAT included, one payment. Page `/cv-now` (`client/public/cv-now`, `noindex`, linked from nowhere yet): short questions by profession, a marked preview of the whole page, then the card payment. A paid buyer downloads a two-column PDF and a one-column Word copy, in Arabic and English, made by `server/cvNow.ts`, changes and downloads again with no second payment. The free CV page is unchanged. No AI, no outside service; nothing of the CV is stored.
 - The preview and the PDF come from one layout (`layout.js`), so what is seen is what is downloaded. No file is made without a recorded purchase of `CV_NOW` (`server/storeCvNow.database.test.ts`: before payment, a failed payment, a forged notice, another account, again after payment).
 - Closed twice in `shared/storeCatalog.ts`: `OWN_FILE_CLOSED` until its quality card, then `SALE_HELD` until the owner's own yes. Migration 0098 (the four product lists widened, one price row, 2,522 halalas before VAT) is written and NOT applied to the live database; undo in dashio/payments/0098-undo.sql.
 - Tapping is the main path: after the job title the page shows that job's ready duties (`duties.js`: 179 duties in 19 sets, each an Arabic and English pair written in advance, most with a figure to fill in). The buyer taps the true ones. A second reader read every pair. Free typing stays behind «أضف سطراً بكلماتك».
+- «أبحث عن كاشير» now reads «أبحث عن وظيفة كاشير» when only a title is typed as the role wanted (2027-01-01, after the first release).
 - A line in the visitor's own words («أضف سطراً بكلماتك») goes into the Arabic copy and is never translated. For the English copy the page shows the four nearest ready lines, each beside its Arabic; the visitor picks one, writes their own English or leaves the line out, and left-out lines are named before payment. Job titles, diplomas, courses, skills and summary lines get English only from fixed lists (`say.js`), read line by line by a fresh reader: what was in doubt was removed, not reworded. This ends the tests on 100 typed phrases, because there is no translation left to test.
 - Three made-up people walk it in a browser on a phone (`scripts/e2e-cv-now-journey.mjs`). While it is closed, a code the owner issues for `CV_NOW` opens it on his own account only (`server/storeAccessCodes.ts`).
 
 ## Store: the marketing employee's page, 299, 449 and 899 (2027-01-01; services thread) — `WRITTEN`
 
-- `/services/marketing-employee`, order word «موظف»: three packages for one month at the prices the owner approved on 2026-12-31 and that our posts already carry. 12 posts and the plan; then three competitors followed and a weekly offer message; then a one-page website.
+- Named «مغناطيس» by the owner on 2027-01-02: the page's title, its card and its search title; the order word is «مغناطيس», and «موظف» from the older posts still works. The three packages keep their names, as the price rows write them.
+- `/services/marketing-employee`: three packages for one month at the prices the owner approved on 2026-12-31 and that our posts already carry. 12 posts and the plan; then three competitors followed and a weekly offer message; then a one-page website.
 - Samples: one made-up café's week and one made-up abaya shop's month, with pictures made for the sample, which the page says. Not tried with a real buyer's photos.
 - No database change here. `MARKETING_BASIC`, `MARKETING_GROWTH` and `MARKETING_FULL` have no row in `store_prices`: the page takes requests, and confirming an order in the admin needs the rows. The owner said yes to the three rows on 2027-01-01 at 23:35 Riyadh; the release thread adds them (26000, 39043 and 78174 halalas before VAT: with `flatBefore` the order is exactly 299, 449 and 899).
 
 ## Store: the critic's notes on the store's pages closed in one release (2027-01-01; services thread) — `WRITTEN`
 
 - Owner, 2027-01-01 23:32 Riyadh: «اغلق كل ملاحظات الناقد». `/for-companies` names TASLEEM Money as under test and shows no price of it. `/policies`: the refund line for done-for-you work names every service instead of four; the rule itself (in full before the work starts, none after unless the fault is ours) is the one he approved.
-- `/services/automation`: the opening and both paid cards say, before the order button, that it has not run inside a real Google account. `/services/planning` and `/services/dashboards` promise a quote, not a price, in search results.
+- `/services/invoice-reminders` (and the same cards on `/services/automation`): the opening and both paid cards say, before the order button, that it has not run inside a real Google account. `/services/planning` and `/services/dashboards` promise a quote, not a price, in search results.
 - `/services/motion-video` and `/services/made-for-you` each say how they differ (drawn for you; made from your photos). «645 خانة» says what a cell is. The sales dashboard's first figure names its branch: 172,986 is Al Malqa alone, the branch the sample opens on.
 - The sample decks and workbooks were opened in LibreOffice on 2027-01-01 (no formula errors) and the pages say LibreOffice, not PowerPoint or Excel. No database change.
 

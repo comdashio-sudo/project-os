@@ -13,7 +13,7 @@ import { spawnSync } from "node:child_process";
 import { toolWayStrip } from "./lib/toolWay.mjs";
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { DRAWN_PAGES, FREE_CV, STORE_PAGES, freeCvHtml, manifestKey, withAssets, fetchStoreSeed, installDrawingGlobals, languagePageFile, offerPageFile, offerSlugs, pageAssets, inLanguage, languageFonts, robotsTxt, seoHead, sitemapXml, storePageHtml, withSeoHead } from "./lib/storePages.mjs";
+import { DRAWN_PAGES, FREE_CV, SHORT_PAGES, STORE_PAGES, freeCvHtml, manifestKey, withAssets, fetchStoreSeed, installDrawingGlobals, languagePageFile, offerPageFile, offerSlugs, pageAssets, inLanguage, languageFonts, robotsTxt, seoHead, sitemapXml, storePageHtml, withSeoHead } from "./lib/storePages.mjs";
 import { DEFAULT_OG_IMAGE, OG_IMAGE_SIZE, PAGE_CHANGED, SEO_LANGUAGES, SITE_NAME, SITE_ORIGIN, STORE_PAGE_SEO, pageUrl } from "../shared/storeSeo.ts";
 import { PAGE_PRODUCTS, REMOVED_PATHS, STORE_REMOVED, toolSlug } from "../shared/storeCatalog.ts";
 import { pathToFileURL } from "node:url";
@@ -180,6 +180,8 @@ writeFileSync(join(output, "config.json"), JSON.stringify({
     ...REMOVED_PATHS.map(src => ({ src, status: 307, headers: { Location: "/products", "Cache-Control": NO_CACHE } })),
     // the free CV page and the short address a video can say aloud (owner, 2026-12-27)
     { src: `^${FREE_CV.short}/?$`, status: 307, headers: { Location: FREE_CV.path } },
+    // short addresses for the pages our posts name (critic's note 22)
+    ...SHORT_PAGES.map(page => ({ src: `^${page.from}/?$`, status: 307, headers: { Location: page.to, "Cache-Control": NO_CACHE } })),
     ...Object.values(PAGE_PRODUCTS).map(page => ({ src: `^${page.path}/?$`, dest: `/${page.file}`, headers: { "Cache-Control": NO_CACHE } })),
     { src: `^${FREE_CV.path}/?$`, dest: `/${FREE_CV.file}`, headers: { "Cache-Control": NO_CACHE } },
     // the site's root is the store for a visitor (client/src/App.tsx Root), so it opens on the store's drawn page (before the filesystem, which would answer "/" with index.html); a signed-in person moves on to the workspace

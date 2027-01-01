@@ -187,6 +187,12 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("a service or
       const fixed = await create("admin", { sku });
       expect([sku, fixed.totalHalalas, fixed.launch]).toEqual([sku, total, false]);
     }
+    // the AI marketing worker (owner, 2027-01-01 «موافق», 0099): 299, 449 and 899 with the VAT, exactly; 449 is 448.99 by the rows' own rounding
+    for (const [sku, total] of [["MARKETING_BASIC", 29900], ["MARKETING_GROWTH", 44900], ["MARKETING_FULL", 89900]] as const) {
+      const fixed = await create("admin", { sku });
+      expect([sku, fixed.totalHalalas, fixed.launch]).toEqual([sku, total, false]);
+    }
+    await (await getDb())!.execute(sql`DELETE FROM store_service_orders WHERE sku LIKE 'MARKETING_%'`);
     await (await getDb())!.execute(sql`DELETE FROM store_service_orders WHERE sku LIKE 'MONTHLY_VIDEOS_%'`);
     await (await getDb())!.execute(sql`DELETE FROM store_service_orders WHERE sku = 'CV_ONE_LANGUAGE'`);
     await (await getDb())!.execute(sql`DELETE FROM store_service_orders WHERE sku = 'COMPANY_PROFILE'`);

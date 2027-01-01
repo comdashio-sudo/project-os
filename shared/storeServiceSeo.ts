@@ -76,7 +76,7 @@ export const SERVICE_PAGE_SEO: Readonly<Record<string, SeoEntry>> = {
     { ar: "12 منشوراً مكتوبة لمحلك: ماذا تصوّر بجوالك، وماذا تكتب، ومتى تنشر. 49 ريالاً شامل الضريبة. شاهد خطة مغسلة وخطة مقهى كاملتين.", en: "12 posts written for your shop: what to film on your phone, what to write and when to post. 49 SAR with VAT. See two complete plans.", ur: "آپ کی دکان کے لیے لکھی 12 پوسٹس: موبائل سے کیا فلمائیں، کیا لکھیں اور کب پوسٹ کریں۔ 49 ریال ٹیکس سمیت۔ دو مکمل پلان دیکھیں۔" },
   ),
   "/services/marketing-employee": e(
-    { ar: "موظف تسويق لمتجرك، منشورات جاهزة كل أسبوع | DASHIO", en: "AI marketing worker for your shop, weekly posts | DASHIO", ur: "دکان کے لیے AI مارکیٹنگ ملازم، ہر ہفتے پوسٹس | DASHIO" },
+    { ar: "مغناطيس: موظف تسويق لمتجرك، منشورات كل أسبوع | DASHIO", en: "Magnet: AI marketing worker for your shop, weekly posts | DASHIO", ur: "مقناطیس: دکان کا AI مارکیٹنگ ملازم، ہر ہفتے پوسٹس | DASHIO" },
     { ar: "12 منشوراً بنصوصها وخطة نشر كل شهر بـ299 ريالاً، ومع متابعة منافسيك ورسالة عرض أسبوعية 449، ومع موقع 899. شاهد أسبوعاً كاملاً لمقهى.", en: "12 posts with captions and a posting plan each month for 299 SAR, 449 with competitors followed and a weekly offer message, 899 with a website.", ur: "ہر مہینے متن کے ساتھ 12 پوسٹس اور پلان 299 ریال میں، حریفوں پر نظر اور ہفتہ وار پیغام کے ساتھ 449، ویب سائٹ کے ساتھ 899۔ پورا ہفتہ دیکھیں۔" },
   ),
   "/services/invitations": e(

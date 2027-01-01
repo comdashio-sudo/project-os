@@ -26,7 +26,7 @@ describe("a dashboard from your data, on its own page (owner, 2026-12-25)", () =
     const { container } = render(<ServiceDashboard />);
     expect(container.querySelectorAll("h1")).toHaveLength(1);
     const [sales, target, cost, ticket] = tiles(container);
-    expect(sales).toContain("172,986"); expect(sales).toContain("(الملقا)"); // one branch's sales, and it says whose
+    expect(sales).toContain("172,986"); expect(container.querySelector(".db-tiles dt")?.textContent).toBe("المبيعات (الملقا)"); // one branch's sales, and it says whose
     expect(target).toContain("109%"); expect(cost).toContain("34.6%"); expect(ticket).toContain("17.03");
     expect(container.querySelector(".db-says")?.textContent).toMatch(/14,986.*3\.9/);
     expect(container.querySelector(".db-hidden")).not.toBeNull();
