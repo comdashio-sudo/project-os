@@ -3,7 +3,7 @@ import React from "react";
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-// صنّارة as it will be once it opens, beside the marketing agent. Today it is closed (shared/flatOpen.ts) and stands in no list; the other tests hold it so
+// صنّارة beside the marketing agent
 vi.mock("@shared/flatOpen", () => ({ FLAT_OPEN: ["MARKETING_STAFF", "SINNARA"], FLAT_HELD: [] }));
 const state = vi.hoisted(() => ({ at: "/services" }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: "ar", isArabic: true }) }));
@@ -22,7 +22,8 @@ describe("the two agents", () => {
     expect(Array.from(page.querySelectorAll("[data-way] li")).map(step => step.textContent)).toEqual(["اختر تخصصك ووقتك", "تصلك الطلبات مع السعر ونص العرض", "انسخ وأرسل"]);
     expect(page.querySelector(".sv-top [data-flat] b")?.textContent?.replace(/\D/g, "")).toBe("99"); expect(page.querySelector(".sv-top")?.textContent).toContain("أسبوع إضافي مجاناً");
     expect(page.querySelector('[data-sample="day"]')?.textContent).toContain("نص العرض"); expect(page.querySelector("#sample")?.textContent).toContain("المشتركة وأعمالها مختلقة");
-    for (const part of ["لا نعدك بالفوز", "ولا ندخل حسابك", "ثمن الأيام الباقية", "وليست نسبة فوز"]) expect(page.querySelector("[data-honest]")?.textContent).toContain(part);
+    expect(page.querySelector("[data-fields]")?.textContent).toContain("اكتب تخصصك كما هو"); expect(page.textContent).not.toMatch(/كل المواقع|مواقع العالم|أفضل من|أذكى/);
+    for (const part of ["لا نعدك بالفوز", "لا نعدك بعدد طلبات", "ولا يتجدد وحده", "ولا ندخل حسابك", "ثمن الأيام الباقية", "وليست نسبة فوز"]) expect(page.querySelector("[data-honest]")?.textContent).toContain(part);
     expect(page.innerHTML).not.toMatch(/mostaql\.com/);
   });
 
