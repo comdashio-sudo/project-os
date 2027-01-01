@@ -114,6 +114,11 @@ describe("the instant designed CV", () => {
     const from = await visit({}, { "dashio-free-cv": JSON.stringify(free) }); await from.d.press("#main .card .main"); expect(await from.d.id()).toBe("who"); expect(from.$('[data-f="name"]').value).toBe("ريم المثالي"); expect(from.w.localStorage.getItem("dashio-free-cv")).toBe(JSON.stringify(free));
   }, 30_000);
 
+  it("says the role wanted as a role when only a title was typed", async () => {
+    const { sent } = await sheets({ ...PEOPLE[1], sum: { ...PEOPLE[1].sum, w: "كاشير" } }); expect(sent.ar.cv.summary[0]).toContain("أبحث عن وظيفة كاشير."); expect(sent.en.cv.summary[1]).toContain("Looking for a cashier role.");
+    const kept = (await sheets(PEOPLE[2])).sent.en.cv.summary[1]; expect(kept).toContain("Looking for a senior site engineer role.");
+  }, 30_000);
+
   it("puts a mixed line in the right order on the paper, and refuses a file without a name or with an unknown field", async () => {
     expect(visualRuns("خبرة 5 سنوات في Excel", true).map(r => r.s.trim()).filter(Boolean)).toEqual(["Excel", "سنوات في", "5", "خبرة"]); expect(visualRuns("+966 50 000 0003", true).map(r => r.s).join("")).toBe("+966 50 000 0003"); expect(visualRuns("(نعم)", true).map(r => r.s)).toEqual(["(", "نعم", ")"]);
     const { sent } = await sheets(PEOPLE[1]), blank: CvNowSheet = { ...sent.ar, cv: { ...sent.ar.cv, name: ["", ""] } };
