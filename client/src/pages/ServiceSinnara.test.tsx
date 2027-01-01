@@ -23,11 +23,12 @@ describe("the two agents", () => {
     expect(page.querySelector(".sv-top [data-flat] b")?.textContent?.replace(/\D/g, "")).toBe("99"); expect(page.querySelector(".sv-top")?.textContent).toContain("أسبوع إضافي مجاناً");
     expect(page.querySelector('[data-sample="day"]')?.textContent).toContain("نص العرض"); expect(page.querySelector("#sample")?.textContent).toContain("المشتركة وأعمالها مختلقة");
     expect(page.querySelector("[data-fields]")?.textContent).toContain("اكتب أي تخصص ومهاراتك بكلماتك");
-    for (const part of ["4 طلبات أو أكثر في الأسبوع", "لا نأخذ منك اشتراكاً", "أول 10 مشتركين"]) expect(page.querySelector("[data-fields]")?.textContent).toContain(part);
+    for (const part of ["4 طلبات أو أكثر في الأسبوع", "لا نأخذ منك اشتراكاً", "أول 10 مشتركين، في 7 تخصصات"]) expect(page.querySelector("[data-fields]")?.textContent).toContain(part);
     expect(page.querySelector('[data-cta="order-service"]')?.textContent).toBe("اطلب صنّارة"); expect(page.querySelector("#order")?.textContent).toContain("قبل أن تدفع");
+    for (const part of ["كشف في آخر الشهر", "وننصحك ألا تجدد", "والفوز به ليس مضموناً", "لا تجديد تلقائي"]) expect(page.querySelector("[data-money]")?.textContent).toContain(part);
     expect(page.textContent).not.toMatch(/تلميحات|في الرسائل والتعليقات/); expect(page.textContent).not.toMatch(/كل المواقع|مواقع العالم|أفضل من|أذكى/);
     for (const part of ["لا نعدك بالفوز", "لا نعدك بعدد طلبات", "ولا يتجدد وحده", "ولا ندخل حسابك", "ثمن الأيام الباقية", "وليست نسبة فوز"]) expect(page.querySelector("[data-honest]")?.textContent).toContain(part);
-    expect(Array.from(page.querySelectorAll('[data-promise]')).map(line => line.textContent)).toEqual(Array(2).fill("مر أسبوع بلا طلب يناسبك؟ نمدد اشتراكك أسبوعاً."));
+    expect(Array.from(page.querySelectorAll('[data-promise]')).map(line => line.textContent)).toEqual(Array(2).fill("مر أسبوع بلا طلب يناسبك؟ نمدد اشتراكك أسبوعاً.نفعلها من أنفسنا ونكتب لك التاريخ الجديد، ولا تحتاج أن تطلب."));
     expect(page.innerHTML).not.toMatch(/mostaql\.com/);
   });
 

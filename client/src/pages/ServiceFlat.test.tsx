@@ -398,7 +398,7 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
     // two and three a day are off for now: the counter stops at one
     expect(calc.querySelector<HTMLButtonElement>('[data-step="more"]')?.disabled).toBe(true);
     fireEvent.click(calc.querySelector('[data-add="instagram"]')!); expect(total()).toBe("89800"); expect(calc.querySelector("[data-plan-posts]")?.getAttribute("data-plan-posts")).toBe("42");
-    for (const part of ["أسبوع إضافي مجاناً مع أول شهر", "أول 10 مشتركين", "لا يتجدد وحده", "898"]) expect(plain(calc.textContent)).toContain(part);
+    for (const part of ["أسبوع إضافي مجاناً مع أول شهر", "أول 10 مشتركين", "لا يتجدد وحده", "898", "10 صور على الأقل", "لكل منصة منشوراتها"]) expect(plain(calc.textContent)).toContain(part);
     expect(calc.querySelector("s, del")).toBeNull();
     fireEvent.click(calc.querySelector('[data-cta="order-plan"]')!);
     const chosen = plain(form(container).querySelector(".sv-chosen")?.textContent);
