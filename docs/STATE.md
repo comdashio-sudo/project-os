@@ -7,6 +7,12 @@
 
 > لا تعني نتيجة بناء أخضر أو ظهور واجهة قبولًا نهائيًا. لا توجد حالة `COMPLETE` أو `GO` في هذا الملف؛ يلزم قبل أي حكم قبول نهائي جولات أدوار يدوية كاملة بحسابات حقيقية، بلا SQL مباشر أو لوحة تحكم قاعدة بيانات.
 
+## Store: the critic's notes 13, 21, 22 and 37, the live speed fix, and the AI marketing worker's three rows (2027-01-01; release thread) — `WRITTEN`
+
+- Owner 2027-01-01 «اغلق كل ملاحظات الناقد» (through the coordinator). 22: short addresses /ad, /custom, /site, /menu, /deck, /invite, /pics, /mycv, each a 307 to the service page our posts name (scripts/lib/storePages.mjs SHORT_PAGES; a test keeps them off the app's own routes). 13: the free CV page links to /services. 21: /free/vat-invoice-check is drawn at build time with its own title, description and sharing card in three languages, and is in the sitemap. 37: a database test orders every «حسب طلبك» choice through the page's own route with made-up details and checks the owner's mail and the buyer's confirmation (server/storeMadeForYouOrder.database.test.ts); no live order.
+- Live speed: measured live, a slow phone drew the store's title at 0.75 to 0.95 s, then drew it again in Alexandria at 3.7 to 4.1 s, and that second drawing was the largest paint (the check now names the largest paint). Alexandria is now `font-display: optional`, preloaded at high priority: on a slow first visit the title keeps its fallback face. The check has failed this way since before 2026-12-31.
+- 0099: MARKETING_BASIC 26000, MARKETING_GROWTH 39043, MARKETING_FULL 78174 halalas before VAT (299, 449, 899 with it), insert-only. Owner «موافق» 2027-01-01 20:35Z to the coordinator's question naming the live database. Goes out with the services thread's page.
+
 ## Instant designed CV (2026-12-31; instant-CV thread) — `WRITTEN`, closed
 
 - Owner: pay by Moyasar and have the CV at once; price his «٢٩», VAT included, one payment. Page `/cv-now` (`client/public/cv-now`, `noindex`, linked from nowhere yet): short questions by profession, a marked preview of the whole page, then the card payment. A paid buyer downloads a two-column PDF and a one-column Word copy, in Arabic and English, made by `server/cvNow.ts`, changes and downloads again with no second payment. The free CV page is unchanged. No AI, no outside service; nothing of the CV is stored.
