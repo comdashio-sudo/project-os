@@ -124,7 +124,7 @@
 .fl-promise{max-width:620px;margin:16px 0 0;padding:14px 16px;border-radius:12px;border:1px solid var(--sv);background:color-mix(in srgb,var(--sv) 12%,transparent)}
 .fl-promise b{display:block;color:#fff;font-size:clamp(18px,1.9vw,22px);line-height:1.6}
 .fl-promise small{display:block;margin-top:4px;color:var(--sl-soft);font-size:14.5px;line-height:1.7}
-.sl-h2+.fl-promise{margin:0 0 20px}
+.sl-h2+.fl-promise{margin:18px 0 20px}
 .fl-calc{display:grid;gap:16px;margin-top:20px}
 .fl-calc-rows{display:grid;gap:12px;align-content:start}
 .fl-calc-row,.fl-calc-sum{padding:16px;border-radius:14px;border:1px solid var(--sl-line);background:var(--sl-deep)}
@@ -134,13 +134,14 @@
 .fl-calc-count output{color:#fff;font-size:17px;font-weight:700;line-height:1.5;text-align:center}
 .fl-calc button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:44px;min-height:44px;border-radius:12px;border:1px solid var(--sv);background:transparent;color:var(--sv);font:inherit;font-weight:700;cursor:pointer}
 .fl-calc-count button{min-height:52px}
-.fl-calc-count button:disabled{border-color:var(--sl-line);color:var(--sl-soft);opacity:.55;cursor:default}
+.fl-calc-count button:disabled{visibility:hidden}
 .fl-calc .fl-calc-drop{border-color:transparent;color:var(--sl-soft)}
 .fl-calc .fl-calc-add{width:100%;padding:0 16px;border-style:dashed}
+.fl-calc .fl-calc-own{margin-top:6px;color:var(--sl-soft);font-size:14.5px;line-height:1.7;text-align:center}
 .fl-calc-price{color:var(--sv);font-size:20px;font-weight:700;text-align:center}
 .fl-calc-sum{border-color:var(--sv)}
 .fl-calc-sum b{display:block;color:#fff;font:800 clamp(34px,4vw,46px)/1.25 var(--sl-display)}
 .fl-calc-sum small{color:var(--sl-soft);font-size:15px}
-.fl-calc-sum ul{display:grid;gap:6px;margin:14px 0 18px;padding-inline-start:20px;color:var(--sl-soft);font-size:15.5px;line-height:1.7}
+.fl-calc-sum ul{list-style:disc;display:grid;gap:6px;margin:14px 0 18px;padding-inline-start:20px;color:var(--sl-soft);font-size:15.5px;line-height:1.7}
 .fl-calc-sum .sl-btn{width:100%}
 @media (min-width:900px){.fl-calc{grid-template-columns:repeat(2,minmax(0,1fr));max-width:980px}}
