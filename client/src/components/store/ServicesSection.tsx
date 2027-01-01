@@ -145,7 +145,7 @@ export function LeadServices({ soon = false, without = [] }: { soon?: boolean; /
   const t = serviceWords(language);
   const rows = useServiceRows();
   return (
-    <ol className="sv-lead" data-soon={soon ? "" : undefined} aria-label={soon ? t.soonTitle : t.leadTitle}>{(soon ? LEAD_SOON : LEAD_SERVICES).filter(lead => !without.includes(lead.ai)).map(lead => {
+    <ol className="sv-lead" data-soon={soon ? "" : undefined} aria-label={soon ? t.soonTitle : t.leadTitle}>{(soon ? LEAD_SOON : LEAD_SERVICES).filter(lead => !(lead.ai && without.includes(lead.ai))).map(lead => {
       const from = lead.from?.map(id => serviceById(id)!), flats = flatsNow(lead.ai, rows);
       return <li key={lead.id}><Link href={lead.path} data-lead={lead.id} data-service-group={lead.group}>
         {LEAD_PICTURES[lead.id] ? <img src={LEAD_PICTURES[lead.id]} alt={lead.id === "documents" ? t.leadPicture : ""} width={960} height={400} loading="lazy" decoding="async" /> : null}
