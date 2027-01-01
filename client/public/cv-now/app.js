@@ -53,8 +53,11 @@
   /* ---------- the CV out of the answers ---------- */
   /** The ready duties shown for a job: its title's own list, and any picked under an earlier title. */
   var duties = function (j) { var list = M.duties(S.prof, j.title.concat(S.role).filter(clean)[0] || ''); return list.concat(Object.keys(j.ans).map(function (key) { return M.DUTY[key]; }).filter(function (q) { return q && list.indexOf(q) < 0; })); };
+  /** «كاشير» alone, where the line says «أبحث عن …», is a role: «وظيفة كاشير», "a cashier role". */
+  function wants(s, i) { s = clean(s); if (!s || i && /\b(roles?|jobs?|posts?|positions?|opportunit|internship|work)/i.test(s) || !i && /^(ال)?(وظيف|فرص|عمل|شغل|دور|منصب|اول|أول|تدريب)/.test(s)) return s; return i ? (/^(an?|the) /i.test(s) ? '' : /^[aeio]/i.test(s) ? 'an ' : 'a ') + s + ' role' : 'وظيفة ' + s; }
   function lineOf(ask, store, past, i) {
     if (!store) return ''; if (store.own && typeof store.own[i] === 'string') return clean(store.own[i]);
+    if (store === S.sum && store.v.w) store = { v: Object.assign({}, store.v, { w: [wants(store.v.w[0], 0), wants(store.v.w[1], 1)] }) };
     if (ask.full && W.held(ask.b.n, store.v.n, 0) !== null) ask = Object.assign({}, ask, { t: ask.full }); // a line that reads better with its figure inside it
     return W.sentence(ask, store.v, i, past, { role: clean(S.role[i]) || (i ? 'Professional' : 'موظف') });
   }
