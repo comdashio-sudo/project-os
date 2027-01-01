@@ -27,7 +27,7 @@ describe("the companies page (owner's order 2026-12-23)", () => {
     const card = container.querySelector('[data-platform="TASLEEM"]')?.textContent ?? "";
     expect(card).toContain("قبل ضريبة القيمة المضافة 15%");
     expect(card).not.toMatch(/مؤسسين|ديسمبر 2026/); // the founders' price ended on 2026-12-31
-    expect(tasleem).toContain("Money، قيد الاختبار ولا يُباع بعد99 ريالاً شهرياً للمشروع، أو 45 ريالاً للمستخلص");
+    expect(container.textContent).toContain("Money (قيد الاختبار)"); expect(tasleem).not.toMatch(/99 ريالاً|45 ريالاً|113\.85/); // not on sale, so no price of it here
     expect(card).not.toContain("معمول بهما");
     // every price has its total with the 15% VAT beside it, as on the rest of the store (live check, 2026-12-25)
     const numbers = (text: string) => (text.match(/\d[\d,.]*\d/g) ?? []).map(value => Number(value.replace(/,/g, "")));

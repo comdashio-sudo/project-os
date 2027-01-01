@@ -16,11 +16,18 @@
 - A line in the visitor's own words («أضف سطراً بكلماتك») goes into the Arabic copy and is never translated. For the English copy the page shows the four nearest ready lines, each beside its Arabic; the visitor picks one, writes their own English or leaves the line out, and left-out lines are named before payment. Job titles, diplomas, courses, skills and summary lines get English only from fixed lists (`say.js`), read line by line by a fresh reader: what was in doubt was removed, not reworded. This ends the tests on 100 typed phrases, because there is no translation left to test.
 - Three made-up people walk it in a browser on a phone (`scripts/e2e-cv-now-journey.mjs`). While it is closed, a code the owner issues for `CV_NOW` opens it on his own account only (`server/storeAccessCodes.ts`).
 
-## Store: the marketing employee's page, 299, 449 and 899 (2027-01-01; services thread) — `WRITTEN`, waits for the owner's yes
+## Store: the marketing employee's page, 299, 449 and 899 (2027-01-01; services thread) — `WRITTEN`
 
 - `/services/marketing-employee`, order word «موظف»: three packages for one month at the prices the owner approved on 2026-12-31 and that our posts already carry. 12 posts and the plan; then three competitors followed and a weekly offer message; then a one-page website.
 - Samples: one made-up café's week and one made-up abaya shop's month, with pictures made for the sample, which the page says. Not tried with a real buyer's photos.
-- No database change here. `MARKETING_BASIC`, `MARKETING_GROWTH` and `MARKETING_FULL` have no row in `store_prices`: the page takes requests, and confirming an order in the admin needs the rows, which need the owner's own yes naming the live database.
+- No database change here. `MARKETING_BASIC`, `MARKETING_GROWTH` and `MARKETING_FULL` have no row in `store_prices`: the page takes requests, and confirming an order in the admin needs the rows. The owner said yes to the three rows on 2027-01-01 at 23:35 Riyadh; the release thread adds them (26000, 39043 and 78174 halalas before VAT: with `flatBefore` the order is exactly 299, 449 and 899).
+
+## Store: the critic's notes on the store's pages closed in one release (2027-01-01; services thread) — `WRITTEN`
+
+- Owner, 2027-01-01 23:32 Riyadh: «اغلق كل ملاحظات الناقد». `/for-companies` names TASLEEM Money as under test and shows no price of it. `/policies`: the refund line for done-for-you work names every service instead of four; the rule itself (in full before the work starts, none after unless the fault is ours) is the one he approved.
+- `/services/invoice-reminders` (and the same cards on `/services/automation`): the opening and both paid cards say, before the order button, that it has not run inside a real Google account. `/services/planning` and `/services/dashboards` promise a quote, not a price, in search results.
+- `/services/motion-video` and `/services/made-for-you` each say how they differ (drawn for you; made from your photos). «645 خانة» says what a cell is. The sales dashboard's first figure names its branch: 172,986 is Al Malqa alone, the branch the sample opens on.
+- The sample decks and workbooks were opened in LibreOffice on 2027-01-01 (no formula errors) and the pages say LibreOffice, not PowerPoint or Excel. No database change.
 
 ## Store: the ended founders' price off /for-companies, Instagram beside TikTok (2027-01-01; services thread) — `WRITTEN`
 

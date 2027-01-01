@@ -7,9 +7,9 @@ import React from "react";
 export function BeforeAfter({ id }: { id: "documents" | "dashboard" }) {
   const { language } = useLanguage();
   const t = pickLanguage(language, {
-    ar: { title: "قبل وبعد", documents: "صور فواتير مختلقة بجانب الجدول الناتج: 645 خانة قورنت بالأصل بلا خطأ، وسعر تحت بقعة كُتب سؤالاً.", dashboard: "ملف بلاغات صيانة مختلق بجانب لوحته في Excel: 1,020 رقماً أُعيد حسابه بلا خطأ، و696 خانة وُحّدت." },
-    en: { title: "Before and after", documents: "Photos of made-up invoices beside the table they became: 645 cells compared with the originals, none wrong, and a price under a stain written as a question.", dashboard: "A made-up maintenance file beside its Excel dashboard: 1,020 figures recalculated, none wrong, and 696 cells corrected." },
-    ur: { title: "پہلے اور بعد", documents: "فرضی انوائس کی تصاویر اور ان سے بنا جدول: 645 خانے اصل سے ملائے گئے، کوئی غلطی نہیں، اور دھبے کے نیچے قیمت سوال کے طور پر لکھی گئی۔", dashboard: "دیکھ بھال کی فرضی فائل اور اس کا Excel ڈیش بورڈ: 1,020 اعداد دوبارہ گنے گئے، کوئی غلط نہیں، اور 696 خانے درست کیے گئے۔" },
+    ar: { title: "قبل وبعد", documents: "صور فواتير مختلقة بجانب الجدول الناتج: 645 خانة قورنت بالأصل بلا خطأ (الخانة معلومة واحدة في الجدول، مثل كمية أو سعر)، وسعر تحت بقعة كُتب سؤالاً.", dashboard: "ملف بلاغات صيانة مختلق بجانب لوحته في Excel: 1,020 رقماً أُعيد حسابه بلا خطأ، و696 خانة وُحّدت." },
+    en: { title: "Before and after", documents: "Photos of made-up invoices beside the table they became: 645 cells compared with the originals, none wrong (a cell is one entry in the table, such as a quantity or a price), and a price under a stain written as a question.", dashboard: "A made-up maintenance file beside its Excel dashboard: 1,020 figures recalculated, none wrong, and 696 cells corrected." },
+    ur: { title: "پہلے اور بعد", documents: "فرضی انوائس کی تصاویر اور ان سے بنا جدول: 645 خانے اصل سے ملائے گئے، کوئی غلطی نہیں (خانہ جدول کی ایک معلومات ہے، جیسے مقدار یا قیمت)، اور دھبے کے نیچے قیمت سوال کے طور پر لکھی گئی۔", dashboard: "دیکھ بھال کی فرضی فائل اور اس کا Excel ڈیش بورڈ: 1,020 اعداد دوبارہ گنے گئے، کوئی غلط نہیں، اور 696 خانے درست کیے گئے۔" },
   });
   return (
     <section className="sl-sec" style={{ paddingTop: 0 }} data-section="before-after"><div className="sl-wrap dx-ba">

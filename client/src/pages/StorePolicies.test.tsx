@@ -33,6 +33,7 @@ describe("the store's policies page (wording approved by the owner, 2026-12-23)"
     state.seller = { data: { name: null, cr: null, vat: null, email: null, phone: null }, isSuccess: true, isError: false };
     const text = render(<StorePolicies />).container.textContent ?? "";
     for (const phrase of ["خلال يوم عمل واحد", "لا يُجدَّد تلقائياً", "قبل بدء التنفيذ", "سبعة أيام", "بعد أول استعمال", "ولا استرداد بعده إلا إن كان الخلل منا", "جرّب قبل أن تدفع", "من الوسائل أعلاه"]) expect(text).toContain(phrase);
+    expect(text).toContain("كل خدمة ننفذها لك من قسم الخدمات: نردّ المبلغ كاملاً قبل بدء التنفيذ، ولا استرداد بعده إلا إن كان الخلل منا."); // one line for every service, not four by name
   });
   it("promises nothing about card payment while the store takes none (PAYMENT.online is false)", () => {
     state.seller = { data: { name: null, cr: null, vat: null, email: null, phone: null }, isSuccess: true, isError: false };
