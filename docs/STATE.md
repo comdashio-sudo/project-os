@@ -23,6 +23,24 @@
 - A line in the visitor's own words («أضف سطراً بكلماتك») goes into the Arabic copy and is never translated. For the English copy the page shows the four nearest ready lines, each beside its Arabic; the visitor picks one, writes their own English or leaves the line out, and left-out lines are named before payment. Job titles, diplomas, courses, skills and summary lines get English only from fixed lists (`say.js`), read line by line by a fresh reader: what was in doubt was removed, not reworded. This ends the tests on 100 typed phrases, because there is no translation left to test.
 - Three made-up people walk it in a browser on a phone (`scripts/e2e-cv-now-journey.mjs`). While it is closed, a code the owner issues for `CV_NOW` opens it on his own account only (`server/storeAccessCodes.ts`).
 
+## Store: the marketing employee's page, 299, 449 and 899 (2027-01-01; services thread) — `WRITTEN`
+
+- `/services/marketing-employee`, order word «موظف»: three packages for one month at the prices the owner approved on 2026-12-31 and that our posts already carry. 12 posts and the plan; then three competitors followed and a weekly offer message; then a one-page website.
+- Samples: one made-up café's week and one made-up abaya shop's month, with pictures made for the sample, which the page says. Not tried with a real buyer's photos.
+- No database change here. `MARKETING_BASIC`, `MARKETING_GROWTH` and `MARKETING_FULL` have no row in `store_prices`: the page takes requests, and confirming an order in the admin needs the rows. The owner said yes to the three rows on 2027-01-01 at 23:35 Riyadh; the release thread adds them (26000, 39043 and 78174 halalas before VAT: with `flatBefore` the order is exactly 299, 449 and 899).
+
+## Store: the critic's notes on the store's pages closed in one release (2027-01-01; services thread) — `WRITTEN`
+
+- Owner, 2027-01-01 23:32 Riyadh: «اغلق كل ملاحظات الناقد». `/for-companies` names TASLEEM Money as under test and shows no price of it. `/policies`: the refund line for done-for-you work names every service instead of four; the rule itself (in full before the work starts, none after unless the fault is ours) is the one he approved.
+- `/services/invoice-reminders` (and the same cards on `/services/automation`): the opening and both paid cards say, before the order button, that it has not run inside a real Google account. `/services/planning` and `/services/dashboards` promise a quote, not a price, in search results.
+- `/services/motion-video` and `/services/made-for-you` each say how they differ (drawn for you; made from your photos). «645 خانة» says what a cell is. The sales dashboard's first figure names its branch: 172,986 is Al Malqa alone, the branch the sample opens on.
+- The sample decks and workbooks were opened in LibreOffice on 2027-01-01 (no formula errors) and the pages say LibreOffice, not PowerPoint or Excel. No database change.
+
+## Store: the ended founders' price off /for-companies, Instagram beside TikTok (2027-01-01; services thread) — `WRITTEN`
+
+- `/for-companies`: TASLEEM's founders' price and its December 31 end date are gone in three languages; the list prices and the set-up fee stand as TASLEEM's own pricing page shows them (read 2027-01-01).
+- The home page's contact form, `/for-companies` and the contact block of `/policies` link Instagram @dashio.sa beside TikTok. No policy text changed. No database change.
+
 ## Store: the written CV arrives within 24 hours (2026-12-31; services thread) — `WRITTEN`
 
 - The CV at 49 now promises delivery within 24 hours instead of two working days, on its page, its search text, the quick order and the order mails (owner agreed 2026-12-31, the advert already says so).
@@ -578,7 +596,7 @@
 
 ### المتجر يقول شيئاً واحداً عن كل منتج، ومثال الربح يتحرك (2026-12-25؛ نتيجة فحص المتجر بخدمة «اختبار المواقع»: 15 مشكلة و17 تناقضاً) — `WRITTEN` / `UNVERIFIED` (الإنتاج)
 - الحالة: ست صفحات منصات (`project`، `executive`، `tsl-valuations`، `tsl-daily`، `tsl-itp`، `tsl-closeout`) كانت تقول «جاهز» و«قيد الاختبار» معاً. صارت «تجريبي» مثل PMO وDMS (`PLATFORMS_UNCHECKED`)، ولافتتها تقول إن فحص الجودة لم يكتمل. TASLEEM Money «قيد الاختبار ولا يُباع بعد» في كل موضع، بسعريه 99 و45 حين يُفتح.
-- أسعار باقات تسليم في `/for-companies` كما في صفحة أسعارها (قُرئت 2026-12-25، لمشروع من 51 إلى 200 وحدة، قبل الضريبة): القائمة 4,000 و6,000 و9,000، والمؤسسون نصفها لأول 12 شهراً حتى 31 ديسمبر 2026 أو اكتمال عشرة مقاعد، والتأسيس 10,000 و15,000 للمستخلصات. **بعد 31 ديسمبر يُحذف سعر المؤسسين من الصفحة.**
+- أسعار باقات تسليم في `/for-companies` كما في صفحة أسعارها (قُرئت 2026-12-25، لمشروع من 51 إلى 200 وحدة، قبل الضريبة): القائمة 4,000 و6,000 و9,000، والتأسيس 10,000 و15,000 للمستخلصات. انتهى سعر المؤسسين في 31 ديسمبر 2026 وحُذف من الصفحة في 2027-01-01، وصفحة أسعار تسليم لا تعرضه.
 - مثال الربح (`/tools/profit-lens/`): الخانات مقفلة بقرار المالك حتى يجتاز فحص الدقة، فصار لكل خانة زرّا − و+ يغيّران المثال، والنص يقول ذلك، والأرقام كلها 0-9، والربح ظاهر على الجوال أثناء التغيير، وزر النسخة الكاملة يفتح نموذج «أخبرني» بدل قسم غير موجود (`#buy`). صورة المنتج في صفحته وفي نافذة الرئيسية تعرض أرقام المثال نفسها (16 ثم 12.32 ثم 9.15)، ويقفلها `shared/storeTryouts.test.ts` على محرك الأداة. قارئ الأرقام في الأداة لم يتغير: النسخة التي اجتازت 50 حالة تدخل مع بطاقتها.
 - مثال الفاتورة يقرأ «1,200» والأرقام العربية والكسور، ولا يخمّن «1.250» (`shared/typedAmount.ts`). رسالة خطأ النماذج بلون يُقرأ على الأرضية الداكنة. وعلى الجوال زر المنتج فوق صورته في صفحة الأداة.
 - لم يُلمس: نص `/policies` (جمل مقترحة تُعرض على المالك مرة واحدة).

@@ -157,6 +157,7 @@ export const DRAWN_PAGES = [
     { of: "MONTHLY_CONTENT", path: "/services/month-content", page: "src/pages/ServiceMonth.tsx", file: "store-pages/_services-month-content.html" },
     { of: "SHOP_SITE", path: "/services/shop-website", page: "src/pages/ServiceSite.tsx", file: "store-pages/_services-shop-website.html" },
     { of: "MONTH_PLAN", path: "/services/month-plan", page: "src/pages/ServicePlan.tsx", file: "store-pages/_services-month-plan.html" },
+    { of: "MARKETING_STAFF", path: "/services/marketing-employee", page: "src/pages/ServiceStaff.tsx", file: "store-pages/_services-marketing-employee.html" },
     { of: "INVITATIONS", path: "/services/invitations", page: "src/pages/ServiceInvite.tsx", file: "store-pages/_services-invitations.html" },
     { of: "MOTION_VIDEO", path: "/services/motion-video", page: "src/pages/ServiceMotion.tsx", file: "store-pages/_services-motion-video.html" },
     { of: "MADE_FOR_YOU", path: "/services/made-for-you", page: "src/pages/ServiceMadeForYou.tsx", file: "store-pages/_services-made-for-you.html" },

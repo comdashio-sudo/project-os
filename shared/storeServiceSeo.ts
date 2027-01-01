@@ -12,11 +12,11 @@ export const SERVICE_PAGE_SEO: Readonly<Record<string, SeoEntry>> = {
   ),
   "/services/planning": e(
     { ar: "جدول زمني Primavera P6 ومراجعته قبل التقديم | DASHIO", en: "Primavera P6 schedule, built or checked | DASHIO", ur: "Primavera P6 شیڈول بنوائیں یا جانچیں | DASHIO" },
-    { ar: "جدول أساسي على ترخيص P6 لديك، أو فحص جودة قبل التقديم للاستشاري، أو تحليل تأخير وقيمة مكتسبة، بسعر ومدة مكتوبين.", en: "A baseline schedule on your own P6 licence, a quality check before you submit it, or a delay and earned value analysis, at a written price and time.", ur: "آپ کے P6 لائسنس پر بنیادی شیڈول، جمع کرانے سے پہلے معیار کی جانچ، یا تاخیر اور حاصل شدہ قدر کا تجزیہ، لکھی ہوئی قیمت اور مدت کے ساتھ۔" },
+    { ar: "جدول أساسي على ترخيص P6 لديك، أو فحص جودة قبل التقديم للاستشاري، أو تحليل تأخير وقيمة مكتسبة، بعرض سعر نكتبه لك.", en: "A baseline schedule on your own P6 licence, a quality check before you submit it, or a delay and earned value analysis, on a written quote.", ur: "آپ کے P6 لائسنس پر بنیادی شیڈول، جمع کرانے سے پہلے معیار کی جانچ، یا تاخیر اور حاصل شدہ قدر کا تجزیہ، تحریری قیمت کی پیشکش پر۔" },
   ),
   "/services/dashboards": e(
     { ar: "تصميم لوحة Power BI أو Excel من ملفك | DASHIO", en: "Power BI or Excel dashboard from your file | DASHIO", ur: "آپ کی فائل سے Power BI یا Excel ڈیش بورڈ | DASHIO" },
-    { ar: "لوحة Power BI أو Excel تتحدث من ملفك، أو قالب تقرير أسبوعي وشهري لمشروعك. شاهد مثالاً والسعر والمدة قبل أن تطلب.", en: "A Power BI or Excel dashboard that refreshes from your file, or a weekly and monthly project report template. See a sample, the price and the time.", ur: "Power BI یا Excel ڈیش بورڈ جو آپ کی فائل سے تازہ ہوتا ہے، یا ہفتہ وار اور ماہانہ رپورٹ کا سانچہ۔ آرڈر سے پہلے مثال، قیمت اور مدت دیکھیں۔" },
+    { ar: "لوحة Excel تتحدث من ملفك أو قالب تقرير لمشروعك، بسعر ومدة مكتوبين، ولوحة Power BI بعرض سعر. شاهد مثالاً قبل أن تطلب.", en: "An Excel dashboard that refreshes from your file, or a project report template, at a written price and time. Power BI dashboards on quote. See a sample first.", ur: "Excel ڈیش بورڈ جو آپ کی فائل سے تازہ ہوتا ہے، یا پروجیکٹ رپورٹ کا سانچہ، لکھی قیمت اور مدت پر۔ Power BI ڈیش بورڈ قیمت کی پیشکش پر۔ پہلے مثال دیکھیں۔" },
   ),
   "/services/automation": e(
     { ar: "أتمتة العمل المتكرر: مطابقة وتقارير ونماذج | DASHIO", en: "Automate repeated work: matching, reports, forms | DASHIO", ur: "دہرائے جانے والے کام کی آٹومیشن: ملاپ، رپورٹ، فارم | DASHIO" },
@@ -74,6 +74,10 @@ export const SERVICE_PAGE_SEO: Readonly<Record<string, SeoEntry>> = {
   "/services/month-plan": e(
     { ar: "خطة محتوى تيك توك لمحلك لشهر كامل | DASHIO", en: "A month's TikTok content plan for your shop | DASHIO", ur: "آپ کی دکان کے لیے TikTok کا ماہانہ مواد پلان | DASHIO" },
     { ar: "12 منشوراً مكتوبة لمحلك: ماذا تصوّر بجوالك، وماذا تكتب، ومتى تنشر. 49 ريالاً شامل الضريبة. شاهد خطة مغسلة وخطة مقهى كاملتين.", en: "12 posts written for your shop: what to film on your phone, what to write and when to post. 49 SAR with VAT. See two complete plans.", ur: "آپ کی دکان کے لیے لکھی 12 پوسٹس: موبائل سے کیا فلمائیں، کیا لکھیں اور کب پوسٹ کریں۔ 49 ریال ٹیکس سمیت۔ دو مکمل پلان دیکھیں۔" },
+  ),
+  "/services/marketing-employee": e(
+    { ar: "موظف تسويق لمتجرك، منشورات جاهزة كل أسبوع | DASHIO", en: "AI marketing worker for your shop, weekly posts | DASHIO", ur: "دکان کے لیے AI مارکیٹنگ ملازم، ہر ہفتے پوسٹس | DASHIO" },
+    { ar: "12 منشوراً بنصوصها وخطة نشر كل شهر بـ299 ريالاً، ومع متابعة منافسيك ورسالة عرض أسبوعية 449، ومع موقع 899. شاهد أسبوعاً كاملاً لمقهى.", en: "12 posts with captions and a posting plan each month for 299 SAR, 449 with competitors followed and a weekly offer message, 899 with a website.", ur: "ہر مہینے متن کے ساتھ 12 پوسٹس اور پلان 299 ریال میں، حریفوں پر نظر اور ہفتہ وار پیغام کے ساتھ 449، ویب سائٹ کے ساتھ 899۔ پورا ہفتہ دیکھیں۔" },
   ),
   "/services/invitations": e(
     { ar: "دعوات وبروشورات وإعلانات قصيرة | DASHIO", en: "Arabic invitations, brochures and short ads | DASHIO", ur: "دعوتیں، بروشر اور مختصر اشتہار | DASHIO" },

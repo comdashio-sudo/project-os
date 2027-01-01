@@ -21,13 +21,13 @@ describe("the companies page (owner's order 2026-12-23)", () => {
     const { container } = render(<ForCompanies />);
     expect(container.querySelector('[data-platform="DASHIO"]')).toBeTruthy();
     const tasleem = container.querySelector('[data-pricing="TASLEEM"]')?.textContent ?? "";
-    // the plans as published on app.tasleemsa.com/pricing (read 2026-12-25): the list price, the founders' price beside it, and the set-up fee; never «بعرض سعر»
-    for (const price of ["4,000 ريال شهرياً، وللمؤسسين 2,000", "6,000 ريال شهرياً، وللمؤسسين 3,000", "9,000 ريال شهرياً، وللمؤسسين 4,500", "10,000 ريال، وللمستخلصات 15,000"]) expect(tasleem).toContain(price);
+    // the plans as published on app.tasleemsa.com/pricing (read 2026-12-25 and 2027-01-01): the list price and the set-up fee; never «بعرض سعر»
+    for (const price of ["4,000 ريال شهرياً", "6,000 ريال شهرياً", "9,000 ريال شهرياً", "10,000 ريال، وللمستخلصات 15,000"]) expect(tasleem).toContain(price);
     expect(tasleem).not.toContain("بعرض سعر");
     const card = container.querySelector('[data-platform="TASLEEM"]')?.textContent ?? "";
     expect(card).toContain("قبل ضريبة القيمة المضافة 15%");
-    expect(card).toContain("31 ديسمبر 2026");
-    expect(tasleem).toContain("Money، قيد الاختبار ولا يُباع بعد99 ريالاً شهرياً للمشروع، أو 45 ريالاً للمستخلص");
+    expect(card).not.toMatch(/مؤسسين|ديسمبر 2026/); // the founders' price ended on 2026-12-31
+    expect(container.textContent).toContain("Money (قيد الاختبار)"); expect(tasleem).not.toMatch(/99 ريالاً|45 ريالاً|113\.85/); // not on sale, so no price of it here
     expect(card).not.toContain("معمول بهما");
     // every price has its total with the 15% VAT beside it, as on the rest of the store (live check, 2026-12-25)
     const numbers = (text: string) => (text.match(/\d[\d,.]*\d/g) ?? []).map(value => Number(value.replace(/,/g, "")));
