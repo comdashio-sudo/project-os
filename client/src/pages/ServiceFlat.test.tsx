@@ -382,7 +382,7 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
     expect(container.querySelectorAll('[data-sample="week"] img')).toHaveLength(3); expect(container.querySelectorAll("[data-rivals] > div")).toHaveLength(3);
     expect(container.querySelector("[data-whole-month] img")?.getAttribute("src")).toBe("/store/samples/staff/abaya-month.webp"); expect(container.querySelector("#sample")?.textContent).toContain("مولّدة للنموذج");
     for (const part of ["وليست شخصاً يداوم في متجرك", "ولا نطلب كلمة سر حسابك", "على سعر لم تبع به فعلاً", "لمن وافق أن تصله رسائلك", "تفتحه أنت باسمك", "بلا فيديو", "ولا تجديد تلقائي", "كامل المبلغ قبل بدء التنفيذ"]) expect(container.querySelector("[data-honest]")?.textContent).toContain(part);
-    expect(plain(container.querySelector("[data-other]")?.textContent)).toMatch(/319.*49/); expect(container.textContent).toContain("«مغناطيس» أو «موظف»"); expect(container.querySelector("h1")?.textContent).toBe("مغناطيس: موظف التسويق لمتجرك");
+    expect(plain(container.querySelector("[data-other]")?.textContent)).toMatch(/319.*49/); expect(container.textContent).toContain("«مغناطيس» أو «موظف»"); expect(container.querySelector("h1")?.textContent).toBe("مغناطيس: موظف التسويق لمتجرك"); expect(container.querySelector("[data-gift]")?.textContent).toContain("أسبوع إضافي مجاناً");
     fireEvent.click(container.querySelectorAll('[data-cta="order-this"]')[2]);
     const chosen = plain(form(container).querySelector(".sv-chosen")?.textContent);
     for (const part of ["كامل", "899", "شامل الضريبة", "الدفعة الأولى خلال 3 أيام عمل"]) expect(chosen).toContain(part);
