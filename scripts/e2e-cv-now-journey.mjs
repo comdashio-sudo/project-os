@@ -33,7 +33,7 @@ const driver = page => ({
   id: async () => page.locator("#main").getAttribute("data-step"), text: css => page.locator(css).first().innerText(), texts: css => page.locator(css).allInnerTexts(),
   press: async css => { const at = page.locator(css).first(); const before = await page.locator("#main").getAttribute("data-step"); await at.click(); void before; },
   fill: async (field, value) => { const at = page.locator(`#main [data-f="${field}"]`); if (await at.evaluate(e => e.tagName) === "SELECT") await at.selectOption(value); else await at.fill(value); },
-  chip: async text => page.locator("#main .chips").first().getByRole("button", { name: text, exact: true }).click(),
+  chip: async text => page.locator("#main .chips").getByRole("button", { name: text, exact: true }).first().click(),
   level: async (text, n) => page.locator("#main .f", { has: page.locator("span", { hasText: new RegExp(`^${text}$`) }) }).last().locator(".chips button").nth(n).click(),
 });
 
@@ -49,7 +49,7 @@ for (const run of RUNS) {
   const t0 = Date.now(); await page.goto(`${BASE_URL}/cv-now/`); await page.waitForSelector("body[data-ready]"); const ready = Date.now() - t0; await look("start"); await shot("start", true); if (person.ui === "en") await page.locator("#ui").click();
   const d = driver(page); let trip, tried = false;
   try { trip = await walk(d, person, { onScreen: async id => {
-    if (run.all && ["who", "job", "q:sales.till", "claims", "q:claim.pressure", "courses", "skills", "tongues", "sum", "look", "twin"].includes(id) || !run.all && ["q:engineer.better", "look", "twin"].includes(id)) await shot(`${id}`, false); await look(id);
+    if (run.all && ["who", "job", "duties:0", "duties:1", "courses", "skills", "tongues", "sum", "look", "twin"].includes(id) || !run.all && ["duties:0", "look", "twin"].includes(id)) await shot(`${id}`, false); await look(id);
     if (id === "skills" && !tried) { tried = true; const before = await page.evaluate(() => localStorage.getItem("dashio-cv-now")); await page.reload(); await page.waitForSelector("body[data-ready]"); await page.locator("#main .card .main").click(); check(`${tag}: a reload in the middle comes back to the same question with every word kept`, await d.id() === "skills" && JSON.parse(await page.evaluate(() => localStorage.getItem("dashio-cv-now"))).name[person.ui === "en" ? 1 : 0] === JSON.parse(before).name[person.ui === "en" ? 1 : 0]); }
   } }); } catch (error) { check(`${tag}: the walk reaches the price`, false, String(error.message).slice(0, 300)); await shot("stuck", true); await context.close(); continue; }
   check(`${tag}: the walk reaches the price`, true); await waitFor(async () => /29/.test(await page.locator(".price b").innerText())); await look("pay"); await shot("pay", true);
