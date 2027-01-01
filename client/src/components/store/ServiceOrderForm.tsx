@@ -7,7 +7,7 @@ import { FREE_SAMPLE, FREE_SAMPLE_TERMS, isFreeSample } from "@shared/freeSample
 import { QUICK_WORDS, quickOrder } from "@shared/quickOrder";
 import { AI_SERVICES, aiServiceById, flatById, flatsNow, offersOf, SERVICE_GROUPS, serviceById, serviceHalalas, speedDays, speedHalalas, STORE_SERVICES, underCheck, flatDays, workingDays, type ServiceSpeed } from "@shared/storeServices";
 import { oneLaunchEach, totalNow } from "@shared/launchOffers";
-import { planHalalas, planOf, planWords } from "@shared/postsPlan";
+import { planDaily, planHalalas, planOf, PLAN_PHOTOS, planWords } from "@shared/postsPlan";
 import type { PostsPlan } from "@shared/postsPlan";
 import { sumNow } from "@shared/staffTeam";
 import React, { useEffect, useRef, useState } from "react";
@@ -48,6 +48,7 @@ export function ServiceOrderForm({ sample = false, service, onService, speed, on
   const [name, setName] = useState("");
   const [contact, setContact] = useState(""); // an e-mail address or a mobile number: one is enough (coordinator, 2026-12-30)
   const [need, setNeed] = useState(initialNeed);
+  const [referrer, setReferrer] = useState("");
   const [website, setWebsite] = useState("");
   // the keys of the errors, not their words, so an error follows a language switch
   const [errors, setErrors] = useState<{ name?: "errName"; contact?: "errEmail" | "errContact"; service?: "errService" }>({});
@@ -71,7 +72,7 @@ export function ServiceOrderForm({ sample = false, service, onService, speed, on
     const next = { name: name.trim().length < 2 ? ("errName" as const) : undefined, contact: (byMail ? /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(written) : /^\d{8,15}$/.test(digits)) ? undefined : mailOnly ? ("errEmail" as const) : ("errContact" as const), service: chosen ? undefined : ("errService" as const) };
     setErrors(next);
     if (next.name || next.contact || !chosen) return;
-    lead.mutate({ name: name.trim(), ...(byMail ? { email: written } : { phone: latinDigits(written) }), product: chosen.id, message: need.trim(), ...(soon || free || flat ? {} : { speed }), ...(together.length > 1 ? { also: together.slice(1).map(item => item.id) } : {}), ...(plan ? { plan } : {}), language, page: /^\/[A-Za-z0-9/_-]*$/.test(from) ? from.slice(0, 200) : undefined, website });
+    lead.mutate({ name: name.trim(), ...(byMail ? { email: written } : { phone: latinDigits(written) }), product: chosen.id, message: need.trim(), ...(soon || free || flat ? {} : { speed }), ...(together.length > 1 ? { also: together.slice(1).map(item => item.id) } : {}), ...(plan ? { plan } : {}), ...(own?.referrer && referrer.trim() ? { referrer: referrer.trim() } : {}), language, page: /^\/[A-Za-z0-9/_-]*$/.test(from) ? from.slice(0, 200) : undefined, website });
   };
   const failure = lead.error ? (lead.error.message.includes("TOO_MANY") ? t.errMany : lead.error.message.includes("SAMPLE_CLOSED") ? t.errSample : lead.error.message.includes("BAD_PHONE") || /email/i.test(lead.error.message) ? t.errContact : t.errSend) : null;
   const tiktok = <a className="sl-btn sl-btn-ghost" href={STORE_CONTACT.url} target="_blank" rel="noopener noreferrer" data-cta="contact-tiktok"><bdi>{t.or} {STORE_CONTACT.inText}</bdi></a>;
@@ -114,8 +115,10 @@ export function ServiceOrderForm({ sample = false, service, onService, speed, on
         {free ? <ul className="sl-fine sv-free-terms" data-sample-terms="">{FREE_SAMPLE_TERMS[language].map(term => <li key={term}>{term}</li>)}</ul> : null}
         {checking ? <p className="sl-fine" data-under-check="">{words.checkLine}</p> : null}
         {priced?.id.startsWith("DOCS_TO_EXCEL") ? <p className="sl-fine" data-quote-instead="">{t.docs}</p> : null}
+        {plan && planDaily(plan) ? <p className="sl-fine" data-plan-photos="">{PLAN_PHOTOS[language]}</p> : null}
         {set || own ? <p className="sl-fine" data-flat-note="">{set?.note ?? own!.note}</p> : null}
         <Field label={free ? t.sampleNeed : set?.need ?? own?.need ?? t.need} hint={set?.needHint ?? own?.needHint} optional>{props => <TextArea {...props} maxLength={own?.needMax ?? 500} rows={own?.needMax ? 4 : 2} value={need} onChange={event => setNeed(event.target.value)} />}</Field>
+        {own?.referrer && !set ? <Field label={own.referrer} optional>{props => <TextInput {...props} maxLength={80} value={referrer} onChange={event => setReferrer(event.target.value)} />}</Field> : null}
         {/* for bots only: hidden from people and from screen readers, never focused */}
         <div aria-hidden="true" className="sl-lead-trap"><input tabIndex={-1} autoComplete="off" name="website" value={website} onChange={event => setWebsite(event.target.value)} /></div>
         {failure ? <p role="alert" className="sl-lead-error" data-order="failed">{failure}</p> : null}
