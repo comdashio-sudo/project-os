@@ -132,6 +132,16 @@ describe("the automatic confirmation of a store request", () => {
     for (const wrong of [{ tiktok: "D3" }, { tiktok: "D1", total: 1 }]) expect(storeLeadInput.safeParse({ ...sent, plan: wrong }).success).toBe(false);
   });
 
+  it("an agent's sample: free in both mails, its own subject, and what he sends or gets next, with nothing about paying", async () => {
+    const { buildLeadEmail } = await import("./storeLeads");
+    for (const [product, subject, next] of [["MAGNET_SAMPLE", "عينة مغناطيس", "أرفق صورة واحدة لمنتجك"], ["SINNARA_SAMPLE", "عينة صنّارة", "نعدّ الطلبات المناسبة لتخصصك"]] as const) {
+      const ours = buildLeadEmail({ name: "أحمد", email: "a@example.com", product, message: "محل عبايات", language: "ar" }, "us@example.com", new Date("2027-01-02T09:00:00Z"));
+      expect(ours.subject.startsWith(subject)).toBe(true); expect(ours.text).toContain("لأول 20 شخصاً"); expect(ours.text).not.toContain("السعر المعتمد");
+      const his = buildLeadConfirmation({ ref: "D-270102-K7QX", product, language: "ar" }, "a@example.com", [], "orders@example.com").text;
+      expect(his).toContain(next); expect(his).toContain("مجاناً، بلا التزام"); expect(his).not.toMatch(/ريال|تحويل/);
+    }
+  });
+
   it("reads whole in each language, and says replies are not read only when they are not", () => {
     for (const language of ["ar", "en", "ur"] as const) {
       const mail = buildLeadConfirmation({ ref: "D-261226-K7QX", product: "P6_SMALL", language }, "a@example.com");

@@ -382,7 +382,7 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
     expect(container.querySelectorAll('[data-sample="week"] img')).toHaveLength(3); expect(container.querySelectorAll("[data-rivals] > div")).toHaveLength(3);
     expect(container.querySelector("[data-whole-month] img")?.getAttribute("src")).toBe("/store/samples/staff/abaya-month.webp"); expect(container.querySelector("#sample")?.textContent).toContain("مولّدة للنموذج");
     for (const part of ["وليست شخصاً يداوم في متجرك", "ولا نطلب كلمة سر حسابك", "على سعر لم تبع به فعلاً", "لمن وافق أن تصله رسائلك", "تفتحه أنت باسمك", "15 منشوراً بدل 12", "لأول اشتراك لكل متجر", "4 فيديوهات قصيرة في الشهر بـ319", "ولا تجديد تلقائي", "كامل المبلغ قبل بدء التنفيذ"]) expect(container.querySelector("[data-honest]")?.textContent).toContain(part);
-    expect(plain(container.querySelector("[data-other]")?.textContent)).toMatch(/319.*49/); expect(container.textContent).toContain("«مغناطيس» أو «موظف»"); expect(container.querySelector("h1")?.textContent).toBe("مغناطيس: موظف التسويق لمتجرك"); expect(container.querySelector("h1")?.nextElementSibling?.querySelectorAll("li")[0].textContent).toBe("اكتب لنا «مغناطيس» وأرسل صور متجرك"); expect(container.textContent).not.toMatch(/ننشره نحن|على حساباتك وحدها/); expect(container.querySelector("[data-gift]")?.textContent).toContain("أسبوع إضافي مجاناً");
+    expect(plain(container.querySelector("[data-other]")?.textContent)).toMatch(/319.*49/); expect(container.textContent).toContain("«مغناطيس» أو «موظف»"); expect(container.querySelector("h1")?.textContent).toBe("مغناطيس: موظف التسويق لمتجرك"); expect(Array.from(container.querySelectorAll("[data-way] li p b")).map(step => step.textContent)).toEqual(["أرسل صور منتجاتك وأسعارها من جوالك", "شاهد منشورات أسبوعك ووافق أو اطلب تعديلاً", "تصلك جاهزة للنشر مع اليوم والساعة"]); expect(container.querySelector("#start")?.nextElementSibling?.id).toBe("calculator"); expect(container.querySelector("#start")?.textContent).toContain("لا تحميل ولا كلمة سر."); expect(container.textContent).not.toMatch(/ننشره نحن|على حساباتك وحدها/); expect(container.querySelector("[data-gift]")?.textContent).toContain("أسبوع إضافي مجاناً");
     fireEvent.click(container.querySelectorAll('[data-cta="order-this"]')[2]);
     const chosen = plain(form(container).querySelector(".sv-chosen")?.textContent);
     for (const part of ["كامل", "899", "شامل الضريبة", "الدفعة الأولى خلال 3 أيام عمل"]) expect(chosen).toContain(part);
@@ -413,6 +413,17 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
     expect(plain(form(container).querySelector(".sv-chosen")?.textContent)).toContain("299"); expect(plain(form(container).querySelector(".sv-chosen")?.textContent)).not.toContain("898");
     for (const line of Array.from(container.querySelectorAll("[data-promise]"))) { expect(line.textContent).toContain("لك منشوران بدل الواحد"); expect(line.textContent).toContain("حين يكون التأخير منا"); }
     expect(container.querySelectorAll("[data-promise]")).toHaveLength(2);
+  });
+
+  it("the marketing agent's sample: name, e-mail, shop and product, sent with no price and no order; the other services have no such button (owner, 2027-01-02)", () => {
+    state.at = "/services/marketing-employee";
+    const { container } = render(<ServiceStaff />), ask = container.querySelector<HTMLElement>("#try-sample")!, fields = within(ask);
+    fireEvent.click(ask.querySelector('[data-cta="sample-submit"]')!); expect(state.mutate).not.toHaveBeenCalled();
+    for (const [label, value] of [[/^اسمك/, "أحمد"], [/^بريدك/, "buyer@example.com"], [/^نوع محلك/, "محل عبايات"], [/^المنتج الذي في الصورة/, "عباية سوداء، 180"]] as const) fireEvent.change(fields.getByLabelText(label), { target: { value } });
+    fireEvent.click(ask.querySelector('[data-cta="sample-submit"]')!);
+    expect(state.mutate).toHaveBeenCalledWith({ name: "أحمد", email: "buyer@example.com", product: "MAGNET_SAMPLE", message: "نوع المحل: محل عبايات\nالمنتج وسعره: عباية سوداء، 180", language: "ar", page: "/services/marketing-employee", website: "" });
+    cleanup(); state.at = "/services/menu";
+    expect(render(<ServiceMenu />).container.querySelector('[data-cta="ask-sample"], #try-sample')).toBeNull();
   });
 
   it("a month of content: 799 leads with what each week brings, the other two small under it; each is ordered at its own total, once, with the first batch's date and no renewal", () => {

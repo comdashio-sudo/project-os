@@ -9,7 +9,7 @@ for (const [w, h, mobile] of [[360, 780, true], [1440, 900, false]]) {
     await page.goto(`${process.env.BASE_URL}${p}`, { waitUntil: "domcontentloaded" }); await page.waitForLoadState("networkidle").catch(() => {}); await page.waitForTimeout(600);
     await page.screenshot({ path: path.join(OUT, `u-${n}-top-${w}.png`) });
     if (n.startsWith("staff")) { const more = page.locator('#calculator [data-step="more"]').first(); if (await more.count()) { await more.click(); await page.locator('#calculator [data-add]').first().click(); } }
-    for (const [part, sel] of [["calc", "#calculator"], ["order", "#order"], ["limits", "[data-honest]"], ["lead", "[data-lead-form]"]]) { const at = page.locator(sel).first(); if (await at.count()) await at.screenshot({ path: path.join(OUT, `u-${n}-${part}-${w}.png`) }); }
+    for (const [part, sel] of [["start", "#start"], ["ask", "#try-sample"], ["calc", "#calculator"], ["order", "#order"], ["limits", "[data-honest]"], ["lead", "[data-lead-form]"]]) { const at = page.locator(sel).first(); if (await at.count()) await at.screenshot({ path: path.join(OUT, `u-${n}-${part}-${w}.png`) }); }
     await page.addStyleTag({ content: ".sl-top,.sl-mbar{position:static!important}" }); await page.locator("img").evaluateAll(all => all.forEach(i => { i.loading = "eager"; })); await page.waitForTimeout(700);
     await page.screenshot({ path: path.join(OUT, `u-${n}-full-${w}.png`), fullPage: true });
     out[`${n} ${w}`] = await page.evaluate(() => ({ over: document.documentElement.scrollWidth - innerWidth, h: document.documentElement.scrollHeight, price: document.querySelector("[data-price-top],[data-flat]")?.textContent }));
