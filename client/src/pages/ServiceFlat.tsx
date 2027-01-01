@@ -20,14 +20,15 @@ import "./serviceFlat.css";
 // screen, the sample, what is received and needed with each choice's own order button, what we do not do, how it goes, and an order form that holds this service only.
 export type FlatPageWords = { title: string; name: string; lead: string; /** What this gives over the free tool of the same name in the store. */ versus?: string; /** What comes free with an order, sent with the finished work. */ gift?: string; see: string; price: string; /** What this service does and does not do, under its price with the terms (FlatLimits). */ honest: readonly string[]; /** Where one choice leads and the other is offered small under it: the words before and after the second one's total. */ more?: readonly [string, string]; back: string; foot: string };
 
-type FlatPageProps = { /** The first choice alone (or the first `top` of them) leads the title; this line under it names the others and their totals. */ others?: React.ReactNode; /** The way to a larger or smaller service: under the buttons, so the price and the order button stay on a phone's first screen. */ aside?: React.ReactNode; top?: number; /** The form opens with the first choice already in it, though the title shows them all. */ first?: true; of: string; words: FlatPageWords; /** Beside the title on a wide screen; a phone goes straight to the price and does not load it. */ picture?: { src: string; width: number; height: number }; /** A conversation in place of pictures: the short one a phone shows before the price, and the whole one beside the title on a wide screen. */ talk?: readonly [React.ReactNode, React.ReactNode]; /** The samples a phone shows before the price, small, and the order button right after it; the lead comes below. */ peek?: readonly { src: string; width: number; height: number; film?: boolean }[]; children: React.ReactNode };
+type FlatPageProps = { /** How it works in three short steps, right under the title (owner, 2027-01-02: «وطريقة العمل يجب تكون سهلة»). */ way?: readonly [string, string, string]; /** The first choice alone (or the first `top` of them) leads the title; this line under it names the others and their totals. */ others?: React.ReactNode; /** The way to a larger or smaller service: under the buttons, so the price and the order button stay on a phone's first screen. */ aside?: React.ReactNode; top?: number; /** The form opens with the first choice already in it, though the title shows them all. */ first?: true; of: string; words: FlatPageWords; /** Beside the title on a wide screen; a phone goes straight to the price and does not load it. */ picture?: { src: string; width: number; height: number }; /** A conversation in place of pictures: the short one a phone shows before the price, and the whole one beside the title on a wide screen. */ talk?: readonly [React.ReactNode, React.ReactNode]; /** The samples a phone shows before the price, small, and the order button right after it; the lead comes below. */ peek?: readonly { src: string; width: number; height: number; film?: boolean }[]; children: React.ReactNode };
 
 /** Until the service is opened (shared/flatOpen.ts) its address leads to its line in the list, which says what it waits for. */
 export function FlatPage(props: FlatPageProps) {
-  return SAMPLE_PATHS[props.of] ? <OpenPage {...props} /> : <Redirect to={aiServicePath(aiServiceById(props.of)!)} replace />;
+  const service = aiServiceById(props.of); // one that stands in no list while it is closed leads to the list itself
+  return SAMPLE_PATHS[props.of] ? <OpenPage {...props} /> : <Redirect to={service ? aiServicePath(service) : SERVICES_PATH} replace />;
 }
 
-function OpenPage({ others, aside, top = 1, of, first, words: t, picture, peek, talk, children }: FlatPageProps) {
+function OpenPage({ way, others, aside, top = 1, of, first, words: t, picture, peek, talk, children }: FlatPageProps) {
   const { language } = useLanguage();
   const page = usePageWords(), words = serviceWords(language), own = flatWords(of, language);
   const rows = useServiceRows();
@@ -47,6 +48,7 @@ function OpenPage({ others, aside, top = 1, of, first, words: t, picture, peek, 
         <div>
           <nav className="sv-crumbs"><Link href="/products" data-cta="back-to-store">{page.store}</Link><Link href={SERVICES_PATH} data-cta="all-services">{page.all}</Link><Link href={serviceGroupPath(group)} data-cta="group">{t.back}</Link></nav>
           <StoreTitle className="sl-h1">{t.title}</StoreTitle>
+          {way ? <ol className="fl-way" data-way="">{way.map(step => <li key={step}>{step}</li>)}</ol> : null}
           {peek ? <a href="#sample" className="fl-peek" data-cta="peek-sample" aria-label={t.see}>{peek.map(({ src, width, height, film }) => <span key={src} data-film={film ? "" : undefined} data-wide={width > height ? "" : undefined}><img src={src} alt="" width={width} height={height} decoding="async" /></span>)}</a> : null}
           {talk ? <a href="#sample" className="fl-talk" data-cta="peek-sample" aria-label={t.see}>{talk[0]}</a> : null}
           <div className="sv-top" data-price-top={of}>

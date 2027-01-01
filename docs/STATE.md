@@ -25,6 +25,9 @@
 
 ## Store: the marketing employee's page, 299, 449 and 899 (2027-01-01; services thread) — `WRITTEN`
 
+- Owner, 2027-01-02 00:23 Riyadh (both agents on the site, an easy way of working): `/services` opens on `AgentCards.tsx`, and each agent's page has three steps under its title (FlatPage's `way`). Until the publishing trial works (coordinator), the third step says the posts arrive ready at their times, and no line says that we post.
+- `/services/sinnara` (SINNARA, صنّارة) is built and CLOSED: its blind test is not won, and 99 a month is proposed, not approved, with no row in `store_prices`. While it is closed it has no card, no list line, no drawn page and no line in the site map; its address leads to `/services`. To open: the owner's yes to the price, its row in the database, `"SINNARA"` in FLAT_OPEN, and its words in `storeSearch.ts`, `storeCategories.ts` and `salesAssistant.ts`.
+- Owner, 2027-01-02 00:30 Riyadh («عند الاشتراك اعطيه اسبوع مجاناً مع الشهر»): one extra week free with each of the three packages, after payment. Same prices, no new price row.
 - Named «مغناطيس» by the owner on 2027-01-02: the page's title, its card and its search title; the order word is «مغناطيس», and «موظف» from the older posts still works. The three packages keep their names, as the price rows write them.
 - `/services/marketing-employee`: three packages for one month at the prices the owner approved on 2026-12-31 and that our posts already carry. 12 posts and the plan; then three competitors followed and a weekly offer message; then a one-page website.
 - Samples: one made-up café's week and one made-up abaya shop's month, with pictures made for the sample, which the page says. Not tried with a real buyer's photos.
