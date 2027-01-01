@@ -25,6 +25,7 @@
 
 ## Store: the marketing employee's page, 299, 449 and 899 (2027-01-01; services thread) — `WRITTEN`
 
+- Owner, 2027-01-02 00:30 Riyadh («عند الاشتراك اعطيه اسبوع مجاناً مع الشهر»): one extra week free with each of the three packages, after payment. Same prices, no new price row.
 - Named «مغناطيس» by the owner on 2027-01-02: the page's title, its card and its search title; the order word is «مغناطيس», and «موظف» from the older posts still works. The three packages keep their names, as the price rows write them.
 - `/services/marketing-employee`: three packages for one month at the prices the owner approved on 2026-12-31 and that our posts already carry. 12 posts and the plan; then three competitors followed and a weekly offer message; then a one-page website.
 - Samples: one made-up café's week and one made-up abaya shop's month, with pictures made for the sample, which the page says. Not tried with a real buyer's photos.
