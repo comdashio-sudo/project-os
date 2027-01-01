@@ -26,7 +26,8 @@ describe("a dashboard from your data, on its own page (owner, 2026-12-25)", () =
     const { container } = render(<ServiceDashboard />);
     expect(container.querySelectorAll("h1")).toHaveLength(1);
     const [sales, target, cost, ticket] = tiles(container);
-    expect(sales).toContain("172,986"); expect(target).toContain("109%"); expect(cost).toContain("34.6%"); expect(ticket).toContain("17.03");
+    expect(sales).toContain("172,986"); expect(sales).toContain("(الملقا)"); // one branch's sales, and it says whose
+    expect(target).toContain("109%"); expect(cost).toContain("34.6%"); expect(ticket).toContain("17.03");
     expect(container.querySelector(".db-says")?.textContent).toMatch(/14,986.*3\.9/);
     expect(container.querySelector(".db-hidden")).not.toBeNull();
   });
@@ -53,7 +54,7 @@ describe("a dashboard from your data, on its own page (owner, 2026-12-25)", () =
     for (const box of boxes.slice(1)) { expect(box).toContain("اطلب عرض سعر"); expect(box).not.toMatch(/ريال|\d/); }
     expect(container.querySelector('[data-order="form"] .sv-chosen')?.textContent).toContain("839");
     expect(container.querySelector('[data-cta="open-sample"]')?.getAttribute("href")).toBe("/store/samples/sales-dashboard.xlsx");
-    expect(container.querySelector(".dx-honest")?.textContent).toMatch(/ولم نفتحه بعد في برنامج Excel نفسه.*Power BI.*ليست في هذا المثال/);
+    expect(container.querySelector(".dx-honest")?.textContent).toMatch(/لا في برنامج Excel نفسه.*Power BI.*ليست في هذا المثال/);
     expect(container.querySelector("[data-sample]")?.textContent).toContain("مختلق");
   });
 
