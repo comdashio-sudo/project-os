@@ -97,8 +97,13 @@ const BROWSER_TOOLS = () => [...DASHIO_TOOLS, ...DASHIO_TRYOUTS].filter(item => 
 /** Where a ready solution opens (a full navigation to its static page), or null for a tool that runs behind the server trial. A server tool closed to the
  *  buyer's own data opens its ready example instead, where it has one; once it is opened again «try it» goes back to its own screen. */
 export const toolStaticPath = (id: string) => { const item = BROWSER_TOOLS().find(entry => entry.id === id); return item?.staticPath ?? (item?.examplePath && !ownFileOpen(id) ? item.examplePath : null); };
+/** Bought files that have a page of their own and are not a tool of the catalogue: the trial layer knows their code (server/productTrials.ts TOOL_CODES), so a payment
+ *  opens them like any tool, but they are in no list of tools. CV_NOW: the instant designed CV (owner, 2026-12-31, client/public/cv-now). */
+export const PAGE_PRODUCT_CODES = ["CV_NOW"] as const;
+export const PAGE_PRODUCTS: Readonly<Record<(typeof PAGE_PRODUCT_CODES)[number], { path: string; file: string; name: Record<CatalogLanguage, string> }>> =
+  { CV_NOW: { path: "/cv-now", file: "cv-now/index.html", name: { ar: "سيرة ذاتية فورية", en: "Instant designed CV", ur: "فوری ڈیزائن شدہ سی وی" } } };
 /** Where a bought tool is used: its page in the browser for a ready solution, its screen for the others (null for an id that is not a DASHIO tool). */
-export const toolWorkPath = (id: string) => { const item = BROWSER_TOOLS().find(entry => entry.id === id); return item?.staticPath ?? item?.screenPath ?? null; };
+export const toolWorkPath = (id: string) => { if (id in PAGE_PRODUCTS) return `${PAGE_PRODUCTS[id as keyof typeof PAGE_PRODUCTS].path}?paid=1`; const item = BROWSER_TOOLS().find(entry => entry.id === id); return item?.staticPath ?? item?.screenPath ?? null; };
 
 const PACKAGE_TASKS: Record<CatalogProductCode, StoreTask[]> = { PROJECT: ["planning", "quality", "reports"], PMO: ["management", "reports"], EXECUTIVE: ["management"] };
 export const DASHIO_PACKAGES: readonly StoreItem[] = PRODUCTS.map(product => ({
@@ -172,6 +177,8 @@ export const OWN_FILE_CLOSED: readonly string[] = [
   // (quality, 2026-12-27; coordinator, 2026-12-27). It is a free try, not sold (SALE_HELD)
   "REPORT_FACTORY", "CASHFLOW_SIMULATOR", "INVEST", "AUTOPILOT",
   // COLLECTIONS left this list on 2026-12-25: its new reader passed the quality thread's hidden files; it is tried for a week and not sold yet (storeHeldTrial.ts)
+  // the instant designed CV (2026-12-31): closed until its own quality card passes, then held from sale until the owner's yes (SALE_HELD)
+  "CV_NOW",
   // taken off the store: closed on every route, the server's too
   ...STORE_REMOVED,
   // the newer try-outs: closed from their first day, each opened by its own quality card
@@ -182,7 +189,8 @@ export const ownFileOpen = (toolId: string) => !OWN_FILE_CLOSED.includes(toolId)
  *  works on what the buyer types, free; the product page shows the price as the opening price, with no payment panel and the form to leave a number. */
 // COLLECTIONS: open for its one-week trial on the buyer's own file (#994), not sold until card payment through Moyasar works (coordinator, 2026-12-25)
 // INSTANT_DASHBOARD: 7.9 passed 278 files, open to try, not sold yet (#1012). ZDE_XML: Zero Data Entry's e-invoice month checker (ZATCA XML), open after quality passed freeze 365906ac, not sold yet (coordinator, 2026-12-25)
-export const SALE_HELD: readonly string[] = ["PROFIT_LENS", "COLLECTIONS", "MENU_PROFIT", "INSTANT_DASHBOARD", "ZDE_XML", "SMART_COMPARE", "SHOP_STOCK", ...TRYOUTS.filter(item => item.open && !item.sold).map(item => item.id)];
+// CV_NOW: once its quality card passes, the instant designed CV still waits for the owner's own yes to its live price row and its release (2026-12-31); its page then says that card payment opens soon
+export const SALE_HELD: readonly string[] = ["PROFIT_LENS", "COLLECTIONS", "MENU_PROFIT", "INSTANT_DASHBOARD", "ZDE_XML", "SMART_COMPARE", "SHOP_STOCK", "CV_NOW", ...TRYOUTS.filter(item => item.open && !item.sold).map(item => item.id)];
 /** A product page whose try is another gate's than the product's own: Zero Data Entry's page offers its e-invoice checker (ZDE_XML, open), while the
  *  reader of PDF and Word files stays closed under ZERO_DATA_ENTRY until its own quality card passes. */
 /** What Zero Data Entry's page says of its free try: what it takes, what it doesn't check, where the files go (server/zatcaTry.ts) */
@@ -238,6 +246,7 @@ export const OWN_FILE_CLOSED_PERIODS: Readonly<Record<string, readonly ClosedPer
   INVEST: [{ from: CLOSED_BY_972 }],
   COLLECTIONS: [{ from: CLOSED_BY_972, to: "2026-12-25T16:00:00Z" }], // `to`: the release that opens it (#994), taken a little late, so nobody loses an hour
   AUTOPILOT: [{ from: CLOSED_BY_972 }],
+  CV_NOW: [{ from: "2026-12-31T22:00:00Z" }], // closed from its first day; it has no try-out, so no days are owed
 };
 /** What every screen and file of a closed tool says when the store owner opens it on his own account by his own code (server/storeAccessCodes.ts ownerPreviewOpen). */
 export const EXPERIMENTAL_WORDS = { ar: "تجريبي، لم يجتز فحص الدقة", en: "EXPERIMENTAL: not yet passed its accuracy check", ur: "تجرباتی، درستگی کی جانچ پاس نہیں ہوئی", sheet: "تجريبي" } as const;
@@ -280,8 +289,9 @@ export function forBuyers<T extends { items?: readonly { sku: string; tools?: un
 /** The tools whose try-out lasts a week instead of 30 minutes (owner's decision 2026-12-22 for Zero Data Entry). One list for the server's clock
  * (server/productTrials.ts trialLengthMs) and for the try-out page's first paint, so the page never says «30 minutes» before the server answers. */
 export const WEEK_TRIAL_TOOLS: readonly string[] = ["ZERO_DATA_ENTRY", "COLLECTIONS"]; // COLLECTIONS: owner's «موافق» 2026-12-23 20:37, via the coordinator
-export const TOOL_SKU: Record<"ZERO_DATA_ENTRY" | "AUTOPILOT" | "INVEST" | "COLLECTIONS" | "PROFIT_LENS" | "MENU_PROFIT" | "SHOP_STOCK" | "INSTANT_DASHBOARD" | "REPORT_FACTORY" | "QUOTE_BUILDER" | "SMART_COMPARE" | "CASHFLOW_SIMULATOR", string> = {
+export const TOOL_SKU: Record<"ZERO_DATA_ENTRY" | "AUTOPILOT" | "INVEST" | "COLLECTIONS" | "PROFIT_LENS" | "MENU_PROFIT" | "SHOP_STOCK" | "INSTANT_DASHBOARD" | "REPORT_FACTORY" | "QUOTE_BUILDER" | "SMART_COMPARE" | "CASHFLOW_SIMULATOR" | "CV_NOW", string> = {
   ZERO_DATA_ENTRY: "DOCS_EMPLOYEE", AUTOPILOT: "DOCS_EMPLOYEE", INVEST: "INVEST", COLLECTIONS: "COLLECTIONS",
   // drizzle/0086: each ready solution is its own one-time price
   PROFIT_LENS: "PROFIT_LENS", MENU_PROFIT: "MENU_PROFIT", SHOP_STOCK: "SHOP_STOCK", INSTANT_DASHBOARD: "INSTANT_DASHBOARD", REPORT_FACTORY: "REPORT_FACTORY", QUOTE_BUILDER: "QUOTE_BUILDER", SMART_COMPARE: "SMART_COMPARE", CASHFLOW_SIMULATOR: "CASHFLOW_SIMULATOR",
+  CV_NOW: "CV_NOW", // drizzle/0098: one payment, 29 with the VAT
 };
