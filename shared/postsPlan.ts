@@ -40,3 +40,10 @@ export function planWords(plan: PostsPlan): ServiceWords {
   const say = (language: keyof ServiceWords, stop: string) => rows(plan).map(({ platform, level }) => `${platform.name[language]}: ${level.words[language]}`).join(stop);
   return { ar: say("ar", "، و"), en: say("en", ", "), ur: say("ur", "، ") };
 }
+/** A post a day needs more photos than the package (its cost check, 2027-01-02): the calculator and the form say so before the order, and our mail reminds us before the payment. */
+export const planDaily = (plan: PostsPlan) => rows(plan).some(({ level }) => level.id !== "W3");
+export const PLAN_PHOTOS: ServiceWords = {
+  ar: "لمنشور كل يوم نحتاج منك قبل الدفع 10 صور على الأقل لكل منصة، من منتجات أو زوايا مختلفة.",
+  en: "For a post every day we need from you, before you pay, at least 10 photos for each platform, of different products or angles.",
+  ur: "روزانہ پوسٹ کے لیے ادائیگی سے پہلے ہمیں ہر پلیٹ فارم کی کم از کم 10 تصاویر چاہییں، مختلف پروڈکٹس یا زاویوں کی۔",
+};

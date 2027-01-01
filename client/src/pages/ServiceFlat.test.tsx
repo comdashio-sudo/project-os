@@ -398,15 +398,17 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
     // two and three a day are off for now: the counter stops at one
     expect(calc.querySelector<HTMLButtonElement>('[data-step="more"]')?.disabled).toBe(true);
     fireEvent.click(calc.querySelector('[data-add="instagram"]')!); expect(total()).toBe("89800"); expect(calc.querySelector("[data-plan-posts]")?.getAttribute("data-plan-posts")).toBe("42");
-    for (const part of ["أسبوع إضافي مجاناً مع أول شهر", "أول 10 مشتركين", "لا يتجدد وحده", "898", "10 صور على الأقل", "لكل منصة منشوراتها"]) expect(plain(calc.textContent)).toContain(part);
+    for (const part of ["أسبوع إضافي مجاناً مع أول شهر", "أول 10 مشتركين", "لا يتجدد وحده", "898", "10 صور على الأقل", "لهذه المنصة منشورات مختلفة"]) expect(plain(calc.textContent)).toContain(part);
     expect(calc.querySelector("s, del")).toBeNull();
     fireEvent.click(calc.querySelector('[data-cta="order-plan"]')!);
     const chosen = plain(form(container).querySelector(".sv-chosen")?.textContent);
     for (const part of ["مغناطيس", "تيك توك: منشور واحد كل يوم، وإنستغرام: 3 منشورات في الأسبوع", "898", "شامل الضريبة"]) expect(chosen).toContain(part);
     fireEvent.change(within(form(container)).getByLabelText(/^الاسم/), { target: { value: "أحمد" } });
     fireEvent.change(within(form(container)).getByLabelText(/بريدك أو جوالك/), { target: { value: "buyer@example.com" } });
+    expect(form(container).querySelector("[data-plan-photos]")?.textContent).toContain("قبل الدفع 10 صور على الأقل");
+    fireEvent.change(within(form(container)).getByLabelText(/من دلّك علينا؟/), { target: { value: "سارة" } });
     fireEvent.click(within(form(container)).getByRole("button", { name: "أرسل الطلب" }));
-    expect(state.mutate).toHaveBeenCalledWith({ name: "أحمد", email: "buyer@example.com", product: "MARKETING_BASIC", message: "", plan: { tiktok: "D1", instagram: "W3" }, language: "ar", page: "/services/marketing-employee", website: "" });
+    expect(state.mutate).toHaveBeenCalledWith({ name: "أحمد", email: "buyer@example.com", product: "MARKETING_BASIC", message: "", plan: { tiktok: "D1", instagram: "W3" }, referrer: "سارة", language: "ar", page: "/services/marketing-employee", website: "" });
     fireEvent.click(container.querySelectorAll('[data-cta="order-this"]')[0]);
     expect(plain(form(container).querySelector(".sv-chosen")?.textContent)).toContain("299"); expect(plain(form(container).querySelector(".sv-chosen")?.textContent)).not.toContain("898");
     for (const line of Array.from(container.querySelectorAll("[data-promise]"))) { expect(line.textContent).toContain("لك منشوران بدل الواحد"); expect(line.textContent).toContain("حين يكون التأخير منا"); }
