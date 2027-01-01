@@ -5,7 +5,7 @@ export const PEOPLE = [
     who: { name: "ليان سعد النموذجي", role: "خريجة محاسبة", city: "جدة" }, reach: { phone: "0500000001", mail: "layan@example.com" },
     study: { what: "بكالوريوس محاسبة", school: "جامعة المثال", grad: "2026", gpa: "4.6" },
     job: { title: "متدربة محاسبة", at: "شركة المثال للتجارة", "from-m": "2", "from-y": "2026", "to-m": "5", "to-y": "2026" },
-    duties: { "dgraduate.data": "", "dgraduate.report": "", "dgraduate.team": "4", "dgraduate.office": "", "dgraduate.hours": "60" }, own: ["إدخال فواتير الموردين في النظام"],
+    duties: { "dgraduate.data": "", "dgraduate.report": "", "dgraduate.team": "4", "dgraduate.office": "", "dgraduate.hours": "60" }, own: ["إدخال فواتير الموردين في النظام"], picks: ["إدخال فواتير الموردين في النظام"],
     courses: ["دورة Excel"], skills: ["Excel", "Word", "كتابة التقارير", "العمل ضمن فريق", "تنظيم الوقت", "إدخال البيانات"], tongues: [["العربية", 4], ["الإنجليزية", 2]],
     sum: { f: "المحاسبة", s: "تنظيم الوقت", w: "أول وظيفة في شركة" },
     twin: { "ليان سعد النموذجي": "Layan Saad Alnamothaji", "خريجة محاسبة": "Accounting Graduate", "جدة": "Jeddah", "متدربة محاسبة": "Accounting Trainee", "شركة المثال للتجارة": "Example Trading Co.", "بكالوريوس محاسبة": "Bachelor of Accounting", "جامعة المثال": "Example University",
