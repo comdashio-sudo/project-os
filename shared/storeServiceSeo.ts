@@ -75,9 +75,13 @@ export const SERVICE_PAGE_SEO: Readonly<Record<string, SeoEntry>> = {
     { ar: "خطة محتوى تيك توك لمحلك لشهر كامل | DASHIO", en: "A month's TikTok content plan for your shop | DASHIO", ur: "آپ کی دکان کے لیے TikTok کا ماہانہ مواد پلان | DASHIO" },
     { ar: "12 منشوراً مكتوبة لمحلك: ماذا تصوّر بجوالك، وماذا تكتب، ومتى تنشر. 49 ريالاً شامل الضريبة. شاهد خطة مغسلة وخطة مقهى كاملتين.", en: "12 posts written for your shop: what to film on your phone, what to write and when to post. 49 SAR with VAT. See two complete plans.", ur: "آپ کی دکان کے لیے لکھی 12 پوسٹس: موبائل سے کیا فلمائیں، کیا لکھیں اور کب پوسٹ کریں۔ 49 ریال ٹیکس سمیت۔ دو مکمل پلان دیکھیں۔" },
   ),
+  "/services/invitations": e(
+    { ar: "دعوات وبروشورات وإعلانات قصيرة | DASHIO", en: "Arabic invitations, brochures and short ads | DASHIO", ur: "دعوتیں، بروشر اور مختصر اشتہار | DASHIO" },
+    { ar: "دعوة زواج أو تخرّج أو افتتاح، أو بروشور من صفحة، أو إعلان: تصميم متحرك حتى 18 ثانية وصورة مطابقة. 39 ريالاً شامل الضريبة. شاهد النماذج.", en: "A wedding, graduation or opening invitation, a one-page brochure or an ad: a moving design of up to 18 seconds and a picture. 39 SAR with VAT.", ur: "شادی، گریجویشن یا افتتاح کی دعوت، ایک صفحے کا بروشر یا اشتہار: 18 سیکنڈ تک کا متحرک ڈیزائن اور تصویر۔ 39 ریال ٹیکس سمیت۔" },
+  ),
   "/services/motion-video": e(
     { ar: "تصميم فيديو موشن جرافيك يشرح خدمتك | DASHIO", en: "Motion graphics video that explains your service | DASHIO", ur: "آپ کی سروس سمجھانے والی موشن ویڈیو | DASHIO" },
-    { ar: "فيديو حتى دقيقة، رسوم وكلام يتحركان بألوانك، بموسيقى وبلا تعليق صوتي. 99 ريالاً لأول 10 طلبات مدفوعة، ثم 199. شاهد ثلاثة نماذج.", en: "Up to a minute of moving drawings and words in your colours, with music and no voice-over. 99 SAR for the first 10 paid orders, then 199.", ur: "ایک منٹ تک حرکت کرتی ڈرائنگ اور الفاظ، آپ کے رنگوں میں، موسیقی کے ساتھ۔ پہلے 10 ادا شدہ آرڈرز کے لیے 99 ریال، پھر 199۔" },
+    { ar: "فيديو حتى دقيقة، رسوم وكلام يتحركان بألوانك، بموسيقى وبلا تعليق صوتي. 99 ريالاً لأول 10 طلبات مدفوعة، ثم 199. شاهد نموذجين.", en: "Up to a minute of moving drawings and words in your colours, with music and no voice-over. 99 SAR for the first 10 paid orders, then 199.", ur: "ایک منٹ تک حرکت کرتی ڈرائنگ اور الفاظ، آپ کے رنگوں میں، موسیقی کے ساتھ۔ پہلے 10 ادا شدہ آرڈرز کے لیے 99 ریال، پھر 199۔" },
   ),
   "/services/made-for-you": e(
     { ar: "تصميم عرض بوربوينت أو فيديو حسب طلبك | DASHIO", en: "PowerPoint slides or a video, made to order | DASHIO", ur: "فرمائش پر پریزنٹیشن یا ویڈیو | DASHIO" },
