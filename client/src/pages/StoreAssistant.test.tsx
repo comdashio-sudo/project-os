@@ -90,7 +90,7 @@ describe("the store's automatic sales assistant (owner, 2026-12-26)", () => {
     expect(start().querySelector("[data-free-sample]")).toBeNull();
     cleanup();
     state.freeSample = true;
-    vi.setSystemTime(Date.parse("2027-01-04T21:00:01Z"));
+    vi.setSystemTime(Date.parse("2027-01-01T21:00:01Z"));
     const late = start();
     expect(late.querySelector("[data-free-sample]")).toBeNull();
     write(late, "عندكم عينة مجانية؟");

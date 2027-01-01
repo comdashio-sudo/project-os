@@ -140,7 +140,7 @@ describe("the automatic confirmation of a store request", () => {
 
   it("a sample asked for after its end, or after it was closed, is refused before any mail leaves", async () => {
     const ask = (at: string, more = {}) => submitStoreLead({ ...lead, product: "DOCS_FREE_SAMPLE" }, "198.51.100.41", { ...env, ...more }, new Date(at));
-    await expect(ask("2027-01-04T21:00:00Z")).rejects.toThrow("PROJECT_OS_STORE_SAMPLE_CLOSED");
+    await expect(ask("2027-01-01T21:00:00Z")).rejects.toThrow("PROJECT_OS_STORE_SAMPLE_CLOSED");
     await expect(ask("2026-12-28T09:00:00Z", { STORE_FREE_SAMPLE: "off" })).rejects.toThrow("PROJECT_OS_STORE_SAMPLE_CLOSED");
     expect(sent).toHaveLength(0);
   });
