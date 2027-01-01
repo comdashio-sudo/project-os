@@ -131,6 +131,8 @@ export const DRAWN_PAGES = [
   { path: "/policies", page: "src/pages/StorePolicies.tsx", file: "store-pages/_policies.html" },
   // the automatic sales assistant (owner, 2026-12-26): its first question and answers are links, so it works before the app has started
   { path: "/assistant", page: "src/pages/StoreAssistant.tsx", file: "store-pages/_assistant.html" },
+  // the free VAT invoice-check template (critic's note 21): drawn, so a search engine and a link preview read its words, not an empty page
+  { path: "/free/vat-invoice-check", page: "src/pages/FreeVatTemplate.tsx", file: "store-pages/_free-vat-invoice-check.html" },
   // the done-for-you services (owner, 2026-12-24): the seven groups, then a page for each (shared/storeServices.ts SERVICE_GROUPS; a test keeps them equal)
   { path: "/services", page: "src/pages/Services.tsx", file: "store-pages/_services.html" },
   ...["automation", "data", "dashboards", "ai", "planning", "cost", "real-estate"].map(group => ({ path: `/services/${group}`, page: "src/pages/Services.tsx", file: `store-pages/_services-${group}.html` })),
@@ -272,6 +274,18 @@ export function sitemapXml(paths, languages, pageUrl, alone = [], changed = {}) 
 /** The free CV page (client/public/free/cv, owner 2026-12-27) is a small page of its own, not the app. It is written with the paid CV service closed; the build names that
  *  service on it only while its sale is open (shared/flatOpen.ts). */
 export const FREE_CV = { path: "/free/cv", file: "free/cv/index.html", short: "/cv" };
+/** Short addresses that a post or a video can say aloud (critic's note 22, owner 2027-01-01 «اغلق كل ملاحظات الناقد»): each sends the visitor to the service
+ *  page our posts name most. 307 and no caching, so a page can move later. None may shadow an app route (server/testing/storePages.test.ts checks). */
+export const SHORT_PAGES = [
+  { from: "/ad", to: "/services/video-ad" },
+  { from: "/custom", to: "/services/made-for-you" },
+  { from: "/site", to: "/services/shop-website" },
+  { from: "/menu", to: "/services/menu" },
+  { from: "/deck", to: "/services/presentations" },
+  { from: "/invite", to: "/services/invitations" },
+  { from: "/pics", to: "/services/product-pictures" },
+  { from: "/mycv", to: "/services/cv" },
+];
 export function freeCvHtml(html, serviceOpen) {
   if (!/<html [^>]*data-cv-service="closed"/.test(html)) throw new Error("storePages: free/cv/index.html must be written with data-cv-service=\"closed\"; the build opens it");
   return serviceOpen ? html.replace('data-cv-service="closed"', 'data-cv-service="open"') : html;

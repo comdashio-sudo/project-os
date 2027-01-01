@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { DRAWN_PAGES, FIRST_PAINT_ID, STORE_FONTS, STORE_PAGES, manifestKey, offerPageFile, offerSlugs, pageAssets, storePageHtml, withAssets } from "../../scripts/lib/storePages.mjs";
+import { DRAWN_PAGES, FIRST_PAINT_ID, SHORT_PAGES, STORE_FONTS, STORE_PAGES, manifestKey, offerPageFile, offerSlugs, pageAssets, storePageHtml, withAssets } from "../../scripts/lib/storePages.mjs";
 import { FIRST_PAINT_ID as PAGE_FIRST_PAINT_ID } from "../../client/src/components/store/firstPaint";
 
 const root = path.resolve(import.meta.dirname, "../..");
@@ -182,5 +182,20 @@ describe("a drawn store page stays still while the app takes over (live 2026-12-
     expect(pageAssets(sharedPage, "src/pages/Services.tsx")).toEqual({ scripts: ["assets/Services-NNNNNNNN.js"], styles: ["assets/Services-OOOOOOOO.css"] });
     // and the build asks for it on each offer page
     expect(build).toContain("sceneFileFor(`/products/${slug}`)");
+  });
+});
+
+describe("short addresses a post can say aloud (critic's note 22)", () => {
+  const app = readFileSync(path.join(root, "client", "src", "App.tsx"), "utf8");
+  const routes = new Set([...app.matchAll(/path="([^"]+)"/g)].map(match => match[1]));
+  it("each goes to a page the store has, none takes an address the app already answers, and the build serves each one as a 307", () => {
+    expect(SHORT_PAGES.length).toBeGreaterThan(0);
+    for (const page of SHORT_PAGES) {
+      expect(routes.has(page.to), page.to).toBe(true);
+      expect(routes.has(page.from), page.from).toBe(false);
+      expect(page.from).toMatch(/^\/[a-z]{2,8}$/);
+    }
+    expect(new Set(SHORT_PAGES.map(page => page.from)).size).toBe(SHORT_PAGES.length);
+    expect(build).toMatch(/SHORT_PAGES\.map\(page => \(\{ src: `\^\$\{page\.from\}\/\?\$`, status: 307/);
   });
 });
