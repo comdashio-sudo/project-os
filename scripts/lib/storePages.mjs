@@ -91,7 +91,7 @@ export function storePageHtml(indexHtml, { scripts, styles }, fonts = STORE_FONT
   const firstPicture = drawn ? (drawn.match(/<img\b[^>]*>/gi) ?? []).find(tag => /fetchpriority="high"/i.test(tag))?.match(/\ssrc="([^"]+)"/)?.[1] : null;
   const hints = [
     ...(firstPicture ? [`<link rel="preload" as="image" href="${firstPicture}" fetchpriority="high" />`] : []),
-    ...fonts.map(href => `<link rel="preload" href="${href}" as="font" type="font/woff2" crossorigin />`),
+    ...fonts.map(href => `<link rel="preload" href="${href}" as="font" type="font/woff2" crossorigin fetchpriority="high" />`),
     // with a drawn page the scripts are not needed for the first paint, so they wait behind its styles and font (measured live 2026-12-23: asked for at
     // full priority they slowed the first paint on a slow phone line from 1.0 s to 1.7 s)
     ...scripts.map(file => `<link rel="modulepreload" crossorigin href="/${file}"${drawn ? ' fetchpriority="low"' : ""} />`),

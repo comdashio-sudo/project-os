@@ -30,7 +30,7 @@ describe("the store's own first page (owner's order 2026-12-23, speed)", () => {
     expect(html).toContain('<link rel="modulepreload" crossorigin href="/assets/Products-CCCCCCCC.js" />');
     expect(html).toContain('<link rel="modulepreload" crossorigin href="/assets/LiveStage-DDDDDDDD.js" />');
     expect(html).toContain('<link rel="preload" as="style" crossorigin href="/assets/LiveStage-GGGGGGGG.css" />');
-    for (const font of STORE_FONTS) expect(html).toContain(`<link rel="preload" href="${font}" as="font" type="font/woff2" crossorigin />`);
+    for (const font of STORE_FONTS) expect(html).toContain(`<link rel="preload" href="${font}" as="font" type="font/woff2" crossorigin fetchpriority="high" />`);
     expect(html).toContain("background: #0B1A2E");
     expect(html).not.toContain("#F3F6FA"); // the light dashboard placeholder is gone
     expect(html).not.toContain("boot-side");
