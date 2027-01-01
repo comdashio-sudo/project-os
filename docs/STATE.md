@@ -29,6 +29,10 @@
 - A line in the visitor's own words («أضف سطراً بكلماتك») goes into the Arabic copy and is never translated. For the English copy the page shows the four nearest ready lines, each beside its Arabic; the visitor picks one, writes their own English or leaves the line out, and left-out lines are named before payment. Job titles, diplomas, courses, skills and summary lines get English only from fixed lists (`say.js`), read line by line by a fresh reader: what was in doubt was removed, not reworded. This ends the tests on 100 typed phrases, because there is no translation left to test.
 - Three made-up people walk it in a browser on a phone (`scripts/e2e-cv-now-journey.mjs`). While it is closed, a code the owner issues for `CV_NOW` opens it on his own account only (`server/storeAccessCodes.ts`).
 
+## Store: nothing is given free without an order (2027-01-02; services thread) — `WRITTEN`
+
+- Owner, 2027-01-02 02:00 Riyadh: «نبقي الاسبوع المجاني المضاف على الخدمة ولكن لا نقدم اي شي مجاني بدون اشتراك». Taken off: the free opening screen of a shop's website before paying (`/services/shop-website`; the two sample sites stay), and the five free invoices (`shared/freeSample.ts` `ends`, three days early). Stays: the extra week with the first paid month, and the store tools' try-outs (coordinator). Who asked for either before this is honoured.
+
 ## Store: the marketing employee's page, 299, 449 and 899 (2027-01-01; services thread) — `WRITTEN`
 
 - Owner, 2027-01-02 00:23 Riyadh (both agents on the site, an easy way of working): `/services` opens on `AgentCards.tsx`, and each agent's page has three steps under its title (FlatPage's `way`). Until the publishing trial works (coordinator), the third step says the posts arrive ready at their times, and no line says that we post.
