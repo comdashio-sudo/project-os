@@ -75,7 +75,7 @@ export const AI_SERVICES: readonly AiService[] = [
   { id: "MONTHLY_CONTENT", state: flatState("MONTHLY_CONTENT"), name: w("محتوى شهر كامل لمحلك", "A month of content for your shop", "آپ کی دکان کے لیے پورے مہینے کا مواد") },
   { id: "SHOP_SITE", state: flatState("SHOP_SITE"), name: w("موقع لمحلك من صفحة واحدة", "A one-page website for your business", "آپ کے کاروبار کی ایک صفحے کی ویب سائٹ") },
   { id: "MONTH_PLAN", state: flatState("MONTH_PLAN"), name: w("خطة شهر لتيك توك محلك، 12 منشوراً", "A month's TikTok plan for your shop, 12 posts", "آپ کی دکان کے لیے TikTok کا ماہانہ پلان، 12 پوسٹس") },
-  { id: "MARKETING_STAFF", state: flatState("MARKETING_STAFF"), name: w("موظف تسويق لمتجرك، منشورات جاهزة كل أسبوع", "An AI marketing worker for your shop, ready posts every week", "آپ کی دکان کے لیے AI مارکیٹنگ ملازم، ہر ہفتے تیار پوسٹس") },
+  { id: "MARKETING_STAFF", state: flatState("MARKETING_STAFF"), name: w("مغناطيس: موظف التسويق لمتجرك", "Magnet: the AI marketing worker for your shop", "مقناطیس: آپ کی دکان کا AI مارکیٹنگ ملازم") },
   { id: "MOTION_VIDEO", state: flatState("MOTION_VIDEO"), name: w("فيديو موشن حتى دقيقة", "A motion video of up to a minute", "ایک منٹ تک کی موشن ویڈیو") },
   { id: "MADE_FOR_YOU", state: flatState("MADE_FOR_YOU"), name: w("فيديو أو عرض تقديمي حسب طلبك", "A video or presentation made to your request", "آپ کی فرمائش پر ویڈیو یا پریزنٹیشن") },
   { id: "INVITATIONS", state: flatState("INVITATIONS"), name: w("دعوة أو بروشور أو إعلان، فيديو وصورة", "An invitation, brochure or short ad, as a video and a picture", "دعوت، بروشر یا مختصر اشتہار، ویڈیو اور تصویر") },

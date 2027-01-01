@@ -25,7 +25,8 @@
 
 ## Store: the marketing employee's page, 299, 449 and 899 (2027-01-01; services thread) — `WRITTEN`
 
-- `/services/marketing-employee`, order word «موظف»: three packages for one month at the prices the owner approved on 2026-12-31 and that our posts already carry. 12 posts and the plan; then three competitors followed and a weekly offer message; then a one-page website.
+- Named «مغناطيس» by the owner on 2027-01-02: the page's title, its card and its search title; the order word is «مغناطيس», and «موظف» from the older posts still works. The three packages keep their names, as the price rows write them.
+- `/services/marketing-employee`: three packages for one month at the prices the owner approved on 2026-12-31 and that our posts already carry. 12 posts and the plan; then three competitors followed and a weekly offer message; then a one-page website.
 - Samples: one made-up café's week and one made-up abaya shop's month, with pictures made for the sample, which the page says. Not tried with a real buyer's photos.
 - No database change here. `MARKETING_BASIC`, `MARKETING_GROWTH` and `MARKETING_FULL` have no row in `store_prices`: the page takes requests, and confirming an order in the admin needs the rows. The owner said yes to the three rows on 2027-01-01 at 23:35 Riyadh; the release thread adds them (26000, 39043 and 78174 halalas before VAT: with `flatBefore` the order is exactly 299, 449 and 899).
 
