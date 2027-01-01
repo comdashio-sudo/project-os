@@ -5,6 +5,7 @@
 // visitor typed (nothing for a spammer to carry), it says how to ignore it, and three limits hold: two a day to one address, three an hour from one source and
 // twenty-five a day in all, because one order can take three mails (the owner's, this one, the buyer's reply) and the mail plan's hundred a day, received ones
 // included, also carries the sign-in codes. The limits are in memory, per running server: they slow abuse down and do not end it, and a shared count would need a new table.
+import { agentSampleById } from "../shared/agentSample";
 import { planHalalas, planOf, planWords, type PostsPlan } from "../shared/postsPlan";
 import { randomInt } from "node:crypto";
 import { createRateLimiter } from "./_core/auth/rateLimiter";
@@ -81,7 +82,8 @@ export function buildLeadConfirmation(lead: { ref: string; product: string; /** 
   const t = WORDS[lead.language], language = lead.language, speed = lead.speed ?? "normal";
   const service = serviceById(lead.product), flat = flatById(lead.product), ai = service ? null : aiServiceById(lead.product), item = STORE_ITEMS.find(one => one.id === lead.product);
   const free = isFreeSample(lead.product); // the free sample: no price and no payment, and the invoices may come as a reply at once
-  const name = free ? FREE_SAMPLE.name[language] : (service ?? flat ?? ai)?.name[language] ?? (item ? item.name[language] || item.name.en : t.general);
+  const agent = agentSampleById(lead.product); // one sample of an agent before the payment (shared/agentSample.ts)
+  const name = free ? FREE_SAMPLE.name[language] : agent ? agent.name[language] : (service ?? flat ?? ai)?.name[language] ?? (item ? item.name[language] || item.name.en : t.general);
   const checking = underCheck(service?.id); // its quality verdict is not in: no price, no days and nothing about paying or files, as nothing is agreed or promised yet
   const net = service ? speedHalalas(service, speed, rows) : 0;
   const launchRows = rows as readonly LaunchRow[], together = orderedTogether(lead.product, lead.also), all = sumNow(together, launchRows);
@@ -91,10 +93,10 @@ export function buildLeadConfirmation(lead: { ref: string; product: string; /** 
     [t.ref, lead.ref], ...together.map((one): [string, string] => [one.name[language], `${t.one(amount(totalNow(one, launchRows)))}${language === "en" ? ", " : "، "}${flatDays(one, language)}`]), [t.sum, t.money(amount(all), amount(flatBefore({ totalHalalas: all })))], [t.days, t.from],
   ] : [
     [t.ref, lead.ref], [t.item, plan ? aiServiceById(flat!.of)!.name[language] : name], ...(plan ? [[t.posts, planWords(plan)[language]]] as [string, string][] : []), ...(quick ? [[q.gets, quick.gets[language]]] as [string, string][] : []),
-    ...(free ? [[t.price, t.free], [t.days, `${workingDays(FREE_SAMPLE.days, language)} ${t.fromFiles}`]] as [string, string][] : checking ? [[t.speed, t.speeds[speed]], [t.state, t.checkState], [t.price, t.quote]] as [string, string][] : service ? [[t.speed, t.speeds[speed]], [t.price, t.money(amount(net + Math.round((net * 15) / 100)), amount(net))], [t.days, `${workingDays(speedDays(service, speed), language)} ${t.from}`]] as [string, string][] : flat ? [[t.price, t.money(amount(flatTotal), amount(flatBefore({ totalHalalas: flatTotal })))], [t.days, `${flatDays(flat, language)} ${quick ? q.from : t.from}${flat.hours ? q.anyDay : ""}`]] as [string, string][] : ai?.state === "soon" ? [] : [[t.price, t.quote]] as [string, string][]),
+    ...(agent ? [[t.price, t.free]] as [string, string][] : free ? [[t.price, t.free], [t.days, `${workingDays(FREE_SAMPLE.days, language)} ${t.fromFiles}`]] as [string, string][] : checking ? [[t.speed, t.speeds[speed]], [t.state, t.checkState], [t.price, t.quote]] as [string, string][] : service ? [[t.speed, t.speeds[speed]], [t.price, t.money(amount(net + Math.round((net * 15) / 100)), amount(net))], [t.days, `${workingDays(speedDays(service, speed), language)} ${t.from}`]] as [string, string][] : flat ? [[t.price, t.money(amount(flatTotal), amount(flatBefore({ totalHalalas: flatTotal })))], [t.days, `${flatDays(flat, language)} ${quick ? q.from : t.from}${flat.hours ? q.anyDay : ""}`]] as [string, string][] : ai?.state === "soon" ? [] : [[t.price, t.quote]] as [string, string][]),
   ];
-  const soon = ai?.state === "soon", steps: readonly string[] = free ? (replyTo ? t.sample : [t.sampleWait, ...t.sample.slice(1)]) : soon ? t.soon : checking ? t.check : quick ? [...q.steps(quick.bring[language], null), quick.asks ? `${quick.asks[language]} ${q.begin}` : q.begin] : flat?.of === "SINNARA" ? COUNT_FIRST[language] : t.steps, link = `${SITE_ORIGIN}/services`;
-  const change = replyTo ? t.reply : `${t.change}: ${link}`, money = soon || free ? "" : checking ? t.check0 : quick ? `${q.written}${oneLaunchEach(flat!.id) && totalNow(flat!, rows as readonly LaunchRow[]) < flat!.totalHalalas ? ` ${q.firstOnly(amount(totalNow(flat!, rows as readonly LaunchRow[])), amount(flat!.totalHalalas))}` : ""}` : t.money0, tail = [...(money ? [money] : []), change, ...(replyTo ? [] : [t.unread]), t.ignore];
+  const soon = ai?.state === "soon", steps: readonly string[] = agent ? agent.steps[language] : free ? (replyTo ? t.sample : [t.sampleWait, ...t.sample.slice(1)]) : soon ? t.soon : checking ? t.check : quick ? [...q.steps(quick.bring[language], null), quick.asks ? `${quick.asks[language]} ${q.begin}` : q.begin] : flat?.of === "SINNARA" ? COUNT_FIRST[language] : t.steps, link = `${SITE_ORIGIN}/services`;
+  const change = replyTo ? t.reply : `${t.change}: ${link}`, money = soon || free || agent ? "" : checking ? t.check0 : quick ? `${q.written}${oneLaunchEach(flat!.id) && totalNow(flat!, rows as readonly LaunchRow[]) < flat!.totalHalalas ? ` ${q.firstOnly(amount(totalNow(flat!, rows as readonly LaunchRow[])), amount(flat!.totalHalalas))}` : ""}` : t.money0, tail = [...(money ? [money] : []), change, ...(replyTo ? [] : [t.unread]), t.ignore];
   const text = [t.arrived, "", ...facts.map(([label, value]) => `${label}: ${value}`), "", `${t.next}:`, ...steps.map((step, at) => `${at + 1}. ${step}`), "", ...tail].join("\n");
   const rtl = language !== "en", p = (inner: string, style = "margin:0 0 10px") => `<p style="${style}">${inner}</p>`;
   // every word in the HTML is ours (the texts above and the store's own names), so there is nothing of the visitor's to escape
