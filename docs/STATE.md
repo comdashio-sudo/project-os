@@ -16,6 +16,12 @@
 - A line in the visitor's own words («أضف سطراً بكلماتك») goes into the Arabic copy and is never translated. For the English copy the page shows the four nearest ready lines, each beside its Arabic; the visitor picks one, writes their own English or leaves the line out, and left-out lines are named before payment. Job titles, diplomas, courses, skills and summary lines get English only from fixed lists (`say.js`), read line by line by a fresh reader: what was in doubt was removed, not reworded. This ends the tests on 100 typed phrases, because there is no translation left to test.
 - Three made-up people walk it in a browser on a phone (`scripts/e2e-cv-now-journey.mjs`). While it is closed, a code the owner issues for `CV_NOW` opens it on his own account only (`server/storeAccessCodes.ts`).
 
+## Store: the marketing employee's page, 299, 449 and 899 (2027-01-01; services thread) — `WRITTEN`, waits for the owner's yes
+
+- `/services/marketing-employee`, order word «موظف»: three packages for one month at the prices the owner approved on 2026-12-31 and that our posts already carry. 12 posts and the plan; then three competitors followed and a weekly offer message; then a one-page website.
+- Samples: one made-up café's week and one made-up abaya shop's month, with pictures made for the sample, which the page says. Not tried with a real buyer's photos.
+- No database change here. `MARKETING_BASIC`, `MARKETING_GROWTH` and `MARKETING_FULL` have no row in `store_prices`: the page takes requests, and confirming an order in the admin needs the rows, which need the owner's own yes naming the live database.
+
 ## Store: the ended founders' price off /for-companies, Instagram beside TikTok (2027-01-01; services thread) — `WRITTEN`
 
 - `/for-companies`: TASLEEM's founders' price and its December 31 end date are gone in three languages; the list prices and the set-up fee stand as TASLEEM's own pricing page shows them (read 2027-01-01).
