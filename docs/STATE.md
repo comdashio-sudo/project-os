@@ -7,6 +7,31 @@
 
 > لا تعني نتيجة بناء أخضر أو ظهور واجهة قبولًا نهائيًا. لا توجد حالة `COMPLETE` أو `GO` في هذا الملف؛ يلزم قبل أي حكم قبول نهائي جولات أدوار يدوية كاملة بحسابات حقيقية، بلا SQL مباشر أو لوحة تحكم قاعدة بيانات.
 
+## Instant designed CV (2026-12-31; instant-CV thread) — `WRITTEN`, closed
+
+- Owner: pay by Moyasar and have the CV at once; price his «٢٩», VAT included, one payment. Page `/cv-now` (`client/public/cv-now`, `noindex`, linked from nowhere yet): short questions by profession, a marked preview of the whole page, then the card payment. A paid buyer downloads a two-column PDF and a one-column Word copy, in Arabic and English, made by `server/cvNow.ts`, changes and downloads again with no second payment. The free CV page is unchanged. No AI, no outside service; nothing of the CV is stored.
+- The preview and the PDF come from one layout (`layout.js`), so what is seen is what is downloaded. No file is made without a recorded purchase of `CV_NOW` (`server/storeCvNow.database.test.ts`: before payment, a failed payment, a forged notice, another account, again after payment).
+- Closed twice in `shared/storeCatalog.ts`: `OWN_FILE_CLOSED` until its quality card, then `SALE_HELD` until the owner's own yes. Migration 0098 (the four product lists widened, one price row, 2,522 halalas before VAT) is written and NOT applied to the live database; undo in dashio/payments/0098-undo.sql.
+- Tapping is the main path: after the job title the page shows that job's ready duties (`duties.js`: 179 duties in 19 sets, each an Arabic and English pair written in advance, most with a figure to fill in). The buyer taps the true ones. A second reader read every pair. Free typing stays behind «أضف سطراً بكلماتك».
+- A line in the visitor's own words («أضف سطراً بكلماتك») goes into the Arabic copy and is never translated. For the English copy the page shows the four nearest ready lines, each beside its Arabic; the visitor picks one, writes their own English or leaves the line out, and left-out lines are named before payment. Job titles, diplomas, courses, skills and summary lines get English only from fixed lists (`say.js`), read line by line by a fresh reader: what was in doubt was removed, not reworded. This ends the tests on 100 typed phrases, because there is no translation left to test.
+- Three made-up people walk it in a browser on a phone (`scripts/e2e-cv-now-journey.mjs`). While it is closed, a code the owner issues for `CV_NOW` opens it on his own account only (`server/storeAccessCodes.ts`).
+
+## Store: the marketing employee's page, 299, 449 and 899 (2027-01-01; services thread) — `WRITTEN`, waits for the owner's yes
+
+- `/services/marketing-employee`, order word «موظف»: three packages for one month at the prices the owner approved on 2026-12-31 and that our posts already carry. 12 posts and the plan; then three competitors followed and a weekly offer message; then a one-page website.
+- Samples: one made-up café's week and one made-up abaya shop's month, with pictures made for the sample, which the page says. Not tried with a real buyer's photos.
+- No database change here. `MARKETING_BASIC`, `MARKETING_GROWTH` and `MARKETING_FULL` have no row in `store_prices`: the page takes requests, and confirming an order in the admin needs the rows, which need the owner's own yes naming the live database.
+
+## Store: the ended founders' price off /for-companies, Instagram beside TikTok (2027-01-01; services thread) — `WRITTEN`
+
+- `/for-companies`: TASLEEM's founders' price and its December 31 end date are gone in three languages; the list prices and the set-up fee stand as TASLEEM's own pricing page shows them (read 2027-01-01).
+- The home page's contact form, `/for-companies` and the contact block of `/policies` link Instagram @dashio.sa beside TikTok. No policy text changed. No database change.
+
+## Store: the written CV arrives within 24 hours (2026-12-31; services thread) — `WRITTEN`
+
+- The CV at 49 now promises delivery within 24 hours instead of two working days, on its page, its search text, the quick order and the order mails (owner agreed 2026-12-31, the advert already says so).
+- No database change. Tests that expected working days updated.
+
 ## Store: two price rows (0097), the assistant's first offers, and wording fixes (2026-12-31; release thread) — `WRITTEN`
 
 - 0097 adds two store_prices rows, insert-only: SHOP_SITE_ONE (399 with VAT for the first 10 paid orders, then 599) and MONTH_PLAN_ONE (49 with VAT). Owner's «أضف السعرين» 2026-12-31 07:41Z (cmsg_01RjXmNNVfQcsj5T9q8jk2UgQsttV1pWC9bB5Y6YtCWyw9), answering the question that named the live database and both rows; undo in dashio/payments/0097-undo.sql (payment thread, `feat/store-two-rows-0097`).
@@ -56,6 +81,7 @@
 - Every CV order (49) also gets, free, the Arabic guide to the careers pages of 100 Riyadh employers, sent with the finished CV (`gift` in ServiceCv.tsx, `gets` in quickOrder.ts). The file is not in the repo. It promises no job. Three ads at 249 are on offer beside the 79, because 79 is one per shop.
 - `/services/shop-website` (SHOP_SITE, 2026-12-31): a one-page website, 399 for the first 10 paid orders, then 599. No row in `store_prices` yet (the owner's own yes): the page takes requests, an order can't be confirmed in the admin until the row `SHOP_SITE_ONE` is live. `SITE_PREVIEW_OPEN` (flatOpen.ts) goes to false after five requests. Samples: `client/public/store/samples/site/`.
 - `/services/month-plan` (MONTH_PLAN, 2026-12-31; branch `feat/month-plan`, waits for the owner's yes to its price): a TikTok plan of 12 posts written for one shop, 49 with the VAT, 2 working days, no launch price. Its row `MONTH_PLAN_ONE` (4261 before the VAT) is not in `store_prices` yet. Samples: `client/public/store/samples/plan/`.
+- `/services/invitations` (INVITATIONS, 2026-12-31): any invitation, a one-page digital brochure or a short ad, as a moving design of up to 18 seconds with its picture, 39 with the VAT, 2 working days, two revision rounds, no launch price. Its row `INVITATION_ONE` (3391 before the VAT) is not in `store_prices` yet and waits for the owner's yes. Samples: `client/public/store/samples/invite/`.
 - `/services/motion-video` (MOTION_VIDEO, 2026-12-31) sells the row `VIDEO_MINUTE` (99, then 199), and «اطلب ما تحتاجه» (`/services/made-for-you`) offers the same row beside the deck (`also` in storeServices.ts). No price row changed.
 - `/free/cv` names our CV at 49 once under its title and once after the download, only while the build opens the service (`data-cv-service`).
 - The ad's 79 is for a buyer's first video: `oneEach` in `shared/launchOffers.ts`, checked in `createServiceOrder` inside the price row's lock. No database change.
@@ -556,7 +582,7 @@
 
 ### المتجر يقول شيئاً واحداً عن كل منتج، ومثال الربح يتحرك (2026-12-25؛ نتيجة فحص المتجر بخدمة «اختبار المواقع»: 15 مشكلة و17 تناقضاً) — `WRITTEN` / `UNVERIFIED` (الإنتاج)
 - الحالة: ست صفحات منصات (`project`، `executive`، `tsl-valuations`، `tsl-daily`، `tsl-itp`، `tsl-closeout`) كانت تقول «جاهز» و«قيد الاختبار» معاً. صارت «تجريبي» مثل PMO وDMS (`PLATFORMS_UNCHECKED`)، ولافتتها تقول إن فحص الجودة لم يكتمل. TASLEEM Money «قيد الاختبار ولا يُباع بعد» في كل موضع، بسعريه 99 و45 حين يُفتح.
-- أسعار باقات تسليم في `/for-companies` كما في صفحة أسعارها (قُرئت 2026-12-25، لمشروع من 51 إلى 200 وحدة، قبل الضريبة): القائمة 4,000 و6,000 و9,000، والمؤسسون نصفها لأول 12 شهراً حتى 31 ديسمبر 2026 أو اكتمال عشرة مقاعد، والتأسيس 10,000 و15,000 للمستخلصات. **بعد 31 ديسمبر يُحذف سعر المؤسسين من الصفحة.**
+- أسعار باقات تسليم في `/for-companies` كما في صفحة أسعارها (قُرئت 2026-12-25، لمشروع من 51 إلى 200 وحدة، قبل الضريبة): القائمة 4,000 و6,000 و9,000، والتأسيس 10,000 و15,000 للمستخلصات. انتهى سعر المؤسسين في 31 ديسمبر 2026 وحُذف من الصفحة في 2027-01-01، وصفحة أسعار تسليم لا تعرضه.
 - مثال الربح (`/tools/profit-lens/`): الخانات مقفلة بقرار المالك حتى يجتاز فحص الدقة، فصار لكل خانة زرّا − و+ يغيّران المثال، والنص يقول ذلك، والأرقام كلها 0-9، والربح ظاهر على الجوال أثناء التغيير، وزر النسخة الكاملة يفتح نموذج «أخبرني» بدل قسم غير موجود (`#buy`). صورة المنتج في صفحته وفي نافذة الرئيسية تعرض أرقام المثال نفسها (16 ثم 12.32 ثم 9.15)، ويقفلها `shared/storeTryouts.test.ts` على محرك الأداة. قارئ الأرقام في الأداة لم يتغير: النسخة التي اجتازت 50 حالة تدخل مع بطاقتها.
 - مثال الفاتورة يقرأ «1,200» والأرقام العربية والكسور، ولا يخمّن «1.250» (`shared/typedAmount.ts`). رسالة خطأ النماذج بلون يُقرأ على الأرضية الداكنة. وعلى الجوال زر المنتج فوق صورته في صفحة الأداة.
 - لم يُلمس: نص `/policies` (جمل مقترحة تُعرض على المالك مرة واحدة).

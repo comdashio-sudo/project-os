@@ -204,7 +204,7 @@ describe("the store's front", () => {
     window.history.replaceState(null, "", "/products?need=engineering");
     const { container } = render(<Products />);
     const today = Array.from(container.querySelectorAll('.sf-now-part[data-path="done"] .sf-card')).map(card => card.getAttribute("data-item")!);
-    expect(today).toHaveLength(16 + ["AI_REPLIES", "AI_VISIBILITY", "PRESENTATIONS"].filter(id => FLAT_OPEN.includes(id)).length);
+    expect(today).toHaveLength(18 + ["AI_REPLIES", "AI_VISIBILITY", "PRESENTATIONS"].filter(id => FLAT_OPEN.includes(id)).length);
     expect(today.filter(id => UNDER_CHECK.includes(id))).toEqual([]);
     const row = container.querySelector('[data-open] [data-item="SCHEDULE_CHECK"]') as HTMLElement;
     expect(row.textContent).toMatch(/في الفحص الأخير.*اطلب عرض سعر/);

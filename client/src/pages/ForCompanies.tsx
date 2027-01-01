@@ -3,7 +3,7 @@ import { DirectionProvider, Field, Segmented, TextArea, TextInput } from "@/comp
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
 import { trpc } from "@/lib/trpc";
-import { STORE_CONTACT } from "@/components/store/contact";
+import { STORE_CONTACT, STORE_INSTAGRAM } from "@/components/store/contact";
 import { StoreTitle } from "@/components/store/LiveStage";
 import { FormPrivacyNote } from "@/components/store/PoliciesLink";
 import { useFirstMissing } from "@/components/store/useFirstMissing";
@@ -16,7 +16,7 @@ import "@/components/store/liveShift.css";
 
 // The store's place for companies (owner, 2026-12-23: «لا أضيع صفقة كبيرة»). A company owner sees in seconds what each full platform does, its modules, how
 // it is priced, and asks for a quote or a demo. Only prices already approved and published are written: TASLEEM's plans as its own pricing page states them
-// (read 2026-12-25: list price, founders' price and set-up fee, for a project of 51 to 200 units), and TASLEEM Money's, which is under test and not on sale yet.
+// (read 2026-12-25 and 2027-01-01: list price and set-up fee, for a project of 51 to 200 units; its founders' price ended on 2026-12-31 and is on neither page), and TASLEEM Money's, which is under test and not on sale yet.
 // DASHIO's own subscription says «on request». The request reaches the owner by e-mail at once (server/storeLeads.ts submitCompanyQuote), and two signs of serious
 // interest with nothing personal in them are sent once each: the prices seen again, and the form started and left unsent.
 export const FOR_COMPANIES_PATH = "/for-companies";
@@ -148,7 +148,7 @@ export default function ForCompanies() {
                   {/* for bots only: hidden from people and from screen readers, never focused */}
                   <div aria-hidden="true" className="sl-lead-trap"><input tabIndex={-1} autoComplete="off" name="website" value={fields.website} onChange={set("website")} /></div>
                   {failure ? <p role="alert" className="sl-lead-error" data-quote="failed">{failure}</p> : null}
-                  <div className="sl-ctas"><button type="submit" className="sl-btn sl-btn-main" data-cta="quote-submit" disabled={quote.isPending}>{quote.isPending ? t.sending : kind === "demo" ? t.sendDemo : t.sendQuote}</button><a className="sl-btn sl-btn-ghost" href={STORE_CONTACT.url} target="_blank" rel="noopener noreferrer" data-cta="contact-tiktok"><bdi>{t.or} {STORE_CONTACT.handle}</bdi></a></div>
+                  <div className="sl-ctas"><button type="submit" className="sl-btn sl-btn-main" data-cta="quote-submit" disabled={quote.isPending}>{quote.isPending ? t.sending : kind === "demo" ? t.sendDemo : t.sendQuote}</button><a className="sl-btn sl-btn-ghost" href={STORE_CONTACT.url} target="_blank" rel="noopener noreferrer" data-cta="contact-tiktok"><bdi>{t.or} {STORE_CONTACT.inText}</bdi></a><a className="sl-btn sl-btn-ghost" href={STORE_INSTAGRAM.url} target="_blank" rel="noopener noreferrer" data-cta="contact-instagram"><bdi>{STORE_INSTAGRAM.name} {STORE_INSTAGRAM.inText}</bdi></a></div>
                   <FormPrivacyNote />
                 </form>
               )}
@@ -172,7 +172,7 @@ const WORDS = {
         prices: [["الاشتراك", "لكل شركة"], ["السعر", "بعرض سعر"]], priceNote: "يُحسب على عدد المشاريع والمستخدمين والوحدات التي تحتاجها، ويُفعَّل بعد الاتفاق." },
       { title: "تسليم: تسليمات المشروع ومستخلصاته", line: "منصة تسليمات المشاريع في السعودية: طلبات الفحص وتقارير عدم المطابقة والتعليمات والاعتمادات والتقرير اليومي والإغلاق، ومراجعة المستخلصات قبل اعتمادها.",
         modules: ["طلبات الفحص (WIR) وتقارير عدم المطابقة (NCR) والتعليمات (SI)", "مسار الاعتمادات بين المقاول والاستشاري والمالك", "التقرير اليومي ومتابعة الموقع", "ملفات الإغلاق والتسليم", "Money (قيد الاختبار): مراجعة المستخلص مقابل العقد قبل اعتماده"],
-        prices: [["باقة التسليمات", "4,000 ريال شهرياً، وللمؤسسين 2,000", "شامل الضريبة 4,600، وللمؤسسين 2,300"], ["باقة التحكم", "6,000 ريال شهرياً، وللمؤسسين 3,000", "شامل الضريبة 6,900، وللمؤسسين 3,450"], ["باقة المستخلصات", "9,000 ريال شهرياً، وللمؤسسين 4,500", "شامل الضريبة 10,350، وللمؤسسين 5,175"], ["التأسيس، مرة واحدة", "10,000 ريال، وللمستخلصات 15,000", "شامل الضريبة 11,500، وللمستخلصات 17,250"], ["Money، قيد الاختبار ولا يُباع بعد", "99 ريالاً شهرياً للمشروع، أو 45 ريالاً للمستخلص", "قبل الضريبة. شامل الضريبة 113.85، أو 51.75"]], priceNote: "أسعار الباقات لمشروع من 51 إلى 200 وحدة، قبل ضريبة القيمة المضافة 15%. سعر المؤسسين نصف السعر لأول 12 شهراً، لعشرة مقاعد، وينتهي في 31 ديسمبر 2026. بقية الأحجام والشروط على موقع تسليم." },
+        prices: [["باقة التسليمات", "4,000 ريال شهرياً", "شامل الضريبة 4,600"], ["باقة التحكم", "6,000 ريال شهرياً", "شامل الضريبة 6,900"], ["باقة المستخلصات", "9,000 ريال شهرياً", "شامل الضريبة 10,350"], ["التأسيس، مرة واحدة", "10,000 ريال، وللمستخلصات 15,000", "شامل الضريبة 11,500، وللمستخلصات 17,250"], ["Money، قيد الاختبار ولا يُباع بعد", "99 ريالاً شهرياً للمشروع، أو 45 ريالاً للمستخلص", "قبل الضريبة. شامل الضريبة 113.85، أو 51.75"]], priceNote: "أسعار الباقات لمشروع من 51 إلى 200 وحدة، قبل ضريبة القيمة المضافة 15%. بقية الأحجام والشروط على موقع تسليم." },
     ],
     howTitle: "كيف يُسعَّر اشتراك شركتك", how: [["أخبرنا عن شركتك", "عدد المشاريع والفريق وما تحتاجه، في دقيقتين."], ["نرسل لك العرض", "سعراً مكتوباً على قدر مشاريعك، مع عرض توضيحي إن أردت."], ["نفعّل منصتك", "بعد الاتفاق، ونهيّئ مشروعك الأول معك."]] as [string, string][],
     formTitle: "اطلب عرض سعر أو عرضاً توضيحياً", formLine: "نرد عليك بالبريد خلال يوم عمل واحد.",
@@ -193,7 +193,7 @@ const WORDS = {
         prices: [["Subscription", "Per company"], ["Price", "On request"]], priceNote: "Priced on the projects, users and modules you need, and activated once agreed." },
       { title: "TASLEEM: project deliverables and valuations", line: "The project deliverables platform in Saudi Arabia: inspection requests, non-conformance reports, site instructions, approvals, daily reports and closeout, and valuations checked before approval.",
         modules: ["Inspection requests (WIR), non-conformance reports (NCR) and site instructions (SI)", "The approval path between contractor, consultant and owner", "The daily report and site follow-up", "Closeout and handover files", "Money (under test): a valuation checked against the contract before approval"],
-        prices: [["Deliverables plan", "SAR 4,000 a month, founders 2,000", "With VAT 4,600, founders 2,300"], ["Control plan", "SAR 6,000 a month, founders 3,000", "With VAT 6,900, founders 3,450"], ["Valuations plan", "SAR 9,000 a month, founders 4,500", "With VAT 10,350, founders 5,175"], ["Set-up, once", "SAR 10,000, or 15,000 for Valuations", "With VAT 11,500, or 17,250 for Valuations"], ["Money, under test and not on sale yet", "SAR 99 a month per project, or SAR 45 per valuation", "Before VAT. With VAT 113.85, or 51.75"]], priceNote: "Plan prices are for a project of 51 to 200 units, before the 15% VAT. The founders' price is half the list price for the first 12 months, for ten seats, and ends on 31 December 2026. Other sizes and the terms are on TASLEEM's site." },
+        prices: [["Deliverables plan", "SAR 4,000 a month", "With VAT 4,600"], ["Control plan", "SAR 6,000 a month", "With VAT 6,900"], ["Valuations plan", "SAR 9,000 a month", "With VAT 10,350"], ["Set-up, once", "SAR 10,000, or 15,000 for Valuations", "With VAT 11,500, or 17,250 for Valuations"], ["Money, under test and not on sale yet", "SAR 99 a month per project, or SAR 45 per valuation", "Before VAT. With VAT 113.85, or 51.75"]], priceNote: "Plan prices are for a project of 51 to 200 units, before the 15% VAT. Other sizes and the terms are on TASLEEM's site." },
     ],
     howTitle: "How your company's subscription is priced", how: [["Tell us about your company", "Projects, team and what you need, in two minutes."], ["We send you the quote", "A written price sized to your projects, with a demo if you like."], ["We activate your platform", "Once agreed, and set up your first project with you."]] as [string, string][],
     formTitle: "Request a quote or a demo", formLine: "We answer you by e-mail within one business day.",
@@ -214,7 +214,7 @@ const WORDS = {
         prices: [["سبسکرپشن", "فی کمپنی"], ["قیمت", "درخواست پر"]], priceNote: "پروجیکٹس، صارفین اور ماڈیولز کے مطابق، معاہدے کے بعد فعال۔" },
       { title: "تسلیم: پروجیکٹ ڈیلیوریبلز اور بل", line: "سعودی عرب میں پروجیکٹ ڈیلیوریبلز کا پلیٹ فارم: معائنے کی درخواستیں، عدم مطابقت رپورٹس، ہدایات، منظوریاں، روزانہ رپورٹ اور اختتام، اور منظوری سے پہلے بلوں کی جانچ۔",
         modules: ["معائنے کی درخواستیں (WIR)، عدم مطابقت رپورٹس (NCR) اور ہدایات (SI)", "ٹھیکیدار، کنسلٹنٹ اور مالک کے درمیان منظوری کا راستہ", "روزانہ رپورٹ اور سائٹ کی پیروی", "اختتام اور حوالگی کی فائلیں", "Money (جانچ میں): منظوری سے پہلے بل کی معاہدے سے جانچ"],
-        prices: [["ڈیلیوریبلز پلان", "4,000 ریال ماہانہ، بانیوں کے لیے 2,000", "ٹیکس سمیت 4,600، بانیوں کے لیے 2,300"], ["کنٹرول پلان", "6,000 ریال ماہانہ، بانیوں کے لیے 3,000", "ٹیکس سمیت 6,900، بانیوں کے لیے 3,450"], ["بلوں کا پلان", "9,000 ریال ماہانہ، بانیوں کے لیے 4,500", "ٹیکس سمیت 10,350، بانیوں کے لیے 5,175"], ["سیٹ اپ، ایک بار", "10,000 ریال، بلوں کے پلان کے لیے 15,000", "ٹیکس سمیت 11,500، بلوں کے پلان کے لیے 17,250"], ["Money، جانچ میں، ابھی فروخت نہیں", "99 ریال ماہانہ فی پروجیکٹ، یا 45 ریال فی بل", "ٹیکس سے پہلے۔ ٹیکس سمیت 113.85، یا 51.75"]], priceNote: "پلان کی قیمتیں 51 سے 200 یونٹ کے پروجیکٹ کے لیے، 15% VAT سے پہلے۔ بانیوں کی قیمت پہلے 12 ماہ کے لیے آدھی ہے، دس نشستوں کے لیے، اور 31 دسمبر 2026 کو ختم ہوتی ہے۔ دیگر سائز اور شرائط تسلیم کی سائٹ پر۔" },
+        prices: [["ڈیلیوریبلز پلان", "4,000 ریال ماہانہ", "ٹیکس سمیت 4,600"], ["کنٹرول پلان", "6,000 ریال ماہانہ", "ٹیکس سمیت 6,900"], ["بلوں کا پلان", "9,000 ریال ماہانہ", "ٹیکس سمیت 10,350"], ["سیٹ اپ، ایک بار", "10,000 ریال، بلوں کے پلان کے لیے 15,000", "ٹیکس سمیت 11,500، بلوں کے پلان کے لیے 17,250"], ["Money، جانچ میں، ابھی فروخت نہیں", "99 ریال ماہانہ فی پروجیکٹ، یا 45 ریال فی بل", "ٹیکس سے پہلے۔ ٹیکس سمیت 113.85، یا 51.75"]], priceNote: "پلان کی قیمتیں 51 سے 200 یونٹ کے پروجیکٹ کے لیے، 15% VAT سے پہلے۔ دیگر سائز اور شرائط تسلیم کی سائٹ پر۔" },
     ],
     howTitle: "آپ کی کمپنی کی سبسکرپشن کی قیمت کیسے طے ہوتی ہے", how: [["اپنی کمپنی کے بارے میں بتائیں", "پروجیکٹس، ٹیم اور ضرورت، دو منٹ میں۔"], ["ہم پیشکش بھیجتے ہیں", "آپ کے پروجیکٹس کے مطابق تحریری قیمت، اور چاہیں تو ڈیمو۔"], ["ہم پلیٹ فارم فعال کرتے ہیں", "معاہدے کے بعد، اور آپ کے ساتھ پہلا پروجیکٹ ترتیب دیتے ہیں۔"]] as [string, string][],
     formTitle: "قیمت کی پیشکش یا ڈیمو مانگیں", formLine: "ہم ایک کاروباری دن میں ای میل پر جواب دیتے ہیں۔",

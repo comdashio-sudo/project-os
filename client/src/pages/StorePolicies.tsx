@@ -3,7 +3,7 @@ import { DirectionProvider } from "@/components/ds";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
 import { trpc } from "@/lib/trpc";
-import { STORE_CONTACT, STORE_MAIL } from "@/components/store/contact";
+import { STORE_CONTACT, STORE_INSTAGRAM, STORE_MAIL } from "@/components/store/contact";
 import { StoreTitle } from "@/components/store/LiveStage";
 import { useDropFirstPaint } from "@/components/store/firstPaint";
 import { usePageSeo } from "@/components/store/pageSeo";
@@ -111,6 +111,10 @@ export default function StorePolicies() {
                 <div className="flex flex-wrap justify-between gap-x-4 gap-y-1" data-contact-tiktok>
                   <dt style={{ color: "var(--sl-mute)" }}>{t.tiktok}</dt>
                   <dd dir="ltr" className="font-semibold"><a href={STORE_CONTACT.url} target="_blank" rel="noopener noreferrer">{STORE_CONTACT.handle}</a></dd>
+                </div>
+                <div className="flex flex-wrap justify-between gap-x-4 gap-y-1" data-contact-instagram>
+                  <dt style={{ color: "var(--sl-mute)" }}>{{ ar: "رسائل إنستغرام", en: "Instagram messages", ur: "انسٹاگرام پیغامات" }[language]}</dt>
+                  <dd dir="ltr" className="font-semibold"><a href={STORE_INSTAGRAM.url} target="_blank" rel="noopener noreferrer">{STORE_CONTACT.handle}</a></dd>
                 </div>
                 <div className="flex flex-wrap justify-between gap-x-4 gap-y-1" data-contact-mail>
                   <dt style={{ color: "var(--sl-mute)" }}>{{ ar: "بريد الطلبات", en: "Orders e-mail", ur: "آرڈرز کی ای میل" }[language]}</dt>

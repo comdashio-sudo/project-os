@@ -22,6 +22,8 @@ export const ITEM_WORDS: Readonly<Record<string, readonly string[]>> = {
   MONTHLY_CONTENT: ["محتوى شهري", "باقة شهرية", "إدارة حسابات", "سوشيال ميديا", "منشورات", "محتوى", "social media", "monthly content", "ماہانہ مواد"],
   SHOP_SITE: ["موقع مطعم", "موقع عيادة", "موقع إلكتروني", "تصميم موقع", "صفحة هبوط", "منيو إلكتروني", "website", "landing page", "restaurant website", "ویب سائٹ"],
   MONTH_PLAN: ["خطة محتوى", "خطة شهر", "خطة تيك توك", "أفكار فيديوهات", "أفكار منشورات", "جدول نشر", "content plan", "content calendar", "tiktok plan", "post ideas", "مواد کا پلان"],
+  MARKETING_STAFF: ["موظف تسويق", "وكيل تسويق", "مسوق", "تسويق متجر", "متابعة المنافسين", "منشورات جاهزة", "marketing employee", "marketing agent", "marketing worker", "competitors", "مارکیٹنگ ملازم"],
+  INVITATIONS: ["دعوة", "دعوات", "بروشور", "بروشورات", "إعلان افتتاح", "مولود", "brochure", "دعوة زواج", "دعوة زفاف", "دعوة تخرج", "بطاقة دعوة", "كرت زواج", "عقيقة", "invitation", "wedding", "graduation invitation", "دعوت نامہ"],
   MOTION_VIDEO: ["موشن", "موشن جرافيك", "فيديو شرح", "فيديو تعريفي", "رسوم متحركة", "فيديو مدرسة", "فيديو تخرج", "فيديو مناسبة", "motion graphics", "explainer", "animated video", "school video", "موشن ویڈیو"],
   MADE_FOR_YOU: ["برزنتيشن", "بوربوينت", "عرض تقديمي", "شرائح", "presentation", "slides", "پریزنٹیشن"],
   AI_VISIBILITY: ["geo", "الظهور في chatgpt", "الظهور في إجابات الذكاء", "سعر خاطئ في الموقع", "llms", "ai search", "AI میں ظاہر"],

@@ -1,11 +1,11 @@
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { DASHIO_PACKAGES, DASHIO_TOOLS, STORE_ITEMS, ownFileOpen, storeRemoved, TASLEEM_PRODUCTS, TOOL_SKU, tasleemUrl, toolFromSlug, toolSlug, toolStaticPath } from "./storeCatalog";
+import { DASHIO_PACKAGES, DASHIO_TOOLS, PAGE_PRODUCTS, STORE_ITEMS, ownFileOpen, storeRemoved, TASLEEM_PRODUCTS, TOOL_SKU, tasleemUrl, toolFromSlug, toolSlug, toolStaticPath } from "./storeCatalog";
 import { READY_SOLUTION_CODES, TOOL_CODES } from "../server/productTrials";
 
 describe("the shared store catalogue (D121 / D126)", () => {
   it("lists every tool the trial layer knows, and only those, as DASHIO tools", () => {
-    expect(DASHIO_TOOLS.map(item => item.id).sort()).toEqual([...TOOL_CODES].sort());
+    expect(DASHIO_TOOLS.map(item => item.id).sort()).toEqual(TOOL_CODES.filter(code => !(code in PAGE_PRODUCTS)).sort());
     for (const item of DASHIO_TOOLS) { expect(item.trial).toBe((READY_SOLUTION_CODES as readonly string[]).includes(item.id) ? "in_browser" : "thirty_minutes"); expect(toolFromSlug(toolSlug(item.id))?.id, item.id).toBe(storeRemoved(item.id) ? undefined : item.id); } // one taken off the store keeps its place here and has no page (STORE_REMOVED)
     expect(DASHIO_PACKAGES.map(item => item.id)).toEqual(["PROJECT", "PMO", "EXECUTIVE"]);
   });
