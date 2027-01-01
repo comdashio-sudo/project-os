@@ -12,7 +12,13 @@
 - Owner: pay by Moyasar and have the CV at once; price his «٢٩», VAT included, one payment. Page `/cv-now` (`client/public/cv-now`, `noindex`, linked from nowhere yet): short questions by profession, a marked preview of the whole page, then the card payment. A paid buyer downloads a two-column PDF and a one-column Word copy, in Arabic and English, made by `server/cvNow.ts`, changes and downloads again with no second payment. The free CV page is unchanged. No AI, no outside service; nothing of the CV is stored.
 - The preview and the PDF come from one layout (`layout.js`), so what is seen is what is downloaded. No file is made without a recorded purchase of `CV_NOW` (`server/storeCvNow.database.test.ts`: before payment, a failed payment, a forged notice, another account, again after payment).
 - Closed twice in `shared/storeCatalog.ts`: `OWN_FILE_CLOSED` until its quality card, then `SALE_HELD` until the owner's own yes. Migration 0098 (the four product lists widened, one price row, 2,522 halalas before VAT) is written and NOT applied to the live database; undo in dashio/payments/0098-undo.sql.
-- Three made-up people walk it in a browser on a phone (`scripts/e2e-cv-now-journey.mjs`).
+- The English of what a visitor writes in Arabic comes from the page's own lists and a small grammar (`say.js`), no service: a phrase with one unknown word is asked for instead, in one screen, or left out of the English copy, and the page says how many lines were left out.
+- Three made-up people walk it in a browser on a phone (`scripts/e2e-cv-now-journey.mjs`). While it is closed, a code the owner issues for `CV_NOW` opens it on his own account only (`server/storeAccessCodes.ts`).
+
+## Store: the written CV arrives within 24 hours (2026-12-31; services thread) — `WRITTEN`
+
+- The CV at 49 now promises delivery within 24 hours instead of two working days, on its page, its search text, the quick order and the order mails (owner agreed 2026-12-31, the advert already says so).
+- No database change. Tests that expected working days updated.
 
 ## Store: two price rows (0097), the assistant's first offers, and wording fixes (2026-12-31; release thread) — `WRITTEN`
 

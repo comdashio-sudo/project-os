@@ -25,7 +25,7 @@ async function visit(answers: Answers = {}, kept: Record<string, string> = {}, s
     let value: any, ok = true; try { value = answer ? await answer(body) : (ok = false, { code: "NOT_FOUND" }); } catch (e) { ok = false; value = { error: { json: { message: (e as Error).message } } }; }
     return { ok, status: ok ? 200 : 403, json: async () => (ok && !url.startsWith("/api/auth/") ? { result: { data: { json: value } } } : value) };
   };
-  for (const file of ["free/cv/words.js", "cv-now/more.js", "cv-now/layout.js", "cv-now/app.js"]) w.eval(read(file));
+  for (const file of ["free/cv/words.js", "cv-now/more.js", "cv-now/say.js", "cv-now/layout.js", "cv-now/app.js"]) w.eval(read(file));
   const $ = (css: string) => w.document.querySelector(css), settle = () => new Promise(resolve => setTimeout(resolve, 20));
   await settle(); const main = $("#main");
   const d = { id: async () => main.getAttribute("data-step"), text: async (css: string) => $(css)?.textContent ?? "", texts: async (css: string) => [...w.document.querySelectorAll(css)].map((e: any) => e.textContent),
@@ -102,5 +102,24 @@ describe("the instant designed CV", () => {
     expect(visualRuns("خبرة 5 سنوات في Excel", true).map(r => r.s.trim()).filter(Boolean)).toEqual(["Excel", "سنوات في", "5", "خبرة"]); expect(visualRuns("+966 50 000 0003", true).map(r => r.s).join("")).toBe("+966 50 000 0003"); expect(visualRuns("(نعم)", true).map(r => r.s)).toEqual(["(", "نعم", ")"]);
     const { sent } = await sheets(PEOPLE[1]), blank: CvNowSheet = { ...sent.ar, cv: { ...sent.ar.cv, name: ["", ""] } };
     await expect(cvNowFile({ ...blank, kind: "pdf" })).rejects.toThrow("PROJECT_OS_CV_NAME_MISSING"); expect(cvNowSheet.safeParse({ ...sent.ar, idNumber: "1" }).success).toBe(false);
+  }, 30_000);
+
+  it("puts the visitor's Arabic into English by its own lists, and says nothing when a word is not known", async () => {
+    const M = (await visit()).w.CvNowMore, pairs: [string, string, string][] = [
+      ["past", "إدخال فواتير الموردين في النظام", "entered supplier invoices into the system"], ["past", "كتابة تقرير التدريب وعرضه", "wrote the training report and presented it"], ["line", "ترتيب الرفوف وخدمة الزبائن على الصندوق", "Arranged shelves and served customers at the till."],
+      ["past", "ترتيب البضاعه على الرفوف ومتابعة النواقص", "arranged stock on shelves and followed up on shortages"], ["past", "قيادة الرافعة الشوكية وتحميل الشاحنات", "drove the forklift and loaded trucks"], ["past", "الإشراف على ١٢ عامل في موقع البناء", "supervised 12 workers on the building site"],
+      ["past", "كنت اشتغل كاشير واقفل الصندوق آخر اليوم", "worked as a cashier and closed the till at the end of the day"], ["past", "الرد على اتصالات العملاء وحل مشاكلهم", "answered customer calls and solved their problems"], ["ing", "مساء الخميس", "Thursday evenings"], ["ing", "أول وظيفة في قسم المالية", "a first role in the finance department"],
+      ["ing", "انخفض الانتظار من 10 إلى 4 دقائق", "waiting time fell from 10 to 4 minutes"], ["ing", "وظيفة خدمة عملاء عن بعد", "a remote customer service role"], ["title", "مشرفة مستودع", "Warehouse Supervisor"], ["title", "فني تكييف وتبريد", "Air Conditioning and Refrigeration Technician"],
+      ["at", "شركة المثال للتجارة", "Example Trading Co."], ["at", "مكتبة جرير", "Jarir Bookstore"], ["at", "الكليه التقنيه بالدمام", "College of Technology, Dammam"], ["cap", "دورة الإسعافات الأولية", "First aid course"], ["cap", "دبلوم حاسب الي سنتين", "Computer diploma (two years)"]];
+    for (const [form, ar, en] of pairs) expect(M.say(ar, form), ar).toBe(en);
+    for (const ar of ["ترتيب الزعانف في الصندوق", "مسؤول عن كل شيء تقريباً هناك", "فقط"]) expect(M.say(ar, "past"), ar).toBe(""); // one unknown word and the page asks
+    expect(M.say("خدمة 120 زبون في اليوم", "past")).toBe("served 120 customers a day"); expect(M.say("Excel", "ing")).toBe("");
+  }, 30_000);
+
+  it("asks a cashier for nothing but the name in the English copy, keeps the draft in step with the Arabic, and leaves out a line nobody translated", async () => {
+    const page = await visit(); let asked = -1; await walk(page.d, { ...PEOPLE[1], twin: {}, older: { ...PEOPLE[1].older, did: "ترتيب الزعانف في المحل" } }, { onScreen: async (id: string) => { if (id === "twin") asked = page.w.document.querySelectorAll(".pairbox").length; } });
+    expect(asked).toBe(2); expect(await page.d.text("#gone")).toMatch(/: 1$/); const s = page.state(); expect(s.twin).toBe("ok"); expect(s.jobs[1].at).toEqual(["مكتبة المثال", "Example Bookshop"]); expect(s.name[1]).toMatch(/^Fahad Nasser Altajr/);
+    await page.d.press("#fixtwin"); expect(await page.d.id()).toBe("twin"); await page.d.press(".draft"); expect(page.w.document.querySelectorAll(".pairbox")).toHaveLength(3); await page.d.press("#next"); expect(await page.d.id()).toBe("pay");
+    await page.d.press("#back"); while (await page.d.id() !== "sum") await page.d.press("#back"); await page.d.fill("q-w", "وظيفة مشرف مستودع"); expect(page.state() && page.w.document.querySelector('[data-f="q-w"]').value).toBe("وظيفة مشرف مستودع"); await new Promise(resolve => setTimeout(resolve, 200)); expect(page.state().sum.v.w).toEqual(["وظيفة مشرف مستودع", "a warehouse supervisor role"]);
   }, 30_000);
 });
