@@ -5,7 +5,7 @@ import { trpc } from "@/lib/trpc";
 import { latinDigits } from "@shared/latinDigits";
 import React, { useState } from "react";
 import { useLocation } from "wouter";
-import { STORE_CONTACT } from "./contact";
+import { STORE_CONTACT, STORE_INSTAGRAM } from "./contact";
 import { LeadNumber } from "./LeadEmail";
 import { FormPrivacyNote } from "./PoliciesLink";
 import { useFirstMissing } from "./useFirstMissing";
@@ -45,13 +45,14 @@ export function LeadForm({ product, compact = false, heading: Heading = "h2", cl
     lead.mutate({ name: name.trim(), email: email.trim(), ...(phone.trim() ? { phone: latinDigits(phone).trim() } : {}), product, message: message.trim(), language: language === "en" || language === "ur" ? language : "ar", page: /^\/[A-Za-z0-9/_-]*$/.test(location) ? location.slice(0, 200) : undefined, website });
   };
   const failure = lead.error ? (lead.error.message.includes("TOO_MANY") ? t.errMany : lead.error.message.includes("BAD_PHONE") ? t.errPhone : /email/i.test(lead.error.message) ? t.errEmail : t.errSend) : null;
-  const tiktok = <a className="sl-btn sl-btn-ghost" href={STORE_CONTACT.url} target="_blank" rel="noopener noreferrer" data-cta="contact-tiktok"><bdi>{t.or} {STORE_CONTACT.inText}</bdi></a>;
+  // both accounts, as beside the order form: whoever came from Instagram finds us there too (critic, 2027-01-01)
+  const accounts = <><a className="sl-btn sl-btn-ghost" href={STORE_CONTACT.url} target="_blank" rel="noopener noreferrer" data-cta="contact-tiktok"><bdi>{t.or} {STORE_CONTACT.inText}</bdi></a><a className="sl-btn sl-btn-ghost" href={STORE_INSTAGRAM.url} target="_blank" rel="noopener noreferrer" data-cta="contact-instagram"><bdi>{STORE_INSTAGRAM.name} {STORE_INSTAGRAM.inText}</bdi></a></>;
   return (
     <div className="sl-lead-form" data-lead-form={product} data-compact={compact ? "" : undefined} data-bare={bare ? "" : undefined}>
       <Heading className="sl-lead-title">{t.title}</Heading>
       <p className="sl-lead-line">{says ?? (saleClosed ? t.lineSale : closed ? t.lineClosed : forTool ? t.lineTool : t.line)}</p>
       {lead.isSuccess ? (
-        <><p role="status" className="sl-lead-done" data-lead="sent">{closed || saleClosed ? t.doneLater : t.done}</p><LeadNumber answer={lead.data} /><div className="sl-ctas">{tiktok}</div></>
+        <><p role="status" className="sl-lead-done" data-lead="sent">{closed || saleClosed ? t.doneLater : t.done}</p><LeadNumber answer={lead.data} /><div className="sl-ctas">{accounts}</div></>
       ) : (
         <form ref={form} noValidate onSubmit={submit} className="sl-lead-fields">
           <Field label={t.name} required error={errors.name ? t[errors.name] : undefined}>{props => <TextInput {...props} autoComplete="name" maxLength={80} value={name} onChange={event => setName(event.target.value)} />}</Field>
@@ -61,7 +62,7 @@ export function LeadForm({ product, compact = false, heading: Heading = "h2", cl
           {/* for bots only: hidden from people and from screen readers, never focused */}
           <div aria-hidden="true" className="sl-lead-trap"><input tabIndex={-1} autoComplete="off" name="website" value={website} onChange={event => setWebsite(event.target.value)} /></div>
           {failure ? <p role="alert" className="sl-lead-error" data-lead="failed">{failure}</p> : null}
-          <div className="sl-ctas"><button type="submit" className="sl-btn sl-btn-main" data-cta="lead-submit" disabled={lead.isPending}>{lead.isPending ? t.sending : t.send}</button>{tiktok}</div>
+          <div className="sl-ctas"><button type="submit" className="sl-btn sl-btn-main" data-cta="lead-submit" disabled={lead.isPending}>{lead.isPending ? t.sending : t.send}</button>{accounts}</div>
           <FormPrivacyNote />
         </form>
       )}
