@@ -119,6 +119,19 @@ describe("the automatic confirmation of a store request", () => {
     }
   });
 
+  it("the posts calculator: both mails state what he chose and its total, worked out here; a number it does not offer is refused", async () => {
+    const plan = { tiktok: "D1", instagram: "W3" } as const;
+    const mail = buildLeadConfirmation({ ref: "D-270102-K7QX", product: "MARKETING_BASIC", plan, language: "ar" }, "a@example.com", [], "orders@example.com").text;
+    for (const part of ["تيك توك: منشور واحد كل يوم", "إنستغرام: 3 منشورات في الأسبوع", "898"]) expect(mail).toContain(part);
+    expect(mail).not.toContain("299");
+    const { buildLeadEmail, storeLeadInput } = await import("./storeLeads");
+    const ours = buildLeadEmail({ name: "أحمد", email: "a@example.com", product: "MARKETING_BASIC", message: "", language: "ar", plan }, "us@example.com", new Date("2027-01-02T09:00:00Z")).text;
+    for (const part of ["اختار في الحاسبة: تيك توك: منشور واحد كل يوم", "898 ريال"]) expect(ours).toContain(part);
+    const sent = { name: "أحمد", email: "a@example.com", product: "MARKETING_BASIC" };
+    expect(storeLeadInput.safeParse({ ...sent, plan }).success).toBe(true);
+    for (const wrong of [{ tiktok: "D3" }, { tiktok: "D1", total: 1 }]) expect(storeLeadInput.safeParse({ ...sent, plan: wrong }).success).toBe(false);
+  });
+
   it("reads whole in each language, and says replies are not read only when they are not", () => {
     for (const language of ["ar", "en", "ur"] as const) {
       const mail = buildLeadConfirmation({ ref: "D-261226-K7QX", product: "P6_SMALL", language }, "a@example.com");

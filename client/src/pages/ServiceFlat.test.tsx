@@ -388,6 +388,31 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
     for (const part of ["كامل", "899", "شامل الضريبة", "الدفعة الأولى خلال 3 أيام عمل"]) expect(chosen).toContain(part);
   });
 
+  it("the posts calculator: each platform has its own counter and price, one total, and the order form opens with them; a package chosen after it is an order of the package (owner, 2027-01-02)", () => {
+    state.at = "/services/marketing-employee";
+    const { container } = render(<ServiceStaff />), calc = container.querySelector<HTMLElement>("#calculator")!, plain = (text?: string | null) => (text ?? "").replace(/[\u2066-\u2069]/g, "");
+    const total = () => calc.querySelector("[data-plan-total]")?.getAttribute("data-plan-total"), press = (platform: string, step: string) => fireEvent.click(calc.querySelector(`[data-platform="${platform}"] [data-step="${step}"]`)!);
+    expect(calc.nextElementSibling?.id).toBe("sample"); expect(total()).toBe("29900"); expect(calc.querySelectorAll("[data-platform]")).toHaveLength(1);
+    expect(calc.querySelector<HTMLButtonElement>('[data-step="less"]')?.disabled).toBe(true);
+    press("tiktok", "more"); expect(total()).toBe("59900"); expect(calc.querySelector('[data-platform="tiktok"] output')?.textContent).toBe("منشور واحد كل يوم");
+    // two and three a day are off for now: the counter stops at one
+    expect(calc.querySelector<HTMLButtonElement>('[data-step="more"]')?.disabled).toBe(true);
+    fireEvent.click(calc.querySelector('[data-add="instagram"]')!); expect(total()).toBe("89800"); expect(calc.querySelector("[data-plan-posts]")?.getAttribute("data-plan-posts")).toBe("42");
+    for (const part of ["أسبوع إضافي مجاناً مع أول شهر", "أول 10 مشتركين", "لا يتجدد وحده", "898"]) expect(plain(calc.textContent)).toContain(part);
+    expect(calc.querySelector("s, del")).toBeNull();
+    fireEvent.click(calc.querySelector('[data-cta="order-plan"]')!);
+    const chosen = plain(form(container).querySelector(".sv-chosen")?.textContent);
+    for (const part of ["مغناطيس", "تيك توك: منشور واحد كل يوم، وإنستغرام: 3 منشورات في الأسبوع", "898", "شامل الضريبة"]) expect(chosen).toContain(part);
+    fireEvent.change(within(form(container)).getByLabelText(/^الاسم/), { target: { value: "أحمد" } });
+    fireEvent.change(within(form(container)).getByLabelText(/بريدك أو جوالك/), { target: { value: "buyer@example.com" } });
+    fireEvent.click(within(form(container)).getByRole("button", { name: "أرسل الطلب" }));
+    expect(state.mutate).toHaveBeenCalledWith({ name: "أحمد", email: "buyer@example.com", product: "MARKETING_BASIC", message: "", plan: { tiktok: "D1", instagram: "W3" }, language: "ar", page: "/services/marketing-employee", website: "" });
+    fireEvent.click(container.querySelectorAll('[data-cta="order-this"]')[0]);
+    expect(plain(form(container).querySelector(".sv-chosen")?.textContent)).toContain("299"); expect(plain(form(container).querySelector(".sv-chosen")?.textContent)).not.toContain("898");
+    for (const line of Array.from(container.querySelectorAll("[data-promise]"))) { expect(line.textContent).toContain("لك منشوران بدل الواحد"); expect(line.textContent).toContain("حين يكون التأخير منا"); }
+    expect(container.querySelectorAll("[data-promise]")).toHaveLength(2);
+  });
+
   it("a month of content: 799 leads with what each week brings, the other two small under it; each is ordered at its own total, once, with the first batch's date and no renewal", () => {
     state.at = "/services/month-content";
     const { container } = render(<ServiceMonth />), plain = (text?: string | null) => (text ?? "").replace(/[\u2066-\u2069]/g, "");
