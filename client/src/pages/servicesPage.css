@@ -263,6 +263,8 @@ html:has(.sv-page) [role=listbox]{--popover:#102440;--popover-foreground:#fff;--
 .sv-agents ul{display:grid;gap:12px;margin:0 0 20px;padding:0;list-style:none}
 .sv-agents a{display:flex;flex-direction:column;gap:6px;height:100%;box-sizing:border-box;padding:16px;border-radius:18px;border:2px solid var(--sv);background:linear-gradient(160deg,#123A63,var(--sl-deep) 70%);color:#fff;text-decoration:none}
 .sv-agents img{display:block;width:100%;height:auto;aspect-ratio:12/5;object-fit:cover;border-radius:12px;margin-bottom:6px}
+.sv-agent-talk{display:flex;flex-direction:column;justify-content:center;gap:8px;flex:1;margin-bottom:6px;padding:14px;border-radius:12px;background:var(--sl-night);font-style:normal;font-size:15px;line-height:1.6}
+.sv-agent-talk span{align-self:flex-start;padding:8px 14px;border-radius:14px;border:1px solid var(--sl-line);background:var(--sl-deep)}.sv-agent-talk span+span{align-self:flex-end;border-color:var(--sv);font-weight:700}
 .sv-agents strong{font:800 clamp(24px,2vw,30px)/1.4 var(--sl-display)}
 .sv-agents a>span{color:var(--sl-soft);font-size:16px;line-height:1.75}
 .sv-agents a>.sv-from{margin-top:auto;color:var(--sv);font-weight:700}
