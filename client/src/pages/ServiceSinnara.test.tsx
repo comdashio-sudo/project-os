@@ -19,7 +19,7 @@ describe("the two agents", () => {
     state.at = "/services/sinnara";
     const page = render(<ServiceSinnara />).container;
     expect(page.querySelector("h1")?.textContent).toBe("صنّارة: الطلبات المناسبة لتخصصك، مع السعر والعرض");
-    expect(Array.from(page.querySelectorAll("[data-way] li")).map(step => step.textContent)).toEqual(["اكتب تخصصك، ونعدّ لك طلباته", "إن ناسبك العدد تدفع", "تصلك الطلبات بعروضها، تنسخ وترسل"]);
+    expect(Array.from(page.querySelectorAll("[data-way] li p b")).map(step => step.textContent)).toEqual(["اكتب تخصصك وأعمالك", "تصلك الطلبات المناسبة على بريدك كل يوم", "افتح الرابط، انسخ العرض الجاهز، وقدّم"]);
     expect(page.querySelector(".sv-top [data-flat] b")?.textContent?.replace(/\D/g, "")).toBe("99"); expect(page.querySelector(".sv-top")?.textContent).toContain("أسبوع إضافي مجاناً");
     expect(page.querySelector('[data-sample="day"]')?.textContent).toContain("نص العرض"); expect(page.querySelector("#sample")?.textContent).toContain("المشتركة وأعمالها مختلقة");
     expect(page.querySelector("[data-fields]")?.textContent).toContain("اكتب أي تخصص ومهاراتك بكلماتك");
@@ -29,6 +29,10 @@ describe("the two agents", () => {
     expect(page.textContent).not.toMatch(/تلميحات|في الرسائل والتعليقات/); expect(page.textContent).not.toMatch(/كل المواقع|مواقع العالم|أفضل من|أذكى/);
     for (const part of ["لا نعدك بالفوز", "لا نعدك بعدد طلبات", "ولا يتجدد وحده", "ولا ندخل حسابك", "ثمن الأيام الباقية", "وليست نسبة فوز"]) expect(page.querySelector("[data-honest]")?.textContent).toContain(part);
     expect(Array.from(page.querySelectorAll('[data-promise]')).map(line => line.textContent)).toEqual(Array(2).fill("مر أسبوع بلا طلب يناسبك؟ نمدد اشتراكك أسبوعاً.نفعلها من أنفسنا ونكتب لك التاريخ الجديد، ولا تحتاج أن تطلب."));
+    const ask = page.querySelector<HTMLElement>("#try-sample")!;
+    expect(page.querySelector('[data-cta="ask-sample"]')?.getAttribute("href")).toBe("#try-sample");
+    for (const part of ["عينة واحدة لكل شخص، لأول 20. تصلك على بريدك.", "وعنوان واحد منها بلا رابط", "بلا بطاقة ولا اشتراك", "تخصصك ومهاراتك بكلماتك"]) expect(ask.textContent).toContain(part);
+    expect(ask.querySelector('input[type="file"], input[type="checkbox"]')).toBeNull();
     expect(page.innerHTML).not.toMatch(/mostaql\.com/);
   });
 
