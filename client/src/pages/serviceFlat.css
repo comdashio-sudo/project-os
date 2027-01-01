@@ -145,3 +145,4 @@
 .fl-calc-sum ul{list-style:disc;display:grid;gap:6px;margin:14px 0 18px;padding-inline-start:20px;color:var(--sl-soft);font-size:15.5px;line-height:1.7}
 .fl-calc-sum .sl-btn{width:100%}
 @media (min-width:900px){.fl-calc{grid-template-columns:repeat(2,minmax(0,1fr));max-width:980px}}
+[data-section=calculator] .sv-top-note a,.fl-hero [data-aside] a[href="#calculator"]{color:var(--sv);text-decoration:underline;text-underline-offset:4px}
