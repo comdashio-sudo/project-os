@@ -268,6 +268,6 @@ html:has(.sv-page) [role=listbox]{--popover:#102440;--popover-foreground:#fff;--
 .sv-agents strong{font:800 clamp(24px,2vw,30px)/1.4 var(--sl-display)}
 .sv-agents a>span{color:var(--sl-soft);font-size:16px;line-height:1.75}
 .sv-agents a>.sv-from{margin-top:auto;color:var(--sv);font-weight:700}
-.sv-agents b{align-self:flex-start;display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:12px;background:var(--sv);color:#06101E;font-weight:800}
+.sv-agents b{align-self:flex-start;justify-self:start;display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:12px;background:var(--sv);color:#06101E;font-weight:800}
 @media (min-width:760px){.sv-agents ul{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.sv-agents a{padding:22px}}
 @media (min-width:1000px){.sv-agents li:only-child{grid-column:1/-1}.sv-agents li:only-child a{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);column-gap:28px;align-content:center}.sv-agents li:only-child img{grid-row:1/5;margin:0;height:100%}}
