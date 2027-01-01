@@ -124,6 +124,10 @@
 /* the line drawing carries its colour inside the picture: the sections that borrow one show it in plain grey */
 .pd-hero:is([data-family=agents],[data-family=careers],[data-family=education])::after{filter:grayscale(1) brightness(1.2)}
 .pd-hero[data-family]>.sl-wrap{z-index:1}
+/* on a slow phone the page drawn at build time arrives in pieces, and its hero's first paint held only the title, so its picture showed in part; the live
+   page then painted the whole picture as a second, later "largest paint" (live measure of 2027-01-01: 3.7 s on /products/invest). From the first paint the
+   hero is tall enough to hold the whole picture (8px from the top, 92% of the width up to 520px, at 600:420) */
+@media (max-width:1100px){.pd-hero[data-family]{min-height:calc(8px + min(520px, 92vw) * 0.7 + 8px)}}
 @media (max-width:1100px){.pd-hero[data-family]::after{top:8px;transform:none;inset-inline-end:-6%;width:min(520px,92%);opacity:.3;-webkit-mask-image:linear-gradient(to bottom,#000 25%,transparent 72%);mask-image:linear-gradient(to bottom,#000 25%,transparent 72%)}}
 /* on a phone the price and the one action come first, side by side where they fit, then the picture of the product at work, before the ticks (site check
    2026-12-25: with the picture first, no button was on the first screen of a phone; coordinator's review of 2026-12-23: the picture stays above the ticks) */
