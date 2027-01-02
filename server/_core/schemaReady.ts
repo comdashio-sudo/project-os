@@ -200,6 +200,8 @@ export const REQUIRED_SCHEMA = [
   { migration: "0099_store_marketing_worker", kind: "price-row", table: "store_prices", column: "MARKETING_FULL" },
   // 0100 adds صنّارة's monthly price
   { migration: "0100_store_sinnara_month", kind: "price-row", table: "store_prices", column: "SINNARA_MONTH" },
+  // 0101 adds طبقي's code and its one price
+  { migration: "0101_store_tabaqi", kind: "price-row", table: "store_prices", column: "TABAQI" },
   { migration: "0094_store_launch_offers", kind: "column", table: "store_service_orders", column: "launch" },
   // 0012 takes UPDATE on the immutable columns away from the application role: applied when the role (the one running this query) can no longer update tenant_id
   { migration: "0012_wo20_column_level_update", kind: "immutable-column-locked", table: "projects", column: "tenant_id" },
