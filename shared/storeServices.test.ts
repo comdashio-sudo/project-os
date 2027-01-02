@@ -106,13 +106,13 @@ describe("the done-for-you services (owner, 2026-12-24)", () => {
     }
   });
 
-  it("a closed one shows no price, cannot be chosen by its code, and has no drawn page, no worked-sample link and no line in the site map", () => {
-    expect(FLAT_SERVICES).toEqual(FLAT_PRICES.filter(item => FLAT_OPEN.includes(item.of) && !FLAT_HELD.includes(item.id) && !item.calculator));
+  it("a closed one, and one that takes registrations only, shows no price, cannot be chosen by its code; a closed one has no drawn page, no worked-sample link and no line in the site map", () => {
+    expect(FLAT_SERVICES).toEqual(FLAT_PRICES.filter(item => FLAT_OPEN.includes(item.of) && !FLAT_WAITING.includes(item.of) && !FLAT_HELD.includes(item.id) && !item.calculator));
     for (const { of, path } of FLAT_PAGES) {
-      const open = FLAT_OPEN.includes(of);
+      const open = FLAT_OPEN.includes(of), sold = open && !FLAT_WAITING.includes(of); // one that takes registrations has its page and no price
       expect(SAMPLE_PAGE_PATHS.includes(path), of).toBe(open); expect(SAMPLE_PATHS[of], of).toBe(open ? path : undefined);
-      expect(flatsOf(of).length > 0, of).toBe(open);
-      for (const item of FLAT_PRICES.filter(price => price.of === of)) expect(flatById(item.id), item.id).toBe(open && !FLAT_HELD.includes(item.id) && !item.calculator ? item : null);
+      expect(flatsOf(of).length > 0, of).toBe(sold);
+      for (const item of FLAT_PRICES.filter(price => price.of === of)) expect(flatById(item.id), item.id).toBe(sold && !FLAT_HELD.includes(item.id) && !item.calculator ? item : null);
     }
   });
 

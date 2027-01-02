@@ -22,6 +22,8 @@ import { payPageSecurityHeaders, responseSecurityHeaders } from "../server/_core
 import { TABAQI_APP_PATH, TABAQI_PERMISSIONS_POLICY, tabaqiPage } from "../server/tabaqiPage.ts";
 import { NO_CACHE, staticCacheRules } from "../server/_core/cacheRules.ts";
 import { stagingMigrationPlan } from "./lib/stagingMigrate.mjs";
+/** The two agents' own pictures (client/public/store/scenes), 1200 × 630, for a shared link to their pages. */
+const AGENT_SHARE = { "/services/sinnara": "/store/scenes/hook-share.jpg", "/services/marketing-employee": "/store/scenes/magnet-share.jpg" };
 
 const root = new URL("..", import.meta.url).pathname;
 const output = join(root, ".vercel", "output");
@@ -116,7 +118,7 @@ const seoFile = page => (page.path === "/" ? listPage.file : page.slug ? offerPa
 const languageRoutes = [];
 for (const page of seoPages) {
   const file = seoFile(page);
-  const own = page.slug ? `/store/og/${page.slug}.png` : null;
+  const own = page.slug ? `/store/og/${page.slug}.png` : AGENT_SHARE[page.path] ?? null;
   const image = own && existsSync(join(output, "static", own)) ? own : DEFAULT_OG_IMAGE;
   if (!existsSync(join(output, "static", image))) throw new Error(`build-vercel: the sharing picture ${image} is missing`);
   for (const language of SEO_LANGUAGES) {

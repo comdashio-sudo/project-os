@@ -20,6 +20,7 @@ describe("the two agents", () => {
     const page = render(<ServiceSinnara />).container, form = page.querySelector<HTMLElement>("#order")!;
     expect(page.querySelector("h1")?.textContent).toBe("صنّارة: مساعدك في عروض العمل الحر");
     expect(page.querySelector("[data-waiting]")?.textContent).toBe("نجهّز مصادر الطلبات الآن، ولا تدفع شيئاً.سجّل بريدك، ونكتب لك حين تجهز الخدمة.");
+    expect(page.querySelector('.fl-scene[data-scene="phone"]')?.getAttribute("src")).toBe("/store/scenes/hook-720.webp"); expect(page.querySelector('.fl-scene[data-scene="phone"]')?.getAttribute("alt")).toContain("صنّارة كبيرة");
     expect(page.querySelector('[data-cta="register"]')?.getAttribute("href")).toBe("#order");
     expect(page.querySelector("#sample")?.textContent).toContain("الطلب والعرض مختلقان من كتابتنا");
     for (const part of ["لم تُفتح بعد", "لا نعدك بعدد طلبات، ولا بالفوز", "ولا ندخل حسابك", "بريدك لهذا التنبيه فقط"]) expect(page.querySelector("[data-honest]")?.textContent).toContain(part);

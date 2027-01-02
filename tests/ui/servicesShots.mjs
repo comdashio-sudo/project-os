@@ -71,7 +71,9 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
   // the price, the days and the order button are read before the first scroll (critic's walk, 26 Dec 2026: it stood four screens down)
   const priceFirst = async name => {
     // the ad and the made-to-order page show their samples there too, above the price (coordinator, 2026-12-30)
-    if (["video-ad", "shop-website", "month-plan", "marketing-employee", "motion-video", "made-for-you", "invitations", "month-content", "menu"].includes(name) && page.viewportSize().width < 1000 && !(await page.locator(".fl-peek img").evaluateAll(all => all.length > 1 && all.every(image => image.naturalWidth > 0 && image.getBoundingClientRect().bottom < document.querySelector(".sv-top").getBoundingClientRect().top)))) fail(at(name), "no sample above the price on the first screen");
+    // an agent's own picture, whole and loaded, above the price on a phone (owner, 2027-01-02)
+    if (name === "marketing-employee" && page.viewportSize().width < 1000 && !(await page.locator(".fl-scene[data-scene=phone]").evaluateAll(all => all.length === 1 && all[0].naturalWidth > 0 && all[0].getBoundingClientRect().bottom < document.querySelector(".sv-top").getBoundingClientRect().top))) fail(at(name), "no picture above the price on the first screen");
+    if (["video-ad", "shop-website", "month-plan", "motion-video", "made-for-you", "invitations", "month-content", "menu"].includes(name) && page.viewportSize().width < 1000 && !(await page.locator(".fl-peek img").evaluateAll(all => all.length > 1 && all.every(image => image.naturalWidth > 0 && image.getBoundingClientRect().bottom < document.querySelector(".sv-top").getBoundingClientRect().top)))) fail(at(name), "no sample above the price on the first screen");
     const ends = await page.evaluate(() => [".sv-top", ".sv-hero .sl-ctas .sl-btn-main"].map(which => Math.round((document.querySelector(which)?.getBoundingClientRect().bottom ?? 9999) + window.scrollY)));
     if (Math.max(...ends) > page.viewportSize().height) fail(at(name), `the price and the order button end at ${ends.join(" and ")}, below the first screen of ${page.viewportSize().height}`);
   };
@@ -160,6 +162,7 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
   if (FLAT_WAITING.includes("SINNARA")) {
     await open("/services/sinnara"); await look("sinnara");
     const way = await page.locator("[data-cta=register]").boundingBox(); if (!way || way.y + way.height > page.viewportSize().height) fail(at("sinnara"), "the way to register is not on the first screen");
+    if (!(await page.locator(".fl-scene").evaluateAll(all => all.some(image => image.offsetParent && image.naturalWidth > 0 && image.getBoundingClientRect().bottom < innerHeight)))) fail(at("sinnara"), "its picture is not whole on the first screen");
     await page.screenshot({ path: file("110-sinnara") }); await still(); await page.screenshot({ path: file("110-sinnara-full"), fullPage: true });
     if (await page.locator("[data-flat], [data-price-top]").count() || (await page.locator("#order input[type=email]").count()) !== 1) fail(at("sinnara"), "a price box, or no e-mail field");
   }
