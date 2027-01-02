@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { DRAWN_PAGES, FIRST_PAINT_ID, SHORT_PAGES, STORE_FONTS, STORE_PAGES, manifestKey, offerPageFile, offerSlugs, pageAssets, storePageHtml, withAssets } from "../../scripts/lib/storePages.mjs";
+import { DRAWN_PAGES, FIRST_PAINT_ID, SHORT_PAGES, STORE_FONTS, STORE_PAGES, manifestKey, offerPageFile, offerSlugs, pageAssets, storeFaces, storePageHtml, withAssets } from "../../scripts/lib/storePages.mjs";
 import { FIRST_PAINT_ID as PAGE_FIRST_PAINT_ID } from "../../client/src/components/store/firstPaint";
 
 const root = path.resolve(import.meta.dirname, "../..");
@@ -197,5 +197,14 @@ describe("short addresses a post can say aloud (critic's note 22)", () => {
     }
     expect(new Set(SHORT_PAGES.map(page => page.from)).size).toBe(SHORT_PAGES.length);
     expect(build).toMatch(/SHORT_PAGES\.map\(page => \(\{ src: `\^\$\{page\.from\}\/\?\$`, status: 307/);
+  });
+
+  it("the drawn copy draws the store's text faces optional only, so no swap face of the same family waits behind them (ZDE jump, 2027-01-02)", () => {
+    const css = "@font-face{font-family:IBM Plex Sans Arabic;font-weight:600;font-display:swap;src:url(/a)}@font-face{font-family:Inter;font-display:swap;src:url(/b)}@font-face{font-family:Noto Nastaliq Urdu;font-display:swap;src:url(/c)}.x{font-display:swap}";
+    const out = storeFaces(css);
+    expect(out).toContain("font-family:IBM Plex Sans Arabic;font-weight:600;font-display:optional");
+    expect(out).toContain("font-family:Inter;font-display:optional");
+    expect(out).toContain("font-family:Noto Nastaliq Urdu;font-display:swap");
+    expect(out).toContain(".x{font-display:swap}");
   });
 });

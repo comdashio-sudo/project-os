@@ -10,6 +10,9 @@
 
 import { readFileSync } from "node:fs";
 
+/** The store's text faces (IBM Plex Sans Arabic and Inter) made `optional` in a stylesheet: used on the drawn pages' inlined copy only. */
+export const storeFaces = css => css.replace(/@font-face\s*\{[^}]*\}/g, face => (/font-family:\s*["']?(?:IBM Plex Sans Arabic|Inter)["']?\s*;/.test(face) ? face.replace(/font-display:\s*swap/g, "font-display:optional") : face));
+
 /** The scripts and styles a lazily loaded page needs beyond the main entry, from Vite's manifest (build.manifest). */
 export function pageAssets(manifest, key) {
   const scripts = []; const styles = [];
@@ -82,7 +85,10 @@ export function storePageHtml(indexHtml, { scripts, styles }, fonts = STORE_FONT
   // file of a page it opens unless one is there already: added again at the end of the head, each file took its turn as the last one while it arrived,
   // and the rule that won changed and changed back (measured live 2026-12-25: the store's title on a phone went 28 px, 34 px for 120 ms, then 28 px again,
   // and the page below it jumped 36 px down and back; desktop 0.279)
-  const inline = drawn && readCss ? file => `<style data-inline="/${file}">${readCss(file).replace(/<\/style/gi, "<\\/style")}</style><link rel="stylesheet" href="/${file}" disabled />` : null;
+  // the drawn copy draws the text faces optional (live speed check, 2027-01-02): liveShift.css's optional faces alone were not enough, because a face that
+  // misses its moment falls back to index.css's swap face of the same family and weight, which then swaps in and re-breaks the drawn lines (ZDE, 0.101 and
+  // 0.144). So in the copy inlined here those two families are optional only; the app's own stylesheet, elsewhere, keeps swap.
+  const inline = drawn && readCss ? file => `<style data-inline="/${file}">${storeFaces(readCss(file)).replace(/<\/style/gi, "<\\/style")}</style><link rel="stylesheet" href="/${file}" disabled />` : null;
   const boot = /<div id="root">[\s\S]*<\/div>\s*<\/body>/;
   const style = /<style>[\s\S]*?<\/style>/;
   if (!boot.test(indexHtml) || !style.test(indexHtml) || !indexHtml.includes("</head>")) throw new Error("storePages: index.html no longer has the first-paint block this build replaces");
