@@ -399,7 +399,15 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
     expect(calc.querySelector<HTMLButtonElement>('[data-step="more"]')?.disabled).toBe(true);
     fireEvent.click(calc.querySelector('[data-add="instagram"]')!); expect(total()).toBe("89800"); expect(calc.querySelector("[data-plan-posts]")?.getAttribute("data-plan-posts")).toBe("42");
     for (const part of ["أسبوع إضافي مجاناً مع أول شهر", "أول 10 مشتركين", "لا يتجدد وحده", "898", "10 صور على الأقل", "لهذه المنصة منشورات مختلفة"]) expect(plain(calc.textContent)).toContain(part);
-    expect(calc.querySelector("s, del")).toBeNull();
+    expect(calc.querySelector("s, del")).toBeNull(); expect(calc.querySelector("[data-instead]")).toBeNull();
+    // Instagram and TikTok together at one number of posts: 499 in place of 598, 999 in place of 1,198 (owner, 2027-01-02)
+    expect(Array.from(calc.querySelectorAll("[data-both]")).map(offer => plain(offer.textContent).match(/[\d,]{3,}/g))).toEqual([["499", "598"], ["999", "1,198"]]);
+    expect(plain(container.querySelector("[data-aside]")?.textContent)).toMatch(/299.*لتطبيق واحد.*499.*بدل 598/);
+    for (const [both, sum, singles] of [["W3", "49900", "59800"], ["D1", "99900", "119800"]]) {
+      const offer = calc.querySelector(`[data-both="${both}"]`)!; fireEvent.click(offer);
+      expect([total(), calc.querySelector("[data-instead]")?.getAttribute("data-instead"), offer.getAttribute("aria-pressed")]).toEqual([sum, singles, "true"]); expect(calc.querySelectorAll('[aria-pressed="true"]')).toHaveLength(1);
+    }
+    press("instagram", "less"); expect(total()).toBe("89800"); expect(calc.querySelector('[aria-pressed="true"]')).toBeNull();
     fireEvent.click(calc.querySelector('[data-cta="order-plan"]')!);
     const chosen = plain(form(container).querySelector(".sv-chosen")?.textContent);
     for (const part of ["مغناطيس", "تيك توك: منشور واحد كل يوم، وإنستغرام: 3 منشورات في الأسبوع", "898", "شامل الضريبة"]) expect(chosen).toContain(part);

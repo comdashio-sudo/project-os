@@ -20,7 +20,7 @@ import { quickOrder } from "../shared/quickOrder";
 import { aiServiceById, flatById, serviceById, speedDays, speedHalalas, underCheck, flatDays, workingDays, type ServiceSpeed } from "../shared/storeServices";
 import { orderedTogether, sumNow } from "../shared/staffTeam";
 import { agentSampleById, AGENT_SAMPLE_FIRST, AGENT_SAMPLES_OPEN } from "../shared/agentSample";
-import { PLAN_ON, planDaily, planHalalas, planOf, planWords, type PostsPlan } from "../shared/postsPlan";
+import { PLAN_ON, planDaily, planHalalas, planOf, planOffer, planSingles, planWords, type PostsPlan } from "../shared/postsPlan";
 import { validPostCode } from "../shared/postCode";
 
 export const STORE_LEAD_GENERAL = "STORE";
@@ -94,7 +94,7 @@ export function buildLeadEmail(lead: { name: string; phone?: string | null; emai
     service ? `السرعة: ${SPEED_LABEL[speed]}` : "",
     service ? `السعر المعتمد: ${riyals(price)} قبل الضريبة، و${riyals(price + Math.round((price * 15) / 100))} شامل الضريبة، والمدة ${workingDays(speedDays(service, speed), "ar")} من الدفع واكتمال الملفات` : "",
     service && underCheck(service.id) ? "الخدمة في الفحص الأخير: اكتب له هل نبدأ ومتى قبل أي اتفاق، ولا تطلب دفعاً قبل حكم الجودة." : "",
-    plan ? `اختار في الحاسبة: ${planWords(plan).ar}. هذا العدد بدل 12 منشوراً في الباقة الأساسية.${planDaily(plan) ? " قبل الدفع: اطلب منه 10 صور على الأقل لكل منصة فيها منشور كل يوم." : ""}` : "",
+    plan ? `اختار في الحاسبة: ${planWords(plan).ar}. هذا العدد بدل 12 منشوراً في الباقة الأساسية.${planOffer(plan) ? ` عرض التطبيقين معاً: ${riyals(planHalalas(plan))} بدل ${riyals(planSingles(plan))}، ولكل تطبيق منشوراته الخاصة.` : ""}${planDaily(plan) ? " قبل الدفع: اطلب منه 10 صور على الأقل لكل منصة فيها منشور كل يوم." : ""}` : "",
     lead.referrer ? `دلّه علينا: ${oneLine(lead.referrer)}. إن كان مشتركاً عندنا فله أسبوعان إضافيان بعد أن يدفع هذا المشترك.` : "",
     flat ? `السعر المعتمد: ${riyals(plan ? planHalalas(plan) : totalNow(flat, rows as readonly LaunchRow[]))} شامل الضريبة، ${flat.batches || flat.hours ? "و" : "والمدة "}${flatDays(flat, "ar")} من وصول الدفع وإجاباته كاملة${flat.hours ? "، في أي يوم من الأسبوع" : ""}. لا يوجد خيار مستعجل.` : "",
     flat && together.length === 1 && quickOrder(flat.id) ? "نطاق ثابت: وافق على النطاق والسعر حين أرسل الطلب، ووصله التأكيد إن ترك بريداً. الخطوة التالية: أرسل له بيانات التحويل خلال يوم عمل واحد، واكتب «وصل» حين يصل المبلغ. والباقي علينا: أسئلته والمسودة والتعديل والتسليم." : "",
