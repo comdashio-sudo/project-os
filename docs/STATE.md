@@ -13,6 +13,9 @@
 - `/tabaqi/app` is the app, the owner's sell/index.html with the store's own font files in place of Google's and a manifest and icon. It is never a public file: `server/tabaqiApp.ts` hands it to a signed-in buyer whose purchase is recorded (`getToolAccess(..., "TABAQI").state === "paid"`, the same layer as the instant CV: a redeemed code or a recorded transfer), with no-store and noindex; otherwise to sign in, or to `/tabaqi?not-bought=1#buy`. Its own policy allows its inline scripts by hash only and the microphone for its voice entry (`server/tabaqiPage.ts`; on Vercel the same headers come from a route in `scripts/build-vercel.mjs`). The service worker leaves `/tabaqi` alone, so the app is never kept, least of all as the shell.
 - Tests: `server/tabaqiApp.test.ts` (no sign-in, not bought, a failed read, the buyer; the page's scripts and words), `server/storeTabaqi.database.test.ts` (the row is 49 once), `client/src/lib/serviceWorker.test.tsx`, `shared/ownFileGate.test.ts` (TABAQI open: it reads no buyer's file).
 
+## Store: the ZDE page's last jump, the figures' face (2027-01-02; release thread) — `WRITTEN`
+- After #1135 went live the computer passed (ZDE 0.144 → under 0.1) and the slow phone stood at 0.101: one shift of 0.085 at 2.1 s, where the price's digits and the Latin words narrowed as Inter arrived. `liveShift.css` now draws Inter `optional` on the store's pages too, declared after index.css's swap faces, as the Arabic face already is. Elsewhere Inter stays swap.
+
 ## Store: the product pages' late paint on a slow phone (2027-01-02; release thread) — `WRITTEN`
 
 - After the 2027-01-01 release the live speed check passed on `/` (phone LCP 772 ms, was about 3.9 s) and `/products` (648 ms), and still failed on `/products/invest` (LCP 3.7 s) and `/products/zero-data-entry` (CLS 0.202 phone, 0.144 desktop).
