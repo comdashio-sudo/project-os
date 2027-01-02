@@ -77,7 +77,7 @@ export const AI_SERVICES: readonly AiService[] = [
   { id: "MONTH_PLAN", state: flatState("MONTH_PLAN"), name: w("خطة شهر لتيك توك محلك، 12 منشوراً", "A month's TikTok plan for your shop, 12 posts", "آپ کی دکان کے لیے TikTok کا ماہانہ پلان، 12 پوسٹس") },
   { id: "MARKETING_STAFF", state: flatState("MARKETING_STAFF"), name: w("مغناطيس: موظف التسويق لمتجرك", "Magnet: the AI marketing worker for your shop", "مقناطیس: آپ کی دکان کا AI مارکیٹنگ ملازم") },
   // owner, 2027-01-02 (the two agents on the site): closed, and in no list at all, until its blind test is won and its price has his own yes. flatOpen.ts opens it
-  ...(FLAT_OPEN.includes("SINNARA") ? [{ id: "SINNARA", state: flatState("SINNARA"), name: w("صنّارة: مساعدك في عروض العمل الحر", "Sinnara: your helper for freelance offers", "صنّارہ: فری لانس پیشکشوں میں آپ کا مددگار") }] : []),
+  ...(FLAT_OPEN.includes("SINNARA") ? [{ id: "SINNARA", state: flatState("SINNARA"), name: w("صنّارة: مساعدك في العمل الحر", "Sinnara: your helper in freelance work", "صنّارہ: فری لانس کام میں آپ کا مددگار") }] : []),
   { id: "MOTION_VIDEO", state: flatState("MOTION_VIDEO"), name: w("فيديو موشن حتى دقيقة", "A motion video of up to a minute", "ایک منٹ تک کی موشن ویڈیو") },
   { id: "MADE_FOR_YOU", state: flatState("MADE_FOR_YOU"), name: w("فيديو أو عرض تقديمي حسب طلبك", "A video or presentation made to your request", "آپ کی فرمائش پر ویڈیو یا پریزنٹیشن") },
   { id: "INVITATIONS", state: flatState("INVITATIONS"), name: w("دعوة أو بروشور أو إعلان، فيديو وصورة", "An invitation, brochure or short ad, as a video and a picture", "دعوت، بروشر یا مختصر اشتہار، ویڈیو اور تصویر") },
