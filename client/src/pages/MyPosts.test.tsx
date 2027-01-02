@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({ data: null as unknown, calls: [] as [string, unknown][] }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: "ar", isArabic: true }) }));
-vi.mock("@/components/LanguageToggle", () => ({ LanguageToggle: () => null }));
+vi.mock("@/components/LanguageToggle", () => ({ LanguageToggle: ({ dark }: { dark?: boolean }) => <span data-toggle={dark ? "dark" : "light"} /> }));
 vi.mock("wouter", () => ({ Link: ({ children }: { children: React.ReactNode }) => <a>{children}</a> }));
 vi.mock("@/lib/trpc", () => {
   const mutation = (name: string) => ({ useMutation: () => ({ mutate: (input?: unknown) => { state.calls.push([name, input]); }, isPending: false, error: null, data: undefined }) });
@@ -25,6 +25,16 @@ describe("the customer's posts page", () => {
     fireEvent.click(button("وافق وانشره في موعده"));
     expect(state.calls).toContainEqual(["approve", { postId: post.id, seen: post.seen, tiktokPrivacy: null }]);
   });
+  it("the store's owner reads where the trial post will be before he links, and gets its button after", () => {
+    state.data = page({ trial: true, links: [], posts: [] }); const first = render(<MyPosts />);
+    expect(screen.getByText("اربط حساباً، ثم يظهر منشور التجربة هنا.")).toBeTruthy(); expect(screen.queryByText(/لا منشور ينتظرك/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "اعرض منشور التجربة" })).toBeNull();
+    expect(document.querySelector("[data-toggle]")!.getAttribute("data-toggle")).toBe("dark"); // the navy store ground: the light switch drew white words on white
+    first.unmount();
+    state.data = page({ trial: true, posts: [] }); render(<MyPosts />);
+    expect(button("اعرض منشور التجربة")).toBeTruthy(); expect(document.querySelector("[data-empty]")).toBeNull();
+  });
+  it("a customer with no post reads that there is none", () => { state.data = page({ trial: false, links: [], posts: [] }); render(<MyPosts />); expect(screen.getByText(/لا منشور ينتظرك/)).toBeTruthy(); });
   it("TikTok: nothing is chosen for them, and the press waits for their choice", () => {
     state.data = page({ audiences: ["PUBLIC_TO_EVERYONE"], posts: [{ ...post, platforms: ["tiktok"] }] }); render(<MyPosts />);
     expect(button("وافق وانشره في موعده").disabled).toBe(true);

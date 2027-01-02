@@ -7,18 +7,18 @@ import { users } from "../drizzle/schema";
 import type { Mailer, OutgoingMail } from "./_core/auth/mailer";
 import { ENV } from "./_core/env";
 import { getDb } from "./db";
-import { approvePost, catchUp, changePost, createNoticeHandler, finishLink, handOver, myPicture, myPublishing, noticeSecret, NOTICE_PATH, preparePost, publishingDaily, startLink, unlink, type PublishingWorld } from "./storePublishing";
+import { approvePost, catchUp, changePost, createNoticeHandler, finishLink, forgetToldForTests, handOver, myPicture, myPublishing, noticeSecret, NOTICE_PATH, preparePost, publishingDaily, startLink, unlink, type PublishingWorld } from "./storePublishing";
 import type { TrpcContext } from "./_core/context";
 import { appRouter } from "./routers";
 import { isTestDatabaseUrl } from "./testing/testDatabase";
-import { createZernio } from "./zernioClient";
+import { BASE, createZernio } from "./zernioClient";
 
 // A whole stand-in for the publishing service, speaking its documented answers, so nothing real is joined, sent or paid. Synthetic people only.
 type Post = { id: string; key: string; body: Record<string, any>; state: string; url: string | null; error?: { code: string; message: string } };
 function fakeService() {
   const state = {
-    connections: new Map<string, { platform: string; status: string; accountIds: string[]; body: any }>(), accounts: new Map<string, string>(), posts: new Map<string, Post>(), profiles: new Map<string, string>(),
-    webhooks: [] as any[], calls: [] as string[], auth: new Set<string>(), uploads: 0, putAuth: [] as (string | null)[],
+    connections: new Map<string, { platform: string; status: string; accountIds: string[]; body: any }>(), accounts: new Map<string, string>(), posts: new Map<string, Post>(), profiles: new Map<string, string>(), externalIds: new Map<string, string>(),
+    webhooks: [] as any[], wrongAddress: false, calls: [] as string[], auth: new Set<string>(), uploads: 0, putAuth: [] as (string | null)[],
     /** what the next «create a post» does: "lost" makes it and loses the answer; "down" answers 503 without making it; an object is the service's refusal */
     next: [] as ("lost" | "down" | { status: number; code: string; details?: any })[], refuseLink: false, serial: 0,
   };
@@ -28,10 +28,13 @@ function fakeService() {
   const doFetch = (async (input: string, init: RequestInit = {}) => {
     const method = init.method ?? "GET", url = new URL(input), headers = new Headers(init.headers), body = typeof init.body === "string" ? JSON.parse(init.body) : null;
     if (url.host === "storage.example.test") { state.putAuth.push(headers.get("authorization")); return new Response("", { status: 200 }); }
-    const path = url.pathname.replace("/api/v2", "");
+    if (state.wrongAddress || url.origin !== "https://api.zernio.com" || !url.pathname.startsWith("/v2/")) return new Response("not found", { status: 404 }); // the documented address and no other (docs.zernio.com/quickstart)
+    const path = url.pathname.replace(/^\/v2/, "");
     state.calls.push(`${method} ${path}`); state.auth.add(headers.get("authorization") ?? "");
-    if (method === "POST" && !headers.get("idempotency-key")) return error(400, "missing_idempotency_key");
-    if (path === "/profiles") { const key = headers.get("idempotency-key")!; if (!state.profiles.has(key)) state.profiles.set(key, `profile-${++state.serial}`); return json(201, { id: state.profiles.get(key) }); }
+    if (method !== "GET" && !headers.get("idempotency-key")) return error(400, "missing_required_field");
+    if (path === "/profiles" && method === "GET") return json(200, { data: [...state.profiles.values()].map(id => ({ id, externalId: state.externalIds.get(id) })).filter(item => item.externalId === url.searchParams.get("externalId")), pagination: { nextCursor: null, hasMore: false } });
+    if (path === "/profiles" && !state.profiles.has(headers.get("idempotency-key")!) && [...state.externalIds.values()].includes(body.externalId)) return error(409, "profile_external_id_conflict");
+    if (path === "/profiles") { const key = headers.get("idempotency-key")!; if (!state.profiles.has(key)) { state.profiles.set(key, `profile-${++state.serial}`); state.externalIds.set(state.profiles.get(key)!, body.externalId); } return json(201, { id: state.profiles.get(key) }); }
     if (path === "/connections") {
       if (state.refuseLink) return error(402, "payment_required");
       const id = `connection-${++state.serial}-${randomUUID()}`; state.connections.set(id, { platform: body.platform, status: "awaiting_authorization", accountIds: [], body });
@@ -40,7 +43,7 @@ function fakeService() {
     if (path.startsWith("/connections/")) { const found = state.connections.get(path.split("/")[2]!); return found ? json(200, { id: path, ...found }) : error(404, "not_found"); }
     if (path.endsWith("/health")) { const id = path.split("/")[2]!; return state.accounts.has(id) ? json(200, { id, platform: state.accounts.get(id), username: "shop.example", canPost: true, tokenValid: true }) : error(404, "not_found"); }
     if (path.endsWith("/publishing-limits")) return json(200, { privacyLevels: [{ value: "PUBLIC_TO_EVERYONE" }, { value: "SELF_ONLY" }] });
-    if (method === "DELETE" && path.startsWith("/accounts/")) { state.accounts.delete(path.split("/")[2]!); return json(202, {}); }
+    if (method === "DELETE" && path.startsWith("/accounts/")) { state.accounts.delete(path.split("/")[2]!); return json(202, { id: "job", status: "queued", type: "account_disconnect" }); }
     if (path === "/media/uploads") { const id = `upload-${++state.uploads}`; return json(201, { id, uploadUrl: `https://storage.example.test/${id}`, url: `https://media.example.test/${id}.jpg`, expiresIn: 600 }); }
     if (path.startsWith("/media/uploads/")) return json(200, { id: "x", status: "ready" });
     if (path === "/webhooks") { if (method === "GET") return json(200, { data: state.webhooks }); state.webhooks.push({ ...body, isActive: true }); return json(201, { id: "hook" }); }
@@ -58,7 +61,7 @@ function fakeService() {
     if (path.startsWith("/posts/")) {
       const post = state.posts.get(path.split("/")[2]!);
       if (!post) return error(404, "not_found");
-      if (method === "DELETE") { if (post.state === "published") return error(409, "post_already_published"); state.posts.delete(post.id); return json(200, {}); }
+      if (method === "DELETE") { if (post.state === "published") return error(400, "invalid_resource_state"); state.posts.delete(post.id); return json(200, { id: post.id, deleted: true }); }
       return json(200, view(post));
     }
     return error(404, "no_route");
@@ -87,7 +90,7 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("a customer's
       VALUES (${randomUUID()}, ${ids[name]}, 'MARKETING_BASIC', 'normal', 'a month of posts for a shop', '2027-02-01', 26000, 3900, 29900, 'paid', ${ids.owner}, ${new Date().toISOString()}, 'transfer', 'TEST-1')`);
   });
   beforeEach(async () => {
-    await clean();
+    await clean(); forgetToldForTests();
     fake = fakeService(); mails = []; now = new Date();
     const mailer: Mailer = { send: async mail => { mails.push(mail); } };
     world = { service: createZernio(KEY, fake.doFetch), mailer, now: () => now, baseUrl: "https://store.example.test", ownerEmail: email("owner"), open: true };
@@ -254,6 +257,24 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("a customer's
     fake.state.refuseLink = true;
     expect(await answer(startLink(ids.anna, "instagram", world))).toBe("PROJECT_OS_PUBLISHING_OUR_SIDE");
     expect(mails.map(mail => mail.to)).toEqual([email("owner")]);
+  });
+  it("speaks to the documented address and no other: a wrong one stops the joining, and the owner is mailed once, not at every press", async () => {
+    expect(BASE).toBe("https://api.zernio.com/v2"); // docs.zernio.com/quickstart; the stand-in above answers 404 anywhere else
+    fake.state.wrongAddress = true;
+    for (let press = 0; press < 3; press += 1) expect(await answer(startLink(ids.anna, "instagram", world))).toBe("PROJECT_OS_PUBLISHING_OUR_SIDE");
+    expect(mails.map(mail => mail.to)).toEqual([email("owner")]); expect(mails[0]!.text).toContain("404"); expect(mails[0]!.text).toContain("ربط حساب");
+    now = new Date(now.getTime() + 7 * 3_600_000); await answer(startLink(ids.anna, "instagram", world)); expect(mails.length).toBe(2);
+  });
+  it("a mail that could not be sent is tried again at the next refusal", async () => {
+    fake.state.wrongAddress = true; let tries = 0;
+    world.mailer = { send: async () => { tries += 1; throw new Error("down"); } };
+    for (let press = 0; press < 2; press += 1) expect(await answer(startLink(ids.anna, "instagram", world))).toBe("PROJECT_OS_PUBLISHING_OUR_SIDE");
+    expect(tries).toBe(2);
+  });
+  it("a profile an earlier try made is found by our number on it, so a customer is never stuck behind it", async () => {
+    await createZernio(KEY, fake.doFetch).createProfile(`dashio-${ids.anna}`, `dashio-${ids.anna}`, "a key from another day");
+    expect(await answer(startLink(ids.anna, "instagram", world))).toBe("ok");
+    expect(fake.state.profiles.size).toBe(1); expect([...fake.state.connections.values()][0]!.body.profileId).toBe([...fake.state.profiles.values()][0]);
   });
   it("a notice only says «look»: unsigned, old or forged ones change nothing, and a true one is checked at the service", async () => {
     await join("anna", "instagram"); const { id } = await prepare("anna"); await approve("anna", id);
