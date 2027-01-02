@@ -64,7 +64,7 @@ export default function ServiceSinnara() {
           <div data-who="agent"><small>{t.offerTitle}</small>{t.offer.map(line => <p key={line} className="fl-message">{line}</p>)}</div>
         </div>
         <h2 className="sl-h2">{t.how}</h2>
-        <ol className="sv-next" data-way="" style={{ marginBottom: 44 }}>{t.steps.map(step => <li key={step}>{step}</li>)}</ol>
+        <ol className="sv-next" data-way="" style={{ margin: "14px 0 44px" }}>{t.steps.map(step => <li key={step}>{step}</li>)}</ol>
         <h2 className="sl-h2">{t.know}</h2>
         <ul className="fl-honest" data-honest="">{t.honest.map(line => <li key={line}>{line}</li>)}</ul>
       </div></section>
