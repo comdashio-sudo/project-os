@@ -170,3 +170,13 @@
 .ph-none{margin:16px 0 0;color:#fff;font-size:17px;font-weight:700}
 @media (min-width:900px){.ph-steps{grid-template-columns:repeat(3,minmax(0,1fr))}.ph-steps li{grid-template-columns:138px minmax(0,1fr);align-items:start;padding:18px}}
 @media (max-width:999px){.fl-hero[data-peek=MARKETING_STAFF] .fl-peek{height:108px}}
+/* an agent's own picture on the first screen (ServiceFlat.tsx Scene), and مغناطيس's four small scenes */
+.fl-scene{display:block;width:100%;height:auto;border-radius:16px;border:1px solid var(--sl-line);background:#102440}
+.fl-scene[data-scene=phone]{margin-top:14px}
+@media (min-width:1000px){.fl-scene[data-scene=phone]{display:none}.sv-page .sv-hero>.fl-hero:has(.fl-scene){align-items:start;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}.fl-hero:has(.fl-scene) .fl-hero-picture{position:sticky;top:96px}}
+.fl-pulls{padding-bottom:0}.fl-pulls ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:20px 0 0;padding:0;list-style:none}
+.fl-pulls li{display:flex;flex-direction:column;padding-bottom:14px;border-radius:16px;border:1px solid var(--sl-line);background:var(--sl-deep);overflow:hidden}
+.fl-pulls img{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:cover}
+.fl-pulls b{margin:12px 14px 0;color:#fff;font-size:20px;line-height:1.5}.fl-pulls span{margin:2px 14px 0;color:var(--sl-soft);font-size:15px;line-height:1.7}
+@media (min-width:760px){.fl-pulls ul{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}}
+@media (max-width:759px){.fl-uses>div:last-child:nth-child(odd){grid-column:1/-1}.fl-stills.fl-week{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin-inline:-16px;padding-inline:16px}.fl-week figure{flex:0 0 72%;scroll-snap-align:center}}

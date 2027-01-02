@@ -17,6 +17,7 @@ import { FREE_SAMPLE, freeSampleOpen, isFreeSample } from "../shared/freeSample"
 import { STORE_ITEMS } from "../shared/storeCatalog";
 import { LAUNCH_OPEN, totalNow, type LaunchRow } from "../shared/launchOffers";
 import { quickOrder } from "../shared/quickOrder";
+import { FLAT_WAITING } from "../shared/flatOpen";
 import { aiServiceById, flatById, serviceById, speedDays, speedHalalas, underCheck, flatDays, workingDays, type ServiceSpeed } from "../shared/storeServices";
 import { orderedTogether, sumNow } from "../shared/staffTeam";
 import { agentSampleById, AGENT_SAMPLE_FIRST, AGENT_SAMPLES_OPEN } from "../shared/agentSample";
@@ -126,8 +127,10 @@ async function priceRowsFor(...products: string[]): Promise<PriceRows> {
   try { return (await (await import("./storeCommerce")).storefront()).items as PriceRows; } catch (error) { logWarn("store lead: live price not read, the approved price is used", { product: products[0], reason: error instanceof Error ? error.message.slice(0, 120) : "unknown" }); return []; }
 }
 
+/** A صنّارة page left open from before 2027-01-02 still sends its month or its sample: each is now a registration, answered as one. */
+const NOW_WAITING: Readonly<Record<string, string>> = FLAT_WAITING.includes("SINNARA") ? { SINNARA_MONTH: "SINNARA", SINNARA_SAMPLE: "SINNARA" } : {};
 export async function submitStoreLead(raw: StoreLeadInput, address: string, env: NodeJS.ProcessEnv = process.env, now = new Date(), post?: unknown): Promise<LeadAnswer> {
-  const input = storeLeadInput.parse(raw), ref = newLeadRef(now), email = input.email.toLowerCase();
+  const given = storeLeadInput.parse(raw), input = { ...given, product: NOW_WAITING[given.product] ?? given.product }, ref = newLeadRef(now), email = input.email.toLowerCase();
   // the hidden field: a person never sees it, so whatever fills it is not a person. It is told "received" so it has nothing to learn from.
   if (input.website) return { received: true, ref, mailed: Boolean(email) };
   const key = address || "unknown";
