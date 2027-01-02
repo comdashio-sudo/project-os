@@ -12,6 +12,7 @@
 - After the 2027-01-01 release the live speed check passed on `/` (phone LCP 772 ms, was about 3.9 s) and `/products` (648 ms), and still failed on `/products/invest` (LCP 3.7 s) and `/products/zero-data-entry` (CLS 0.202 phone, 0.144 desktop).
 - `scripts/measure-store-live.mjs` now says where each shift and each largest paint sat (the page drawn at build time, the live app, or gone) and when the drawing was taken away. Read on 2027-01-01 23:10Z: on `/products/invest` the drawn hero's first paint showed its picture in part (50,250 px² at 648 ms; the drawn page arrives in pieces after 265 KB of inlined CSS), and the live hero painted the whole picture (84,085 px²) when the drawing was taken away at 3.8 s, a second and later largest paint. Every ZDE shift is inside the drawn page, before the drawing is taken away.
 - Fix: on a phone the product hero is at least as tall as its picture (`productPage.css`), so its first paint already holds the whole picture. ZDE's jumps are not fixed by this; measured again after release.
+- Measured live after that release (2027-01-02 00:40Z): `/products/invest` phone LCP 792 ms (was 3.7 s). ZDE still jumped, inside the drawn page: its bold lines and ticks re-broke when IBM Plex Sans Arabic's files arrived (swap). `liveShift.css` now declares the three IBM Plex Arabic faces `font-display: optional` after `index.css`, so only store pages change.
 
 ## Store: the critic's notes 13, 21, 22 and 37, the live speed fix, and the AI marketing worker's three rows (2027-01-01; release thread) — `WRITTEN`
 
