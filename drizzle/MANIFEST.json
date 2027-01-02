@@ -102,6 +102,7 @@
     "0099_store_marketing_worker.sql": "f7ae3798111ab7f5a08b1ad9ced3413c664142434374de76800d29eb348db892",
     "0100_store_sinnara_month.sql": "51a810a297c9c4cf083fd564c9d857adbd426dcd94dd676b2226b47eba8f3c47",
     "0101_store_tabaqi.sql": "45fb116839218c69eb13b0c9424e6cb256334cadfc132ae36c109a416fe62ba4",
-    "0102_store_magnet_two_apps.sql": "6720ad6583c29a6513ed9f6979c1ee58529373423c3c0edb645a07b4851a47a7"
+    "0102_store_magnet_two_apps.sql": "6720ad6583c29a6513ed9f6979c1ee58529373423c3c0edb645a07b4851a47a7",
+    "0103_store_publishing.sql": "6d1f047f35c43df90fdc908d7ea9e082a8de1e23ccb7fab7a98c04d2d3248398"
   }
 }

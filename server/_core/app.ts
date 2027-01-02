@@ -22,6 +22,7 @@ import { registerDefaultAuthRoutes } from "./auth";
 import { pendingMigrations, schemaReadiness } from "./schemaReady";
 import { createContext } from "./context";
 import { asSystem } from "./requestContext";
+import { createNoticeHandler, NOTICE_PATH } from "../storePublishing";
 import { errorPageHtml, errorPageStatus, type ErrorPageKind } from "./errorPages";
 import { logError, safePath } from "./logger";
 import { securityHeaders } from "./securityHeaders";
@@ -91,6 +92,8 @@ export function createApp(options: AppOptions) {
   });
   app.use("/api", (_req, res, next) => { res.setHeader("Cache-Control", "no-store"); next(); });
   app.use(apiRateLimit({ perMinute: options.apiRequestsPerMinute ?? apiRateLimitFromEnvironment(), now: options.now }));
+  // The publishing service's notices (server/storePublishing.ts): signed over the exact bytes, so this path is read raw, before the JSON parser
+  app.post(NOTICE_PATH, express.raw({ type: () => true, limit: "1mb" }), asSystem("publishing service notice"), createNoticeHandler());
   // Configure body parser with larger size limit for file uploads
   app.use(express.json({ limit: "50mb" }));
   app.use(express.urlencoded({ limit: "50mb", extended: true }));
