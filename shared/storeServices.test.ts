@@ -4,7 +4,7 @@ import { SEO_LANGUAGES } from "./storeSeo";
 import { SERVICE_PAGE_SEO } from "./storeServiceSeo";
 import { AI_PAGES, GROUP_PAGES, SERVICE_PAGES } from "./storeServicePages";
 import { AI_SERVICES, aiServicePath, FLAT_PAGES, FLAT_PRICES, FLAT_SERVICES, flatBefore, flatById, flatsNow, flatsOf, LEAD_SERVICES, LEAD_SOON, OFFER_SERVICES, SAMPLE_PAGE_PATHS, SAMPLE_PATHS, SERVICE_GROUPS, serviceAnchor, serviceById, serviceGroupPath, serviceHalalas, servicePath, SERVICES_PATH, servicesOf, speedDays, speedHalalas, STORE_SERVICES, UNDER_CHECK, urgentHalalas, flatDays, workingDays } from "./storeServices";
-import { FLAT_HELD, FLAT_OPEN } from "./flatOpen";
+import { FLAT_HELD, FLAT_OPEN, FLAT_WAITING } from "./flatOpen";
 import { LAUNCH_OFFERS, LAUNCH_OPEN, launchOf, totalNow } from "./launchOffers";
 import { OFFER_PAGES } from "./storeServicePages";
 
@@ -47,7 +47,7 @@ describe("the done-for-you services (owner, 2026-12-24)", () => {
 
   it("the AI services: all eight the owner asked for, the branch closing and the three he added on 2026-12-26, each in its true state, with a price only through a service that has an approved one", () => {
     // the three at one price open by shared/flatOpen.ts alone, each by itself, after the owner's final yes
-    const flat = (id: string) => (FLAT_OPEN.includes(id) ? "open" : "soon"), flats = FLAT_PAGES.map(page => page.of as string);
+    const flat = (id: string) => (FLAT_OPEN.includes(id) && !FLAT_WAITING.includes(id) ? "open" : "soon"), flats = FLAT_PAGES.map(page => page.of as string);
     expect(FLAT_OPEN.filter(id => !flats.includes(id))).toEqual([]);
     expect(Object.fromEntries(AI_SERVICES.map(item => [item.id, item.state]))).toEqual({ AI_EMPLOYEE: "open", AI_DOCUMENTS: "open", AI_APPS: FLAT_OPEN.includes("AI_APPS") ? "open" : "quote", AI_APP_REPAIR: "quote", AI_SITE_TEST: "quote", BRANCH_CLOSING: "open", AI_ADS: flat("AI_ADS"), COMPANY_PROFILES: flat("COMPANY_PROFILES"), PRESENTATIONS: flat("PRESENTATIONS"), PRODUCT_PICTURES: flat("PRODUCT_PICTURES"), SHOP_SITE: flat("SHOP_SITE"), MONTH_PLAN: flat("MONTH_PLAN"), MARKETING_STAFF: flat("MARKETING_STAFF"), SINNARA: flat("SINNARA"), MOTION_VIDEO: flat("MOTION_VIDEO"), MADE_FOR_YOU: flat("MADE_FOR_YOU"), INVITATIONS: flat("INVITATIONS"), MENU_DESIGN: flat("MENU_DESIGN"), MONTHLY_CONTENT: flat("MONTHLY_CONTENT"), CV_WRITING: flat("CV_WRITING"), AI_SUPPORT: flat("AI_SUPPORT"), AI_REPLIES: flat("AI_REPLIES"), AI_VISIBILITY: flat("AI_VISIBILITY") });
     expect(Object.keys(AI_PAGES).sort()).toEqual(AI_SERVICES.map(item => item.id).sort());

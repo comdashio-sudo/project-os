@@ -66,7 +66,7 @@ export function ServiceOrderForm({ sample = false, service, onService, speed, on
   const written = contact.trim(), digits = latinDigits(written).replace(/[\s()+-]/g, ""), byMail = mailOnly || !/^\d+$/.test(digits);
   const together = (set?.ids ?? []).flatMap(id => flatById(id) ?? []);
   const plan = planOf(flat?.id, asked), flatTotal = plan ? planHalalas(plan) : flat ? totalNow(flat, rows) : 0;
-  const only1 = Boolean(plan) || together.length > 1 || (only && chosen ? flatsNow(only, rows).length === 1 : false); // one choice on this page, or a set: nothing to pick
+  const only1 = Boolean(plan) || together.length > 1 || (only && chosen ? soon || flatsNow(only, rows).length === 1 : false); // one choice on this page, or a set: nothing to pick
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
     const next = { name: name.trim().length < 2 ? ("errName" as const) : undefined, contact: (byMail ? /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(written) : /^\d{8,15}$/.test(digits)) ? undefined : mailOnly ? ("errEmail" as const) : ("errContact" as const), service: chosen ? undefined : ("errService" as const) };
@@ -98,7 +98,7 @@ export function ServiceOrderForm({ sample = false, service, onService, speed, on
   return (
     <div className="sl-lead-form" data-order="form">
       <h2 className="sl-lead-title">{free ? t.sampleTitle : soon ? t.soonTitle : t.title}</h2>
-      <p className="sl-lead-line">{free ? t.sampleLine : soon ? t.soonLine : set?.line ?? own?.formLine ?? t.line}</p>
+      <p className="sl-lead-line">{free ? t.sampleLine : soon ? own?.formLine ?? t.soonLine : set?.line ?? own?.formLine ?? t.line}</p>
       {soon || free ? null : <div className="sv-direct" data-contact="direct">
         <b>{t.direct(sendWord(set ? null : only ?? flat?.of, language))}</b>
         <div><a href={STORE_CONTACT.url} target="_blank" rel="noopener noreferrer" data-cta="direct-tiktok">{STORE_CONTACT.name} <bdi>{STORE_CONTACT.inText}</bdi></a><a href={STORE_INSTAGRAM.url} target="_blank" rel="noopener noreferrer" data-cta="direct-instagram">{STORE_INSTAGRAM.name} <bdi>{STORE_INSTAGRAM.inText}</bdi></a></div>

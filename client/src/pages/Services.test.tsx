@@ -6,7 +6,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { SERVICE_WAYS, wayTool } from "@shared/storeServiceWays";
 import { DELIVERIES } from "@shared/storeDeliveries";
 // the services at one price before any opens (shared/flatOpen.ts); ServiceFlat.test.tsx holds them open, so opening one changes no test
-vi.mock("@shared/flatOpen", () => ({ FLAT_OPEN: [], FLAT_HELD: ["AD_TEMPLATE"] }));
+vi.mock("@shared/flatOpen", () => ({ FLAT_OPEN: [], FLAT_HELD: ["AD_TEMPLATE"], FLAT_WAITING: [] }));
 import { AI_SERVICES, aiServicePath, LEAD_SERVICES, LEAD_SOON, SERVICE_GROUPS, STORE_SERVICES, serviceAnchor, servicePath, servicesOf, UNDER_CHECK, underCheck } from "@shared/storeServices";
 
 const state = vi.hoisted(() => ({ language: "ar" as "ar" | "en" | "ur", group: undefined as string | undefined, items: [] as unknown[], mutate: vi.fn(), isSuccess: false, error: null as null | { message: string } }));

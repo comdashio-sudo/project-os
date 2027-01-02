@@ -5,7 +5,7 @@
 // Prices: the owner's approved table (2026-12-21 «اعتمد الأسعار», «559 موافق», and 2026-12-22 «اعتمدها كلها»), in halalas before the 15% VAT. The services
 // that already have a row in store_prices (`priced`) take the server's price wherever it has arrived, so a change he makes in the store's admin shows
 // here; the others have no row yet and are held to the approved table by shared/storeServices.test.ts. Nothing here takes a payment.
-import { FLAT_HELD, FLAT_OPEN } from "./flatOpen";
+import { FLAT_HELD, FLAT_OPEN, FLAT_WAITING } from "./flatOpen";
 import { launchOf, oneLaunchEach, type LaunchRow } from "./launchOffers";
 import type { CatalogLanguage } from "./productCatalog";
 
@@ -58,7 +58,7 @@ export const STORE_SERVICES: readonly StoreService[] = [
  *  for each buyer; `soon` is not sold yet, and the buyer may ask to be told. A state changes only when its proof is there (docs/STATE.md). */
 export type AiState = "open" | "quote" | "soon";
 export type AiService = { id: string; state: AiState; name: ServiceWords; by?: readonly string[] };
-const flatState = (id: string): AiState => (FLAT_OPEN.includes(id) ? "open" : "soon");
+const flatState = (id: string): AiState => (FLAT_OPEN.includes(id) && !FLAT_WAITING.includes(id) ? "open" : "soon");
 export const AI_SERVICES: readonly AiService[] = [
   { id: "AI_EMPLOYEE", state: "open", by: ["APPS_SCRIPT_TASK", "SMALL_AUTOMATION"], name: w("مهمة تعيدها كل يوم، تنجز نفسها", "A task you repeat every day, done by itself", "روز دہرایا جانے والا ایک کام، جو خود ہو جائے") },
   { id: "AI_DOCUMENTS", state: "open", by: ["DOCS_TO_EXCEL_100", "DOCS_TO_EXCEL", "DATA_CLEANUP", "POWER_BI_ONE_PAGE", "EXCEL_DASHBOARD"], name: w("فواتيرك وأوراقك في جدول واحد مرتب", "Your invoices and papers in one tidy table", "آپ کی انوائس اور کاغذات ایک مرتب جدول میں") },
@@ -77,7 +77,7 @@ export const AI_SERVICES: readonly AiService[] = [
   { id: "MONTH_PLAN", state: flatState("MONTH_PLAN"), name: w("خطة شهر لتيك توك محلك، 12 منشوراً", "A month's TikTok plan for your shop, 12 posts", "آپ کی دکان کے لیے TikTok کا ماہانہ پلان، 12 پوسٹس") },
   { id: "MARKETING_STAFF", state: flatState("MARKETING_STAFF"), name: w("مغناطيس: موظف التسويق لمتجرك", "Magnet: the AI marketing worker for your shop", "مقناطیس: آپ کی دکان کا AI مارکیٹنگ ملازم") },
   // owner, 2027-01-02 (the two agents on the site): closed, and in no list at all, until its blind test is won and its price has his own yes. flatOpen.ts opens it
-  ...(FLAT_OPEN.includes("SINNARA") ? [{ id: "SINNARA", state: flatState("SINNARA"), name: w("صنّارة: طلبات العمل الحر المناسبة لك كل يوم", "Sinnara: the freelance requests that fit you, every day", "صنّارہ: ہر روز آپ کے لیے مناسب فری لانس کام") }] : []),
+  ...(FLAT_OPEN.includes("SINNARA") ? [{ id: "SINNARA", state: flatState("SINNARA"), name: w("صنّارة: مساعدك في عروض العمل الحر", "Sinnara: your helper for freelance offers", "صنّارہ: فری لانس پیشکشوں میں آپ کا مددگار") }] : []),
   { id: "MOTION_VIDEO", state: flatState("MOTION_VIDEO"), name: w("فيديو موشن حتى دقيقة", "A motion video of up to a minute", "ایک منٹ تک کی موشن ویڈیو") },
   { id: "MADE_FOR_YOU", state: flatState("MADE_FOR_YOU"), name: w("فيديو أو عرض تقديمي حسب طلبك", "A video or presentation made to your request", "آپ کی فرمائش پر ویڈیو یا پریزنٹیشن") },
   { id: "INVITATIONS", state: flatState("INVITATIONS"), name: w("دعوة أو بروشور أو إعلان، فيديو وصورة", "An invitation, brochure or short ad, as a video and a picture", "دعوت، بروشر یا مختصر اشتہار، ویڈیو اور تصویر") },
@@ -118,7 +118,7 @@ export const FLAT_PRICES: readonly FlatService[] = [
   // coordinator, 2026-12-31, the owner's word: 39 with the VAT, one price, no launch; its row is not in the store's database yet
   { id: "INVITATION_ONE", of: "INVITATIONS", totalHalalas: 3900, days: 2, name: w("دعوة أو بروشور أو إعلان، فيديو وصورة", "An invitation, brochure or short ad, as a video and a picture", "دعوت، بروشر یا مختصر اشتہار، ویڈیو اور تصویر"), kind: w("قطعة واحدة", "One piece", "ایک ڈیزائن") },
   // one month and an extra week, paid first, never renewed by itself (dashio/sayyad/service/4-PAGE.md). It exists only while flatOpen.ts holds it open
-  ...(FLAT_OPEN.includes("SINNARA") ? [{ id: "SINNARA_MONTH", of: "SINNARA", totalHalalas: 9900, days: 1, batches: true as const, name: w("صنّارة، شهر واحد", "Sinnara, one month", "صنّارہ، ایک مہینہ"), kind: w("شهر واحد", "One month", "ایک مہینہ"), terms: w("رسالة كل يوم في ساعتك، وأسبوع إضافي مجاناً", "A mail every day at your hour, and one extra week free", "ہر روز آپ کے وقت پر ایک ای میل، اور ایک اضافی ہفتہ مفت") }] : []),
+  ...(FLAT_OPEN.includes("SINNARA") ? [{ id: "SINNARA_MONTH", of: "SINNARA", totalHalalas: 9900, days: 1, batches: true as const, name: w("صنّارة، شهر واحد", "Sinnara, one month", "صنّارہ، ایک مہینہ"), kind: w("شهر واحد", "One month", "ایک مہینہ"), terms: w("ومعه أسبوع إضافي مجاناً", "With one extra week free", "ایک اضافی ہفتہ مفت") }] : []),
   { id: "VIDEO_MINUTE", of: "MOTION_VIDEO", also: "MADE_FOR_YOU", totalHalalas: 19900, days: 2, name: w("فيديو موشن حتى دقيقة، حسب طلبك", "A motion video of up to a minute, to your request", "آپ کی فرمائش پر ایک منٹ تک کی موشن ویڈیو"), kind: w("فيديو حتى دقيقة", "A video of up to a minute", "ایک منٹ تک کی ویڈیو") },
   { id: "DECK_SMALL", of: "MADE_FOR_YOU", totalHalalas: 7900, days: 2, name: w("عرض تقديمي من 5 إلى 7 شرائح", "A presentation of 5 to 7 slides", "5 سے 7 سلائیڈز کی پریزنٹیشن"), kind: w("عرض من 5 إلى 7 شرائح", "A deck of 5 to 7 slides", "5 سے 7 سلائیڈز") },
   // owner, 2026-12-30 16:44 UTC («نعم، أضف الستة»): three print and post designs, each closed until its samples pass quality (the menu passed that evening), and the short video for one thing at home, sold to its first 20 paid orders only (drizzle/0095)
@@ -154,7 +154,7 @@ export const OFFER_SERVICES: readonly OfferService[] = [
 ];
 export const offersOf = (group: ServiceGroupId) => OFFER_SERVICES.filter(service => service.group === group && service.state === "open");
 /** Those a buyer can order today (flatOpen.ts); every list, price and form reads this one, so a closed service's price shows nowhere. */
-export const FLAT_SERVICES: readonly FlatService[] = FLAT_PRICES.filter(service => FLAT_OPEN.includes(service.of) && !FLAT_HELD.includes(service.id) && !service.calculator);
+export const FLAT_SERVICES: readonly FlatService[] = FLAT_PRICES.filter(service => FLAT_OPEN.includes(service.of) && !FLAT_WAITING.includes(service.of) && !FLAT_HELD.includes(service.id) && !service.calculator);
 export const FLAT_PAGES = [{ of: "AI_ADS", path: "/services/video-ad" }, { of: "COMPANY_PROFILES", path: "/services/company-profile" }, { of: "PRESENTATIONS", path: "/services/presentations" }, { of: "PRODUCT_PICTURES", path: "/services/product-pictures" }, { of: "AI_SUPPORT", path: "/services/shop-assistant" }, { of: "AI_REPLIES", path: "/services/ai-agent" }, { of: "AI_VISIBILITY", path: "/services/ai-reading" }, { of: "AI_APPS", path: "/services/booking-app" }, { of: "CV_WRITING", path: "/services/cv" }, { of: "MONTHLY_CONTENT", path: "/services/month-content" }, { of: "SHOP_SITE", path: "/services/shop-website" }, { of: "MONTH_PLAN", path: "/services/month-plan" }, { of: "MARKETING_STAFF", path: "/services/marketing-employee" }, { of: "SINNARA", path: "/services/sinnara" }, { of: "INVITATIONS", path: "/services/invitations" }, { of: "MOTION_VIDEO", path: "/services/motion-video" }, { of: "MADE_FOR_YOU", path: "/services/made-for-you" }, { of: "MENU_DESIGN", path: "/services/menu" }, { of: "SMALL_TABLE", path: "/services/invoices-to-table" }, { of: "SALES_ANSWER", path: "/services/sales-analysis" }, { of: "SMALL_CLAIM", path: "/services/contractor-bill" }] as const;
 export const flatById = (id: string | null | undefined) => FLAT_SERVICES.find(service => service.id === id) ?? null;
 export const flatsOf = (ai: string | null | undefined) => FLAT_SERVICES.filter(service => Boolean(ai) && (service.of === ai || service.also === ai));
@@ -173,7 +173,7 @@ export const servicePath = (service: Pick<StoreService, "id" | "group">) => `${s
 /** The order form with this service already chosen in it; on the services page the same words come back as the service (orderedBy). */
 export const serviceOrderPath = (service: Pick<StoreService, "id" | "group">) => `${serviceGroupPath(service.group)}#order-${serviceAnchor(service.id)}`;
 export const orderedBy = (hash: string) => STORE_SERVICES.find(service => hash === `#order-${serviceAnchor(service.id)}`) ?? null;
-export const aiServicePath = (service: Pick<AiService, "id">) => { const offer = offerById(service.id); return offer ? serviceGroupPath(offer.group) : `${serviceGroupPath("ai")}#${serviceAnchor(service.id)}`; };
+export const aiServicePath = (service: Pick<AiService, "id">) => { const offer = offerById(service.id); return FLAT_WAITING.includes(service.id) && SAMPLE_PATHS[service.id] ? SAMPLE_PATHS[service.id] : offer ? serviceGroupPath(offer.group) : `${serviceGroupPath("ai")}#${serviceAnchor(service.id)}`; };
 /** The services with a page of their own: a worked sample the buyer can try and open (input beside output). */
 export const SAMPLE_PATHS: Readonly<Record<string, string>> = { DOCS_TO_EXCEL_100: "/services/documents-to-excel", DOCS_TO_EXCEL: "/services/documents-to-excel", EXCEL_DASHBOARD: "/services/sales-dashboard", APPS_SCRIPT_TASK: "/services/invoice-reminders", AI_EMPLOYEE: "/services/invoice-reminders", AI_DOCUMENTS: "/services/documents-to-excel", AI_SITE_TEST: "/services/website-test", AI_APP_REPAIR: "/services/app-repair", BRANCH_CLOSING: "/services/branch-closing", ...Object.fromEntries(FLAT_PAGES.filter(page => FLAT_OPEN.includes(page.of)).map(page => [page.of, page.path])) };
 /** The monthly match of till, bank and delivery app: an example of SMALL_AUTOMATION on its group's page. */
