@@ -80,8 +80,8 @@ export const SERVICE_PAGE_SEO: Readonly<Record<string, SeoEntry>> = {
     { ar: "12 منشوراً بنصوصها وخطة نشر كل شهر بـ299 ريالاً، ومع متابعة منافسيك ورسالة عرض أسبوعية 449، ومع موقع 899. شاهد أسبوعاً كاملاً لمقهى.", en: "12 posts with captions and a posting plan each month for 299 SAR, 449 with competitors followed and a weekly offer message, 899 with a website.", ur: "ہر مہینے متن کے ساتھ 12 پوسٹس اور پلان 299 ریال میں، حریفوں پر نظر اور ہفتہ وار پیغام کے ساتھ 449، ویب سائٹ کے ساتھ 899۔ پورا ہفتہ دیکھیں۔" },
   ),
   "/services/sinnara": e(
-    { ar: "صنّارة: نكتب لك عروض العمل الحر | DASHIO", en: "Sinnara: we write your freelance offers | DASHIO", ur: "صنّارہ: ہم آپ کی فری لانس پیشکشیں لکھتے ہیں | DASHIO" },
-    { ar: "نكتب لك السعر والمدة ونص العرض للطلب القريب من تخصصك، وترسله أنت. نجهّز مصادر الطلبات الآن: سجّل بريدك بلا دفع، ونكتب لك حين تجهز الخدمة.", en: "The price, the days and the offer's text for a request close to your speciality; you send it. We are preparing the sources: leave your e-mail, pay nothing now.", ur: "آپ کے شعبے کے قریب کام کے لیے قیمت، دن اور پیشکش کا متن؛ بھیجتے آپ خود ہیں۔ ذرائع تیار ہو رہے ہیں: ای میل چھوڑیں، ابھی کچھ ادا نہ کریں۔" },
+    { ar: "صنّارة: مساعدك في العمل الحر | DASHIO", en: "Sinnara: your helper in freelance work | DASHIO", ur: "صنّارہ: فری لانس کام میں آپ کا مددگار | DASHIO" },
+    { ar: "لمن يعمل حراً ويبحث عن شغل يناسب تخصصه. نجهّزها الآن، ولا تدفع شيئاً: سجّل بريدك وتخصصك، ونكتب لك حين تجهز ومعها ما تستلمه بالضبط.", en: "For freelancers looking for work that fits their speciality. We are preparing it: leave your e-mail, pay nothing now, and we write to you when it is ready.", ur: "فری لانسرز کے لیے جو اپنے شعبے کا کام ڈھونڈتے ہیں۔ ہم اسے تیار کر رہے ہیں: ای میل چھوڑیں، ابھی کچھ ادا نہ کریں، تیار ہونے پر ہم لکھیں گے۔" },
   ),
   "/services/invitations": e(
     { ar: "دعوات وبروشورات وإعلانات قصيرة | DASHIO", en: "Arabic invitations, brochures and short ads | DASHIO", ur: "دعوتیں، بروشر اور مختصر اشتہار | DASHIO" },
