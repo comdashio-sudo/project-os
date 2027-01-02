@@ -46,6 +46,8 @@ async function visit(page, url) {
     const whereOf = node => { const el = node && node.nodeType === 1 ? node : node?.parentElement; if (!el) return "?"; if (!el.isConnected) return "gone"; return el.closest("#store-first-paint") ? "drawn" : el.closest("#root") ? "live" : "other"; };
     window.__perf.dropped = 0;
     // which font files finished loading and when, so a jump can be laid beside them
+    // and when a stylesheet or a style element joins the page after the first paint
+    window.__perf.sheets = []; new MutationObserver(records => { for (const record of records) for (const node of record.addedNodes) if (node.nodeType === 1 && (node.tagName === "STYLE" || (node.tagName === "LINK" && /stylesheet/.test(node.rel)))) window.__perf.sheets.push({ at: Math.round(performance.now()), what: node.tagName === "LINK" ? (node.getAttribute("href") ?? "").slice(-40) : `style ${node.textContent.length}` }); }).observe(document.documentElement, { childList: true, subtree: true });
     window.__perf.fonts = []; document.fonts?.addEventListener?.("loadingdone", event => window.__perf.fonts.push({ at: Math.round(performance.now()), faces: event.fontfaces.map(face => `${face.family} ${face.weight} ${face.display}`) }));
     new MutationObserver((records, watch) => { for (const record of records) for (const node of record.removedNodes) if (node.id === "store-first-paint") { window.__perf.dropped = Math.round(performance.now()); watch.disconnect(); } }).observe(document, { childList: true, subtree: true });
     const nameOf = node => { const el = node && node.nodeType === 1 ? node : node?.parentElement; if (!el) return "?"; const cls = typeof el.className === "string" ? el.className.trim().split(/\s+/).slice(0, 3).join(".") : ""; return `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ""}${cls ? `.${cls}` : ""}${el.dataset?.section ? `[data-section=${el.dataset.section}]` : ""}`; };
@@ -65,7 +67,7 @@ async function visit(page, url) {
     const nav = performance.getEntriesByType("navigation")[0];
     const fcp = performance.getEntriesByName("first-contentful-paint")[0];
     const api = performance.getEntriesByType("resource").filter(entry => entry.name.includes("/api/"));
-    return { dropped: window.__perf.dropped, ttfb: Math.round(nav?.responseStart ?? 0), fcp: Math.round(fcp?.startTime ?? 0), lcp: Math.round(window.__perf.lcp), tbt: Math.round(window.__perf.tbt), cls: Math.round(window.__perf.cls * 1000) / 1000, fonts: window.__perf.fonts, shifts: window.__perf.shifts.filter(shift => shift.value >= 0.01), lcps: window.__perf.lcps.slice(-3), prices: Math.round(Math.max(0, ...api.map(entry => entry.responseEnd))) };
+    return { dropped: window.__perf.dropped, ttfb: Math.round(nav?.responseStart ?? 0), fcp: Math.round(fcp?.startTime ?? 0), lcp: Math.round(window.__perf.lcp), tbt: Math.round(window.__perf.tbt), cls: Math.round(window.__perf.cls * 1000) / 1000, fonts: window.__perf.fonts, sheets: window.__perf.sheets, shifts: window.__perf.shifts.filter(shift => shift.value >= 0.01), lcps: window.__perf.lcps.slice(-3), prices: Math.round(Math.max(0, ...api.map(entry => entry.responseEnd))) };
   });
   const kb = Math.round(requests.reduce((sum, item) => sum + (item.bytes > 0 ? item.bytes : 0), 0) / 1024);
   return { ...metrics, ready, kb, requests };
@@ -84,7 +86,7 @@ for (const profile of PROFILES.filter(item => !item.tapOnly)) {
       await cdp.send("Emulation.setCPUThrottlingRate", { rate: profile.cpu });
       const result = await visit(page, `${base}${path}`);
       rows.push({ profile: profile.name, path, round, ttfb: result.ttfb, fcp: result.fcp, lcp: result.lcp, ready: result.ready, prices: result.prices, tbt: result.tbt, cls: result.cls, kb: result.kb });
-      if (result.shifts.length) console.log(JSON.stringify({ pageJump: { profile: profile.name, path, round, dropped: result.dropped, cls: result.cls, fonts: result.fonts, shifts: result.shifts } }));
+      if (result.shifts.length) console.log(JSON.stringify({ pageJump: { profile: profile.name, path, round, dropped: result.dropped, cls: result.cls, fonts: result.fonts, sheets: result.sheets, shifts: result.shifts } }));
       if (round === "cold") console.log(JSON.stringify({ largestPaint: { profile: profile.name, path, dropped: result.dropped, lcp: result.lcp, last: result.lcps } }));
       if (round === "cold") details.push({ profile: profile.name, path, slowest: result.requests.sort((a, b) => b.ms - a.ms).slice(0, 10) });
       await page.close();
