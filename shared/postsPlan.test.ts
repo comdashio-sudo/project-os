@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { levelsNow, perPost, planHalalas, planOf, planPosts, planWords, PLAN_LEVELS, PLAN_ON, PLAN_SKU } from "./postsPlan";
+import { bothPlan, levelsNow, perPost, planHalalas, planOf, planOffer, planPosts, planSingles, planWords, PLAN_LEVELS, PLAN_OFFERS, PLAN_ON, PLAN_SKU } from "./postsPlan";
 import { flatById } from "./storeServices";
 
 describe("the posts calculator of مغناطيس", () => {
@@ -14,9 +14,14 @@ describe("the posts calculator of مغناطيس", () => {
     expect(PLAN_ON).toEqual(["W3", "D1"]); expect(PLAN_LEVELS.map(level => level.id)).toEqual(["W3", "D1"]);
   });
 
-  it("each platform has its own price, and the month is their sum", () => {
+  it("Instagram and TikTok together at one number of posts have an offer: 499 for 598, 999 for 1,198 (owner, 2027-01-02)", () => {
+    expect(PLAN_OFFERS.map(offer => [offer.level.id, offer.halalas, offer.singles])).toEqual([["W3", 49900, 59800], ["D1", 99900, 119800]]);
+    for (const { level, halalas } of PLAN_OFFERS) { expect(planHalalas({ instagram: level.id, tiktok: level.id })).toBe(halalas); expect(planPosts(bothPlan(level.id))).toBe(level.posts * 2); expect(planOffer(bothPlan(level.id))).toBe(true); }
+    for (const plan of [{ tiktok: "W3" }, { instagram: "D1" }, { tiktok: "D1", instagram: "W3" }] as const) { expect(planOffer(plan)).toBe(false); expect(planHalalas(plan)).toBe(planSingles(plan)); }
+  });
+
+  it("each platform has its own price, and different numbers on the two are their sum", () => {
     expect(planHalalas({ tiktok: "D1", instagram: "W3" })).toBe(89800); expect(planPosts({ tiktok: "D1", instagram: "W3" })).toBe(42);
-    expect(planHalalas({ tiktok: "D1", instagram: "D1" })).toBe(119800);
     for (const level of PLAN_LEVELS) expect(planHalalas({ instagram: level.id })).toBe(planHalalas({ tiktok: level.id }));
     expect(planWords({ tiktok: "D1", instagram: "W3" }).ar).toBe("تيك توك: منشور واحد كل يوم، وإنستغرام: 3 منشورات في الأسبوع");
   });

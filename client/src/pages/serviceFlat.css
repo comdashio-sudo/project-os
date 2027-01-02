@@ -120,6 +120,13 @@
 .fl-promise small{display:block;margin-top:4px;color:var(--sl-soft);font-size:14.5px;line-height:1.7}
 .sl-h2+.fl-promise{margin:18px 0 20px}
 .fl-calc{display:grid;gap:16px;margin-top:20px}
+.fl-calc-offer{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:980px;margin-top:20px;padding:16px;border-radius:14px;border:1px solid var(--sv);background:var(--sl-deep)}
+.fl-calc-offer p{grid-column:1/-1;margin:0;color:var(--sl-soft);font-size:15px;line-height:1.7}
+.fl-calc-offer p b{color:#fff;font-size:18px}
+.fl-calc-offer button{display:grid;gap:2px;min-height:44px;padding:12px 8px;border-radius:12px;border:1px solid var(--sl-line);background:transparent;color:var(--sl-soft);font:inherit;line-height:1.5;text-align:center;cursor:pointer}
+.fl-calc-offer button[aria-pressed=true]{border:2px solid var(--sv)}
+.fl-calc-offer button b{color:var(--sv);font-size:22px}
+.fl-calc-offer button small{font-size:14px}
 .fl-calc-rows{display:grid;gap:12px;align-content:start}
 .fl-calc-row,.fl-calc-sum{padding:16px;border-radius:14px;border:1px solid var(--sl-line);background:var(--sl-deep)}
 .fl-calc-row p,.fl-calc-sum p{margin:0}

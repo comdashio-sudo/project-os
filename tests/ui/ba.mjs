@@ -8,7 +8,7 @@ for (const [w, h, mobile] of [[360, 780, true], [1440, 900, false]]) {
   for (const [n, p] of [["sinnara", "/services/sinnara?lang=ar"], ["staff", "/services/marketing-employee?lang=ar"], ["services", "/services?lang=ar"], ["sinnara-en", "/services/sinnara?lang=en"], ["staff-en", "/services/marketing-employee?lang=en"], ["services-en", "/services?lang=en"], ["sinnara-ur", "/services/sinnara?lang=ur"], ["staff-ur", "/services/marketing-employee?lang=ur"], ["services-ur", "/services?lang=ur"]]) try {
     await page.goto(`${process.env.BASE_URL}${p}`, { waitUntil: "domcontentloaded" }); await page.waitForLoadState("networkidle").catch(() => {}); await page.waitForTimeout(600);
     await page.screenshot({ path: path.join(OUT, `u-${n}-top-${w}.png`) });
-    if (n.startsWith("staff")) { const more = page.locator('#calculator [data-step="more"]').first(); if (await more.count()) { await more.click(); await page.locator('#calculator [data-add]').first().click(); } }
+    if (n.startsWith("staff")) { const both = page.locator('#calculator [data-both="W3"]'); if (await both.count()) await both.click(); }
     for (const [part, sel] of [["start", "#start"], ["ask", "#try-sample"], ["calc", "#calculator"], ["order", "#order"], ["limits", "[data-honest]"], ["lead", "[data-lead-form]"]]) { const at = page.locator(sel).first(); if (await at.count()) await at.screenshot({ path: path.join(OUT, `u-${n}-${part}-${w}.png`) }); }
     await page.addStyleTag({ content: ".sl-top,.sl-mbar{position:static!important}" }); await page.locator("img").evaluateAll(all => all.forEach(i => { i.loading = "eager"; })); await page.waitForTimeout(700);
     await page.screenshot({ path: path.join(OUT, `u-${n}-full-${w}.png`), fullPage: true });

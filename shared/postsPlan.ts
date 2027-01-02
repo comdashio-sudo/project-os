@@ -1,5 +1,5 @@
 // The calculator of مغناطيس (owner, 2027-01-02: «يختار هو العدد اليومي وبذلك يزيد السعر», «لو عنده اكثر من منصة كل منصة حسابها لحال»): each platform has its own counter and its own price, and
-// the month's price is their sum. It starts at the basic package itself (3 posts a week at 299). The numbers stand here alone; the page, the form and both mails work the total out
+// the month's price is their sum, or the offer's where both have the same number (TOGETHER). It starts at the basic package itself (3 posts a week at 299). The numbers stand here alone; the page, the form and both mails work the total out
 // from them, and nothing the visitor's browser sends is taken as a price.
 import { flatById, type ServiceWords } from "./storeServices";
 
@@ -26,10 +26,20 @@ export type PlatformId = (typeof PLAN_PLATFORMS)[number]["id"];
 /** Which platforms, and how many posts on each. */
 export type PostsPlan = Partial<Record<PlatformId, LevelId>>;
 
+/** The offer on two platforms (owner, 2027-01-02, 04:25 Riyadh: «موافق» to 499 and 999): Instagram and TikTok together at the same number of posts. Each still gets its own posts, and
+ *  different numbers on the two keep their two single prices. A level with no amount here has no offer, so "D2" and "D3" need one before they are switched on together. */
+const TOGETHER: Partial<Record<LevelId, number>> = { W3: 49900, D1: 99900 };
 export const levelOf = (id: LevelId) => PLAN_LEVELS.find(level => level.id === id)!;
 const rows = (plan: PostsPlan) => PLAN_PLATFORMS.flatMap(platform => { const level = PLAN_LEVELS.find(item => item.id === plan[platform.id]); return level ? [{ platform, level }] : []; });
+/** The two single prices added up: what the offer stands in place of. */
+export const planSingles = (plan: PostsPlan) => rows(plan).reduce((sum, { level }) => sum + level.halalas, 0);
+const offerOf = (plan: PostsPlan) => { const of = rows(plan); return of.length === PLAN_PLATFORMS.length && of.every(({ level }) => level.id === of[0].level.id) ? TOGETHER[of[0].level.id] : undefined; };
+export const planOffer = (plan: PostsPlan) => offerOf(plan) !== undefined;
 /** The month's total with the VAT in it. */
-export const planHalalas = (plan: PostsPlan) => rows(plan).reduce((sum, { level }) => sum + level.halalas, 0);
+export const planHalalas = (plan: PostsPlan) => offerOf(plan) ?? planSingles(plan);
+/** The offer for each number of posts that is on: both platforms, their price together and the two single prices. */
+export const bothPlan = (id: LevelId): PostsPlan => ({ tiktok: id, instagram: id });
+export const PLAN_OFFERS = PLAN_LEVELS.filter(level => TOGETHER[level.id] !== undefined).map(level => ({ level, halalas: planHalalas(bothPlan(level.id)), singles: planSingles(bothPlan(level.id)) }));
 export const planPosts = (plan: PostsPlan) => rows(plan).reduce((sum, { level }) => sum + level.posts, 0);
 /** What one paid post comes to; the free week's posts are not counted in it. */
 export const perPost = (plan: PostsPlan) => Math.round(planHalalas(plan) / planPosts(plan));
