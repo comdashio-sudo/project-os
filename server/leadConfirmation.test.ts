@@ -127,6 +127,13 @@ describe("the automatic confirmation of a store request", () => {
     const { buildLeadEmail, storeLeadInput } = await import("./storeLeads");
     const ours = buildLeadEmail({ name: "أحمد", email: "a@example.com", product: "MARKETING_BASIC", message: "", language: "ar", plan, referrer: "سارة" }, "us@example.com", new Date("2027-01-02T09:00:00Z")).text;
     for (const part of ["اختار في الحاسبة: تيك توك: منشور واحد كل يوم", "898 ريال", "10 صور على الأقل", "دلّه علينا: سارة"]) expect(ours).toContain(part);
+    expect(ours).not.toContain("عرض التطبيقين");
+    // both platforms at one number of posts: the offer's price in both mails (owner, 2027-01-02)
+    for (const [level, sum, singles] of [["W3", "499", "598"], ["D1", "999", "1198"]] as const) {
+      const both = { tiktok: level, instagram: level };
+      expect(buildLeadConfirmation({ ref: "D-270102-K7QX", product: "MARKETING_BASIC", plan: both, language: "ar" }, "a@example.com", [], "orders@example.com").text).toContain(sum);
+      expect(buildLeadEmail({ name: "أحمد", email: "a@example.com", product: "MARKETING_BASIC", message: "", language: "ar", plan: both }, "us@example.com", new Date("2027-01-02T09:00:00Z")).text).toContain(`عرض التطبيقين معاً: ${sum} ريال بدل ${singles} ريال`);
+    }
     const sent = { name: "أحمد", email: "a@example.com", product: "MARKETING_BASIC" };
     expect(storeLeadInput.safeParse({ ...sent, plan }).success).toBe(true);
     for (const wrong of [{ tiktok: "D3" }, { tiktok: "D1", total: 1 }]) expect(storeLeadInput.safeParse({ ...sent, plan: wrong }).success).toBe(false);
