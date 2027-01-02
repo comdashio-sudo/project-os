@@ -1,0 +1,47 @@
+name: Store counts
+
+# One button (Actions ← Store counts ← Run workflow): how many real sign-ups, trials and orders the DASHIO store has, as counts only (coordinator,
+# 2026-12-23). scripts/ops/store-counts.mjs runs fixed SELECT count(...) queries inside one READ ONLY transaction and prints numbers; no name, e-mail,
+# id or row content is selected or written to the log. Nothing in the database changes. Run by hand only, to spend as few Actions minutes as possible.
+# Secrets: SUPABASE_ACCESS_TOKEN and SUPABASE_DB_PASSWORD (the same two the demo company button uses); OWNER_EMAIL if set, to leave the owner out.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: store-counts
+  cancel-in-progress: false
+
+jobs:
+  counts:
+    name: store counts (read only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      OWNER_EMAIL: ${{ secrets.OWNER_EMAIL }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: State file path
+        run: echo "BOOTSTRAP_STATE=$RUNNER_TEMP/bootstrap-state.json" >> "$GITHUB_ENV"
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Connection to the one intended project (guarded; changes nothing)
+        run: node --import tsx scripts/bootstrap/run.ts database
+      - name: Counts (read only)
+        run: |
+          node scripts/ops/store-counts.mjs > "$RUNNER_TEMP/counts.json"
+          {
+            echo "## أعداد المتجر (قراءة فقط، أرقام بلا أسماء)"
+            echo
+            echo '```json'
+            sed -e 's#postgres://[^[:space:]"]*#[redacted-url]#g' "$RUNNER_TEMP/counts.json"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
