@@ -10,7 +10,7 @@ vi.mock("@/components/LanguageToggle", () => ({ LanguageToggle: () => <button ty
 vi.mock("wouter", () => ({ Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a>, useParams: () => ({}), useLocation: () => [state.at, vi.fn()] }));
 vi.mock("@/lib/trpc", () => ({ trpc: { storeCommerce: { storefront: { useQuery: () => ({ data: { items: state.items }, isError: false }) }, lead: { useMutation: () => ({ mutate: state.mutate, isPending: false, isSuccess: state.sent, error: null }) } } } }));
 // as the store will be once the owner opens them all (shared/flatOpen.ts); Services.test.tsx holds the store as it is today
-vi.mock("@shared/flatOpen", () => ({ FLAT_OPEN: ["AI_ADS", "COMPANY_PROFILES", "CV_WRITING", "PRODUCT_PICTURES", "AI_SUPPORT", "AI_APPS", "SMALL_TABLE", "SALES_ANSWER", "SMALL_CLAIM", "SHOP_SITE", "MONTH_PLAN", "MARKETING_STAFF", "MOTION_VIDEO", "MADE_FOR_YOU", "INVITATIONS", "MENU_DESIGN", "MONTHLY_CONTENT", "AI_REPLIES", "AI_VISIBILITY", "PRESENTATIONS"], FLAT_HELD: ["AD_TEMPLATE", "CV_TWO_LANGUAGES", "BROCHURE_THREE_FOLD", "POSTS_THREE", "VIDEO_LUXURY"], SITE_PREVIEW_OPEN: true }));
+vi.mock("@shared/flatOpen", () => ({ FLAT_OPEN: ["AI_ADS", "COMPANY_PROFILES", "CV_WRITING", "PRODUCT_PICTURES", "AI_SUPPORT", "AI_APPS", "SMALL_TABLE", "SALES_ANSWER", "SMALL_CLAIM", "SHOP_SITE", "MONTH_PLAN", "MARKETING_STAFF", "MOTION_VIDEO", "MADE_FOR_YOU", "INVITATIONS", "MENU_DESIGN", "MONTHLY_CONTENT", "AI_REPLIES", "AI_VISIBILITY", "PRESENTATIONS"], FLAT_HELD: ["AD_TEMPLATE", "CV_TWO_LANGUAGES", "BROCHURE_THREE_FOLD", "POSTS_THREE", "VIDEO_LUXURY"] }));
 import { AI_SERVICES, LEAD_SERVICES, LEAD_SOON, SAMPLE_PAGE_PATHS } from "@shared/storeServices";
 import ServiceBookingApp, { BOOKING_SAMPLE } from "./ServiceBookingApp";
 import ServiceCv from "./ServiceCv";
@@ -231,14 +231,14 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
     expect(state.mutate).toHaveBeenCalledWith({ name: "أحمد", email: "buyer@example.com", product: "SHOP_REPLY_AGENT", message: "مغسلة، السعر والتوصيل", language: "ar", page: "/services/ai-agent", website: "" });
   });
 
-  it("a website for a shop: 399 then 599, the opening screen before paying for the first five, two whole samples that open, and three fields to order", () => {
+  it("a website for a shop: 399 then 599, nothing made before paying, two whole samples that open, and three fields to order", () => {
     state.at = "/services/shop-website";
     const { container } = render(<ServiceSite />), plain = (text?: string | null) => (text ?? "").replace(/[\u2066-\u2069]/g, "");
-    expect(container.querySelector("h1")?.textContent).toBe("اكتب اسم محلك وشوف موقعك قبل ما تدفع"); expect(container.querySelector(".sv-top-name")?.textContent).toContain("لأول خمسة محلات"); expect(container.querySelector('[data-contact="direct"]')?.textContent).toContain("واكتب «موقعي»"); expect(container.querySelector(".sv-top [data-others]")).toBeNull(); expect(container.querySelector("[data-aside] a")?.getAttribute("href")).toBe("/services/booking-app");
+    expect(container.querySelector("h1")?.textContent).toBe("موقع لمحلك: أسعارك ودوامك وطلب جاهز"); expect(container.textContent).not.toMatch(/الشاشة الأولى|خمسة محلات|قبل ما تدفع/); expect(container.querySelector('[data-contact="direct"]')?.textContent).toContain("واكتب «موقعي»"); expect(container.querySelector(".sv-top [data-others]")).toBeNull(); expect(container.querySelector("[data-aside] a")?.getAttribute("href")).toBe("/services/booking-app");
     expect(Array.from(container.querySelectorAll(".sv-top [data-flat] b")).map(price => price.textContent?.replace(/\D/g, ""))).toEqual(["399"]);
     expect(plain(container.querySelector(".sv-top .sv-launch")?.textContent)).toMatch(/لأول 10 .*ثم 599.*شامل الضريبة/);
-    const limits = Array.from(container.querySelectorAll("[data-honest] li")).map(item => plain(item.textContent)); // five that ask, ten that pay: two lines, never one
-    expect(limits.filter(line => /خمسة محلات/.test(line))).toEqual([expect.stringMatching(/^الشاشة الأولى قبل الدفع: لأول خمسة محلات ترسل طلباً. تصلك خلال يومي عمل/)]); expect(limits.filter(line => /لأول 10/.test(line))).toEqual([expect.stringMatching(/^سعر 399.*لأول 10 طلبات مدفوعة، سواء .*وبعدها 599.*شامل الضريبة/)]);
+    const limits = Array.from(container.querySelectorAll("[data-honest] li")).map(item => plain(item.textContent));
+    expect(limits.filter(line => /لأول 10/.test(line))).toEqual([expect.stringMatching(/^سعر 399.*لأول 10 طلبات مدفوعة\. وبعدها 599.*شامل الضريبة/)]);
     for (const id of ["restaurant", "clinic"]) {
       const from = `/store/samples/site/${id}`; expect(container.querySelector(`[data-cta="open-${id}"]`)?.getAttribute("href")).toBe(`${from}/index.html`);
       const page = readFileSync(`client/public${from}/index.html`, "utf8"); for (const part of ["noindex", "نموذج من داشيو", 'src="site.js"']) expect(page, id).toContain(part);
@@ -246,7 +246,7 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
       for (const [, file] of Array.from(page.matchAll(/(?:src|href)="((?:img|fonts)\/[^"]+)"/g))) expect(existsSync(`client/public${from}/${file}`), file).toBe(true);
       for (const shown of ["ar", "en"]) expect(existsSync(`client/public${from}-${shown}.webp`)).toBe(true);
     }
-    for (const part of ["ولا نسلّم الموقع قبل الدفع", "حساب استضافة تفتحه أنت باسمك", "ولا دفع إلكتروني فيه", "لا نكتب وعداً بنتيجة", "كامل المبلغ قبل بدء التنفيذ"]) expect(container.querySelector("[data-honest]")?.textContent).toContain(part);
+    for (const part of ["لا نسلّم الموقع قبل الدفع", "حساب استضافة تفتحه أنت باسمك", "ولا دفع إلكتروني فيه", "لا نكتب وعداً بنتيجة", "كامل المبلغ قبل بدء التنفيذ"]) expect(container.querySelector("[data-honest]")?.textContent).toContain(part);
     expect(container.querySelector("#sample")?.textContent).toContain("وليسا عملاء");
     const order = within(form(container)); expect(form(container).querySelector("[role=combobox]")).toBeNull();
     fireEvent.change(order.getByLabelText(/^اسم محلك/), { target: { value: "مشاوي المثال" } });
@@ -382,10 +382,48 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
     expect(container.querySelectorAll('[data-sample="week"] img')).toHaveLength(3); expect(container.querySelectorAll("[data-rivals] > div")).toHaveLength(3);
     expect(container.querySelector("[data-whole-month] img")?.getAttribute("src")).toBe("/store/samples/staff/abaya-month.webp"); expect(container.querySelector("#sample")?.textContent).toContain("مولّدة للنموذج");
     for (const part of ["وليست شخصاً يداوم في متجرك", "ولا نطلب كلمة سر حسابك", "على سعر لم تبع به فعلاً", "لمن وافق أن تصله رسائلك", "تفتحه أنت باسمك", "15 منشوراً بدل 12", "لأول اشتراك لكل متجر", "4 فيديوهات قصيرة في الشهر بـ319", "ولا تجديد تلقائي", "كامل المبلغ قبل بدء التنفيذ"]) expect(container.querySelector("[data-honest]")?.textContent).toContain(part);
-    expect(plain(container.querySelector("[data-other]")?.textContent)).toMatch(/319.*49/); expect(container.textContent).toContain("«مغناطيس» أو «موظف»"); expect(container.querySelector("h1")?.textContent).toBe("مغناطيس: موظف التسويق لمتجرك"); expect(container.querySelector("h1")?.nextElementSibling?.querySelectorAll("li")[0].textContent).toBe("اكتب لنا «مغناطيس» وأرسل صور متجرك"); expect(container.textContent).not.toMatch(/ننشره نحن|على حساباتك وحدها/); expect(container.querySelector("[data-gift]")?.textContent).toContain("أسبوع إضافي مجاناً");
+    expect(plain(container.querySelector("[data-other]")?.textContent)).toMatch(/319.*49/); expect(container.textContent).toContain("«مغناطيس» أو «موظف»"); expect(container.querySelector("h1")?.textContent).toBe("مغناطيس: موظف التسويق لمتجرك"); expect(Array.from(container.querySelectorAll("[data-way] li p b")).map(step => step.textContent)).toEqual(["أرسل صور منتجاتك وأسعارها من جوالك", "شاهد منشورات أسبوعك ووافق أو اطلب تعديلاً", "تصلك جاهزة للنشر مع اليوم والساعة"]); expect(container.querySelector("#start")?.nextElementSibling?.id).toBe("calculator"); expect(container.querySelector("#start")?.textContent).toContain("لا تحميل ولا كلمة سر."); expect(container.textContent).not.toMatch(/ننشره نحن|على حساباتك وحدها/); expect(container.querySelector("[data-gift]")?.textContent).toContain("أسبوع إضافي مجاناً");
     fireEvent.click(container.querySelectorAll('[data-cta="order-this"]')[2]);
     const chosen = plain(form(container).querySelector(".sv-chosen")?.textContent);
     for (const part of ["كامل", "899", "شامل الضريبة", "الدفعة الأولى خلال 3 أيام عمل"]) expect(chosen).toContain(part);
+  });
+
+  it("the posts calculator: each platform has its own counter and price, one total, and the order form opens with them; a package chosen after it is an order of the package (owner, 2027-01-02)", () => {
+    state.at = "/services/marketing-employee";
+    const { container } = render(<ServiceStaff />), calc = container.querySelector<HTMLElement>("#calculator")!, plain = (text?: string | null) => (text ?? "").replace(/[\u2066-\u2069]/g, "");
+    const total = () => calc.querySelector("[data-plan-total]")?.getAttribute("data-plan-total"), press = (platform: string, step: string) => fireEvent.click(calc.querySelector(`[data-platform="${platform}"] [data-step="${step}"]`)!);
+    expect(calc.nextElementSibling?.id).toBe("sample"); expect(total()).toBe("29900"); expect(calc.querySelectorAll("[data-platform]")).toHaveLength(1);
+    expect(calc.querySelector<HTMLButtonElement>('[data-step="less"]')?.disabled).toBe(true);
+    press("tiktok", "more"); expect(total()).toBe("59900"); expect(calc.querySelector('[data-platform="tiktok"] output')?.textContent).toBe("منشور واحد كل يوم");
+    // two and three a day are off for now: the counter stops at one
+    expect(calc.querySelector<HTMLButtonElement>('[data-step="more"]')?.disabled).toBe(true);
+    fireEvent.click(calc.querySelector('[data-add="instagram"]')!); expect(total()).toBe("89800"); expect(calc.querySelector("[data-plan-posts]")?.getAttribute("data-plan-posts")).toBe("42");
+    for (const part of ["أسبوع إضافي مجاناً مع أول شهر", "أول 10 مشتركين", "لا يتجدد وحده", "898", "10 صور على الأقل", "لهذه المنصة منشورات مختلفة"]) expect(plain(calc.textContent)).toContain(part);
+    expect(calc.querySelector("s, del")).toBeNull();
+    fireEvent.click(calc.querySelector('[data-cta="order-plan"]')!);
+    const chosen = plain(form(container).querySelector(".sv-chosen")?.textContent);
+    for (const part of ["مغناطيس", "تيك توك: منشور واحد كل يوم، وإنستغرام: 3 منشورات في الأسبوع", "898", "شامل الضريبة"]) expect(chosen).toContain(part);
+    fireEvent.change(within(form(container)).getByLabelText(/^الاسم/), { target: { value: "أحمد" } });
+    fireEvent.change(within(form(container)).getByLabelText(/بريدك أو جوالك/), { target: { value: "buyer@example.com" } });
+    expect(form(container).querySelector("[data-plan-photos]")?.textContent).toContain("قبل الدفع 10 صور على الأقل");
+    fireEvent.change(within(form(container)).getByLabelText(/من دلّك علينا؟/), { target: { value: "سارة" } });
+    fireEvent.click(within(form(container)).getByRole("button", { name: "أرسل الطلب" }));
+    expect(state.mutate).toHaveBeenCalledWith({ name: "أحمد", email: "buyer@example.com", product: "MARKETING_BASIC", message: "", plan: { tiktok: "D1", instagram: "W3" }, referrer: "سارة", language: "ar", page: "/services/marketing-employee", website: "" });
+    fireEvent.click(container.querySelectorAll('[data-cta="order-this"]')[0]);
+    expect(plain(form(container).querySelector(".sv-chosen")?.textContent)).toContain("299"); expect(plain(form(container).querySelector(".sv-chosen")?.textContent)).not.toContain("898");
+    for (const line of Array.from(container.querySelectorAll("[data-promise]"))) { expect(line.textContent).toContain("لك منشوران بدل الواحد"); expect(line.textContent).toContain("حين يكون التأخير منا"); }
+    expect(container.querySelectorAll("[data-promise]")).toHaveLength(2);
+  });
+
+  it("the marketing agent's sample: name, e-mail, shop and product, sent with no price and no order; the other services have no such button (owner, 2027-01-02)", () => {
+    state.at = "/services/marketing-employee";
+    const { container } = render(<ServiceStaff />), ask = container.querySelector<HTMLElement>("#try-sample")!, fields = within(ask);
+    fireEvent.click(ask.querySelector('[data-cta="sample-submit"]')!); expect(state.mutate).not.toHaveBeenCalled();
+    for (const [label, value] of [[/^اسمك/, "أحمد"], [/^بريدك/, "buyer@example.com"], [/^نوع محلك/, "محل عبايات"], [/^المنتج الذي في الصورة/, "عباية سوداء، 180"]] as const) fireEvent.change(fields.getByLabelText(label), { target: { value } });
+    fireEvent.click(ask.querySelector('[data-cta="sample-submit"]')!);
+    expect(state.mutate).toHaveBeenCalledWith({ name: "أحمد", email: "buyer@example.com", product: "MAGNET_SAMPLE", message: "نوع المحل: محل عبايات\nالمنتج وسعره: عباية سوداء، 180", language: "ar", page: "/services/marketing-employee", website: "" });
+    cleanup(); state.at = "/services/menu";
+    expect(render(<ServiceMenu />).container.querySelector('[data-cta="ask-sample"], #try-sample')).toBeNull();
   });
 
   it("a month of content: 799 leads with what each week brings, the other two small under it; each is ordered at its own total, once, with the first batch's date and no renewal", () => {

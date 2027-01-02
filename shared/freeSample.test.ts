@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import { FREE_SAMPLE, FREE_SAMPLE_TERMS, freeSampleOpen, freeSampleService } from "./freeSample";
 
 describe("the free sample, five invoices for ten shops (owner, 2026-12-26)", () => {
-  it("is on through January 4, 2027 in Riyadh and over the moment January 5 begins there, with nobody touching it", () => {
+  it("was on through January 1, 2027 in Riyadh and is over since January 2 began there (the owner ended it)", () => {
     expect(freeSampleOpen(new Date("2026-12-27T10:00:00Z"))).toBe(true);
-    expect(freeSampleOpen(new Date("2027-01-04T20:59:59Z"))).toBe(true); // 23:59:59 in Riyadh
-    expect(freeSampleOpen(new Date("2027-01-04T21:00:00Z"))).toBe(false);
+    expect(freeSampleOpen(new Date("2027-01-01T20:59:59Z"))).toBe(true); // 23:59:59 in Riyadh
+    expect(freeSampleOpen(new Date("2027-01-01T21:00:00Z"))).toBe(false);
   });
   it("closes earlier by one setting on the server, whatever its case, and by nothing else", () => {
     const day = new Date("2026-12-28T00:00:00Z");

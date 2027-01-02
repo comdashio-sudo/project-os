@@ -11,7 +11,7 @@ import { createRateLimiter } from "./_core/auth/rateLimiter";
 import { getDb, rowsAffected } from "./_core/database";
 import { logError, logWarn } from "./_core/logger";
 import { mailerFromEnv } from "./emailNotifications";
-import { newLeadRef, sendLeadConfirmation } from "./leadConfirmation";
+import { newLeadRef, sendLeadConfirmation, replyAddress } from "./leadConfirmation";
 import { latinDigits } from "../shared/latinDigits";
 import { FREE_SAMPLE, freeSampleOpen, isFreeSample } from "../shared/freeSample";
 import { STORE_ITEMS } from "../shared/storeCatalog";
@@ -19,6 +19,8 @@ import { LAUNCH_OPEN, totalNow, type LaunchRow } from "../shared/launchOffers";
 import { quickOrder } from "../shared/quickOrder";
 import { aiServiceById, flatById, serviceById, speedDays, speedHalalas, underCheck, flatDays, workingDays, type ServiceSpeed } from "../shared/storeServices";
 import { orderedTogether, sumNow } from "../shared/staffTeam";
+import { agentSampleById, AGENT_SAMPLE_FIRST, AGENT_SAMPLES_OPEN } from "../shared/agentSample";
+import { PLAN_ON, planDaily, planHalalas, planOf, planWords, type PostsPlan } from "../shared/postsPlan";
 import { validPostCode } from "../shared/postCode";
 
 export const STORE_LEAD_GENERAL = "STORE";
@@ -32,9 +34,11 @@ export const storeLeadInput = z.object({
   product: z.string().regex(/^[A-Z0-9_-]{2,40}$/),
   message: z.string().trim().max(3500).optional().default(""), // a job advert pasted with a CV order (2026-12-30); the forms ask for 500 elsewhere
   also: z.array(z.string().regex(/^[A-Z0-9_-]{2,40}$/)).max(4).optional().default([]), // other services at one price ordered with it (the team of three, shared/staffTeam.ts)
+  plan: z.object({ tiktok: z.enum(PLAN_ON).optional(), instagram: z.enum(PLAN_ON).optional() }).strict().optional(), // the posts calculator (shared/postsPlan.ts): the numbers only, its price is worked out here
   speed: z.enum(["normal", "urgent"]).optional(), // a done-for-you service's speed; its price is worked out here, never taken from the page
   language: z.enum(["ar", "en", "ur"]).default("ar"),
   page: z.string().max(200).regex(/^\/[A-Za-z0-9/_-]*$/).optional(),
+  referrer: z.string().trim().max(80).optional().default(""), // who sent him: a subscriber who brings another gets two more weeks once the new one has paid
   website: z.string().max(200).optional().default(""), // the hidden field
 }).strict();
 export type StoreLeadInput = z.input<typeof storeLeadInput>;
@@ -65,18 +69,19 @@ type PriceRows = Parameters<typeof speedHalalas>[2];
 const riyals = (halalas: number) => `${halalas % 100 ? (halalas / 100).toFixed(2) : halalas / 100} ريال`;
 const SPEED_LABEL: Record<ServiceSpeed, string> = { normal: "عادي", urgent: "مستعجل" };
 
-export function buildLeadEmail(lead: { name: string; phone?: string | null; email?: string; product: string; message: string; language: string; page?: string; speed?: ServiceSpeed; post?: unknown; ref?: string; also?: readonly string[] }, to: string, at: Date, rows: PriceRows = []) {
+export function buildLeadEmail(lead: { name: string; phone?: string | null; email?: string; product: string; message: string; language: string; page?: string; speed?: ServiceSpeed; post?: unknown; ref?: string; also?: readonly string[]; plan?: PostsPlan; referrer?: string }, to: string, at: Date, rows: PriceRows = []) {
+  const plan = planOf(lead.product, lead.plan), agent = agentSampleById(lead.product); // one sample of an agent before the payment: no price, no order
   // the product's own Arabic name and its code (coordinator's buyer check 2026-12-23: a request from a try-out page arrived as «المتجر عموماً»)
   // a done-for-you service (owner, 2026-12-24, /services) by its Arabic name, the chosen speed first; the price and days of that speed follow, so the answer
   // can be written from the mail. An AI service on quote has no price to state, and one in development only wants to be told when it opens.
   // a service at one price that holds the VAT (FLAT_SERVICES) has one speed: the mail states the same total as its page and its form, and nothing is added to it
   const flat = flatById(lead.product), free = isFreeSample(lead.product);
   const service = serviceById(lead.product), ai = service || flat ? null : aiServiceById(lead.product), speed = lead.speed ?? "normal";
-  const done = service ?? flat ?? ai, named = free ? FREE_SAMPLE.name.ar : done ? `خدمة: ${done.name.ar}` : STORE_ITEMS.find(item => item.id === lead.product)?.name.ar;
+  const done = service ?? flat ?? ai, named = free ? FREE_SAMPLE.name.ar : agent ? agent.name.ar : done ? `خدمة: ${done.name.ar}` : STORE_ITEMS.find(item => item.id === lead.product)?.name.ar;
   const product = lead.product === STORE_LEAD_GENERAL ? "المتجر عموماً" : named ? `${named} (${lead.product})` : lead.product;
   const first = free ? "عينة مجانية — " : service ? `${SPEED_LABEL[speed]} — ` : ai?.state === "soon" ? "تنبيه عند الفتح — " : ai ? `عرض سعر، ${SPEED_LABEL[speed]} — ` : "";
   const together = orderedTogether(lead.product, lead.also); // the team of three in one request
-  const subject = oneLine(`مهتم جديد في متجر داشيو: ${first}${product}${together.length > 1 ? ` + ${together.length - 1}` : ""} — ${lead.name}`).slice(0, 180);
+  const subject = agent ? oneLine(`${agent.subject} — ${lead.name}`).slice(0, 180) : oneLine(`مهتم جديد في متجر داشيو: ${first}${product}${together.length > 1 ? ` + ${together.length - 1}` : ""} — ${lead.name}`).slice(0, 180);
   const price = service ? speedHalalas(service, speed, rows) : 0;
   const lines = [
     lead.ref ? `رقم الطلب: ${lead.ref}` : "",
@@ -85,10 +90,13 @@ export function buildLeadEmail(lead: { name: string; phone?: string | null; emai
     lead.phone ? `الجوال${lead.email ? "" : " أو واتساب"}: +${lead.phone}` : "",
     `المنتج: ${product}`,
     free ? `عينة مجانية: بلا سعر ولا التزام، حتى ${FREE_SAMPLE.invoices} فواتير بشكل واحد ونص مطبوع، والنتيجة خلال يومي عمل من وصولها. عينة واحدة لكل منشأة: تأكد أنه لم يأخذها قبل ذلك.` : "",
+    agent ? `عينة قبل الدفع: ${agent.todo} لأول ${AGENT_SAMPLE_FIRST} شخصاً، مرة لكل واحد: تأكد أنه لم يأخذها قبل ذلك. بريده لهذا الطلب فقط.` : "",
     service ? `السرعة: ${SPEED_LABEL[speed]}` : "",
     service ? `السعر المعتمد: ${riyals(price)} قبل الضريبة، و${riyals(price + Math.round((price * 15) / 100))} شامل الضريبة، والمدة ${workingDays(speedDays(service, speed), "ar")} من الدفع واكتمال الملفات` : "",
     service && underCheck(service.id) ? "الخدمة في الفحص الأخير: اكتب له هل نبدأ ومتى قبل أي اتفاق، ولا تطلب دفعاً قبل حكم الجودة." : "",
-    flat ? `السعر المعتمد: ${riyals(totalNow(flat, rows as readonly LaunchRow[]))} شامل الضريبة، ${flat.batches || flat.hours ? "و" : "والمدة "}${flatDays(flat, "ar")} من وصول الدفع وإجاباته كاملة${flat.hours ? "، في أي يوم من الأسبوع" : ""}. لا يوجد خيار مستعجل.` : "",
+    plan ? `اختار في الحاسبة: ${planWords(plan).ar}. هذا العدد بدل 12 منشوراً في الباقة الأساسية.${planDaily(plan) ? " قبل الدفع: اطلب منه 10 صور على الأقل لكل منصة فيها منشور كل يوم." : ""}` : "",
+    lead.referrer ? `دلّه علينا: ${oneLine(lead.referrer)}. إن كان مشتركاً عندنا فله أسبوعان إضافيان بعد أن يدفع هذا المشترك.` : "",
+    flat ? `السعر المعتمد: ${riyals(plan ? planHalalas(plan) : totalNow(flat, rows as readonly LaunchRow[]))} شامل الضريبة، ${flat.batches || flat.hours ? "و" : "والمدة "}${flatDays(flat, "ar")} من وصول الدفع وإجاباته كاملة${flat.hours ? "، في أي يوم من الأسبوع" : ""}. لا يوجد خيار مستعجل.` : "",
     flat && together.length === 1 && quickOrder(flat.id) ? "نطاق ثابت: وافق على النطاق والسعر حين أرسل الطلب، ووصله التأكيد إن ترك بريداً. الخطوة التالية: أرسل له بيانات التحويل خلال يوم عمل واحد، واكتب «وصل» حين يصل المبلغ. والباقي علينا: أسئلته والمسودة والتعديل والتسليم." : "",
     ...together.slice(1).map(item => `ومعها: ${item.name.ar} (${item.id})، ${riyals(totalNow(item, rows as readonly LaunchRow[]))} شامل الضريبة، ${flatDays(item, "ar")}`),
     together.length > 1 ? `المجموع: ${riyals(sumNow(together, rows as readonly LaunchRow[]))} شامل الضريبة، بلا خصم` : "",
@@ -129,19 +137,21 @@ export async function submitStoreLead(raw: StoreLeadInput, address: string, env:
   if (input.phone ? !phone : !input.email) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_STORE_LEAD_BAD_PHONE" });
   // a page left open past the offer's end, or after it was closed: said plainly, and nothing is promised by mail
   if (isFreeSample(input.product) && !freeSampleOpen(now, env as { STORE_FREE_SAMPLE?: string })) throw new TRPCError({ code: "BAD_REQUEST", message: "PROJECT_OS_STORE_SAMPLE_CLOSED" });
+  const agent = agentSampleById(input.product);
+  if (agent && (!AGENT_SAMPLES_OPEN.includes(agent.of) || !email)) throw new TRPCError({ code: "BAD_REQUEST", message: agent && !email ? "PROJECT_OS_STORE_LEAD_BAD_PHONE" : "PROJECT_OS_STORE_SAMPLE_CLOSED" });
   const together = orderedTogether(input.product, input.also), also = together.slice(1).map(item => item.id), rows = await priceRowsFor(input.product, ...also);
-  await sendToOwner(to => buildLeadEmail({ name: input.name, phone, email, product: input.product, message: input.message, language: input.language, page: input.page, speed: input.speed, post, ref, also }, to, now, rows), env, "lead");
+  await sendToOwner(to => buildLeadEmail({ name: input.name, phone, email, product: input.product, message: input.message, language: input.language, page: input.page, speed: input.speed, post, ref, also, plan: input.plan, referrer: input.referrer }, to, now, rows), env, "lead", false, agent ? [replyAddress(env) ?? ""] : []); // a sample also reaches the store's own mailbox, where its photo will come
   // only after the request has reached the store: the visitor is never told «we received it» for one that did not arrive
-  const mailed = await sendLeadConfirmation({ ref, product: input.product, also, speed: input.speed, language: input.language, email }, key, mailerFromEnv(), rows, env);
+  const mailed = await sendLeadConfirmation({ ref, product: input.product, also, plan: input.plan, speed: input.speed, language: input.language, email }, key, mailerFromEnv(), rows, env);
   return { received: true, ref, mailed };
 }
 
 /** The owner's inbox (OWNER_EMAIL) and, for what must never be missed, every address in STORE_ALERT_EMAILS (comma-separated, optional): each gets its own
  *  e-mail, so a full or filtered mailbox does not hide the other. Throws PROJECT_OS_STORE_LEAD_NOT_SENT when none could be sent. */
-export async function sendToOwner(build: (to: string) => { to: string; subject: string; text: string; html: string }, env: NodeJS.ProcessEnv, what: string, alsoAlerts = false) {
+export async function sendToOwner(build: (to: string) => { to: string; subject: string; text: string; html: string }, env: NodeJS.ProcessEnv, what: string, alsoAlerts = false, also: readonly string[] = []) {
   const owner = (env.OWNER_EMAIL ?? "").trim().toLowerCase();
   const extra = alsoAlerts ? (env.STORE_ALERT_EMAILS ?? "").split(",").map(address => address.trim().toLowerCase()).filter(address => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) : [];
-  const recipients = Array.from(new Set([owner, ...extra].filter(Boolean)));
+  const recipients = Array.from(new Set([owner, ...extra, ...also].filter(Boolean)));
   const mailer = mailerFromEnv();
   if (!recipients.length || !mailer) {
     logWarn(`store ${what} not sent: no owner address or no sender configured`, { hasOwner: Boolean(owner), hasMailer: Boolean(mailer) });

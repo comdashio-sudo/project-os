@@ -384,6 +384,7 @@ export const UR: Record<string, string> = {
   "AI marketing worker, Basic: 12 posts and the posting plan": "مصنوعی ذہانت کا مارکیٹنگ ملازم، بنیادی: 12 پوسٹس اور پوسٹنگ پلان",
   "AI marketing worker, Growth: competitors and an offer message too": "مصنوعی ذہانت کا مارکیٹنگ ملازم، گروتھ: حریف اور پیشکش کا پیغام بھی",
   "AI marketing worker, Full: a one-page website too": "مصنوعی ذہانت کا مارکیٹنگ ملازم، مکمل: ایک صفحے کی ویب سائٹ بھی",
+  "Sinnara, one month": "صنّارہ، ایک مہینہ",
   "Company profile, up to 15 slides": "کمپنی پروفائل، 15 سلائیڈز تک",
   "Your invoices in one tidy table, up to 30 lines": "آپ کے انوائسز ایک صاف جدول میں، 30 سطروں تک",
   "What your sales say, in one page": "آپ کی فروخت کیا کہتی ہے، ایک صفحے میں",

@@ -112,6 +112,36 @@ describe("the automatic confirmation of a store request", () => {
     }
   });
 
+  it("صنّارة: the buyer's mail says that his requests are counted first, and that nothing is paid before the number and the agreement (owner, 2027-01-02)", () => {
+    for (const [language, count, none] of [["ar", "نعدّ طلبات تخصصك", "لا نأخذ منك اشتراكاً"], ["en", "We count the requests for your speciality", "take no subscription from you"], ["ur", "کام گن کر", "سبسکرپشن نہیں لیتے"]] as const) {
+      const text = buildLeadConfirmation({ ref: "D-270102-K7QX", product: "SINNARA_MONTH", language }, "a@example.com", [], "orders@example.com").text;
+      expect(text).toContain("99"); expect(text).toContain(count); expect(text).toContain(none); expect(text).not.toMatch(/mostaql\.com|IBAN/i);
+    }
+  });
+
+  it("the posts calculator: both mails state what he chose and its total, worked out here; a number it does not offer is refused", async () => {
+    const plan = { tiktok: "D1", instagram: "W3" } as const;
+    const mail = buildLeadConfirmation({ ref: "D-270102-K7QX", product: "MARKETING_BASIC", plan, language: "ar" }, "a@example.com", [], "orders@example.com").text;
+    for (const part of ["تيك توك: منشور واحد كل يوم", "إنستغرام: 3 منشورات في الأسبوع", "898"]) expect(mail).toContain(part);
+    expect(mail).not.toContain("299");
+    const { buildLeadEmail, storeLeadInput } = await import("./storeLeads");
+    const ours = buildLeadEmail({ name: "أحمد", email: "a@example.com", product: "MARKETING_BASIC", message: "", language: "ar", plan, referrer: "سارة" }, "us@example.com", new Date("2027-01-02T09:00:00Z")).text;
+    for (const part of ["اختار في الحاسبة: تيك توك: منشور واحد كل يوم", "898 ريال", "10 صور على الأقل", "دلّه علينا: سارة"]) expect(ours).toContain(part);
+    const sent = { name: "أحمد", email: "a@example.com", product: "MARKETING_BASIC" };
+    expect(storeLeadInput.safeParse({ ...sent, plan }).success).toBe(true);
+    for (const wrong of [{ tiktok: "D3" }, { tiktok: "D1", total: 1 }]) expect(storeLeadInput.safeParse({ ...sent, plan: wrong }).success).toBe(false);
+  });
+
+  it("an agent's sample: free in both mails, its own subject, and what he sends or gets next, with nothing about paying", async () => {
+    const { buildLeadEmail } = await import("./storeLeads");
+    for (const [product, subject, next] of [["MAGNET_SAMPLE", "عينة مغناطيس", "أرفق صورة واحدة لمنتجك"], ["SINNARA_SAMPLE", "عينة صنّارة", "نعدّ الطلبات المناسبة لتخصصك"]] as const) {
+      const ours = buildLeadEmail({ name: "أحمد", email: "a@example.com", product, message: "محل عبايات", language: "ar" }, "us@example.com", new Date("2027-01-02T09:00:00Z"));
+      expect(ours.subject.startsWith(subject)).toBe(true); expect(ours.text).toContain("لأول 20 شخصاً"); expect(ours.text).not.toContain("السعر المعتمد");
+      const his = buildLeadConfirmation({ ref: "D-270102-K7QX", product, language: "ar" }, "a@example.com", [], "orders@example.com").text;
+      expect(his).toContain(next); expect(his).toContain("مجاناً، بلا التزام"); expect(his).not.toMatch(/ريال|تحويل/);
+    }
+  });
+
   it("reads whole in each language, and says replies are not read only when they are not", () => {
     for (const language of ["ar", "en", "ur"] as const) {
       const mail = buildLeadConfirmation({ ref: "D-261226-K7QX", product: "P6_SMALL", language }, "a@example.com");
@@ -140,7 +170,7 @@ describe("the automatic confirmation of a store request", () => {
 
   it("a sample asked for after its end, or after it was closed, is refused before any mail leaves", async () => {
     const ask = (at: string, more = {}) => submitStoreLead({ ...lead, product: "DOCS_FREE_SAMPLE" }, "198.51.100.41", { ...env, ...more }, new Date(at));
-    await expect(ask("2027-01-04T21:00:00Z")).rejects.toThrow("PROJECT_OS_STORE_SAMPLE_CLOSED");
+    await expect(ask("2027-01-01T21:00:00Z")).rejects.toThrow("PROJECT_OS_STORE_SAMPLE_CLOSED");
     await expect(ask("2026-12-28T09:00:00Z", { STORE_FREE_SAMPLE: "off" })).rejects.toThrow("PROJECT_OS_STORE_SAMPLE_CLOSED");
     expect(sent).toHaveLength(0);
   });

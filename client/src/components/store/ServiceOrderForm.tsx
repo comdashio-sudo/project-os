@@ -7,6 +7,8 @@ import { FREE_SAMPLE, FREE_SAMPLE_TERMS, isFreeSample } from "@shared/freeSample
 import { QUICK_WORDS, quickOrder } from "@shared/quickOrder";
 import { AI_SERVICES, aiServiceById, flatById, flatsNow, offersOf, SERVICE_GROUPS, serviceById, serviceHalalas, speedDays, speedHalalas, STORE_SERVICES, underCheck, flatDays, workingDays, type ServiceSpeed } from "@shared/storeServices";
 import { oneLaunchEach, totalNow } from "@shared/launchOffers";
+import { planDaily, planHalalas, planOf, PLAN_PHOTOS, planWords } from "@shared/postsPlan";
+import type { PostsPlan } from "@shared/postsPlan";
 import { sumNow } from "@shared/staffTeam";
 import React, { useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
@@ -31,7 +33,7 @@ import { useFirstMissing } from "./useFirstMissing";
 // sells one such service, the list holds its choices and nothing else.
 // `set`: several services at one price in one order (the team of three, pages/ServiceTeam.tsx): the summary names each with its price and adds them up, and the server works the sum out again.
 export type OrderSet = { ids: readonly string[]; name: string; line: string; need: string; needHint: string; note: string };
-export function ServiceOrderForm({ sample = false, service, onService, speed, onSpeed, only, set, initialNeed = "" }: { sample?: boolean; set?: OrderSet; only?: string; service: string | null; onService: (id: string) => void; speed: ServiceSpeed; onSpeed: (speed: ServiceSpeed) => void; initialNeed?: string }) {
+export function ServiceOrderForm({ sample = false, service, onService, speed, onSpeed, only, set, plan: asked, initialNeed = "" }: { /** What he built in the posts calculator (shared/postsPlan.ts): its words and its total stand in place of the package's. */ plan?: PostsPlan | null; sample?: boolean; set?: OrderSet; only?: string; service: string | null; onService: (id: string) => void; speed: ServiceSpeed; onSpeed: (speed: ServiceSpeed) => void; initialNeed?: string }) {
   const { language } = useLanguage();
   const [location] = useLocation();
   // the assistant sends the buyer of a service with its own page to that page: its order says so, and is counted as the assistant's
@@ -46,6 +48,7 @@ export function ServiceOrderForm({ sample = false, service, onService, speed, on
   const [name, setName] = useState("");
   const [contact, setContact] = useState(""); // an e-mail address or a mobile number: one is enough (coordinator, 2026-12-30)
   const [need, setNeed] = useState(initialNeed);
+  const [referrer, setReferrer] = useState("");
   const [website, setWebsite] = useState("");
   // the keys of the errors, not their words, so an error follows a language switch
   const [errors, setErrors] = useState<{ name?: "errName"; contact?: "errEmail" | "errContact"; service?: "errService" }>({});
@@ -62,20 +65,21 @@ export function ServiceOrderForm({ sample = false, service, onService, speed, on
   const mailOnly = free || soon; // the sample and the notice of an opening both go by e-mail
   const written = contact.trim(), digits = latinDigits(written).replace(/[\s()+-]/g, ""), byMail = mailOnly || !/^\d+$/.test(digits);
   const together = (set?.ids ?? []).flatMap(id => flatById(id) ?? []);
-  const only1 = together.length > 1 || (only && chosen ? flatsNow(only, rows).length === 1 : false); // one choice on this page, or a set: nothing to pick
+  const plan = planOf(flat?.id, asked), flatTotal = plan ? planHalalas(plan) : flat ? totalNow(flat, rows) : 0;
+  const only1 = Boolean(plan) || together.length > 1 || (only && chosen ? flatsNow(only, rows).length === 1 : false); // one choice on this page, or a set: nothing to pick
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
     const next = { name: name.trim().length < 2 ? ("errName" as const) : undefined, contact: (byMail ? /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(written) : /^\d{8,15}$/.test(digits)) ? undefined : mailOnly ? ("errEmail" as const) : ("errContact" as const), service: chosen ? undefined : ("errService" as const) };
     setErrors(next);
     if (next.name || next.contact || !chosen) return;
-    lead.mutate({ name: name.trim(), ...(byMail ? { email: written } : { phone: latinDigits(written) }), product: chosen.id, message: need.trim(), ...(soon || free || flat ? {} : { speed }), ...(together.length > 1 ? { also: together.slice(1).map(item => item.id) } : {}), language, page: /^\/[A-Za-z0-9/_-]*$/.test(from) ? from.slice(0, 200) : undefined, website });
+    lead.mutate({ name: name.trim(), ...(byMail ? { email: written } : { phone: latinDigits(written) }), product: chosen.id, message: need.trim(), ...(soon || free || flat ? {} : { speed }), ...(together.length > 1 ? { also: together.slice(1).map(item => item.id) } : {}), ...(plan ? { plan } : {}), ...(own?.referrer && referrer.trim() ? { referrer: referrer.trim() } : {}), language, page: /^\/[A-Za-z0-9/_-]*$/.test(from) ? from.slice(0, 200) : undefined, website });
   };
   const failure = lead.error ? (lead.error.message.includes("TOO_MANY") ? t.errMany : lead.error.message.includes("SAMPLE_CLOSED") ? t.errSample : lead.error.message.includes("BAD_PHONE") || /email/i.test(lead.error.message) ? t.errContact : t.errSend) : null;
   const tiktok = <a className="sl-btn sl-btn-ghost" href={STORE_CONTACT.url} target="_blank" rel="noopener noreferrer" data-cta="contact-tiktok"><bdi>{t.or} {STORE_CONTACT.inText}</bdi></a>;
   const state = ai ? words.states[ai.state] : null, comma = language === "en" ? ", " : "، ";
   const cost = priced ? speedHalalas(priced, speed, rows) : 0;
   // a service under its final check: no price and no days before or after sending, since we have yet to write them, as in its mail
-  const summary = together.length > 1 ? <><b>{set!.name}: {storeMoney(sumNow(together, rows), language)} {words.withVat}</b>{together.map(item => <span key={item.id} data-in-set={item.id}>{item.name[language]}: {storeMoney(totalNow(item, rows), language)}{comma}{flatDays(item, language)}</span>)}</> : checking && chosen ? <><b>{chosen.name[language]}</b><span data-under-check="">{words.check}</span></> : chosen ? <><b>{chosen.name[language]}</b>{free ? <><span>{t.sampleFree}</span><span>{workingDays(FREE_SAMPLE.days, language)}</span></> : priced ? <><span>{words.speeds[speed]}{comma}{storeMoney(cost, language)} {words.beforeVat}{comma}{withVat(cost, language)}</span><span>{workingDays(speedDays(priced, speed), language)}</span></> : flat ? <><span>{storeMoney(totalNow(flat, rows), language)} {words.withVat}</span><span>{flatDays(flat, language)}</span><span>{own!.clock}</span></> : <span>{state}{soon ? null : <>{comma}{words.speeds[speed]}{comma}{t.quoteLine}</>}</span>}</> : null;
+  const summary = together.length > 1 ? <><b>{set!.name}: {storeMoney(sumNow(together, rows), language)} {words.withVat}</b>{together.map(item => <span key={item.id} data-in-set={item.id}>{item.name[language]}: {storeMoney(totalNow(item, rows), language)}{comma}{flatDays(item, language)}</span>)}</> : checking && chosen ? <><b>{chosen.name[language]}</b><span data-under-check="">{words.check}</span></> : chosen ? <><b>{(plan ? aiServiceById(flat!.of)! : chosen).name[language]}</b>{free ? <><span>{t.sampleFree}</span><span>{workingDays(FREE_SAMPLE.days, language)}</span></> : priced ? <><span>{words.speeds[speed]}{comma}{storeMoney(cost, language)} {words.beforeVat}{comma}{withVat(cost, language)}</span><span>{workingDays(speedDays(priced, speed), language)}</span></> : flat ? <>{plan ? <span data-plan="">{planWords(plan)[language]}</span> : null}<span>{storeMoney(flatTotal, language)} {words.withVat}</span><span>{flatDays(flat, language)}</span><span>{own!.clock}</span></> : <span>{state}{soon ? null : <>{comma}{words.speeds[speed]}{comma}{t.quoteLine}</>}</span>}</> : null;
   // a small service with a fixed scope: what he gets, when and how he pays stand before the button, and sending is the agreement (shared/quickOrder.ts)
   const quick = flat && together.length <= 1 ? quickOrder(flat.id) : null, q = QUICK_WORDS[language], price = flat ? `${storeMoney(totalNow(flat, rows), language)} ${words.withVat}` : "";
   const deal = quick && flat && own ? <div className="sv-chosen" data-deal=""><b>{flat.name[language]}</b><dl><div><dt>{q.gets}</dt><dd>{quick.gets[language]}</dd></div><div><dt>{q.when}</dt><dd>{flatDays(flat, language)}. {own.clock}</dd></div><div><dt>{q.pay}</dt><dd>{q.payLine(price)}{oneLaunchEach(flat.id) && totalNow(flat, rows) < flat.totalHalalas ? ` ${q.firstOnly(storeMoney(totalNow(flat, rows), language), storeMoney(flat.totalHalalas, language))}` : ""}</dd></div></dl></div> : null;
@@ -111,8 +115,10 @@ export function ServiceOrderForm({ sample = false, service, onService, speed, on
         {free ? <ul className="sl-fine sv-free-terms" data-sample-terms="">{FREE_SAMPLE_TERMS[language].map(term => <li key={term}>{term}</li>)}</ul> : null}
         {checking ? <p className="sl-fine" data-under-check="">{words.checkLine}</p> : null}
         {priced?.id.startsWith("DOCS_TO_EXCEL") ? <p className="sl-fine" data-quote-instead="">{t.docs}</p> : null}
+        {plan && planDaily(plan) ? <p className="sl-fine" data-plan-photos="">{PLAN_PHOTOS[language]}</p> : null}
         {set || own ? <p className="sl-fine" data-flat-note="">{set?.note ?? own!.note}</p> : null}
         <Field label={free ? t.sampleNeed : set?.need ?? own?.need ?? t.need} hint={set?.needHint ?? own?.needHint} optional>{props => <TextArea {...props} maxLength={own?.needMax ?? 500} rows={own?.needMax ? 4 : 2} value={need} onChange={event => setNeed(event.target.value)} />}</Field>
+        {own?.referrer && !set ? <Field label={own.referrer} optional>{props => <TextInput {...props} maxLength={80} value={referrer} onChange={event => setReferrer(event.target.value)} />}</Field> : null}
         {/* for bots only: hidden from people and from screen readers, never focused */}
         <div aria-hidden="true" className="sl-lead-trap"><input tabIndex={-1} autoComplete="off" name="website" value={website} onChange={event => setWebsite(event.target.value)} /></div>
         {failure ? <p role="alert" className="sl-lead-error" data-order="failed">{failure}</p> : null}

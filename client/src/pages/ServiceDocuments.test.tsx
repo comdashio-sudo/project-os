@@ -10,7 +10,7 @@ vi.mock("wouter", () => ({ Link: ({ href, children, ...rest }: { href: string; c
 vi.mock("@/lib/trpc", () => ({ trpc: { storeCommerce: { storefront: { useQuery: () => ({ data: { items: [], freeSample: state.freeSample }, isError: false }) }, lead: { useMutation: () => ({ mutate: state.mutate, isPending: false, isSuccess: state.sent, data: { ref: "D-261227-K7QX", mailed: state.mailed }, error: state.error }) } } } }));
 import ServiceDocuments from "./ServiceDocuments";
 
-beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-27T09:00:00Z") }); }); // the free sample ends on January 4, 2027
+beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-27T09:00:00Z") }); }); // the free sample ended on January 2, 2027
 afterEach(() => { cleanup(); vi.useRealTimers(); Object.assign(state, { language: "ar", freeSample: undefined, sent: false, mailed: true, error: null }); state.mutate.mockReset(); });
 const said = (box: HTMLElement) => box.querySelector(".dx-close p")?.textContent ?? "";
 
@@ -99,8 +99,8 @@ describe("documents to Excel, on its own page (owner, 2026-12-25)", () => {
     expect(state.mutate.mock.calls[0][0]).not.toHaveProperty("speed");
   });
 
-  it("the offer is gone after January 4 and when the server says ten shops have taken it, and a page left open says it has ended", () => {
-    vi.setSystemTime(new Date("2027-01-04T21:00:00Z"));
+  it("the offer is gone since January 2 and when the server says ten shops have taken it, and a page left open says it has ended", () => {
+    vi.setSystemTime(new Date("2027-01-01T21:00:00Z"));
     expect(render(<ServiceDocuments />).container.querySelector('[data-section="free-sample"]')).toBeNull();
     cleanup(); vi.setSystemTime(new Date("2026-12-28T09:00:00Z")); state.freeSample = false;
     expect(render(<ServiceDocuments />).container.textContent).not.toMatch(/عينة مجانية|فواتير مجاناً/);
