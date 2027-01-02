@@ -18,7 +18,8 @@ describe("the two agents", () => {
   it("صنّارة takes registrations only (2027-01-02): preparing the sources, nothing to pay, no order and no sample; no source, daily mail or count is promised", () => {
     state.at = "/services/sinnara";
     const page = render(<ServiceSinnara />).container, form = page.querySelector<HTMLElement>("#order")!;
-    expect(page.querySelector("h1")?.textContent).toBe("صنّارة: مساعدك في عروض العمل الحر");
+    expect(page.querySelector("h1")?.textContent).toBe("صنّارة: نكتب لك عروض العمل الحر");
+    expect(page.querySelector(".fl-gets")?.textContent).toBe("رسالة عرض جاهزة للإرسال: السعر، وعدد الأيام، والنص كاملاً.");
     expect(page.querySelector("[data-waiting]")?.textContent).toBe("نجهّز مصادر الطلبات الآن، ولا تدفع شيئاً.سجّل بريدك، ونكتب لك حين تجهز الخدمة.");
     expect(page.querySelector('.fl-scene[data-scene="phone"]')?.getAttribute("src")).toBe("/store/scenes/hook-720.webp"); expect(page.querySelector('.fl-scene[data-scene="phone"]')?.getAttribute("alt")).toContain("صنّارة كبيرة");
     expect(page.querySelector('[data-cta="register"]')?.getAttribute("href")).toBe("#order");

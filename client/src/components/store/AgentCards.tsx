@@ -10,7 +10,7 @@ const w = (ar: string, en: string, ur: string): ServiceWords => ({ ar, en, ur })
  *  (shared/flatOpen.ts) is not here, and the title says «one agent» while there is one. */
 const AGENTS: readonly { of: string; name: ServiceWords; line: ServiceWords; picture: string }[] = [
   { of: "MARKETING_STAFF", name: w("مغناطيس", "Magnet", "مقناطیس"), line: w("موظف التسويق لمتجرك: ترسل صور منتجاتك، وتصلك 3 منشورات جاهزة كل أسبوع.", "The marketing worker for your shop: you send your products' photos, and 3 ready posts reach you every week.", "آپ کی دکان کا مارکیٹنگ ملازم: آپ پروڈکٹس کی تصاویر بھیجتے ہیں، اور ہر ہفتے 3 تیار پوسٹس آتی ہیں۔"), picture: "/store/scenes/magnet-720.webp" },
-  { of: "SINNARA", name: w("صنّارة", "Sinnara", "صنّارہ"), line: w("مساعدك في عروض العمل الحر. نجهّز مصادر الطلبات الآن: سجّل بريدك بلا دفع، ونكتب لك حين تجهز.", "Your helper for freelance offers. We are preparing the sources: leave your e-mail, pay nothing now, and we write to you when it is ready.", "فری لانس پیشکشوں میں آپ کا مددگار۔ ذرائع تیار ہو رہے ہیں: ای میل چھوڑیں، ابھی کچھ ادا نہ کریں، تیار ہونے پر ہم لکھیں گے۔"), picture: "/store/scenes/hook-720.webp" },
+  { of: "SINNARA", name: w("صنّارة", "Sinnara", "صنّارہ"), line: w("نكتب لك عروض العمل الحر. نجهّز مصادر الطلبات الآن: سجّل بريدك بلا دفع، ونكتب لك حين تجهز.", "We write your freelance offers. We are preparing the sources: leave your e-mail, pay nothing now, and we write to you when it is ready.", "ہم آپ کی فری لانس پیشکشیں لکھتے ہیں۔ ذرائع تیار ہو رہے ہیں: ای میل چھوڑیں، ابھی کچھ ادا نہ کریں، تیار ہونے پر ہم لکھیں گے۔"), picture: "/store/scenes/hook-720.webp" },
 ];
 export const agentsNow = () => AGENTS.filter(agent => SAMPLE_PATHS[agent.of] && aiServiceById(agent.of));
 
