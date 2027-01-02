@@ -386,6 +386,8 @@ export const UR: Record<string, string> = {
   "AI marketing worker, Full: a one-page website too": "مصنوعی ذہانت کا مارکیٹنگ ملازم، مکمل: ایک صفحے کی ویب سائٹ بھی",
   "Sinnara, one month": "صنّارہ، ایک مہینہ",
   "Tabaqi: calories for Saudi food": "طبقی: سعودی کھانوں کی کیلوریز",
+  "Magnet for Instagram and TikTok together: 3 posts a week on each": "مقناطیس، انسٹاگرام اور ٹک ٹاک ایک ساتھ: ہر ایک پر ہفتے میں 3 پوسٹس",
+  "Magnet for Instagram and TikTok together: one post a day on each": "مقناطیس، انسٹاگرام اور ٹک ٹاک ایک ساتھ: ہر ایک پر روزانہ ایک پوسٹ",
   "Company profile, up to 15 slides": "کمپنی پروفائل، 15 سلائیڈز تک",
   "Your invoices in one tidy table, up to 30 lines": "آپ کے انوائسز ایک صاف جدول میں، 30 سطروں تک",
   "What your sales say, in one page": "آپ کی فروخت کیا کہتی ہے، ایک صفحے میں",

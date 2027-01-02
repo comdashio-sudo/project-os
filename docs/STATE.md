@@ -7,6 +7,10 @@
 
 > لا تعني نتيجة بناء أخضر أو ظهور واجهة قبولًا نهائيًا. لا توجد حالة `COMPLETE` أو `GO` في هذا الملف؛ يلزم قبل أي حكم قبول نهائي جولات أدوار يدوية كاملة بحسابات حقيقية، بلا SQL مباشر أو لوحة تحكم قاعدة بيانات.
 
+## مغناطيس for Instagram and TikTok together: the two rows, 499 and 999 (2027-01-02; release thread) — `WRITTEN`
+- The owner's «موافق» (2027-01-02 04:25 Riyadh) to the two-app prices. `drizzle/0102_store_magnet_two_apps.sql` adds `MARKETING_BOTH_W3` (499 = 433.91 + 65.09) and `MARKETING_BOTH_D1` (999 = 868.70 + 130.30 by the approved total, as 449 in 0099), so the owner can confirm such an order in the admin at the approved total. Undo: `dashio/payments/0102-undo.sql`. Control (100/170) and competitors (120/200) have no rows yet.
+- They are `calculator` entries in `FLAT_PRICES` (shared/storeServices.ts): found by the order code, in no list and no choice of their own on the page, which sells them in its calculator (`TOGETHER`, shared/postsPlan.ts). A test keeps the calculator's figures and the rows' the same.
+
 ## طبقي on sale: 49 SAR once, its page and its app for the buyer only (2027-01-02; release thread) — `WRITTEN`
 - The owner's «موافق» (2027-01-02 03:48 Riyadh) to opening طبقي's sale at 49 and adding its price. `drizzle/0101_store_tabaqi.sql`: the four CHECK lists of 0098 gain `TABAQI`, and one price row, `once`, 42.61 + 6.39 = 49.00, `tools = ['TABAQI']`, ON CONFLICT DO NOTHING. Undo: `dashio/payments/0101-undo.sql`.
 - `/tabaqi` (client/public/tabaqi/index.html, no script) is the public page: «كيف تبدأ» with the phone steps first (add it to the home screen before writing, because an iPhone's home-screen app keeps its own storage), what it gives, the price, how to order (the word «طبقي» by private message or by mail, then a bank transfer and an access code, the way the other services go until card payment opens), its limits (adults 18+, estimates, not for pregnancy, medical conditions or eating disorders), and a short English part. Nothing the sale notes (dashio/tabaqi/sell/HOST.md) forbid.

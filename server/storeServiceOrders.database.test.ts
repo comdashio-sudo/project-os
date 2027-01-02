@@ -195,6 +195,12 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("a service or
     // صنّارة's month (owner, 2027-01-02 «موافق», 0100): 99 with the VAT, exactly, no launch price
     const sinnara = await create("admin", { sku: "SINNARA_MONTH" });
     expect([sinnara.totalHalalas, sinnara.launch]).toEqual([9900, false]);
+    // مغناطيس for the two apps together (owner, 2027-01-02 «موافق», 0102): 499 and 999 with the VAT, exactly
+    for (const [sku, total] of [["MARKETING_BOTH_W3", 49900], ["MARKETING_BOTH_D1", 99900]] as const) {
+      const both = await create("admin", { sku });
+      expect([sku, both.totalHalalas, both.launch]).toEqual([sku, total, false]);
+    }
+    await (await getDb())!.execute(sql`DELETE FROM store_service_orders WHERE sku LIKE 'MARKETING_BOTH_%'`);
     await (await getDb())!.execute(sql`DELETE FROM store_service_orders WHERE sku = 'SINNARA_MONTH'`);
     await (await getDb())!.execute(sql`DELETE FROM store_service_orders WHERE sku LIKE 'MARKETING_%'`);
     await (await getDb())!.execute(sql`DELETE FROM store_service_orders WHERE sku LIKE 'MONTHLY_VIDEOS_%'`);
