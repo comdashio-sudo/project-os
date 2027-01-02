@@ -1,86 +1,64 @@
-import { HowToStart } from "@/components/store/HowToStart";
+import { useDropFirstPaint } from "@/components/store/firstPaint";
+import { StoreTitle } from "@/components/store/LiveStage";
+import { usePageSeo } from "@/components/store/pageSeo";
+import { PoliciesLink } from "@/components/store/PoliciesLink";
+import { ServiceOrderForm } from "@/components/store/ServiceOrderForm";
+import { ServiceGroups } from "@/components/store/ServicesSection";
+import { serviceWords } from "@/components/store/serviceWords";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
-import React from "react";
-import { FlatPage, type FlatPageWords } from "./ServiceFlat";
+import { SAMPLE_PATHS, serviceGroupPath, SERVICES_PATH } from "@shared/storeServices";
+import React, { useEffect } from "react";
+import { Link, Redirect } from "wouter";
+import { Frame, useAnchor, usePageWords } from "./Services";
+import "@/components/store/docsSample.css";
+import "./serviceFlat.css";
 
-// صنّارة (owner, 2027-01-02: both agents on the site, with an easy way of working): every day the freelance requests that fit one person, each with its price and its offer.
-// The text is dashio/sayyad/service/4-PAGE.md. Sold from our own store by the owner's word of 2027-01-02; its blind test is not won, so nothing here compares it with an AI. It reads Mostaql only, and what the subscriber sends us. The sample is one real day's mail to a made-up
-// subscriber (page-example/mail.txt): the requests were open on Mostaql that evening, in our own words, with no link and nothing that points to a client.
-type Offer = { title: string; ask: string; left: string; why: string; careful: string; offer: readonly string[] };
-type Words = FlatPageWords & { day: string; made: string; offerTitle: string; checked: string; small: readonly [string, string]; first: Offer; moreTitle: string; also: readonly (readonly [string, string])[]; leftTitle: string; left: readonly (readonly [string, string])[]; tip: readonly [string, string]; fields: readonly [string, string]; money: string; moneyLines: readonly (readonly [string, string])[]; compare: string; counts: readonly (readonly [string, string])[]; counted: string; places: string };
+// صنّارة, open to registration only (shared/flatOpen.ts FLAT_WAITING). The source it was to read does not allow an automated tool, and no other
+// source is confirmed (2027-01-02): so the page names no source, promises no requests, no daily mail and no count, and takes no payment. The example is invented from end to end, and says so.
+type Words = { title: string; /** Whom it is for. What the buyer receives is not settled, so the page promises none of it. */ who: string; state: readonly [string, string]; lead: string; price: string; go: string; back: string; how: string; steps: readonly string[]; know: string; honest: readonly string[]; foot: string };
 
 export default function ServiceSinnara() {
   const { language } = useLanguage();
+  const page = usePageWords(), path = SAMPLE_PATHS.SINNARA;
   const t = pickLanguage(language, {
-    ar: { title: "صنّارة: الطلبات المناسبة لتخصصك، مع السعر والعرض", name: "شهر كامل، ومعه أسبوع إضافي مجاناً", order: "اطلب صنّارة", promise: ["مر أسبوع بلا طلب يناسبك؟ نمدد اشتراكك أسبوعاً.", "نفعلها من أنفسنا ونكتب لك التاريخ الجديد، ولا تحتاج أن تطلب."], lead: "اكتب تخصصك، أي تخصص. ونقول لك قبل أن تدفع كم طلباً ينتظره في الأسبوع.", see: "شاهد رسالة يوم كامل", price: "ما يصلك وسعره", back: "خدمات الذكاء الاصطناعي", foot: "صنّارة خدمة من داشيو، وليست تابعة لمستقل ولا لأي موقع آخر مذكور هنا.",
-      honest: ["لا نعدك بالفوز. ندلّك على الطلب ونكتب العرض، والعميل يختار.", "لا نرسل العرض عنك، ولا ندخل حسابك، ولا نطلب كلمة سره.", "لا نعدك بعدد طلبات. وفي يوم لا طلب فيه يستحق، نقول لك ذلك ولا نملأ الرسالة بطلبات ضعيفة.", "لا نحضر روابط من Freelancer وUpwork وخمسات وContra وPeoplePerHour، لأن شروطها لا تسمح لنا بذلك اليوم. أنت تفتحها وترسل لنا ما يعجبك.", "لا ننفذ العمل مكانك على مستقل وخمسات، فهما يوقفان من يسلّم عملاً مولّداً آلياً.", "وإن طلب منا موقع أن نتوقف عن قراءة طلباته، نعيد لك ثمن الأيام الباقية.", "نعدّ الرسائل بأدوات ذكاء اصطناعي، والدرجة من 10 تقديرنا لما يستحقه الطلب من عروضك، وليست نسبة فوز."],
-      day: "رسالة يوم كامل", made: "المشتركة وأعمالها مختلقة، والطلبات حقيقية، كانت مفتوحة على مستقل مساء 1 يناير 2027. حذفنا منها الروابط وكل ما يدل على أصحابها.", offerTitle: "نص العرض، تنسخه وترسله بنفسك", checked: "فحصنا أنه مفتوح الساعة 11:55 مساءً", small: ["شعار لشركة تطوير عقاري: 8 من 10", "اطلب 50 دولاراً في يومين، ونص عرضك جاهز"],
-      first: { title: "1. شعار لشركة تطوير عقاري", ask: "درجة الطلب 8 من 10. اطلبي 50 دولاراً، والمدة يومان.", left: "يبقى لك 42.5 دولاراً بعد عمولة الموقع، أي نحو 12 دولاراً للساعة في 3.5 ساعة. لا تقبلي أقل من 50.", why: "لماذا: عمره ساعة واحدة، والعميل وظّف من قبل، ولم يبدأ الحديث مع أحد بعد. وعندك عمل قريب: شعار ولوحة المقهى.", careful: "انتبهي: أرفق صورة لا تظهر إلا بعد الدخول إلى حسابك. افتحيها قبل الإرسال. وارسمي الشعار بنفسك، فمستقل يوقف من يسلّم شعارات مولّدة آلياً.",
-        offer: ["أول فكرة تخطر لأي شركة عقارية هي مبنى أو سقف، فيشبه الشعار عشرات غيره. لذلك أبدأ من الاسم نفسه: رمز واحد بسيط يُعرف باللغتين، ويبقى واضحاً بلون واحد على لوحة مبنى أو في صورة حساب صغيرة.", "ترى أولاً فكرتين مرسومتين بالأبيض والأسود، تختار واحدة فأكملها. تستلم خلال يومين بسعر 50 دولاراً الرمز مع الاسم بالعربية والإنجليزية، بملفات AI وSVG وPNG شفاف، وجولة تعديل واحدة. ولا يشمل السعر دليل الهوية.", "أقرب عمل لي شعار مقهى في الرياض مع لوحة واجهته، وصورته في المرفقات.", "أين سيظهر الرمز أولاً: على لوحة المبنى أم على حسابات التواصل؟"] },
-      moreTitle: "وفي الرسالة نفسها", also: [["بنرات وصور لمتجر إلكتروني: 7 من 10", "50 دولاراً ويومان، ومعه نص عرضه. العميل لم يحدد عدد البنرات، فالعرض الذي يحدده يريحه."], ["صور منتجات لمتجر على سلة: 6 من 10", "عينة بـ50 دولاراً، ثم كمية كبيرة. احسبيها قبل أن تعدي: 5 دقائق للتصميم تعني 25 يوماً من العمل."]],
-      leftTitle: "ما تركناه لها اليوم", left: [["أوراق عمل للصف الأول", "100 عرض قبلها، ويوم واحد للتسليم."], ["29 رسماً بالحبر لرواية", "رسم يدوي ليس في أعمالها."], ["محتوى شهر مع موشن جرافيك", "نصفه تحريك، وأعمالها ثابتة."]],
-      tip: ["نصيحة اليوم", "ضعي عرض اليوم على شعار الشركة العقارية قبل أن يكثر المتقدمون، وعرض الغد على البنرات إن بقي الطلب مفتوحاً."],
-      money: "ترى مالك بعينك", moneyLines: [["ملفك أولاً", "في أول يومين نقرأ ملفك في مستقل كما يراه العميل، ونرسل لك نبذة أقوى وثلاثة أشياء تصلحها."], ["نعدّ معك", "كم عرضاً أرسلت، وكم عملاً فزت به، وكم ريالاً دخل عليك."], ["كشف في آخر الشهر", "دفعت كذا، ودخل عليك كذا. وإن لم يدخل شيء نقول لك ذلك، وننصحك ألا تجدد."], ["لا تجديد تلقائي", "تدفع حين تريد، وتتوقف متى شئت."], ["أحضرت مشتركاً؟", "إن اشترك أحد عن طريقك ودفع، نضيف لك أسبوعين مجاناً، عن كل مشترك جديد."]],
-      compare: "للمقارنة: عمل واحد بـ50 دولاراً في مستقل يبقى لك منه نحو 159 ريالاً بعد العمولة، وهو أكثر من ثمن الشهر. والفوز به ليس مضموناً.",
-      fields: ["هل تخصصي مناسب؟", "اكتب أي تخصص ومهاراتك بكلماتك. نعدّ طلباته في مستقل قبل أن تدفع، ونرسل لك العدد:"], counts: [["4 طلبات أو أكثر في الأسبوع", "نبدأ معك."], ["من طلب إلى 3", "نقول لك إنها قليلة، وأنت تقرر."], ["لا شيء", "لا نأخذ منك اشتراكاً."]],
-      counted: "عددنا ليلة 2 يناير 2027: التصميم والمونتاج والمواقع والمتاجر والإعلانات وكتابة المحتوى والهندسة فيها أكثر من 10 في الأسبوع. والمحاسبة والذكاء الاصطناعي وإدخال البيانات والتدريس بين 4 و9. أما التعليق الصوتي والترجمة وإكسل والعروض التقديمية فطلباتها بين 1 و3. العدد يتغير، لذلك نعدّ لك من جديد.", places: "الأماكن الآن: أول 10 مشتركين، بأي تخصص، نخدمهم بأنفسنا. وإن اكتمل العدد نخبرك قبل أن تدفع." },
-    en: { title: "Sinnara: the requests that fit your work, with the price and the offer", name: "One full month, with one extra week free", order: "Order Sinnara", promise: ["A week with no request that fits you? We extend your subscription by a week.", "We do it ourselves and write you the new end date; you do not need to ask."], lead: "Type your work, any work. Before you pay, we tell you how many requests it gets a week on Mostaql, the Arabic freelance site.", see: "See a full day's mail", price: "What you receive, and its price", back: "AI services", foot: "Sinnara is a DASHIO service and is not part of Mostaql or any other site named here.",
-      honest: ["We do not promise that you will win. We show you the request and write the offer; the client chooses.", "We do not send offers for you, enter your account or ask for its password.", "We promise no number of requests. On a day when nothing deserves an offer, we say so and do not fill the mail with weak ones.", "We do not bring links from Freelancer, Upwork, Khamsat, Contra or PeoplePerHour, because their terms do not let us today. You open them and send us what you like.", "We do not do the work for you on Mostaql and Khamsat: both stop anyone who delivers machine-made work.", "If a site asks us to stop reading its requests, we give back the price of the days left.", "We prepare the mails with AI tools. The score out of 10 is our estimate of what a request deserves from your offers, not a chance of winning."],
-      day: "One full day's mail", made: "The subscriber and her work are made up. The requests are real and were open on Mostaql on the evening of 1 January 2027; we took out the links and all that points to their owners. Translated from Arabic.", offerTitle: "The offer's text, to copy and send yourself", checked: "We checked that it was open at 11:55 PM", small: ["Logo for a property developer: 8 out of 10", "Ask for $50 in two days; your offer is written"],
-      first: { title: "1. Logo for a property developer", ask: "Score 8 out of 10. Ask for $50, in two days.", left: "You keep $42.50 after the site's fee, about $12 an hour for 3.5 hours. Do not accept less than $50.", why: "Why: it is one hour old, the client has hired before, and is not talking to anyone yet. And you have work close to it: the café's logo and sign.", careful: "Watch out: a picture is attached that shows only after you sign in. Open it before you send. And draw the logo yourself, because Mostaql stops anyone who delivers machine-made logos.",
-        offer: ["The first idea for any property company is a building or a roof, so its logo looks like dozens of others. I start from the name itself: one simple mark that is known in both languages and stays clear in one colour, on a building's sign or in a small profile picture.", "First you see two ideas drawn in black and white; you choose one and I finish it. In two days, for $50, you receive the mark with the name in Arabic and English, as AI, SVG and transparent PNG files, with one revision round. A brand guide is not in this price.", "My closest work is a café's logo in Riyadh with its shop sign; its picture is attached.", "Where will the mark appear first: on the building's sign or on social media?"] },
-      moreTitle: "In the same mail", also: [["Banners and pictures for an online shop: 7 out of 10", "$50 and two days, with its offer written. The client did not say how many banners, so an offer that says it helps."], ["Product pictures for a shop on Salla: 6 out of 10", "A sample for $50, then a large quantity. Work it out before you promise: 5 minutes a design means 25 days of work."]],
-      leftTitle: "What we left out for her that day", left: [["Worksheets for first grade", "100 offers before hers, and one day to deliver."], ["29 ink drawings for a novel", "Hand drawing is not among her work."], ["A month of content with motion graphics", "Half of it is animation, and her work is still pictures."]],
-      tip: ["The day's tip", "Spend today's offer on the property company's logo before more people apply, and tomorrow's on the banners if they are still open."],
-      money: "See your money", moneyLines: [["Your profile first", "In the first two days we read your Mostaql profile the way a client sees it, and send you a stronger bio and three things to fix."], ["We count with you", "Offers sent, jobs won, and riyals earned."], ["A statement at the month's end", "What you paid, and what you earned. If nothing came in, we say so and advise you not to renew."], ["No automatic renewal", "You pay when you want, and stop whenever you like."], ["Brought a subscriber?", "If someone subscribes through you and pays, we add two free weeks for each new subscriber."]],
-      compare: "For comparison: one $50 job on Mostaql leaves you about 159 SAR after the fee, more than the price of a month. Winning it is not guaranteed.",
-      fields: ["Does it suit my work?", "Write any speciality and your skills in your own words. Before you pay, we count its requests on Mostaql and send you the number:"], counts: [["4 requests or more a week", "We start with you."], ["1 to 3", "We tell you it is low, and you decide."], ["None", "We take no subscription from you."]],
-      counted: "On the night of 2 January 2027 we counted more than 10 a week in design, video editing, websites and stores, adverts, content writing and engineering; 4 to 9 in accounting, AI, data entry and teaching; 1 to 3 in voice-over, translation, Excel and slides. The number changes, so we count again for you.", places: "Places now: the first 10 subscribers, in any speciality, served by us. If they are taken, we tell you before you pay." },
-    ur: { title: "صنّارہ: آپ کے شعبے کے مناسب کام، قیمت اور پیشکش کے ساتھ", name: "پورا مہینہ، اور ایک اضافی ہفتہ مفت", order: "صنّارہ منگوائیں", promise: ["پورا ہفتہ کوئی مناسب کام نہ آیا؟ ہم سبسکرپشن ایک ہفتہ بڑھا دیتے ہیں۔", "ہم خود کرتے اور نئی تاریخ لکھ دیتے ہیں، آپ کو کہنے کی ضرورت نہیں۔"], lead: "اپنا شعبہ لکھیں، جو بھی ہو۔ ادائیگی سے پہلے ہم بتاتے ہیں کہ عربی فری لانس سائٹ Mostaql پر ہفتے میں اس کے کتنے کام آتے ہیں۔", see: "پورے دن کی ای میل دیکھیں", price: "کیا ملے گا اور قیمت", back: "AI خدمات", foot: "صنّارہ داشیو کی سروس ہے، اور Mostaql یا یہاں مذکور کسی اور سائٹ کا حصہ نہیں۔",
-      honest: ["ہم کام ملنے کا وعدہ نہیں کرتے۔ ہم کام دکھاتے اور پیشکش لکھتے ہیں، انتخاب کلائنٹ کا ہے۔", "ہم آپ کی جگہ پیشکش نہیں بھیجتے، اکاؤنٹ میں داخل نہیں ہوتے، اور پاس ورڈ نہیں مانگتے۔", "ہم کاموں کی تعداد کا وعدہ نہیں کرتے۔ جس دن کوئی کام پیشکش کے لائق نہ ہو، ہم یہی بتاتے ہیں اور ای میل کو کمزور کاموں سے نہیں بھرتے۔", "ہم Freelancer، Upwork، Khamsat، Contra اور PeoplePerHour کے لنکس نہیں لاتے، کیونکہ ان کی شرائط آج اس کی اجازت نہیں دیتیں۔ آپ خود کھولیں اور جو پسند آئے ہمیں بھیجیں۔", "Mostaql اور Khamsat پر ہم آپ کی جگہ کام نہیں کرتے: دونوں مشین سے بنا کام دینے والے کو روک دیتی ہیں۔", "اگر کوئی سائٹ ہمیں اپنے کام پڑھنے سے روکے تو باقی دنوں کی رقم واپس کرتے ہیں۔", "ای میلز ہم AI ٹولز سے تیار کرتے ہیں۔ 10 میں سے درجہ ہمارا اندازہ ہے کہ کام آپ کی پیشکش کے کتنا لائق ہے، کامیابی کا امکان نہیں۔"],
-      day: "پورے دن کی ای میل", made: "سبسکرائبر اور اس کا کام فرضی ہے۔ کام حقیقی ہیں اور 1 جنوری 2027 کی شام Mostaql پر کھلے تھے؛ ہم نے لنکس اور مالکان کی ہر نشانی نکال دی۔ عربی سے ترجمہ۔", offerTitle: "پیشکش کا متن، خود کاپی کر کے بھیجیں", checked: "ہم نے رات 11:55 پر دیکھا کہ کھلا ہے", small: ["رئیل اسٹیٹ کمپنی کا لوگو: 10 میں سے 8", "دو دن میں 50 ڈالر مانگیں، پیشکش تیار ہے"],
-      first: { title: "1. رئیل اسٹیٹ کمپنی کا لوگو", ask: "درجہ 10 میں سے 8۔ 50 ڈالر مانگیں، مدت دو دن۔", left: "سائٹ کی فیس کے بعد 42.5 ڈالر بچتے ہیں، یعنی 3.5 گھنٹے کے لیے تقریباً 12 ڈالر فی گھنٹہ۔ 50 سے کم قبول نہ کریں۔", why: "کیوں: ایک گھنٹہ پرانا ہے، کلائنٹ پہلے بھی کام دے چکا ہے، اور ابھی کسی سے بات شروع نہیں کی۔ اور آپ کے پاس قریب کا کام ہے: کیفے کا لوگو اور بورڈ۔", careful: "خیال رکھیں: ایک تصویر منسلک ہے جو سائن اِن کے بعد ہی نظر آتی ہے، بھیجنے سے پہلے کھولیں۔ اور لوگو خود بنائیں، کیونکہ Mostaql مشین سے بنے لوگو دینے والے کو روک دیتی ہے۔",
-        offer: ["کسی بھی رئیل اسٹیٹ کمپنی کے لیے پہلا خیال عمارت یا چھت ہوتا ہے، اس لیے لوگو درجنوں جیسا لگتا ہے۔ میں نام سے شروع کرتی ہوں: ایک سادہ نشان جو دونوں زبانوں میں پہچانا جائے اور ایک رنگ میں بھی صاف رہے۔", "پہلے آپ دو سیاہ سفید خاکے دیکھتے ہیں، ایک چنتے ہیں اور میں مکمل کرتی ہوں۔ دو دن میں 50 ڈالر پر نشان اور نام عربی اور انگریزی میں، AI، SVG اور شفاف PNG فائلوں میں، ایک بار ترمیم کے ساتھ۔ برانڈ گائیڈ اس میں شامل نہیں۔", "میرا قریب ترین کام ریاض کے ایک کیفے کا لوگو اور بورڈ ہے، تصویر منسلک ہے۔", "نشان پہلے کہاں آئے گا: عمارت کے بورڈ پر یا سوشل اکاؤنٹس پر؟"] },
-      moreTitle: "اسی ای میل میں", also: [["آن لائن اسٹور کے بینر اور تصاویر: 10 میں سے 7", "50 ڈالر اور دو دن، پیشکش کے ساتھ۔ کلائنٹ نے بینرز کی تعداد نہیں بتائی، اس لیے تعداد بتانے والی پیشکش مدد دیتی ہے۔"], ["سلّہ اسٹور کے لیے پروڈکٹ تصاویر: 10 میں سے 6", "50 ڈالر میں نمونہ، پھر بڑی تعداد۔ وعدے سے پہلے حساب کریں: فی ڈیزائن 5 منٹ کا مطلب 25 دن کا کام۔"]],
-      leftTitle: "اس دن ہم نے کیا چھوڑا", left: [["پہلی جماعت کی ورک شیٹس", "پہلے سے 100 پیشکشیں، اور حوالگی کے لیے ایک دن۔"], ["ناول کے لیے 29 خاکے", "ہاتھ کی ڈرائنگ اس کے کام میں نہیں۔"], ["موشن گرافکس کے ساتھ مہینے کا مواد", "آدھا اینیمیشن ہے، اور اس کا کام ساکن ہے۔"]],
-      tip: ["آج کا مشورہ", "آج کی پیشکش رئیل اسٹیٹ کے لوگو پر لگائیں اس سے پہلے کہ امیدوار بڑھیں، اور کل کی بینرز پر اگر کام کھلا ہو۔"],
-      money: "اپنا پیسہ خود دیکھیں", moneyLines: [["پہلے آپ کا پروفائل", "پہلے دو دن میں ہم آپ کا Mostaql پروفائل کلائنٹ کی نظر سے پڑھتے ہیں، اور بہتر تعارف اور ٹھیک کرنے کی تین چیزیں بھیجتے ہیں۔"], ["ہم آپ کے ساتھ گنتے ہیں", "کتنی پیشکشیں بھیجیں، کتنے کام ملے، اور کتنے ریال آئے۔"], ["مہینے کے آخر میں حساب", "آپ نے کیا دیا اور کیا کمایا۔ کچھ نہ آیا تو ہم صاف بتاتے ہیں اور تجدید نہ کرنے کا مشورہ دیتے ہیں۔"], ["خود سے تجدید نہیں", "جب چاہیں ادا کریں، جب چاہیں رک جائیں۔"], ["سبسکرائبر لائے؟", "اگر کوئی آپ کے ذریعے سبسکرائب کر کے ادائیگی کرے تو ہم ہر نئے سبسکرائبر پر آپ کو دو مفت ہفتے دیتے ہیں۔"]],
-      compare: "موازنے کے لیے: Mostaql پر 50 ڈالر کے ایک کام میں فیس کے بعد تقریباً 159 ریال بچتے ہیں، جو مہینے کی قیمت سے زیادہ ہے۔ کام ملنے کی ضمانت نہیں۔",
-      fields: ["کیا یہ میرے شعبے کے لیے ہے؟", "اپنا شعبہ اور مہارتیں اپنے الفاظ میں لکھیں۔ ادائیگی سے پہلے ہم Mostaql پر اس کے کام گن کر آپ کو تعداد بھیجتے ہیں:"], counts: [["ہفتے میں 4 یا زیادہ کام", "ہم آپ کے ساتھ شروع کرتے ہیں۔"], ["1 سے 3", "ہم بتاتے ہیں کہ کم ہیں، فیصلہ آپ کا۔"], ["کوئی نہیں", "ہم آپ سے سبسکرپشن نہیں لیتے۔"]],
-      counted: "2 جنوری 2027 کی رات ہماری گنتی: ڈیزائن، ویڈیو ایڈیٹنگ، ویب سائٹس اور اسٹور، اشتہارات، مواد نویسی اور انجینئرنگ میں ہفتے میں 10 سے زیادہ۔ اکاؤنٹنگ، AI، ڈیٹا انٹری اور تدریس میں 4 سے 9۔ وائس اوور، ترجمہ، ایکسل اور پریزنٹیشن میں 1 سے 3۔ تعداد بدلتی ہے، اس لیے ہم آپ کے لیے دوبارہ گنتے ہیں۔", places: "ابھی جگہ: پہلے 10 سبسکرائبرز، کسی بھی شعبے میں، جن کی خدمت ہم خود کرتے ہیں۔ جگہ بھر جائے تو ہم ادائیگی سے پہلے بتا دیتے ہیں۔" },
+    ar: { title: "صنّارة: مساعدك في العمل الحر", who: "لمن يعمل حراً ويبحث عن شغل يناسب تخصصه.", state: ["نجهّزها الآن، ولا تدفع شيئاً.", "سجّل بريدك، ونكتب لك حين تجهز."], lead: "لا نعدك هنا بما لم نتأكد منه: لا عدد طلبات، ولا موعد. حين تجهز نكتب لك ما تستلمه بالضبط، وأنت تقرر.", price: "السعر حين تُفتح: 99 ريالاً للشهر شاملاً الضريبة، ومعه أسبوع إضافي مجاناً.", go: "سجّل بريدك", back: "خدمات الذكاء الاصطناعي",
+      how: "كيف يمشي التسجيل", steps: ["تكتب اسمك وبريدك وتخصصك.", "نكتب لك حين تجهز: ما تستلمه، والسعر، وطريقة الدفع.", "تقرر أنت: تشترك أو لا."],
+      know: "قبل أن تسجّل", honest: ["الخدمة لم تُفتح بعد، ولا نعدك بموعد.", "لا نعدك بعدد طلبات، ولا بالفوز. العميل يختار.", "لا ندخل حسابك في أي موقع، ولا نطلب كلمة سره.", "بريدك لهذا التنبيه فقط."], foot: "صنّارة خدمة من داشيو." },
+    en: { title: "Sinnara: your helper in freelance work", who: "For freelancers looking for work that fits their speciality.", state: ["We are preparing it. You pay nothing now.", "Leave your e-mail, and we write to you when it is ready."], lead: "We promise nothing here that we are not sure of: no number of requests and no date. When it is ready, we write to you exactly what you receive, and you decide.", price: "The price when it opens: 99 SAR a month with VAT, with one extra week free.", go: "Leave your e-mail", back: "AI services",
+      how: "How registration goes", steps: ["You write your name, e-mail and speciality.", "We write to you when it is ready: what you receive, the price and how to pay.", "You decide: subscribe or not."],
+      know: "Before you register", honest: ["The service is not open yet, and we promise no date.", "We promise no number of requests and no win. The client chooses.", "We do not enter your account on any site or ask for its password.", "Your e-mail is for this notice only."], foot: "Sinnara is a DASHIO service." },
+    ur: { title: "صنّارہ: فری لانس کام میں آپ کا مددگار", who: "ان فری لانسرز کے لیے جو اپنے شعبے کا کام ڈھونڈتے ہیں۔", state: ["ہم اسے تیار کر رہے ہیں۔ ابھی کچھ ادا نہ کریں۔", "اپنی ای میل چھوڑیں، تیار ہونے پر ہم آپ کو لکھیں گے۔"], lead: "جس بات کا یقین نہیں، اس کا وعدہ نہیں: نہ کاموں کی تعداد، نہ تاریخ۔ تیار ہونے پر ہم لکھیں گے کہ آپ کو کیا ملے گا، اور فیصلہ آپ کا ہوگا۔", price: "کھلنے پر قیمت: 99 ریال ماہانہ، ٹیکس سمیت، اور ایک اضافی ہفتہ مفت۔", go: "اپنی ای میل چھوڑیں", back: "AI خدمات",
+      how: "رجسٹریشن کیسے ہوتی ہے", steps: ["آپ اپنا نام، ای میل اور شعبہ لکھتے ہیں۔", "تیار ہونے پر ہم لکھتے ہیں: آپ کو کیا ملے گا، قیمت اور ادائیگی کا طریقہ۔", "فیصلہ آپ کا: سبسکرائب کریں یا نہیں۔"],
+      know: "رجسٹر کرنے سے پہلے", honest: ["سروس ابھی نہیں کھلی، اور ہم کسی تاریخ کا وعدہ نہیں کرتے۔", "ہم کاموں کی تعداد یا کام ملنے کا وعدہ نہیں کرتے۔ انتخاب کلائنٹ کا ہے۔", "ہم کسی سائٹ پر آپ کے اکاؤنٹ میں داخل نہیں ہوتے، اور پاس ورڈ نہیں مانگتے۔", "آپ کی ای میل صرف اس اطلاع کے لیے ہے۔"], foot: "صنّارہ داشیو کی سروس ہے۔" },
   }) as Words;
-  const list = (rows: readonly (readonly [string, string])[]) => <dl className="fl-uses">{rows.map(([what, line]) => <div key={what}><dt>{what}</dt><dd>{line}</dd></div>)}</dl>;
-  const request = <div className="fl-chat">
-    <div data-who="customer"><p><b>{t.first.title}</b></p><p>{t.first.ask}</p><p data-left="">{t.first.left}</p><p>{t.first.why}</p><p>{t.first.careful}</p></div>
-    <div data-who="agent"><small>{t.offerTitle}</small>{t.first.offer.map(line => <p key={line} className="fl-message">{line}</p>)}</div>
-    <div data-who="owner"><p>{t.checked}</p></div>
-  </div>;
+  useDropFirstPaint();
+  useAnchor(path ?? SERVICES_PATH);
+  useEffect(() => { const before = document.title; document.title = `${t.title} | DASHIO`; return () => { document.title = before; }; }, [t.title]);
+  usePageSeo(language, path);
+  if (!path) return <Redirect to={SERVICES_PATH} replace />;
   return (
-    <FlatPage of="SINNARA" words={t} start={<HowToStart of="SINNARA" />} talk={[
-      <span key="small" className="fl-chat"><span data-who="customer">{t.small[0]}</span><span data-who="agent"><b>{t.small[1]}</b></span></span>,
-      <React.Fragment key="large">{request}</React.Fragment>,
-    ]}>
-      <h2 className="sl-h2">{t.day}</h2>
-      <p className="sl-h2-line">{t.made}</p>
-      <div data-sample="day" style={{ maxWidth: 760, margin: "20px 0 44px" }}>{request}</div>
-      <h2 className="sl-h2">{t.moreTitle}</h2>
-      {list(t.also)}
-      <p className="fl-message"><b>{t.tip[0]}</b><br />{t.tip[1]}</p>
-      <h2 className="sl-h2 fl-honest-title" style={{ marginTop: 44 }}>{t.leftTitle}</h2>
-      {list(t.left)}
-      <div data-money="">
-        <h2 className="sl-h2 fl-honest-title">{t.money}</h2>
-        {list(t.moneyLines)}
-        <p className="fl-message" style={{ marginTop: -26, marginBottom: 44 }}>{t.compare}</p>
-      </div>
-      <div data-fields="">
-        <h2 className="sl-h2 fl-honest-title">{t.fields[0]}</h2>
-        <p className="sl-h2-line">{t.fields[1]}</p>
-        {list(t.counts)}
-        <p className="fl-message">{t.counted}</p>
-        <p className="fl-message" data-places=""><b>{t.places}</b></p>
-      </div>
-    </FlatPage>
+    <Frame id="ai">
+      <section className="sv-hero" data-section="service-hero"><div className="sl-wrap dx-hero fl-hero">
+        <div>
+          <nav className="sv-crumbs"><Link href="/products" data-cta="back-to-store">{page.store}</Link><Link href={SERVICES_PATH} data-cta="all-services">{page.all}</Link><Link href={serviceGroupPath("ai")} data-cta="group">{t.back}</Link></nav>
+          <StoreTitle className="sl-h1">{t.title}</StoreTitle>
+          <p className="sl-lead">{t.who}</p>
+          <p className="fl-promise" data-waiting=""><b>{t.state[0]}</b><small>{t.state[1]}</small></p>
+          <div className="sl-ctas"><a href="#order" className="sl-btn sl-btn-main" data-cta="register">{t.go}</a></div>
+          <p className="sl-lead">{t.lead}</p>
+          <p className="sv-top-note" data-price-later="">{t.price}</p>
+        </div>
+      </div></section>
+      <section className="sl-sec sf-sample" data-section="registration"><div className="sl-wrap">
+        <h2 className="sl-h2">{t.how}</h2>
+        <ol className="sv-next" data-way="" style={{ margin: "14px 0 44px" }}>{t.steps.map(step => <li key={step}>{step}</li>)}</ol>
+        <h2 className="sl-h2">{t.know}</h2>
+        <ul className="fl-honest" data-honest="">{t.honest.map(line => <li key={line}>{line}</li>)}</ul>
+      </div></section>
+      <div className="sl-wrap"><section id="order" className="sv-order" data-section="order"><ServiceOrderForm service="SINNARA" only="SINNARA" onService={() => undefined} speed="normal" onSpeed={() => undefined} /></section></div>
+      <section className="sl-sec" data-section="other-services"><div className="sl-wrap"><h2 className="sl-h2" style={{ marginBottom: 22 }}>{serviceWords(language).all}</h2><ServiceGroups except="ai" /></div></section>
+      <footer className="sl-foot"><div className="sl-wrap">{t.foot} <PoliciesLink /></div></footer>
+    </Frame>
   );
 }

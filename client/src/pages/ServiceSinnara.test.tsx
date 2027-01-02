@@ -4,7 +4,7 @@ import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 // صنّارة beside the marketing agent
-vi.mock("@shared/flatOpen", () => ({ FLAT_OPEN: ["MARKETING_STAFF", "SINNARA"], FLAT_HELD: [] }));
+vi.mock("@shared/flatOpen", () => ({ FLAT_OPEN: ["MARKETING_STAFF", "SINNARA"], FLAT_HELD: [], FLAT_WAITING: ["SINNARA"] }));
 const state = vi.hoisted(() => ({ at: "/services" }));
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: "ar", isArabic: true }) }));
 vi.mock("@/components/LanguageToggle", () => ({ LanguageToggle: () => null }));
@@ -15,32 +15,26 @@ import Services from "./Services";
 afterEach(cleanup);
 
 describe("the two agents", () => {
-  it("صنّارة: three steps under the title, 99 with a free week, one day's mail, and what it does not do", () => {
+  it("صنّارة takes registrations only (2027-01-02): preparing the sources, nothing to pay, no order and no sample; no source, daily mail or count is promised", () => {
     state.at = "/services/sinnara";
-    const page = render(<ServiceSinnara />).container;
-    expect(page.querySelector("h1")?.textContent).toBe("صنّارة: الطلبات المناسبة لتخصصك، مع السعر والعرض");
-    expect(Array.from(page.querySelectorAll("[data-way] li p b")).map(step => step.textContent)).toEqual(["اكتب تخصصك وأعمالك", "تصلك الطلبات المناسبة على بريدك كل يوم", "افتح الرابط، انسخ العرض الجاهز، وقدّم"]);
-    expect(page.querySelector(".sv-top [data-flat] b")?.textContent?.replace(/\D/g, "")).toBe("99"); expect(page.querySelector(".sv-top")?.textContent).toContain("أسبوع إضافي مجاناً");
-    expect(page.querySelector('[data-sample="day"]')?.textContent).toContain("نص العرض"); expect(page.querySelector("#sample")?.textContent).toContain("المشتركة وأعمالها مختلقة");
-    expect(page.querySelector("[data-fields]")?.textContent).toContain("اكتب أي تخصص ومهاراتك بكلماتك");
-    for (const part of ["4 طلبات أو أكثر في الأسبوع", "لا نأخذ منك اشتراكاً", "أول 10 مشتركين، بأي تخصص"]) expect(page.querySelector("[data-fields]")?.textContent).toContain(part);
-    expect(page.querySelector('[data-cta="order-service"]')?.textContent).toBe("اطلب صنّارة"); expect(page.querySelector("#order")?.textContent).toContain("قبل أن تدفع"); expect(page.querySelector("#order")?.textContent).toContain("من دلّك علينا؟");
-    for (const part of ["كشف في آخر الشهر", "وننصحك ألا تجدد", "والفوز به ليس مضموناً", "لا تجديد تلقائي", "نضيف لك أسبوعين مجاناً"]) expect(page.querySelector("[data-money]")?.textContent).toContain(part);
-    expect(page.textContent).not.toMatch(/تلميحات|في الرسائل والتعليقات/); expect(page.textContent).not.toMatch(/كل المواقع|مواقع العالم|أفضل من|أذكى/);
-    for (const part of ["لا نعدك بالفوز", "لا نعدك بعدد طلبات", "ولا يتجدد وحده", "ولا ندخل حسابك", "ثمن الأيام الباقية", "وليست نسبة فوز"]) expect(page.querySelector("[data-honest]")?.textContent).toContain(part);
-    expect(Array.from(page.querySelectorAll('[data-promise]')).map(line => line.textContent)).toEqual(Array(2).fill("مر أسبوع بلا طلب يناسبك؟ نمدد اشتراكك أسبوعاً.نفعلها من أنفسنا ونكتب لك التاريخ الجديد، ولا تحتاج أن تطلب."));
-    const ask = page.querySelector<HTMLElement>("#try-sample")!;
-    expect(page.querySelector('[data-cta="ask-sample"]')?.getAttribute("href")).toBe("#try-sample");
-    for (const part of ["عينة واحدة لكل شخص، لأول 20. تصلك على بريدك.", "وعنوان واحد منها بلا رابط", "بلا بطاقة ولا اشتراك", "تخصصك ومهاراتك بكلماتك"]) expect(ask.textContent).toContain(part);
-    expect(ask.querySelector('input[type="file"], input[type="checkbox"]')).toBeNull();
-    expect(page.innerHTML).not.toMatch(/mostaql\.com/);
+    const page = render(<ServiceSinnara />).container, form = page.querySelector<HTMLElement>("#order")!;
+    expect(page.querySelector("h1")?.textContent).toBe("صنّارة: مساعدك في العمل الحر");
+    expect(page.querySelector("[data-waiting]")?.textContent).toBe("نجهّزها الآن، ولا تدفع شيئاً.سجّل بريدك، ونكتب لك حين تجهز.");
+    expect(page.querySelector('[data-cta="register"]')?.getAttribute("href")).toBe("#order");
+    expect(page.querySelector("#sample, [data-cta='see-sample']")).toBeNull(); expect(page.querySelector("main, body")?.textContent ?? page.textContent).not.toMatch(/نص العرض|السعر الذي تطلبه|نكتب لك عرو/);
+    for (const part of ["لم تُفتح بعد", "لا نعدك بعدد طلبات، ولا بالفوز", "لا ندخل حسابك", "بريدك لهذا التنبيه فقط"]) expect(page.querySelector("[data-honest]")?.textContent).toContain(part);
+    for (const part of ["أخبرني حين تُفتح", "نجهّزها الآن، ولا تدفع شيئاً", "ما تخصصك؟"]) expect(form.textContent).toContain(part);
+    expect(form.querySelectorAll('input[type="email"]')).toHaveLength(1); expect(form.querySelector('[role="combobox"], select, input[type="radio"]')).toBeNull();
+    expect(page.querySelector('[data-flat], [data-price-top], [data-cta="order-service"], [data-cta="ask-sample"], #try-sample')).toBeNull();
+    expect(page.textContent).not.toMatch(/مستقل|خمسات|mostaql|upwork|freelancer\.com|كل يوم|عدد طلباته|قبل أن تدفع/i);
   });
 
-  it("/services opens on both, each with one sentence, its price and the way in, and neither again in the list under them", () => {
+  it("/services opens on both, each with one sentence and the way in, مغناطيس with its price and صنّارة with no price while it only takes registrations, and neither again in the list under them", () => {
     state.at = "/services";
     const page = render(<Services />).container, cards = Array.from(page.querySelectorAll("[data-agent]"));
     expect(page.querySelector('[data-section="agents"] h2')?.textContent).toBe("وكلاء يعملون عنك");
-    expect(cards.map(card => [card.querySelector("strong")?.textContent, card.getAttribute("href"), card.querySelector("[data-flat-from]")?.getAttribute("data-flat-from")])).toEqual([["مغناطيس", "/services/marketing-employee", "29900"], ["صنّارة", "/services/sinnara", "9900"]]);
+    expect(cards.map(card => [card.querySelector("strong")?.textContent, card.getAttribute("href"), card.querySelector("[data-flat-from]")?.getAttribute("data-flat-from")])).toEqual([["مغناطيس", "/services/marketing-employee", "29900"], ["صنّارة", "/services/sinnara", undefined]]);
+    expect(cards[1].textContent).toContain("قيد التطوير"); expect(cards[1].textContent).toContain("بلا دفع"); expect(cards[1].querySelector("b")?.textContent).toBe("سجّل بريدك"); expect(cards[1].textContent).not.toMatch(/كل يوم|مستقل|نص عرضك|450/);
     expect(page.querySelector('[data-lead="marketing-employee"]')).toBeNull();
   });
 });

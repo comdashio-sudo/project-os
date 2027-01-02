@@ -9,8 +9,10 @@ import { createRequire } from "node:module";
 import path from "node:path";
 // the services at one price that can be ordered (shared/flatOpen.ts); a closed one has no page to look at
 const FLAT_OPEN = readFileSync("shared/flatOpen.ts", "utf8").match(/FLAT_OPEN[^=]*= \[([^\]]*)\]/)[1];
+/** Open to registration only: its page stands with no price and no order. */
+const FLAT_WAITING = readFileSync("shared/flatOpen.ts", "utf8").match(/FLAT_WAITING[^=]*= \[([^\]]*)\]/)[1];
 const LEADS = 21 + ["AI_REPLIES", "AI_VISIBILITY", "PRESENTATIONS", "SINNARA"].filter(of => FLAT_OPEN.includes(of)).length;
-const FLAT_SHOWN = [["AI_ADS", "video-ad", "79"], ["COMPANY_PROFILES", "company-profile", "344"], ["CV_WRITING", "cv", "49"], ["PRODUCT_PICTURES", "product-pictures", "39"], ["AI_SUPPORT", "shop-assistant", "1,539"], ["AI_APPS", "booking-app", "2,563"], ["SMALL_TABLE", "invoices-to-table", "49"], ["SALES_ANSWER", "sales-analysis", "199"], ["SMALL_CLAIM", "contractor-bill", "149"], ["SHOP_SITE", "shop-website", "399"], ["MONTH_PLAN", "month-plan", "49"], ["MOTION_VIDEO", "motion-video", "99"], ["MADE_FOR_YOU", "made-for-you", "49"], ["MARKETING_STAFF", "marketing-employee", "899"], ["SINNARA", "sinnara", "99"], ["INVITATIONS", "invitations", "39"], ["MENU_DESIGN", "menu", "99"], ["AI_REPLIES", "ai-agent", "199"], ["AI_VISIBILITY", "ai-reading", "199"], ["PRESENTATIONS", "presentations", "344"], ["MONTHLY_CONTENT", "month-content", "1,179"]].filter(([of]) => FLAT_OPEN.includes(of)).map(([, name, total]) => [name, total]);
+const FLAT_SHOWN = [["AI_ADS", "video-ad", "79"], ["COMPANY_PROFILES", "company-profile", "344"], ["CV_WRITING", "cv", "49"], ["PRODUCT_PICTURES", "product-pictures", "39"], ["AI_SUPPORT", "shop-assistant", "1,539"], ["AI_APPS", "booking-app", "2,563"], ["SMALL_TABLE", "invoices-to-table", "49"], ["SALES_ANSWER", "sales-analysis", "199"], ["SMALL_CLAIM", "contractor-bill", "149"], ["SHOP_SITE", "shop-website", "399"], ["MONTH_PLAN", "month-plan", "49"], ["MOTION_VIDEO", "motion-video", "99"], ["MADE_FOR_YOU", "made-for-you", "49"], ["MARKETING_STAFF", "marketing-employee", "899"], ["SINNARA", "sinnara", "99"], ["INVITATIONS", "invitations", "39"], ["MENU_DESIGN", "menu", "99"], ["AI_REPLIES", "ai-agent", "199"], ["AI_VISIBILITY", "ai-reading", "199"], ["PRESENTATIONS", "presentations", "344"], ["MONTHLY_CONTENT", "month-content", "1,179"]].filter(([of]) => FLAT_OPEN.includes(of) && !FLAT_WAITING.includes(of)).map(([, name, total]) => [name, total]);
 
 const require = createRequire(path.join(process.env.PLAYWRIGHT_MODULE_DIR ?? "/opt/node-tools/node_modules/", "noop.js"));
 const { chromium } = require("playwright");
@@ -153,6 +155,13 @@ await Promise.all(["ar", "en", "ur"].map(async lang => { for (const width of [36
     if (!new RegExp(`(^|\\D)${total}(\\D|$)`).test(said) || (/\d\.\d/.test(said) && !total.includes(","))) fail(at(name), `the form says «${said}», not ${total}`);
     if (await page.locator("[data-order=form] input[type=radio]").count()) fail(at(name), "the form asks for a speed");
     await look(`${name}-form`); await page.locator("#order").screenshot({ path: file(`${84 + index}-${name}-form`) });
+  }
+  // صنّارة while it only takes registrations: the way in on the first screen, one e-mail field, and no price box
+  if (FLAT_WAITING.includes("SINNARA")) {
+    await open("/services/sinnara"); await look("sinnara");
+    const way = await page.locator("[data-cta=register]").boundingBox(); if (!way || way.y + way.height > page.viewportSize().height) fail(at("sinnara"), "the way to register is not on the first screen");
+    await page.screenshot({ path: file("110-sinnara") }); await still(); await page.screenshot({ path: file("110-sinnara-full"), fullPage: true });
+    if (await page.locator("[data-flat], [data-price-top]").count() || (await page.locator("#order input[type=email]").count()) !== 1) fail(at("sinnara"), "a price box, or no e-mail field");
   }
   // the two services on quote: what decides their price and the order button on the first screen
   for (const [index, name] of ["website-test", "app-repair"].entries()) { await open(`/services/${name}`); await look(name); await priceFirst(name); await page.screenshot({ path: file(`${70 + index}-${name}`) }); }

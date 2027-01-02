@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 // as the store will be once the owner opens the three (shared/flatOpen.ts)
-vi.mock("../shared/flatOpen", () => ({ FLAT_OPEN: ["AI_ADS", "COMPANY_PROFILES", "CV_WRITING"], FLAT_HELD: ["AD_TEMPLATE"] }));
+vi.mock("../shared/flatOpen", () => ({ FLAT_OPEN: ["AI_ADS", "COMPANY_PROFILES", "CV_WRITING"], FLAT_HELD: ["AD_TEMPLATE"], FLAT_WAITING: [] }));
 import { buildLeadEmail } from "./storeLeads";
 
 describe("the owner's mail for a service at one price", () => {
