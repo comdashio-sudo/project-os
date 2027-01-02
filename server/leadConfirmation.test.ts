@@ -128,6 +128,10 @@ describe("the automatic confirmation of a store request", () => {
     const ours = buildLeadEmail({ name: "أحمد", email: "a@example.com", product: "MARKETING_BASIC", message: "", language: "ar", plan, referrer: "سارة" }, "us@example.com", new Date("2027-01-02T09:00:00Z")).text;
     for (const part of ["اختار في الحاسبة: تيك توك: منشور واحد كل يوم", "898 ريال", "10 صور على الأقل", "دلّه علينا: سارة"]) expect(ours).toContain(part);
     expect(ours).not.toContain("عرض التطبيقين");
+    // how to fix it in the store's admin, app by app: an app opens only for who paid for it (owner, 2027-01-02, 12:03)
+    expect(ours).toContain("لتثبيته في الإدارة: MARKETING_ONE_D1 (تيك توك)، ثم MARKETING_BASIC (إنستغرام)."); expect(ours).not.toContain("التطبيق:");
+    const pack = (app?: "instagram") => buildLeadEmail({ name: "أحمد", email: "a@example.com", product: "MARKETING_GROWTH", message: "", language: "ar", app }, "us@example.com", new Date("2027-01-02T09:00:00Z")).text;
+    expect(pack("instagram")).toContain("التطبيق: إنستغرام. لا يُفتح له غيره."); expect(pack()).toContain("لم يختر. اسأله عنه");
     // both platforms at one number of posts: the offer's price in both mails (owner, 2027-01-02)
     for (const [level, sum, singles] of [["W3", "499", "598"], ["D1", "999", "1198"]] as const) {
       const both = { tiktok: level, instagram: level };

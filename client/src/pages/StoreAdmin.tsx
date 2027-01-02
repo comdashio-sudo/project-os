@@ -4,6 +4,7 @@ import { Badge, Button, Card, Checkbox, DirectionProvider, Field, PageIntro, Sel
 import { formatDateTime } from "@/components/ds/format";
 import { storeMoney, unitLabel } from "@/components/store/money";
 import { StoreAdminSales } from "@/components/store/StoreAdminSales";
+import { StoreAdminPosts } from "@/components/store/StoreAdminPosts";
 import { StoreAdminServiceOrders } from "@/components/store/StoreAdminServiceOrders";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { pickLanguage } from "@/lib/language";
@@ -74,6 +75,7 @@ export default function StoreAdmin() {
           <Link href="/store-admin/codes" className="inline-flex min-h-11 w-fit items-center rounded-md border border-input bg-card px-4 text-sm font-semibold" data-cta="access-codes">{t.codes}</Link>
           {data ? <StoreAdminSales prices={data.prices} /> : null}
           {data ? <StoreAdminServiceOrders prices={data.prices} /> : null}
+          {data ? <StoreAdminPosts /> : null}
 
           <section className="flex flex-col gap-3" aria-label={t.prices} data-section="admin-prices">
             <div><h2 className="text-xl font-semibold">{t.prices}</h2><p className="text-sm text-muted-foreground">{t.pricesLine}</p></div>

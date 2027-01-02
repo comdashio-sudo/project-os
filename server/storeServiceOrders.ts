@@ -37,6 +37,7 @@ const assertEnabled = (env: NodeJS.ProcessEnv) => { if (!serviceOrdersEnabled(en
 export type ServiceSpeed = "normal" | "urgent";
 // The urgent price (owner, 2026-12-24 «اعتمدها»): the store's own table and rule, shared/storeServices.ts, so an order is priced exactly as its page.
 export { urgentHalalas } from "@shared/storeServices";
+import { appsFit, appsOf, type PublishApp } from "@shared/publishApps";
 import { oneLaunchEach } from "@shared/launchOffers";
 import { FLAT_PRICES, flatBefore, urgentHalalas } from "@shared/storeServices";
 
@@ -51,7 +52,7 @@ async function assertAdmin(runner: Runner, userId: number) {
 /** Riyadh's calendar day of a moment (UTC+3 all year), as YYYY-MM-DD. */
 const riyadhDay = (moment: Date) => new Date(moment.getTime() + 3 * 3600_000).toISOString().slice(0, 10);
 
-export type ServiceOrderInput = { buyerEmail: string; sku: string; speed: ServiceSpeed; scope: string; deliverBy: string; quoteHalalas?: number | null };
+export type ServiceOrderInput = { buyerEmail: string; sku: string; speed: ServiceSpeed; scope: string; deliverBy: string; quoteHalalas?: number | null; /** the apps مغناطيس opens for this order (shared/publishApps.ts) */ apps?: PublishApp[] };
 
 /** The part before the VAT of a launch total that holds it (drizzle/0094), to the halala: 29 → 25.22 + 3.78. */
 const launchBefore = (totalHalalas: number) => Math.round((totalHalalas * 100) / 115);
@@ -73,6 +74,10 @@ export async function createServiceOrder(adminId: number, input: ServiceOrderInp
   // a one-price service (shared/storeServices.ts FLAT_PRICES: the approved figure is the total the buyer pays) has one speed and no urgent price
   const flat = FLAT_PRICES.find(service => service.id === price.sku) ?? null;
   if (flat && input.speed === "urgent") throw refuse("BAD_REQUEST", "PROJECT_OS_SERVICE_NO_URGENT");
+  // an order of مغناطيس says which apps it pays for, as many as its package has: those open for the buyer, and no other
+  const apps = input.apps ?? [];
+  if (!appsFit(price.sku, apps)) throw refuse("BAD_REQUEST", appsOf(price.sku) ? "PROJECT_OS_SERVICE_APPS_REQUIRED" : "PROJECT_OS_SERVICE_NOT_FOUND");
+  const stored = apps.length ? sql`string_to_array(${[...apps].sort().join(",")}, ',')` : sql`NULL`;
   let net: number;
   if (price.amount_halalas !== null) {
     // a priced service is paid at the store's price for its speed; the owner changes a price in the store's admin, not order by order
@@ -107,9 +112,9 @@ export async function createServiceOrder(adminId: number, input: ServiceOrderInp
     }
     // a service sold only at its launch price (drizzle/0095 launch_only): once its seats are paid for it is closed, and it is never urgent
     if (price.launch_only && !launch) throw refuse("BAD_REQUEST", input.speed === "urgent" ? "PROJECT_OS_SERVICE_NO_URGENT" : "PROJECT_OS_SERVICE_LAUNCH_ENDED");
-    await tx.execute(sql`INSERT INTO store_service_orders (id, user_id, sku, speed, scope, deliver_by, net_halalas, vat_halalas, total_halalas, created_by_user_id, launch)
-      VALUES (${id}, ${buyer.id}, ${price.sku}, ${input.speed}, ${scope}, ${input.deliverBy}::date, ${net}, ${vat}, ${net + vat}, ${adminId}, ${launch})`);
-    await log(tx, adminId, id, "create", { sku: price.sku, speed: input.speed, deliverBy: input.deliverBy, netHalalas: net, quoted: price.amount_halalas === null, launch });
+    await tx.execute(sql`INSERT INTO store_service_orders (id, user_id, sku, speed, scope, deliver_by, net_halalas, vat_halalas, total_halalas, created_by_user_id, launch, apps)
+      VALUES (${id}, ${buyer.id}, ${price.sku}, ${input.speed}, ${scope}, ${input.deliverBy}::date, ${net}, ${vat}, ${net + vat}, ${adminId}, ${launch}, ${stored})`);
+    await log(tx, adminId, id, "create", { sku: price.sku, speed: input.speed, deliverBy: input.deliverBy, netHalalas: net, quoted: price.amount_halalas === null, launch, ...(apps.length ? { apps } : {}) });
   });
   return { orderId: id, netHalalas: net, vatHalalas: vat, totalHalalas: net + vat, launch, payPath: `/pay/order/${id}` };
 }
@@ -129,9 +134,9 @@ export async function cancelServiceOrder(adminId: number, orderId: string, env: 
 }
 
 type OrderRow = { id: string; user_id: number; sku: string; speed: ServiceSpeed; scope: string; deliver_by: string | Date; net_halalas: number; vat_halalas: number;
-  total_halalas: number; status: string; paid_at: Date | null; created_at: Date; name_ar: string; name_en: string; email?: string | null };
+  total_halalas: number; status: string; paid_at: Date | null; created_at: Date; name_ar: string; name_en: string; apps: PublishApp[] | null; email?: string | null };
 const dayOf = (value: string | Date) => (typeof value === "string" ? value.slice(0, 10) : value.toISOString().slice(0, 10));
-const shape = (row: OrderRow) => ({ id: row.id, sku: row.sku, name: { ar: row.name_ar, en: row.name_en }, speed: row.speed, scope: row.scope, deliverBy: dayOf(row.deliver_by),
+const shape = (row: OrderRow) => ({ id: row.id, sku: row.sku, name: { ar: row.name_ar, en: row.name_en }, speed: row.speed, scope: row.scope, apps: row.apps ?? [], deliverBy: dayOf(row.deliver_by),
   netHalalas: row.net_halalas, vatHalalas: row.vat_halalas, totalHalalas: row.total_halalas, status: row.status,
   paidAt: row.paid_at ? new Date(row.paid_at).toISOString() : null, createdAt: new Date(row.created_at).toISOString() });
 

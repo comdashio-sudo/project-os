@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { bothPlan, levelsNow, perPost, planHalalas, planOf, planOffer, planPosts, planSingles, planWords, PLAN_LEVELS, PLAN_OFFERS, PLAN_ON, PLAN_SKU } from "./postsPlan";
+import { bothPlan, levelsNow, perPost, planHalalas, planOf, planOffer, planOrders, planPosts, planSingles, planWords, PLAN_LEVELS, PLAN_OFFERS, PLAN_ON, PLAN_SKU } from "./postsPlan";
+import { appsFit } from "./publishApps";
 import { FLAT_PRICES, flatById, flatsOf } from "./storeServices";
 
 describe("the posts calculator of مغناطيس", () => {
@@ -24,6 +25,15 @@ describe("the posts calculator of مغناطيس", () => {
     expect(planHalalas({ tiktok: "D1", instagram: "W3" })).toBe(89800); expect(planPosts({ tiktok: "D1", instagram: "W3" })).toBe(42);
     for (const level of PLAN_LEVELS) expect(planHalalas({ instagram: level.id })).toBe(planHalalas({ tiktok: level.id }));
     expect(planWords({ tiktok: "D1", instagram: "W3" }).ar).toBe("تيك توك: منشور واحد كل يوم، وإنستغرام: 3 منشورات في الأسبوع");
+  });
+
+  it("becomes orders the owner can fix: one for the offer, else one for each app, each naming its apps and adding up to the same total", () => {
+    expect(planOrders({ tiktok: "W3", instagram: "W3" })).toEqual([{ sku: "MARKETING_BOTH_W3", apps: ["tiktok", "instagram"] }]);
+    expect(planOrders({ tiktok: "D1", instagram: "W3" })).toEqual([{ sku: "MARKETING_ONE_D1", apps: ["tiktok"] }, { sku: "MARKETING_BASIC", apps: ["instagram"] }]);
+    for (const tiktok of [undefined, ...PLAN_ON]) for (const instagram of [undefined, ...PLAN_ON]) {
+      const plan = { ...(tiktok ? { tiktok } : {}), ...(instagram ? { instagram } : {}) }, orders = planOrders(plan);
+      expect(orders.reduce((sum, { sku }) => sum + FLAT_PRICES.find(flat => flat.id === sku)!.totalHalalas, 0)).toBe(planHalalas(plan)); expect(orders.every(({ sku, apps }) => appsFit(sku, apps))).toBe(true);
+    }
   });
 
   it("only for the package it starts from, and with one platform at least", () => {

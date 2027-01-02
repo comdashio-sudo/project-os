@@ -104,6 +104,8 @@ const NO_AUDIT_BY_DESIGN: Record<string, string> = {
   unlink: "2027-01-02: the customer takes their own account back; the store_publish_links row stays, marked unlinked with its time, no company and no money",
   preparePost: "2027-01-02: a post put in front of one customer, by them or by the store's owner; its row names who made it, and nothing is published by it",
   approvePost: "2027-01-02: the customer's approval of their own post; the post's row is the record (when, and the fingerprint of exactly what was approved, held by a CHECK), no company and no money",
+  videoUpload: "2027-01-02: a place in our storage for one finished video, for the store's owner only; nothing is recorded until prepareVideo",
+  prepareVideo: "2027-01-02: a video put in front of one customer by the store's owner; its row names who made it, and nothing is published by it",
   changePost: "2027-01-02: the customer changes or stops their own post; each version's lines in store_publish_targets stay as the record, no company and no money",
   revealAccessCode: "2026-12-24: shows the store owner a code he made; writes nothing",
   sendStoreCampaign: "D126-STORE: an invitation the platform owner sends; store_campaigns and one store_campaign_recipients row per address record it, and store_admin_log keeps who sent it, when and to how many",

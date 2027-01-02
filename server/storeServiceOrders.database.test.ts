@@ -188,17 +188,22 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("a service or
       expect([sku, fixed.totalHalalas, fixed.launch]).toEqual([sku, total, false]);
     }
     // the AI marketing worker (owner, 2027-01-01 «موافق», 0099): 299, 449 and 899 with the VAT, exactly; 449 is 448.99 by the rows' own rounding
-    for (const [sku, total] of [["MARKETING_BASIC", 29900], ["MARKETING_GROWTH", 44900], ["MARKETING_FULL", 89900]] as const) {
-      const fixed = await create("admin", { sku });
+    for (const [sku, total] of [["MARKETING_BASIC", 29900], ["MARKETING_GROWTH", 44900], ["MARKETING_FULL", 89900], ["MARKETING_ONE_D1", 59900]] as const) {
+      const fixed = await create("admin", { sku, apps: ["tiktok"] });
       expect([sku, fixed.totalHalalas, fixed.launch]).toEqual([sku, total, false]);
     }
     // صنّارة's month (owner, 2027-01-02 «موافق», 0100): 99 with the VAT, exactly, no launch price
     const sinnara = await create("admin", { sku: "SINNARA_MONTH" });
     expect([sinnara.totalHalalas, sinnara.launch]).toEqual([9900, false]);
+    // an order names its apps, as many as its package has and each once, and keeps them (owner, 2027-01-02, 12:03: an app opens for who paid for it)
+    for (const apps of [undefined, [], ["instagram", "tiktok"], ["facebook"], ["youtube"]] as const) await expect(create("admin", { sku: "MARKETING_BASIC", apps: apps && [...apps] })).rejects.toThrow("PROJECT_OS_SERVICE_APPS_REQUIRED");
+    for (const apps of [["instagram"], ["instagram", "instagram"]] as const) await expect(create("admin", { sku: "MARKETING_BOTH_W3", apps: [...apps] })).rejects.toThrow("PROJECT_OS_SERVICE_APPS_REQUIRED");
+    await expect(create("admin", { sku: "SINNARA_MONTH", apps: ["instagram"] })).rejects.toThrow();
     // مغناطيس for the two apps together (owner, 2027-01-02 «موافق», 0102): 499 and 999 with the VAT, exactly
     for (const [sku, total] of [["MARKETING_BOTH_W3", 49900], ["MARKETING_BOTH_D1", 99900]] as const) {
-      const both = await create("admin", { sku });
+      const both = await create("admin", { sku, apps: ["tiktok", "instagram"] });
       expect([sku, both.totalHalalas, both.launch]).toEqual([sku, total, false]);
+      expect((await (await getDb())!.execute(sql`SELECT apps FROM store_service_orders WHERE id = ${both.orderId}`)).rows[0]).toEqual({ apps: ["instagram", "tiktok"] });
     }
     await (await getDb())!.execute(sql`DELETE FROM store_service_orders WHERE sku LIKE 'MARKETING_BOTH_%'`);
     await (await getDb())!.execute(sql`DELETE FROM store_service_orders WHERE sku = 'SINNARA_MONTH'`);
