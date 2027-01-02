@@ -19,6 +19,7 @@ import { PAGE_PRODUCTS, REMOVED_PATHS, STORE_REMOVED, toolSlug } from "../shared
 import { pathToFileURL } from "node:url";
 import superjson from "superjson";
 import { payPageSecurityHeaders, responseSecurityHeaders } from "../server/_core/securityHeaders.ts";
+import { TABAQI_APP_PATH, TABAQI_PERMISSIONS_POLICY, tabaqiPage } from "../server/tabaqiPage.ts";
 import { NO_CACHE, staticCacheRules } from "../server/_core/cacheRules.ts";
 import { stagingMigrationPlan } from "./lib/stagingMigrate.mjs";
 
@@ -147,6 +148,8 @@ await build({
 
 // D-47 (b): the PDF font is read from disk next to the function (server/reportExport/dailyReportPdf.ts)
 cpSync(join(root, "server", "assets", "fonts"), join(output, "functions", "api.func", "fonts"), { recursive: true });
+// طبقي's page goes with the function and never to the CDN: only its buyer gets it (server/tabaqiApp.ts)
+cpSync(join(root, "server", "assets", "tabaqi"), join(output, "functions", "api.func", "tabaqi"), { recursive: true });
 
 writeFileSync(join(output, "functions", "api.func", ".vc-config.json"), JSON.stringify({
   runtime: "nodejs22.x",
@@ -172,6 +175,9 @@ writeFileSync(join(output, "config.json"), JSON.stringify({
     // How long a browser keeps each kind of static file: one table with Express (server/_core/cacheRules.ts) — hashed /assets a year (scripts, styles,
     // the fonts the styles import, images), /fonts a week, brand marks a day, the page and the service worker always asked again.
     ...staticCacheRules.map(rule => ({ src: rule.pattern, headers: { "Cache-Control": rule.cacheControl }, continue: true })),
+    // طبقي, the bought page: its own policy (its inline scripts by their hashes, the microphone), then the function, which checks the purchase
+    { src: `^${TABAQI_APP_PATH}/?$`, headers: { ...responseSecurityHeaders(true), "Content-Security-Policy": tabaqiPage().policy, "Permissions-Policy": TABAQI_PERMISSIONS_POLICY, "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow" }, continue: true },
+    { src: `^${TABAQI_APP_PATH}/?$`, dest: "/api" },
     { src: "/api/(.*)", dest: "/api" },
     { src: "/healthz", dest: "/api" },
     // a done-for-you service has one address: its place on the services pages (owner, 2026-12-24)
@@ -182,7 +188,8 @@ writeFileSync(join(output, "config.json"), JSON.stringify({
     { src: `^${FREE_CV.short}/?$`, status: 307, headers: { Location: FREE_CV.path } },
     // short addresses for the pages our posts name (critic's note 22)
     ...SHORT_PAGES.map(page => ({ src: `^${page.from}/?$`, status: 307, headers: { Location: page.to, "Cache-Control": NO_CACHE } })),
-    ...Object.values(PAGE_PRODUCTS).map(page => ({ src: `^${page.path}/?$`, dest: `/${page.file}`, headers: { "Cache-Control": NO_CACHE } })),
+    // a bought page that is a public file (CV_NOW); طبقي's app is no file here: the function hands it to its buyer (above)
+    ...Object.values(PAGE_PRODUCTS).filter(page => page.path !== TABAQI_APP_PATH).map(page => ({ src: `^${page.path}/?$`, dest: `/${page.file}`, headers: { "Cache-Control": NO_CACHE } })),
     { src: `^${FREE_CV.path}/?$`, dest: `/${FREE_CV.file}`, headers: { "Cache-Control": NO_CACHE } },
     // the site's root is the store for a visitor (client/src/App.tsx Root), so it opens on the store's drawn page (before the filesystem, which would answer "/" with index.html); a signed-in person moves on to the workspace
     // ?lang=en and ?lang=ur get the copy of the page whose <head> is in that language (search and link previews, above), before the Arabic page

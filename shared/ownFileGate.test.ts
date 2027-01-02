@@ -17,6 +17,7 @@ const PASSED_QUALITY = [
   "PROFIT_LENS", // 25o b9799c34, 52 of 90, not blocked
   "SHIFT_PLANNER", // 5a539c1, 47 of 85, not blocked
   "SMART_COMPARE", // 26e 1fdd961a, 0 wrong on 80 comparisons (coordinator, 2026-12-27)
+  "TABAQI", // not a file tool: a fixed table of 156 foods with a source each (dashio/tabaqi); the owner tried it and opened its sale, 2027-01-02 «موافق»
   "SHOP_STOCK", // v5.2 2026-12-27e 883d231b, the owner's gate of 50 hidden files with no wrong figure (quality, 27 Dec)
   "ZDE_XML", // e-invoice month checker 365906ac, 51 of 80, not blocked
 ];
