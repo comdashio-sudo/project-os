@@ -1,11 +1,13 @@
+import { randomUUID } from "node:crypto";
 import { logInfo } from "./_core/logger";
 
 /**
  * The publishing service (Zernio, docs.zernio.com v2, read 2027-01-02) as this store uses it: one profile per customer, publishing permission only, one image
  * post per platform, sent ahead with its hour. The key is ZERNIO_API_KEY, read here at each call and never logged, returned or kept anywhere else.
- * Every write carries an Idempotency-Key, so an answer that got lost can be asked for again and is the same thing, never a second one.
+ * Every write, a removal too, carries an Idempotency-Key, so an answer that got lost can be asked for again and is the same thing, never a second one.
  */
-const BASE = "https://zernio.com/api/v2";
+/** docs.zernio.com/quickstart and openapi-v2.json `servers`. (zernio.com/api answers v1 only: a v2 path there is a 404.) */
+export const BASE = "https://api.zernio.com/v2";
 const TIMEOUT_MS = 20_000;
 
 export type PublishPlatform = "instagram" | "tiktok";
@@ -45,7 +47,7 @@ export function createZernio(key: string, doFetch: Fetch = fetch) {
     try {
       response = await doFetch(`${BASE}${path}`, {
         method, redirect: "error", signal: AbortSignal.timeout(TIMEOUT_MS),
-        headers: { Authorization: `Bearer ${key}`, Accept: "application/json", ...(body ? { "Content-Type": "application/json" } : {}), ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}) },
+        headers: { Authorization: `Bearer ${key}`, Accept: "application/json", ...(body ? { "Content-Type": "application/json" } : {}), ...(method === "GET" ? {} : { "Idempotency-Key": idempotencyKey ?? randomUUID() }) },
         ...(body ? { body: JSON.stringify(body) } : {}),
       });
       answer = object(await response.json().catch(() => ({})));
@@ -61,7 +63,12 @@ export function createZernio(key: string, doFetch: Fetch = fetch) {
 
   return {
     async createProfile(name: string, externalId: string, idempotencyKey: string): Promise<string> {
-      const id = text((await call("POST", "/profiles", { name, externalId, timezone: "Asia/Riyadh" }, idempotencyKey)).id);
+      let id: string | null;
+      try { id = text((await call("POST", "/profiles", { name, externalId, timezone: "Asia/Riyadh" }, idempotencyKey)).id); } catch (error) {
+        // made by an earlier try whose next step failed (a key is remembered for a day only): it is the same customer's, found by our own number on it
+        if (!(error instanceof ZernioError && (error.code === "profile_external_id_conflict" || error.code === "profile_name_conflict"))) throw error;
+        id = text(list((await call("GET", `/profiles?externalId=${encodeURIComponent(externalId)}`)).data).find(item => item.externalId === externalId)?.id);
+      }
       if (!id) throw new ZernioError(200, "no_profile", true);
       return id;
     },

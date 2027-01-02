@@ -250,7 +250,7 @@ export async function handOver(world: PublishingWorld, postId: string | null = n
     } catch (error) {
       const adopted = await adoptDuplicate(error, target, post.account_id, service);
       if (adopted) { await record(db, target, adopted); continue; }
-      if (error instanceof ZernioError && !error.unsure) { await fail(db, target, reasonOf(error.code, String(error.details.message ?? ""), error.status)); if (error.status === 402 || error.status === 401 || error.status === 403) await tellOwner(world, error); continue; }
+      if (error instanceof ZernioError && !error.unsure) { await fail(db, target, reasonOf(error.code, String(error.details.message ?? ""), error.status)); if (ourFault(error)) await tellOwner(world, error, "publish"); continue; }
       // no clear answer: the line goes back to wait, and the same key is used next time
       logError("publishing.handover_unsure", error, { platform: target.platform, attempt: target.attempts });
       await db.execute(sql`UPDATE store_publish_targets SET status = 'waiting' WHERE id = ${target.id} AND status = 'sending'`);
@@ -271,10 +271,12 @@ async function record(runner: Runner, target: Pick<Target, "id">, seen: Publishe
 }
 const fail = (runner: Runner, target: Pick<Target, "id">, reason: FailReason) => runner.execute(sql`UPDATE store_publish_targets SET status = 'failed', reason = ${reason} WHERE id = ${target.id} AND status NOT IN ('published', 'cancelled')`);
 
+/** Refused because of us (our bill, our key, a wrong address or a wrong request of ours), not because of the customer's post or account. */
+const ourFault = ({ status, code }: { status: number; code: string }) => [401, 402, 403, 404].includes(status) || ["unknown_field", "missing_required_field", "endpoint_not_found"].includes(code);
 /** The platform's refusal in one of a few kinds a shop owner can act on. Its own words are never shown or logged. */
 export function reasonOf(code: string, message: string, status: number): FailReason {
   const said = `${code} ${message}`.toLowerCase();
-  if (status === 401 || status === 402 || status === 403) return "ours";
+  if (ourFault({ status, code })) return "ours";
   if (/duplicate/.test(said)) return "duplicate";
   if (/token|expired|reconnect|permission|scope|disconnect|unauthori[sz]ed|revoked|oauth|needs_reconnect/.test(said)) return "reconnect";
   if (/media|image|photo|aspect|picture|resolution|file/.test(said)) return "picture";
@@ -403,17 +405,25 @@ async function tellFailures(world: PublishingWorld) {
     try { await world.mailer.send(failureMail(to, line.caption, line.platform, line.reason, `${world.baseUrl}${PUBLISH_PAGE}`)); } catch (error) { logError("publishing.failure_mail_failed", error, { platform: line.platform }); }
   }
 }
-/** The service refuses US (its bill, our key): the store's owner is told, in the log and by mail; the customer only reads that it is on our side. */
-async function tellOwner(world: PublishingWorld, error: ZernioError) {
-  logError("publishing.service_account_trouble", error, { status: error.status });
-  if (!world.mailer || !world.ownerEmail) return;
-  const why = error.status === 402 ? "خدمة النشر تطلب إضافة وسيلة دفع قبل ربط حساب جديد." : "خدمة النشر رفضت مفتاح المتجر.";
-  await world.mailer.send(arabicMail(world.ownerEmail, "مغناطيس: النشر متوقف من عندنا", [why, "لا يُنشر شيء جديد للعملاء حتى يُحل ذلك."])).catch(() => undefined);
+type Step = "link" | "unlink" | "approve" | "change" | "publish";
+const STEP_AR: Record<Step, string> = { link: "ربط حساب", unlink: "فصل حساب", approve: "الموافقة على منشور", change: "تعديل منشور", publish: "نشر منشور" };
+/** The same trouble is mailed once in six hours by each server, however many customers meet it; every time is in the log. */
+const TOLD_EVERY_MS = 6 * 60 * MINUTE, told = new Map<string, number>();
+export function forgetToldForTests() { told.clear(); }
+/** The service refuses US: the store's owner is told, in the log and by mail; the customer only reads that it is on our side. */
+async function tellOwner(world: PublishingWorld, error: ZernioError, step: Step) {
+  logError("publishing.service_trouble", error, { step, status: error.status, code: error.code });
+  const same = `${step}:${error.status}:${error.code}`, before = told.get(same), at = world.now().getTime();
+  if (!world.mailer || !world.ownerEmail || (before !== undefined && at - before < TOLD_EVERY_MS)) return;
+  const why = error.status === 402 ? "خدمة النشر تطلب إضافة وسيلة دفع قبل ربط حساب جديد." : error.status === 401 || error.status === 403 ? "خدمة النشر رفضت مفتاح المتجر." : `خدمة النشر رفضت طلباً من المتجر (${error.status}، ${error.code}).`;
+  told.set(same, at);
+  try { await world.mailer.send(arabicMail(world.ownerEmail, "مغناطيس: النشر متوقف من عندنا", [why, `الخطوة التي توقفت: ${STEP_AR[step]}.`, "العميل يرى أن العطل من عندنا، وتتوقف هذه الخطوة حتى يُصلح."])); }
+  catch (failure) { told.delete(same); logError("publishing.owner_mail_failed", failure, { step }); } // the next refusal tries the mail again
 }
-async function serviceTrouble(error: unknown, world: PublishingWorld, step: string): Promise<unknown> {
+async function serviceTrouble(error: unknown, world: PublishingWorld, step: Step): Promise<unknown> {
   if (!(error instanceof ZernioError)) return error;
-  if ([401, 402, 403].includes(error.status)) await tellOwner(world, error);
-  else logError("publishing.service_trouble", error, { step, status: error.status });
+  // «وصلنا الخبر» on the customer's screen is true: every clear refusal that stops them reaches the owner
+  if (error.unsure) logError("publishing.service_unsure", error, { step, status: error.status }); else await tellOwner(world, error, step);
   return refuse("PRECONDITION_FAILED", error.unsure ? "PROJECT_OS_PUBLISHING_TRY_AGAIN" : "PROJECT_OS_PUBLISHING_OUR_SIDE");
 }
 
