@@ -8,6 +8,8 @@ import type { Mailer, OutgoingMail } from "./_core/auth/mailer";
 import { ENV } from "./_core/env";
 import { getDb } from "./db";
 import { approvePost, catchUp, changePost, createNoticeHandler, finishLink, handOver, myPicture, myPublishing, noticeSecret, NOTICE_PATH, preparePost, publishingDaily, startLink, unlink, type PublishingWorld } from "./storePublishing";
+import type { TrpcContext } from "./_core/context";
+import { appRouter } from "./routers";
 import { isTestDatabaseUrl } from "./testing/testDatabase";
 import { createZernio } from "./zernioClient";
 
@@ -276,4 +278,30 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("a customer's
     expect(JSON.stringify([await myPublishing(ids.anna, world), mails, [...fake.state.posts.values()], fake.state.calls])).not.toContain(KEY);
     expect(JSON.stringify(await rows(sql`SELECT * FROM store_publish_links`))).not.toContain(KEY);
   });
+
+  it("through the store's own router, before it is opened: a customer can join, approve or change nothing, and the service is not reached", async () => {
+    // the real router, called as `caller(name).storePublishing.<procedure>(` so the tRPC coverage check sees each procedure tested; its world is the server's own
+    // (STORE_PUBLISHING and ZERNIO_API_KEY are not set in a test), so nothing can go to the service
+    const ctx = (name: "anna" | "carl") => ({ user: { id: ids[name], openId: `publish-${name}-${stamp}`, name, email: email(name), loginMethod: "test", role: "user" } }) as unknown as TrpcContext;
+    const caller = (name: "anna" | "carl") => appRouter.createCaller(ctx(name));
+    const postId = randomUUID(), seen = "0".repeat(64);
+    for (const name of ["anna", "carl"] as const) {
+      const out = {
+        mine: await caller(name).storePublishing.mine().then(({ allowed, links, posts }) => JSON.stringify({ allowed, links, posts })),
+        picture: await answer(caller(name).storePublishing.picture({ postId })),
+        look: await answer(caller(name).storePublishing.look()),
+        join: await answer(caller(name).storePublishing.join({ platform: "instagram" })),
+        joined: await answer(caller(name).storePublishing.joined({ platform: "instagram" })),
+        unlink: await answer(caller(name).storePublishing.unlink({ platform: "tiktok" })),
+        approve: await answer(caller(name).storePublishing.approve({ postId, seen })),
+        change: await answer(caller(name).storePublishing.change({ postId, stop: true })),
+        prepare: await answer(caller(name).storePublishing.prepare({ email: email(name), caption: "x", image: png(1080, 1350), platforms: ["instagram"], publishAt: new Date(Date.now() + 3_600_000).toISOString() })),
+      };
+      expect(out).toEqual({ mine: JSON.stringify({ allowed: false, links: [], posts: [] }), picture: "PROJECT_OS_PUBLISHING_NO_POST", look: "ok", join: "PROJECT_OS_PUBLISHING_OFF", joined: "PROJECT_OS_PUBLISHING_OFF",
+        unlink: "PROJECT_OS_PUBLISHING_OFF", approve: "PROJECT_OS_PUBLISHING_OFF", change: "PROJECT_OS_PUBLISHING_NO_POST", prepare: "PROJECT_OS_STORE_ADMIN_REQUIRED" });
+    }
+    expect(fake.state.calls).toEqual([]);
+    expect((await rows(sql`SELECT count(*)::int AS n FROM store_publish_links`))[0]!.n + (await rows(sql`SELECT count(*)::int AS n FROM store_publish_posts`))[0]!.n).toBe(0);
+  });
+
 });
