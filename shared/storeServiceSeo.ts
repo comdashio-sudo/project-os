@@ -80,7 +80,7 @@ export const SERVICE_PAGE_SEO: Readonly<Record<string, SeoEntry>> = {
     { ar: "12 منشوراً بنصوصها وخطة نشر كل شهر بـ299 ريالاً، ومع متابعة منافسيك ورسالة عرض أسبوعية 449، ومع موقع 899. شاهد أسبوعاً كاملاً لمقهى.", en: "12 posts with captions and a posting plan each month for 299 SAR, 449 with competitors followed and a weekly offer message, 899 with a website.", ur: "ہر مہینے متن کے ساتھ 12 پوسٹس اور پلان 299 ریال میں، حریفوں پر نظر اور ہفتہ وار پیغام کے ساتھ 449، ویب سائٹ کے ساتھ 899۔ پورا ہفتہ دیکھیں۔" },
   ),
   "/services/sinnara": e(
-    { ar: "صنّارة: مساعدك في عروض العمل الحر | DASHIO", en: "Sinnara: your helper for freelance offers | DASHIO", ur: "صنّارہ: فری لانس پیشکشوں میں آپ کا مددگار | DASHIO" },
+    { ar: "صنّارة: نكتب لك عروض العمل الحر | DASHIO", en: "Sinnara: we write your freelance offers | DASHIO", ur: "صنّارہ: ہم آپ کی فری لانس پیشکشیں لکھتے ہیں | DASHIO" },
     { ar: "نكتب لك السعر والمدة ونص العرض للطلب القريب من تخصصك، وترسله أنت. نجهّز مصادر الطلبات الآن: سجّل بريدك بلا دفع، ونكتب لك حين تجهز الخدمة.", en: "The price, the days and the offer's text for a request close to your speciality; you send it. We are preparing the sources: leave your e-mail, pay nothing now.", ur: "آپ کے شعبے کے قریب کام کے لیے قیمت، دن اور پیشکش کا متن؛ بھیجتے آپ خود ہیں۔ ذرائع تیار ہو رہے ہیں: ای میل چھوڑیں، ابھی کچھ ادا نہ کریں۔" },
   ),
   "/services/invitations": e(
