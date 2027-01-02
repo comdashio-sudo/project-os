@@ -278,18 +278,22 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
     expect(state.mutate).toHaveBeenCalledWith({ name: "أحمد", email: "buyer@example.com", product: "MONTH_PLAN_ONE", message: "مغسلة في الملقا", language: "ar", page: "/services/month-plan", website: "" });
   });
 
-  it("the invitation, brochure or short ad: 39 with the VAT and no launch price, how it differs from the 79 ad, three made-up samples as pictures (no film before the owner accepts its voice), no guests' data asked, and one order line", () => {
+  it("the invitation, brochure or short ad: 39 with the VAT and no launch price, how it differs from the 79 ad, three made-up samples, the wedding moving and loaded only on play, no guests' data asked, and one order line", () => {
     state.at = "/services/invitations";
     const { container } = render(<ServiceInvite />), plain = (text?: string | null) => (text ?? "").replace(/[\u2066-\u2069]/g, "");
     expect(Array.from(container.querySelectorAll(".sv-top [data-flat] b")).map(price => price.textContent?.replace(/\D/g, ""))).toEqual(["39"]);
     expect(container.querySelector(".sv-top .sv-launch")).toBeNull(); expect(container.querySelector("[data-aside] a")?.getAttribute("href")).toBe("/services/video-ad");
     for (const [index, of, line] of [[0, "wedding", "دعوة زواج"], [1, "graduation", "دعوة تخرّج"], [2, "brochure", "بروشور من صفحة واحدة"]] as const) {
       fireEvent.click(container.querySelectorAll(".dx-tabs button")[index]);
-      expect(container.querySelector("#sample video")).toBeNull(); expect(container.querySelector("#sample figure img")?.getAttribute("src")).toBe(`/store/samples/invite/${of}-card.webp`);
+      const film = container.querySelector("#sample video"), card = container.querySelector("#sample figure img");
+      if (of === "wedding") {
+        expect(card).toBeNull(); expect(film?.getAttribute("preload")).toBe("none"); expect(film?.hasAttribute("autoplay")).toBe(false); expect(container.querySelector("#sample [data-example]")?.textContent).toContain("وليست ضمن دعوتك");
+        for (const file of [film?.getAttribute("src"), film?.getAttribute("poster")]) expect(existsSync(`client/public${file}`), String(file)).toBe(true);
+      } else { expect(film).toBeNull(); expect(card?.getAttribute("src")).toBe(`/store/samples/invite/${of}-card.webp`); }
       expect(container.querySelector("#sample [data-example]")?.textContent).toContain(line); expect(container.querySelector("[data-cta=invitation-card]")?.getAttribute("href")).toBe(`/store/samples/invite/${of}-card.webp`);
     }
     expect(container.querySelector("#sample")?.textContent).toContain("مختلقة");
-    for (const part of ["لا نحتاج أسماء ضيوفك ولا أرقامهم", "تؤكدها كتابةً", "أم القرى", "وليس ملفاً للمطبعة", "ولم نضع هنا نموذجاً له ولا نموذج إعلان بعد", "مولّد بالذكاء الاصطناعي"]) expect(container.querySelector("[data-honest]")?.textContent).toContain(part);
+    for (const part of ["لا نحتاج أسماء ضيوفك ولا أرقامهم", "تؤكدها كتابةً", "أم القرى", "وليس ملفاً للمطبعة", "ولا نموذج إعلان هنا بعد", "مولّد بالذكاء الاصطناعي"]) expect(container.querySelector("[data-honest]")?.textContent).toContain(part);
     const order = within(form(container)); expect(plain(form(container).textContent)).toMatch(/جولتا تعديل.*تحويل بنكي/); expect(container.textContent).toContain("«دعوة»");
     fireEvent.change(order.getByLabelText(/^الاسم/), { target: { value: "أحمد" } });
     fireEvent.change(order.getByLabelText(/بريدك أو جوالك/), { target: { value: "buyer@example.com" } });
