@@ -35,7 +35,7 @@ describe("the two agents", () => {
     const page = render(<Services />).container, cards = Array.from(page.querySelectorAll("[data-agent]"));
     expect(page.querySelector('[data-section="agents"] h2')?.textContent).toBe("وكلاء يعملون عنك");
     expect(cards.map(card => [card.querySelector("strong")?.textContent, card.getAttribute("href"), card.querySelector("[data-flat-from]")?.getAttribute("data-flat-from")])).toEqual([["مغناطيس", "/services/marketing-employee", "29900"], ["صنّارة", "/services/sinnara", undefined]]);
-    expect(cards[1].textContent).toContain("قيد التطوير"); expect(cards[1].textContent).toContain("بلا دفع"); expect(cards[1].querySelector("b")?.textContent).toBe("سجّل بريدك"); expect(cards[1].textContent).not.toMatch(/كل يوم|مستقل/);
+    expect(cards[1].textContent).toContain("قيد التطوير"); expect(cards[1].textContent).toContain("بلا دفع"); expect(cards[1].querySelector("b")?.textContent).toBe("سجّل بريدك"); expect(cards[1].textContent).not.toMatch(/كل يوم|مستقل|نص عرضك|450/);
     expect(page.querySelector('[data-lead="marketing-employee"]')).toBeNull();
   });
 });
