@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import type { PublishApp } from "../shared/publishApps";
 import { logInfo } from "./_core/logger";
 
 /**
@@ -8,9 +9,10 @@ import { logInfo } from "./_core/logger";
  */
 /** docs.zernio.com/quickstart and openapi-v2.json `servers`. (zernio.com/api answers v1 only: a v2 path there is a 404.) */
 export const BASE = "https://api.zernio.com/v2";
-const TIMEOUT_MS = 20_000;
+const TIMEOUT_MS = 20_000, VIDEO_TIMEOUT_MS = 90_000;
+const FILE_NAMES: Record<string, string> = { "image/png": "post.png", "image/jpeg": "post.jpg", "video/mp4": "post.mp4" };
 
-export type PublishPlatform = "instagram" | "tiktok";
+export type PublishPlatform = PublishApp;
 /** unsure: the request may or may not have arrived (no answer, a timeout, the service's own error): only the same key may be tried again. */
 export class ZernioError extends Error {
   constructor(readonly status: number, readonly code: string, readonly unsure: boolean, readonly details: Record<string, unknown> = {}) { super(`PUBLISH_SERVICE_${status}_${code}`); }
@@ -35,10 +37,17 @@ function readPost(body: Json, accountId: string): PublishedPost {
   return {
     id: text(body.id) ?? "",
     state: state === "published" ? "published" : state === "failed" ? "failed" : state === "cancelled" ? "cancelled" : "scheduled",
-    url: url && /^https:\/\/([a-z0-9-]+\.)*(instagram|tiktok)\.com\//i.test(url) ? url.slice(0, 500) : null,
+    url: url && /^https:\/\/([a-z0-9-]+\.)*(instagram|tiktok|facebook|youtube)\.com\//i.test(url) ? url.slice(0, 500) : null,
     errorCode: text(error.code), errorText: `${text(error.message) ?? ""} ${text(platformError.message) ?? ""} ${text(platformError.code) ?? ""}`.trim().slice(0, 400),
     externalId: text(body.externalId),
   };
+}
+
+export type Joined = { status: string; accountId: string | null; pages: { id: string; name: string }[] };
+function joinedFrom(body: Json): Joined {
+  const accounts = Array.isArray(body.accountIds) ? body.accountIds : [];
+  const pages = list(body.options).filter(item => item.kind === "page").flatMap(item => { const id = text(item.id), name = text(item.name); return id && name ? [{ id, name: name.slice(0, 120) }] : []; });
+  return { status: text(body.status) ?? "failed", accountId: text(accounts[0]), pages };
 }
 
 export function createZernio(key: string, doFetch: Fetch = fetch) {
@@ -79,11 +88,9 @@ export function createZernio(key: string, doFetch: Fetch = fetch) {
       if (!id || !authUrl || !authUrl.startsWith("https://")) throw new ZernioError(200, "no_consent_page", true);
       return { id, authUrl };
     },
-    async readConnection(id: string): Promise<{ status: string; accountId: string | null }> {
-      const body = await call("GET", `/connections/${encodeURIComponent(id)}`);
-      const accounts = Array.isArray(body.accountIds) ? body.accountIds : [];
-      return { status: text(body.status) ?? "failed", accountId: text(accounts[0]) };
-    },
+    /** «awaiting_selection»: Facebook joined a person who manages several Pages, and waits for which one (`pages`). */
+    async readConnection(id: string): Promise<Joined> { return joinedFrom(await call("GET", `/connections/${encodeURIComponent(id)}`)); },
+    async choosePage(id: string, pageId: string, idempotencyKey: string): Promise<Joined> { return joinedFrom(await call("POST", `/connections/${encodeURIComponent(id)}/complete`, { optionIds: [pageId] }, idempotencyKey)); },
     async accountHealth(accountId: string): Promise<{ handle: string | null; platform: string | null; canPost: boolean; needsReconnect: boolean }> {
       const body = await call("GET", `/accounts/${encodeURIComponent(accountId)}/health`);
       return { handle: text(body.username)?.slice(0, 120) ?? null, platform: text(body.platform), canPost: body.canPost !== false, needsReconnect: body.needsReconnect === true || body.tokenValid === false };
@@ -96,26 +103,28 @@ export function createZernio(key: string, doFetch: Fetch = fetch) {
       const body = await call("GET", `/accounts/${encodeURIComponent(accountId)}/publishing-limits?mediaType=photo`);
       return list(body.privacyLevels).map(item => text(item.value)).filter((value): value is string => Boolean(value && /^[A-Z_]{3,40}$/.test(value)));
     },
-    async uploadImage(bytes: Buffer, contentType: string, idempotencyKey: string): Promise<string> {
-      const started = await call("POST", "/media/uploads", { filename: contentType === "image/png" ? "post.png" : "post.jpg", contentType, size: bytes.length }, idempotencyKey);
+    async uploadMedia(bytes: Buffer, contentType: string, idempotencyKey: string): Promise<string> {
+      const started = await call("POST", "/media/uploads", { filename: FILE_NAMES[contentType] ?? "post.jpg", contentType, size: bytes.length }, idempotencyKey);
       const id = text(started.id), uploadUrl = text(started.uploadUrl), url = text(started.url);
       if (!id || !uploadUrl?.startsWith("https://") || !url?.startsWith("https://")) throw new ZernioError(200, "no_upload", true);
       let put: Response;
       // the signed address is the only authority here: our key is not sent to the storage host
-      try { put = await doFetch(uploadUrl, { method: "PUT", headers: { "Content-Type": contentType }, body: new Uint8Array(bytes), redirect: "error", signal: AbortSignal.timeout(TIMEOUT_MS) }); } catch { throw new ZernioError(0, "upload_no_answer", true); }
+      try { put = await doFetch(uploadUrl, { method: "PUT", headers: { "Content-Type": contentType }, body: new Uint8Array(bytes), redirect: "error", signal: AbortSignal.timeout(contentType === "video/mp4" ? VIDEO_TIMEOUT_MS : TIMEOUT_MS) }); } catch { throw new ZernioError(0, "upload_no_answer", true); }
       if (!put.ok) throw new ZernioError(put.status, "upload_refused", true);
       await call("POST", `/media/uploads/${encodeURIComponent(id)}/complete`, {}, `${idempotencyKey}-done`);
       return url;
     },
-    async createPost(input: { key: string; platform: PublishPlatform; accountId: string; caption: string; imageUrl: string; publishAt: Date; tiktokPrivacy: string | null }): Promise<PublishedPost> {
+    async createPost(input: { key: string; platform: PublishPlatform; accountId: string; caption: string; mediaUrl: string; publishAt: Date; tiktokPrivacy: string | null; video?: { title: string; forKids: boolean; ai: boolean } | null }): Promise<PublishedPost> {
       const firstLine = input.caption.split("\n").map(line => line.trim()).find(Boolean) ?? input.caption;
       const body = await call("POST", "/posts", {
         content: input.platform === "tiktok" ? firstLine.slice(0, 90) : input.caption,
-        mediaItems: [{ type: "image", url: input.imageUrl }],
+        mediaItems: [{ type: input.video ? "video" : "image", url: input.mediaUrl }],
         platforms: [{
           platform: input.platform, accountId: input.accountId,
           // the customer's own choice of who sees it, and «your business» as TikTok asks a shop to say; no music is added to a post nobody heard
           ...(input.platform === "tiktok" ? { platformOptions: { privacyLevel: input.tiktokPrivacy, allowComment: true, photoCoverIndex: 0, description: input.caption, autoAddMusic: false, commercialContentType: "brand_organic", contentPreviewConfirmed: true, expressConsentGiven: true } } : {}),
+          // YouTube: the channel owner's own answer on children, and our plain word that it was made with AI
+          ...(input.video ? { platformOptions: { title: input.video.title, visibility: "public", madeForKids: input.video.forKids, containsSyntheticMedia: input.video.ai } } : {}),
         }],
         scheduledFor: input.publishAt.toISOString(), timezone: "Asia/Riyadh", externalId: input.key,
       }, input.key);

@@ -207,6 +207,10 @@ export const REQUIRED_SCHEMA = [
   { migration: "0102_store_magnet_two_apps", kind: "price-row", table: "store_prices", column: "MARKETING_BOTH_D1" },
   // 0103 adds the three tables of the marketing worker's publishing: ready when the last is there
   { migration: "0103_store_publishing", kind: "table", table: "store_publish_targets" },
+  // 0104 adds the apps an order pays for, and a video on a post
+  { migration: "0104_store_publish_apps", kind: "column", table: "store_service_orders", column: "apps" },
+  { migration: "0104_store_publish_apps", kind: "column", table: "store_publish_posts", column: "video_ai" },
+  { migration: "0104_store_publish_apps", kind: "price-row", table: "store_prices", column: "MARKETING_ONE_D1" },
   { migration: "0094_store_launch_offers", kind: "column", table: "store_service_orders", column: "launch" },
   // 0012 takes UPDATE on the immutable columns away from the application role: applied when the role (the one running this query) can no longer update tenant_id
   { migration: "0012_wo20_column_level_update", kind: "immutable-column-locked", table: "projects", column: "tenant_id" },

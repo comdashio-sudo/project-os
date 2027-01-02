@@ -16,6 +16,8 @@ const policy = (connectSources: readonly string[], pay = false) => [
   ["style-src 'self' 'unsafe-inline'", ...(pay ? MOYASAR.style : [])].join(" "),
   "font-src 'self' data:",
   ["img-src 'self' data: blob: https://*.supabase.co", ...(pay ? MOYASAR.img : [])].join(" "),
+  // a customer watches their own finished video before approving it (/my-posts): a signed link of the same storage
+  "media-src 'self' blob: https://*.supabase.co",
   // the browser PUTs an import file straight to the project's Supabase Storage (signed URL); nothing else is reachable from page scripts
   ["connect-src 'self' https://*.supabase.co", ...connectSources, ...(pay ? MOYASAR.connect : [])].join(" "),
   ["frame-src 'self' https://*.supabase.co", ...(pay ? MOYASAR.frame : [])].join(" "),

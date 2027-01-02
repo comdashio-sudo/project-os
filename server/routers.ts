@@ -82,9 +82,10 @@ import { READY_SOLUTION_CODES, TOOL_CODES, getToolAccess, recordFirstPaidUse, li
 import { storeBaseUrl } from "./storeMoyasar";
 import { listMyStoreInvoices, storeInvoicePdfForUser } from "./storeInvoices";
 import { TRANSFER_REF, createStoreOffer, moyasarIntentForUser, startMoyasarCheckout, listBankTransfers, myMarketingConsent, previewStoreCampaign, quoteStoreItem, recordBankTransfer, sendStoreCampaign, setMarketingConsent, setStorePrice, storeAdminOverview, storePaymentMode, storeSellerDetails, storefront, testCheckout, unsubscribeByToken, updateStoreOffer } from "./storeCommerce";
+import { PICTURE_APPS, PUBLISH_APPS } from "@shared/publishApps";
 import { cancelServiceOrder, createServiceOrder, listServiceOrders, recordServiceTransfer, serviceOrderForUser, setTransferAccount, startServiceOrderCheckout, transferAccountForAdmin } from "./storeServiceOrders";
 import { markExperimentalResult } from "./experimentalExport";
-import { approvePost, catchUp, changePost, finishLink, myPicture, myPublishing, preparePost, publishingWorld, startLink, unlink } from "./storePublishing";
+import { approvePost, catchUp, changePost, finishLink, myPicture, myPublishing, preparePost, prepareVideo, publishingWorld, videoUpload, startLink, unlink } from "./storePublishing";
 import { ACCESS_LENGTH_UNITS, ACCESS_PEOPLE_MAX, accessCodesOverview, createAccessCode, endFreeAccess, ownerPreviewOpen, redeemAccessCode, revealAccessCode, setAccessCodeActive } from "./storeAccessCodes";
 import { mailerFromEnv } from "./emailNotifications";
 import { cvNowFileForBuyer, cvNowInput, cvNowMailToBuyer, cvNowOnSale, cvNowSheet } from "./cvNow";
@@ -341,7 +342,7 @@ const ownFile = (tool: string, allow?: (input: unknown) => boolean) => protected
 });
 const investSampleOnly = (raw: unknown) => { const data = (raw as { data?: unknown } | null)?.data; try { return Boolean(data) && isSampleInvestInput(data as never); } catch { return false; } };
 
-const publishPlatform = z.object({ platform: z.enum(["instagram", "tiktok"]) }).strict();
+const publishPlatform = z.object({ platform: z.enum(PUBLISH_APPS) }).strict();
 export const appRouter = router({
   system: systemRouter,
   // Work order 16, item 4 (G-203): the interface language kept on the signed-in person's account. Only their own row (server/userLanguage.ts).
@@ -393,7 +394,7 @@ export const appRouter = router({
     moyasarIntent: protectedProcedure.input(z.object({ id: z.string().uuid() }).strict()).query(({ ctx, input }) => moyasarIntentForUser(ctx.user.id, input.id, storeBaseUrl())),
     // a done-for-you service paid by card (owner, 2026-12-25: Moyasar only): the owner fixes the agreed order, the buyer pays it in their own account
     serviceOrderCreate: protectedProcedure.input(z.object({ buyerEmail: z.string().trim().email().max(200), sku: z.string().regex(/^[A-Z0-9_]{2,40}$/), speed: z.enum(["normal", "urgent"]),
-      scope: z.string().trim().min(10).max(2000), deliverBy: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), quoteHalalas: z.number().int().positive().nullish() }).strict())
+      scope: z.string().trim().min(10).max(2000), deliverBy: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), quoteHalalas: z.number().int().positive().nullish(), apps: z.array(z.enum(PUBLISH_APPS)).max(4).optional() }).strict())
       .mutation(({ ctx, input }) => createServiceOrder(ctx.user.id, input)),
     serviceOrderCancel: protectedProcedure.input(z.object({ id: z.string().uuid() }).strict()).mutation(({ ctx, input }) => cancelServiceOrder(ctx.user.id, input.id)),
     serviceOrders: protectedProcedure.query(({ ctx }) => listServiceOrders(ctx.user.id)),
@@ -435,11 +436,14 @@ export const appRouter = router({
     picture: protectedProcedure.input(z.object({ postId: z.string().uuid() }).strict()).query(({ ctx, input }) => myPicture(ctx.user.id, input.postId)),
     look: protectedProcedure.mutation(async ({ ctx }) => { await catchUp(publishingWorld(), ctx.user.id); return { ok: true }; }),
     join: protectedProcedure.input(publishPlatform).mutation(({ ctx, input }) => startLink(ctx.user.id, input.platform)),
-    joined: protectedProcedure.input(publishPlatform).mutation(({ ctx, input }) => finishLink(ctx.user.id, input.platform)),
+    joined: protectedProcedure.input(publishPlatform.extend({ pageId: z.string().min(1).max(200).optional() }).strict()).mutation(({ ctx, input }) => finishLink(ctx.user.id, input.platform, undefined, input.pageId ?? null)),
     unlink: protectedProcedure.input(publishPlatform).mutation(({ ctx, input }) => unlink(ctx.user.id, input.platform)),
-    approve: protectedProcedure.input(z.object({ postId: z.string().uuid(), seen: z.string().regex(/^[0-9a-f]{64}$/), tiktokPrivacy: z.string().regex(/^[A-Z_]{3,40}$/).nullish() }).strict()).mutation(({ ctx, input }) => approvePost(ctx.user.id, input)),
-    change: protectedProcedure.input(z.object({ postId: z.string().uuid(), caption: z.string().trim().min(1).max(2200).optional(), publishAt: z.string().datetime({ offset: true }).optional(), stop: z.boolean().optional() }).strict()).mutation(({ ctx, input }) => changePost(ctx.user.id, input)),
-    prepare: protectedProcedure.input(z.object({ email: z.string().trim().email().max(320).optional(), caption: z.string().trim().min(1).max(2200), image: z.string().min(100).max(6_000_000), imageTall: z.string().min(100).max(6_000_000).nullish(), platforms: z.array(z.enum(["instagram", "tiktok"])).min(1).max(2), publishAt: z.string().datetime({ offset: true }) }).strict()).mutation(({ ctx, input }) => preparePost(ctx.user.id, input)),
+    approve: protectedProcedure.input(z.object({ postId: z.string().uuid(), seen: z.string().regex(/^[0-9a-f]{64}$/), tiktokPrivacy: z.string().regex(/^[A-Z_]{3,40}$/).nullish(), forKids: z.boolean().nullish() }).strict()).mutation(({ ctx, input }) => approvePost(ctx.user.id, input)),
+    change: protectedProcedure.input(z.object({ postId: z.string().uuid(), caption: z.string().trim().min(1).max(2200).optional(), title: z.string().trim().min(1).max(100).optional(), publishAt: z.string().datetime({ offset: true }).optional(), stop: z.boolean().optional() }).strict()).mutation(({ ctx, input }) => changePost(ctx.user.id, input)),
+    prepare: protectedProcedure.input(z.object({ email: z.string().trim().email().max(320).optional(), caption: z.string().trim().min(1).max(2200), image: z.string().min(100).max(6_000_000), imageTall: z.string().min(100).max(6_000_000).nullish(), platforms: z.array(z.enum(PICTURE_APPS)).min(1).max(3), publishAt: z.string().datetime({ offset: true }) }).strict()).mutation(({ ctx, input }) => preparePost(ctx.user.id, input)),
+    // one finished video for a customer's YouTube (owner, 2027-01-02, 12:03): the store's owner only, checked in the database
+    videoUpload: protectedProcedure.mutation(({ ctx }) => videoUpload(ctx.user.id)),
+    prepareVideo: protectedProcedure.input(z.object({ email: z.string().trim().email().max(320).optional(), key: z.string().max(80), title: z.string().trim().min(1).max(100).regex(/^[^<>]*$/), caption: z.string().trim().min(1).max(2200), image: z.string().min(100).max(6_000_000), ai: z.boolean(), publishAt: z.string().datetime({ offset: true }) }).strict()).mutation(({ ctx, input }) => prepareVideo(ctx.user.id, input)),
   }),
   // Owner, 2026-12-24: free access by a code he issues (server/storeAccessCodes.ts). redeem is the caller's own; the rest is the store owner's, checked in the
   // database on every call. The code travels only in a request body and in the owner's own answers, never in an address or a log.

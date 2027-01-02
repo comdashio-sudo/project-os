@@ -4,6 +4,8 @@
 // The rules, all decided on the server:
 //   · nothing leaves without the customer's own approval of exactly what they saw: the approval names the post's fingerprint (text, pictures, hour, platforms),
 //     the database refuses an approval of another one, and a change of any of them takes the approval back;
+//   · each app only for who paid for it (owner, 2027-01-02, 12:03: «لازم اللي يطلع له انستغرام يكون مشترك بالانستغرام ودافع»): an order names its apps (shared/publishApps.ts), and that is
+//     asked again at joining, at the approval, when a post is handed over, and once a day for posts already handed over. A post's hour must fall inside the paid month;
 //   · never twice: one line per platform and version of a post (a unique index), claimed before it is sent, and its id is the service's idempotency key, so a
 //     lost answer is asked for again and is the same post. A post whose fate stays unknown past its hour is said so, never sent again;
 //   · an approved post is handed over at once with its hour, so the hour does not depend on a job of ours; changing or stopping it calls it back first;
@@ -19,7 +21,9 @@ import { ENV } from "./_core/env";
 import type { Mailer } from "./_core/auth/mailer";
 import { logError, logInfo } from "./_core/logger";
 import { mailerFromEnv } from "./emailNotifications";
+import { MAX_DIRECT_UPLOAD_BYTES, storageCreateUploadUrl, storageDelete, storageGetSignedUrl, storageHead, storageMode, storageRead } from "./storage";
 import { storeBaseUrl } from "./storeMoyasar";
+import { APPS_ON, PUBLISH_APPS, type PublishApp } from "../shared/publishApps";
 import { createZernio, zernioKey, ZernioError, type PublishedPost, type PublishPlatform, type Zernio } from "./zernioClient";
 
 export const PUBLISH_PAGE = "/my-posts";
@@ -31,7 +35,7 @@ const LEAD_MS = 2 * MINUTE, AHEAD_MS = 60 * DAY;
 const STUCK_MS = 3 * MINUTE;
 /** Past its hour by this much, a post that never got an answer is not sent any more. */
 const LATE_MS = 60 * MINUTE;
-const PAID_DAYS = 38; // a paid month and the first month's free week
+const PAID_DAYS = 38, PAID_YEAR_DAYS = 373; // a paid month and the first month's free week
 
 const refuse = (code: "BAD_REQUEST" | "FORBIDDEN" | "CONFLICT" | "NOT_FOUND" | "PRECONDITION_FAILED", message: string) => new TRPCError({ code, message });
 const rowsOf = <T>(result: unknown): T[] => ((result as { rows?: T[] }).rows ?? (result as T[]));
@@ -40,34 +44,49 @@ type Db = Awaited<ReturnType<typeof database>>;
 type Runner = Pick<Db, "execute">;
 type Clock = () => Date;
 /** What the outside world is, so a test can put a stand-in for each. */
-export type PublishingWorld = { service: Zernio | null; mailer: Mailer | null; now: Clock; baseUrl: string; ownerEmail: string | null; open: boolean };
+export type PublishingWorld = { service: Zernio | null; mailer: Mailer | null; now: Clock; baseUrl: string; ownerEmail: string | null; open: boolean; files: VideoFiles };
+/** Where a finished video waits: our own storage, never the database. Null while this server keeps its files in the database, which takes no video. */
+export type VideoFiles = { uploadUrl(key: string, type: string): Promise<{ url: string; headers: Record<string, string> }>; head(key: string): Promise<{ size: number } | null>; read(key: string): Promise<Buffer>; link(key: string): Promise<string>; remove(key: string): Promise<void> } | null;
+const videoFiles = (): VideoFiles => storageMode() === "s3" ? { uploadUrl: storageCreateUploadUrl, head: storageHead, read: storageRead, link: key => storageGetSignedUrl(key), remove: storageDelete } : null;
 export function publishingWorld(env: NodeJS.ProcessEnv = process.env): PublishingWorld {
   const key = zernioKey(env);
-  return { service: key ? createZernio(key) : null, mailer: mailerFromEnv(), now: () => new Date(Date.now()), baseUrl: storeBaseUrl(env), ownerEmail: env.OWNER_EMAIL?.trim() || null, open: env.STORE_PUBLISHING === "1" };
+  return { service: key ? createZernio(key) : null, mailer: mailerFromEnv(), now: () => new Date(Date.now()), baseUrl: storeBaseUrl(env), ownerEmail: env.OWNER_EMAIL?.trim() || null, open: env.STORE_PUBLISHING === "1", files: videoFiles() };
 }
 const serviceOf = (world: PublishingWorld) => { if (!world.service) throw refuse("PRECONDITION_FAILED", "PROJECT_OS_PUBLISHING_OFF"); return world.service; };
 
-/** Who may join accounts and approve: the store's owner (the trial), and a customer whose marketing month is paid and running, once it is open. */
-async function mayPublish(runner: Runner, userId: number, world: PublishingWorld): Promise<boolean> {
+/** The apps this person may use, each with the moment its paid month ends. The store's owner (the trial): every app built here. A customer, once it is open: the apps their paid orders name. */
+export async function paidApps(runner: Runner, userId: number, world: PublishingWorld): Promise<Map<PublishApp, Date>> {
   const [me] = rowsOf<{ role: string }>(await runner.execute(sql`SELECT role::text AS role FROM users WHERE id = ${userId}`));
-  if (me?.role === "admin") return true;
-  if (!world.open) return false;
-  const since = new Date(world.now().getTime() - PAID_DAYS * DAY), yearSince = new Date(world.now().getTime() - 373 * DAY);
-  const [paid] = rowsOf(await runner.execute(sql`SELECT 1 FROM store_service_orders WHERE user_id = ${userId} AND status = 'paid' AND sku LIKE 'MARKETING\\_%'
-    AND paid_at >= (CASE WHEN sku LIKE '%\\_YEAR' THEN ${yearSince.toISOString()}::timestamptz ELSE ${since.toISOString()}::timestamptz END) LIMIT 1`));
-  return Boolean(paid);
+  const now = world.now().getTime();
+  if (me?.role === "admin") return new Map(PUBLISH_APPS.map(app => [app, new Date(now + 2 * AHEAD_MS)]));
+  const until = new Map<PublishApp, Date>();
+  if (!world.open) return until;
+  for (const order of rowsOf<{ sku: string; apps: PublishApp[]; paid_at: Date | string }>(await runner.execute(sql`SELECT sku, apps, paid_at FROM store_service_orders WHERE user_id = ${userId} AND status = 'paid' AND apps IS NOT NULL AND paid_at IS NOT NULL`))) {
+    const ends = new Date(new Date(order.paid_at).getTime() + (order.sku.endsWith("_YEAR") ? PAID_YEAR_DAYS : PAID_DAYS) * DAY);
+    for (const app of order.apps) if (ends.getTime() > now && (until.get(app)?.getTime() ?? 0) < ends.getTime()) until.set(app, ends);
+  }
+  return until;
 }
-async function assertMayPublish(runner: Runner, userId: number, world: PublishingWorld) { if (!(await mayPublish(runner, userId, world))) throw refuse("FORBIDDEN", "PROJECT_OS_PUBLISHING_NOT_YOURS"); }
+async function assertPaid(runner: Runner, userId: number, apps: readonly PublishApp[], world: PublishingWorld, publishAt: Date | null = null) {
+  const until = await paidApps(runner, userId, world);
+  if (!until.size) throw refuse("FORBIDDEN", "PROJECT_OS_PUBLISHING_NOT_YOURS");
+  for (const app of apps) {
+    const ends = until.get(app);
+    if (!ends) throw refuse("FORBIDDEN", "PROJECT_OS_PUBLISHING_APP_NOT_PAID");
+    if (publishAt && publishAt.getTime() > ends.getTime()) throw refuse("FORBIDDEN", "PROJECT_OS_PUBLISHING_AFTER_MONTH");
+  }
+}
 
 // ---- joining an account
 type Link = { id: string; user_id: number; platform: PublishPlatform; profile_id: string; connection_id: string | null; account_id: string | null; handle: string | null; status: "linking" | "linked" | "broken" | "unlinked" };
+const JOIN_FIRST: Record<PublishPlatform, string> = { instagram: "PROJECT_OS_PUBLISHING_JOIN_INSTAGRAM", tiktok: "PROJECT_OS_PUBLISHING_JOIN_TIKTOK", facebook: "PROJECT_OS_PUBLISHING_JOIN_FACEBOOK", youtube: "PROJECT_OS_PUBLISHING_JOIN_YOUTUBE" };
 const linkOf = async (runner: Runner, userId: number, platform: PublishPlatform) =>
   rowsOf<Link>(await runner.execute(sql`SELECT * FROM store_publish_links WHERE user_id = ${userId} AND platform = ${platform} AND status <> 'unlinked'`))[0];
 
 /** The address of the platform's official consent page for this customer. Nothing is joined until they agree there and come back. */
 export async function startLink(userId: number, platform: PublishPlatform, world = publishingWorld()): Promise<{ consentUrl: string }> {
   const db = await database(), service = serviceOf(world);
-  await assertMayPublish(db, userId, world);
+  await assertPaid(db, userId, [platform], world);
   if (!/^https:\/\//.test(world.baseUrl)) throw refuse("PRECONDITION_FAILED", "PROJECT_OS_PUBLISHING_OFF");
   const current = await linkOf(db, userId, platform);
   if (current?.status === "linked") throw refuse("CONFLICT", "PROJECT_OS_PUBLISHING_ALREADY_LINKED");
@@ -85,12 +104,20 @@ export async function startLink(userId: number, platform: PublishPlatform, world
 }
 
 /** After the consent page (or whenever the page opens): what really happened, asked of the service itself. Nothing in the address bar is believed. */
-export async function finishLink(userId: number, platform: PublishPlatform, world = publishingWorld()): Promise<{ status: "linked" | "waiting" | "not_joined" | "taken" | "none"; handle: string | null }> {
+export async function finishLink(userId: number, platform: PublishPlatform, world = publishingWorld(), pageId: string | null = null): Promise<{ status: "linked" | "waiting" | "not_joined" | "taken" | "none" | "choose"; handle: string | null; pages?: { id: string; name: string }[] }> {
   const db = await database(), service = serviceOf(world);
   const link = await linkOf(db, userId, platform);
   if (!link?.connection_id) return { status: link?.status === "linked" ? "linked" : "none", handle: link?.handle ?? null };
-  const seen = await service.readConnection(link.connection_id).catch(async error => { throw await serviceTrouble(error, world, "link"); });
-  if (seen.status === "awaiting_authorization" || seen.status === "awaiting_selection") return { status: "waiting", handle: null };
+  const connection = link.connection_id;
+  let seen = await service.readConnection(connection).catch(async error => { throw await serviceTrouble(error, world, "link"); });
+  // Facebook: a person with several Pages says which one; with one only, it is that one. The page's number is believed only if the service itself offered it
+  const page = seen.status === "awaiting_selection" ? seen.pages.find(item => item.id === pageId) ?? (seen.pages.length === 1 ? seen.pages[0] : null) : null;
+  if (seen.status === "awaiting_selection" && !page) return seen.pages.length ? { status: "choose", handle: null, pages: seen.pages } : { status: "waiting", handle: null };
+  if (page) {
+    await assertPaid(db, userId, [platform], world);
+    seen = await service.choosePage(connection, page.id, `dashio-page-${sha(`${connection}:${page.id}`)}`).catch(async error => { throw await serviceTrouble(error, world, "link"); });
+  }
+  if (seen.status === "awaiting_authorization") return { status: "waiting", handle: null };
   if (seen.status !== "connected" || !seen.accountId) {
     // a refusal on the consent page leaves an account that was already joined as it was
     await db.execute(link.account_id ? sql`UPDATE store_publish_links SET connection_id = NULL WHERE id = ${link.id}` : sql`UPDATE store_publish_links SET status = 'unlinked', connection_id = NULL WHERE id = ${link.id}`);
@@ -100,9 +127,9 @@ export async function finishLink(userId: number, platform: PublishPlatform, worl
   if (health.platform && health.platform !== platform) return { status: "not_joined", handle: null };
   const [other] = rowsOf(await db.execute(sql`SELECT 1 FROM store_publish_links WHERE account_id = ${seen.accountId} AND status IN ('linked', 'broken') AND user_id <> ${userId}`));
   if (other) { await db.execute(sql`UPDATE store_publish_links SET status = 'unlinked', connection_id = NULL WHERE id = ${link.id}`); return { status: "taken", handle: null }; }
-  await db.execute(sql`UPDATE store_publish_links SET status = 'linked', account_id = ${seen.accountId}, handle = ${health.handle}, connection_id = NULL WHERE id = ${link.id}`);
+  await db.execute(sql`UPDATE store_publish_links SET status = 'linked', account_id = ${seen.accountId}, handle = ${page?.name ?? health.handle}, connection_id = NULL WHERE id = ${link.id}`);
   logInfo("publishing.linked", { platform });
-  return { status: "linked", handle: health.handle };
+  return { status: "linked", handle: page?.name ?? health.handle };
 }
 
 /** Takes the permission back: posts waiting for their hour on this account are called back first, then the account is removed at the service. Always allowed. */
@@ -121,15 +148,15 @@ export async function unlink(userId: number, platform: PublishPlatform, world = 
 }
 
 // ---- a post
-type Post = { id: string; user_id: number; caption: string; image_type: string; image_tall_type: string | null; platforms: PublishPlatform[]; publish_at: Date | string; fingerprint: string; revision: number; status: "waiting" | "approved" | "stopped"; approved_at: Date | null; tiktok_privacy: string | null };
+type Post = { id: string; user_id: number; caption: string; image_type: string; image_tall_type: string | null; platforms: PublishPlatform[]; publish_at: Date | string; fingerprint: string; revision: number; status: "waiting" | "approved" | "stopped"; approved_at: Date | null; tiktok_privacy: string | null; video_key: string | null; video_sha: string | null; video_title: string | null; video_for_kids: boolean | null; video_ai: boolean | null };
 type Target = { id: string; post_id: string; link_id: string; platform: PublishPlatform; revision: number; status: "waiting" | "sending" | "scheduled" | "published" | "failed" | "cancelled"; media_url: string | null; external_id: string | null; url: string | null; reason: FailReason | null; attempts: number; told_at: Date | null };
-export type FailReason = "reconnect" | "duplicate" | "picture" | "limit" | "refused" | "unsure" | "unlinked" | "ours";
-const POST_COLUMNS = sql.raw("p.id, p.user_id, p.caption, p.image_type, p.image_tall_type, p.platforms, p.publish_at, p.fingerprint, p.revision, p.status, p.approved_at, p.tiktok_privacy");
+export type FailReason = "reconnect" | "duplicate" | "picture" | "limit" | "refused" | "unsure" | "unlinked" | "unpaid" | "ours";
+const POST_COLUMNS = sql.raw("p.id, p.user_id, p.caption, p.image_type, p.image_tall_type, p.platforms, p.publish_at, p.fingerprint, p.revision, p.status, p.approved_at, p.tiktok_privacy, p.video_key, p.video_sha, p.video_title, p.video_for_kids, p.video_ai");
 
 const sha = (value: Buffer | string) => createHash("sha256").update(value).digest("hex");
 /** What an approval is an approval of. */
-export const fingerprintOf = (post: { caption: string; image: string; tall: string | null; publishAt: Date; platforms: readonly string[] }) =>
-  sha(JSON.stringify([post.caption, post.image, post.tall, post.publishAt.toISOString(), [...post.platforms].sort()]));
+export const fingerprintOf = (post: { caption: string; image: string; tall: string | null; publishAt: Date; platforms: readonly string[]; video?: { sha: string; title: string; ai: boolean } | null }) =>
+  sha(JSON.stringify([post.caption, post.image, post.tall, post.publishAt.toISOString(), [...post.platforms].sort(), ...(post.video ? [[post.video.sha, post.video.title, post.video.ai]] : [])]));
 
 /** The picture's real kind and size, from its own bytes: a name or a declared type is not believed. */
 export function pictureOf(bytes: Buffer): { type: "image/jpeg" | "image/png"; width: number; height: number } | null {
@@ -158,19 +185,54 @@ function takePicture(base64: string, platform: PublishPlatform | null) {
 export type NewPost = { email?: string; caption: string; image: string; imageTall?: string | null; platforms: PublishPlatform[]; publishAt: string };
 /** More than this in a month is a fault or a flood, not a shop. */
 const POSTS_A_MONTH = 200;
+async function assertOwner(runner: Runner, makerId: number) {
+  const [maker] = rowsOf<{ role: string }>(await runner.execute(sql`SELECT role::text AS role FROM users WHERE id = ${makerId}`));
+  if (maker?.role !== "admin") throw refuse("FORBIDDEN", "PROJECT_OS_STORE_ADMIN_REQUIRED");
+}
+/** The one customer with this e-mail, asked for by the store's owner only. */
+async function customerOf(runner: Runner, makerId: number, email: string): Promise<number> {
+  await assertOwner(runner, makerId);
+  const people = rowsOf<{ id: number }>(await runner.execute(sql`SELECT id FROM users WHERE lower(email) = ${email.trim().toLowerCase()}`));
+  if (people.length !== 1) throw refuse("NOT_FOUND", "PROJECT_OS_PUBLISHING_NO_CUSTOMER");
+  return people[0]!.id;
+}
+async function assertRoom(runner: Runner, userId: number, world: PublishingWorld) {
+  const [made] = rowsOf<{ n: number }>(await runner.execute(sql`SELECT count(*)::int AS n FROM store_publish_posts WHERE user_id = ${userId} AND created_at > ${new Date(world.now().getTime() - 31 * DAY).toISOString()}::timestamptz`));
+  if ((made?.n ?? 0) >= POSTS_A_MONTH) throw refuse("CONFLICT", "PROJECT_OS_PUBLISHING_BUSY");
+}
+const VIDEO_KEY = /^store-videos\/[0-9a-f-]{36}\.mp4$/;
+const filesOf = (world: PublishingWorld) => { if (!world.files) throw refuse("PRECONDITION_FAILED", "PROJECT_OS_PUBLISHING_OFF"); return world.files; };
+/** A place for one finished video, for the store's owner only: the browser puts the file there itself, and prepareVideo takes it from there. */
+export async function videoUpload(makerId: number, world = publishingWorld()) {
+  await assertOwner(await database(), makerId);
+  const key = `store-videos/${randomUUID()}.mp4`;
+  return { key, maxBytes: MAX_DIRECT_UPLOAD_BYTES, ...(await filesOf(world).uploadUrl(key, "video/mp4").then(({ url, headers }) => ({ url, headers }))) };
+}
+export type NewVideo = { email?: string; key: string; title: string; caption: string; image: string; ai: boolean; publishAt: string };
+/** One finished video for YouTube, put in front of its customer by the store's owner. It is a real video file: a picture is refused here and nothing of ours turns one into a video. */
+export async function prepareVideo(makerId: number, input: NewVideo, world = publishingWorld()): Promise<{ id: string }> {
+  const db = await database(), files = filesOf(world);
+  await assertOwner(db, makerId);
+  const userId = input.email ? await customerOf(db, makerId, input.email) : makerId;
+  await assertRoom(db, userId, world);
+  const caption = input.caption.trim(), title = input.title.trim(), publishAt = new Date(input.publishAt);
+  assertTime(publishAt, world.now());
+  const image = takePicture(input.image, null);
+  const size = VIDEO_KEY.test(input.key) ? (await files.head(input.key))?.size ?? 0 : 0;
+  if (!size || size > MAX_DIRECT_UPLOAD_BYTES) throw refuse("BAD_REQUEST", "PROJECT_OS_PUBLISHING_VIDEO");
+  const bytes = await files.read(input.key);
+  if (bytes.length < 12 || bytes.toString("latin1", 4, 8) !== "ftyp") throw refuse("BAD_REQUEST", "PROJECT_OS_PUBLISHING_VIDEO");
+  const id = randomUUID(), video = { sha: sha(bytes), title, ai: input.ai }, fingerprint = fingerprintOf({ caption, image: sha(image.bytes), tall: null, publishAt, platforms: ["youtube"], video });
+  await db.execute(sql`INSERT INTO store_publish_posts (id, user_id, caption, image, image_type, platforms, publish_at, fingerprint, created_by_user_id, video_key, video_sha, video_title, video_ai)
+    VALUES (${id}, ${userId}, ${caption}, ${image.bytes}, ${image.type}, ARRAY['youtube'], ${publishAt.toISOString()}, ${fingerprint}, ${makerId}, ${input.key}, ${video.sha}, ${title}, ${input.ai})`);
+  return { id };
+}
 /** A finished post put in front of its customer: made by the customer in their own page, or by the store's owner for one customer. It waits there and publishes nothing. */
 export async function preparePost(makerId: number, input: NewPost, world = publishingWorld()): Promise<{ id: string }> {
   const db = await database();
-  let userId = makerId;
-  if (input.email) {
-    const [maker] = rowsOf<{ role: string }>(await db.execute(sql`SELECT role::text AS role FROM users WHERE id = ${makerId}`));
-    if (maker?.role !== "admin") throw refuse("FORBIDDEN", "PROJECT_OS_STORE_ADMIN_REQUIRED");
-    const people = rowsOf<{ id: number }>(await db.execute(sql`SELECT id FROM users WHERE lower(email) = ${input.email.trim().toLowerCase()}`));
-    if (people.length !== 1) throw refuse("NOT_FOUND", "PROJECT_OS_PUBLISHING_NO_CUSTOMER");
-    userId = people[0]!.id;
-  } else await assertMayPublish(db, makerId, world);
-  const [made] = rowsOf<{ n: number }>(await db.execute(sql`SELECT count(*)::int AS n FROM store_publish_posts WHERE user_id = ${userId} AND created_at > ${new Date(world.now().getTime() - 31 * DAY).toISOString()}::timestamptz`));
-  if ((made?.n ?? 0) >= POSTS_A_MONTH) throw refuse("CONFLICT", "PROJECT_OS_PUBLISHING_BUSY");
+  const userId = input.email ? await customerOf(db, makerId, input.email) : makerId;
+  if (!input.email) await assertPaid(db, makerId, input.platforms, world);
+  await assertRoom(db, userId, world);
   const caption = input.caption.trim(), platforms = input.platforms.filter((platform, at, all) => all.indexOf(platform) === at).sort(), publishAt = new Date(input.publishAt);
   assertTime(publishAt, world.now());
   const image = takePicture(input.image, platforms.includes("instagram") ? "instagram" : null), tall = input.imageTall ? takePicture(input.imageTall, null) : null;
@@ -190,31 +252,36 @@ async function lockPost(runner: Runner, userId: number, postId: string): Promise
 }
 
 /** The customer's «publish it»: of this post as they saw it. It is handed over with its hour before this returns. */
-export async function approvePost(userId: number, input: { postId: string; seen: string; tiktokPrivacy?: string | null }, world = publishingWorld()) {
+export async function approvePost(userId: number, input: { postId: string; seen: string; tiktokPrivacy?: string | null; forKids?: boolean | null }, world = publishingWorld()) {
   const db = await database(), service = serviceOf(world);
-  await assertMayPublish(db, userId, world);
+  await assertPaid(db, userId, [], world);
   const first = rowsOf<Post>(await db.execute(sql`SELECT ${POST_COLUMNS} FROM store_publish_posts p WHERE p.id = ${input.postId} AND p.user_id = ${userId}`))[0];
   if (!first) throw refuse("NOT_FOUND", "PROJECT_OS_PUBLISHING_NO_POST");
+  await assertPaid(db, userId, first.platforms, world, new Date(first.publish_at));
   const privacy = first.platforms.includes("tiktok") ? input.tiktokPrivacy ?? null : null;
-  for (const platform of first.platforms) if ((await linkOf(db, userId, platform))?.status !== "linked") throw refuse("PRECONDITION_FAILED", platform === "instagram" ? "PROJECT_OS_PUBLISHING_JOIN_INSTAGRAM" : "PROJECT_OS_PUBLISHING_JOIN_TIKTOK");
+  for (const platform of first.platforms) if ((await linkOf(db, userId, platform))?.status !== "linked") throw refuse("PRECONDITION_FAILED", JOIN_FIRST[platform]);
   if (first.platforms.includes("tiktok")) {
     // TikTok's own rule: the person chooses who sees it, from what TikTok allows this account; nothing is chosen for them
     const link = await linkOf(db, userId, "tiktok");
     const allowed = privacy && link?.account_id ? await service.tiktokChoices(link.account_id).catch(async error => { throw await serviceTrouble(error, world, "approve"); }) : [];
     if (!privacy || !allowed.includes(privacy)) throw refuse("BAD_REQUEST", "PROJECT_OS_PUBLISHING_CHOOSE_AUDIENCE");
   }
+  // YouTube asks the channel's owner whether the video is made for children; nobody answers it for them
+  const forKids = first.platforms.includes("youtube") ? input.forKids ?? null : null;
+  if (first.platforms.includes("youtube") && forKids === null) throw refuse("BAD_REQUEST", "PROJECT_OS_PUBLISHING_CHOOSE_KIDS");
   await db.transaction(async tx => {
     const post = await lockPost(tx, userId, input.postId);
     if (post.status === "approved" && post.fingerprint === input.seen) return; // pressed twice: the same approval
     if (post.status !== "waiting") throw refuse("CONFLICT", "PROJECT_OS_PUBLISHING_CHANGED");
     if (post.fingerprint !== input.seen) throw refuse("CONFLICT", "PROJECT_OS_PUBLISHING_CHANGED");
     assertTime(new Date(post.publish_at), world.now());
+    await assertPaid(tx, userId, post.platforms, world, new Date(post.publish_at)); // of the row that is being approved, in the same transaction
     for (const platform of post.platforms) {
       const link = await linkOf(tx, userId, platform);
-      if (link?.status !== "linked") throw refuse("PRECONDITION_FAILED", platform === "instagram" ? "PROJECT_OS_PUBLISHING_JOIN_INSTAGRAM" : "PROJECT_OS_PUBLISHING_JOIN_TIKTOK");
+      if (link?.status !== "linked") throw refuse("PRECONDITION_FAILED", JOIN_FIRST[platform]);
       await tx.execute(sql`INSERT INTO store_publish_targets (id, post_id, link_id, platform, revision) VALUES (${randomUUID()}, ${post.id}, ${link.id}, ${platform}, ${post.revision}) ON CONFLICT (post_id, platform, revision) DO NOTHING`);
     }
-    await tx.execute(sql`UPDATE store_publish_posts SET status = 'approved', approved_at = ${world.now().toISOString()}, approved_fingerprint = ${input.seen}, tiktok_privacy = ${privacy} WHERE id = ${post.id}`);
+    await tx.execute(sql`UPDATE store_publish_posts SET status = 'approved', approved_at = ${world.now().toISOString()}, approved_fingerprint = ${input.seen}, tiktok_privacy = ${privacy}, video_for_kids = ${forKids} WHERE id = ${post.id}`);
   });
   await handOver(world, input.postId);
   return targetsOf(db, input.postId);
@@ -240,12 +307,15 @@ export async function handOver(world: PublishingWorld, postId: string | null = n
       if (post.link_status !== "linked" || !post.account_id) { await fail(db, target, "unlinked"); continue; }
       // the first try before the hour; a later one only while it can still be called on time. After that nobody can say whether the lost request went out
       if (world.now().getTime() > publishAt.getTime() + LATE_MS) { await fail(db, target, target.attempts > 1 ? "unsure" : "ours"); continue; }
-      if (!post.image) { await fail(db, target, "ours"); continue; }
-      const tall = target.platform === "tiktok" && post.image_tall;
-      const mediaUrl = target.media_url ?? await service.uploadImage(Buffer.from(tall ? post.image_tall! : post.image), tall ? post.image_tall_type! : post.image_type, `${target.id}-picture-${target.attempts}`);
+      if (!(await covered(db, post.user_id, target.platform, publishAt, world))) { await fail(db, target, "unpaid"); continue; }
+      const tall = target.platform === "tiktok" && post.image_tall, video = post.video_sha !== null;
+      // the very file the customer watched: another one under the same name is never sent
+      const bytes = target.media_url ? null : !video ? (tall || post.image) : post.video_key && world.files ? await world.files.read(post.video_key) : null;
+      if (!target.media_url && (!bytes || (video && sha(Buffer.from(bytes)) !== post.video_sha))) { await fail(db, target, "ours"); continue; }
+      const mediaUrl = target.media_url ?? await service.uploadMedia(Buffer.from(bytes!), video ? "video/mp4" : tall ? post.image_tall_type! : post.image_type, `${target.id}-picture-${target.attempts}`);
       // kept before the post is sent, so a second try sends the very same request
       if (!target.media_url) await db.execute(sql`UPDATE store_publish_targets SET media_url = ${mediaUrl} WHERE id = ${target.id}`);
-      const sent = await service.createPost({ key: target.id, platform: target.platform, accountId: post.account_id, caption: post.caption, imageUrl: mediaUrl, publishAt, tiktokPrivacy: post.tiktok_privacy });
+      const sent = await service.createPost({ key: target.id, platform: target.platform, accountId: post.account_id, caption: post.caption, mediaUrl, publishAt, tiktokPrivacy: post.tiktok_privacy, video: video ? { title: post.video_title!, forKids: post.video_for_kids === true, ai: post.video_ai === true } : null });
       await record(db, target, sent);
     } catch (error) {
       const adopted = await adoptDuplicate(error, target, post.account_id, service);
@@ -258,6 +328,18 @@ export async function handOver(world: PublishingWorld, postId: string | null = n
   }
   await tellFailures(world);
   return claimed.length;
+}
+/** Whether this app's paid month of this person reaches that hour. */
+async function covered(runner: Runner, userId: number, app: PublishApp, at: Date, world: PublishingWorld) { const ends = (await paidApps(runner, userId, world)).get(app); return Boolean(ends && ends.getTime() >= at.getTime()); }
+/** A month that was refunded, or ended before it was renewed: its posts still waiting at the service are called back, and the customer is told once. */
+async function recallUnpaid(world: PublishingWorld) {
+  const db = await database();
+  const ahead = rowsOf<Target & { user_id: number; publish_at: Date | string }>(await db.execute(sql`SELECT t.*, p.user_id, p.publish_at FROM store_publish_targets t JOIN store_publish_posts p ON p.id = t.post_id
+    WHERE t.status = 'scheduled' AND t.external_id IS NOT NULL AND p.publish_at > ${world.now().toISOString()}::timestamptz ORDER BY p.publish_at LIMIT 200`));
+  for (const target of ahead) {
+    if (await covered(db, target.user_id, target.platform, new Date(target.publish_at), world)) continue;
+    try { if (await serviceOf(world).cancelPost(target.external_id!)) await fail(db, target, "unpaid"); } catch (error) { await serviceTrouble(error, world, "publish"); }
+  }
 }
 /** «Same text on this account already today»: when that other post is this very line (our key on it), a lost answer is found; otherwise it really is a repeat. */
 async function adoptDuplicate(error: unknown, target: Target, accountId: string | null, service: Zernio): Promise<PublishedPost | null> {
@@ -279,7 +361,7 @@ export function reasonOf(code: string, message: string, status: number): FailRea
   if (ourFault({ status, code })) return "ours";
   if (/duplicate/.test(said)) return "duplicate";
   if (/token|expired|reconnect|permission|scope|disconnect|unauthori[sz]ed|revoked|oauth|needs_reconnect/.test(said)) return "reconnect";
-  if (/media|image|photo|aspect|picture|resolution|file/.test(said)) return "picture";
+  if (/media|image|photo|video|aspect|picture|resolution|file/.test(said)) return "picture";
   if (/limit|quota|too many|rate|spam/.test(said)) return "limit";
   return "refused";
 }
@@ -297,7 +379,7 @@ async function callBack(runner: Runner, target: Target, world: PublishingWorld):
 }
 
 /** A change of the text or the hour, or «stop». An approved post is called back first; after a change it waits for a new approval. */
-export async function changePost(userId: number, input: { postId: string; caption?: string; publishAt?: string; stop?: boolean }, world = publishingWorld()) {
+export async function changePost(userId: number, input: { postId: string; caption?: string; title?: string; publishAt?: string; stop?: boolean }, world = publishingWorld()) {
   const db = await database();
   if (input.publishAt && !input.stop) assertTime(new Date(input.publishAt), world.now());
   // 1. the approval is taken back first, so nothing of this post can be handed over from here on
@@ -319,11 +401,11 @@ export async function changePost(userId: number, input: { postId: string; captio
   }
   // 3. the new version, waiting for its own approval
   if (input.stop) { await db.execute(sql`UPDATE store_publish_posts SET status = 'stopped' WHERE id = ${post.id}`); return; }
-  const caption = input.caption?.trim() ?? post.caption, publishAt = input.publishAt ? new Date(input.publishAt) : new Date(post.publish_at);
+  const caption = input.caption?.trim() ?? post.caption, title = post.video_sha ? input.title?.trim() || post.video_title : null, publishAt = input.publishAt ? new Date(input.publishAt) : new Date(post.publish_at);
   const [pictures] = rowsOf<{ image: Buffer | null; image_tall: Buffer | null }>(await db.execute(sql`SELECT image, image_tall FROM store_publish_posts WHERE id = ${post.id}`));
   if (!pictures?.image) throw refuse("CONFLICT", "PROJECT_OS_PUBLISHING_TIME_PASSED");
-  const fingerprint = fingerprintOf({ caption, image: sha(pictures.image), tall: pictures.image_tall && sha(pictures.image_tall), publishAt, platforms: post.platforms });
-  await db.execute(sql`UPDATE store_publish_posts SET caption = ${caption}, publish_at = ${publishAt.toISOString()}, fingerprint = ${fingerprint}, revision = revision + 1, approved_at = NULL, approved_fingerprint = NULL, tiktok_privacy = NULL WHERE id = ${post.id} AND revision = ${post.revision}`);
+  const fingerprint = fingerprintOf({ caption, image: sha(pictures.image), tall: pictures.image_tall && sha(pictures.image_tall), publishAt, platforms: post.platforms, video: post.video_sha ? { sha: post.video_sha, title: title!, ai: post.video_ai === true } : null });
+  await db.execute(sql`UPDATE store_publish_posts SET caption = ${caption}, video_title = ${title}, video_for_kids = NULL, publish_at = ${publishAt.toISOString()}, fingerprint = ${fingerprint}, revision = revision + 1, approved_at = NULL, approved_fingerprint = NULL, tiktok_privacy = NULL WHERE id = ${post.id} AND revision = ${post.revision}`);
 }
 
 // ---- what became of it
@@ -350,44 +432,55 @@ async function look(world: PublishingWorld, target: Target & { account_id: strin
 export async function publishingDaily(world = publishingWorld()): Promise<void> {
   await catchUp(world);
   const db = await database();
+  const [linked] = rowsOf<{ found: string | null }>(await db.execute(sql`SELECT to_regclass('store_publish_targets')::text AS found`));
+  if (world.service && linked?.found) { await recallUnpaid(world); await tellFailures(world); }
   const [there] = rowsOf<{ found: string | null }>(await db.execute(sql`SELECT to_regclass('store_publish_posts')::text AS found`));
-  if (there?.found) await db.execute(sql`UPDATE store_publish_posts SET image = NULL, image_tall = NULL WHERE image IS NOT NULL AND publish_at < ${new Date(world.now().getTime() - 30 * DAY).toISOString()}::timestamptz`);
+  if (!there?.found) return;
+  const past = new Date(world.now().getTime() - 30 * DAY).toISOString();
+  if (world.files) for (const { id, video_key } of rowsOf<{ id: string; video_key: string }>(await db.execute(sql`SELECT id, video_key FROM store_publish_posts WHERE video_key IS NOT NULL AND publish_at < ${past}::timestamptz LIMIT 50`))) {
+    try { await world.files.remove(video_key); await db.execute(sql`UPDATE store_publish_posts SET video_key = NULL WHERE id = ${id}`); } catch (error) { logError("publishing.video_kept", error); }
+  }
+  await db.execute(sql`UPDATE store_publish_posts SET image = NULL, image_tall = NULL WHERE image IS NOT NULL AND publish_at < ${past}::timestamptz`);
 }
 
 /** The signed-in person's page: their accounts and posts, and what each needs. */
 export async function myPublishing(userId: number, world = publishingWorld()) {
   const db = await database();
-  const allowed = await mayPublish(db, userId, world);
+  const until = await paidApps(db, userId, world);
   const [me] = rowsOf<{ role: string }>(await db.execute(sql`SELECT role::text AS role FROM users WHERE id = ${userId}`));
   const links = rowsOf<Link>(await db.execute(sql`SELECT * FROM store_publish_links WHERE user_id = ${userId} AND status <> 'unlinked'`));
   const posts = rowsOf<Post>(await db.execute(sql`SELECT ${POST_COLUMNS} FROM store_publish_posts p WHERE p.user_id = ${userId} AND p.status <> 'stopped' ORDER BY (p.status = 'waiting') DESC, p.publish_at DESC LIMIT 40`));
   const tiktok = links.find(link => link.platform === "tiktok" && link.status === "linked");
   const audiences = world.service && tiktok && posts.some(post => post.status === "waiting" && post.platforms.includes("tiktok")) ? await world.service.tiktokChoices(tiktok.account_id!).catch(() => []) : [];
   return {
-    ready: Boolean(world.service), allowed, trial: me?.role === "admin" && !posts.length, audiences,
+    ready: Boolean(world.service), allowed: until.size > 0,
+    // every app on sale, paid or not, and any other this person already has: an unpaid one is shown with its price, never with a way to join it
+    apps: PUBLISH_APPS.filter(app => APPS_ON.includes(app) || until.has(app) || links.some(link => link.platform === app)).map(app => ({ app, paid: until.has(app), until: me?.role === "admin" ? null : until.get(app)?.toISOString() ?? null })),
+    trial: me?.role === "admin" && !posts.length, audiences,
     links: links.map(({ platform, status, handle }) => ({ platform, status, handle })),
-    posts: await Promise.all(posts.map(async post => ({ id: post.id, caption: post.caption, platforms: post.platforms, publishAt: new Date(post.publish_at).toISOString(), seen: post.fingerprint, status: post.status, targets: post.status === "approved" ? await targetsOf(db, post.id) : [] }))),
+    posts: await Promise.all(posts.map(async post => ({ id: post.id, caption: post.caption, platforms: post.platforms, publishAt: new Date(post.publish_at).toISOString(), seen: post.fingerprint, status: post.status, video: post.video_sha ? { title: post.video_title!, ai: post.video_ai === true } : null, targets: post.status === "approved" ? await targetsOf(db, post.id) : [] }))),
   };
 }
-/** One post's picture, only for the person it was made for. */
-export async function myPicture(userId: number, postId: string) {
-  const [post] = rowsOf<{ image: Buffer | null; image_type: string }>(await (await database()).execute(sql`SELECT image, image_type FROM store_publish_posts WHERE id = ${postId} AND user_id = ${userId}`));
+/** One post's picture, and its video as a link good for a quarter of an hour, only for the person it was made for. */
+export async function myPicture(userId: number, postId: string, world = publishingWorld()) {
+  const [post] = rowsOf<{ image: Buffer | null; image_type: string; video_key: string | null }>(await (await database()).execute(sql`SELECT image, image_type, video_key FROM store_publish_posts WHERE id = ${postId} AND user_id = ${userId}`));
   if (!post) throw refuse("NOT_FOUND", "PROJECT_OS_PUBLISHING_NO_POST");
-  return { dataUrl: post.image ? `data:${post.image_type};base64,${Buffer.from(post.image).toString("base64")}` : null };
+  return { dataUrl: post.image ? `data:${post.image_type};base64,${Buffer.from(post.image).toString("base64")}` : null, videoUrl: post.video_key && world.files ? await world.files.link(post.video_key) : null };
 }
 
 // ---- telling people
 const REASONS_AR: Record<FailReason, string> = {
   reconnect: "انتهى إذن النشر على حسابك. اضغط «اربط الحساب» مرة واحدة، ثم وافق على المنشور من جديد.",
   duplicate: "المنصة رفضته لأن النص نفسه نُشر على حسابك اليوم. غيّر جملة واحدة فيه ثم وافق عليه.",
-  picture: "المنصة لم تقبل الصورة. نجهّز لك صورة بديلة ونضعها لموافقتك.",
+  picture: "المنصة لم تقبل الصورة أو الفيديو. نجهّز لك بديلاً ونضعه لموافقتك.",
   limit: "وصل حسابك إلى حد المنصة من المنشورات اليوم. اختر له موعداً غداً.",
   refused: "المنصة رفضت المنشور. نراجعه ونضع لك نسخة معدّلة لموافقتك.",
   unsure: "لم تؤكد المنصة نشره. افتح حسابك وتأكد قبل أن توافق عليه مرة ثانية، حتى لا يتكرر.",
   unlinked: "الحساب غير مربوط. اربطه ثم وافق على المنشور من جديد.",
+  unpaid: "موعده بعد نهاية شهرك المدفوع في هذا التطبيق، أو أُعيد مبلغه. جدّد اشتراكك، ثم وافق عليه من جديد.",
   ours: "تعطل النشر من عندنا، وليس من حسابك. نصلحه ونخبرك.",
 };
-export const PLATFORM_AR: Record<PublishPlatform, string> = { instagram: "إنستغرام", tiktok: "تيك توك" };
+export const PLATFORM_AR: Record<PublishPlatform, string> = { instagram: "إنستغرام", tiktok: "تيك توك", facebook: "فيسبوك", youtube: "يوتيوب" };
 const escaped = (value: string) => value.replace(/[&<>"]/g, mark => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[mark]!);
 const arabicMail = (to: string, subject: string, lines: string[]) => ({ to, subject, text: lines.join("\n\n"), html: `<div dir="rtl" lang="ar" style="font-family:Tahoma,Arial,sans-serif;font-size:16px;line-height:1.8">${lines.map(line => `<p>${escaped(line)}</p>`).join("")}</div>` });
 export function failureMail(to: string, caption: string, platform: PublishPlatform, reason: FailReason, pageUrl: string) {

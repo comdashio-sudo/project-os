@@ -1,6 +1,7 @@
 // The calculator of مغناطيس (owner, 2027-01-02: «يختار هو العدد اليومي وبذلك يزيد السعر», «لو عنده اكثر من منصة كل منصة حسابها لحال»): each platform has its own counter and its own price, and
 // the month's price is their sum, or the offer's where both have the same number (TOGETHER). It starts at the basic package itself (3 posts a week at 299). The numbers stand here alone; the page, the form and both mails work the total out
 // from them, and nothing the visitor's browser sends is taken as a price.
+import type { PublishApp } from "./publishApps";
 import { flatById, type ServiceWords } from "./storeServices";
 
 export const PLAN_SKU = "MARKETING_BASIC";
@@ -45,6 +46,12 @@ export const planPosts = (plan: PostsPlan) => rows(plan).reduce((sum, { level })
 export const perPost = (plan: PostsPlan) => Math.round(planHalalas(plan) / planPosts(plan));
 /** The plan of a request, where it is one: only for the package the calculator starts from, and with one platform at least. Anything else is an order of the package as it stands. */
 export const planOf = (product: string | null | undefined, plan: PostsPlan | null | undefined): PostsPlan | null => (plan && product === PLAN_SKU && flatById(product) && rows(plan).length ? plan : null);
+/** The orders the owner fixes for it in the store's admin, each with its apps (shared/publishApps.ts): one for the offer, or one for each app. Their prices add up to planHalalas. */
+export function planOrders(plan: PostsPlan): { sku: string; apps: PublishApp[] }[] {
+  const of = rows(plan);
+  if (planOffer(plan)) return [{ sku: `MARKETING_BOTH_${of[0].level.id}`, apps: of.map(({ platform }) => platform.id) }];
+  return of.map(({ platform, level }) => ({ sku: level.id === "W3" ? PLAN_SKU : `MARKETING_ONE_${level.id}`, apps: [platform.id] }));
+}
 /** «تيك توك: منشور واحد كل يوم. إنستغرام: 3 منشورات في الأسبوع»: the same words in the form and in both mails. */
 export function planWords(plan: PostsPlan): ServiceWords {
   const say = (language: keyof ServiceWords, stop: string) => rows(plan).map(({ platform, level }) => `${platform.name[language]}: ${level.words[language]}`).join(stop);

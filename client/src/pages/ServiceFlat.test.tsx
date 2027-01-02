@@ -386,6 +386,14 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
     fireEvent.click(container.querySelectorAll('[data-cta="order-this"]')[2]);
     const chosen = plain(form(container).querySelector(".sv-chosen")?.textContent);
     for (const part of ["كامل", "899", "شامل الضريبة", "الدفعة الأولى خلال 3 أيام عمل"]) expect(chosen).toContain(part);
+    // a package is for one app: the form asks which, and doesn't send without it (owner, 2027-01-02, 12:03)
+    fireEvent.change(within(form(container)).getByLabelText(/^الاسم/), { target: { value: "أحمد" } }); fireEvent.change(within(form(container)).getByLabelText(/بريدك أو جوالك/), { target: { value: "buyer@example.com" } });
+    state.mutate.mockClear(); fireEvent.click(within(form(container)).getByRole("button", { name: "أرسل الطلب" }));
+    expect(state.mutate).not.toHaveBeenCalled(); expect(within(form(container)).getByLabelText(/لأي تطبيق/).getAttribute("aria-invalid")).toBe("true");
+  });
+  it("«اشترك» beside an unpaid app opens the calculator on that app", () => {
+    state.at = "/services/marketing-employee"; window.history.replaceState(null, "", "/services/marketing-employee?app=instagram");
+    try { const { container } = render(<ServiceStaff />); expect(Array.from(container.querySelectorAll("#calculator [data-platform]")).map(item => item.getAttribute("data-platform"))).toEqual(["instagram"]); } finally { window.history.replaceState(null, "", "/"); }
   });
 
   it("the posts calculator: each platform has its own counter and price, one total, and the order form opens with them; a package chosen after it is an order of the package (owner, 2027-01-02)", () => {
