@@ -408,9 +408,12 @@ describe.skipIf(!isTestDatabaseUrl(process.env.TEST_DATABASE_URL))("a customer's
         approve: await answer(caller(name).storePublishing.approve({ postId, seen })),
         change: await answer(caller(name).storePublishing.change({ postId, stop: true })),
         prepare: await answer(caller(name).storePublishing.prepare({ email: email(name), caption: "x", image: png(1080, 1350), platforms: ["instagram"], publishAt: new Date(Date.now() + 3_600_000).toISOString() })),
+        videoUpload: await answer(caller(name).storePublishing.videoUpload()),
+        prepareVideo: await answer(caller(name).storePublishing.prepareVideo({ email: email(name), key: randomUUID(), title: "x", caption: "x", image: png(1280, 720), ai: false, publishAt: new Date(Date.now() + 3_600_000).toISOString() })),
       };
       expect(out).toEqual({ mine: JSON.stringify({ allowed: false, links: [], posts: [] }), picture: "PROJECT_OS_PUBLISHING_NO_POST", look: "ok", join: "PROJECT_OS_PUBLISHING_OFF", joined: "PROJECT_OS_PUBLISHING_OFF",
-        unlink: "PROJECT_OS_PUBLISHING_OFF", approve: "PROJECT_OS_PUBLISHING_OFF", change: "PROJECT_OS_PUBLISHING_NO_POST", prepare: "PROJECT_OS_STORE_ADMIN_REQUIRED" });
+        unlink: "PROJECT_OS_PUBLISHING_OFF", approve: "PROJECT_OS_PUBLISHING_OFF", change: "PROJECT_OS_PUBLISHING_NO_POST", prepare: "PROJECT_OS_STORE_ADMIN_REQUIRED",
+        videoUpload: "PROJECT_OS_STORE_ADMIN_REQUIRED", prepareVideo: "PROJECT_OS_PUBLISHING_OFF" });
     }
     expect(fake.state.calls).toEqual([]);
     expect((await rows(sql`SELECT count(*)::int AS n FROM store_publish_links`))[0]!.n + (await rows(sql`SELECT count(*)::int AS n FROM store_publish_posts`))[0]!.n).toBe(0);
