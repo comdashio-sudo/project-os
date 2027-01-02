@@ -112,10 +112,10 @@ describe("the automatic confirmation of a store request", () => {
     }
   });
 
-  it("صنّارة: the buyer's mail says that his requests are counted first, and that nothing is paid before the number and the agreement (owner, 2027-01-02)", () => {
-    for (const [language, count, none] of [["ar", "نعدّ طلبات تخصصك", "لا نأخذ منك اشتراكاً"], ["en", "We count the requests for your speciality", "take no subscription from you"], ["ur", "کام گن کر", "سبسکرپشن نہیں لیتے"]] as const) {
-      const text = buildLeadConfirmation({ ref: "D-270102-K7QX", product: "SINNARA_MONTH", language }, "a@example.com", [], "orders@example.com").text;
-      expect(text).toContain("99"); expect(text).toContain(count); expect(text).toContain(none); expect(text).not.toMatch(/mostaql\.com|IBAN/i);
+  it("صنّارة: a registration, answered as one: no price, no count, no source and nothing to pay, and a page left open from before sends one too (2027-01-02)", async () => {
+    for (const [language, opens] of [["ar", "لم نفتح|حين تُفتح|حين نفتح"], ["en", "when it opens|not open"], ["ur", "کھلنے پر"]] as const) {
+      const text = buildLeadConfirmation({ ref: "D-270102-K7QX", product: "SINNARA", language }, "a@example.com", [], "orders@example.com").text;
+      expect(text).toMatch(new RegExp(opens, "i")); expect(text).not.toMatch(/99|mostaql|مستقل|تحويل|IBAN/i);
     }
   });
 
@@ -141,7 +141,7 @@ describe("the automatic confirmation of a store request", () => {
 
   it("an agent's sample: free in both mails, its own subject, and what he sends or gets next, with nothing about paying", async () => {
     const { buildLeadEmail } = await import("./storeLeads");
-    for (const [product, subject, next] of [["MAGNET_SAMPLE", "عينة مغناطيس", "أرفق صورة واحدة لمنتجك"], ["SINNARA_SAMPLE", "عينة صنّارة", "نعدّ الطلبات المناسبة لتخصصك"]] as const) {
+    for (const [product, subject, next] of [["MAGNET_SAMPLE", "عينة مغناطيس", "أرفق صورة واحدة لمنتجك"]] as const) {
       const ours = buildLeadEmail({ name: "أحمد", email: "a@example.com", product, message: "محل عبايات", language: "ar" }, "us@example.com", new Date("2027-01-02T09:00:00Z"));
       expect(ours.subject.startsWith(subject)).toBe(true); expect(ours.text).toContain("لأول 20 شخصاً"); expect(ours.text).not.toContain("السعر المعتمد");
       const his = buildLeadConfirmation({ ref: "D-270102-K7QX", product, language: "ar" }, "a@example.com", [], "orders@example.com").text;

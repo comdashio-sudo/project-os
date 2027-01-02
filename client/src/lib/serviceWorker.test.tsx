@@ -30,6 +30,12 @@ describe("the app-shell worker (D-33)", () => {
     expect(at("/guide/cost-control-2.jpg")).toBe("network");
   });
 
+  it("NEGATIVE: طبقي, its page and the app handed only to its buyer, is left to the network and never kept", () => {
+    for (const path of ["/tabaqi", "/tabaqi/", "/tabaqi/app", "/tabaqi/app?paid=1"]) expect(at(path, { mode: "navigate" })).toBe("network");
+    expect(at("/tabaqi/icon-192.png")).toBe("network");
+    expect(at("/tabaqiyat", { mode: "navigate" })).toBe("page");
+  });
+
   it("NEGATIVE: a ready solution's page (/tools/, drizzle/0086) is left to the network, so it never replaces the kept shell", () => {
     expect(at("/tools/menu-profit/index.html", { mode: "navigate" })).toBe("network");
     expect(at("/tools/kit/kit.js")).toBe("network");

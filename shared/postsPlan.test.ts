@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { bothPlan, levelsNow, perPost, planHalalas, planOf, planOffer, planPosts, planSingles, planWords, PLAN_LEVELS, PLAN_OFFERS, PLAN_ON, PLAN_SKU } from "./postsPlan";
-import { flatById } from "./storeServices";
+import { FLAT_PRICES, flatById, flatsOf } from "./storeServices";
 
 describe("the posts calculator of مغناطيس", () => {
   it("starts at the basic package, and the price rises with the posts a day", () => {
@@ -30,5 +30,15 @@ describe("the posts calculator of مغناطيس", () => {
     expect(planOf(PLAN_SKU, { instagram: "D1" })).toEqual({ instagram: "D1" });
     for (const plan of [{}, { tiktok: "D3" as const }, null, undefined]) expect(planOf(PLAN_SKU, plan)).toBeNull();
     expect(planOf("MARKETING_FULL", { tiktok: "D1" })).toBeNull();
+  });
+});
+
+// the two-app offer's price is the same figure as its row (drizzle/0102), so the calculator, the order and the invoice say one total
+describe("the two-app offer and its rows", () => {
+  it("499 and 999 stand in the calculator and in the store's price list alike, and are no choice of their own on the page", () => {
+    const rows = Object.fromEntries(FLAT_PRICES.filter(flat => flat.id.startsWith("MARKETING_BOTH_")).map(flat => [flat.id, flat.totalHalalas]));
+    expect(rows).toEqual({ MARKETING_BOTH_W3: 49900, MARKETING_BOTH_D1: 99900 });
+    expect(PLAN_OFFERS.map(offer => offer.halalas).sort()).toEqual([49900, 99900]);
+    expect(flatsOf("MARKETING_STAFF").map(flat => flat.id)).not.toContain("MARKETING_BOTH_W3");
   });
 });

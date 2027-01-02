@@ -112,7 +112,7 @@ export function AiItem({ service, onOrder, worked = true, limits = true }: { ser
         <Example id={service.id} />
         {page.gets && page.needs ? <Scope gets={page.gets} needs={page.needs} /> : null}
         {page.outside && limits ? <p className="sv-outside"><b>{t.outside}</b> {page.outside[language]}</p> : null}
-        {worked && SAMPLE_PATHS[service.id] ? <p className="sv-worked"><Link href={SAMPLE_PATHS[service.id]} data-cta="worked-sample">{t.worked}</Link></p> : null}
+        {worked && service.state !== "soon" && SAMPLE_PATHS[service.id] ? <p className="sv-worked"><Link href={SAMPLE_PATHS[service.id]} data-cta="worked-sample">{t.worked}</Link></p> : null}
         {page.waits ? <p className="sv-outside" data-waits=""><b>{t.waits}</b> {page.waits[language]}</p> : null}
         {service.by ? <><p className="sv-through">{t.through}</p><ul className="sv-by">{service.by.map(id => serviceById(id)!).map(item => <li key={item.id}><Link href={servicePath(item)} data-service={item.id}><span className="sv-name">{item.name[language]}</span><span>{underCheck(item.id) ? serviceWords(language).check : <FromPrice halalas={serviceHalalas(item, rows)} />}</span></Link></li>)}</ul></> : null}
       </div>

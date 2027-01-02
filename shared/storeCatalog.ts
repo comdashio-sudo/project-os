@@ -99,9 +99,11 @@ const BROWSER_TOOLS = () => [...DASHIO_TOOLS, ...DASHIO_TRYOUTS].filter(item => 
 export const toolStaticPath = (id: string) => { const item = BROWSER_TOOLS().find(entry => entry.id === id); return item?.staticPath ?? (item?.examplePath && !ownFileOpen(id) ? item.examplePath : null); };
 /** Bought files that have a page of their own and are not a tool of the catalogue: the trial layer knows their code (server/productTrials.ts TOOL_CODES), so a payment
  *  opens them like any tool, but they are in no list of tools. CV_NOW: the instant designed CV (owner, 2026-12-31, client/public/cv-now). */
-export const PAGE_PRODUCT_CODES = ["CV_NOW"] as const;
+export const PAGE_PRODUCT_CODES = ["CV_NOW", "TABAQI"] as const;
 export const PAGE_PRODUCTS: Readonly<Record<(typeof PAGE_PRODUCT_CODES)[number], { path: string; file: string; name: Record<CatalogLanguage, string> }>> =
-  { CV_NOW: { path: "/cv-now", file: "cv-now/index.html", name: { ar: "سيرة ذاتية فورية", en: "Instant designed CV", ur: "فوری ڈیزائن شدہ سی وی" } } };
+  { CV_NOW: { path: "/cv-now", file: "cv-now/index.html", name: { ar: "سيرة ذاتية فورية", en: "Instant designed CV", ur: "فوری ڈیزائن شدہ سی وی" } },
+    // طبقي (owner, 2027-01-02): the app is served to its buyer only (server/tabaqiApp.ts); its public page is /tabaqi
+    TABAQI: { path: "/tabaqi/app", file: "tabaqi/index.html", name: { ar: "طبقي", en: "Tabaqi", ur: "طبقی" } } };
 /** Where a bought tool is used: its page in the browser for a ready solution, its screen for the others (null for an id that is not a DASHIO tool). */
 export const toolWorkPath = (id: string) => { if (id in PAGE_PRODUCTS) return `${PAGE_PRODUCTS[id as keyof typeof PAGE_PRODUCTS].path}?paid=1`; const item = BROWSER_TOOLS().find(entry => entry.id === id); return item?.staticPath ?? item?.screenPath ?? null; };
 
@@ -289,9 +291,10 @@ export function forBuyers<T extends { items?: readonly { sku: string; tools?: un
 /** The tools whose try-out lasts a week instead of 30 minutes (owner's decision 2026-12-22 for Zero Data Entry). One list for the server's clock
  * (server/productTrials.ts trialLengthMs) and for the try-out page's first paint, so the page never says «30 minutes» before the server answers. */
 export const WEEK_TRIAL_TOOLS: readonly string[] = ["ZERO_DATA_ENTRY", "COLLECTIONS"]; // COLLECTIONS: owner's «موافق» 2026-12-23 20:37, via the coordinator
-export const TOOL_SKU: Record<"ZERO_DATA_ENTRY" | "AUTOPILOT" | "INVEST" | "COLLECTIONS" | "PROFIT_LENS" | "MENU_PROFIT" | "SHOP_STOCK" | "INSTANT_DASHBOARD" | "REPORT_FACTORY" | "QUOTE_BUILDER" | "SMART_COMPARE" | "CASHFLOW_SIMULATOR" | "CV_NOW", string> = {
+export const TOOL_SKU: Record<"ZERO_DATA_ENTRY" | "AUTOPILOT" | "INVEST" | "COLLECTIONS" | "PROFIT_LENS" | "MENU_PROFIT" | "SHOP_STOCK" | "INSTANT_DASHBOARD" | "REPORT_FACTORY" | "QUOTE_BUILDER" | "SMART_COMPARE" | "CASHFLOW_SIMULATOR" | "CV_NOW" | "TABAQI", string> = {
   ZERO_DATA_ENTRY: "DOCS_EMPLOYEE", AUTOPILOT: "DOCS_EMPLOYEE", INVEST: "INVEST", COLLECTIONS: "COLLECTIONS",
   // drizzle/0086: each ready solution is its own one-time price
   PROFIT_LENS: "PROFIT_LENS", MENU_PROFIT: "MENU_PROFIT", SHOP_STOCK: "SHOP_STOCK", INSTANT_DASHBOARD: "INSTANT_DASHBOARD", REPORT_FACTORY: "REPORT_FACTORY", QUOTE_BUILDER: "QUOTE_BUILDER", SMART_COMPARE: "SMART_COMPARE", CASHFLOW_SIMULATOR: "CASHFLOW_SIMULATOR",
   CV_NOW: "CV_NOW", // drizzle/0098: one payment, 29 with the VAT
+  TABAQI: "TABAQI", // drizzle/0101: one payment, 49 with the VAT, no renewal
 };

@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>طبقي: هل يناسب يومك قبل أن تأكله؟</title>
+<link rel="manifest" href="/tabaqi/manifest.webmanifest">
+<meta name="theme-color" content="#0B1A2E">
+<meta name="robots" content="noindex">
+<link rel="apple-touch-icon" href="/tabaqi/icon-192.png">
+<style>@font-face{font-family:"Alexandria";font-weight:500 700;font-display:swap;src:url("/fonts/alexandria-arabic-variable.woff2") format("woff2");unicode-range:U+0600-06FF,U+200C-200F,U+2010-2011,U+25CC}@font-face{font-family:"Alexandria";font-weight:500 700;font-display:swap;src:url("/fonts/alexandria-latin-variable.woff2") format("woff2");unicode-range:U+0020-007E,U+00A0-00FF}@font-face{font-family:"IBM Plex Sans Arabic";font-weight:400 500;font-display:swap;src:url("/fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2") format("woff2");unicode-range:U+0600-06FF,U+200C-200F,U+2010-2011,U+25CC}@font-face{font-family:"IBM Plex Sans Arabic";font-weight:600;font-display:swap;src:url("/fonts/ibm-plex-sans-arabic-arabic-600-normal.woff2") format("woff2");unicode-range:U+0600-06FF,U+200C-200F,U+2010-2011,U+25CC}</style>
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#08131f);--panel:light-dark(#eef5f5,#102440);--ink:light-dark(#0b1a2e,#eef5f7);--soft:light-dark(#4d6072,#a9bccb);
+--line:light-dark(#d5e1e3,#21405f);--navy:#0b1a2e;--navy2:#123a63;--tq:#2ed3c6;--tqink:light-dark(#08746d,#4fe0d4);
+--go:light-dark(#0b1a2e,#2ed3c6);--gotext:light-dark(#ffffff,#08131f);
+--saf:#f4b63f;--pom:#e2546d;--okbg:light-dark(#d6f5f1,#0e3a40);--midbg:light-dark(#fdeecb,#43351a);--offbg:light-dark(#e6ecf1,#1d3148)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans Arabic",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big,.plate text{font-family:Alexandria,"IBM Plex Sans Arabic",sans-serif}
+h1,h2,h3,p{margin:0}h2{font-size:19px;line-height:1.35;text-wrap:balance}h3{font-size:16px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;min-height:44px;padding:0 14px;border-radius:12px}
+input,textarea,select{background:var(--bg);border:1.5px solid var(--line);border-radius:12px;min-height:48px;padding:8px 14px;width:100%;font-size:16px}
+:focus-visible{outline:3px solid var(--tq);outline-offset:2px}
+[hidden]{display:none!important}
+.go{background:var(--go);color:var(--gotext);font-weight:600;width:100%;min-height:52px;font-size:17px}
+.go:disabled{opacity:.45;cursor:default}
+.ghost{border:1.5px solid var(--line);background:var(--bg)}
+.link{color:var(--tqink);font-weight:600;padding:0 6px;text-decoration:underline;text-underline-offset:4px}
+.soft{color:var(--soft);font-size:14px}.wrap{max-width:620px;margin:0 auto;padding:0 16px}
+header{padding:12px 0 0}
+.top{display:flex;align-items:center;gap:10px}.top h1{font-size:24px;line-height:1.2}
+.chip{font-size:13px;border:1px solid var(--line);border-radius:99px;padding:2px 10px;white-space:nowrap}
+.days[hidden]{display:none}.days{display:flex;align-items:center;margin-inline-start:auto}.days b{font-weight:500;font-size:15px;min-width:86px;text-align:center}
+.days button{padding:0;width:44px}.days svg{display:block;margin:auto}.days button:disabled{opacity:.25}
+.plate{display:block;width:min(60vw,244px);margin:4px auto 10px}
+.mac{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.mac div{font-size:14px}.mac b{display:block;font-size:17px;font-weight:600}
+.bar{height:10px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:5px}.bar i{display:block;height:100%;border-radius:9px}
+main.wrap{margin-top:18px;padding-bottom:110px}
+.hrow{display:flex;align-items:center;gap:18px;background:var(--panel);border-radius:26px;padding:16px;margin-top:10px}.hrow .plate{width:min(43vw,184px);margin:0;flex:none}.hrow .mac{flex:1;grid-template-columns:1fr;gap:12px}.hrow .mac div{line-height:1.35}.hrow .mac b{font-size:17px;line-height:1.3}.bar i+*{display:none}
+.meal{background:var(--bg);border:1.5px solid var(--line);border-radius:20px;padding:16px;margin-top:12px;display:grid;gap:8px}.mt{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}.mt h3{font-size:18px;line-height:1.45}.mt h3 span{font:500 15px/1.5 "IBM Plex Sans Arabic",sans-serif;color:var(--soft)}.mk{white-space:nowrap;color:var(--soft);font-size:14px}.mk b{font:700 23px/1.2 Alexandria,sans-serif;color:var(--ink)}.mb{display:flex;align-items:center;gap:12px;background:var(--okbg);border-radius:14px;padding:8px 14px;padding-inline-end:8px;font-size:15px;line-height:1.5}.mb p{flex:1}.mb button{background:var(--go);color:var(--gotext);font-weight:600;flex:none;padding:0 18px}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.steps figure{margin:0}.steps svg{display:block;width:100%}.steps figcaption{font-size:14px;line-height:1.5;margin-top:6px}.steps figcaption b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--go);color:var(--gotext);font-size:13px;margin-inline-end:6px}
+.ways{list-style:none;margin:0;padding:0;display:grid;gap:14px}.ways b{display:block}.dotsn{display:flex;gap:6px;align-items:center}.dotsn i{width:9px;height:9px;border-radius:9px;background:var(--line)}.dotsn .on{width:26px;background:var(--tq)}.dotsn .link{margin-inline-start:auto}.intro{gap:16px}
+.ask{background:var(--bg);border:1.5px solid var(--line);border-radius:20px;padding:16px;display:grid;gap:12px;box-shadow:0 10px 26px #0b1a2e1f}
+.find{display:flex;align-items:center;gap:10px;background:var(--panel);width:100%;min-height:54px;text-align:start;color:var(--soft);font-size:16px}
+.row{display:flex;gap:8px;flex-wrap:wrap}.scroll{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}.scroll>*{flex:none}
+.pill{background:var(--panel);border-radius:99px;font-size:15px;min-height:44px}.pill[aria-pressed=true]{background:var(--go);color:var(--gotext);font-weight:600}
+section{margin-top:34px}.head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:6px}
+.item{display:flex;align-items:center;gap:12px;width:100%;text-align:start;padding:10px 2px;border-bottom:1px solid var(--line);border-radius:0;min-height:58px}
+.item span{flex:1}.item small{display:block;color:var(--soft);font-size:14px}.item b{font-weight:600;white-space:nowrap}
+.say{border-radius:16px;padding:14px 16px}.say .big{font-weight:700;font-size:24px;line-height:1.3;display:block}.ok{background:var(--okbg)}.mid{background:var(--midbg)}.off{background:var(--offbg)}
+nav{position:fixed;inset-inline:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);z-index:5;padding-bottom:env(safe-area-inset-bottom,0px)}
+nav div{max-width:620px;margin:auto;display:grid;grid-template-columns:repeat(4,1fr)}
+nav button{min-height:58px;font-size:14px;padding:0 4px;color:var(--soft);border-radius:0;border-top:3px solid transparent}nav button[aria-current=page]{color:var(--ink);font-weight:600;border-top-color:var(--tq)}
+dialog{border:0;padding:0;color:var(--ink);background:var(--bg);width:100%;max-width:620px;height:94dvh;max-height:94dvh;margin:auto auto 0;border-radius:22px 22px 0 0}
+dialog::backdrop{background:#0b1a2ecc}.sheet{padding:10px 16px 28px;display:grid;gap:14px;align-content:start}
+.shead{position:sticky;top:0;background:var(--bg);display:flex;align-items:center;gap:8px;padding:6px 0;z-index:2}.shead h2{flex:1}
+.step{display:flex;align-items:center;justify-content:center;gap:14px}.step button{background:var(--panel);width:52px;height:52px;font-size:26px;line-height:1;padding:0}.step .big{font-size:21px;min-width:120px;text-align:center}
+.nums{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr;gap:8px;text-align:center}.nums div{background:var(--panel);border-radius:14px;padding:10px 4px;font-size:14px}.nums b{display:block;font-size:19px;font-weight:600;line-height:1.3}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}label{display:grid;gap:5px;font-weight:500}label .soft{font-weight:400}
+fieldset{border:0;margin:0;padding:0}legend{font-weight:500;padding:0;margin-bottom:6px}
+details{border-top:1px solid var(--line);padding-top:10px}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;height:190px;position:relative;margin-top:18px}
+.week button{padding:0;display:flex;align-items:stretch;text-align:center;flex-direction:column;justify-content:flex-end;gap:4px;font-size:13px;height:100%;border-radius:8px}.week i{display:block;background:var(--tq);border-radius:8px 8px 3px 3px;min-height:3px}.week .over{background:var(--saf)}.week .none{background:var(--line)}
+.week span{position:relative;z-index:1}.week .v{background:var(--bg);align-self:center;padding:0 2px;line-height:1.2}
+.goal{position:absolute;inset-inline:0;border-top:2px dashed var(--soft);pointer-events:none}
+.toast{position:fixed;inset-inline:16px;bottom:78px;max-width:560px;margin:auto;background:var(--navy);color:#fff;border:1px solid #ffffff33;border-radius:14px;padding-block:8px;padding-inline:16px 8px;display:flex;align-items:center;gap:10px;z-index:9}.toast span{flex:1}.toast button{color:var(--tq);font-weight:600}
+.note{border:1.5px dashed var(--line);border-radius:14px;padding:12px 14px;font-size:15px}
+.vh{position:absolute;width:1px;height:1px;min-height:0;opacity:0;padding:0;overflow:hidden;pointer-events:none}
+.quick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.quick button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:54px;padding:8px 6px;background:var(--okbg);font-size:15px;line-height:1.3;font-weight:600;border-radius:14px}.now{margin-top:22px}.quick svg{color:var(--tqink)}
+.hit{display:flex;align-items:center;border-bottom:1px solid var(--line)}.hit .item{border:0;flex:1}.rm{font-size:24px;color:var(--soft);width:44px;padding:0}
+.mic{flex:none;width:52px;padding:0;display:grid;place-items:center}.mic.on{background:var(--offbg);border-color:currentColor}
+.dbox{display:grid;gap:10px;margin-top:14px;border-top:1px solid var(--line);padding-top:12px}.dl>span{font-size:14px;color:var(--soft)}.dl .row{gap:6px;margin-top:4px}.dp{min-height:44px;padding:0 12px;font-size:14px;border-radius:99px;background:var(--panel)}.dp.ok{background:var(--okbg)}.dp.mid{background:var(--midbg)}.dp.off{background:var(--offbg)}.dp[aria-pressed=true]{outline:2px solid currentColor}
+a{color:var(--tqink)}
+</style></head><body>
+<header><div class="wrap">
+<div class="top"><h1>طبقي</h1><span class="chip" id="chip" hidden>مثال</span>
+<div class="days"><button id="prev" aria-label="اليوم السابق"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button><b id="dayName"></b><button id="next" aria-label="اليوم التالي"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button></div></div>
+<div id="hero"></div></div></header>
+<main class="wrap" id="main"></main>
+<nav><div><button data-tab="day">اليوم</button><button data-tab="diet">الدايت</button><button data-tab="week">الأسبوع</button><button data-tab="me">هدفي</button></div></nav>
+<dialog id="dlg" aria-label="إضافة أكل"><div class="sheet" id="sheet"></div></dialog>
+<div class="toast" id="toast" hidden><span></span><button></button></div>
+<script>
+// Pure calculations: whole-number arithmetic, no AI. Checked by test/check.py (a separate implementation).
+const TBQ = (() => {
+  // food.v = [kcal, protein, fat, carb] per 100 g, x100. Result: whole kcal; grams x10.
+  const part = (v, g) => ({
+    k: Math.floor((v[0] * g + 5000) / 10000),
+    p: Math.floor((v[1] * g + 500) / 1000),
+    f: Math.floor((v[2] * g + 500) / 1000),
+    c: Math.floor((v[3] * g + 500) / 1000)
+  });
+  const sum = list => list.reduce((s, e) => ({ k: s.k + e.k, p: s.p + e.p, f: s.f + e.f, c: s.c + e.c }), { k: 0, p: 0, f: 0, c: 0 });
+  // one standard deviation around the study mean
+  const range = (food, g) => {
+    if (!food.d) return null;
+    const lo = Math.max(0, food.v[0] - food.d), hi = food.v[0] + food.d;
+    return [Math.floor((lo * g + 5000) / 10000), Math.floor((hi * g + 5000) / 10000)];
+  };
+  const ten = x => Math.floor(x / 10 + 0.5) * 10;
+  const FLOOR = { m: 1500, f: 1200 };
+  const healthyMin = h => Math.ceil(18.5 * h * h / 1000 - 1e-9) / 10; // kg, one decimal, rounded up
+  // p: {age, h (cm), w (kg), sex:'m'|'f', act:1.2|1.4|1.6, mode:'lose'|'keep'|'gain', pace:10|20, care:boolean}
+  function target(p) {
+    if (!(p.age >= 18)) return { err: 'age' };
+    if (!(p.age <= 100 && p.h >= 120 && p.h <= 230 && p.w >= 30 && p.w <= 300)) return { err: 'range' };
+    if (p.care) return { err: 'care' };
+    const bmr = 10 * p.w + 6.25 * p.h - 5 * p.age + (p.sex === 'f' ? -161 : 5);
+    const tdee = bmr * p.act, floor = FLOOR[p.sex], minW = healthyMin(p.h), notes = [];
+    let mode = p.mode;
+    if (mode === 'lose' && p.w <= minW) { mode = 'keep'; notes.push('under'); }
+    let k = tdee, pace = p.pace;
+    if (mode === 'lose' && pace > 10 && p.w * 10000 < 25 * p.h * p.h) { pace = 10; notes.push('gentle'); } // already in the healthy range
+    if (mode === 'lose') k = tdee - Math.min(tdee * pace / 100, 500);
+    if (mode === 'gain') k = tdee + Math.min(tdee * 0.1, 300);
+    k = ten(k);
+    if (k < floor) { k = floor; notes.push('floor'); }
+    const ref = Math.min(p.w, 25 * p.h * p.h / 10000);
+    const pr = Math.round(Math.max(Math.min(1.6 * ref, 0.3 * k / 4), 0.1 * k / 4));
+    const fa = Math.round(0.3 * k / 9);
+    const ca = Math.round((k - 4 * pr - 9 * fa) / 4);
+    return { k, p: pr, f: fa, c: ca, bmr: Math.round(bmr), tdee: Math.round(tdee), mode, minW, notes, floor };
+  }
+  const manualOk = (k, sex) => k >= FLOOR[sex] && k <= 5000;
+  // left: kcal left before eating. v0: kcal per 100 g x100
+  function verdict(left, k, v0, g) {
+    if (left >= k) return { s: 'fits', after: left - k };
+    if (left <= 0) return { s: 'done' };
+    const fit = Math.floor(left * 10000 / v0), r = fit / g;
+    const cut = r >= 0.75 ? 75 : r >= 0.5 ? 50 : r >= 0.25 ? 25 : 0;
+    return { s: 'part', cut, fit, over: k - left };
+  }
+  // shared platter: cups in the platter, people, share percent of an equal part
+  const platter = (cups, cupG, people, share) => Math.floor(cups * cupG * share / (people * 100) + 0.5);
+  return { part, sum, range, target, manualOk, verdict, platter, healthyMin, FLOOR };
+})();
+if (typeof module !== 'undefined') module.exports = TBQ;
+
+// Turns "كوبين كبسة وثلاث تمرات" into table items. No AI, no network. Checked by test/say.js.
+const SAY = (() => {
+  const dig = s => s.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/(\d)[٫,](\d)/g, '$1.$2');
+  const flat = s => dig(String(s)).replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي');
+  const NUM = { نصف: .5, نص: .5, ربع: .25, واحد: 1, واحده: 1, وحده: 1, اثنين: 2, اثنان: 2, ثنتين: 2, ثنين: 2, ثلاث: 3, ثلاثه: 3, ثلاثا: 3, اربع: 4, اربعه: 4, خمس: 5, خمسه: 5, ست: 6, سته: 6, سبع: 7, سبعه: 7, ثمان: 8, ثمانيه: 8, ثماني: 8, تسع: 9, تسعه: 9, عشر: 10, عشره: 10 };
+  const UNIT = { كوب: 'كوب', اكواب: 'كوب', كاس: 'كوب', كاسه: 'كوب', كاسات: 'كوب', كوس: 'كوب', حبه: 'حب', حبات: 'حب', حبوب: 'حب', ملعقه: 'ملعق', ملاعق: 'ملعق', قطعه: 'قطع', قطع: 'قطع', شريحه: 'شريح', شرايح: 'شريح', علبه: 'علب', علب: 'علب', حفنه: 'حفن', بيضه: 'بيض', بيضات: 'بيض', بيض: 'بيض', تمره: 'تمر', تمرات: 'تمر', تمر: 'تمر', قرص: 'قرص', اقراص: 'قرص', ساندويتش: 'ساندويتش', سندويتش: 'ساندويتش', ساندويش: 'ساندويتش', سندوتش: 'ساندويتش', سندويش: 'ساندويتش', سندويشه: 'ساندويتش', سندوتشه: 'ساندويتش', ساندويتشه: 'ساندويتش', رغيف: 'رغيف', ارغفه: 'رغيف', صدر: 'صدر', كيس: 'كيس', اكياس: 'كيس', لوح: 'لوح', فنجان: 'فنجان', فناجين: 'فنجان', فنجال: 'فنجان', راس: 'راس', كوز: 'كوز', حصه: 'حص', صحن: 'صحن', صحون: 'صحن', طبق: 'صحن' };
+  const DUAL = {}; for (const [k, v] of Object.entries(UNIT)) { const b = k.replace(/ه$/, 'ت'); DUAL[b + 'ين'] = DUAL[b + 'ان'] = v; } DUAL['ملعقتا'] = 'ملعق';
+  const ADJ = { صغير: 1, صغيره: 1, كبير: 2, كبيره: 2, وسط: 3, متوسط: 3, متوسطه: 3 }, BOTH = { بيض: 1, تمر: 1 };
+  const SLOT = { فطور: 0, فطوري: 0, فطرت: 0, افطرت: 0, غداء: 1, غدا: 1, غداي: 1, تغديت: 1, عشاء: 2, عشا: 2, عشاي: 2, تعشيت: 2 };
+  const SKIP = new Set('اكلت اكل شربت شرب اخذت كان كانت على في من مع بعد بعدها بعدين ثم قبل اليوم انا لي وكان طيب تقريبا حوالي شوي شويه كمان ايضا بس عند هذا هذي يعني يا اكله وجبه حق و ال'.split(' '));
+  const FAV = new Set(['kabsa-chicken', 'pita', 'rice', 'egg-boiled', 'milk-whole', 'yogurt', 'laban', 'dates', 'chicken-breast', 'samboosa-spinach', 'foul', 'tea', 'coffee', 'cola', 'pasta', 'fries', 'shawarma-chicken', 'orange-juice', 'soup-lentil', 'sugar', 'kunafa-cheese', 'muhallabia', 'grouper', 'lamb-leg', 'toast-white', 'pizza', 'chips', 'almonds']);
+  const strip = t => t.replace(/^ال(?=..)/, '');
+  const stem = t => { t = strip(t); for (;;) { const r = t.replace(/(ات|تين|تان|ين|ان|ه|ي)$/, ''); if (r === t || r.length < 3) return t; t = r; } };
+  const label = l => { // what one tap of this measure means: how many of which unit
+    const T = flat(l).split(' '); let n = 1, u = null, a = 0;
+    if (/^ثلاثه ارباع/.test(T.join(' '))) n = .75; else if (T[0] === 'نصف') n = .5; else if (T[0] === 'ربع') n = .25; else if (T[0] === 'ثمن') n = .125; else if (T[0] === 'خمس') n = .2; else if (/^\d+$/.test(T[0])) n = +T[0]; else if (DUAL[T[0]]) n = 2;
+    if (T.includes('ونصف')) n = 1.5;
+    for (const t of T) { u ||= UNIT[t] || DUAL[t] || null; a ||= ADJ[t] || (/^صغيرت/.test(t) ? 1 : 0); }
+    return { n, u, a, tea: T.includes('شاي') };
+  };
+  function parse(text, foods) {
+    const F = foods.map(f => ({ f, N: flat(f.n).replace(/[()]/g, '').split(/\s+/).map(stem), Y: flat(f.s || '').split(/\s+/).filter(Boolean).map(stem), M: f.m.map(m => label(m[0])) }));
+    const V = new Set(F.flatMap(x => [...x.N, ...x.Y]));
+    const known = t => t in NUM || t in UNIT || t in DUAL || t in SLOT || /^\d/.test(t) || SKIP.has(t) || V.has(stem(t));
+    const raw = flat(text).replace(/[()]/g, ' ').replace(/[.،,؛;!؟?\n\r"«»+<>/]+(?!\d)/g, ' | ').replace(/(\d)([^\d.\s|])/g, '$1 $2').split(/\s+/).filter(Boolean), T = [];
+    const frac = r => r === 'نصف' || r === 'نص' || r === 'ربع', after = () => T.length && (T.at(-1) in UNIT || T.at(-1) in DUAL || T.at(-1) in NUM || /^\d/.test(T.at(-1)));
+    for (let i = 0; i < raw.length; i++) { let t = raw[i]; if (t === '|' || t === 'مع') { T.push('|'); continue; } t = strip(t);
+      if (t === 'و') { if (frac(raw[i + 1]) && after()) T.push('+' + raw[++i]); else T.push('|'); continue; }
+      if (t[0] === 'و' && t.length > 2 && !(t in NUM) && !(t in ADJ) && !V.has(stem(t))) { const r = strip(t.slice(1)).replace(/^ل(?=ل)/, ''); if (known(r)) { if (frac(r) && after()) { T.push('+' + r); continue; } T.push('|', r); continue; } }
+      T.push(t); }
+    const out = []; let slot = null, seg = [];
+    const match = W => { let best = null; for (const x of F) { let s = 0; const un = []; for (const w of W) { let k = stem(w); if (/^بال../.test(w) && !x.N.includes(k)) k = stem(w.slice(3)); if (x.N[0] === k) s += 2.5; else if (x.N.includes(k)) s += 2; else if (x.Y.includes(k)) s += 1.8; else { un.push(w); s -= .9; } } if (un.length === W.length) continue; s -= .12 * x.N.length; if (FAV.has(x.f.i)) s += .5; if (!best || s > best.s) best = { x, s, un }; } return best; };
+    const flush = () => {
+      let n = null, plus = 0, unit = null, adj = 0, g = null, spoon = false; const W = [];
+      for (let i = 0; i < seg.length; i++) { const t = seg[i], nx = seg[i + 1];
+        if (/^(جرام|غرام|جم|غم|جرامات|غرامات|قرام)$/.test(t)) { g = n; n = null; continue; }
+        if (t[0] === '+') { plus = NUM[t.slice(1)]; continue; }
+        if (/^\d+(\.\d+)?$/.test(t)) { n = +t; continue; }
+        if (t in NUM) { if (n === 3 && t === 'ربع') n = .75; else n = NUM[t]; continue; }
+        if (t === 'ارباع' && n === 3) { n = .75; continue; }
+        if (t in DUAL) { unit = DUAL[t]; n = 2; if (BOTH[unit]) W.push(unit); continue; }
+        if (t in UNIT) { unit ||= UNIT[t]; if (BOTH[UNIT[t]]) W.push(UNIT[t]); else if (unit === 'ملعق' && nx === 'شاي') { spoon = true; i++; } else if (unit === 'ملعق' && nx === 'اكل') i++; continue; }
+        if (t in SLOT) { slot = SLOT[t]; continue; }
+        if (t in ADJ && !(n === null && !W.length && !unit)) { adj = ADJ[t]; continue; }
+        if (SKIP.has(t)) continue;
+        if (/(ين|ان)$/.test(t) && !V.has(t) && n === null && V.has(stem(t)) && stem(t) !== t) { n = 2; W.push(t); continue; }
+        W.push(t); }
+      const all = seg.join(' '); seg = []; if (!W.length) { if (unit) out.push({ n: all, s: slot }); return; }
+      const b = match(W); if (!b || b.s <= 0) { out.push({ n: W.join(' '), s: slot }); return; }
+      const more = b.un.filter(w => F.some(x => x.N[0] === stem(w))), rest = b.un.filter(w => !more.includes(w));
+      const { f, M } = b.x, want = (n ?? 1) + plus; let mi = 0;
+      if (g === null) {
+        const c = M.map((m, i) => ({ m, i })).filter(o => unit && o.m.u === unit && o.m.tea === spoon);
+        const pool = c.length ? c : M.map((m, i) => ({ m, i })).filter(o => adj ? o.m.a === adj : o.i === 0);
+        const ord = (pool.length ? pool : [{ m: M[0], i: 0 }]).sort((p, q) => (adj && (q.m.a === adj) - (p.m.a === adj)) || ((n !== null || plus || c.length) && ((q.m.n === want) - (p.m.n === want) || (q.m.n === 1) - (p.m.n === 1))) || p.i - q.i);
+        mi = ord[0].i;
+      }
+      let q = 1, free = false, gr; const said = n !== null || plus || (unit && M[mi].u === unit);
+      if (g !== null) { free = true; gr = Math.round(g); } else { q = said ? want / M[mi].n : 1; gr = Math.round(f.m[mi][1] * q); if (!Number.isInteger(q * 4) || q < .25 || q > 12) free = true; }
+      gr = Math.min(3000, Math.max(1, gr));
+      out.push({ id: f.i, mi, q: free ? 1 : q, g: gr, free, s: slot, rest: rest.join(' '), plain: !!unit && M[mi].u !== unit && g === null });
+      if (more.length) { seg = more; flush(); }
+    };
+    for (const t of [...T, '|']) t === '|' ? flush() : seg.push(t);
+    return out.slice(0, 20);
+  }
+  return { parse, label };
+})();
+if (typeof module !== 'undefined') module.exports = SAY;
+
+// Which diets does a dish suit? Written rules on the table's numbers and ingredient marks. No AI. Checked by test/diet.py.
+const DIET = (() => {
+  const LIST = [
+    { i: 'bal', n: 'متوازن', d: 'كل الأنواع بكميات معقولة، والحلا والمقلي قليل.', w: '', c: 0 },
+    { i: 'prot', n: 'عالي البروتين', d: 'حصة بروتين واضحة في كل وجبة.', w: 'لا يناسب مريض الكلى إلا بإذن طبيبه.', c: 1 },
+    { i: 'lowc', n: 'قليل النشويات', d: 'أقل من 130 جم نشويات في اليوم.', w: 'مريض السكري على إنسولين أو حبوب يسأل طبيبه أولاً، فقد ينزل سكره.', c: 1 },
+    { i: 'keto', n: 'كيتو', d: 'من 20 إلى 50 جم نشويات في اليوم.', w: 'ليس للحامل والمرضع، ولا لمرض الكلى أو الكبد أو البنكرياس أو المرارة، ولا لمن يأخذ دواء سكري أو ضغط، إلا مع طبيب. ولا ننصح به دون متابعة.', c: 1 },
+    { i: 'lowf', n: 'قليل الدهون', d: 'أكلات دهونها 3 جم أو أقل في كل 100 جم.', w: 'لا تقطع الدهون تماماً، فجسمك يحتاجها.', c: 1 },
+    { i: 'med', n: 'البحر المتوسط', d: 'خضار وبقول وسمك وزيت زيتون، ولحم أحمر وحلا قليل.', w: '', c: 0 },
+    { i: 'veg', n: 'نباتي', d: 'بلا لحم ولا دجاج ولا سمك. البيض والحليب مسموحان.', w: 'انتبه للحديد وفيتامين ب12.', c: 0 },
+    { i: 'vegan', n: 'نباتي صرف', d: 'بلا أي شيء من حيوان، ومنه البيض والحليب والعسل.', w: 'تحتاج مصدراً لفيتامين ب12، فاسأل طبيبك أو أخصائي التغذية.', c: 0 }
+  ];
+  const T = x => Number.isInteger(x / 10) ? String(x / 10) : (x / 10).toFixed(1);
+  // parts: [{n: name, g: grams, k: kcal, p,f,c: tenths of a gram, tag: 'm d x', med: '+'|'o'|'-'}]; answer: 2 suits, 1 depends, 0 does not, null unknown; r = reason
+  function fit(id, parts) {
+    const has = t => parts.filter(x => x.tag.split(' ').includes(t)), nm = l => l.map(x => x.n).join(' و'), S = { g: 0, k: 0, p: 0, f: 0, c: 0 };
+    if (!parts.length || parts.some(x => x.tag === undefined)) { if (parts.length && ['bal', 'med', 'veg', 'vegan', 'lowf'].includes(id)) return { s: null, r: `لا نعرف مكونات ${nm(parts.filter(x => x.tag === undefined))}.` }; }
+    for (const x of parts) for (const q in S) S[q] += x[q];
+    const e = 4 * S.p + 4 * S.c + 9 * S.f, sweet = parts.filter(x => x.tag?.split(' ').includes('x')); // e: energy from the three, in tenths
+    if (id === 'veg' || id === 'vegan') {
+      const no = [...has('m'), ...has('s')]; if (no.length) return { s: 0, r: `فيه لحم أو دجاج أو سمك: ${nm([...new Set(no)])}.` };
+      if (id === 'vegan') { const a = parts.filter(x => /[deh]/.test(x.tag)); if (a.length) { const w = [['d', 'حليب أو سمن أو زبدة'], ['e', 'بيض'], ['h', 'عسل']].filter(([t]) => has(t).length).map(y => y[1]); return { s: 0, r: `فيه ${w.join(' و')}: ${nm(a)}.` }; } }
+      if (has('M').length) return { s: 1, r: `${nm(has('M'))}: قد يُطبخ بلحم أو مرق. اسأل عنه.` };
+      if (id === 'veg' && has('r').length) return { s: 1, r: 'بعض الأجبان فيها منفحة حيوانية. راجع العبوة.' };
+      if (id === 'vegan' && has('v').length) return { s: 1, r: `${nm(has('v'))}: قد يكون فيه حليب أو بيض أو سمن. راجع المكونات.` };
+      return { s: 2, r: id === 'veg' ? 'لا لحم فيه ولا دجاج ولا سمك.' : 'كل مكوناته نباتية.' };
+    }
+    if (id === 'med') { const no = parts.filter(x => x.med === '-'), mid = parts.filter(x => x.med === 'o'); return no.length ? { s: 0, r: `${nm(no)}: من الأشياء القليلة في هذا النظام (لحم أحمر أو حلا أو مقلي أو مصنّع).` } : mid.length ? { s: 1, r: `${nm(mid)}: مسموح باعتدال.` } : { s: 2, r: 'من أساس هذا النظام.' }; }
+    if (id === 'bal') {
+      if (sweet.length) return { s: 1, r: `فيه سكر كثير: ${nm(sweet)}. اجعله قليلاً.` };
+      if (has('y').length) return { s: 1, r: `مقلي أو مصنّع: ${nm(has('y'))}. اجعله قليلاً.` };
+      const fat = e ? 900 * S.f / e : 0; if (fat > 35 && parts.every(x => !x.tag.split(' ').includes('F'))) return { s: 1, r: `الدهون ${Math.round(fat)}% من سعراته، والأفضل نحو 30% في اليوم كله. كُل معه خضاراً أو خبزاً.` };
+      return { s: 2, r: 'يدخل في يوم متوازن، ومعه خضار أو فاكهة.' };
+    }
+    if (id === 'prot') { const a = S.k ? 400 * S.p / (S.k * 10) : 0, pc = Math.round(a); return a >= 20 && S.p >= 100 ? { s: 2, r: `البروتين ${pc}% من سعراته (${T(S.p)} جم). الحد 20%.` } : a >= 12 && S.p >= 50 ? { s: 1, r: a >= 20 ? `نسبته عالية لكن الكمية قليلة: ${T(S.p)} جم.` : `مصدر بروتين وليس عالياً: ${pc}% من سعراته. الحد 20%.` } : { s: 0, r: a >= 12 ? `بروتينه قليل في هذه الكمية: ${T(S.p)} جم.` : `البروتين ${pc}% فقط من سعراته. الحد 20%.` }; }
+    if (id === 'lowc' || id === 'keto') {
+      const day = id === 'keto' ? 50 : 130, a = day * 2, b = day * 4; // a fifth and two fifths of the day's limit, in tenths
+      if (sweet.length) return { s: 0, r: `فيه سكر مضاف أو عسل أو عصير: ${nm(sweet)}.` };
+      return S.c <= a ? { s: 2, r: `نشويات هذه الكمية ${T(S.c)} جم من حد ${day} في اليوم.` } : S.c <= b ? { s: 1, r: `حسب الكمية: فيها ${T(S.c)} جم نشويات من حد ${day} في اليوم. نصفها أنسب.` } : { s: 0, r: `فيها ${T(S.c)} جم نشويات، والحد ${day} في اليوم كله.` };
+    }
+    if (id === 'lowf') { let lim = 0; for (const x of parts) lim += x.g * (x.tag.split(' ').includes('l') ? 15 : 30); const per = S.f * 100000 / lim; // 1000 = exactly at the limit
+      const h = T(Math.round(S.f * 100 / S.g)); return per <= 1000 ? { s: 2, r: `دهونه ${h} جم في كل 100 جم.` } : per <= 1300 ? { s: 1, r: `قريب من الحد: ${h} جم دهون في كل 100 جم، وتختلف بالطبخ.` } : { s: 0, r: `دهونه ${h} جم في كل 100 جم، وهي فوق الحد.` }; }
+    return { s: null, r: '' };
+  }
+  // same calories, other shares; never touches the calorie target or its floors
+  function macros(t, id) {
+    if (id === 'lowc' || id === 'keto') { const c = Math.min(t.c, id === 'keto' ? 50 : 130); return { ...t, c, f: Math.round((t.k - 4 * t.p - 4 * c) / 9) }; }
+    if (id === 'prot') { const p = Math.max(t.p, Math.round(.25 * t.k / 4)); return { ...t, p, c: Math.round((t.k - 4 * p - 9 * t.f) / 4) }; }
+    if (id === 'lowf') { const f = Math.round(.2 * t.k / 9); return { ...t, f, c: Math.round((t.k - 4 * t.p - 9 * f) / 4) }; }
+    return t;
+  }
+  return { LIST, fit, macros };
+})();
+if (typeof module !== 'undefined') module.exports = DIET;
+
+</script>
+<script id="foods" type="application/json">[{"i":"kabsa-meat","n":"كبسة لحم","s":"رز كابسة غنم","t":"main","r":"F","v":[13741,728,497,1556],"m":[["كوب",158,1],["نصف كوب",79,1],["ملعقة أكل",10,1]],"d":1704,"g":"m d","z":"o"},{"i":"kabsa-chicken","n":"كبسة دجاج","s":"رز كابسة","t":"main","r":"F","v":[10843,506,326,1464],"m":[["كوب",158,1],["نصف كوب",79,1],["ملعقة أكل",10,1]],"d":2092,"g":"m","z":"o"},{"i":"mandi","n":"مندي","s":"رز مضغوط مظبي","t":"main","r":"F","v":[10427,542,390,1115],"m":[["كوب",158,1],["نصف كوب",79,1],["ملعقة أكل",10,1]],"d":2719,"g":"m","z":"o"},{"i":"haneeth","n":"حنيذ","s":"لحم رز","t":"main","r":"F","v":[12547,1296,196,1245],"m":[["كوب",158,1],["نصف كوب",79,1]],"d":359,"g":"m","z":"o"},{"i":"saleeg","n":"سليق","s":"رز حليب","t":"main","r":"F","v":[11181,651,432,1108],"m":[["كوب",245,1],["نصف كوب",122,1]],"d":1540,"g":"m d","z":"o"},{"i":"jareesh","n":"جريش","s":"قمح لبن","t":"main","r":"F","v":[11965,506,392,1572],"m":[["كوب",245,1],["نصف كوب",122,1]],"d":1526,"g":"m d","z":"o"},{"i":"margoug","n":"مرقوق","s":"عجين خضار مطازيز","t":"main","r":"F","v":[8921,408,360,1098],"m":[["كوب",245,1],["نصف كوب",122,1]],"d":1920,"g":"m","z":"o"},{"i":"tharid","n":"ثريد","s":"فتة خبز مرق تشريب","t":"main","r":"F","v":[9947,583,453,924],"m":[["كوب",245,1],["نصف كوب",122,1]],"d":1328,"g":"m","z":"o"},{"i":"hasawi-rice","n":"رز حساوي","s":"أرز أحمر","t":"main","r":"F","v":[13496,708,445,1697],"m":[["كوب",158,1],["نصف كوب",79,1]],"d":2100,"g":"m","z":"o"},{"i":"temmn","n":"تمّن","s":"رز شمال","t":"main","r":"F","v":[11771,571,403,1467],"m":[["كوب",158,1],["نصف كوب",79,1]],"d":2110,"g":"m","z":"o"},{"i":"sayadiyah","n":"صيادية","s":"سمك رز","t":"main","r":"F","v":[17252,938,276,2661],"m":[["كوب",158,1],["نصف كوب",79,1]],"d":9346,"g":"s","z":"o"},{"i":"mansaf","n":"منسف","s":"لحم جميد رز","t":"main","r":"F","v":[23986,1227,1325,1625],"m":[["كوب",158,1],["نصف كوب",79,1]],"d":3158,"g":"m d","z":"o"},{"i":"raqsh","n":"رقش","s":"خبز بطاطس لحم نجران","t":"main","r":"F","v":[11559,717,719,590],"m":[["كوب",245,1],["نصف كوب",122,1]],"d":682,"g":"m","z":"o"},{"i":"mantu","n":"منتو","s":"يغمش عجين لحم","t":"main","r":"F","v":[16070,629,535,2136],"m":[["4 حبات",140,1],["حبة",35,1]],"d":7421,"g":"m","z":"o"},{"i":"mutabbaq","n":"مطبق","s":"عجين لحم بيض","t":"main","r":"F","v":[15659,701,694,1595],"m":[["قطعة متوسطة",100,1],["نصف قطعة",50,1]],"d":3554,"g":"e M y","z":"-"},{"i":"shish-barak","n":"شيشبرك","s":"عجين لبن","t":"main","r":"F","v":[12628,463,543,1383],"m":[["كوب",245,1],["نصف كوب",122,1]],"d":4933,"g":"m d","z":"o"},{"i":"kbebah-hail","n":"كبيبة حائل","s":"ورق عنب سلق رز","t":"main","r":"F","v":[12708,501,407,1801],"m":[["3 حبات",120,1],["حبة",40,1]],"d":1812,"g":"m","z":"o"},{"i":"areekah","n":"عريكة","s":"تمر سمن عسل","t":"trad","r":"F","v":[30686,563,1028,5016],"m":[["نصف كوب",100,1],["ربع كوب",50,1],["كوب",200,1]],"d":827,"g":"d n","z":"o"},{"i":"aseedah","n":"عصيدة جنوبية","s":"دخن سمن","t":"trad","r":"F","v":[25158,424,609,4822],"m":[["نصف كوب",100,1],["ربع كوب",50,1],["كوب",200,1]],"d":7053,"g":"d n","z":"o"},{"i":"masoob","n":"معصوب","s":"موز خبز قشطة","t":"trad","r":"F","v":[18047,379,405,3515],"m":[["نصف كوب",100,1],["كوب",200,1]],"d":2153,"g":"d h x","z":"-"},{"i":"hininy","n":"حنيني","s":"تمر خبز بر","t":"trad","r":"F","v":[19622,343,506,3752],"m":[["نصف كوب",100,1],["ربع كوب",50,1],["كوب",200,1]],"d":2972,"g":"d n","z":"o"},{"i":"marasee","n":"مراصيع","s":"مصابيب أقراص","t":"trad","r":"F","v":[23091,726,449,4109],"m":[["قرصان",80,1],["قرص",40,1]],"d":8572,"g":"d h x","z":"-"},{"i":"madoos","n":"رز بالعدس (مدوس)","s":"أرز مجدرة","t":"main","r":"F","v":[12617,399,414,1834],"m":[["كوب",158,1],["نصف كوب",79,1]],"d":2256,"g":"d","z":"o"},{"i":"jamriyah","n":"جمرية","s":"تمر سمسم سمن عسل","t":"trad","r":"F","v":[24250,524,965,3567],"m":[["نصف كوب",100,1],["ربع كوب",50,1],["كوب",200,1]],"d":6648,"g":"d h x","z":"-"},{"i":"luqaimat","n":"لقيمات","s":"عوامة لقمة القاضي","t":"ram","r":"G","v":[35150,300,650,7025],"m":[["حبتان",40],["4 حبات",80]],"g":"x y","z":"-"},{"i":"samboosa-spinach","n":"سمبوسة سبانخ","s":"سمبوسك سنبوسة","t":"ram","r":"G","v":[27771,571,1257,3543],"m":[["حبة متوسطة",70],["نصف حبة",35]],"g":"y v","z":"-"},{"i":"foul","n":"فول مدمس","s":"فوال","t":"ram","r":"G","v":[13330,760,490,1470],"m":[["نصف كوب",100],["كوب",200]],"g":"","z":"+"},{"i":"hummus","n":"حمص بالطحينة","s":"متبل","t":"ram","r":"G","v":[18140,750,1060,1400],"m":[["نصف كوب",100],["ربع كوب",50]],"g":"","z":"+"},{"i":"mutabbal","n":"متبل باذنجان","s":"بابا غنوج طحينة","t":"ram","r":"G","v":[13970,350,1090,690],"m":[["نصف كوب",100],["ربع كوب",50]],"g":"d","z":"+"},{"i":"falafel","n":"فلافل","s":"طعمية","t":"ram","r":"G","v":[26620,1110,1260,2710],"m":[["4 حبات",100],["حبة",25]],"g":"y","z":"o"},{"i":"tabbouleh","n":"تبولة","s":"سلطة بقدونس","t":"ram","r":"G","v":[14410,290,1090,860],"m":[["ثلاثة أرباع كوب",100]],"g":"","z":"+"},{"i":"fattoush","n":"فتوش","s":"سلطة خبز","t":"ram","r":"G","v":[9190,210,590,760],"m":[["كوب",100],["كوبان",200]],"g":"","z":"+"},{"i":"msabbaha","n":"مسبّحة","s":"حمص حب","t":"ram","r":"G","v":[17830,740,950,1580],"m":[["نصف كوب",100]],"g":"","z":"+"},{"i":"manaqeesh","n":"مناقيش زعتر","s":"فطيرة زعتر","t":"bread","r":"G","v":[45300,1020,2500,4680],"m":[["نصف قطعة",50],["قطعة",100]],"g":"F","z":"o"},{"i":"qatayif-cheese-fried","n":"قطايف بالجبن مقلية","s":"قطائف","t":"sweet","r":"G","v":[29600,1000,1000,4150],"m":[["حبة",40],["حبتان",80]],"g":"d r x y","z":"-"},{"i":"qatayif-nut-fried","n":"قطايف بالجوز مقلية","s":"قطائف","t":"sweet","r":"G","v":[34511,489,1000,5889],"m":[["حبة",45],["حبتان",90]],"g":"v x y","z":"-"},{"i":"qatayif-cheese-baked","n":"قطايف بالجبن مشوية","s":"قطائف فرن","t":"sweet","r":"G","v":[15380,620,340,2460],"m":[["حبة",50],["حبتان",100]],"g":"d r x","z":"-"},{"i":"qatayif-nut-baked","n":"قطايف بالجوز مشوية","s":"قطائف فرن","t":"sweet","r":"G","v":[28560,740,1600,2800],"m":[["حبة",50],["حبتان",100]],"g":"v x","z":"-"},{"i":"kunafa-cheese","n":"كنافة ناعمة بالجبن","s":"كنافه","t":"sweet","r":"G","v":[33440,1070,1640,3600],"m":[["قطعة متوسطة",100],["نصف قطعة",50]],"g":"d r x","z":"-"},{"i":"muhallabia","n":"مهلبية","s":"محلبية حليب","t":"sweet","r":"G","v":[10940,300,300,1760],"m":[["نصف كوب",100],["كوب",200]],"g":"d x","z":"-"},{"i":"balaleet","n":"بلاليط","s":"شعيرية بيض","t":"trad","r":"G","v":[19760,550,600,3040],"m":[["قطعة متوسطة",100],["نصف قطعة",50]],"g":"e x","z":"-"},{"i":"muhammar","n":"رز محمّر","s":"محمر سكر","t":"trad","r":"G","v":[24360,290,400,4900],"m":[["نصف كوب",100]],"g":"v x","z":"-"},{"i":"khabeesa","n":"خبيصة","s":"خبيص","t":"sweet","r":"G","v":[30510,350,630,5860],"m":[["قطعتان صغيرتان",100],["قطعة صغيرة",50]],"g":"v x","z":"-"},{"i":"khanfaroosh","n":"خنفروش","s":"هيل زعفران","t":"sweet","r":"G","v":[31610,620,1010,5010],"m":[["قطعتان",100],["قطعة",50]],"g":"e x y","z":"-"},{"i":"betheeth","n":"بثيث","s":"تمر","t":"sweet","r":"G","v":[35333,233,667,7100],"m":[["قطعة",30],["قطعتان",60]],"g":"v x","z":"-"},{"i":"maamoul-date","n":"معمول تمر بالسميد","s":"كعك عيد","t":"sweet","r":"G","v":[44867,900,1933,5967],"m":[["حبة",30],["حبتان",60]],"g":"v x","z":"-"},{"i":"maamoul-date-flour","n":"معمول تمر بالطحين","s":"كعك عيد","t":"sweet","r":"G","v":[44300,900,1767,6200],"m":[["حبة",30],["حبتان",60]],"g":"v x","z":"-"},{"i":"maamoul-walnut","n":"معمول جوز","s":"كعك عيد","t":"sweet","r":"G","v":[42967,833,2433,4433],"m":[["حبة",30],["حبتان",60]],"g":"v x","z":"-"},{"i":"rice","n":"رز أبيض مطبوخ","s":"أرز بسمتي","t":"bread","r":"S","v":[12975,269,28,2817],"m":[["كوب",158],["نصف كوب",79],["ملعقة أكل",10]],"g":"","z":"o"},{"i":"pita","n":"خبز عربي أبيض","s":"مفرود شامي رغيف","t":"bread","r":"S","v":[27500,910,120,5570],"m":[["رغيف كبير",60],["نصف رغيف",30],["ربع رغيف",15]],"g":"v","z":"o"},{"i":"pasta","n":"مكرونة مسلوقة","s":"معكرونة باستا","t":"bread","r":"S","v":[12836,453,11,2661],"m":[["كوب",134],["نصف كوب",67]],"g":"","z":"o"},{"i":"croissant","n":"كرواسون زبدة","s":"كروسان","t":"bread","r":"S","v":[40564,818,2099,4578],"m":[["حبة متوسطة",57,1],["نصف حبة",28,1]],"g":"d e","z":"-"},{"i":"potato-boiled","n":"بطاطس مسلوقة","s":"بطاطا","t":"bread","r":"S","v":[8590,171,10,2001],"m":[["نصف كوب",78],["كوب",156]],"g":"","z":"+"},{"i":"potato-mashed","n":"بطاطس مهروسة بالحليب والزبدة","s":"بوريه","t":"bread","r":"S","v":[9714,177,513,1087],"m":[["كوب",210],["نصف كوب",105]],"g":"d","z":"o"},{"i":"granola","n":"جرانولا منزلية","s":"شوفان","t":"snack","r":"S","v":[48934,1367,2431,5388],"m":[["ربع كوب",30],["نصف كوب",61]],"g":"h x","z":"o"},{"i":"chicken-breast","n":"صدر دجاج مشوي بلا جلد","s":"فيليه شيش طاووق","t":"prot","r":"S","v":[15100,3054,317,0],"m":[["نصف صدر",120,1],["قطعة صغيرة",85]],"g":"m","z":"o"},{"i":"chicken-leg","n":"فخذ دجاج مشوي بالجلد","s":"ورك دجاج فرن","t":"prot","r":"S","v":[18353,2404,899,0],"m":[["قطعة",85],["قطعتان",170]],"g":"m","z":"o"},{"i":"chicken-fried","n":"دجاج مقلي بالدقيق","s":"بروست","t":"prot","r":"S","v":[26941,2856,1492,315],"m":[["قطعة",85],["قطعتان",170]],"g":"m y","z":"-"},{"i":"chicken-strip","n":"ستربس دجاج","s":"تندر","t":"prot","r":"S","v":[27037,1920,1302,1931],"m":[["قطعة",54],["3 قطع",162]],"g":"m y","z":"-"},{"i":"lamb-leg","n":"لحم غنم مشوي (فخذ)","s":"خروف ضأن","t":"prot","r":"S","v":[23412,2534,1395,0],"m":[["قطعة بحجم الكف",85],["قطعة صغيرة",43]],"g":"m","z":"-"},{"i":"lamb-shoulder","n":"لحم غنم مشوي (كتف)","s":"خروف ضأن","t":"prot","r":"S","v":[27059,2262,1919,0],"m":[["قطعة بحجم الكف",85],["قطعة صغيرة",43]],"g":"m","z":"-"},{"i":"beef-patty","n":"قرص لحم بقر مشوي","s":"برجر كباب كفتة مفروم","t":"prot","r":"S","v":[21647,2611,1175,0],"m":[["قرص",85],["قرصان",170]],"g":"m","z":"-"},{"i":"grouper","n":"هامور مشوي","s":"سمك","t":"prot","r":"S","v":[11765,2484,129,0],"m":[["قطعة بحجم الكف",85],["قطعتان",170]],"g":"s","z":"+"},{"i":"black-beans","n":"فاصوليا سوداء مسلوقة","s":"بقوليات","t":"prot","r":"S","v":[12973,818,35,2435],"m":[["نصف كوب",92],["كوب",185]],"g":"","z":"+"},{"i":"soup-chicken","n":"شوربة دجاج بالقطع","s":"حساء","t":"ram","r":"S","v":[7102,506,264,688],"m":[["كوب",245],["نصف كوب",122]],"g":"m l","z":"o"},{"i":"soup-beef-veg","n":"شوربة لحم وخضار","s":"حساء","t":"ram","r":"S","v":[4800,318,116,616],"m":[["كوب",250],["نصف كوب",125]],"g":"m l","z":"o"},{"i":"pizza","n":"بيتزا جبن","s":"مارجريتا","t":"bread","r":"S","v":[25574,1280,860,3178],"m":[["ربع بيتزا",183],["ثمن بيتزا",92]],"g":"d r","z":"-"},{"i":"almonds","n":"لوز محمص","s":"مكسرات","t":"snack","r":"S","v":[59783,2096,5254,2101],"m":[["حفنة",28,1],["ملعقة أكل",9]],"g":"F","z":"+"},{"i":"peanuts","n":"فول سوداني محمص","s":"مكسرات","t":"snack","r":"S","v":[58699,2435,4966,2126],"m":[["حفنة",28,1],["ملعقة أكل",9]],"g":"F","z":"+"},{"i":"mixed-nuts","n":"مكسرات مشكلة مملحة","s":"نقل","t":"snack","r":"S","v":[60670,2004,5393,2106],"m":[["حفنة",28,1]],"g":"F","z":"+"},{"i":"sunflower","n":"حب دوار الشمس مقشر","s":"فصفص بذور","t":"snack","r":"S","v":[61866,1721,5680,2059],"m":[["ملعقتا أكل",17],["ملعقة أكل",8]],"g":"F","z":"+"},{"i":"chips","n":"شيبس بنكهة الباربكيو","s":"بطاطس رقائق","t":"snack","r":"S","v":[48677,653,3108,5591],"m":[["كيس صغير",28,1],["كيس وسط",50,1]],"g":"y v","z":"-"},{"i":"mm-chocolate","n":"حبات شوكولاتة بالحليب","s":"شوكولاته حلاوة","t":"snack","r":"S","v":[49167,433,2113,7119],"m":[["كيس",48],["نصف كيس",24]],"g":"d x","z":"-"},{"i":"granola-bar","n":"لوح جرانولا بزبدة الفول","s":"سناك بار","t":"snack","r":"S","v":[42500,1050,1579,6439],"m":[["لوح",28]],"g":"x v","z":"-"},{"i":"choc-cake","n":"كيك شوكولاتة بلا تغطية","s":"كعك","t":"sweet","r":"S","v":[37053,531,1511,5340],"m":[["قطعة",95],["نصف قطعة",48]],"g":"d e x","z":"-"},{"i":"sponge-cake","n":"كيك إسفنجي","s":"كعك سادة","t":"sweet","r":"S","v":[28924,540,272,6099],"m":[["شريحة",57,1],["شريحة صغيرة",28,1]],"g":"d e x","z":"-"},{"i":"cheesecake","n":"تشيز كيك","s":"كعكة الجبن","t":"sweet","r":"S","v":[32099,550,2250,2550],"m":[["شريحة",100,1],["نصف شريحة",50,1]],"g":"d e r x","z":"-"},{"i":"brownie","n":"براونيز","s":"كيك شوكولاتة","t":"sweet","r":"S","v":[46561,621,2910,5019],"m":[["قطعة صغيرة",28,1],["قطعة كبيرة",56,1]],"g":"d e x","z":"-"},{"i":"sandwich-cookie","n":"بسكويت شوكولاتة محشو","s":"كوكيز","t":"sweet","r":"S","v":[46389,522,1914,7100],"m":[["3 حبات",36],["حبة",12]],"g":"v x","z":"-"},{"i":"oat-cookie","n":"كوكيز شوفان","s":"بسكويت","t":"sweet","r":"S","v":[45150,621,1810,6871],"m":[["حبة كبيرة",28,1]],"g":"d e x","z":"-"},{"i":"tamarind","n":"شراب تمر هندي","s":"عصير رمضان","t":"drink","r":"S","v":[5697,9,12,1473],"m":[["كوب",251],["نصف كوب",125]],"g":"x l","z":"-"},{"i":"pomegranate-juice","n":"عصير رمان","s":"رمّان","t":"drink","r":"S","v":[5382,15,29,1313],"m":[["كوب",249],["نصف كوب",125]],"g":"x l","z":"o"},{"i":"dates","n":"تمر","s":"رطب سكري خلاص عجوة","t":"ram","r":"H","v":[27619,238,0,7381],"m":[["3 تمرات",25],["تمرة",8],["5 تمرات",42]],"g":"n","z":"+"},{"i":"toast-white","n":"توست أبيض","s":"خبز شرائح","t":"bread","r":"H","v":[26800,800,400,4800],"m":[["شريحة",25],["شريحتان",50]],"g":"v","z":"o"},{"i":"toast-brown","n":"توست بر","s":"خبز أسمر قمح كامل","t":"bread","r":"H","v":[24643,1071,357,4643],"m":[["شريحة",28],["شريحتان",56]],"g":"v","z":"+"},{"i":"egg-boiled","n":"بيض مسلوق","s":"بيضة","t":"egg","r":"H","v":[15600,1200,1000,200],"m":[["بيضة",50],["بيضتان",100]],"g":"e","z":"o"},{"i":"egg-fried","n":"بيض مقلي","s":"بيضة عيون","t":"egg","r":"H","v":[20000,1304,1522,217],"m":[["بيضة",46],["بيضتان",92]],"g":"e","z":"o"},{"i":"egg-scrambled","n":"بيض مخفوق بالحليب","s":"شكشوكة أومليت","t":"egg","r":"H","v":[16557,1148,1148,164],"m":[["بيضة",61],["بيضتان",122]],"g":"e d","z":"o"},{"i":"milk-whole","n":"حليب كامل الدسم","s":"لبن","t":"egg","r":"H","v":[6148,328,328,451],"m":[["كوب",244],["نصف كوب",122]],"g":"d l","z":"o"},{"i":"milk-low","n":"حليب قليل الدسم","s":"لايت","t":"egg","r":"H","v":[4180,328,123,492],"m":[["كوب",244],["نصف كوب",122]],"g":"d l","z":"o"},{"i":"milk-skim","n":"حليب خالي الدسم","s":"سكيم","t":"egg","r":"H","v":[3510,327,0,490],"m":[["كوب",245],["نصف كوب",122]],"g":"d l","z":"o"},{"i":"laban","n":"لبن قليل الدسم","s":"عيران مخيض","t":"egg","r":"H","v":[4041,327,82,490],"m":[["كوب",245],["نصف كوب",122]],"g":"d l","z":"o"},{"i":"yogurt","n":"زبادي كامل الدسم","s":"روب","t":"egg","r":"H","v":[6123,352,308,485],"m":[["علبة",170],["نصف كوب",114]],"g":"d","z":"o"},{"i":"yogurt-skim","n":"زبادي خالي الدسم","s":"روب لايت","t":"egg","r":"H","v":[5595,573,0,749],"m":[["علبة",170],["نصف كوب",114]],"g":"d","z":"o"},{"i":"cheddar","n":"جبن شيدر","s":"جبنة","t":"egg","r":"H","v":[40714,2500,3214,0],"m":[["قطعة",28]],"g":"d r","z":"o"},{"i":"feta","n":"جبن فيتا","s":"جبنة بيضاء","t":"egg","r":"H","v":[26786,1429,2143,357],"m":[["قطعة",28]],"g":"d r","z":"o"},{"i":"cream-cheese","n":"جبن كريمي","s":"كيري فيلادلفيا","t":"egg","r":"H","v":[35357,714,3571,357],"m":[["ملعقتا أكل",28]],"g":"d r","z":"o"},{"i":"mozzarella","n":"جبن موزاريلا قليل الدسم","s":"جبنة","t":"egg","r":"H","v":[28214,2857,1786,357],"m":[["قطعة",28]],"g":"d r","z":"o"},{"i":"processed-cheese","n":"جبن مطبوخ","s":"جبنة شرائح","t":"egg","r":"H","v":[37857,2143,3214,0],"m":[["شريحة",21],["قطعة",28]],"g":"d r y","z":"-"},{"i":"salmon","n":"سلمون مشوي","s":"سمك","t":"prot","r":"H","v":[21647,2706,1059,0],"m":[["قطعة بحجم الكف",85],["قطعتان",170]],"g":"s F","z":"+"},{"i":"shrimp-fried","n":"روبيان مقلي بالبقسماط","s":"جمبري ربيان","t":"prot","r":"H","v":[24235,2118,1176,1176],"m":[["حصة صغيرة",85]],"g":"s y","z":"-"},{"i":"tuna-water","n":"تونة بالماء مصفاة","s":"تونا","t":"prot","r":"H","v":[11647,2588,118,0],"m":[["نصف علبة",85,1]],"g":"s","z":"+"},{"i":"tuna-oil","n":"تونة بالزيت مصفاة","s":"تونا","t":"prot","r":"H","v":[19765,2941,824,0],"m":[["نصف علبة",85,1]],"g":"s F","z":"+"},{"i":"sardine","n":"سردين بالزيت","s":"سمك","t":"prot","r":"H","v":[20824,2471,1176,0],"m":[["علبة صغيرة",85,1]],"g":"s F","z":"+"},{"i":"halibut","n":"سمك أبيض مشوي","s":"هلبوت فيليه","t":"prot","r":"H","v":[14000,2706,235,0],"m":[["قطعة بحجم الكف",85],["قطعتان",170]],"g":"s","z":"+"},{"i":"banana","n":"موز","s":"فاكهة","t":"fruit","r":"H","v":[9237,85,85,2373],"m":[["حبة متوسطة",118],["نصف حبة",59]],"g":"","z":"+"},{"i":"apple","n":"تفاح بقشره","s":"فاكهة","t":"fruit","r":"H","v":[5870,0,0,1522],"m":[["حبة",138],["نصف حبة",69]],"g":"","z":"+"},{"i":"orange","n":"برتقال","s":"فاكهة","t":"fruit","r":"H","v":[4733,76,0,1145],"m":[["حبة",131]],"g":"","z":"+"},{"i":"grapes","n":"عنب","s":"فاكهة","t":"fruit","r":"H","v":[7125,63,63,1750],"m":[["كوب",160],["10 حبات",50]],"g":"","z":"+"},{"i":"mango","n":"مانجو","s":"فاكهة منجا","t":"fruit","r":"H","v":[6522,48,48,1691],"m":[["حبة",207],["نصف حبة",104]],"g":"","z":"+"},{"i":"watermelon","n":"بطيخ","s":"جح حبحب","t":"fruit","r":"H","v":[3224,66,66,724],"m":[["كوب مكعبات",152],["شريحة كبيرة",286]],"g":"","z":"+"},{"i":"strawberry","n":"فراولة","s":"توت","t":"fruit","r":"H","v":[3012,60,60,723],"m":[["كوب",166],["5 حبات",60]],"g":"","z":"+"},{"i":"pineapple","n":"أناناس","s":"فاكهة","t":"fruit","r":"H","v":[4903,65,65,1226],"m":[["كوب",155]],"g":"","z":"+"},{"i":"kiwi","n":"كيوي","s":"فاكهة","t":"fruit","r":"H","v":[6053,132,0,1447],"m":[["حبة",76]],"g":"","z":"+"},{"i":"pear","n":"كمثرى","s":"أجاص","t":"fruit","r":"H","v":[5904,60,60,1506],"m":[["حبة",166]],"g":"","z":"+"},{"i":"peach","n":"خوخ","s":"دراق","t":"fruit","r":"H","v":[4286,102,0,1122],"m":[["حبة",98]],"g":"","z":"+"},{"i":"cantaloupe","n":"شمام","s":"كنتالوب","t":"fruit","r":"H","v":[3500,63,0,813],"m":[["كوب مكعبات",160]],"g":"","z":"+"},{"i":"raisins","n":"زبيب","s":"عنب مجفف","t":"snack","r":"H","v":[30000,345,69,7931],"m":[["ملعقتا أكل",18],["ربع كوب",36]],"g":"n","z":"+"},{"i":"figs-dried","n":"تين مجفف","s":"فاكهة مجففة","t":"snack","r":"H","v":[25526,263,0,6579],"m":[["حبتان",38],["حبة",19]],"g":"n","z":"+"},{"i":"avocado","n":"أفوكادو","s":"زبدية","t":"fruit","r":"H","v":[17857,357,1786,714],"m":[["خمس حبة",28],["نصف حبة",70,1]],"g":"F","z":"+"},{"i":"olive-oil","n":"زيت زيتون","s":"دهن","t":"add","r":"H","v":[85000,0,10000,0],"m":[["ملعقة أكل",14],["ملعقة شاي",5]],"g":"F","z":"+"},{"i":"corn-oil","n":"زيت ذرة","s":"زيت قلي نباتي","t":"add","r":"H","v":[85714,0,10000,0],"m":[["ملعقة أكل",14],["ملعقة شاي",5]],"g":"F","z":"o"},{"i":"butter","n":"زبدة","s":"دهن","t":"add","r":"H","v":[72857,0,8571,0],"m":[["ملعقة أكل",14],["ملعقة شاي",5]],"g":"d","z":"-"},{"i":"mayo","n":"مايونيز","s":"صوص","t":"add","r":"H","v":[70714,0,7857,0],"m":[["ملعقة أكل",14],["ملعقة شاي",5]],"g":"e y","z":"-"},{"i":"condensed-milk","n":"حليب مكثف محلى","s":"نستله","t":"add","r":"H","v":[32092,784,882,5425],"m":[["ملعقة أكل",19],["ملعقتا أكل",38]],"g":"d x","z":"-"},{"i":"cola","n":"كولا","s":"مشروب غازي بيبسي","t":"drink","r":"H","v":[4108,0,0,1027],"m":[["علبة",370],["نصف علبة",185]],"g":"x l","z":"-"},{"i":"lemon-lime","n":"مشروب غازي ليمون","s":"سفن سبرايت","t":"drink","r":"H","v":[3995,0,0,1033],"m":[["علبة",368],["نصف علبة",184]],"g":"x l","z":"-"},{"i":"orange-soda","n":"مشروب غازي برتقال","s":"ميرندا فانتا","t":"drink","r":"H","v":[4812,0,0,1237],"m":[["علبة",372],["نصف علبة",186]],"g":"x l","z":"-"},{"i":"orange-juice","n":"عصير برتقال طازج","s":"عصير طبيعي","t":"drink","r":"H","v":[4516,81,0,1048],"m":[["كوب",248],["نصف كوب",124]],"g":"x l","z":"o"},{"i":"apple-juice","n":"عصير تفاح","s":"عصير","t":"drink","r":"H","v":[4718,0,0,1169],"m":[["كوب",248],["نصف كوب",124]],"g":"x l","z":"o"},{"i":"lemonade","n":"عصير ليمون محلى","s":"ليمونادة","t":"drink","r":"H","v":[3992,0,0,1048],"m":[["كوب",248]],"g":"x l","z":"-"},{"i":"chocolate-milk","n":"حليب بالشوكولاتة","s":"حليب كاكاو","t":"drink","r":"H","v":[8320,320,320,1040],"m":[["كوب",250],["نصف كوب",125]],"g":"d x l","z":"-"},{"i":"coffee","n":"قهوة سوداء بلا سكر","s":"قهوة أمريكي","t":"drink","r":"H","v":[225,0,0,56],"m":[["فنجان",178]],"g":"l","z":"+"},{"i":"tea","n":"شاي بلا سكر","s":"شاهي","t":"drink","r":"H","v":[112,0,0,56],"m":[["كوب صغير",178]],"g":"l","z":"+"},{"i":"ice-cream","n":"آيس كريم فانيلا","s":"بوظة مثلجات","t":"sweet","r":"H","v":[20152,303,1061,2424],"m":[["نصف كوب",66],["كوب",132]],"g":"d x","z":"-"},{"i":"ghee","n":"سمن","s":"سمنة بلدي دهن","t":"add","r":"S","v":[87600,28,9948,0],"m":[["ملعقة أكل",13,1],["ملعقة شاي",4,1]],"g":"d","z":"-"},{"i":"sugar","n":"سكر أبيض","s":"سكّر","t":"add","r":"K","v":[40000,0,0,10000],"m":[["ملعقة شاي",4],["ملعقة أكل",12]],"g":"x","z":"-"},{"i":"cucumber","n":"خيار","s":"سلطة خضار","t":"veg","r":"V","v":[1010,101,0,202],"m":[["حبة صغيرة",99],["كوب",104,1]],"g":"","z":"+"},{"i":"tomato","n":"طماطم","s":"سلطة خضار بندورة","t":"veg","r":"V","v":[1689,68,0,338],"m":[["حبة",148],["نصف حبة",74]],"g":"","z":"+"},{"i":"lettuce","n":"خس","s":"سلطة خضار","t":"veg","r":"V","v":[1765,118,0,235],"m":[["كوب ونصف",85]],"g":"","z":"+"},{"i":"carrot","n":"جزر","s":"خضار","t":"veg","r":"V","v":[3846,128,0,897],"m":[["حبة",78]],"g":"","z":"+"},{"i":"onion","n":"بصل","s":"خضار","t":"veg","r":"V","v":[3041,68,0,743],"m":[["حبة",148],["ربع حبة",37]],"g":"","z":"+"},{"i":"bell-pepper","n":"فلفل رومي","s":"خضار بارد","t":"veg","r":"V","v":[1689,68,0,405],"m":[["حبة",148],["نصف حبة",74]],"g":"","z":"+"},{"i":"broccoli","n":"بروكلي","s":"خضار","t":"veg","r":"V","v":[3041,270,34,541],"m":[["رأس متوسط",148],["نصف رأس",74]],"g":"","z":"+"},{"i":"corn","n":"ذرة حلوة","s":"كوز ذرة","t":"veg","r":"V","v":[10000,444,278,2000],"m":[["كوز",90]],"g":"","z":"+"},{"i":"sweet-potato","n":"بطاطا حلوة","s":"خضار","t":"veg","r":"V","v":[7692,154,0,1769],"m":[["حبة",130],["نصف حبة",65]],"g":"","z":"+"},{"i":"green-beans","n":"فاصوليا خضراء","s":"لوبيا خضار","t":"veg","r":"V","v":[2410,120,0,602],"m":[["ثلاثة أرباع كوب",83]],"g":"","z":"+"},{"i":"mushroom","n":"فطر","s":"مشروم","t":"veg","r":"V","v":[2381,357,0,357],"m":[["5 حبات",84]],"g":"","z":"+"},{"i":"fries","n":"بطاطس مقلية","s":"بطاطا فرايز بطاط","t":"bread","r":"S","v":[31200,343,1473,4144],"m":[["وسط",117],["صغير",71],["كبير",154]],"g":"y","z":"-"},{"i":"lentils","n":"عدس مسلوق","s":"عدس بني","t":"prot","r":"S","v":[11600,902,38,2013],"m":[["كوب",198],["نصف كوب",99]],"g":"","z":"+"},{"i":"tahini","n":"طحينة","s":"طحينه سمسم","t":"add","r":"S","v":[59500,1700,5376,2119],"m":[["ملعقة أكل",15]],"g":"F","z":"+"},{"i":"honey","n":"عسل","s":"نحل","t":"add","r":"S","v":[30400,30,0,8240],"m":[["ملعقة أكل",21],["ملعقة شاي",7]],"g":"h x","z":"-"},{"i":"samoon","n":"صامولي","s":"صمون خبز فينو باجيت","t":"bread","r":"R","v":[26757,698,256,5291],"m":[["حبة",80,1],["نصف حبة",40,1]],"d":1825,"x":"دقيق أبيض 500، سكر 10، زيت 14 جم، والوزن النهائي 740 جم","g":"","z":"o"},{"i":"soup-lentil","n":"شوربة عدس","s":"شوربه","t":"ram","r":"R","v":[6740,374,202,925],"m":[["كوب",245,1],["نصف كوب",122,1]],"d":1960,"x":"عدس مسلوق 600، بصل 148، جزر 78، زيت 28 جم، والوزن النهائي 1500 جم","g":"l M","z":"+"},{"i":"shawarma-chicken","n":"شاورما دجاج","s":"شورما ساندويتش صاج","t":"prot","r":"R","v":[25020,1398,1177,2102],"m":[["ساندويتش",190,1],["ساندويتش صغير",120,1],["ساندويتش كبير",280,1]],"d":4970,"x":"خبز عربي 60، دجاج مشوي 85، مايونيز 15، بطاطس مقلية 15، خيار 15 جم، والوزن النهائي 190 جم","g":"m e","z":"o"},{"i":"shawarma-meat","n":"شاورما لحم","s":"شورما ساندويتش صاج","t":"prot","r":"R","v":[23876,1553,1019,2073],"m":[["ساندويتش",180,1],["ساندويتش صغير",115,1],["ساندويتش كبير",265,1]],"d":5001,"x":"خبز عربي 60، لحم غنم 80، طحينة 12، طماطم 18، بصل 10 جم، والوزن النهائي 180 جم","g":"m","z":"o"}]</script>
+<script>
+{
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const FOODS = JSON.parse($('#foods').textContent), byId = Object.fromEntries(FOODS.map(f => [f.i, f]));
+const CATS = [['all', 'الكل'], ['main', 'أرز ولحم'], ['trad', 'شعبي'], ['ram', 'مقبلات ورمضان'], ['prot', 'لحم ودجاج وسمك'], ['bread', 'خبز ونشويات'], ['egg', 'بيض وألبان'], ['fruit', 'فواكه'], ['veg', 'خضار'], ['sweet', 'حلا'], ['snack', 'تسالي'], ['drink', 'مشروبات'], ['add', 'زيت وإضافات']];
+const SLOTS = ['فطور', 'غداء', 'عشاء', 'خفيف'];
+const KEY = 'tabaqi.v1', blank = () => ({ v: 1, ok18: false, me: null, days: {}, kg: {}, mine: [], diet: '', demo: false, seen: false });
+let mem = null;
+const load = () => { try { return { ...blank(), ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { return blank(); } };
+let S = load(), canSave = true;
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); canSave = true; } catch { canSave = false; } };
+
+// ---------- dates ----------
+const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const shift = (s, n) => { const [y, m, d] = s.split('-').map(Number); return iso(new Date(y, m - 1, d + n)); };
+const today = () => iso(new Date());
+const dayLabel = s => { const t = today(); if (s === t) return 'اليوم'; if (s === shift(t, -1)) return 'أمس'; const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('ar-u-nu-latn-ca-gregory', { weekday: 'short', day: 'numeric', month: 'short' }); };
+const wd = s => { const [y, m, d] = s.split('-').map(Number); return ['أحد', 'اثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'][new Date(y, m - 1, d).getDay()]; };
+let day = today(), lastToday = today(), tab = 'day';
+const slotNow = () => { const h = new Date().getHours(); return h >= 4 && h < 11 ? 0 : h >= 11 && h < 16 ? 1 : h >= 18 || h < 2 ? 2 : 3; };
+
+// ---------- target ----------
+const goal = () => { const t = goal0(), d = S.diet && canDiet(DN[S.diet]) && !(S.diet === 'keto' && t?.notes?.includes('under')); return t && d ? DIET.macros(t, S.diet) : t; };
+const goal0 = () => { if (!S.me || S.me.none) return null; const t = TBQ.target(S.me); if (t.err) return null; if (S.me.own && TBQ.manualOk(S.me.own, S.me.sex)) { const k = S.me.own, p = Math.min(t.p, Math.round(.3 * k / 4)), f = Math.round(.3 * k / 9); return { ...t, k, p, f, c: Math.round((k - 4 * p - 9 * f) / 4) }; } return t; };
+const list = d => S.days[d] || [];
+const g1 = x => { const n = x / 10; return Number.isInteger(n) ? String(n) : n.toFixed(1); };
+const nf = n => Number(n).toLocaleString('en-US');
+const grams = g => `${nf(g)} جم`;
+const qtxt = q => ({ .25: 'ربع', .5: 'نصف', .75: 'ثلاثة أرباع' })[q] || String(q);
+
+// ---------- hero ----------
+const pol = (r, a) => { const t = (a - 90) * Math.PI / 180; return [110 + r * Math.cos(t), 110 + r * Math.sin(t)]; };
+const wedge = (a, b, r0, r1, col) => { if (b - a < .4) return ''; b = Math.min(b, a + 359.9); const L = b - a > 180 ? 1 : 0, [x1, y1] = pol(r1, a), [x2, y2] = pol(r1, b), [x3, y3] = pol(r0, b), [x4, y4] = pol(r0, a); return `<path d="M${x1} ${y1}A${r1} ${r1} 0 ${L} 1 ${x2} ${y2}L${x3} ${y3}A${r0} ${r0} 0 ${L} 0 ${x4} ${y4}Z" fill="${col}"/>`; };
+const DOTS = Array.from({ length: 36 }, (_, i) => { const [x, y] = pol(97, i * 10); return i % 2 ? `<circle cx="${x}" cy="${y}" r="1.7" fill="#123a63"/>` : `<path d="M${x} ${y - 4}l4 4-4 4-4-4z" fill="#2ed3c6"/>`; }).join('');
+const plate = (arcs, big, cap, size) => `<svg class="plate" viewBox="0 0 220 220" role="img" aria-label="${big} ${cap}"><circle cx="110" cy="110" r="108" fill="#f6fbfb"/>${DOTS}<circle cx="110" cy="110" r="88" fill="#dfeaec"/><circle cx="110" cy="110" r="84" fill="#eef5f5"/>${arcs}<circle cx="110" cy="110" r="53" fill="#0b1a2e"/><text x="110" y="113" text-anchor="middle" fill="#fff" font-size="${size}" font-weight="700">${big}</text><text x="110" y="133" text-anchor="middle" fill="#cfe3e6" font-size="12.5">${cap}</text></svg>`;
+const COL = { p: '#e2546d', c: '#f4b63f', f: '#2ed3c6' };
+function hero() {
+  const t = goal(), s = TBQ.sum(list(day));
+  $('#dayName').textContent = dayLabel(day); $('#next').disabled = day >= today();
+  $('#chip').hidden = !S.demo;
+  const e = { p: s.p * 4, c: s.c * 4, f: s.f * 9 }, tot = e.p + e.c + e.f || 1, span = t ? Math.min(360, s.k / t.k * 360) : s.k ? 360 : 0;
+  let a = 0, arcs = ''; for (const m of ['c', 'p', 'f']) { const w = span * e[m] / tot; arcs += wedge(a, a + w, 52, 84, COL[m]); a += w; }
+  $('#hero').innerHTML = '';
+  if (tab !== 'day') return;
+  const left = t ? t.k - s.k : 0, num = t ? Math.abs(left) : s.k, cap = !t ? 'سعرة سجّلتها' : left >= 0 ? 'سعرة باقية' : 'فوق هدف اليوم';
+  const bar = (n, have, g, col) => `<div>${n} (جم)<b>${g1(have)}${t ? ` / ${g}` : ''}</b>${t ? `<div class="bar"><i style="width:${Math.min(100, have / g / .1)}%;background:${col}"></i></div>` : ''}</div>`;
+  $('#hero').innerHTML = `<div class="hrow">${plate(arcs, nf(num), cap, 33)}<div class="mac">${bar('بروتين', s.p, t?.p, COL.p)}${bar('نشويات', s.c, t?.c, COL.c)}${bar('دهون', s.f, t?.f, COL.f)}</div></div>`;
+}
+
+// ---------- day ----------
+const entryLine = e => `${e.ml ? `${e.q === 1 ? '' : qtxt(e.q) + ' × '}${esc(e.ml)} · ` : ''}${grams(e.g)}`;
+const freq = () => { const n = {}; Object.entries(S.days).forEach(([d, l]) => l.forEach(e => { if (byId[e.id]) n[e.id] = (n[e.id] || 0) + 1; })); const top = Object.keys(n).sort((a, b) => n[b] - n[a]).slice(0, 5); return [...new Set([...top, 'kabsa-chicken', 'dates', 'foul', 'laban', 'egg-boiled', 'samboosa-spinach'])].slice(0, 6).map(i => byId[i]); };
+let sugOff = 0;
+function viewDay() {
+  const t = goal(), l = list(day), s = TBQ.sum(l);
+  let h = `<div class="ask"><h2>${!l.length && day === today() ? 'وش أكلت اليوم؟' : 'وش أكلت أو بتاكل؟'}</h2><button class="find" data-act="add"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></svg>اكتب اسم الأكلة</button>${quick()}</div>`;
+  if (!t) h += `<p class="note" style="margin-top:16px">${S.me?.care ? 'تسجّل أكلك هنا بلا هدف سعرات. هدفك يحدده طبيبك.' : 'لا هدف بعد، فلا نقول لك هل يناسب يومك.'} <button class="link" data-tab="me">${S.me?.care ? 'بياناتي' : 'احسب هدفي'}</button></p>`;
+  if (t && day === today() && s.k <= t.k) { const g = meals(t, s); h += g.length ? `<section class="now"><div class="head"><h2>وش آكل الآن؟</h2><button class="link" data-act="more">غيرها</button></div>${g.map(m => mealCard(m, t, s)).join('')}</section>` : t.k - s.k < 30 || !S.diet ? `<p class="say ok" style="margin-top:16px">اكتمل هدف اليوم تقريباً. إن كنت جائعاً فكُل، والأخف خيار أو خس أو شوربة.</p>` : `<p class="note" style="margin-top:16px">لا وجبة جاهزة عندنا تناسب دايتك والباقي من يومك. <button class="link" data-diet="${S.diet}">أكلات دايتك</button></p>`; }
+  h += `<section><h2>أكلات تتكرر</h2><div class="scroll" style="margin-top:10px">${freq().map(f => `<button class="pill" data-food="${f.i}">${esc(f.n)}</button>`).join('')}</div></section>`;
+  if (S.demo) h += `<p class="note" style="margin-top:16px">هذا يوم مثال لشخص غير حقيقي. <button class="link" data-act="endDemo">امسحه وابدأ يومي</button></p>`;
+  if (t && s.k > t.k) h += `<p class="say off" style="margin-top:16px">زاد يومك ${nf(s.k - t.k)} سعرة عن الهدف. يوم واحد لا يغيّر شيئاً، ولا تحتاج أن تعوّضه بترك الأكل.</p>`;
+  h += SLOTS.map((n, i) => { const r = l.filter(e => e.s === i); return r.length ? `<section><div class="head"><h2>${n}</h2><span class="soft">${nf(TBQ.sum(r).k)} سعرة</span></div>${r.map(e => `<button class="item" data-edit="${e.u}"><span>${esc(e.n)}<small>${entryLine(e)}</small></span><b>${nf(e.k)}</b></button>`).join('')}</section>` : ''; }).join('');
+  if (!l.length) { const y = list(shift(day, -1)); h += `<section><h2>لم تسجّل شيئاً ${day === today() ? 'اليوم' : 'في هذا اليوم'}</h2><p class="soft">اكتب الأكلة، اختر الكمية، ويطلع لك هل تناسب الباقي من يومك.</p>${y.length ? `<button class="ghost" style="margin-top:10px" data-act="copyPrev">انسخ أكل اليوم الذي قبله (${y.length})</button>` : ''}</section>`; }
+  h += `<p class="soft" style="margin-top:24px">كل الأرقام تقديرية، وتختلف بحسب الطبخ والكمية. <button class="link" data-act="about">من أين الأرقام؟</button></p>`;
+  if (!canSave) h += `<p class="note">متصفحك لا يسمح بالحفظ هنا، فسيضيع ما تسجله عند إغلاق الصفحة.</p>`;
+  return h;
+}
+
+// ---------- week ----------
+function viewWeek() {
+  const t = goal(), ds = Array.from({ length: 7 }, (_, i) => shift(day, i - 6)), ks = ds.map(d => TBQ.sum(list(d)).k), max = Math.max(t ? t.k * 1.15 : 0, ...ks, 1);
+  const past = ks.filter((k, i) => k > 0 && ds[i] < today()), on = past.length ? past : ks.filter(k => k > 0), avg = on.length ? Math.round(on.reduce((a, b) => a + b, 0) / on.length) : 0;
+  const top = 22, H = 190 - top - 22;
+  const low = t ? ds.filter((d, i) => d < today() && ks[i] > 0 && ks[i] < t.floor * .6) : [];
+  const kg = Object.entries(S.kg).sort((a, b) => a[0] < b[0] ? 1 : -1), last = kg.slice(0, 7), mean = last.length ? (last.reduce((a, b) => a + b[1], 0) / last.length).toFixed(1) : 0;
+  return `<div class="ask"><h2>${on.length ? `متوسطك ${nf(avg)} سعرة في اليوم` : 'لا أيام مسجلة في هذا الأسبوع'}</h2><p class="soft">${on.length ? `من ${on.length === 1 ? 'يوم واحد مسجل' : on.length === 2 ? 'يومين مسجلين' : on.length + (on.length > 10 ? ' يوماً مسجلاً' : ' أيام مسجلة')}${t ? `، وهدفك ${nf(t.k)}` : ''}.${past.length && ks[6] && ds[6] === today() ? ' اليوم لا يدخل حتى ينتهي.' : ''}` : 'الأيام الفارغة لا تدخل في المتوسط.'}</p>
+  <div class="week">${t ? `<div class="goal" style="bottom:${22 + H * t.k / max}px"></div>` : ''}${ds.map((d, i) => `<button data-day="${d}" aria-label="${dayLabel(d)}: ${ks[i]} سعرة"><span class="v">${ks[i] ? nf(ks[i]) : ''}</span><i class="${!ks[i] ? 'none' : t && ks[i] > t.k ? 'over' : ''}" style="height:${Math.round(H * ks[i] / max)}px"></i><span>${wd(d)}</span></button>`).join('')}</div></div>
+  ${low.length ? `<p class="say mid" style="margin-top:16px">${low.map(dayLabel).join(' و')}: المسجل قليل جداً. إن نسيت أن تسجل فلا بأس، وإن كان هذا كل أكلك فهو أقل مما يحتاجه جسمك.</p>` : ''}
+  <section><div class="head"><h2>الوزن</h2>${last.length > 1 ? `<span class="soft">متوسط آخر ${last.length}: ${mean} كجم</span>` : ''}</div><p class="soft">اختياري. يتغير الوزن يومياً بسبب الماء، فانظر إلى المتوسط.</p>
+  <form id="kgf" class="row" style="margin-top:10px;flex-wrap:nowrap"><input id="kg" type="number" inputmode="decimal" step="0.1" min="30" max="300" placeholder="وزن ${dayLabel(day)} بالكيلو" aria-label="الوزن بالكيلو"><button class="ghost">سجّل</button></form>
+  ${kg.slice(0, 10).map(([d, w]) => `<div class="item"><span>${dayLabel(d)}</span><b>${w} كجم</b><button class="link" data-delkg="${d}">حذف</button></div>`).join('')}</section>`;
+}
+
+// ---------- me ----------
+let F = null;
+const seg = (k, opts, cur) => `<div class="row">${opts.map(([v, n]) => `<button type="button" class="pill" data-set="${k}" data-v="${v}" aria-pressed="${String(cur) === String(v)}">${n}</button>`).join('')}</div>`;
+function startForm() { if (!F) F = { sex: '', age: '', h: '', w: '', act: 1.4, mode: 'lose', pace: 10, care: '', own: '', ...(S.me || {}) }; if (F.care === true) F.care = 'y'; if (F.care === false) F.care = 'n'; }
+const formMe = () => ({ sex: F.sex, age: +F.age, h: +F.h, w: +F.w, act: +F.act, mode: F.mode, pace: +F.pace, care: F.care === 'y', own: +F.own || 0 });
+function result() {
+  if (!F.sex || !F.age || !F.h || !F.w || !F.care) return `<p class="soft">أكمل الخانات كلها ليظهر الهدف.</p>`;
+  const m = formMe(), t = TBQ.target(m);
+  if (t.err === 'age') return `<p class="say off">هذا التطبيق لمن عمره 18 سنة فأكثر.</p>`;
+  if (t.err === 'range') return `<p class="say off">راجع الطول والوزن والعمر، فأحد الأرقام خارج المعقول.</p>`;
+  if (t.err === 'care') return `<div class="say mid"><span class="big">هدفك عند طبيبك</span>في الحمل والرضاعة والحالات الصحية لا نحسب لك هدفاً. تقدر تسجل أكلك وتعرضه على طبيبك أو أخصائي التغذية. وإن كان عدّ السعرات يتعبك نفسياً أو مررت باضطراب في الأكل، فالأفضل ألا تستعمل هذا التطبيق.</div><button class="go" data-act="saveMe" style="margin-top:12px">سجّل بلا هدف</button>`;
+  const bad = m.own && !TBQ.manualOk(m.own, m.sex), k = m.own && !bad ? m.own : t.k;
+  const N = { under: 'وزنك عند الحد الصحي لطولك أو تحته، فحسبنا هدفاً يثبّت الوزن ولا ينقصه. إن كان وزنك ينزل دون قصد فراجع طبيباً.', floor: `لا نعطي هدفاً أقل من ${nf(t.floor)} سعرة.`, gentle: 'وزنك في المعدل الصحي، فاخترنا الوتيرة الهادئة.' };
+  return `<div class="say ok"><span class="big">${nf(k)} سعرة في اليوم</span>حرقك اليومي المقدّر ${nf(t.tdee)} سعرة. ${t.mode === 'lose' ? 'الهدف أقل منه قليلاً.' : t.mode === 'gain' ? 'الهدف أعلى منه قليلاً.' : 'الهدف يساويه تقريباً.'}${t.notes.map(n => `<br>${N[n]}`).join('')}</div>
+  <p class="soft" style="margin:10px 0">أقل وزن صحي لطولك نحو ${t.minW} كجم، ولا ننصح بالنزول تحته. الحساب بمعادلة Mifflin-St Jeor، وهو تقدير وليس وعداً بنتيجة.${m.age > 65 ? ' بعد سن 65 استشر طبيبك قبل إنقاص الوزن.' : ''}</p>
+  ${bad ? `<p class="say off" style="margin-bottom:10px">اختر هدفاً بين ${nf(TBQ.FLOOR[m.sex])} و5,000.</p>` : ''}<button class="go" data-act="saveMe" ${bad ? 'disabled' : ''}>احفظ الهدف</button>`;
+}
+function viewMe() {
+  startForm(); const num = (k, n, ph, mode = 'numeric') => `<label>${n}<input id="f_${k}" data-f="${k}" type="number" inputmode="${mode}" step="${mode === 'decimal' ? .1 : 1}" value="${esc(F[k])}" placeholder="${ph}"></label>`;
+  return `<div class="ask"><h2>احسب هدفك</h2>
+  <fieldset><legend>الجنس</legend>${seg('sex', [['m', 'رجل'], ['f', 'امرأة']], F.sex)}</fieldset>
+  <div class="two">${num('age', 'العمر', 'سنة')}${num('h', 'الطول', 'سم')}</div><div class="two">${num('w', 'الوزن', 'كجم', 'decimal')}<span></span></div>
+  <fieldset><legend>حركتك في اليوم</legend>${seg('act', [[1.2, 'جالس أغلب اليوم'], [1.4, 'حركة خفيفة'], [1.6, 'أتحرك كثيراً']], F.act)}</fieldset>
+  <fieldset><legend>تبي</legend>${seg('mode', [['lose', 'أنقص وزني'], ['keep', 'أثبت عليه'], ['gain', 'أزيد وزني']], F.mode)}</fieldset>
+  ${F.mode === 'lose' ? `<fieldset><legend>الوتيرة</legend>${seg('pace', [[10, 'هادئة'], [20, 'متوسطة']], F.pace)}</fieldset>` : ''}
+  <fieldset><legend>هل ينطبق عليك شيء من هذا؟ حمل أو رضاعة، سكري، مرض كلى أو قلب، دواء للوزن، أو اضطراب أكل</legend>${seg('care', [['n', 'لا'], ['y', 'نعم']], F.care)}</fieldset>
+  <details ${F.own ? 'open' : ''}><summary>عندي هدف سعرات محدد</summary>${num('own', 'الهدف اليومي', 'سعرة')}</details>
+  <div id="res">${result()}</div></div>
+  ${home1 ? '' : '<section><h2>طبقي على جوالك</h2><p class="soft">أيقونة تفتحه كل يوم مثل أي تطبيق.</p><button class="ghost" style="margin-top:10px" data-act="install">أضف طبقي إلى جوالك</button></section>'}
+  <section><h2>بياناتك</h2><p class="soft">تبقى في هذا الجهاز ولا تصل إلينا. إن مسحت المتصفح أو غيّرت الجوال تضيع، فخذ نسخة.</p>
+  <div class="row" style="margin-top:10px"><button class="ghost" data-act="backup">انسخ نسخة احتياطية</button><button class="ghost" data-act="restore">استرجع نسخة</button><button class="ghost" data-act="wipe">امسح كل شيء</button></div><div id="bk"></div></section>
+  <section><button class="link" data-act="about">من أين الأرقام؟ وحدود التطبيق</button></section>`;
+}
+
+// ---------- sheet: search, portion, own food, photo ----------
+const dlg = $('#dlg'), sheet = $('#sheet'); let P = null, cat = 'all', term = '';
+const norm = s => String(s).replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/^ال|\sال/g, ' ').trim().toLowerCase();
+const all = () => [...S.mine, ...FOODS];
+const find = () => { const q = norm(term).split(/\s+/).filter(Boolean); return all().filter(f => cat === 'all' || f.t === cat).map(f => { const n = norm(f.n), x = n + ' ' + norm(f.s || ''); return { f, ok: q.every(w => x.includes(w)), r: !q.length ? 0 : n.startsWith(q[0]) ? 0 : n.includes(q[0]) ? 1 : 2 }; }).filter(o => o.ok).sort((a, b) => a.r - b.r).map(o => o.f); };
+const head = (t, back) => `<div class="shead">${back ? `<button class="link" data-act="back">رجوع</button>` : ''}<h2>${t}</h2><button class="link" data-act="close">إغلاق</button></div>`;
+const open = () => { if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0; };
+function results() { const r = find(); return r.length ? r.slice(0, 60).map(f => `<button class="item" data-food="${esc(f.i)}"><span>${esc(f.n)}<small>${esc(f.m[0][0])}</small></span><b>${nf(TBQ.part(f.v, f.m[0][1]).k)}</b></button>`).join('') : `<p class="note">لا توجد «${esc(term)}» في جدولنا بعد، ولا نخمّن رقماً. <button class="link" data-act="own">أضفها بأرقام العبوة أو المطعم</button></p>`; }
+function showSearch() {
+  sheet.innerHTML = head('وش بتاكل؟') + `<input id="q" type="search" placeholder="كبسة، تمر، لقيمات" value="${esc(term)}" aria-label="ابحث عن أكلة" autocomplete="off"><div class="scroll" id="cats">${CATS.map(([c, n]) => `<button class="pill" data-cat="${c}" aria-pressed="${c === cat}">${n}</button>`).join('')}</div><div class="row"><button class="ghost" data-act="own">أكلة ليست هنا</button><button class="ghost" data-act="talk">قل أو اكتب كل ما أكلته</button></div><div id="rs">${results()}</div>`; open();
+}
+function pick(f, e) { P = e ? { f, u: e.u, mi: e.mi ?? 0, q: e.q || 1, g: e.g, free: !e.ml || e.free, s: e.s, tray: null } : { f, mi: 0, q: 1, g: f.m[0][1], free: false, s: slotNow(), tray: null }; showPick(); }
+const pg = () => P.free ? P.g : Math.max(1, Math.round(P.f.m[P.mi][1] * P.q));
+const SRCN = { F: 'دراسة منشورة لأطباق سعودية، 2025', G: 'جدول حصص خليجي منشور، 2026', K: 'حساب السكر: 4 سعرات للجرام', V: 'هيئة الغذاء والدواء الأمريكية', R: 'وصفة كتبناها من جداول وزارة الزراعة الأمريكية' }, srcOf = f => f.mine ? '' : SRCN[f.r] || (f.r ? 'جداول وزارة الزراعة الأمريكية' : '');
+// one verdict that counts the day AND the chosen diet: a dish the diet refuses never shows a green box
+function oneVerdict(say, d, after) {
+  if (!d) return say;
+  const why = `<b>${d.n}:</b> ${esc(d.r)}`, cal = after === null ? '' : after >= 0 ? ` السعرات ضمن يومك، ويبقى لك بعده ${nf(after)}.` : ` ويزيد على الباقي من يومك ${nf(-after)} سعرة.`;
+  if (d.s === 0) return `<div class="say mid" id="mydiet"><span class="big">لا يناسب دايتك</span>${why}${cal}</div>`;
+  if (!say) return `<div class="say ${d.s === 2 ? 'ok' : 'mid'}" id="mydiet"><span class="big">${d.s === 2 ? 'يناسب دايتك' : 'انتبه لدايتك'}</span>${why}</div>`;
+  if (d.s === 2) say = say.replace('يناسب يومك</span>', 'يناسب يومك ودايتك</span>');
+  else say = say.replace('class="say ok"><span class="big">يناسب يومك', 'class="say mid"><span class="big">يناسب يومك، وانتبه لدايتك');
+  return say.replace(/<\/div>$/, `<br><span id="mydiet">${why}</span></div>`);
+}
+function answer() {
+  const g = pg(), x = TBQ.part(P.f.v, g), t = goal(), used = TBQ.sum(list(day).filter(e => e.u !== P.u)).k, r = TBQ.range(P.f, g);
+  const d = S.diet ? { n: DN[S.diet].n, ...DIET.fit(S.diet, [dpart(P.f, g)]) } : null;
+  let say = '';
+  if (t) { const v = TBQ.verdict(t.k - used, x.k, P.f.v[0], g);
+    if (v.s === 'fits') say = `<div class="say ok"><span class="big">يناسب يومك</span>يبقى لك بعده ${nf(v.after)} سعرة.</div>`;
+    else if (v.s === 'part' && v.cut) say = `<div class="say mid"><span class="big">${{ 75: 'خذ ثلاثة أرباعه', 50: 'كُل نصفه', 25: 'كُل ربعه' }[v.cut]}</span>هكذا تبقى ضمن هدفك. الكمية كاملة تزيد ${nf(v.over)} سعرة. <button class="link" data-cut="${v.cut}">اضبط الكمية</button></div>`;
+    else say = `<div class="say off"><span class="big">${v.s === 'done' ? 'وصلت هدف اليوم' : 'أكثر من الباقي لك'}</span>إن كنت جائعاً فكُل. الهدف دليل، ويوم واحد لا يغيّر شيئاً.</div>`; }
+  say = oneVerdict(say, d, t ? t.k - used - x.k : null);
+  return `${say}<div class="nums" style="margin-top:12px"><div><b>${nf(x.k)}</b>سعرة</div><div><b>${g1(x.p)}</b>بروتين</div><div><b>${g1(x.c)}</b>نشويات</div><div><b>${g1(x.f)}</b>دهون</div></div><p class="soft" style="margin-top:8px">${grams(g)}${!P.free && P.f.m[P.mi][2] ? '، ووزن المقياس تقدير منا' : ''}.${r && P.f.x ? ` محسوبة من وصفة كتبناها، والمدى التقريبي ${nf(r[0])} إلى ${nf(r[1])} سعرة بحسب الدهن والمقادير. <button class="link" data-act="recipe">الوصفة</button>` : r ? ` الطبخ يختلف من بيت لبيت، فالأغلب بين ${nf(r[0])} و${nf(r[1])} سعرة.` : P.f.mine ? ' أرقام كتبتها أنت.' : ''}${srcOf(P.f) ? `<br>المصدر: ${srcOf(P.f)}.` : ''}</p>`;
+}
+function showPick() {
+  const f = P.f;
+  sheet.innerHTML = head(esc(f.n), !P.u) + `<div id="ans">${answer()}</div>
+  <fieldset><legend>بماذا تقيس؟</legend><div class="row">${f.m.map((m, i) => `<button class="pill" data-m="${i}" aria-pressed="${!P.free && P.mi === i}">${esc(m[0])}</button>`).join('')}<button class="pill" data-m="g" aria-pressed="${P.free}">بالجرام</button></div></fieldset>
+  ${P.free ? `<label>الوزن بالجرام<input id="gr" type="number" inputmode="numeric" min="1" max="3000" value="${P.g}"></label>` : `<div class="step"><button data-q="-" aria-label="أقل">−</button><span class="big" id="qv">${qv()}</span><button data-q="+" aria-label="أكثر">+</button></div>`}
+  ${f.t === 'main' || f.t === 'trad' ? `<details ${P.tray ? 'open' : ''}><summary>آكل من صينية مشتركة</summary><div class="two" style="margin-bottom:10px"><label>الصينية كم كوب تقريباً<input id="tc" type="number" inputmode="numeric" min="1" max="100" value="${P.tray?.c || ''}" placeholder="مثلاً 12"></label><label>كم شخص يأكل<input id="tp" type="number" inputmode="numeric" min="1" max="30" value="${P.tray?.p || ''}" placeholder="مثلاً 4"></label></div>${`<div class="row">${[[75, 'آكل أقل منهم'], [100, 'مثلهم'], [125, 'أكثر منهم']].map(([v, n]) => `<button class="pill" data-share="${v}" aria-pressed="${(P.tray?.s || 100) === v}">${n}</button>`).join('')}</div>`}</details>` : ''}
+  <fieldset><legend>الوجبة</legend><div class="row">${SLOTS.map((n, i) => `<button class="pill" data-s="${i}" aria-pressed="${P.s === i}">${n}</button>`).join('')}</div></fieldset>
+  <button class="go" data-act="put">${P.u ? 'احفظ التعديل' : P.hit != null ? 'ثبّت هذه الكمية' : `أضفها إلى ${dayLabel(day)}`}</button>${P.u ? `<button class="ghost" data-act="del">احذفها</button>` : ''}${box([dpart(f, pg())])}`; open();
+}
+const qv = () => P.q === 1 ? P.f.m[P.mi][0] : `${qtxt(P.q)} × ${P.f.m[P.mi][0]}`;
+const re = () => { re0(); }, re0 = () => { $('#ans').innerHTML = answer(); boxParts = [dpart(P.f, pg())]; $('#dbx').innerHTML = dietBox(boxParts); const q = $('#qv'); if (q) q.textContent = qv(); };
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+function put() {
+  if (P.hit != null) { hits[P.hit] = { f: P.f, mi: P.mi, q: P.q, g: pg(), free: P.free, s: P.s }; return showHits(); }
+  const g = pg(), m = P.f.m[P.mi], e = { u: P.u || uid(), id: P.f.i, n: P.f.n, g, s: P.s, v: P.f.v, ...(P.free ? {} : { ml: m[0], mi: P.mi, q: P.q }), ...TBQ.part(P.f.v, g) };
+  const l = [...list(day)], i = l.findIndex(x => x.u === e.u); if (i < 0) l.push(e); else l[i] = e;
+  S.days[day] = l; save(); dlg.close(); draw(); toast(P.u ? 'حُفظ التعديل' : `أضفت ${P.f.n}`);
+}
+function showOwn(pre = {}) {
+  const fl = (k, n, ph) => `<label>${n}<input id="o_${k}" type="number" inputmode="decimal" min="0" step="0.1" value="${esc(pre[k] ?? '')}" placeholder="${ph}"></label>`;
+  sheet.innerHTML = head('أكلة بأرقامك', true) + `<p class="soft">خذ الأرقام من ملصق العبوة أو قائمة المطعم.</p><label>اسم الأكلة<input id="o_n" maxlength="60" value="${esc(pre.n ?? '')}"></label><div class="two">${fl('g', 'وزن الحصة بالجرام', '100')}${fl('k', 'السعرات', '')}</div><div class="two">${fl('p', 'بروتين', 'جم')}${fl('c', 'نشويات', 'جم')}</div><div class="two">${fl('f', 'دهون', 'جم')}<span></span></div><div id="oe"></div><button class="go" data-act="ownSave">احفظها واختر الكمية</button>`; open();
+}
+function ownSave() {
+  const v = k => +($('#o_' + k).value || 0), n = $('#o_n').value.trim(), g = Math.round(v('g')) || 100, k = v('k'), p = v('p'), c = v('c'), f = v('f'), bad = m => { $('#oe').innerHTML = `<p class="say off">${m}</p>`; };
+  if (!n) return bad('اكتب اسم الأكلة.'); if (!(k > 0 && k <= 5000)) return bad('اكتب السعرات من الملصق.'); if (g > 3000) return bad('وزن الحصة كبير جداً، راجعه.'); if (p + c + f > g * 1.03) return bad('مجموع البروتين والنشويات والدهون أكبر من وزن الحصة. راجع الأرقام.'); if (k > g * 9.1) return bad('السعرات أكثر مما يمكن لهذا الوزن. راجع الأرقام.');
+  const at = 4 * p + 4 * c + 9 * f; if (p + c + f > 0 && Math.abs(at - k) > Math.max(.25 * k, 20) && ownSave.seen !== n + k + at) { ownSave.seen = n + k + at; return bad(`الأرقام لا تتفق: البروتين والنشويات والدهون تعطي نحو ${Math.round(at)} سعرة وليس ${k}. راجعها، أو اضغط مرة ثانية إن كانت هكذا على الملصق.`); }
+  const r = x => Math.round(x * 10000 / g), F0 = { i: 'my-' + uid(), n, s: '', t: 'mine', mine: 1, v: [r(k), r(p), r(f), r(c)], m: [['حصة', g], ['نصف حصة', Math.max(1, Math.round(g / 2))]] };
+  S.mine.unshift(F0); save(); pick(F0);
+}
+
+// ---------- diets ----------
+const DSRC = { bal: ['منظمة الصحة العالمية: الدهون نحو 30% من طاقة اليوم والسكر المضاف أقل من 10%', 'https://www.who.int/news-room/fact-sheets/detail/healthy-diet'], prot: ['تعريف الاتحاد الأوروبي: البروتين 20% أو أكثر من سعرات الأكلة', 'https://food.ec.europa.eu/food-safety/labelling-and-nutrition/nutrition-and-health-claims/nutrition-claims_en'], lowc: ['StatPearls: أقل من 130 جم نشويات في اليوم', 'https://www.ncbi.nlm.nih.gov/books/NBK537084/'], keto: ['StatPearls: من 20 إلى 50 جم نشويات في اليوم', 'https://www.ncbi.nlm.nih.gov/books/NBK537084/'], lowf: ['تعريف الاتحاد الأوروبي: 3 جم دهون أو أقل في 100 جم، و1.5 في 100 مل للسوائل', 'https://food.ec.europa.eu/food-safety/labelling-and-nutrition/nutrition-and-health-claims/nutrition-claims_en'], med: ['Mayo Clinic: سمك وبقول وخضار وزيت زيتون، ولحم أحمر وسكر قليل', 'https://www.mayoclinic.org/diseases-conditions/heart-disease/in-depth/mediterranean-diet/art-20047801'], veg: ['الخدمات الصحية في أيرلندا الشمالية: تعريف النباتي والنباتي الصرف', 'https://www.nidirect.gov.uk/articles/vegetarian-and-vegan-diets'] }; DSRC.vegan = DSRC.veg;
+const OURS = { bal: 'الحلا والمقلي والمصنّع نعدّه «قليلاً».', prot: 'ونشترط 10 جم بروتين في الكمية.', lowc: 'خُمس الحد أو أقل في الأكلة يناسب، وحتى خُمسيه حسب الكمية، وما فيه سكر مضاف لا يناسب.', keto: 'خُمس حد 50 جم أو أقل في الأكلة يناسب، وحتى خُمسيه حسب الكمية، وما فيه سكر مضاف لا يناسب.', lowf: 'نترك هامشاً 30% لأن الطبخ يختلف.', med: 'صنّفنا كل أكلة: أساس، أو باعتدال، أو قليل.', veg: 'المكونات من الدراسة المنشورة أو من طبيعة الأكلة.', vegan: 'المكونات من الدراسة المنشورة أو من طبيعة الأكلة.' };
+const DN = Object.fromEntries(DIET.LIST.map(d => [d.i, d])), dpart = (f, g) => ({ n: f.n, g, ...TBQ.part(f.v, g), tag: f.g, med: f.z }), ST = ['لا يناسب', 'حسب الكمية أو المكونات', 'يناسب'], SC = ['off', 'mid', 'ok'];
+const canDiet = d => !(d.c && S.me?.care);
+const judge = parts => DIET.LIST.map(d => ({ d, r: DIET.fit(d.i, parts) }));
+function myDiet(parts) { const m = parts.length && S.diet && { d: DN[S.diet], r: DIET.fit(S.diet, parts) }; return m ? `<p class="say ${m.r.s === null ? 'mid' : SC[m.r.s]}" id="mydiet" style="margin-top:8px"><b>دايتك ${m.d.n}: ${m.r.s === null ? 'غير معروف' : m.r.s === 1 ? 'انتبه' : ST[m.r.s]}.</b> ${esc(m.r.r)}</p>` : ''; }
+function dietBox(parts) {
+  if (!parts.length) return ''; const R = judge(parts);
+  return `<div class="dbox"><h3>أي دايت يناسب؟</h3>${[2, 1, 0, null].map(s => { const l = R.filter(x => x.r.s === s); return l.length ? `<div class="dl"><span>${s === null ? 'لا نعرف' : ST[s]}</span><div class="row">${l.map(x => `<button class="dp ${s === null ? '' : SC[s]}" data-why="${x.d.i}">${x.d.n}</button>`).join('')}</div></div>` : ''; }).join('')}<p class="soft" id="dw" aria-live="polite">اضغط أي دايت لتعرف السبب.</p></div>`;
+}
+let boxParts = []; const box = parts => { boxParts = parts; return `<div id="dbx">${dietBox(parts)}</div>`; };
+function whyDiet(i) { const r = DIET.fit(i, boxParts), e = $('#dw'); if (!e) return; $$('[data-why]').forEach(b => b.setAttribute('aria-pressed', b.dataset.why === i)); e.textContent = `${DN[i].n}: ${r.r}`; }
+function viewDiet() {
+  const s = list(day), m = S.diet && DN[S.diet], r = m && s.length ? s.map(e => ({ e, r: DIET.fit(m.i, [dpart(byId[e.id] ? { ...byId[e.id], v: e.v } : { n: e.n, v: e.v }, e.g)]) })) : [];
+  const c = TBQ.sum(s).c, lim = { lowc: 130, keto: 50 }[S.diet];
+  return `<div class="ask"><h2>${m ? `دايتك: ${m.n}` : 'اختر نوع الدايت'}</h2><p class="soft">${m ? m.d : 'اضغط أي نوع لترى أكلاته. إذا اخترت واحداً، يقول لك التطبيق مع كل أكلة هل تناسبه.'}</p>${lim ? `<p>نشويات ${dayLabel(day) === 'اليوم' ? 'اليوم' : 'هذا اليوم'}: <b>${g1(c)}</b> من ${lim} جم.</p>` : ''}${r.length ? `<p class="soft">مما سجّلته: ${[2, 1, 0].map(k => [k, r.filter(x => x.r.s === k).length]).filter(x => x[1]).map(([k, n]) => `${['لا يناسبه', 'حسب الكمية', 'يناسبه'][k]} ${n}`).join('، ')}.</p>` : ''}${m ? `<div class="row"><button class="ghost" data-diet="${m.i}">أكلاته</button><button class="ghost" data-act="noDiet">بلا دايت</button></div>` : ''}</div>
+  <section>${DIET.LIST.map(d => `<button class="item" data-diet="${d.i}"><span>${d.n}<small>${d.d}</small></span><b>${S.diet === d.i ? 'اخترته' : ''}</b></button>`).join('')}</section><p class="soft" style="margin-top:16px">لا نقدم دايت بسعرات منخفضة جداً ولا صياماً طويلاً. هدف السعرات لا يتغير باختيار الدايت، ويتغير توزيع البروتين والنشويات والدهون فقط.</p>`;
+}
+function showDiet(i) {
+  const d = DN[i], R = FOODS.map(f => ({ f, x: TBQ.part(f.v, f.m[0][1]), s: DIET.fit(i, [dpart(f, f.m[0][1])]).s })), top = ['main', 'trad', 'ram', 'prot', 'egg', 'bread', 'veg', 'fruit', 'snack', 'sweet', 'drink', 'add'], C = Object.fromEntries(CATS), sec = s => top.map(c => [c, R.filter(o => o.s === s && o.f.t === c)]).filter(x => x[1].length);
+  const rows = s => sec(s).map(([c, l]) => `<details ${s === 2 && c === sec(2)[0][0] ? 'open' : ''}><summary>${C[c]} (${l.length})</summary>${l.map(o => `<button class="item" data-food="${o.f.i}"><span>${esc(o.f.n)}<small>${esc(o.f.m[0][0])}</small></span><b>${nf(o.x.k)}</b></button>`).join('')}</details>`).join('');
+  sheet.innerHTML = head(d.n) + `<p>${d.d}</p>${d.w ? `<p class="say mid">${d.w}</p>` : ''}${!canDiet(d) ? '<p class="say off">ذكرت في «هدفي» حملاً أو رضاعة أو حالة صحية. هذا الدايت يقرره طبيبك، فلا نفعّله لك.</p>' : S.diet === i ? '<p class="soft">هذا دايتك الآن.</p>' : `<button class="go" data-act="useDiet" data-i="${i}">اختر هذا الدايت</button>`}
+  <h3>أكلات تناسبه</h3><div>${rows(2)}</div>${sec(1).length ? `<h3>حسب الكمية أو المكونات</h3><div>${rows(1)}</div>` : ''}
+  <h3>كيف نحكم؟</h3><p class="soft">القاعدة من <a href="${DSRC[i][1]}">${DSRC[i][0]}</a>. ${OURS[i]} هذا الجزء من عندنا. الحكم على الكمية المعتادة المكتوبة تحت الأكلة، ويتغير إذا غيّرتها.</p>`; open();
+}
+
+// ---------- lists read from a sentence or speech: always confirmed by the person. Nothing leaves the device ----------
+let hits = [];
+const ICON = { mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/>', leaf: '<path d="M5 19C4 9 10 4 20 4c0 10-5 16-13 14M5 20c2-5 5-8 9-10"/>' };
+const ico = n => `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[n]}</svg>`;
+const quick = () => `<div class="quick"><button data-act="talk">${ico('mic')}قل ما أكلته</button><button data-tab="diet">${ico('leaf')}${S.diet ? `دايتك: ${DN[S.diet].n}` : 'أكلات كل دايت'}</button></div>`;
+const hg = h => h.free ? h.g : Math.max(1, Math.round(h.f.m[h.mi][1] * h.q));
+function showHits() {
+  P = null;
+  const ok = hits.filter(h => h.f), k = ok.reduce((a, h) => a + TBQ.part(h.f.v, hg(h)).k, 0), t = goal(), left = t ? t.k - TBQ.sum(list(day)).k : 0, d = S.diet && ok.length ? DIET.fit(S.diet, ok.map(h => dpart(h.f, hg(h)))) : null;
+  sheet.innerHTML = head('فهمت منك', true) + `
+  ${ok.length ? `<p class="say ${(!t || k <= left) && (!d || d.s === 2) ? 'ok' : 'mid'}"><span class="big">${nf(k)} سعرة</span>${d ? `<span id="mydiet"><b>${d.s === 0 ? 'لا يناسب دايتك' : d.s === 2 ? 'يناسب دايتك' : 'انتبه لدايتك'} (${DN[S.diet].n}):</b> ${esc(d.r)}</span><br>` : ''}${!t ? 'لا هدف محفوظ لتقارن به.' : k <= left ? `تناسب يومك، ويبقى لك ${nf(left - k)}.` : left > 0 ? `أكثر من الباقي لك بـ${nf(k - left)}. اضغط الأكلة وقلّل الكمية إن شئت.` : 'وصلت هدف اليوم. إن كنت جائعاً فكُل.'}</p><p class="soft">راجع الكميات قبل الإضافة. اضغط أي سطر لتصحّح الكمية.</p>` : '<p class="say off">لم أعرف أكلة في كلامك. ابحث عنه بالاسم.</p>'}
+  <div>${hits.map((h, i) => h.f ? `<div class="hit"><button class="item" data-hit="${i}"><span>${esc(h.f.n)}<small>${h.free ? grams(h.g) : `${h.q === 1 ? '' : qtxt(h.q) + ' × '}${esc(h.f.m[h.mi][0])} · ${grams(hg(h))}`}${h.odd ? ` · لم أفهم «${esc(h.odd)}»، راجع الأكلة` : h.plain ? ' · راجع الكمية' : ''}</small></span><b>${nf(TBQ.part(h.f.v, hg(h)).k)}</b></button><button class="rm" data-rm="${i}" aria-label="احذف ${esc(h.f.n)}">×</button></div>` : `<p class="note" style="margin:8px 0">${esc(h.n)}: ليست في جدولنا، ولا نخمّن رقمها. <button class="link" data-own="${i}">أضفها بأرقامك</button></p>`).join('')}</div>
+  ${ok.length ? `<fieldset><legend>الوجبة</legend><div class="row">${SLOTS.map((n, i) => `<button class="pill" data-hs="${i}" aria-pressed="${ok.every(h => h.s === i)}">${n}</button>`).join('')}</div></fieldset><button class="go" data-act="putAll">أضف ${ok.length === 1 ? 'الأكلة' : ok.length === 2 ? 'الأكلتين' : 'الكل'} إلى ${dayLabel(day)}</button>` : ''}<button class="ghost" data-act="talk">اكتبها أو قلها بنفسك</button>${ok.length ? box(ok.map(h => dpart(h.f, hg(h)))) : ''}`; open();
+}
+function setHits(l) { hits = l.map(h => ({ ...h, s: h.s ?? slotNow() })); showHits(); }
+function putAll() {
+  const add = hits.filter(h => h.f).map(h => { const g = hg(h), m = h.f.m[h.mi]; return { u: uid(), id: h.f.i, n: h.f.n, g, s: h.s, v: h.f.v, ...(h.free ? {} : { ml: m[0], mi: h.mi, q: h.q }), ...TBQ.part(h.f.v, g) }; }), old = list(day), d = day;
+  S.days[d] = [...old, ...add]; save(); hits = []; dlg.close(); tab = 'day'; draw(); toast(add.length === 1 ? `أضفت ${add[0].n}` : `أضفت ${add.length === 2 ? 'أكلتين' : add.length + ' أكلات'}`, 'تراجع', () => { S.days[d] = old; save(); draw(); });
+}
+
+// ---------- say or type what you ate ----------
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition; let micDead = false, rec = null, micTo = '';
+const micOk = () => !!SR && !micDead;
+const micBtn = to => `<button class="ghost mic" data-mic="${to}" aria-label="تكلم" ${micOk() ? '' : 'hidden'}>${ico('mic')}</button>`;
+function showTalk() {
+  const old = $('#tx')?.value ?? showTalk.t ?? '';
+  sheet.innerHTML = head('قل ما أكلته', true) + `<textarea id="tx" rows="4" maxlength="600" aria-label="ما أكلته" placeholder="مثال: كوبين كبسة دجاج وثلاث تمرات وكوب لبن">${esc(old)}</textarea><div class="row" style="flex-wrap:nowrap">${micBtn('tx')}<button class="go" data-act="readTalk">اعرف السعرات</button></div><p class="note" id="mh">للكلام من الجوال: اضغط الميكروفون في لوحة المفاتيح وتكلم، فيُكتب كلامك هنا.</p><div id="te"></div><p class="soft">الأكلات والكميات تُفهم في جهازك. تحويل الصوت إلى كتابة يقوم به متصفحك أو لوحة المفاتيح، لا نحن.</p>`; open(); $('#tx').focus();
+}
+function readTalk() {
+  const text = $('#tx').value.trim(); if (!text) return $('#te').innerHTML = '<p class="say off">اكتب أو قل ما أكلته أولاً.</p>'; showTalk.t = text; stopMic();
+  // words it did not understand are never dropped in silence: a joined «و…» is a missing food, the rest is shown on its line
+  const l = SAY.parse(text, FOODS); const mine = l.flatMap(x => { const w = (x.rest || '').split(' ').filter(Boolean), and = w.findIndex(t => t[0] === 'و' && t.length > 2); return [x.id ? { f: byId[x.id], mi: x.mi, q: x.q, g: x.g, free: x.free, s: x.s ?? undefined, plain: x.plain, odd: (and < 0 ? w : w.slice(0, and)).join(' ') } : { n: x.n }, ...(x.id && and >= 0 ? [{ n: w.slice(and).join(' ').slice(1) }] : [])]; });
+  showTalk.t = ''; setHits(mine);
+}
+function stopMic() { try { rec?.stop(); } catch { } micTo = ''; $$('[data-mic]').forEach(b => b.classList.remove('on')); }
+function micStart(to) {
+  if (micTo) return stopMic();
+  const el = $('#' + to), base = el.value.trim() ? el.value.trim() + ' ' : ''; let done = ''; micTo = to; $(`[data-mic="${to}"]`).classList.add('on');
+  const put = t => { const e = $('#' + to); if (e) e.value = (base + t).trimStart(); };
+  const off = m => { micTo = ''; $$('[data-mic]').forEach(b => { b.classList.remove('on'); b.hidden = !micOk(); }); if (m) toast(m); };
+  rec = new SR(); rec.lang = 'ar-SA'; rec.interimResults = true; rec.continuous = false;
+  rec.onresult = ev => put([...ev.results].map(r => r[0].transcript).join(' ')); rec.onend = () => off();
+  rec.onerror = ev => { if (/not-allowed|service|audio/.test(ev.error)) { micDead = true; off('الميكروفون غير متاح هنا. استعمل ميكروفون لوحة المفاتيح.'); } };
+  try { rec.start(); } catch { micDead = true; off('الميكروفون غير متاح هنا. استعمل ميكروفون لوحة المفاتيح.'); }
+}
+
+
+// ---------- what to eat now: whole meals, each food from the table, added in one tap ----------
+// slot: b breakfast, m lunch or dinner, l light. id:measure index:how many
+const MEALS = [
+  ['m', 'kabsa-chicken:0:2 fattoush:0:1'], ['m', 'mandi:0:2 cucumber:0:1 laban:0:1'], ['m', 'chicken-breast:0:1 rice:0:1 tomato:0:1'], ['m', 'grouper:0:2 rice:0:1 lettuce:0:1'], ['m', 'haneeth:0:2 laban:0:1'], ['m', 'jareesh:0:1.5 chicken-breast:0:1'], ['m', 'chicken-leg:0:2 potato-mashed:0:1 green-beans:0:1'], ['m', 'margoug:0:2 chicken-breast:0:0.5'], ['m', 'halibut:0:2 tabbouleh:0:1'], ['m', 'saleeg:0:1.5 chicken-leg:0:1'], ['m', 'soup-lentil:0:1.5 pita:0:0.5 fattoush:0:1'], ['m', 'madoos:0:2 cucumber:0:1 tomato:0:1'], ['m', 'lentils:0:1 rice:0:1 tomato:0:1'], ['m', 'hummus:0:1 falafel:0:1 tabbouleh:0:1'], ['m', 'salmon:0:1 sweet-potato:0:1 broccoli:0:1'], ['m', 'soup-chicken:0:1.5 toast-brown:0:1'], ['m', 'temmn:0:1 chicken-breast:0:1'], ['m', 'tuna-water:0:2 toast-brown:0:2 lettuce:0:1'], ['m', 'chicken-breast:0:1.5 lettuce:0:1 cucumber:0:1 olive-oil:0:1'], ['m', 'grouper:0:2 lettuce:0:1 avocado:0:1'], ['m', 'salmon:0:1 broccoli:0:1'], ['m', 'chicken-leg:0:2 cucumber:0:1 lettuce:0:1'], ['m', 'lamb-leg:0:1 lettuce:0:1 cucumber:0:1'], ['m', 'black-beans:0:2 rice:0:1 bell-pepper:0:1'],
+  ['b', 'foul:0:1 pita:0:0.5 cucumber:0:1'], ['b', 'egg-boiled:0:2 toast-brown:0:2 tomato:0:1'], ['b', 'egg-fried:0:2 pita:0:0.5 cucumber:0:1'], ['b', 'yogurt:0:1 dates:0:1 banana:0:1'], ['b', 'egg-scrambled:0:2 feta:0:1 cucumber:0:1'], ['b', 'egg-boiled:0:3 avocado:0:1 cucumber:0:1'], ['b', 'hummus:0:1 pita:0:0.5 tomato:0:1'], ['b', 'foul:0:2 tomato:0:1'], ['b', 'egg-boiled:0:2 laban:0:1 dates:0:1'],
+  ['l', 'yogurt-skim:0:1 strawberry:0:1'], ['l', 'laban:0:1 dates:0:1'], ['l', 'soup-beef-veg:0:1'], ['l', 'tuna-water:0:1 cucumber:0:1'], ['l', 'egg-boiled:0:1 cucumber:0:1'], ['l', 'grouper:0:1 lettuce:0:1'], ['l', 'apple:0:1 almonds:0:0.5'], ['l', 'hummus:0:0.5 carrot:0:1'], ['l', 'chicken-breast:0:0.5 tomato:0:1'], ['l', 'feta:0:1 cucumber:0:1'], ['l', 'watermelon:0:1'], ['l', 'cucumber:0:1 tomato:0:1'],
+].map(([s, t], i) => ({ i, s, l: t.split(' ').map(x => { const [id, mi, q] = x.split(':'), f = byId[id]; return { f, mi: +mi, q: +q, g: Math.max(1, Math.round(f.m[+mi][1] * q)) }; }) })).map(m => ({ ...m, x: m.l.map(p => TBQ.part(p.f.v, p.g)).reduce((a, b) => ({ k: a.k + b.k, p: a.p + b.p, c: a.c + b.c, f: a.f + b.f })), fits: d => DIET.fit(d, m.l.map(p => dpart(p.f, p.g))).s }));
+// order: the meal of this hour first, then more protein for its calories. A light plate is offered only when little is left
+function meals(t, s, n = 3) {
+  const left = t.k - s.k; if (left < 30) return [];
+  const ok = MEALS.filter(m => m.x.k <= left && (!S.diet || m.fits(S.diet) === 2)), want = left < 300 ? 'l' : slotNow() === 0 ? 'b' : 'm', over = k => ok.filter(m => m.x.k >= k), full = over(Math.min(390, Math.max(180, left * .28))), pool = left < 300 ? ok : full.length >= n ? full : over(180).length ? over(180) : ok;
+  const rank = m => (m.s === want ? 0 : m.s === 'l' ? 2 : 1), r = [...pool].sort((a, b) => rank(a) - rank(b) || b.x.p / b.x.k - a.x.p / a.x.k), same = r.filter(m => rank(m) === rank(r[0])), L = same.length >= n ? same : r;
+  return Array.from({ length: Math.min(n, L.length) }, (_, i) => L[(sugOff * n + i * Math.max(1, Math.floor(L.length / n)) + sugOff) % L.length]).filter((m, i, a) => a.indexOf(m) === i);
+}
+const part1 = p => `${p.q === 1 ? '' : qtxt(p.q) + ' × '}${p.f.m[p.mi][0]}`;
+function mealCard(m, t, s) {
+  const need = t.p * 10 - s.p, after = t.k - s.k - m.x.k, a = m.l[0];
+  const why = S.diet ? `يناسب دايتك (${DN[S.diet].n}) والباقي من يومك` : need >= 150 && m.x.p >= 200 ? `${g1(m.x.p)} من ${g1(need)} جم بروتين باقية` : `يناسب الباقي من يومك، ويبقى لك بعده ${nf(after)} سعرة`;
+  return `<article class="meal"><div class="mt"><h3>${esc(a.f.n)}</h3><p class="mk"><b>${nf(m.x.k)}</b> سعرة</p></div><p class="soft">${m.l.map(p => `${esc(p.f.n)}: ${esc(part1(p))}`).join('، ')}</p><div class="mb"><p>${why}</p><button data-meal="${m.i}" aria-label="أضف ${esc(a.f.n)}">أضفها</button></div></article>`;
+}
+function addMeal(i) {
+  const m = MEALS[i], old = list(day), d = day, sl = slotNow();
+  S.days[d] = [...old, ...m.l.map(p => ({ u: uid(), id: p.f.i, n: p.f.n, g: p.g, s: sl, v: p.f.v, ml: p.f.m[p.mi][0], mi: p.mi, q: p.q, ...TBQ.part(p.f.v, p.g) }))]; save(); draw(); toast(`أضفت ${m.l[0].f.n}${m.l.length > 1 ? ' وما معها' : ''} إلى ${SLOTS[sl]}`, 'تراجع', () => { S.days[d] = old; save(); draw(); });
+}
+
+// ---------- first opening: three short screens, and how to put it on the phone ----------
+const home1 = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+let intro = 0, phone = /android/i.test(navigator.userAgent) ? 'a' : 'i';
+const scr = (inner, cap, n) => `<figure><svg viewBox="0 0 150 130" role="img" aria-label="${cap}"><rect x="1" y="1" width="148" height="128" rx="16" fill="var(--panel)" stroke="var(--line)" stroke-width="2"/>${inner}</svg><figcaption><b>${n}</b>${cap}</figcaption></figure>`;
+const I = 'fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"', hand = (x, y) => `<circle cx="${x}" cy="${y}" r="21" fill="none" stroke="#2ed3c6" stroke-width="4"/>`, row = (y, on) => `<rect x="16" y="${y}" width="118" height="26" rx="8" fill="${on ? '#2ed3c6' : 'var(--line)'}" opacity="${on ? .35 : .5}"/><rect x="62" y="${y + 10}" width="62" height="6" rx="3" fill="currentColor" opacity="${on ? .9 : .35}"/>`;
+const plus = (x, y) => `<rect x="${x}" y="${y}" width="18" height="18" rx="5" ${I.replace('"4"', '"2.5"')}/><path d="M${x + 9} ${y + 5}v8M${x + 5} ${y + 9}h8" ${I.replace('"4"', '"2.5"')}/>`;
+const icon = `<rect x="51" y="30" width="48" height="48" rx="12" fill="#0b1a2e"/><circle cx="75" cy="54" r="15" fill="#f6fbfb"/><path d="M75 54V39a15 15 0 0 1 14 20z" fill="#f4b63f"/><circle cx="75" cy="54" r="6" fill="#0b1a2e"/><text x="75" y="98" text-anchor="middle" font-size="14" fill="currentColor">طبقي</text>`;
+const STEPS = { i: [scr(`<rect x="16" y="88" width="118" height="28" rx="14" fill="var(--bg)"/>${hand(75, 100)}<path d="M66 99h-3v13h24V99h-3M75 105V88M69 93l6-6 6 6" ${I.replace('"4"', '"3"')}/>`, 'في Safari، اضغط زر المشاركة أسفل الشاشة', 1), scr(row(18) + row(51, 1) + row(84) + plus(24, 55), 'انزل واختر «إضافة إلى الشاشة الرئيسية»', 2), scr(icon, 'اضغط «إضافة»، وافتح طبقي من أيقونته', 3)],
+  a: [scr(`<rect x="16" y="16" width="118" height="28" rx="14" fill="var(--bg)"/>${hand(32, 30)}<path d="M32 22v.1M32 30v.1M32 38v.1" ${I.replace('"4"', '"6"')}/>`, 'في Chrome، اضغط النقاط الثلاث أعلى الشاشة', 1), scr(row(18) + row(51, 1) + row(84) + plus(24, 55), 'اختر «إضافة إلى الشاشة الرئيسية» ثم «تثبيت»', 2), scr(icon, 'افتح طبقي من أيقونته كل يوم', 3)] };
+const install = () => `<div class="row"><button class="pill" data-phone="i" aria-pressed="${phone === 'i'}">آيفون</button><button class="pill" data-phone="a" aria-pressed="${phone === 'a'}">أندرويد</button></div><div class="steps">${STEPS[phone].join('')}</div><p class="note">${phone === 'i' ? '<b>أضفه أولاً ثم ابدأ التسجيل.</b> الآيفون يحفظ سجل الأيقونة وحده، فما تسجله في Safari لا ينتقل إليها. وإن لم تر زر المشاركة، فاضغط النقاط الثلاث وتجده داخلها.' : '<b>أضفه أولاً ثم ابدأ التسجيل</b>، وافتحه دائماً من الأيقونة نفسها.'} إذا فتحت الرابط داخل تيك توك أو إنستغرام، فافتحه أولاً في ${phone === 'i' ? 'Safari' : 'Chrome'}.</p>`;
+const INTRO = [
+  () => `${plate(wedge(0, 96, 52, 84, COL.c) + wedge(96, 150, 52, 84, COL.p) + wedge(150, 190, 52, 84, COL.f), 'كُل نصفه', 'ويناسب يومك', 19)}<h2>هدفك أولاً</h2><p>تكتب طولك ووزنك وعمرك مرة واحدة، فيحسب لك كم سعرة في يومك. وكل أكلة بعدها تعرف: تناسب يومك، أو كُل نصفها.</p>`,
+  () => `<h2>سجّل أكلك بثلاث طرق</h2><ul class="ways"><li><b>اكتب اسم الأكلة</b>واختر الكوب أو الحبة.</li><li><b>قلها كلاماً</b>«كوبين كبسة وثلاث تمرات»، فيفهمها.</li><li><b>اختر وجبة مقترحة</b>تناسب الباقي من يومك، وأضفها بضغطة.</li></ul>`,
+  () => `<h2>أضف طبقي إلى جوالك</h2>${install()}`];
+function viewIntro() { const n = home1 ? 2 : 3; return `<div class="ask intro"><div class="dotsn">${Array.from({ length: n }, (_, i) => `<i class="${i === intro ? 'on' : ''}"></i>`).join('')}<button class="link" data-act="skip">تخطَّ</button></div>${INTRO[intro]()}<button class="go" data-act="nextIntro">${intro < n - 1 ? 'التالي' : home1 ? 'ابدأ' : 'أضفته، ابدأ'}</button>${intro === n - 1 && !home1 ? '<button class="ghost" data-act="skip">أبدأ من المتصفح</button>' : ''}</div>`; }
+function showInstall() { sheet.innerHTML = head('أضف طبقي إلى جوالك') + install() + (S.me || Object.keys(S.days).length ? '<p class="soft">عندك سجل هنا؟ انسخ نسخة احتياطية من «هدفي»، ثم استرجعها بعد فتح الأيقونة.</p>' : ''); open(); }
+
+// ---------- about ----------
+function about() {
+  sheet.innerHTML = head('من أين الأرقام؟') + `<p>في الجدول ${FOODS.length} صنفاً. كل رقم هنا تقدير، وأكلك الحقيقي يختلف بحسب السمن والمقادير.</p>
+  <h3>الأكلات السعودية</h3><p>دراسة منشورة لأطباق خمس مناطق سعودية: <a href="https://www.frontiersin.org/articles/10.3389/fnut.2025.1658078/full">Frontiers in Nutrition 2025</a>، برخصة CC BY 4.0. القيم فيها محسوبة من ثلاث وصفات لكل طبق ببرنامج غذائي وليست تحليل مختبر، لذلك نعرض لك مدى وليس رقماً وحيداً.</p>
+  <h3>المقبلات والحلويات الخليجية</h3><p>جدول حصص منشور في <a href="https://www.mdpi.com/2072-6643/18/1/117">Nutrients 2026</a>، برخصة CC BY. حسبنا السعرات من البروتين والنشويات والدهون (4 و4 و9).</p>
+  <h3>الخبز واللحم والفواكه وغيرها</h3><p>جداول وزارة الزراعة الأمريكية <a href="https://www.nal.usda.gov/human-nutrition-and-food-safety/nutrient-lists-standard-reference-legacy-2018">USDA</a> ونشرتها <a href="https://www.ars.usda.gov/is/np/NutritiveValueofFoods/NutritiveValueofFoods.pdf">Nutritive Value of Foods</a>، وجدول الخضار من <a href="https://www.fda.gov/food/nutrition-food-labeling-and-critical-foods/nutrition-information-raw-vegetables">FDA</a>، وهي ملك عام. السكر محسوب 4 سعرات للجرام.</p>
+  <h3>محسوبة من وصفة</h3><p>الشاورما وشوربة العدس والصامولي لم نجد لها قيماً يُسمح باستعمالها، فكتبنا لكل واحدة ثلاث وصفات (خفيفة ووسط ودسمة) وجمعنا قيم مكوناتها من الجداول أعلاه. الرقم للوسط، والمدى بقدر أبعد وصفة عنه:</p><ul>${FOODS.filter(f => f.x).map(f => `<li><b>${esc(f.n)}:</b> ${esc(f.x)}.</li>`).join('')}</ul>
+  <h3>الدايت</h3><p>الحكم بقواعد مكتوبة على أرقام الجدول والمكونات. قاعدة كل دايت ومصدرها في صفحته. المكونات تختلف بين المطابخ، فاسأل إن كان الأمر يهمك. هذه القواعد لا تكشف الحساسية ولا الجلوتين.</p>
+  <p>حوّلنا القيم كلها إلى 100 جرام. لا تتبنى هذه الجهات التطبيق ولا راجعته.</p>
+  <h3>الحدود</h3><p>للبالغين 18 سنة فأكثر. لا يشخّص ولا يعالج، ولا يغني عن طبيبك أو أخصائي التغذية. لا يناسب الحمل والرضاعة والحالات الصحية واضطرابات الأكل.</p>`; open();
+}
+
+// ---------- demo, gate ----------
+const DEMO = [[0, 'foul', 0, 1], [0, 'pita', 1, 1], [0, 'egg-boiled', 0, 1], [1, 'kabsa-chicken', 0, 2], [1, 'laban', 0, 1], [3, 'dates', 0, 1]];
+function demo() {
+  S = blank(); S.seen = S.ok18 = true; S.demo = true; S.me = { sex: 'm', age: 34, h: 172, w: 84, act: 1.4, mode: 'lose', pace: 10, care: false, own: 0 };
+  const mk = ([s, id, mi, q], j) => { const f = byId[id], g = Math.round(f.m[mi][1] * q); return { u: 'd' + id + j, id, n: f.n, g, s, v: f.v, ml: f.m[mi][0], mi, q, ...TBQ.part(f.v, g) }; }, t = today();
+  S.days[t] = DEMO.map(mk);
+  [[[0, 'masoob', 1, 1], [1, 'mandi', 0, 3], [2, 'soup-chicken', 0, 1], [2, 'samboosa-spinach', 0, 2]], [[0, 'egg-fried', 1, 1], [0, 'pita', 0, 1], [1, 'jareesh', 0, 2], [2, 'chicken-breast', 0, 1], [2, 'rice', 0, 1], [3, 'banana', 0, 1]], [[1, 'saleeg', 0, 3], [1, 'chicken-leg', 0, 2], [3, 'kunafa-cheese', 0, 1], [2, 'grouper', 0, 1], [2, 'rice', 0, 2]], [[0, 'foul', 1, 1], [0, 'pita', 0, 1], [1, 'margoug', 0, 2], [2, 'pizza', 0, 1]], [[0, 'yogurt', 0, 1], [1, 'kabsa-meat', 0, 3], [1, 'fattoush', 0, 1], [3, 'luqaimat', 1, 1]]].forEach((l, i) => { S.days[shift(t, -1 - i)] = l.map(mk); });
+  save(); F = null; day = t; tab = 'day'; draw();
+}
+function gate() {
+  if (!S.seen) { $('#hero').innerHTML = ''; $('.days').hidden = true; $('nav').hidden = true; $('#chip').hidden = true; $('#main').innerHTML = viewIntro(); return; }
+  $('#hero').innerHTML = plate(wedge(0, 96, 52, 84, COL.c) + wedge(96, 150, 52, 84, COL.p) + wedge(150, 190, 52, 84, COL.f), 'كُل نصفه', 'ويناسب يومك', 19); $('.days').hidden = true; $('nav').hidden = true;
+  $('#main').innerHTML = `<div class="ask"><h2>تعرف هل يناسب يومك قبل أن تأكله</h2><p>كبسة وجريش وسمبوسة ولقيمات بالكوب والحبة، والجواب: يناسبك، أو كُل نصفه.</p><label>كم عمرك؟<input id="age0" type="number" inputmode="numeric" placeholder="سنة"></label><div id="ge"></div><button class="go" data-act="enter">ابدأ</button><button class="ghost" data-act="demo">شاهد يوماً جاهزاً كمثال</button><p class="soft">للبالغين فقط. أكلك ووزنك يبقيان في جهازك. الأرقام تقديرية ولا تغني عن الطبيب.</p></div>`;
+}
+
+// ---------- draw and events ----------
+function draw() {
+  if (S.diet && !(Object.hasOwn(DN, S.diet) && canDiet(DN[S.diet]))) S.diet = '';
+  if (!S.ok18) return gate();
+  $('.days').hidden = tab !== 'day'; $('nav').hidden = false; hero();
+  $('#main').innerHTML = { day: viewDay, diet: viewDiet, week: viewWeek, me: viewMe }[tab]();
+  $$('nav button').forEach(b => b.toggleAttribute('aria-current', false) || (b.dataset.tab === tab && b.setAttribute('aria-current', 'page')));
+}
+let tt; function toast(m, lab, fn) { const t = $('#toast'), b = $('button', t); $('span', t).textContent = m; b.hidden = !lab; b.textContent = lab || ''; b.onclick = () => { t.hidden = true; fn?.(); }; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, lab ? 7000 : 2600); }
+const act = {
+  add() { term = ''; cat = 'all'; showSearch(); }, close() { stopMic(); dlg.close(); }, back() { stopMic(); P?.hit != null ? showHits() : showSearch(); }, useDiet(b) { const d = DN[b.dataset.i]; if (!canDiet(d)) return; S.diet = d.i; save(); dlg.close(); tab = 'diet'; draw(); scrollTo(0, 0); toast(`دايتك الآن: ${d.n}`); }, noDiet() { S.diet = ''; save(); draw(); }, talk: showTalk, readTalk, putAll,
+  nextIntro() { if (++intro >= (home1 ? 2 : 3)) { S.seen = true; save(); } draw(); scrollTo(0, 0); }, skip() { S.seen = true; save(); draw(); scrollTo(0, 0); }, install: showInstall,
+  own() { showOwn({ n: term }); }, ownSave, put, about,
+  del() { const old = list(day), d = day; S.days[d] = old.filter(e => e.u !== P.u); save(); dlg.close(); draw(); toast('حُذفت', 'تراجع', () => { S.days[d] = old; save(); draw(); }); },
+  recipe() { const e = document.createElement('p'), b = $('[data-act="recipe"]'); e.className = 'note'; e.textContent = `${P.f.n}: ${P.f.x}.`; b.closest('p').after(e); b.remove(); },
+  more() { sugOff++; draw(); }, copyPrev() { S.days[day] = list(shift(day, -1)).map(e => ({ ...e, u: uid() })); save(); draw(); toast('نُسخ أكل اليوم السابق', 'تراجع', () => { S.days[day] = []; save(); draw(); }); },
+  demo, endDemo() { S = blank(); S.seen = S.ok18 = true; F = null; save(); tab = 'me'; draw(); scrollTo(0, 0); },
+  enter() { const a = +$('#age0').value; if (!a) return $('#ge').innerHTML = '<p class="say off">اكتب عمرك أولاً.</p>'; if (a < 18) return $('#ge').innerHTML = '<p class="say off">هذا التطبيق للبالغين 18 سنة فأكثر. إن كان عندك سؤال عن أكلك فاسأل أهلك أو طبيباً.</p>'; S.ok18 = true; F = null; startForm(); F.age = a; save(); tab = 'me'; draw(); scrollTo(0, 0); },
+  saveMe() { const m = formMe(); if (m.care) { S.me = { care: true, none: true, sex: m.sex, age: m.age, h: m.h, w: m.w, act: m.act, mode: 'keep', pace: 10, own: 0 }; } else { if (TBQ.target(m).err) return; S.me = m; } const off = S.diet && !canDiet(DN[S.diet]) ? DN[S.diet].n : ''; if (off) S.diet = ''; S.demo = false; save(); tab = 'day'; draw(); scrollTo(0, 0); toast(off ? `حُفظ. أوقفنا دايت «${off}» لأنه يحتاج طبيبك` : 'حُفظ'); },
+  async backup() { const t = JSON.stringify(S); let ok = false; try { await navigator.clipboard.writeText(t); ok = true; } catch { } $('#bk').innerHTML = `<p class="soft" style="margin-top:10px">${ok ? 'نُسخت. الصقها في الملاحظات واحتفظ بها.' : 'انسخ هذا النص واحتفظ به:'}</p><textarea readonly rows="4" dir="ltr" style="margin-top:6px"></textarea>`; $('#bk textarea').value = t; },
+  restore() { $('#bk').innerHTML = `<label style="margin-top:10px">الصق النسخة هنا<textarea id="rt" rows="4" dir="ltr"></textarea></label><div id="re"></div><button class="go" data-act="doRestore" style="margin-top:8px">استرجع</button>`; },
+  doRestore() { let o; try { o = JSON.parse($('#rt').value); } catch { } const okE = e => e && typeof e.n === 'string' && ['k', 'p', 'f', 'c', 'g', 's'].every(k => Number.isInteger(e[k]) && e[k] >= 0) && e.g <= 5000 && e.s < 4 && Array.isArray(e.v) && e.v.length === 4 && e.v.every(Number.isFinite) && Number.isFinite(e.q ?? 1) && /^[\w-]{1,40}$/.test(e.u); if (!o || o.v !== 1 || typeof o.days !== 'object' || !Object.entries(o.days).every(([d, l]) => /^\d{4}-\d\d-\d\d$/.test(d) && Array.isArray(l) && l.every(okE)) || !Object.entries(o.kg || {}).every(([d, w]) => /^\d{4}-\d\d-\d\d$/.test(d) && Number.isFinite(w)) || !Array.isArray(o.mine) || !o.mine.every(f => typeof f.n === 'string' && /^my-\w+$/.test(f.i) && Array.isArray(f.v) && f.v.every(Number.isFinite) && Array.isArray(f.m) && f.m.length && f.m.every(m => typeof m[0] === 'string' && m[1] > 0))) return $('#re').innerHTML = '<p class="say off">النص ناقص أو ليس نسخة من طبقي. لم نغيّر شيئاً.</p>'; const old = S; o.chat = (Array.isArray(o.chat) ? o.chat : []).filter(m => m && (m.r === 'u' || m.r === 'a') && typeof m.t === 'string').slice(-30).map(m => ({ r: m.r, t: m.t.slice(0, 4000), ...(m.k === 'calc' || m.k === 'ai' ? { k: m.k } : {}) })); o.diet = typeof o.diet === 'string' && Object.hasOwn(DN, o.diet) ? o.diet : ''; S = { ...blank(), ...o }; F = null; save(); draw(); toast('رجعت بياناتك', 'تراجع', () => { S = old; F = null; save(); draw(); }); },
+  wipe() { $('#bk').innerHTML = `<p class="say off" style="margin-top:10px">يمسح هدفك وكل الأيام من هذا الجهاز، ولا يمكن الرجوع.</p><button class="ghost" data-act="doWipe" style="margin-top:8px">نعم، امسح كل شيء</button>`; },
+  doWipe() { S = blank(); S.seen = true; F = null; save(); day = today(); tab = 'day'; draw(); }
+};
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('button'); if (!b) return; const d = b.dataset;
+  if (d.act) return act[d.act]?.(b);
+  if (d.tab) { stopMic(); $('#toast').hidden = true; tab = d.tab; F = null; draw(); return scrollTo(0, 0); }
+  if (d.food) return pick(all().find(f => f.i === d.food));
+  if (d.hit) { const h = hits[d.hit]; P = { f: h.f, mi: h.mi, q: h.q, g: hg(h), free: !!h.free, s: h.s, tray: null, hit: +d.hit }; return showPick(); }
+  if (d.rm) { hits.splice(+d.rm, 1); return showHits(); }
+  if (d.hs) { hits.forEach(h => h.s = +d.hs); return showHits(); }
+  if (d.own) { return showOwn({ n: hits[d.own].n }); }
+  if (d.why) return whyDiet(d.why);
+  if (d.diet) return showDiet(d.diet);
+  if (d.mic) return micStart(d.mic);
+  if (d.meal) return addMeal(+d.meal);
+  if (d.phone) { phone = d.phone; return dlg.open ? showInstall() : draw(); }
+  if (d.edit) { const e = list(day).find(x => x.u === d.edit); const f = all().find(f => f.i === e.id); return f && (!e.ml || f.m[e.mi]) ? pick(f, e) : pick({ i: e.id, n: e.n, t: '', v: e.v, m: [['الحصة', e.g]] }, { ...e, ml: 'الحصة', mi: 0, q: 1 }); }
+  if (d.cat) { cat = d.cat; $$('#cats button').forEach(x => x.setAttribute('aria-pressed', x === b)); return $('#rs').innerHTML = results(); }
+  if (d.m) { if (d.m === 'g') { P.g = pg(); P.free = true; } else { P.free = false; P.mi = +d.m; P.q = 1; } P.tray = null; return showPick(); }
+  if (d.q) { const st = P.q < 1 || (P.q === 1 && d.q === '-') ? .25 : .5; P.q = Math.min(12, Math.max(.25, P.q + (d.q === '+' ? st : -st))); return re(); }
+  if (d.cut) { P.g = Math.max(1, Math.floor(pg() * d.cut / 100)); if (!P.free && P.q * d.cut / 100 % .25 === 0) P.q = P.q * d.cut / 100; else P.free = true; return showPick(); }
+  if (d.share) { P.tray = { ...(P.tray || {}), s: +d.share }; $$('[data-share]').forEach(x => x.setAttribute('aria-pressed', x === b)); return tray(); }
+  if (d.s) { P.s = +d.s; return $$('[data-s]').forEach(x => x.setAttribute('aria-pressed', x === b)); }
+  if (d.set) { F[d.set] = d.v; return draw(); }
+  if (d.day) { day = d.day; tab = 'day'; draw(); return scrollTo(0, 0); }
+  if (d.delkg) { const o = S.kg[d.delkg]; delete S.kg[d.delkg]; save(); draw(); return toast('حُذف الوزن', 'تراجع', () => { S.kg[d.delkg] = o; save(); draw(); }); }
+});
+function tray() { const c = +$('#tc').value, p = +$('#tp').value; P.tray = { c, p, s: P.tray?.s || 100 }; if (!(c > 0 && c <= 100 && p > 0 && p <= 30)) return; const cup = P.f.m.find(m => m[0] === 'كوب')?.[1] || 200; P.g = Math.max(1, TBQ.platter(c, cup, p, P.tray.s)); P.free = true; $$('[data-m]').forEach(x => x.setAttribute('aria-pressed', x.dataset.m === 'g')); $('.step', sheet)?.remove(); const g = $('#gr'); if (g) g.value = P.g; re(); }
+document.addEventListener('input', ev => {
+  const t = ev.target;
+  if (t.id === 'q') { term = t.value; $('#rs').innerHTML = results(); }
+  if (t.id === 'gr') { P.g = Math.min(3000, Math.max(1, Math.round(+t.value) || 1)); re(); }
+  if (t.id === 'tc' || t.id === 'tp') tray();
+  if (t.dataset.f) { F[t.dataset.f] = t.value; $('#res').innerHTML = result(); }
+});
+document.addEventListener('submit', ev => { ev.preventDefault(); if (ev.target.id === 'kgf') { const w = Math.round(+$('#kg').value * 10) / 10; if (!(w >= 30 && w <= 300)) return toast('اكتب وزناً بين 30 و300'); S.kg[day] = w; save(); draw(); toast('سُجل الوزن'); } });
+$('#prev').onclick = () => { day = shift(day, -1); draw(); }; $('#next').onclick = () => { if (day < today()) { day = shift(day, 1); draw(); } };
+dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+// midnight: a page left open moves to the new day by itself
+const roll = () => { const t = today(); if (t !== lastToday) { if (day === lastToday) day = t; lastToday = t; if (!dlg.open && tab !== 'me') draw(); } };
+document.addEventListener('visibilitychange', roll); setInterval(roll, 30000);
+window.addEventListener('storage', e => { if (e.key === KEY && !dlg.open) { S = load(); if (tab !== 'me') draw(); } });
+draw();
+}
+</script></body></html>
