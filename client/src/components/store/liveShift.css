@@ -8,6 +8,13 @@
    fallback face and is not drawn twice. */
 @font-face { font-family: 'Alexandria'; font-style: normal; font-weight: 600 900; font-display: optional; src: url('/fonts/alexandria-arabic-variable.woff2') format('woff2'); unicode-range: U+0600-06FF, U+200C-200F, U+2010-2011, U+25CC; }
 @font-face { font-family: 'Alexandria'; font-style: normal; font-weight: 600 900; font-display: optional; src: url('/fonts/alexandria-latin-variable.woff2') format('woff2'); unicode-range: U+0020-007E, U+00A0-00FF, U+2010-2027, U+2030-203A, U+2044, U+20AC, U+2122, U+2190-2194, U+2212, U+2215, U+FEFF, U+FFFD; }
+/* The store's Arabic text face is optional here too (live speed check, 2027-01-02): on /products/zero-data-entry its 400, 600 and 700 files arrived after the
+   page drawn at build time was on screen, the lines re-broke in the new face and the page jumped (CLS 0.20 on a slow phone, 0.14 on a computer). These
+   faces come after index.css's (the same family and weights, declared later), so only the store's pages draw them this way; everywhere else stays swap.
+   Preloaded (400), the file is in time on a good line and on every later visit. */
+@font-face { font-family: 'IBM Plex Sans Arabic'; font-style: normal; font-weight: 400 500; font-display: optional; src: url('/fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2') format('woff2'); unicode-range: U+0600-06FF, U+200C-200F, U+2010-2011, U+25CC; }
+@font-face { font-family: 'IBM Plex Sans Arabic'; font-style: normal; font-weight: 600; font-display: optional; src: url('/fonts/ibm-plex-sans-arabic-arabic-600-normal.woff2') format('woff2'); unicode-range: U+0600-06FF, U+200C-200F, U+2010-2011, U+25CC; }
+@font-face { font-family: 'IBM Plex Sans Arabic'; font-style: normal; font-weight: 700; font-display: optional; src: url('/fonts/ibm-plex-sans-arabic-arabic-700-normal.woff2') format('woff2'); unicode-range: U+0600-06FF, U+200C-200F, U+2010-2011, U+25CC; }
 /* The fallbacks of the interface faces (index.css: --font-latin, --font-arabic, --font-urdu), shown until those files arrive, sized like them so the swap moves nothing (2026-12-24). Latin: the system's Arial (Liberation Sans on
    Linux), scaled to Inter's width measured over the store's English text with HarfBuzz (400: Inter is 6.95% wider, 700: 2.07%) and given Inter's
    ascent and descent. Arabic: the phone's own Arabic face with Plex's ascent and descent, so a line keeps its height; its width differs by phone
