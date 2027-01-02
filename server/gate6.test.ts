@@ -99,6 +99,12 @@ const NO_AUDIT_BY_DESIGN: Record<string, string> = {
   setAccessCodeActive: "2026-12-24: as createAccessCode: stopping or starting a code is written to store_admin_log with before and after",
   endFreeAccess: "2026-12-24: as createAccessCode: the owner ending one person's free access is written to store_admin_log, and the row keeps when (ended_early_at)",
   redeemAccessCode: "2026-12-24: a person uses a free-access code; the store_access_grants row is the record (who, which code, start and end, fixed by a trigger), no company and no money",
+  startLink: "2027-01-02: a store customer opens the platform's own consent page for their own account; nothing is joined yet, no company and no money",
+  finishLink: "2027-01-02: what the customer agreed to on that page; the store_publish_links row is the record (whose, which platform, since when), no company and no money",
+  unlink: "2027-01-02: the customer takes their own account back; the store_publish_links row stays, marked unlinked with its time, no company and no money",
+  preparePost: "2027-01-02: a post put in front of one customer, by them or by the store's owner; its row names who made it, and nothing is published by it",
+  approvePost: "2027-01-02: the customer's approval of their own post; the post's row is the record (when, and the fingerprint of exactly what was approved, held by a CHECK), no company and no money",
+  changePost: "2027-01-02: the customer changes or stops their own post; each version's lines in store_publish_targets stay as the record, no company and no money",
   revealAccessCode: "2026-12-24: shows the store owner a code he made; writes nothing",
   sendStoreCampaign: "D126-STORE: an invitation the platform owner sends; store_campaigns and one store_campaign_recipients row per address record it, and store_admin_log keeps who sent it, when and to how many",
 };

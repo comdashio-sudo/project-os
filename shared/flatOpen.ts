@@ -17,11 +17,8 @@
 // The same evening, each after quality's hidden checks: the agent that writes a shop's replies with its own prices (AI_REPLIES, 199), the deck from the buyer's own files
 // (PRESENTATIONS, 344) and the website put right for AI and customers (AI_VISIBILITY, 199). Their price rows go live with this list.
 // 2027-01-01: MARKETING_STAFF, three monthly packages at the prices the owner approved on 2026-12-31 and already in our posts; this opens its page. His orders of 2027-01-01 evening: close every note of the critic (64 is this page), and yes to its three price rows.
-// 2027-01-02: SINNARA, one month at 99 with an extra week (owner: «افتح البيع … يمكننا بيعها عن طريق متجرنا»). He said yes to 99 and its row on 2027-01-02, 02:19 Riyadh. Since that morning it takes registrations only (FLAT_WAITING).
+// 2027-01-02: SINNARA, one month at 99 with an extra week (owner: «افتح البيع … يمكننا بيعها عن طريق متجرنا»). He said yes to 99 and its row on 2027-01-02, 02:19 Riyadh. At ten subscribers it is taken out of this list.
 export const FLAT_OPEN: readonly string[] = ["AI_ADS", "COMPANY_PROFILES", "PRODUCT_PICTURES", "AI_SUPPORT", "AI_APPS", "SMALL_TABLE", "SALES_ANSWER", "SMALL_CLAIM", "SHOP_SITE", "MONTH_PLAN", "MARKETING_STAFF", "SINNARA", "MOTION_VIDEO", "MADE_FOR_YOU", "INVITATIONS", "MENU_DESIGN", "CV_WRITING", "MONTHLY_CONTENT", "AI_REPLIES", "PRESENTATIONS", "AI_VISIBILITY"];
 /** Priced but held back inside an open service: the ad on a ready design, until one design can be refilled from a single photo and has been timed; the CV in two languages, until its price is written again (2026-12-30). */
 /** Since 2026-12-30 also the brochure and the three posts, until their samples pass quality (the menu passed that evening and has a page of its own, MENU_DESIGN), and the 9 SAR video, until its row and its limit of 20 paid orders are live. */
 export const FLAT_HELD: readonly string[] = ["AD_TEMPLATE", "CV_TWO_LANGUAGES", "BROCHURE_THREE_FOLD", "POSTS_THREE", "VIDEO_LUXURY"];
-/** Open to registration only: the page stands, and its form takes an address to write to when it opens. No price box, no order and no payment. 2027-01-02: SINNARA, since the source it was
- *  to read does not allow an automated tool, and no other source of requests is confirmed. Out of this list, it is sold again at its approved price. */
-export const FLAT_WAITING: readonly string[] = ["SINNARA"];

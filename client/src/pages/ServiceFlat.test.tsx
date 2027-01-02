@@ -10,7 +10,7 @@ vi.mock("@/components/LanguageToggle", () => ({ LanguageToggle: () => <button ty
 vi.mock("wouter", () => ({ Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a>, useParams: () => ({}), useLocation: () => [state.at, vi.fn()] }));
 vi.mock("@/lib/trpc", () => ({ trpc: { storeCommerce: { storefront: { useQuery: () => ({ data: { items: state.items }, isError: false }) }, lead: { useMutation: () => ({ mutate: state.mutate, isPending: false, isSuccess: state.sent, error: null }) } } } }));
 // as the store will be once the owner opens them all (shared/flatOpen.ts); Services.test.tsx holds the store as it is today
-vi.mock("@shared/flatOpen", () => ({ FLAT_OPEN: ["AI_ADS", "COMPANY_PROFILES", "CV_WRITING", "PRODUCT_PICTURES", "AI_SUPPORT", "AI_APPS", "SMALL_TABLE", "SALES_ANSWER", "SMALL_CLAIM", "SHOP_SITE", "MONTH_PLAN", "MARKETING_STAFF", "MOTION_VIDEO", "MADE_FOR_YOU", "INVITATIONS", "MENU_DESIGN", "MONTHLY_CONTENT", "AI_REPLIES", "AI_VISIBILITY", "PRESENTATIONS"], FLAT_HELD: ["AD_TEMPLATE", "CV_TWO_LANGUAGES", "BROCHURE_THREE_FOLD", "POSTS_THREE", "VIDEO_LUXURY"], FLAT_WAITING: [] }));
+vi.mock("@shared/flatOpen", () => ({ FLAT_OPEN: ["AI_ADS", "COMPANY_PROFILES", "CV_WRITING", "PRODUCT_PICTURES", "AI_SUPPORT", "AI_APPS", "SMALL_TABLE", "SALES_ANSWER", "SMALL_CLAIM", "SHOP_SITE", "MONTH_PLAN", "MARKETING_STAFF", "MOTION_VIDEO", "MADE_FOR_YOU", "INVITATIONS", "MENU_DESIGN", "MONTHLY_CONTENT", "AI_REPLIES", "AI_VISIBILITY", "PRESENTATIONS"], FLAT_HELD: ["AD_TEMPLATE", "CV_TWO_LANGUAGES", "BROCHURE_THREE_FOLD", "POSTS_THREE", "VIDEO_LUXURY"] }));
 import { AI_SERVICES, LEAD_SERVICES, LEAD_SOON, SAMPLE_PAGE_PATHS } from "@shared/storeServices";
 import ServiceBookingApp, { BOOKING_SAMPLE } from "./ServiceBookingApp";
 import ServiceCv from "./ServiceCv";
@@ -278,18 +278,22 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
     expect(state.mutate).toHaveBeenCalledWith({ name: "أحمد", email: "buyer@example.com", product: "MONTH_PLAN_ONE", message: "مغسلة في الملقا", language: "ar", page: "/services/month-plan", website: "" });
   });
 
-  it("the invitation, brochure or short ad: 39 with the VAT and no launch price, how it differs from the 79 ad, three made-up samples as pictures (no film before the owner accepts its voice), no guests' data asked, and one order line", () => {
+  it("the invitation, brochure or short ad: 39 with the VAT and no launch price, how it differs from the 79 ad, three made-up samples, the wedding moving and loaded only on play, no guests' data asked, and one order line", () => {
     state.at = "/services/invitations";
     const { container } = render(<ServiceInvite />), plain = (text?: string | null) => (text ?? "").replace(/[\u2066-\u2069]/g, "");
     expect(Array.from(container.querySelectorAll(".sv-top [data-flat] b")).map(price => price.textContent?.replace(/\D/g, ""))).toEqual(["39"]);
     expect(container.querySelector(".sv-top .sv-launch")).toBeNull(); expect(container.querySelector("[data-aside] a")?.getAttribute("href")).toBe("/services/video-ad");
     for (const [index, of, line] of [[0, "wedding", "دعوة زواج"], [1, "graduation", "دعوة تخرّج"], [2, "brochure", "بروشور من صفحة واحدة"]] as const) {
       fireEvent.click(container.querySelectorAll(".dx-tabs button")[index]);
-      expect(container.querySelector("#sample video")).toBeNull(); expect(container.querySelector("#sample figure img")?.getAttribute("src")).toBe(`/store/samples/invite/${of}-card.webp`);
+      const film = container.querySelector("#sample video"), card = container.querySelector("#sample figure img");
+      if (of === "wedding") {
+        expect(card).toBeNull(); expect(film?.getAttribute("preload")).toBe("none"); expect(film?.hasAttribute("autoplay")).toBe(false); expect(container.querySelector("#sample [data-example]")?.textContent).toContain("وليست ضمن دعوتك");
+        for (const file of [film?.getAttribute("src"), film?.getAttribute("poster")]) expect(existsSync(`client/public${file}`), String(file)).toBe(true);
+      } else { expect(film).toBeNull(); expect(card?.getAttribute("src")).toBe(`/store/samples/invite/${of}-card.webp`); }
       expect(container.querySelector("#sample [data-example]")?.textContent).toContain(line); expect(container.querySelector("[data-cta=invitation-card]")?.getAttribute("href")).toBe(`/store/samples/invite/${of}-card.webp`);
     }
     expect(container.querySelector("#sample")?.textContent).toContain("مختلقة");
-    for (const part of ["لا نحتاج أسماء ضيوفك ولا أرقامهم", "تؤكدها كتابةً", "أم القرى", "وليس ملفاً للمطبعة", "ولم نضع هنا نموذجاً له ولا نموذج إعلان بعد", "مولّد بالذكاء الاصطناعي"]) expect(container.querySelector("[data-honest]")?.textContent).toContain(part);
+    for (const part of ["لا نحتاج أسماء ضيوفك ولا أرقامهم", "تؤكدها كتابةً", "أم القرى", "وليس ملفاً للمطبعة", "ولا نموذج إعلان هنا بعد", "مولّد بالذكاء الاصطناعي"]) expect(container.querySelector("[data-honest]")?.textContent).toContain(part);
     const order = within(form(container)); expect(plain(form(container).textContent)).toMatch(/جولتا تعديل.*تحويل بنكي/); expect(container.textContent).toContain("«دعوة»");
     fireEvent.change(order.getByLabelText(/^الاسم/), { target: { value: "أحمد" } });
     fireEvent.change(order.getByLabelText(/بريدك أو جوالك/), { target: { value: "buyer@example.com" } });
@@ -379,8 +383,6 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
     expect(Array.from(container.querySelectorAll(".sv-top [data-flat] b")).map(price => price.textContent?.replace(/\D/g, ""))).toEqual(["299"]);
     const top = plain(container.querySelector(".sv-top")?.textContent);
     for (const part of ["كل أسبوع: 3 منشورات", "الدفعة الأولى خلال 3 أيام عمل", "449", "899"]) expect(top).toContain(part);
-    expect(Array.from(container.querySelectorAll(".fl-scene")).map(image => [image.getAttribute("src"), Boolean(image.getAttribute("alt"))])).toEqual([["/store/scenes/magnet-720.webp", true], ["/store/scenes/magnet-720.webp", false]]);
-    const pulls = container.querySelector('[data-section="pulls"]')!; expect(Array.from(pulls.querySelectorAll("li b")).map(what => what.textContent)).toEqual(["إعجابات", "تعليقات", "مشاهدات", "متابعون"]); expect(pulls.textContent).toContain("ولا نعد بمبيعات ولا بمشاهدات"); expect(pulls.textContent).not.toMatch(/ننشر/);
     expect(container.querySelectorAll('[data-sample="week"] img')).toHaveLength(3); expect(container.querySelectorAll("[data-rivals] > div")).toHaveLength(3);
     expect(container.querySelector("[data-whole-month] img")?.getAttribute("src")).toBe("/store/samples/staff/abaya-month.webp"); expect(container.querySelector("#sample")?.textContent).toContain("مولّدة للنموذج");
     for (const part of ["وليست شخصاً يداوم في متجرك", "ولا نطلب كلمة سر حسابك", "على سعر لم تبع به فعلاً", "لمن وافق أن تصله رسائلك", "تفتحه أنت باسمك", "15 منشوراً بدل 12", "لأول اشتراك لكل متجر", "4 فيديوهات قصيرة في الشهر بـ319", "ولا تجديد تلقائي", "كامل المبلغ قبل بدء التنفيذ"]) expect(container.querySelector("[data-honest]")?.textContent).toContain(part);

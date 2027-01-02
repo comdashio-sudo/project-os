@@ -84,6 +84,7 @@ import { listMyStoreInvoices, storeInvoicePdfForUser } from "./storeInvoices";
 import { TRANSFER_REF, createStoreOffer, moyasarIntentForUser, startMoyasarCheckout, listBankTransfers, myMarketingConsent, previewStoreCampaign, quoteStoreItem, recordBankTransfer, sendStoreCampaign, setMarketingConsent, setStorePrice, storeAdminOverview, storePaymentMode, storeSellerDetails, storefront, testCheckout, unsubscribeByToken, updateStoreOffer } from "./storeCommerce";
 import { cancelServiceOrder, createServiceOrder, listServiceOrders, recordServiceTransfer, serviceOrderForUser, setTransferAccount, startServiceOrderCheckout, transferAccountForAdmin } from "./storeServiceOrders";
 import { markExperimentalResult } from "./experimentalExport";
+import { approvePost, catchUp, changePost, finishLink, myPicture, myPublishing, preparePost, publishingWorld, startLink, unlink } from "./storePublishing";
 import { ACCESS_LENGTH_UNITS, ACCESS_PEOPLE_MAX, accessCodesOverview, createAccessCode, endFreeAccess, ownerPreviewOpen, redeemAccessCode, revealAccessCode, setAccessCodeActive } from "./storeAccessCodes";
 import { mailerFromEnv } from "./emailNotifications";
 import { cvNowFileForBuyer, cvNowInput, cvNowMailToBuyer, cvNowOnSale, cvNowSheet } from "./cvNow";
@@ -340,6 +341,7 @@ const ownFile = (tool: string, allow?: (input: unknown) => boolean) => protected
 });
 const investSampleOnly = (raw: unknown) => { const data = (raw as { data?: unknown } | null)?.data; try { return Boolean(data) && isSampleInvestInput(data as never); } catch { return false; } };
 
+const publishPlatform = z.object({ platform: z.enum(["instagram", "tiktok"]) }).strict();
 export const appRouter = router({
   system: systemRouter,
   // Work order 16, item 4 (G-203): the interface language kept on the signed-in person's account. Only their own row (server/userLanguage.ts).
@@ -425,6 +427,19 @@ export const appRouter = router({
     updateOffer: protectedProcedure.input(storeOfferInput.extend({ id: z.string().uuid() })).mutation(({ ctx, input }) => { const { id, ...offer } = input; return updateStoreOffer(ctx.user.id, id, offer); }),
     previewCampaign: protectedProcedure.input(storeCampaignInput).query(({ ctx, input }) => previewStoreCampaign(ctx.user.id, input, (process.env.APP_BASE_URL ?? "").replace(/\/+$/, ""))),
     sendCampaign: protectedProcedure.input(storeCampaignInput).mutation(({ ctx, input }) => sendStoreCampaign(ctx.user.id, input, mailerFromEnv(), (process.env.APP_BASE_URL ?? "").replace(/\/+$/, ""))),
+  }),
+  // Owner, 2027-01-02: the marketing worker publishes a post after its customer approves it (server/storePublishing.ts). Each is the signed-in person's own; prepare
+  // for somebody else is the store owner's, checked in the database, and prepare publishes nothing by itself.
+  storePublishing: router({
+    mine: protectedProcedure.query(({ ctx }) => myPublishing(ctx.user.id)),
+    picture: protectedProcedure.input(z.object({ postId: z.string().uuid() }).strict()).query(({ ctx, input }) => myPicture(ctx.user.id, input.postId)),
+    look: protectedProcedure.mutation(async ({ ctx }) => { await catchUp(publishingWorld(), ctx.user.id); return { ok: true }; }),
+    join: protectedProcedure.input(publishPlatform).mutation(({ ctx, input }) => startLink(ctx.user.id, input.platform)),
+    joined: protectedProcedure.input(publishPlatform).mutation(({ ctx, input }) => finishLink(ctx.user.id, input.platform)),
+    unlink: protectedProcedure.input(publishPlatform).mutation(({ ctx, input }) => unlink(ctx.user.id, input.platform)),
+    approve: protectedProcedure.input(z.object({ postId: z.string().uuid(), seen: z.string().regex(/^[0-9a-f]{64}$/), tiktokPrivacy: z.string().regex(/^[A-Z_]{3,40}$/).nullish() }).strict()).mutation(({ ctx, input }) => approvePost(ctx.user.id, input)),
+    change: protectedProcedure.input(z.object({ postId: z.string().uuid(), caption: z.string().trim().min(1).max(2200).optional(), publishAt: z.string().datetime({ offset: true }).optional(), stop: z.boolean().optional() }).strict()).mutation(({ ctx, input }) => changePost(ctx.user.id, input)),
+    prepare: protectedProcedure.input(z.object({ email: z.string().trim().email().max(320).optional(), caption: z.string().trim().min(1).max(2200), image: z.string().min(100).max(6_000_000), imageTall: z.string().min(100).max(6_000_000).nullish(), platforms: z.array(z.enum(["instagram", "tiktok"])).min(1).max(2), publishAt: z.string().datetime({ offset: true }) }).strict()).mutation(({ ctx, input }) => preparePost(ctx.user.id, input)),
   }),
   // Owner, 2026-12-24: free access by a code he issues (server/storeAccessCodes.ts). redeem is the caller's own; the rest is the store owner's, checked in the
   // database on every call. The code travels only in a request body and in the owner's own answers, never in an address or a log.

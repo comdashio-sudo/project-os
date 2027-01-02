@@ -205,6 +205,8 @@ export const REQUIRED_SCHEMA = [
   // 0102 adds مغناطيس for the two apps together
   { migration: "0102_store_magnet_two_apps", kind: "price-row", table: "store_prices", column: "MARKETING_BOTH_W3" },
   { migration: "0102_store_magnet_two_apps", kind: "price-row", table: "store_prices", column: "MARKETING_BOTH_D1" },
+  // 0103 adds the three tables of the marketing worker's publishing: ready when the last is there
+  { migration: "0103_store_publishing", kind: "table", table: "store_publish_targets" },
   { migration: "0094_store_launch_offers", kind: "column", table: "store_service_orders", column: "launch" },
   // 0012 takes UPDATE on the immutable columns away from the application role: applied when the role (the one running this query) can no longer update tenant_id
   { migration: "0012_wo20_column_level_update", kind: "immutable-column-locked", table: "projects", column: "tenant_id" },

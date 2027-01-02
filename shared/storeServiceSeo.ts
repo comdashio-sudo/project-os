@@ -80,8 +80,8 @@ export const SERVICE_PAGE_SEO: Readonly<Record<string, SeoEntry>> = {
     { ar: "12 منشوراً بنصوصها وخطة نشر كل شهر بـ299 ريالاً، ومع متابعة منافسيك ورسالة عرض أسبوعية 449، ومع موقع 899. شاهد أسبوعاً كاملاً لمقهى.", en: "12 posts with captions and a posting plan each month for 299 SAR, 449 with competitors followed and a weekly offer message, 899 with a website.", ur: "ہر مہینے متن کے ساتھ 12 پوسٹس اور پلان 299 ریال میں، حریفوں پر نظر اور ہفتہ وار پیغام کے ساتھ 449، ویب سائٹ کے ساتھ 899۔ پورا ہفتہ دیکھیں۔" },
   ),
   "/services/sinnara": e(
-    { ar: "صنّارة: مساعدك في العمل الحر | DASHIO", en: "Sinnara: your helper in freelance work | DASHIO", ur: "صنّارہ: فری لانس کام میں آپ کا مددگار | DASHIO" },
-    { ar: "لمن يعمل حراً ويبحث عن شغل يناسب تخصصه. نجهّزها الآن، ولا تدفع شيئاً: سجّل بريدك وتخصصك، ونكتب لك حين تجهز ومعها ما تستلمه بالضبط.", en: "For freelancers looking for work that fits their speciality. We are preparing it: leave your e-mail, pay nothing now, and we write to you when it is ready.", ur: "فری لانسرز کے لیے جو اپنے شعبے کا کام ڈھونڈتے ہیں۔ ہم اسے تیار کر رہے ہیں: ای میل چھوڑیں، ابھی کچھ ادا نہ کریں، تیار ہونے پر ہم لکھیں گے۔" },
+    { ar: "صنّارة: طلبات مستقل المناسبة لك، مع نص العرض | DASHIO", en: "Sinnara: the Mostaql requests that fit you, with the offer | DASHIO", ur: "صنّارہ: Mostaql کے مناسب کام، پیشکش کے ساتھ | DASHIO" },
+    { ar: "كل يوم على بريدك: الطلبات المناسبة لتخصصك من مستقل، ومع كل طلب السعر الذي تطلبه ونص العرض. تنسخه وترسله أنت. ونعدّ طلبات تخصصك قبل أن تدفع.", en: "Every day by e-mail: the Mostaql requests that fit your speciality, each with the price to ask and the offer's text. You send it yourself. We count first, then you pay.", ur: "ہر روز ای میل پر: آپ کے شعبے کے مطابق Mostaql کے کام، قیمت اور پیشکش کے متن کے ساتھ۔ بھیجتے آپ خود ہیں۔ ادائیگی سے پہلے ہم کام گنتے ہیں۔" },
   ),
   "/services/invitations": e(
     { ar: "دعوات وبروشورات وإعلانات قصيرة | DASHIO", en: "Arabic invitations, brochures and short ads | DASHIO", ur: "دعوتیں، بروشر اور مختصر اشتہار | DASHIO" },
