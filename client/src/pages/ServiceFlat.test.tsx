@@ -379,6 +379,8 @@ describe("the services at one price, each on its own page (owner, 2026-12-26)", 
     expect(Array.from(container.querySelectorAll(".sv-top [data-flat] b")).map(price => price.textContent?.replace(/\D/g, ""))).toEqual(["299"]);
     const top = plain(container.querySelector(".sv-top")?.textContent);
     for (const part of ["كل أسبوع: 3 منشورات", "الدفعة الأولى خلال 3 أيام عمل", "449", "899"]) expect(top).toContain(part);
+    expect(Array.from(container.querySelectorAll(".fl-scene")).map(image => [image.getAttribute("src"), Boolean(image.getAttribute("alt"))])).toEqual([["/store/scenes/magnet-720.webp", true], ["/store/scenes/magnet-720.webp", false]]);
+    const pulls = container.querySelector('[data-section="pulls"]')!; expect(Array.from(pulls.querySelectorAll("li b")).map(what => what.textContent)).toEqual(["إعجابات", "تعليقات", "مشاهدات", "متابعون"]); expect(pulls.textContent).toContain("ولا نعد بمبيعات ولا بمشاهدات"); expect(pulls.textContent).not.toMatch(/ننشر/);
     expect(container.querySelectorAll('[data-sample="week"] img')).toHaveLength(3); expect(container.querySelectorAll("[data-rivals] > div")).toHaveLength(3);
     expect(container.querySelector("[data-whole-month] img")?.getAttribute("src")).toBe("/store/samples/staff/abaya-month.webp"); expect(container.querySelector("#sample")?.textContent).toContain("مولّدة للنموذج");
     for (const part of ["وليست شخصاً يداوم في متجرك", "ولا نطلب كلمة سر حسابك", "على سعر لم تبع به فعلاً", "لمن وافق أن تصله رسائلك", "تفتحه أنت باسمك", "15 منشوراً بدل 12", "لأول اشتراك لكل متجر", "4 فيديوهات قصيرة في الشهر بـ319", "ولا تجديد تلقائي", "كامل المبلغ قبل بدء التنفيذ"]) expect(container.querySelector("[data-honest]")?.textContent).toContain(part);
